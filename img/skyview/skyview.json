@@ -495,6 +495,14 @@
   "width": 17.667,
   "depth": 14.5
  },
+ "models/place_구립금일어린이집.glb": {
+  "file": "img/skyview/place_구립금일어린이집.webp",
+  "hash": "ac66905988",
+  "minX": -10.57,
+  "minZ": -18.733,
+  "width": 19.833,
+  "depth": 37.083
+ },
  "models/place_구립성동청소년독서실.glb": {
   "file": "img/skyview/place_구립성동청소년독서실.webp",
   "hash": "7c2861c6d3",
