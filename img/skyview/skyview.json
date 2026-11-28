@@ -295,6 +295,30 @@
   "width": 5.667,
   "depth": 2.417
  },
+ "models/asset_버스정류장_금북초등학교.e편한세상금호105동.glb": {
+  "file": "img/skyview/asset_버스정류장_금북초등학교.e편한세상금호105동.webp",
+  "hash": "f55d4d0e93",
+  "minX": -2.703,
+  "minZ": -0.93,
+  "width": 4.667,
+  "depth": 1.667
+ },
+ "models/asset_버스정류장_논골.e편한세상금호114동.glb": {
+  "file": "img/skyview/asset_버스정류장_논골.e편한세상금호114동.webp",
+  "hash": "56e033f13e",
+  "minX": -2.703,
+  "minZ": -0.93,
+  "width": 4.667,
+  "depth": 1.667
+ },
+ "models/asset_버스정류장_논골.금호벽산아파트.성동공유센터.glb": {
+  "file": "img/skyview/asset_버스정류장_논골.금호벽산아파트.성동공유센터.webp",
+  "hash": "d4731bf9a8",
+  "minX": -2.703,
+  "minZ": -0.93,
+  "width": 4.667,
+  "depth": 1.667
+ },
  "models/bus_241.glb": {
   "file": "img/skyview/bus_241.webp",
   "hash": "d54fe67e34",
