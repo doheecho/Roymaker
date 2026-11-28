@@ -759,6 +759,38 @@
   "width": 32,
   "depth": 15.167
  },
+ "models/place_금호동벽산501.glb": {
+  "file": "img/skyview/place_금호동벽산501.webp",
+  "hash": "aa773ad888",
+  "minX": -23.31,
+  "minZ": -21.639,
+  "width": 48.917,
+  "depth": 49
+ },
+ "models/place_금호동벽산502.glb": {
+  "file": "img/skyview/place_금호동벽산502.webp",
+  "hash": "724006ee34",
+  "minX": -33.314,
+  "minZ": -18.441,
+  "width": 49.75,
+  "depth": 49.667
+ },
+ "models/place_금호동벽산503.glb": {
+  "file": "img/skyview/place_금호동벽산503.webp",
+  "hash": "d602d7b128",
+  "minX": -15.743,
+  "minZ": -29.445,
+  "width": 51.75,
+  "depth": 50.833
+ },
+ "models/place_금호동벽산505.glb": {
+  "file": "img/skyview/place_금호동벽산505.webp",
+  "hash": "3820108e13",
+  "minX": -33.77,
+  "minZ": -15.885,
+  "width": 45.5,
+  "depth": 45.583
+ },
  "models/place_금호센트럴자이101.glb": {
   "file": "img/skyview/place_금호센트럴자이101.webp",
   "hash": "a6924c564c",
