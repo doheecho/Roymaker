@@ -889,11 +889,19 @@
  },
  "models/place_산마을돈타운2.glb": {
   "file": "img/skyview/place_산마을돈타운2.webp",
-  "hash": "38f5601d8a",
-  "minX": -28.5,
-  "minZ": -26.811,
-  "width": 43.75,
-  "depth": 43.25
+  "hash": "8ee7f3539c",
+  "minX": -27.56,
+  "minZ": -25.5,
+  "width": 40.917,
+  "depth": 41.25
+ },
+ "models/place_삼화페인트.glb": {
+  "file": "img/skyview/place_삼화페인트.webp",
+  "hash": "8b84138a71",
+  "minX": -15.5,
+  "minZ": -7.8,
+  "width": 22.5,
+  "depth": 41.417
  },
  "models/place_설내옥.glb": {
   "file": "img/skyview/place_설내옥.webp",
