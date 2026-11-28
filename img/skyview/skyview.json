@@ -879,6 +879,14 @@
   "width": 15.167,
   "depth": 17.083
  },
+ "models/place_벽산하이마트.glb": {
+  "file": "img/skyview/place_벽산하이마트.webp",
+  "hash": "ae644eb245",
+  "minX": -13.14,
+  "minZ": -21.864,
+  "width": 24.75,
+  "depth": 40.333
+ },
  "models/place_산마을돈타운.glb": {
   "file": "img/skyview/place_산마을돈타운.webp",
   "hash": "4bfef3e626",
@@ -910,6 +918,14 @@
   "minZ": -18.208,
   "width": 51.75,
   "depth": 51.75
+ },
+ "models/place_성동공유센터.glb": {
+  "file": "img/skyview/place_성동공유센터.webp",
+  "hash": "6160f38e7b",
+  "minX": -8.034,
+  "minZ": -8.821,
+  "width": 16.417,
+  "depth": 18.75
  },
  "models/place_성동구보건소금호분소.glb": {
   "file": "img/skyview/place_성동구보건소금호분소.webp",
