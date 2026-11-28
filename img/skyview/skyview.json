@@ -825,19 +825,19 @@
  },
  "models/place_대림독서실.glb": {
   "file": "img/skyview/place_대림독서실.webp",
-  "hash": "3381879725",
-  "minX": -18.571,
-  "minZ": -14.82,
-  "width": 33.5,
-  "depth": 31.75
+  "hash": "83162b3427",
+  "minX": -15.83,
+  "minZ": -12.775,
+  "width": 27.917,
+  "depth": 27.917
  },
  "models/place_대현교회.glb": {
   "file": "img/skyview/place_대현교회.webp",
-  "hash": "8f9ba2811d",
-  "minX": -23.315,
-  "minZ": -24.669,
-  "width": 46.833,
-  "depth": 46.5
+  "hash": "f02775a7b3",
+  "minX": -16.756,
+  "minZ": -18.625,
+  "width": 33,
+  "depth": 35.25
  },
  "models/place_라쿵푸마라탕.glb": {
   "file": "img/skyview/place_라쿵푸마라탕.webp",
