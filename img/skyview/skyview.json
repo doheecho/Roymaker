@@ -975,6 +975,14 @@
   "width": 38.833,
   "depth": 21.417
  },
+ "models/place_성동아이사랑복합문화센터.glb": {
+  "file": "img/skyview/place_성동아이사랑복합문화센터.webp",
+  "hash": "4a666c44fa",
+  "minX": -12.865,
+  "minZ": -22.053,
+  "width": 25.75,
+  "depth": 44.333
+ },
  "models/place_성동중앙교회.glb": {
   "file": "img/skyview/place_성동중앙교회.webp",
   "hash": "80adb0cdad",
