@@ -134,8 +134,8 @@ export const PLACES = [
   { id: 200, name: "신금호역", floors: 1, type: "기타", x: -505.7, z: 19, model: "models/place_신금호역5.glb", rotationDeg: -45 },
   { id: 201, name: "금파힐후문", floors: 1, type: "기타", x: -56, z: -168.7, model: "models/place_금파힐후문.glb", scaleRatio: 1.5 },
   { id: 202, name: "금파힐정문", floors: 1, type: "기타", x: -367.2, z: 133.4, model: "models/asset_금파힐정문.glb", rotationDeg: -53.9, scaleRatio: 1.5 },
-  { id: 203, name: "조형선외과동물병원", floors: 3, type: "기타", x: -449.2, z: 66.1, model: "models/place_조형선외과동물병원.glb", rotationDeg: -45.2, scaleRatio: 1.5 },
-  { id: 204, name: "신금호역 인근 상가", floors: 3, type: "기타", x: -483.1, z: 30.3, model: "models/place_라쿵푸마라탕.glb", rotationDeg: 2.4, scaleRatio: 1.4 },
+  { id: 203, name: "조형선외과동물병원", floors: 3, type: "기타", x: -447.9, z: 67.7, model: "models/place_조형선외과동물병원.glb", rotationDeg: -45.2, scaleRatio: 1.5 },
+  { id: 204, name: "신금호역 인근 상가", floors: 3, type: "기타", x: -479.5, z: 33.8, model: "models/place_라쿵푸마라탕.glb", rotationDeg: 2.4, scaleRatio: 1.4 },
   { id: 205, name: "설내옥", floors: 3, type: "식당", x: -456.8, z: 152.3, model: "models/place_설내옥.glb", rotationDeg: -3.2, scaleRatio: 1.5 },
   { id: 206, name: "신금호역 인근 상가", floors: 5, type: "기타", x: -497.9, z: 83.8, model: "models/place_마라순코우.glb", rotationDeg: -4.7, scaleRatio: 1.6 },
   { id: 207, name: "KFC", floors: 4, type: "식당", x: -588.4, z: 38, y: 1, model: "models/place_KFC.glb", rotationDeg: 4.9, scaleRatio: 1.5 },
@@ -370,7 +370,7 @@ export const ROAD_SEGMENTS = [
   { a: [7.4, 301.6], b: [9.6, 218.1], width: 5, sidewalk: 5, lanes: 1 },
   { a: [7.4, 301.6], b: [32, 316.2], width: 30, curve: [20.3, 308.9], sidewalk: 10 },
   { a: [35, 224.9], b: [9.6, 218.1], width: 5, curve: [13.9, 215.7], sidewalk: 5, lanes: 1 },
-  { a: [-448.1, 105.5], b: [-400.5, 153.3], width: 30, sidewalk: 15 },
+  { a: [-448.1, 105.5], b: [-400.5, 153.3], width: 30, sidewalk: 10 },
   { a: [-563.3, -10.2], b: [-547.9, 5.2], width: 30, sidewalk: 15 },
   { a: [-436.1, 470.6], b: [-649.3, 472.4], width: 10, curve: [-601.2, 480.7], sidewalk: 5, kind: "school", signalA: false, signalB: false },
   { a: [-436.1, 470.6], b: [-406.9, 492.9], width: 15, curve: [-449.2, 540.1], sidewalk: 5 },
@@ -379,7 +379,7 @@ export const ROAD_SEGMENTS = [
   { a: [-650.3, 456.6], b: [-649.3, 472.4], width: 10, sidewalk: 10, kind: "school" },
   { a: [-547.9, 5.2], b: [-565, 4.8], width: 20, sidewalk: 10 },
   { a: [-597.9, 4], b: [-582, -29], width: 20, sidewalk: 10 },
-  { a: [-547.9, 5.2], b: [-448.1, 105.5], width: 30, sidewalk: 15 },
+  { a: [-547.9, 5.2], b: [-448.1, 105.5], width: 30, sidewalk: 10 },
   { a: [-565, 4.8], b: [-563.3, -10.2], width: 15, sidewalk: 15 },
   { a: [-565, 4.8], b: [-597.9, 4], width: 20, sidewalk: 10, lanes: 4 },
   { a: [-522.7, 170.3], b: [-545.1, 137], width: 10, curve: [-536.2, 154.1], sidewalk: 15 },
@@ -501,5 +501,5 @@ export const TERRAIN_SHAPES = [
 // 교차로 구역 — 신금호역 교차로처럼 도로 여러 개가 넓게 모이는 복잡한 다지 교차로를 하나의 구역으로 묶는다.
 // map_editor.html의 "⭕ 교차로 구역"으로 원형(8각형) 생성 후 꼭짓점을 끌어 원하는 모양으로 조절할 수 있다.
 export const INTERSECTION_ZONES = [
-  { name: "신금호역 교차로", sidewalk: 10, pts: [[-537, -11], [-547.5, 9.5], [-573, 18], [-598.5, 9.5], [-609, -11], [-598.5, -31.5], [-573, -40], [-547.5, -31.5]] },
+  { name: "신금호역 교차로", sidewalk: 10, pts: [[-534.4, -5.9], [-559.2, 16.2], [-572.8, 15.5], [-595.7, 14.4], [-611.3, 10], [-600.4, -18.8], [-600.4, -36.4], [-596.9, -47.1], [-563.2, -46.4], [-533.5, -41.6]] },
 ];
