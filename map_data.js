@@ -158,7 +158,7 @@ export const PLACES = [
   { id: 224, name: "대림상가", floors: 5, type: "기타", x: 53.4, z: -562.6, model: "models/place_대림독서실.glb", rotationDeg: -15.6, scaleRatio: 1.3 },
   { id: 225, name: "금호초등학교", floors: 5, type: "학교", x: -558.7, z: 335.9, model: "models/place_금호초등학교2.glb", rotationDeg: 2.5, scaleRatio: 1.7 },
   { id: 227, name: "성동중앙교회", floors: 5, type: "기타", x: 52.7, z: 223.2, model: "models/place_성동중앙교회.glb", rotationDeg: 4.7, scaleRatio: 1.5 },
-  { id: 228, name: "", floors: 1, type: "버스정류장", x: 59.5, z: -117.8, y: 0.5, model: "models/asset_버스정류장.glb", rotationDeg: 84.2 },
+  { id: 228, name: "", floors: 1, type: "버스정류장", x: 59.5, z: -117.8, y: 0.5, model: "models/asset_버스정류장.glb", rotationDeg: 84.2, stopId: "4546" },
   { id: 230, name: "버스정류장", floors: 1, type: "버스정류장", x: 89.1, z: -143.5, model: "models/asset_버스정류장.glb", rotationDeg: -95.1 },
   { id: 231, name: "버스정류장", floors: 15, type: "버스정류장", x: 93, z: -244, model: "models/asset_버스정류장.glb", rotationDeg: -91.2 },
   { id: 232, name: "버스정류장", floors: 15, type: "버스정류장", x: 66.5, z: -280.8, model: "models/asset_버스정류장.glb", rotationDeg: 89.2 },

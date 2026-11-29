@@ -533,6 +533,7 @@ async function buildStaticScene() {
   const [terrainRes, preloadedParkHills] = await Promise.all([
     buildGlbTerrain(scene),
     preloadParkHillsBaseModel(),
+    loadBusStopData(),
   ]);
   const needsFlatGround = terrainRes.needsFlatGround;
   if (terrainRes.terrainMesh && (terrainShapes.length || parkHillsWalkIndices.size)) {
@@ -6317,6 +6318,128 @@ function conformParkHillsCommunityModel(entry, model) {
   entry.group.updateMatrixWorld(true);
 }
 
+// ════════════════════════════════════════════════════════════════════════════
+// ── 버스정류장 안내판: 정류장마다 glb를 따로 굽지 않고, busstops.csv에서 stopId로 찾은
+// 이름·노선·이전/다음 정류장 정보를 캔버스에 그려 쉘터 옆에 붙인다. 쉘터 glb는 하나만
+// 공유해서 쓰고(SHARED_PLACE_MODEL_PATHS), 정류장별로 달라지는 글자만 런타임에 텍스처로
+// 입히는 방식 — 맵에디터에서 stopId만 입력해도 이름이 자동으로 채워지는 것과 짝을 이룬다.
+// ════════════════════════════════════════════════════════════════════════════
+const BUS_STOP_CSV_PATH = "busstops.csv";
+let busStopData = new Map(); // stopId(문자열) → { stopName, prevStop, nextStop, routes: [{number, type, desc}] }
+function parseCsvRows(text) {
+  const lines = text.split(/\r?\n/).filter((l) => l.trim().length > 0);
+  if (!lines.length) return [];
+  const header = lines[0].split(",").map((h) => h.trim());
+  return lines.slice(1).map((line) => {
+    const cells = line.split(","); // 이 표엔 쉼표가 들어간 칸이 없어서 단순히 나눠도 된다
+    const row = {};
+    header.forEach((h, i) => { row[h] = (cells[i] ?? "").trim(); });
+    return row;
+  });
+}
+async function loadBusStopData() {
+  try {
+    const text = await (await fetch(`${BUS_STOP_CSV_PATH}?v=${ASSET_VERSION}`)).text();
+    const next = new Map();
+    parseCsvRows(text).forEach((r) => {
+      if (!r.stopId) return;
+      const routes = [];
+      for (const n of [1, 2, 3]) {
+        const number = r[`number.${n}`];
+        if (number) routes.push({ number, type: r[`type.${n}`] || "", desc: r[`desc.${n}`] || "" });
+      }
+      next.set(r.stopId, { stopName: r.stopName || "", prevStop: r.prevStop || "", nextStop: r.nextStop || "", routes });
+    });
+    busStopData = next;
+  } catch (err) {
+    console.warn("busstops.csv를 못 불러왔다 — 버스정류장 안내판은 빈 쉘터만 보인다", err);
+  }
+}
+const BUS_SIGN_ROUTE_COLOR = { 간선: "#1e5fd9", 지선: "#2e8b3d", 마을: "#71a93a", 광역: "#d9302e", 순환: "#f2b705" };
+function wrapTextChars(g, text, x, y, maxWidth, lineHeight, maxLines) {
+  let line = "", lines = 0;
+  for (const ch of text) {
+    const test = line + ch;
+    if (line && g.measureText(test).width > maxWidth) {
+      g.fillText(line, x, y + lines * lineHeight, maxWidth);
+      line = ch;
+      lines++;
+      if (lines >= maxLines) return;
+    } else line = test;
+  }
+  if (line) g.fillText(line, x, y + lines * lineHeight, maxWidth);
+}
+function makeBusStopSignTexture(info, stopId) {
+  const c = document.createElement("canvas");
+  c.width = 240;
+  c.height = 360;
+  const g = c.getContext("2d");
+  g.fillStyle = "#15181f";
+  g.fillRect(0, 0, 240, 360);
+  g.fillStyle = "#ffffff";
+  g.textAlign = "center";
+  g.font = "bold 22px sans-serif";
+  g.fillText(info.stopName || "버스정류장", 120, 34, 220);
+  g.fillStyle = "#9aa4b5";
+  g.font = "14px sans-serif";
+  g.fillText(`ID ${stopId}`, 120, 56);
+  g.strokeStyle = "#333a46";
+  g.beginPath(); g.moveTo(14, 70); g.lineTo(226, 70); g.stroke();
+  const routes = info.routes.length ? info.routes : [{ number: "-", type: "", desc: "운행 정보 없음" }];
+  const rowH = 80;
+  routes.slice(0, 3).forEach((rt, i) => {
+    const y = 82 + i * rowH;
+    g.fillStyle = BUS_SIGN_ROUTE_COLOR[rt.type] || "#555c6b";
+    g.beginPath();
+    if (g.roundRect) g.roundRect(14, y, 60, 34, 8); else g.rect(14, y, 60, 34);
+    g.fill();
+    g.fillStyle = "#ffffff";
+    g.font = "bold 18px sans-serif";
+    g.fillText(rt.number, 44, y + 23);
+    g.textAlign = "left";
+    g.fillStyle = "#d8dde6";
+    g.font = "13px sans-serif";
+    g.fillText(rt.type || "", 84, y + 14);
+    g.fillStyle = "#9aa4b5";
+    g.font = "11px sans-serif";
+    wrapTextChars(g, rt.desc || "", 84, y + 30, 150, 13, 2);
+    g.textAlign = "center";
+  });
+  g.strokeStyle = "#333a46";
+  g.beginPath(); g.moveTo(14, 330); g.lineTo(226, 330); g.stroke();
+  g.fillStyle = "#9aa4b5";
+  g.font = "12px sans-serif";
+  if (info.prevStop) { g.textAlign = "left"; g.fillText(`◀ ${info.prevStop}`, 14, 350, 210); }
+  if (info.nextStop) { g.textAlign = "right"; g.fillText(`${info.nextStop} ▶`, 226, 350, 210); }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+const BUS_SIGN_W = 0.3, BUS_SIGN_H = 0.42; // world 단위(실제 약 2×2.8m)
+function buildBusStopSign(entry) {
+  if (entry.busSign) return;
+  const info = busStopData.get(String(entry.place.stopId)) || { stopName: entry.place.name, prevStop: "", nextStop: "", routes: [] };
+  const tex = makeBusStopSignTexture(info, entry.place.stopId);
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(BUS_SIGN_W, BUS_SIGN_H), new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide }));
+  const rot = entry.place.rotationDeg != null ? THREE.MathUtils.degToRad(entry.place.rotationDeg) : entry.rotY;
+  const offset = 1.6 * WORLD_SCALE; // 쉘터 옆으로 비켜 세운다(raw 약 1.6m)
+  const sx = entry.px + Math.sin(rot) * offset, sz = entry.pz + Math.cos(rot) * offset;
+  // entry.group 기준이 아니라 입간판·학교 표지판처럼 groundHeightAt로 직접 바닥에 앉힌다
+  // (entry.group.position.y는 건물 높이 보정이 섞여 있어 작은 지면 애셋에는 안 맞는다).
+  mesh.position.set(sx, groundHeightAt(sx, sz) + BUS_SIGN_H / 2 + 0.05, sz);
+  mesh.rotation.y = rot;
+  scene.add(mesh);
+  entry.busSign = mesh;
+}
+function removeBusStopSign(entry) {
+  if (!entry.busSign) return;
+  scene.remove(entry.busSign);
+  entry.busSign.geometry.dispose();
+  entry.busSign.material.map?.dispose();
+  entry.busSign.material.dispose();
+  entry.busSign = null;
+}
+
 // 지도 위 여러 자리에 똑같이 반복되는 모델(지금은 버스정류장 쉘터 하나뿐)은 자리마다 따로
 // 불러오면(파싱·GPU 업로드 중복) 낭비라, 맨 처음 한 번만 받아 둔 원본을 clone()해서 쓴다 —
 // 이후 지형 맞춤·메시 합치기 등은 각 clone마다 평소대로 그대로 거친다(자리·지형이 저마다 다르니까).
@@ -6457,6 +6580,7 @@ function onPlaceModelReady(entry, gltf) {
       }
       entry.loadedModel = model;
       fitShopToModel(entry); // 입간판이 건물 안에 들어갔으면 옮기고, 문 닫은 시간엔 셔터
+      if (entry.place.type === "버스정류장" && entry.place.stopId != null) buildBusStopSign(entry);
       if (entry.placeholder) entry.placeholder.visible = false;
 }
 
@@ -6551,6 +6675,7 @@ function updateModelStreaming(dt) {
       disposeObject3D(entry.loadedModel);
       entry.loadedModel = null;
       removeShopShutter(entry);
+      removeBusStopSign(entry);
       if (entry.placeholder) entry.placeholder.visible = true;
     }
   });

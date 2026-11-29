@@ -424,6 +424,23 @@
     return;
   }
 
+  // 버스정류장 stopId → 이름·노선 정보(busstops.csv) — 못 받아와도 에디터는 그대로 쓸 수 있고
+  // stopId 자동완성만 안 될 뿐이다.
+  const BUS_STOP_DATA = new Map();
+  try {
+    const csvText = await (await fetch("busstops.csv", { cache: "no-store" })).text();
+    const lines = csvText.split(/\r?\n/).filter((l) => l.trim().length > 0);
+    const header = lines[0].split(",").map((h) => h.trim());
+    lines.slice(1).forEach((line) => {
+      const cells = line.split(",");
+      const row = {};
+      header.forEach((h, i) => { row[h] = (cells[i] ?? "").trim(); });
+      if (!row.stopId) return;
+      const routes = [1, 2, 3].map((n) => row[`number.${n}`]).filter(Boolean);
+      BUS_STOP_DATA.set(row.stopId, { stopName: row.stopName, routes });
+    });
+  } catch (err) { /* busstops.csv 없이도 동작 */ }
+
   function parseMapImage(src) {
     const m = src.match(/const MAP_IMAGE = \{([\s\S]*?)\};/);
     const block = m[1];
@@ -473,6 +490,7 @@
         rotationDeg: grab(line, /rotationDeg:\s*(-?[\d.]+)/, Number),
         scaleRatio: grab(line, /scaleRatio:\s*(-?[\d.]+)/, Number),
         terrain: grab(line, /terrain:\s*"([^"]+)"/, String),
+        stopId: grab(line, /stopId:\s*"?(\d+)"?/, String),
       };
       if (/\bhome:\s*true/.test(line)) p.home = true;
       if (/\bdiagonal:\s*true/.test(line)) p.diagonal = true;
@@ -2024,10 +2042,39 @@
       const h2 = document.createElement("h2");
       h2.textContent = place.name + (place.home ? " (우리집)" : "");
       panelBody.appendChild(h2);
+      // 입력 중(input 이벤트)마다 패널을 통째로 다시 그리면 입력칸이 새로 만들어져 포커스가
+      // 끊기고 타이핑이 중간에 잘린다 — 유형·stopId처럼 다른 칸의 나타남/자동완성에 영향을 주는
+      // 값은 데이터만 바로 바꾸고, 패널 다시 그리기는 blur(칸을 벗어날 때)로 미룬다.
+      const rerenderOnBlur = (input) => input.addEventListener("blur", () => {
+        if (selected && selected.kind === "place" && selected.ref.id === place.id) renderPanel();
+      });
       panelBody.appendChild(fieldText("이름", place.name, (v) => { place.name = v; updatePlaceVisual(place.id); }));
-      panelBody.appendChild(fieldText("유형", place.type, (v) => { place.type = v; updatePlaceVisual(place.id); }, {
+      const typeField = fieldText("유형", place.type, (v) => {
+        place.type = v;
+        updatePlaceVisual(place.id);
+      }, {
         list: "typeList", note: "아파트·카페·학교·도서관·보건소·학원·중형마트·대형마트·편의점·식당·기타 중에서 고르거나 새로 입력하세요.",
-      }));
+      });
+      rerenderOnBlur(typeField.querySelector("input")); // 버스정류장으로 바뀌면 stopId 칸이 나타나게
+      panelBody.appendChild(typeField);
+      if (place.type === "버스정류장") {
+        const info = place.stopId ? BUS_STOP_DATA.get(String(place.stopId)) : null;
+        const stopField = fieldText("stopId", place.stopId ?? "", (v) => {
+          place.stopId = v.trim() || undefined;
+          const found = place.stopId ? BUS_STOP_DATA.get(String(place.stopId)) : null;
+          if (found) {
+            place.name = found.stopName;
+            if (!place.model) place.model = "models/asset_버스정류장.glb";
+            updatePlaceVisual(place.id);
+          }
+        }, {
+          note: place.stopId
+            ? (info ? `✅ ${info.stopName} — 노선 ${info.routes.join(", ") || "없음"}` : "⚠ busstops.csv에 없는 stopId입니다.")
+            : "서울 버스정류장 ARS 고유번호(busstops.csv 참고) — 입력하면 이름·모델이 자동으로 채워집니다.",
+        });
+        rerenderOnBlur(stopField.querySelector("input")); // 다 입력하고 나면 이름·노선 확인 문구를 보여준다
+        panelBody.appendChild(stopField);
+      }
       panelBody.appendChild(fieldNum("층수", place.floors ?? 15, (v) => { place.floors = Math.round(v); }, { step: "1" }));
       panelBody.appendChild(fieldNum("x (raw)", place.x, (v) => { place.x = v; updatePlaceVisual(place.id); }));
       panelBody.appendChild(fieldNum("z (raw)", place.z, (v) => { place.z = v; updatePlaceVisual(place.id); }));
@@ -3293,6 +3340,7 @@
     if (p.rotationDeg != null) parts.push(`rotationDeg: ${fmtNum(p.rotationDeg)}`);
     if (p.scaleRatio != null && p.scaleRatio !== 1) parts.push(`scaleRatio: ${fmtNum(p.scaleRatio)}`);
     if (p.terrain) parts.push(`terrain: ${JSON.stringify(p.terrain)}`);
+    if (p.stopId) parts.push(`stopId: "${p.stopId}"`);
     return `  { ${parts.join(", ")} },`;
   }
   function serializeRoad(r) {
