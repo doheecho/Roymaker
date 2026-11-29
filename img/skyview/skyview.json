@@ -503,6 +503,14 @@
   "width": 33.917,
   "depth": 35.5
  },
+ "models/place_hanjin108.glb": {
+  "file": "img/skyview/place_hanjin108.webp",
+  "hash": "a770791168",
+  "minX": -22.426,
+  "minZ": -16.346,
+  "width": 44.917,
+  "depth": 32.75
+ },
  "models/place_hanjin110.glb": {
   "file": "img/skyview/place_hanjin110.webp",
   "hash": "516b7a9da0",
@@ -1302,6 +1310,14 @@
   "minZ": -11.747,
   "width": 23.333,
   "depth": 24.083
+ },
+ "models/place_한진노변상가.glb": {
+  "file": "img/skyview/place_한진노변상가.webp",
+  "hash": "927e084cfc",
+  "minX": -40.595,
+  "minZ": -27.482,
+  "width": 80.862,
+  "depth": 54.224
  },
  "models/place_할인마트.glb": {
   "file": "img/skyview/place_할인마트.webp",
