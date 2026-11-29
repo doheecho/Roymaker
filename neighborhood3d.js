@@ -300,6 +300,7 @@ let friend = null; // { mesh, met } — 인싸력이 충분할 때만 한 명 �
 // 금호고등학교 이름표가 함께 보이는 구도)에서 시작하도록 맞춘 값 — 플레이어가 직접 돌리고
 // 확대/축소하면 당연히 바뀐다(2026-11-22).
 let camYaw = 2.8;
+let ridingBusLastHeading = null; // 버스 탑승 중 "지금 각도" — 매 프레임 버스가 돈 만큼만 camYaw를 같이 돌려서, 사용자가 맞춰 둔 상대 각도(예: 버스 전면)를 그대로 유지한다
 let camPitch = 0.26;
 let camDistance = 3.6; // 캐릭터가 더 작아진(CHAR_SCALE 0.25) 만큼, 화면에서 너무 작고 멀어 보이지 않게 조금 당김(2026-11-22)
 // 위아래 시선: 아래(-)부터 위(+)까지 거의 전 범위(±83°). 정확히 ±90°는 카메라가 뒤집혀서 피한다
@@ -6608,6 +6609,12 @@ window.boardBusNow = function boardBusNow(car) {
   if (character) character.visible = false;
   if (busStopBtnEl) busStopBtnEl.hidden = false;
   if (car?.lastStop) showBusLed(car.lastStop, car);
+  // 탑승하면 기본으로 버스 진행방향(전면)을 보게 카메라를 맞춘다 — 이후 사용자가 드래그로
+  // 돌려도 그 상대 각도가 버스 회전에 맞춰 그대로 유지된다.
+  if (car) {
+    ridingBusLastHeading = Math.atan2(car.fx, car.fz);
+    camYaw = ridingBusLastHeading;
+  }
 };
 // main.js가 "하차한다/그냥 간다" 선택을 받은 뒤 결과를 알려오면 실제로 내리거나(disembark=true)
 // 하차벨 요청만 취소한다(그대로 탑승 유지).
@@ -6618,6 +6625,7 @@ window.resolveBusStopRequest = function resolveBusStopRequest(car, disembark) {
 function disembarkBus(car) {
   busFlowState = null;
   busPromptBusy = false;
+  ridingBusLastHeading = null;
   car.playerRequestedStop = false;
   car.awaitingBoard = false;
   if (character) {
@@ -9434,7 +9442,17 @@ function updateCars(dt) {
       // 이 버스를 타고 있는 중이면 캐릭터(숨긴 채)를 버스 위치에 그대로 붙여서 카메라가 따라가게 한다
       if (busFlowState?.phase === "riding" && busFlowState.car === car && character) {
         character.position.set(car.x, y0 + (hF + hB) / 2 + 0.12, car.z);
-        character.rotation.y = Math.atan2(car.fx, car.fz);
+        const heading = Math.atan2(car.fx, car.fz);
+        character.rotation.y = heading;
+        // 버스가 회전한 만큼만 camYaw도 같이 돌려서, 사용자가 드래그로 맞춰 둔 상대 각도를 유지한다
+        // (예: 버스 전면을 보게 뒀으면, 버스가 우회전해도 계속 전면이 보인다).
+        if (ridingBusLastHeading !== null) {
+          let dHeading = heading - ridingBusLastHeading;
+          while (dHeading > Math.PI) dHeading -= Math.PI * 2;
+          while (dHeading < -Math.PI) dHeading += Math.PI * 2;
+          camYaw += dHeading;
+        }
+        ridingBusLastHeading = heading;
       }
     } else if (car.type === "moto") {
       base.multiply(part.makeRotationZ(car.lean || 0)); // 기울기는 바퀴 닿는 땅을 축으로
