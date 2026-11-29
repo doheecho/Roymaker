@@ -4648,6 +4648,49 @@ async function runMomErrand(atHome) {
   }
 }
 
+// ── 버스정류장 1m 안에 들어가면(neighborhood3d.js의 updateBusStopProximity) 여기로 알려온다.
+// 정류장 정보 + "기다린다/지나간다"를 묻고, 기다리면 노선 중 하나를 고르게 한 뒤 그 정류장에
+// 버스가 설 때마다(원하던 버스든 다른 버스든) 탑승 여부를 물어서 탈 때까지 반복한다.
+function formatBusStopBody(info) {
+  const lines = [`[정류소 ID ${info.stopId}]`];
+  lines.push(`◀ ${info.prevStop || "-"}     ${info.nextStop || "-"} ▶`);
+  lines.push("");
+  if (info.routes.length) {
+    lines.push("정차 노선:");
+    info.routes.forEach((r) => lines.push(`· ${r.number}(${r.type}) ${r.desc}`));
+  } else {
+    lines.push("운행 노선 정보 없음");
+  }
+  return lines.join("\n");
+}
+window.onBusStopArrival = async function onBusStopArrival(stopId) {
+  const info = window.getBusStopInfo?.(stopId);
+  if (!info) return;
+  const choice = await presentChoice("event-panel", info.stopName || "버스정류장", [
+    { label: "기다린다", value: "wait" },
+    { label: "지나간다", value: "pass" },
+  ], { body: formatBusStopBody(info), tone: "event" });
+  if (choice !== "wait") return;
+  let selectedBus = null;
+  if (info.routes.length) {
+    const busOptions = info.routes.map((r) => ({ label: `${r.number} · ${r.desc}`, value: r.number }));
+    selectedBus = await presentChoice("event-panel", "버스를 기다린다", busOptions, {
+      body: "어떤 버스를 기다릴까?",
+      tone: "event",
+    });
+  }
+  window.startBusWait?.(stopId, selectedBus);
+  for (;;) {
+    const arrived = await new Promise((resolve) => { window.onBusArrival = resolve; });
+    const heading = selectedBus && arrived.label === selectedBus ? "버스가 도착했다" : `${arrived.label}번 버스가 도착했다`;
+    const board = await presentChoice("event-panel", heading, [
+      { label: "탑승한다", value: true },
+      { label: "그냥 간다", value: false },
+    ], { tone: "event" });
+    if (board) { window.boardBusNow?.(arrived.car); break; }
+  }
+};
+
 function blockPlace(block) {
   if (block.kind === "school" || block.kind === "afterschool" || block.kind === "care") {
     return { pos: state.positions.school, name: "학교" };

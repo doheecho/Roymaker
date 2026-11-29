@@ -1696,6 +1696,28 @@ li:last-child { border-bottom: none; }
   box-shadow: 0 3px 0 rgba(0, 0, 0, 0.12), 0 6px 14px rgba(0, 0, 0, 0.15);
 }
 .neighborhood3d-mom-btn:disabled { opacity: 0.6; cursor: wait; }
+.neighborhood3d-busstop-btn {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 9;
+  width: 84px;
+  height: 84px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: #e0262b;
+  color: #fff;
+  font: inherit;
+  font-family: "Jua", sans-serif;
+  font-size: 13px;
+  line-height: 1.3;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.25), 0 8px 18px rgba(0, 0, 0, 0.3);
+}
+.neighborhood3d-busstop-btn:active { transform: translateY(-50%) translateY(2px); box-shadow: 0 2px 0 rgba(0, 0, 0, 0.25); }
 .neighborhood3d-hud {
   position: absolute;
   left: 12px;

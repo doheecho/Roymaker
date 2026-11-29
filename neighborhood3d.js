@@ -6444,6 +6444,60 @@ function removeBusStopSign(entry) {
   entry.busSign = null;
 }
 
+// ════════════════════════════════════════════════════════════════════════════
+// ── 버스 타기: 정류장 1m 안에 들어가면 main.js의 presentChoice 팝업으로 안내·대기/통과를
+// 묻는다. "기다린다"를 고르면 그 정류장에 서는 버스가 올 때까지 기다리고(원하던 버스든
+// 아니든 뭔가 서면 탑승 여부를 묻는다), 타면 캐릭터를 숨기고 버스 위치를 그대로 따라가며
+// 화면 오른쪽에 큰 BUS STOP 버튼이 뜬다 — 누르면 버스가 다음 정류장에 설 때 내린다.
+// main.js 쪽은 window.onBusStopArrival/onBusArrival을 듣고, window.getBusStopInfo·
+// startBusWait·cancelBusWait·boardBusNow를 불러 이 쪽을 조종한다.
+// ════════════════════════════════════════════════════════════════════════════
+const BUS_BOARD_RADIUS = 1.0 * WORLD_SCALE; // 정류장에서 이 거리(raw 1m) 안이면 팝업이 뜬다
+const busStopCheckPoints = PLACES.filter((p) => p.type === "버스정류장" && p.stopId != null).map((p) => ({
+  stopId: String(p.stopId), x: p.x * WORLD_SCALE, z: p.z * WORLD_SCALE,
+}));
+let busFlowState = null; // null | { phase: "waiting", stopId, selectedBus } | { phase: "riding", car }
+let busStopDismissed = null; // 방금 "지나간다"를 고른 정류장 stopId — 그 반경을 벗어날 때까지 다시 안 뜬다
+let busStopBtnEl = null;
+function updateBusStopProximity() {
+  if (!character || busFlowState || !busStopCheckPoints.length) return;
+  const cp = character.position;
+  let near = null;
+  for (const bs of busStopCheckPoints) {
+    if (Math.hypot(cp.x - bs.x, cp.z - bs.z) <= BUS_BOARD_RADIUS) { near = bs; break; }
+  }
+  if (!near) { busStopDismissed = null; return; }
+  if (busStopDismissed === near.stopId) return;
+  busStopDismissed = near.stopId;
+  window.onBusStopArrival?.(near.stopId);
+}
+window.getBusStopInfo = function getBusStopInfo(stopId) {
+  const info = busStopData.get(String(stopId));
+  return info
+    ? { stopId: String(stopId), ...info }
+    : { stopId: String(stopId), stopName: "버스정류장", prevStop: "", nextStop: "", routes: [] };
+};
+window.startBusWait = function startBusWait(stopId, selectedBus) {
+  busFlowState = { phase: "waiting", stopId: String(stopId), selectedBus };
+};
+window.cancelBusWait = function cancelBusWait() {
+  busFlowState = null;
+};
+window.boardBusNow = function boardBusNow(car) {
+  busFlowState = { phase: "riding", car };
+  if (character) character.visible = false;
+  if (busStopBtnEl) busStopBtnEl.hidden = false;
+};
+function disembarkBus(car) {
+  busFlowState = null;
+  car.playerRequestedStop = false;
+  if (character) {
+    character.visible = true;
+    character.position.set(car.x, groundHeightAt(car.x, car.z), car.z);
+  }
+  if (busStopBtnEl) busStopBtnEl.hidden = true;
+}
+
 // 지도 위 여러 자리에 똑같이 반복되는 모델(지금은 버스정류장 쉘터 하나뿐)은 자리마다 따로
 // 불러오면(파싱·GPU 업로드 중복) 낭비라, 맨 처음 한 번만 받아 둔 원본을 clone()해서 쓴다 —
 // 이후 지형 맞춤·메시 합치기 등은 각 clone마다 평소대로 그대로 거친다(자리·지형이 저마다 다르니까).
@@ -7502,6 +7556,7 @@ function updateMovement(dt) {
   characterMoving = false;
   if (!character || dancing) return;
   if (currentErrand?.phase === "awaitingDialog") return; // 편의점 대화 중엔 멈춰 선다
+  if (busFlowState) return; // 버스정류장에서 기다리거나 버스에 타고 있는 동안은 멈춰 선다(버스 위치를 그대로 따라간다)
   const { forward: inputForward, right: inputRight, mag: inputMag } = getMoveInput();
   const moving = inputMag > 0.05;
   characterMoving = moving || (jumping && jumpLaunchSpeed > 0);
@@ -7769,6 +7824,7 @@ function animate() {
   rafId = requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.05);
   updateMovement(dt);
+  updateBusStopProximity();
   updateEnemies(dt);
   updateFriend(dt);
   updatePickups(dt);
@@ -8827,6 +8883,15 @@ function updateCars(dt) {
               car.dwell = BUS_DWELL_MIN + Math.random() * (BUS_DWELL_MAX - BUS_DWELL_MIN);
               car.lastStop = st; // 다 기다리면 이 정류장은 지나간다
               limit = 0;
+              // 플레이어가 이 정류장에서 기다리는 중이면 버스가 도착했다고 알리고,
+              // 플레이어가 이 버스를 타고 있었으면 BUS STOP을 눌렀을 때 여기서 내린다.
+              if (st.place.stopId != null) {
+                if (busFlowState?.phase === "waiting" && busFlowState.stopId === String(st.place.stopId)) {
+                  window.onBusArrival?.({ label: BUS_TYPES[car.busType]?.label || "버스", car });
+                } else if (busFlowState?.phase === "riding" && busFlowState.car === car && car.playerRequestedStop) {
+                  disembarkBus(car);
+                }
+              }
             }
             break;
           }
@@ -8907,6 +8972,11 @@ function updateCars(dt) {
       if (busModel) {
         busModel.visible = true;
         base.decompose(busModel.position, busModel.quaternion, _glbVehicleScratch);
+      }
+      // 이 버스를 타고 있는 중이면 캐릭터(숨긴 채)를 버스 위치에 그대로 붙여서 카메라가 따라가게 한다
+      if (busFlowState?.phase === "riding" && busFlowState.car === car && character) {
+        character.position.set(car.x, y0 + (hF + hB) / 2 + 0.12, car.z);
+        character.rotation.y = Math.atan2(car.fx, car.fz);
       }
     } else if (car.type === "moto") {
       base.multiply(part.makeRotationZ(car.lean || 0)); // 기울기는 바퀴 닿는 땅을 축으로
@@ -10731,6 +10801,7 @@ async function initNeighborhood3D() {
   runBtnEl = document.getElementById("neighborhood3d-run-btn");
   jumpBtnEl = document.getElementById("neighborhood3d-jump-btn");
   momBtnEl = document.getElementById("neighborhood3d-mom-btn");
+  busStopBtnEl = document.getElementById("neighborhood3d-busstop-btn");
   hudEl = document.getElementById("neighborhood3d-hud");
   toastEl = document.getElementById("neighborhood3d-toast");
   resetBtnEl = document.getElementById("neighborhood3d-reset-btn");
@@ -10797,6 +10868,10 @@ async function initNeighborhood3D() {
       if (ev.detail === 0) triggerJump();
     });
     momBtnEl?.addEventListener("click", onMomClick);
+    busStopBtnEl?.addEventListener("click", () => {
+      busStopBtnEl.blur();
+      if (busFlowState?.phase === "riding") busFlowState.car.playerRequestedStop = true;
+    });
     resetBtnEl?.addEventListener("click", startAdventure);
     fullscreenBtnEl?.addEventListener("click", requestWrapFullscreen);
     exitFullscreenBtnEl?.addEventListener("click", exitWrapFullscreen);

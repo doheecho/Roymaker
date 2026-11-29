@@ -245,6 +245,7 @@
           <p id="neighborhood3d-toast" class="neighborhood3d-toast" hidden></p>
           <button type="button" id="neighborhood3d-reset-btn" class="neighborhood3d-reset-btn" hidden>🔄 다시 하기</button>
           <button type="button" id="neighborhood3d-mom-btn" class="neighborhood3d-mom-btn" hidden>👩 엄마 부르기</button>
+          <button type="button" id="neighborhood3d-busstop-btn" class="neighborhood3d-busstop-btn" hidden>🚏<br>BUS STOP</button>
           <button type="button" id="neighborhood3d-exit-fullscreen-btn" class="neighborhood3d-exit-fullscreen-btn" hidden>↙ 화면 축소</button>
           <div class="neighborhood3d-move-group">
             <button type="button" id="neighborhood3d-walk-btn" class="neighborhood3d-mode-btn active" hidden>🚶 걷기</button>
@@ -365,8 +366,8 @@
       }
     }
   </script>
-  <script type="module" src="neighborhood3d.js?v=20261129d"></script>
-  <script src="main.js?v=20261125a"></script>
+  <script type="module" src="neighborhood3d.js?v=20261129e"></script>
+  <script src="main.js?v=20261129a"></script>
   <script>
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
