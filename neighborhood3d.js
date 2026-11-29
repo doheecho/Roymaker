@@ -534,6 +534,7 @@ async function buildStaticScene() {
     buildGlbTerrain(scene),
     preloadParkHillsBaseModel(),
     loadBusStopData(),
+    loadBusLineData(),
   ]);
   const needsFlatGround = terrainRes.needsFlatGround;
   if (terrainRes.terrainMesh && (terrainShapes.length || parkHillsWalkIndices.size)) {
@@ -6350,9 +6351,44 @@ async function loadBusStopData() {
       }
       next.set(r.stopId, { stopName: r.stopName || "", prevStop: r.prevStop || "", nextStop: r.nextStop || "", routes });
     });
+    // prevStop·nextStop 칸에 이름 대신 stopId를 적어 둔 경우를 대비해, 그 값으로 같은 표에서
+    // 한 번 더 이름을 찾아 둔다 — stopId가 없거나 못 찾으면(기존처럼 이름이 바로 적혀 있으면)
+    // 원래 값을 그대로 쓴다.
+    next.forEach((info) => {
+      info.prevStop = next.get(info.prevStop)?.stopName || info.prevStop;
+      info.nextStop = next.get(info.nextStop)?.stopName || info.nextStop;
+    });
     busStopData = next;
   } catch (err) {
     console.warn("busstops.csv를 못 불러왔다 — 버스정류장 안내판은 빈 쉘터만 보인다", err);
+  }
+}
+const BUS_LINE_CSV_PATH = "busline.csv";
+let busRoutes = new Map(); // 노선 이름(예: "성동01") → 정차 순서대로의 stopId 배열
+async function loadBusLineData() {
+  try {
+    const buf = await (await fetch(`${BUS_LINE_CSV_PATH}?v=${ASSET_VERSION}`)).arrayBuffer();
+    // 엑셀에서 내보낸 CSV라 EUC-KR(= 사실상 CP949)로 저장돼 있다 — UTF-8로 읽으면 한글이 깨진다.
+    const text = new TextDecoder("euc-kr").decode(buf);
+    const rows = text.split(/\r?\n/).filter((l) => l.length > 0).map((l) => l.split(","));
+    if (!rows.length) return;
+    const header = rows[0];
+    const next = new Map();
+    header.forEach((label, ci) => {
+      const name = (label || "").trim();
+      if (!name) return;
+      const ids = [];
+      for (let ri = 1; ri < rows.length; ri++) {
+        const v = (rows[ri][ci] || "").trim();
+        // busline.csv는 "04546"처럼 앞에 0을 채워 적어 뒀는데, busstops.csv·map_data.js의
+        // stopId는 "4546"처럼 0을 안 채운 형태라 그대로 비교하면 못 찾는다 — 앞 0을 떼서 맞춘다.
+        if (v) ids.push(v.replace(/^0+(?=\d)/, "")); // 중간에 빈 칸이 있으면 건너뛰고 그 아래 값을 계속 찾는다
+      }
+      if (ids.length) next.set(name, ids);
+    });
+    busRoutes = next;
+  } catch (err) {
+    console.warn("busline.csv를 못 불러왔다 — 버스 전광판에 실제 노선 순서가 안 쓰인다", err);
   }
 }
 const BUS_SIGN_ROUTE_COLOR = { 간선: "#1e5fd9", 지선: "#2e8b3d", 마을: "#71a93a", 광역: "#d9302e", 순환: "#f2b705" };
@@ -6459,6 +6495,25 @@ const busStopCheckPoints = PLACES.filter((p) => p.type === "버스정류장" && 
 let busFlowState = null; // null | { phase: "waiting", stopId, selectedBus } | { phase: "riding", car }
 let busStopDismissed = null; // 방금 "지나간다"를 고른 정류장 stopId — 그 반경을 벗어날 때까지 다시 안 뜬다
 let busStopBtnEl = null;
+let ledEl = null, ledCurrentEl = null, ledNextEl = null, ledHideTimer = null;
+// 버스 전광판: 타고 있는 버스가 다음 정류장에 거의 다 왔을 때(버스 방송처럼) 이번/다음 정류장
+// 이름을 잠깐 띄운다. busline.csv(노선별 stopId 순서)로 "다음"을 찾고, 이름은 busstops.csv에서.
+function showBusLed(st, car) {
+  if (!ledEl || !ledCurrentEl || !ledNextEl) return;
+  const curId = String(st.place.stopId);
+  const route = busRoutes.get(BUS_TYPES[car.busType]?.label);
+  const idx = route ? route.indexOf(curId) : -1;
+  const nextId = idx >= 0 ? route[(idx + 1) % route.length] : null;
+  ledCurrentEl.textContent = busStopData.get(curId)?.stopName || st.place.name || "";
+  ledNextEl.textContent = (nextId && busStopData.get(nextId)?.stopName) || "-";
+  ledEl.hidden = false;
+  clearTimeout(ledHideTimer);
+  ledHideTimer = setTimeout(() => { ledEl.hidden = true; }, 9000);
+}
+function hideBusLed() {
+  if (ledEl) ledEl.hidden = true;
+  clearTimeout(ledHideTimer);
+}
 function updateBusStopProximity() {
   if (!character || busFlowState || !busStopCheckPoints.length) return;
   const cp = character.position;
@@ -6496,6 +6551,7 @@ function disembarkBus(car) {
     character.position.set(car.x, groundHeightAt(car.x, car.z), car.z);
   }
   if (busStopBtnEl) busStopBtnEl.hidden = true;
+  hideBusLed();
 }
 
 // 지도 위 여러 자리에 똑같이 반복되는 모델(지금은 버스정류장 쉘터 하나뿐)은 자리마다 따로
@@ -8879,9 +8935,15 @@ function updateCars(dt) {
             const to = (st.s - car.s) * car.dir; // raw, 정류장까지
             if (to < -2 || to > 45) continue;
             limit = Math.min(limit, speedToStopWithin(Math.max(0, to) * W));
+            // 타고 있는 버스가 다음 정류장에 거의 다 왔으면(버스 방송처럼) 전광판을 띄운다
+            if (busFlowState?.phase === "riding" && busFlowState.car === car && to < 12 && car.announcedStop !== st) {
+              car.announcedStop = st;
+              showBusLed(st, car);
+            }
             if (to < 1 && car.speed < 0.2) {
               car.dwell = BUS_DWELL_MIN + Math.random() * (BUS_DWELL_MAX - BUS_DWELL_MIN);
               car.lastStop = st; // 다 기다리면 이 정류장은 지나간다
+              car.announcedStop = null; // 다음 구간에서 또 안내할 수 있게
               limit = 0;
               // 플레이어가 이 정류장에서 기다리는 중이면 버스가 도착했다고 알리고,
               // 플레이어가 이 버스를 타고 있었으면 BUS STOP을 눌렀을 때 여기서 내린다.
@@ -10802,6 +10864,9 @@ async function initNeighborhood3D() {
   jumpBtnEl = document.getElementById("neighborhood3d-jump-btn");
   momBtnEl = document.getElementById("neighborhood3d-mom-btn");
   busStopBtnEl = document.getElementById("neighborhood3d-busstop-btn");
+  ledEl = document.getElementById("neighborhood3d-led");
+  ledCurrentEl = document.getElementById("neighborhood3d-led-current");
+  ledNextEl = document.getElementById("neighborhood3d-led-next");
   hudEl = document.getElementById("neighborhood3d-hud");
   toastEl = document.getElementById("neighborhood3d-toast");
   resetBtnEl = document.getElementById("neighborhood3d-reset-btn");
@@ -10841,6 +10906,8 @@ async function initNeighborhood3D() {
       setHour: (h) => setWorldHour(h, false),
       THREE,
       terrainTriIndex: () => terrainTriIndex,
+      getBusRoutes: () => busRoutes,
+      showBusLed,
     };
     await loadCharacter();
     // 113동 중 북서쪽으로 뻗은 날개(WingA)가 건물 중심 쪽(동)·북쪽 모서리에서 북동쪽을 보고

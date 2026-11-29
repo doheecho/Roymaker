@@ -243,6 +243,16 @@
           <p id="neighborhood3d-loading" class="muted">불러오는 중…</p>
           <p id="neighborhood3d-hud" class="neighborhood3d-hud" hidden></p>
           <p id="neighborhood3d-toast" class="neighborhood3d-toast" hidden></p>
+          <div id="neighborhood3d-led" class="nb-led" hidden>
+            <div class="nb-led-row">
+              <span class="nb-led-label">🚌 이번 정류장</span>
+              <div class="nb-led-name" id="neighborhood3d-led-current"></div>
+            </div>
+            <div class="nb-led-row">
+              <span class="nb-led-label">다음 정류장</span>
+              <div class="nb-led-name" id="neighborhood3d-led-next"></div>
+            </div>
+          </div>
           <button type="button" id="neighborhood3d-reset-btn" class="neighborhood3d-reset-btn" hidden>🔄 다시 하기</button>
           <button type="button" id="neighborhood3d-mom-btn" class="neighborhood3d-mom-btn" hidden>👩 엄마 부르기</button>
           <button type="button" id="neighborhood3d-busstop-btn" class="neighborhood3d-busstop-btn" hidden>🚏<br>BUS STOP</button>
@@ -366,7 +376,7 @@
       }
     }
   </script>
-  <script type="module" src="neighborhood3d.js?v=20261129e"></script>
+  <script type="module" src="neighborhood3d.js?v=20261129h"></script>
   <script src="main.js?v=20261129a"></script>
   <script>
     if ("serviceWorker" in navigator) {
