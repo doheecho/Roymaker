@@ -7,7 +7,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import * as MAP_DATA from "./map_data.js?v=20261128b";
+import * as MAP_DATA from "./map_data.js?v=20261129a";
 import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D } from "./road_markings.js?v=20261128a";
 import { FENCE_TYPES, DEFAULT_FENCE_TYPE } from "./fence_types.js?v=20261125b";
 import { TERRAIN_ALIGN } from "./terrain_align.js?v=20261126a";
@@ -27,7 +27,7 @@ const TERRAIN_SHAPES = Array.isArray(MAP_DATA.TERRAIN_SHAPES) ? MAP_DATA.TERRAIN
 // 교차로 구역(맵 에디터 "⭕ 교차로 구역"): 신금호역 교차로처럼 복잡한 다지 교차로를 하나의 구역으로 묶는다
 const INTERSECTION_ZONES = Array.isArray(MAP_DATA.INTERSECTION_ZONES) ? MAP_DATA.INTERSECTION_ZONES : [];
 
-const ASSET_VERSION = "20261127j";
+const ASSET_VERSION = "20261129a";
 
 // 모든 .glb를 이 하나의 로더로 불러온다 — 로더를 호출마다 새로 만들면 매번 파서·확장 설정을
 // 다시 구성하는 비용이 들고, meshopt로 압축한 모델(용량 줄이려고 지오메트리를 압축해 둔 것)을
@@ -6326,51 +6326,88 @@ function conformParkHillsCommunityModel(entry, model) {
 // 입히는 방식 — 맵에디터에서 stopId만 입력해도 이름이 자동으로 채워지는 것과 짝을 이룬다.
 // ════════════════════════════════════════════════════════════════════════════
 const BUS_STOP_CSV_PATH = "busstops.csv";
-let busStopData = new Map(); // stopId(문자열) → { stopName, prevStop, nextStop, routes: [{number, type, desc}] }
-function parseCsvRows(text) {
+const BUS_INFO_CSV_PATH = "businfo.csv";
+// stopId(문자열, 5자리 앞 0 채운 형태) → { stopName, routes: [{ busNo, type, desc, prevStop, nextStop }] }
+// busstops.csv는 한 정류장이 서는 노선 수만큼 행이 반복된다(같은 stopId가 busNo별로 여러 줄) —
+// 노선마다 이전/다음 정류장이 다를 수 있어서 prevStop·nextStop도 행마다(=노선마다) 따로 둔다.
+// type·desc는 businfo.csv(노선번호 기준 전체 노선 정보)에서 busNo로 찾아 붙인다.
+let busStopData = new Map();
+function decodeCsvBuffer(buf) {
+  let text;
+  try {
+    text = new TextDecoder("utf-8", { fatal: true }).decode(buf);
+  } catch {
+    // 엑셀에서 내보낸 CSV(EUC-KR / CP949) 자동 대응
+    text = new TextDecoder("euc-kr").decode(buf);
+  }
+  return text.replace(/^\uFEFF/, "");
+}
+function parseDelimitedRows(text) {
   const lines = text.split(/\r?\n/).filter((l) => l.trim().length > 0);
   if (!lines.length) return [];
-  const header = lines[0].split(",").map((h) => h.trim());
-  return lines.slice(1).map((line) => {
-    const cells = line.split(","); // 이 표엔 쉼표가 들어간 칸이 없어서 단순히 나눠도 된다
-    const row = {};
-    header.forEach((h, i) => { row[h] = (cells[i] ?? "").trim(); });
-    return row;
-  });
+  const sep = lines[0].includes("\t") ? "\t" : ",";
+  return lines.map((l) => l.split(sep));
+}
+// stopId는 실제로 5자리(ARS 번호, 앞자리가 0인 경우가 많다 — "03455", "04546" 등)가 정식 형태다.
+// 4자리로 입력됐거나 엑셀 저장 시 앞 0이 떨어졌으면 앞에 0을 채워 5자리로 맞춘다.
+function normalizeStopId(v) {
+  const s = String(v ?? "").trim();
+  if (!s) return "";
+  return /^\d+$/.test(s) ? s.padStart(5, "0") : s;
 }
 async function loadBusStopData() {
   try {
-    const text = await (await fetch(`${BUS_STOP_CSV_PATH}?v=${ASSET_VERSION}`)).text();
-    const next = new Map();
-    parseCsvRows(text).forEach((r) => {
-      if (!r.stopId) return;
-      const routes = [];
-      for (const n of [1, 2, 3]) {
-        const number = r[`number.${n}`];
-        if (number) routes.push({ number, type: r[`type.${n}`] || "", desc: r[`desc.${n}`] || "" });
-      }
-      next.set(r.stopId, { stopName: r.stopName || "", prevStop: r.prevStop || "", nextStop: r.nextStop || "", routes });
+    const [stopsBuf, infoBuf] = await Promise.all([
+      (await fetch(`${BUS_STOP_CSV_PATH}?v=${ASSET_VERSION}`)).arrayBuffer(),
+      (await fetch(`${BUS_INFO_CSV_PATH}?v=${ASSET_VERSION}`)).arrayBuffer(),
+    ]);
+    const infoRows = parseDelimitedRows(decodeCsvBuffer(infoBuf));
+    const infoHeader = (infoRows[0] || []).map((h) => h.trim());
+    const busInfo = new Map(); // busNo → { type, desc }
+    infoRows.slice(1).forEach((cells) => {
+      const row = {};
+      infoHeader.forEach((h, i) => { row[h] = (cells[i] ?? "").trim(); });
+      if (row["노선번호"]) busInfo.set(row["노선번호"], { type: row.Type || "", desc: row.Desc || "" });
     });
-    // prevStop·nextStop 칸에 이름 대신 stopId를 적어 둔 경우를 대비해, 그 값으로 같은 표에서
-    // 한 번 더 이름을 찾아 둔다 — stopId가 없거나 못 찾으면(기존처럼 이름이 바로 적혀 있으면)
-    // 원래 값을 그대로 쓴다.
+
+    const stopRows = parseDelimitedRows(decodeCsvBuffer(stopsBuf));
+    const stopHeader = (stopRows[0] || []).map((h) => h.trim());
+    const next = new Map();
+    stopRows.slice(1).forEach((cells) => {
+      const row = {};
+      stopHeader.forEach((h, i) => { row[h] = (cells[i] ?? "").trim(); });
+      const stopId = normalizeStopId(row.stopId);
+      if (!stopId || !row.busNo) return;
+      if (!next.has(stopId)) next.set(stopId, { stopName: row.stopName || "", routes: [] });
+      const prevStopId = normalizeStopId(row.prevStop);
+      const nextStopId = normalizeStopId(row.nextStop);
+      const routes = next.get(stopId).routes;
+      if (!routes.some((rt) => rt.busNo === row.busNo && rt.prevStopId === prevStopId && rt.nextStopId === nextStopId)) {
+        routes.push({ busNo: row.busNo, prevStopId, nextStopId });
+      }
+    });
+    // prevStopId·nextStopId는 다른 행의 stopId를 가리키니 같은 표에서 정류장 이름을 찾아 붙이고,
+    // businfo.csv에서 노선 유형(Type)·설명(Desc)도 함께 연결한다.
     next.forEach((info) => {
-      info.prevStop = next.get(info.prevStop)?.stopName || info.prevStop;
-      info.nextStop = next.get(info.nextStop)?.stopName || info.nextStop;
+      info.routes.forEach((rt) => {
+        rt.prevStop = next.get(rt.prevStopId)?.stopName || rt.prevStopId || "";
+        rt.nextStop = next.get(rt.nextStopId)?.stopName || rt.nextStopId || "";
+        const bi = busInfo.get(rt.busNo);
+        rt.type = bi?.type || "";
+        rt.desc = bi?.desc || "";
+      });
     });
     busStopData = next;
   } catch (err) {
-    console.warn("busstops.csv를 못 불러왔다 — 버스정류장 안내판은 빈 쉘터만 보인다", err);
+    console.warn("busstops.csv/businfo.csv를 못 불러왔다 — 버스정류장 안내판은 빈 쉘터만 보인다", err);
   }
 }
 const BUS_LINE_CSV_PATH = "busline.csv";
-let busRoutes = new Map(); // 노선 이름(예: "성동01") → 정차 순서대로의 stopId 배열
+let busRoutes = new Map(); // 노선 이름(예: "성동01") → 정차 순서대로의 5자리 stopId 배열
 async function loadBusLineData() {
   try {
     const buf = await (await fetch(`${BUS_LINE_CSV_PATH}?v=${ASSET_VERSION}`)).arrayBuffer();
-    // 엑셀에서 내보낸 CSV라 EUC-KR(= 사실상 CP949)로 저장돼 있다 — UTF-8로 읽으면 한글이 깨진다.
-    const text = new TextDecoder("euc-kr").decode(buf);
-    const rows = text.split(/\r?\n/).filter((l) => l.length > 0).map((l) => l.split(","));
+    const rows = parseDelimitedRows(decodeCsvBuffer(buf));
     if (!rows.length) return;
     const header = rows[0];
     const next = new Map();
@@ -6379,10 +6416,8 @@ async function loadBusLineData() {
       if (!name) return;
       const ids = [];
       for (let ri = 1; ri < rows.length; ri++) {
-        const v = (rows[ri][ci] || "").trim();
-        // busline.csv는 "04546"처럼 앞에 0을 채워 적어 뒀는데, busstops.csv·map_data.js의
-        // stopId는 "4546"처럼 0을 안 채운 형태라 그대로 비교하면 못 찾는다 — 앞 0을 떼서 맞춘다.
-        if (v) ids.push(v.replace(/^0+(?=\d)/, "")); // 중간에 빈 칸이 있으면 건너뛰고 그 아래 값을 계속 찾는다
+        const v = normalizeStopId(rows[ri][ci]);
+        if (v) ids.push(v); // 중간에 빈 칸이 있으면 건너뛰고 그 아래 값을 계속 찾는다
       }
       if (ids.length) next.set(name, ids);
     });
@@ -6425,8 +6460,8 @@ function makeBusStopSignTexture(info, stopId) {
   g.fillText(`ID ${stopId}`, 120, 56);
   g.strokeStyle = "#333a46";
   g.beginPath(); g.moveTo(14, 70); g.lineTo(226, 70); g.stroke();
-  const routes = info.routes.length ? info.routes : [{ number: "-", type: "", desc: "운행 정보 없음" }];
-  const rowH = 80;
+  const routes = info.routes.length ? info.routes : [{ busNo: "-", type: "", desc: "운행 정보 없음", prevStop: "", nextStop: "" }];
+  const rowH = 90;
   routes.slice(0, 3).forEach((rt, i) => {
     const y = 82 + i * rowH;
     g.fillStyle = BUS_SIGN_ROUTE_COLOR[rt.type] || "#555c6b";
@@ -6435,7 +6470,7 @@ function makeBusStopSignTexture(info, stopId) {
     g.fill();
     g.fillStyle = "#ffffff";
     g.font = "bold 18px sans-serif";
-    g.fillText(rt.number, 44, y + 23);
+    g.fillText(rt.busNo, 44, y + 23, 56);
     g.textAlign = "left";
     g.fillStyle = "#d8dde6";
     g.font = "13px sans-serif";
@@ -6443,14 +6478,12 @@ function makeBusStopSignTexture(info, stopId) {
     g.fillStyle = "#9aa4b5";
     g.font = "11px sans-serif";
     wrapTextChars(g, rt.desc || "", 84, y + 30, 150, 13, 2);
+    if (rt.prevStop || rt.nextStop) {
+      g.font = "10px sans-serif";
+      wrapTextChars(g, `◀${rt.prevStop || "-"}  ${rt.nextStop || "-"}▶`, 14, y + 60, 212, 12, 1);
+    }
     g.textAlign = "center";
   });
-  g.strokeStyle = "#333a46";
-  g.beginPath(); g.moveTo(14, 330); g.lineTo(226, 330); g.stroke();
-  g.fillStyle = "#9aa4b5";
-  g.font = "12px sans-serif";
-  if (info.prevStop) { g.textAlign = "left"; g.fillText(`◀ ${info.prevStop}`, 14, 350, 210); }
-  if (info.nextStop) { g.textAlign = "right"; g.fillText(`${info.nextStop} ▶`, 226, 350, 210); }
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
@@ -6458,8 +6491,9 @@ function makeBusStopSignTexture(info, stopId) {
 const BUS_SIGN_W = 0.3, BUS_SIGN_H = 0.42; // world 단위(실제 약 2×2.8m)
 function buildBusStopSign(entry) {
   if (entry.busSign) return;
-  const info = busStopData.get(String(entry.place.stopId)) || { stopName: entry.place.name, prevStop: "", nextStop: "", routes: [] };
-  const tex = makeBusStopSignTexture(info, entry.place.stopId);
+  const normId = normalizeStopId(entry.place.stopId);
+  const info = busStopData.get(normId) || { stopName: entry.place.name, routes: [] };
+  const tex = makeBusStopSignTexture(info, normId);
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(BUS_SIGN_W, BUS_SIGN_H), new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide }));
   const rot = entry.place.rotationDeg != null ? THREE.MathUtils.degToRad(entry.place.rotationDeg) : entry.rotY;
   const offset = 1.6 * WORLD_SCALE; // 쉘터 옆으로 비켜 세운다(raw 약 1.6m)
@@ -6490,7 +6524,7 @@ function removeBusStopSign(entry) {
 // ════════════════════════════════════════════════════════════════════════════
 const BUS_BOARD_RADIUS = 1.0 * WORLD_SCALE; // 정류장에서 이 거리(raw 1m) 안이면 팝업이 뜬다
 const busStopCheckPoints = PLACES.filter((p) => p.type === "버스정류장" && p.stopId != null).map((p) => ({
-  stopId: String(p.stopId), x: p.x * WORLD_SCALE, z: p.z * WORLD_SCALE,
+  stopId: normalizeStopId(p.stopId), x: p.x * WORLD_SCALE, z: p.z * WORLD_SCALE,
 }));
 let busFlowState = null; // null | { phase: "waiting", stopId, selectedBus } | { phase: "riding", car }
 let busStopDismissed = null; // 방금 "지나간다"를 고른 정류장 stopId — 그 반경을 벗어날 때까지 다시 안 뜬다
@@ -6500,12 +6534,15 @@ let ledEl = null, ledCurrentEl = null, ledNextEl = null, ledHideTimer = null;
 // 이름을 잠깐 띄운다. busline.csv(노선별 stopId 순서)로 "다음"을 찾고, 이름은 busstops.csv에서.
 function showBusLed(st, car) {
   if (!ledEl || !ledCurrentEl || !ledNextEl) return;
-  const curId = String(st.place.stopId);
-  const route = busRoutes.get(BUS_TYPES[car.busType]?.label);
+  const curId = normalizeStopId(st.place.stopId);
+  const busLabel = BUS_TYPES[car.busType]?.label;
+  const route = busRoutes.get(busLabel);
   const idx = route ? route.indexOf(curId) : -1;
   const nextId = idx >= 0 ? route[(idx + 1) % route.length] : null;
-  ledCurrentEl.textContent = busStopData.get(curId)?.stopName || st.place.name || "";
-  ledNextEl.textContent = (nextId && busStopData.get(nextId)?.stopName) || "-";
+  const stopInfo = busStopData.get(curId);
+  ledCurrentEl.textContent = stopInfo?.stopName || st.place.name || "";
+  const fallbackNext = stopInfo?.routes.find((r) => r.busNo === busLabel)?.nextStop;
+  ledNextEl.textContent = (nextId && busStopData.get(nextId)?.stopName) || fallbackNext || "-";
   ledEl.hidden = false;
   clearTimeout(ledHideTimer);
   ledHideTimer = setTimeout(() => { ledEl.hidden = true; }, 9000);
@@ -6527,13 +6564,14 @@ function updateBusStopProximity() {
   window.onBusStopArrival?.(near.stopId);
 }
 window.getBusStopInfo = function getBusStopInfo(stopId) {
-  const info = busStopData.get(String(stopId));
+  const id = normalizeStopId(stopId);
+  const info = busStopData.get(id);
   return info
-    ? { stopId: String(stopId), ...info }
-    : { stopId: String(stopId), stopName: "버스정류장", prevStop: "", nextStop: "", routes: [] };
+    ? { stopId: id, ...info }
+    : { stopId: id, stopName: "버스정류장", routes: [] };
 };
 window.startBusWait = function startBusWait(stopId, selectedBus) {
-  busFlowState = { phase: "waiting", stopId: String(stopId), selectedBus };
+  busFlowState = { phase: "waiting", stopId: normalizeStopId(stopId), selectedBus };
 };
 window.cancelBusWait = function cancelBusWait() {
   busFlowState = null;
@@ -8948,7 +8986,7 @@ function updateCars(dt) {
               // 플레이어가 이 정류장에서 기다리는 중이면 버스가 도착했다고 알리고,
               // 플레이어가 이 버스를 타고 있었으면 BUS STOP을 눌렀을 때 여기서 내린다.
               if (st.place.stopId != null) {
-                if (busFlowState?.phase === "waiting" && busFlowState.stopId === String(st.place.stopId)) {
+                if (busFlowState?.phase === "waiting" && busFlowState.stopId === normalizeStopId(st.place.stopId)) {
                   window.onBusArrival?.({ label: BUS_TYPES[car.busType]?.label || "버스", car });
                 } else if (busFlowState?.phase === "riding" && busFlowState.car === car && car.playerRequestedStop) {
                   disembarkBus(car);
