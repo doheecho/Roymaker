@@ -471,6 +471,22 @@
   "width": 13.5,
   "depth": 14.833
  },
+ "models/place_hanjin101.glb": {
+  "file": "img/skyview/place_hanjin101.webp",
+  "hash": "abbfd79fd9",
+  "minX": -22.426,
+  "minZ": -16.346,
+  "width": 44.917,
+  "depth": 32.75
+ },
+ "models/place_hanjin102.glb": {
+  "file": "img/skyview/place_hanjin102.webp",
+  "hash": "91b21f67c2",
+  "minX": -22.426,
+  "minZ": -16.346,
+  "width": 44.917,
+  "depth": 32.75
+ },
  "models/place_library.glb": {
   "file": "img/skyview/place_library.webp",
   "hash": "f27f08453e",
