@@ -6428,93 +6428,8 @@ async function loadBusLineData() {
     console.warn("busline.csv를 못 불러왔다 — 버스 전광판에 실제 노선 순서가 안 쓰인다", err);
   }
 }
-const BUS_SIGN_ROUTE_COLOR = { 간선: "#1e5fd9", 지선: "#2e8b3d", 마을: "#71a93a", 광역: "#d9302e", 순환: "#f2b705" };
-function wrapTextChars(g, text, x, y, maxWidth, lineHeight, maxLines) {
-  let line = "", lines = 0;
-  for (const ch of text) {
-    const test = line + ch;
-    if (line && g.measureText(test).width > maxWidth) {
-      g.fillText(line, x, y + lines * lineHeight, maxWidth);
-      line = ch;
-      lines++;
-      if (lines >= maxLines) return;
-    } else line = test;
-  }
-  if (line) g.fillText(line, x, y + lines * lineHeight, maxWidth);
-}
-// 쉘터 glb 내부의 정확한 표지판 자리에 자식으로 붙이는 방식은 생성기 버전마다 쉘터 치수가
-// 달라서(실측 bbox가 올릴 때마다 바뀜) 믿을 수 없었다 — 그래서 쉘터 바로 옆 바닥에 별도로
-// 세우는 간판 방식(입간판·학교 속도표지판과 같은 패턴)으로 되돌린다. 모양은 쉘터 안이 아니지만
-// 어느 쉘터 glb를 올리든 항상 제자리에 뜬다.
-function makeBusStopSignTexture(info, stopId) {
-  const c = document.createElement("canvas");
-  c.width = 240;
-  c.height = 360;
-  const g = c.getContext("2d");
-  g.fillStyle = "#15181f";
-  g.fillRect(0, 0, 240, 360);
-  g.fillStyle = "#ffffff";
-  g.textAlign = "center";
-  g.font = "bold 22px sans-serif";
-  g.fillText(info.stopName || "버스정류장", 120, 34, 220);
-  g.fillStyle = "#9aa4b5";
-  g.font = "14px sans-serif";
-  g.fillText(`ID ${stopId}`, 120, 56);
-  g.strokeStyle = "#333a46";
-  g.beginPath(); g.moveTo(14, 70); g.lineTo(226, 70); g.stroke();
-  const routes = info.routes.length ? info.routes : [{ busNo: "-", type: "", desc: "운행 정보 없음", prevStop: "", nextStop: "" }];
-  const rowH = 90;
-  routes.slice(0, 3).forEach((rt, i) => {
-    const y = 82 + i * rowH;
-    g.fillStyle = BUS_SIGN_ROUTE_COLOR[rt.type] || "#555c6b";
-    g.beginPath();
-    if (g.roundRect) g.roundRect(14, y, 60, 34, 8); else g.rect(14, y, 60, 34);
-    g.fill();
-    g.fillStyle = "#ffffff";
-    g.font = "bold 18px sans-serif";
-    g.fillText(rt.busNo, 44, y + 23, 56);
-    g.textAlign = "left";
-    g.fillStyle = "#d8dde6";
-    g.font = "13px sans-serif";
-    g.fillText(rt.type || "", 84, y + 14);
-    g.fillStyle = "#9aa4b5";
-    g.font = "11px sans-serif";
-    wrapTextChars(g, rt.desc || "", 84, y + 30, 150, 13, 2);
-    if (rt.prevStop || rt.nextStop) {
-      g.font = "10px sans-serif";
-      wrapTextChars(g, `◀${rt.prevStop || "-"}  ${rt.nextStop || "-"}▶`, 14, y + 60, 212, 12, 1);
-    }
-    g.textAlign = "center";
-  });
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
-const BUS_SIGN_W = 0.3, BUS_SIGN_H = 0.42; // world 단위(실제 약 2×2.8m)
-function buildBusStopSign(entry) {
-  if (entry.busSign) return;
-  const normId = normalizeStopId(entry.place.stopId);
-  const info = busStopData.get(normId) || { stopName: entry.place.name, routes: [] };
-  const tex = makeBusStopSignTexture(info, normId);
-  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(BUS_SIGN_W, BUS_SIGN_H), new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide }));
-  const rot = entry.place.rotationDeg != null ? THREE.MathUtils.degToRad(entry.place.rotationDeg) : entry.rotY;
-  const offset = 1.6 * WORLD_SCALE; // 쉘터 옆으로 비켜 세운다(raw 약 1.6m)
-  const sx = entry.px + Math.sin(rot) * offset, sz = entry.pz + Math.cos(rot) * offset;
-  // entry.group 기준이 아니라 입간판·학교 표지판처럼 groundHeightAt로 직접 바닥에 앉힌다
-  // (entry.group.position.y는 건물 높이 보정이 섞여 있어 작은 지면 애셋에는 안 맞는다).
-  mesh.position.set(sx, groundHeightAt(sx, sz) + BUS_SIGN_H / 2 + 0.05, sz);
-  mesh.rotation.y = rot;
-  scene.add(mesh);
-  entry.busSign = mesh;
-}
-function removeBusStopSign(entry) {
-  if (!entry.busSign) return;
-  scene.remove(entry.busSign);
-  entry.busSign.geometry.dispose();
-  entry.busSign.material.map?.dispose();
-  entry.busSign.material.dispose();
-  entry.busSign = null;
-}
+// 정류장 안내는 쉘터 옆 3D 간판 대신, 10m 이내로 들어오면 화면 좌측에 뜨는 2D 팝업으로 보여준다
+// (buildBusStopSign/2D popup 전환 — updateBusStopInfoPopup 참고).
 
 // ════════════════════════════════════════════════════════════════════════════
 // ── 버스 타기: 정류장 1m 안에 들어가면 main.js의 presentChoice 팝업으로 안내·대기/통과를
@@ -6535,9 +6450,12 @@ let busFlowState = null; // null | { phase: "waiting", stopId, selectedBus } | {
 let busStopDismissed = null; // 방금 "지나간다"를 고른 정류장 stopId — 그 반경을 벗어날 때까지 다시 안 뜬다
 let busPromptBusy = false; // 정류장/탑승 팝업이 이미 열려 있는 동안 중복 호출 방지
 let busStopBtnEl = null;
-let ledEl = null, ledCurrentEl = null, ledNextEl = null, ledHideTimer = null;
-// 버스 전광판: 타고 있는 버스가 다음 정류장에 거의 다 왔을 때(버스 방송처럼) 이번/다음 정류장
-// 이름을 잠깐 띄운다. 실제 노선 순서(car.routeStops / busline.csv)로 "다음"을 찾고, 이름은 busstops.csv에서.
+let busStopPopupEl = null; // 정류장 10m 이내에서 화면 좌측에 뜨는 2D 안내 팝업(3D 간판 대체)
+let busStopPopupShownId = null; // 지금 팝업에 표시 중인 stopId — 매 프레임 DOM을 다시 안 그리게
+let ledEl = null, ledRouteEl = null, ledCurrentEl = null, ledNextEl = null;
+// 버스 전광판: 타고 있는 동안 항상 떠 있고, 정류장을 "출발"하는 순간 바로 이번/다음 정류장
+// 이름을 갱신한다(도착해서가 아니라). 실제 노선 순서(car.routeStops / busline.csv)로 "다음"을
+// 찾고, 이름은 busstops.csv에서, 노선 머리글은 businfo.csv의 desc(기점↔종점)에서 가져온다.
 function showBusLed(st, car) {
   if (!ledEl || !ledCurrentEl || !ledNextEl) return;
   const curId = normalizeStopId(st.place.stopId);
@@ -6556,16 +6474,28 @@ function showBusLed(st, car) {
   ledCurrentEl.textContent = stopInfo?.stopName || st.place.name || "";
   const fallbackNext = stopInfo?.routes.find((r) => r.busNo === busLabel)?.nextStop;
   ledNextEl.textContent = (nextId && busStopData.get(nextId)?.stopName) || fallbackNext || "-";
+  if (ledRouteEl) {
+    const bi = busInfoByNo.get(busLabel);
+    ledRouteEl.textContent = busLabel ? `${busLabel}번${bi?.desc ? ` (${bi.desc.replace(/↔/g, "-")})` : ""}` : "";
+  }
   ledEl.hidden = false;
-  clearTimeout(ledHideTimer);
-  ledHideTimer = setTimeout(() => { ledEl.hidden = true; }, 9000);
 }
 function hideBusLed() {
   if (ledEl) ledEl.hidden = true;
-  clearTimeout(ledHideTimer);
 }
 function updateBusStopProximity() {
-  if (!character || busFlowState || busPromptBusy || !busStopCheckPoints.length) return;
+  if (!character) return;
+  if (busFlowState?.phase === "waiting") {
+    // 기다리는 중엔 자유롭게 움직일 수 있게 했으니, 정류장에서 10m(raw) 이상 멀어지면 자동으로 대기를 접는다
+    const stop = busStopCheckPoints.find((b) => b.stopId === busFlowState.stopId);
+    if (stop && Math.hypot(character.position.x - stop.x, character.position.z - stop.z) > 10 * WORLD_SCALE) {
+      busFlowState = null;
+      busPromptBusy = false;
+      busStopDismissed = null; // 다시 가까워지면 팝업이 또 뜨도록
+    }
+    return;
+  }
+  if (busFlowState || busPromptBusy || !busStopCheckPoints.length) return;
   const cp = character.position;
   let near = null;
   let bestD = Infinity;
@@ -6584,6 +6514,51 @@ function updateBusStopProximity() {
   busStopDismissed = near.stopId;
   busPromptBusy = true;
   window.onBusStopArrival?.(near.stopId);
+}
+const BUS_INFO_POPUP_RADIUS = 10 * WORLD_SCALE; // raw 10m
+function renderBusStopInfoPopup(stopId) {
+  if (!busStopPopupEl) return;
+  const info = busStopData.get(stopId) || { stopName: "버스정류장", routes: [] };
+  const routesHtml = info.routes.length
+    ? info.routes.slice(0, 3).map((r) => `
+      <div class="nb-busstop-route">
+        <b class="bus-num">${r.busNo}</b><span class="nb-busstop-type">${r.type || ""}</span>
+        <div class="nb-busstop-desc">${r.desc || ""}</div>
+        <div class="nb-busstop-prevnext">◀ ${r.prevStop || "-"}  ${r.nextStop || "-"} ▶</div>
+      </div>`).join("")
+    : `<div class="nb-busstop-route">운행 노선 정보 없음</div>`;
+  busStopPopupEl.innerHTML = `
+    <div class="nb-busstop-name">${info.stopName || "버스정류장"}</div>
+    <div class="nb-busstop-id">ID ${stopId}</div>
+    ${routesHtml}`;
+}
+function hideBusStopInfoPopup() {
+  if (busStopPopupShownId === null) return;
+  busStopPopupShownId = null;
+  busStopPopupEl?.classList.remove("visible");
+}
+// 정류장 10m 이내면 화면 좌측에 계속 떠 있는 2D 팝업(쉘터 옆 3D 간판 대신) — 타는 중엔
+// 캐릭터 위치가 버스를 따라가서 지나치는 모든 정류장마다 뜨면 정신없으니 숨긴다(전광판이 대신한다).
+function updateBusStopInfoPopup() {
+  if (!busStopPopupEl || !character || busFlowState?.phase === "riding" || !busStopCheckPoints.length) {
+    hideBusStopInfoPopup();
+    return;
+  }
+  const cp = character.position;
+  let near = null, bestD = Infinity;
+  for (const bs of busStopCheckPoints) {
+    const d = Math.hypot(cp.x - bs.x, cp.z - bs.z);
+    if (d <= BUS_INFO_POPUP_RADIUS && d < bestD) { bestD = d; near = bs; }
+  }
+  if (!near) {
+    hideBusStopInfoPopup();
+    return;
+  }
+  if (busStopPopupShownId !== near.stopId) {
+    busStopPopupShownId = near.stopId;
+    renderBusStopInfoPopup(near.stopId);
+  }
+  busStopPopupEl.classList.add("visible");
 }
 window.setBusPromptBusy = function setBusPromptBusy(v) {
   busPromptBusy = !!v;
@@ -6615,6 +6590,13 @@ window.boardBusNow = function boardBusNow(car) {
   if (car) { car.awaitingBoard = false; car.dwell = Math.min(car.dwell || 0, 1.0); }
   if (character) character.visible = false;
   if (busStopBtnEl) busStopBtnEl.hidden = false;
+  if (car?.lastStop) showBusLed(car.lastStop, car);
+};
+// main.js가 "하차한다/그냥 간다" 선택을 받은 뒤 결과를 알려오면 실제로 내리거나(disembark=true)
+// 하차벨 요청만 취소한다(그대로 탑승 유지).
+window.resolveBusStopRequest = function resolveBusStopRequest(car, disembark) {
+  car.playerRequestedStop = false;
+  if (disembark) disembarkBus(car);
 };
 function disembarkBus(car) {
   busFlowState = null;
@@ -6773,7 +6755,6 @@ function onPlaceModelReady(entry, gltf) {
       }
       entry.loadedModel = model;
       fitShopToModel(entry); // 입간판이 건물 안에 들어갔으면 옮기고, 문 닫은 시간엔 셔터
-      if (entry.place.type === "버스정류장" && entry.place.stopId != null) buildBusStopSign(entry);
       if (entry.placeholder) entry.placeholder.visible = false;
 }
 
@@ -6868,7 +6849,6 @@ function updateModelStreaming(dt) {
       disposeObject3D(entry.loadedModel);
       entry.loadedModel = null;
       removeShopShutter(entry);
-      removeBusStopSign(entry);
       if (entry.placeholder) entry.placeholder.visible = true;
     }
   });
@@ -7691,7 +7671,7 @@ function updateMovement(dt) {
   characterMoving = false;
   if (!character || dancing) return;
   if (currentErrand?.phase === "awaitingDialog") return; // 편의점 대화 중엔 멈춰 선다
-  if (busFlowState) return; // 버스정류장에서 기다리거나 버스에 타고 있는 동안은 멈춰 선다(버스 위치를 그대로 따라간다)
+  if (busFlowState?.phase === "riding") return; // 버스에 타고 있는 동안은 멈춰 선다(버스 위치를 그대로 따라간다) — 기다리는 중엔 자유롭게 움직일 수 있다
   const { forward: inputForward, right: inputRight, mag: inputMag } = getMoveInput();
   const moving = inputMag > 0.05;
   characterMoving = moving || (jumping && jumpLaunchSpeed > 0);
@@ -7960,6 +7940,7 @@ function animate() {
   const dt = Math.min(clock.getDelta(), 0.05);
   updateMovement(dt);
   updateBusStopProximity();
+  updateBusStopInfoPopup();
   updateEnemies(dt);
   updateFriend(dt);
   updatePickups(dt);
@@ -8905,7 +8886,7 @@ function spawnBusOnRoute(car) {
       active: true, mode: "road", seg: r.i, s, dir, lane, turn: null,
       x: pose.x, z: pose.z, fx: pose.fx, fz: pose.fz,
       lean: 0, prevYaw: undefined, dwell: 0, awaitingBoard: false,
-      lastStop: st, announcedStop: null,
+      lastStop: st,
       routeStopIdx: stops.length >= 2 ? (i + 1) % stops.length : 0,
     });
     car.maxSpeed = BUS_MAX_SPEED * (0.94 + Math.random() * 0.12);
@@ -8943,7 +8924,7 @@ function bringAwaitedBusUpstream(stopId, selectedBus) {
   Object.assign(targetBus, {
     active: true, mode: "road", seg: r.i, s, dir: prevStop.dir, lane, turn: null,
     x: pose.x, z: pose.z, fx: pose.fx, fz: pose.fz,
-    dwell: 0, awaitingBoard: false, lastStop: prevStop, announcedStop: null,
+    dwell: 0, awaitingBoard: false, lastStop: prevStop,
     routeStopIdx: idx,
   });
   targetBus.maxSpeed = targetBus.maxSpeed || BUS_MAX_SPEED;
@@ -9289,7 +9270,13 @@ function updateCars(dt) {
         } else if (car.dwell > 0) {
           car.dwell -= dt;
           limit = 0;
-          if (car.dwell <= 0) car.dwell = 0;
+          if (car.dwell <= 0) {
+            car.dwell = 0;
+            // 정류장을 출발하는 순간 전광판을 바로 갱신한다(도착해서가 아니라 출발해서)
+            if (busFlowState?.phase === "riding" && busFlowState.car === car && car.lastStop) {
+              showBusLed(car.lastStop, car);
+            }
+          }
         } else {
           const hasRoute = car.routeStops && car.routeStops.length >= 2;
           const targetStop = hasRoute ? car.routeStops[car.routeStopIdx] : null;
@@ -9301,15 +9288,9 @@ function updateCars(dt) {
             const to = (st.s - car.s) * car.dir; // raw, 정류장까지
             if (to < -2 || to > 45) continue;
             limit = Math.min(limit, speedToStopWithin(Math.max(0, to) * W));
-            // 타고 있는 버스가 다음 정류장에 거의 다 왔으면(버스 방송처럼) 전광판을 띄운다
-            if (busFlowState?.phase === "riding" && busFlowState.car === car && to < 12 && car.announcedStop !== st) {
-              car.announcedStop = st;
-              showBusLed(st, car);
-            }
             if (to < 1.5 && car.speed < 0.25) {
               car.dwell = BUS_DWELL_MIN + Math.random() * (BUS_DWELL_MAX - BUS_DWELL_MIN);
               car.lastStop = st; // 다 기다리면 이 정류장은 지나간다
-              car.announcedStop = null; // 다음 구간에서 또 안내할 수 있게
               limit = 0;
               if (hasRoute) {
                 car.routeStopIdx = (car.routeStopIdx + 1) % car.routeStops.length;
@@ -9324,7 +9305,7 @@ function updateCars(dt) {
                   car.awaitingBoard = true;
                   window.onBusArrival?.({ label: busLabel, stopId: stStopId, car });
                 } else if (busFlowState?.phase === "riding" && busFlowState.car === car && car.playerRequestedStop) {
-                  disembarkBus(car);
+                  window.onBusStopDisembarkChoice?.(stStopId, busLabel, car);
                 } else if (!busFlowState && !busPromptBusy && character) {
                   const dPlayer = Math.hypot(cp.x - st.place.x * W, cp.z - st.place.z * W);
                   if (dPlayer <= BUS_BOARD_RADIUS) {
@@ -11040,6 +11021,9 @@ function playCrossBeep() {
 function playCrossTick() {
   playTone({ freq: 1500, start: 0, dur: 0.025, gain: 0.035, type: "square", filter: 3000 });
 }
+function playBusStopBell() {
+  playTone({ freq: 1046.5, start: 0, dur: 0.35, gain: 0.08, type: "sine" });
+}
 function playHorn(vol = 1) {
   [392, 494].forEach((f) => playTone({ freq: f, type: "square", dur: 0.5, gain: 0.07 * vol, attack: 0.012, filter: 1600 }));
 }
@@ -11244,8 +11228,10 @@ async function initNeighborhood3D() {
   momBtnEl = document.getElementById("neighborhood3d-mom-btn");
   busStopBtnEl = document.getElementById("neighborhood3d-busstop-btn");
   ledEl = document.getElementById("neighborhood3d-led");
+  ledRouteEl = document.getElementById("neighborhood3d-led-route");
   ledCurrentEl = document.getElementById("neighborhood3d-led-current");
   ledNextEl = document.getElementById("neighborhood3d-led-next");
+  busStopPopupEl = document.getElementById("neighborhood3d-busstop-popup");
   hudEl = document.getElementById("neighborhood3d-hud");
   toastEl = document.getElementById("neighborhood3d-toast");
   resetBtnEl = document.getElementById("neighborhood3d-reset-btn");
@@ -11318,7 +11304,13 @@ async function initNeighborhood3D() {
     momBtnEl?.addEventListener("click", onMomClick);
     busStopBtnEl?.addEventListener("click", () => {
       busStopBtnEl.blur();
-      if (busFlowState?.phase === "riding") busFlowState.car.playerRequestedStop = true;
+      if (busFlowState?.phase === "riding") {
+        busFlowState.car.playerRequestedStop = true;
+        ensureAudio();
+        playBusStopBell();
+        const nextName = (ledNextEl && !ledEl?.hidden && ledNextEl.textContent) || "다음 정류장";
+        showToast(`버스 하차벨을 눌렀다 (다음 정류장: ${nextName})`);
+      }
     });
     resetBtnEl?.addEventListener("click", startAdventure);
     fullscreenBtnEl?.addEventListener("click", requestWrapFullscreen);

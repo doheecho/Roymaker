@@ -243,14 +243,15 @@
           <p id="neighborhood3d-loading" class="muted">불러오는 중…</p>
           <p id="neighborhood3d-hud" class="neighborhood3d-hud" hidden></p>
           <p id="neighborhood3d-toast" class="neighborhood3d-toast" hidden></p>
+          <div id="neighborhood3d-busstop-popup" class="nb-busstop-popup"></div>
           <div id="neighborhood3d-led" class="nb-led" hidden>
+            <div class="nb-led-route" id="neighborhood3d-led-route"></div>
             <div class="nb-led-row">
-              <span class="nb-led-label">🚌 이번 정류장</span>
-              <div class="nb-led-name" id="neighborhood3d-led-current"></div>
-            </div>
-            <div class="nb-led-row">
-              <span class="nb-led-label">다음 정류장</span>
-              <div class="nb-led-name" id="neighborhood3d-led-next"></div>
+              <span class="nb-led-label">이번</span>
+              <span class="nb-led-name" id="neighborhood3d-led-current"></span>
+              <span class="nb-led-arrow">▶</span>
+              <span class="nb-led-label">다음</span>
+              <span class="nb-led-name" id="neighborhood3d-led-next"></span>
             </div>
           </div>
           <button type="button" id="neighborhood3d-reset-btn" class="neighborhood3d-reset-btn" hidden>🔄 다시 하기</button>
@@ -376,8 +377,8 @@
       }
     }
   </script>
-  <script type="module" src="neighborhood3d.js?v=20261129l"></script>
-  <script src="main.js?v=20261129c"></script>
+  <script type="module" src="neighborhood3d.js?v=20261129m"></script>
+  <script src="main.js?v=20261129d"></script>
   <script>
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));

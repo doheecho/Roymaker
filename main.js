@@ -2079,7 +2079,8 @@ function presentChoice(panelId, heading, options, { body = null, tone = null, sp
       btn.type = "button";
       btn.className = "transport-btn";
       btn.disabled = !!opt.disabled;
-      btn.textContent = opt.label;
+      if (opt.labelHtml) btn.innerHTML = opt.labelHtml;
+      else btn.textContent = opt.label;
       if (opt.hint) btn.title = opt.hint;
       btn.addEventListener("click", (ev) => {
         ev.stopPropagation();
@@ -4680,11 +4681,15 @@ window.onBusStopArrival = async function onBusStopArrival(stopId) {
     // 같은 노선번호가 순환 양방향 등으로 중복 표시되지 않게 정리
     const seen = new Set();
     const uniqueRoutes = info.routes.filter((r) => !seen.has(r.busNo) && seen.add(r.busNo));
-    const busOptions = uniqueRoutes.map((r) => ({ label: `${r.busNo}${r.desc ? ` · ${r.desc}` : ""}`, value: r.busNo }));
+    const busOptions = uniqueRoutes.map((r) => ({
+      label: `${r.busNo}${r.desc ? ` · ${r.desc}` : ""}`,
+      labelHtml: `<b class="bus-num">${r.busNo}</b>${r.desc ? ` · ${r.desc}` : ""}`,
+      value: r.busNo,
+    }));
     busOptions.push({ label: "취소하고 걷기", value: "__cancel__" });
     selectedBus = await presentChoice("event-panel", "버스를 기다린다", busOptions, {
       body: "어떤 버스를 기다릴까?",
-      tone: "event",
+      tone: "bus-select",
     });
     if (selectedBus === "__cancel__") {
       window.setBusPromptBusy?.(false);
@@ -4733,6 +4738,26 @@ window.onBusDirectArrival = async function onBusDirectArrival(arrived) {
     window.finishBusBoardPrompt?.(arrived?.car);
     window.setBusPromptBusy?.(false);
   }
+};
+
+// BUS STOP(하차벨)을 누른 뒤 다음 정류장에 도착하면 내릴지 그냥 갈지 묻는다.
+// "그냥 간다"를 고르면 기사님이 한소리 하고 비행화가 오른다(장난으로 벨만 누른 셈이니까).
+window.onBusStopDisembarkChoice = async function onBusStopDisembarkChoice(stopId, busLabel, car) {
+  const info = window.getBusStopInfo?.(stopId);
+  const choice = await presentChoice("event-panel", `${info?.stopName || "정류장"}에 도착했다`, [
+    { label: "하차한다", value: "off" },
+    { label: "그냥 간다", value: "stay" },
+  ], { tone: "event" });
+  if (choice === "off") {
+    window.resolveBusStopRequest?.(car, true);
+    return;
+  }
+  await presentChoice("event-panel", "버스 기사", [{ label: "▶", value: true }], {
+    body: `"바쁜데 왜 장난으로 벨만 누르고 안 내리는거야?"`,
+    tone: "event",
+  });
+  applyEffect({ delinquency: 1 });
+  window.resolveBusStopRequest?.(car, false);
 };
 
 function blockPlace(block) {

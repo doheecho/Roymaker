@@ -881,6 +881,8 @@ li:last-child { border-bottom: none; }
 .pm-dialog[data-tone="danger"] { background: linear-gradient(180deg, #6b2230 0%, #3a1220 100%); }
 .pm-dialog[data-tone="phone"] { background: linear-gradient(180deg, #1f4d4a 0%, #12302e 100%); }
 .pm-dialog[data-tone="hot"] { background: linear-gradient(180deg, #5a3a1c 0%, #33200f 100%); }
+.pm-dialog[data-tone="bus-select"] { left: auto; right: 10px; width: min(42vw, 440px); max-width: 42vw; }
+.bus-num { color: #ffe14d; font-weight: 900; }
 .pm-portrait {
   flex: none;
   width: 96px;
@@ -1725,17 +1727,52 @@ li:last-child { border-bottom: none; }
   top: 56px;
   transform: translateX(-50%);
   z-index: 11;
-  width: min(86%, 300px);
-  padding: 14px 16px;
+  width: max-content;
+  max-width: 92%;
+  padding: 8px 18px;
   border-radius: 10px;
   background: #0c1420;
   box-shadow: 0 10px 24px rgba(0, 0, 0, 0.4);
   pointer-events: none;
 }
 .nb-led[hidden] { display: none; }
-.nb-led-row + .nb-led-row { margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, 0.12); }
-.nb-led-label { display: block; font-family: "Gowun Dodum", sans-serif; font-size: 12px; font-weight: 700; color: #5ec8f2; }
-.nb-led-name { font-family: "Jua", sans-serif; font-size: 20px; line-height: 1.3; color: #fff; margin-top: 2px; word-break: keep-all; }
+.nb-led-route {
+  font-family: "Jua", sans-serif;
+  font-size: 13px;
+  color: #ffe14d;
+  text-align: center;
+  margin-bottom: 4px;
+  white-space: nowrap;
+}
+.nb-led-row { display: flex; align-items: baseline; gap: 8px; white-space: nowrap; }
+.nb-led-label { font-family: "Gowun Dodum", sans-serif; font-size: 12px; font-weight: 700; color: #5ec8f2; }
+.nb-led-name { font-family: "Jua", sans-serif; font-size: 18px; line-height: 1.3; color: #fff; word-break: keep-all; }
+.nb-led-arrow { color: #5ec8f2; font-size: 12px; }
+.nb-busstop-popup {
+  position: absolute;
+  left: 14px;
+  top: 90px;
+  z-index: 11;
+  width: min(62vw, 240px);
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #15181f;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.4);
+  pointer-events: none;
+  opacity: 0;
+  transform: translateX(-8px);
+  transition: opacity 0.4s ease, transform 0.4s ease;
+}
+.nb-busstop-popup.visible { opacity: 1; transform: translateX(0); }
+.nb-busstop-name { font-family: "Jua", sans-serif; font-size: 16px; color: #fff; }
+.nb-busstop-id { font-family: "Gowun Dodum", sans-serif; font-size: 11px; color: #9aa4b5; margin: 2px 0 8px; }
+.nb-busstop-route { padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, 0.12); font-family: "Gowun Dodum", sans-serif; }
+.nb-busstop-route:first-of-type { padding-top: 0; border-top: none; }
+.nb-busstop-route + .nb-busstop-route { margin-top: 8px; }
+.nb-busstop-route .bus-num { font-size: 15px; margin-right: 6px; }
+.nb-busstop-type { font-size: 11px; color: #d8dde6; }
+.nb-busstop-desc { font-size: 11px; color: #9aa4b5; margin-top: 2px; }
+.nb-busstop-prevnext { font-size: 10px; color: #6b7686; margin-top: 2px; }
 .neighborhood3d-hud {
   position: absolute;
   left: 12px;
