@@ -205,7 +205,7 @@ export const PLACES = [
   { id: 276, name: "금호새마을금고", floors: 10, type: "기타", x: -657, z: 106.5, model: "models/place_금호새마을금고.glb", scaleRatio: 1.5 },
   { id: 277, name: "", floors: 5, type: "중형마트", x: 162.1, z: -142.6, model: "models/place_벽산하이마트.glb", scaleRatio: 1.5 },
   { id: 278, name: "", floors: 15, type: "기타", x: 181.5, z: -108.7, model: "models/place_성동공유센터.glb", rotationDeg: -10.9, scaleRatio: 1.5 },
-  { id: 279, name: "", floors: 15, type: "기타", x: -686.3, z: 103.1, model: "models/place_금호무지개노인복지센터.glb" },
+  { id: 279, name: "", floors: 15, type: "기타", x: -684.5, z: 102.6, model: "models/place_금호무지개노인복지센터.glb", rotationDeg: 3, scaleRatio: 1.5 },
 ];
 
 // 2026-11-21 갱신: 금호파크힐스 단지 주변(위 네 상수로 폭을 정하던 구간 중 old raw 기준
@@ -318,7 +318,7 @@ export const ROAD_SEGMENTS = [
   { a: [-216.5, 546.3], b: [-182.5, 442.1], width: 15 },
   { a: [-671, -26.2], b: [-588.2, -16.1], width: 5, curve: [-642.4, -28], sidewalk: 10, lanes: 1 },
   { a: [-707.1, 70.3], b: [-633.1, 82.7], width: 10, sidewalk: 10 },
-  { a: [-700.7, 133.2], b: [-643.6, 135.4], width: 10, sidewalk: 5 },
+  { a: [-700.7, 133.2], b: [-643.6, 135.4], width: 10, sidewalk: 10 },
   { a: [-522.7, 170.3], b: [-448.1, 105.5], width: 5, sidewalk: 10 },
   { a: [-17.5, -620.2], b: [48.9, -595.4], width: 15, curve: [15.9, -595.7] },
   { a: [114.6, -592.8], b: [48.9, -595.4], width: 15 },
