@@ -55,11 +55,10 @@ export const PLACES = [
   { id: 28, name: "메가MGC커피", floors: 2, type: "카페", x: 50, z: -227.6, diagonal: true, model: "models/3D_place_megacoffee.glb", rotationDeg: 0, scaleRatio: 1.7 },
   { id: 29, name: "아담리즈수학·CU", floors: 3, type: "편의점", x: -101, z: -235.4, model: "models/place_adamleeds.glb", scaleRatio: 1.5 },
   { id: 30, name: "분식집", floors: 4, type: "식당", x: -31, z: -224.7, model: "models/place_bunsik.glb", scaleRatio: 1.1 },
-  { id: 31, name: "신금호두산위브 101동", floors: 15, type: "아파트", x: -270.2, z: -211.9, model: "models/place_신금호두산위브101.glb" },
+  { id: 31, name: "신금호두산위브 101동", floors: 15, type: "아파트", x: -271.1, z: -201.1, y: 1, model: "models/place_신금호두산위브101.glb", scaleRatio: 1.3 },
   { id: 32, name: "신금호두산위브 102동", floors: 15, type: "아파트", x: -220.7, z: -224.7, model: "models/place_신금호두산위브102.glb", scaleRatio: 1.3 },
   { id: 33, name: "신금호두산위브 103동", floors: 15, type: "아파트", x: -262.1, z: -272.7, model: "models/place_신금호두산위브103.glb", scaleRatio: 1.3 },
   { id: 34, name: "신금호두산위브 104동", floors: 15, type: "아파트", x: -162.5, z: -250.1, model: "models/place_신금호두산위브104.glb", scaleRatio: 1.3 },
-  { id: 35, name: "신금호두산위브 105동", floors: 15, type: "아파트", x: -113.8, z: -313.6, model: "models/place_신금호두산위브105.glb" },
   { id: 41, name: "행당한진타운 101동", floors: 15, type: "아파트", x: 389.9, z: -225.1 },
   { id: 42, name: "행당한진타운 102동", floors: 15, type: "아파트", x: 505.8, z: -296.5 },
   { id: 43, name: "행당한진타운 103동", floors: 15, type: "아파트", x: 465.7, z: -225.8 },
@@ -147,7 +146,7 @@ export const PLACES = [
   { id: 212, name: "신금호역 인근 상가", floors: 15, type: "기타", x: -540, z: -83, model: "models/place_신금호역5번출구앞상가.glb", rotationDeg: -3.2, scaleRatio: 1.3 },
   { id: 213, name: "신금호역 인근 상가", floors: 5, type: "기타", x: -623.5, z: 22.2, model: "models/place_megacoffee2.glb", rotationDeg: -25.5, scaleRatio: 1.5 },
   { id: 214, name: "주택", floors: 5, type: "기타", x: 15.4, z: -226.6, model: "models/place_bagel.glb", rotationDeg: 0.8, scaleRatio: 1.4 },
-  { id: 216, name: "주택가", floors: 3, type: "기타", x: -97.6, z: -320.5, y: -3, model: "models/place_금북주택가.glb", rotationDeg: -4.5, scaleRatio: 1.3 },
+  { id: 216, name: "주택가", floors: 3, type: "기타", x: -91.9, z: -305.1, y: -3, model: "models/place_금북주택가.glb", rotationDeg: -4.5 },
   { id: 217, name: "금호1가동 주민센터", floors: 5, type: "아파트", x: -340.6, z: -63.2, model: "models/place_금호1가동주민센터.glb", rotationDeg: 28.9, scaleRatio: 1.5 },
   { id: 218, name: "GS25", floors: 15, type: "아파트", x: -21.8, z: -576.1, model: "models/place_gs25극미점.glb", scaleRatio: 1.8 },
   { id: 219, name: "상가", floors: 15, type: "기타", x: 2.6, z: -510.1, model: "models/place_산마을돈타운2.glb", scaleRatio: 1.4 },
@@ -197,6 +196,7 @@ export const PLACES = [
   { id: 267, name: "", floors: 3, type: "기타", x: 16.8, z: 99.6, y: 0.5, model: "models/place_삼화페인트.glb", rotationDeg: 9.4, scaleRatio: 1.8 },
   { id: 268, name: "", floors: 15, type: "상가", x: -568.1, z: 173.2, y: -3, model: "models/place_신금호숯불갈비.glb", scaleRatio: 1.5 },
   { id: 269, name: "114동", floors: 15, type: "아파트", x: -17.6, z: -708.4, model: "models/place_왕십리풍림아이원114.glb", rotationDeg: 13.2 },
+  { id: 270, name: "신금호두산위브 105동", floors: 15, type: "아파트", x: -130.2, z: -314.4, model: "models/place_신금호두산위브105.glb", rotationDeg: 24, scaleRatio: 1.3 },
 ];
 
 // 2026-11-21 갱신: 금호파크힐스 단지 주변(위 네 상수로 폭을 정하던 구간 중 old raw 기준
