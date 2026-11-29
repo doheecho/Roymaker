@@ -43,12 +43,12 @@ export const PLACES = [
   { id: 5, name: "금호파크힐스 105동·이마트24", floors: 15, type: "아파트", x: -121.1, z: -124.9, rotationDeg: 0 },
   { id: 17, name: "파리바게뜨", floors: 6, type: "카페", x: 38.6, z: -160.9, diagonal: true, model: "models/place_남광빌딩.glb", rotationDeg: -4, scaleRatio: 1.5 },
   { id: 18, name: "대현교회", floors: 4, type: "기타", x: -240.1, z: -120.3, church: true, model: "models/place_대현교회.glb", rotationDeg: 20.8 },
-  { id: 19, name: "금호고등학교", floors: 5, type: "학교", x: -60.6, z: 193.5, y: -6.5, model: "models/place_금호고등학교.glb", rotationDeg: -3.1, scaleRatio: 1.8 },
+  { id: 19, name: "금호고등학교", floors: 5, type: "학교", x: -60.6, z: 193.5, y: -14.5, model: "models/place_금호고등학교.glb", rotationDeg: -3.1, scaleRatio: 1.8 },
   { id: 20, name: "금호파크힐스 117동", floors: 15, type: "아파트", x: 54.9, z: 276.8, y: -1.5, model: "models/place_금파힐117동.glb", rotationDeg: -0.8, scaleRatio: 1.3 },
   { id: 21, name: "금호119안전센터", floors: 2, type: "기타", x: 16.6, z: 78.9, model: "models/place_금호119안전센터1.glb", rotationDeg: -0.3, scaleRatio: 1.3 },
   { id: 22, name: "성동구립금호도서관", floors: 4, type: "도서관", x: 89.1, z: 90.9, model: "models/place_library.glb", rotationDeg: 0, scaleRatio: 1.5 },
   { id: 23, name: "성동구보건소금호분소", floors: 4, type: "보건소", x: 189.1, z: 248.9 },
-  { id: 24, name: "성동아이사랑복합문화센터", floors: 5, type: "기타", x: 147.1, z: 262.6, y: -0.5, model: "models/place_성동아이사랑복합문화센터.glb", rotationDeg: -9.2, scaleRatio: 1.3 },
+  { id: 24, name: "성동아이사랑복합문화센터", floors: 5, type: "기타", x: 147.1, z: 262.6, y: -1, model: "models/place_성동아이사랑복합문화센터.glb", rotationDeg: -9.2, scaleRatio: 1.3 },
   { id: 25, name: "태비KTS태권스쿨", floors: 4, type: "학원", x: 117.4, z: -98, model: "models/3D_place_taekwondo.glb", rotationDeg: 0, scaleRatio: 1.5 },
   { id: 26, name: "NEW웰빙마트", floors: 4, type: "중형마트", x: 106.6, z: -153.5, diagonal: true, model: "models/place_홍일빌딩.glb", rotationDeg: -4.6, scaleRatio: 1.5 },
   { id: 27, name: "롯데마트행당점", floors: 6, type: "대형마트", x: 638.2, z: -370.4, model: "models/place_롯데마트.glb", rotationDeg: 31.9, scaleRatio: 1.9, terrain: "baked" },
@@ -196,6 +196,7 @@ export const PLACES = [
   { id: 266, name: "구립금일어린이집", floors: 5, type: "기타", x: 91.9, z: 132.3, model: "models/place_구립금일어린이집.glb", rotationDeg: -7.3, scaleRatio: 1.3 },
   { id: 267, name: "", floors: 3, type: "기타", x: 22.7, z: 111.8, y: 0.5, model: "models/place_삼화페인트.glb", rotationDeg: 9.4, scaleRatio: 1.8 },
   { id: 268, name: "", floors: 15, type: "상가", x: -586.7, z: 175.6, model: "models/place_신금호숯불갈비.glb", scaleRatio: 1.5 },
+  { id: 269, name: "114동", floors: 15, type: "아파트", x: -17.6, z: -708.4, model: "models/place_왕십리풍림아이원114.glb", rotationDeg: 13.2 },
 ];
 
 // 2026-11-21 갱신: 금호파크힐스 단지 주변(위 네 상수로 폭을 정하던 구간 중 old raw 기준
@@ -254,7 +255,7 @@ export const ROAD_SEGMENTS = [
   { a: [114.7, -11.3], b: [138.8, 60.1], width: 10.3 },
   { a: [138.8, 60.1], b: [148.9, 138], width: 12.1, lanes: 2 },
   { a: [905.3, -284], b: [874.2, -210.8], width: 10, curve: [898.5, -253.7] },
-  { a: [684.8, -73.6], b: [416, 16], width: 6 },
+  { a: [684.8, -73.6], b: [416, 16], width: 6, curve: [476.7, 54.5] },
   { a: [65.4, -53.3], b: [26.7, -55.3], width: 10, sidewalk: 5 },
   { a: [416, 16], b: [441.6, 145.6], width: 6 },
   { a: [441.6, 145.6], b: [510.4, 208], width: 6, curve: [438, 163.2] },
