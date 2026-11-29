@@ -871,6 +871,14 @@
   "width": 100.507,
   "depth": 148.727
  },
+ "models/place_금화신금호.glb": {
+  "file": "img/skyview/place_금화신금호.webp",
+  "hash": "ef5db2c903",
+  "minX": -29.059,
+  "minZ": -26.703,
+  "width": 59,
+  "depth": 53.5
+ },
  "models/place_남광빌딩.glb": {
   "file": "img/skyview/place_남광빌딩.webp",
   "hash": "7d38278065",
