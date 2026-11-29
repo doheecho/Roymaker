@@ -993,11 +993,11 @@
  },
  "models/place_성동중앙교회.glb": {
   "file": "img/skyview/place_성동중앙교회.webp",
-  "hash": "80adb0cdad",
-  "minX": -22.746,
-  "minZ": -25.557,
-  "width": 34.667,
-  "depth": 39.75
+  "hash": "6b46c337b5",
+  "minX": -22.132,
+  "minZ": -25.467,
+  "width": 34.083,
+  "depth": 38.5
  },
  "models/place_신금호두산위브102.glb": {
   "file": "img/skyview/place_신금호두산위브102.webp",
