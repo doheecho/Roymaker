@@ -25,12 +25,37 @@
   #overlay[data-layer-filter="nature"] > .layer-nature { display: inline; }
   #overlay.sky-hidden > .sky-layer, #overlay.sky-hidden .sky-layer { display: none; }
   #skyOpacity { width: 80px; vertical-align: middle; }
-  html, body { margin: 0; height: 100%; font-family: "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
+  html, body { margin: 0; width: 100%; max-width: 100%; height: 100%; overflow: hidden; font-family: "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
   body { display: flex; flex-direction: column; background: #20232a; color: #e8eaf0; }
-  #toolbar {
-    display: flex; align-items: center; gap: 8px; padding: 8px 12px; flex-wrap: wrap;
-    background: #2b2f38; border-bottom: 1px solid #3a3f4b; flex: none;
+  #toolbarWrap {
+    display: flex; align-items: stretch; flex: none; width: 100%; max-width: 100%;
+    background: #2b2f38; border-bottom: 1px solid #3a3f4b; position: relative; z-index: 5;
   }
+  .tb-scroll-btn {
+    display: none; flex: none; align-items: center; justify-content: center;
+    width: 30px; padding: 0; border: none; background: #232730; color: #e8eaf0;
+    font: inherit; font-size: 13px; cursor: pointer; user-select: none; touch-action: manipulation;
+  }
+  .tb-scroll-btn:hover { background: #3a3f4b; }
+  .tb-scroll-btn:disabled { opacity: 0.25; cursor: default; }
+  .tb-scroll-btn:disabled:hover { background: #232730; }
+  #tbScrollLeft { border-right: 1px solid #3a3f4b; }
+  #tbScrollRight { border-left: 1px solid #3a3f4b; }
+  #toolbarWrap.has-scroll .tb-scroll-btn { display: flex; }
+  #toolbar {
+    display: flex; align-items: center; gap: 8px; padding: 8px 12px;
+    flex: 1 1 auto; min-width: 0; width: 0;
+    flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden;
+    -webkit-overflow-scrolling: touch; touch-action: pan-x; overscroll-behavior-x: contain;
+    scrollbar-width: thin; scrollbar-color: #646b7a #20232a;
+    background: #2b2f38;
+  }
+  #toolbar::-webkit-scrollbar { height: 6px; }
+  #toolbar::-webkit-scrollbar-track { background: #20232a; }
+  #toolbar::-webkit-scrollbar-thumb { background: #5a6170; border-radius: 3px; }
+  #toolbar::-webkit-scrollbar-thumb:hover { background: #757e91; }
+  #toolbar > * { flex: none; white-space: nowrap; }
+  #toolbar input[type="range"] { touch-action: auto; }
   #toolbar button, #toolbar input {
     font: inherit; font-size: 13px; padding: 6px 10px; border-radius: 6px; border: 1px solid #4a4f5b;
     background: #3a3f4b; color: #e8eaf0; cursor: pointer;
@@ -39,12 +64,13 @@
   #toolbar button:hover { background: #4a4f5b; }
   #toolbar button.active { background: #2f7a3f; border-color: #3f9a52; }
   #layerFilterGroup {
-    display: inline-flex; align-items: center; gap: 3px; padding: 2px 4px;
-    background: #1e2128; border: 1px solid #3a3f4b; border-radius: 7px;
+    display: inline-flex; flex: none; align-items: center; gap: 3px; padding: 2px 4px;
+    background: #1e2128; border: 1px solid #3a3f4b; border-radius: 7px; white-space: nowrap;
   }
   #layerFilterGroup .filter-title { font-size: 11px; color: #9aa0ad; padding: 0 4px 0 3px; user-select: none; white-space: nowrap; }
   #layerFilterGroup button {
     padding: 4px 8px; font-size: 12px; border-color: transparent; background: transparent; color: #c3c8d3;
+    flex: none; white-space: nowrap;
   }
   #layerFilterGroup button:hover { background: #343946; color: #fff; }
   #layerFilterGroup button.active { background: #2f5f8a; border-color: #4a8ac4; color: #fff; font-weight: 600; }
@@ -52,7 +78,7 @@
   #toolbar .hint { color: #9aa0ad; font-size: 12px; margin-left: auto; }
   #toolbar button:disabled { opacity: 0.4; cursor: default; }
   #toolbar button:disabled:hover { background: #3a3f4b; }
-  #main { flex: 1; display: flex; min-height: 0; }
+  #main { flex: 1; display: flex; min-height: 0; min-width: 0; }
   #stageWrap { flex: 1; overflow: auto; background: #14161a; position: relative; }
   #stage { position: relative; transform-origin: 0 0; }
   #stage img { display: block; user-select: none; -webkit-user-drag: none; }
@@ -227,9 +253,9 @@
 
   /* ── 휴대폰(좁은 화면): 툴바는 가로로 밀어서 보고, 편집 패널은 아래 서랍으로 ── */
   @media (max-width: 760px) {
-    #toolbar { flex-wrap: nowrap; overflow-x: auto; gap: 6px; padding: 6px 8px; padding-top: max(6px, env(safe-area-inset-top)); scrollbar-width: none; }
-    #toolbar::-webkit-scrollbar { display: none; }
-    #toolbar > * { flex: none; }
+    #toolbarWrap { padding-top: env(safe-area-inset-top); }
+    #toolbar { gap: 6px; padding: 6px 8px; }
+    .tb-scroll-btn { width: 32px; font-size: 14px; }
     #toolbar button, #toolbar input { font-size: 14px; padding: 8px 10px; }
     #toolbar input[type="text"] { width: 130px; font-size: 16px; }
     #toolbar .hint { display: none; }
@@ -252,9 +278,9 @@
   }
   /* ── 폴드 펼친 화면·태블릿(손가락 + 넓은 화면): 툴바 한 줄, 편집 패널은 오른쪽에서 접고 펼치기 ── */
   @media (pointer: coarse) and (min-width: 761px) {
-    #toolbar { flex-wrap: nowrap; overflow-x: auto; gap: 8px; padding: 8px 10px; padding-top: max(8px, env(safe-area-inset-top)); scrollbar-width: none; }
-    #toolbar::-webkit-scrollbar { display: none; }
-    #toolbar > * { flex: none; }
+    #toolbarWrap { padding-top: env(safe-area-inset-top); }
+    #toolbar { gap: 8px; padding: 8px 10px; }
+    .tb-scroll-btn { width: 34px; font-size: 15px; }
     #toolbar button, #toolbar input { font-size: 15px; padding: 9px 12px; }
     #toolbar input[type="text"] { width: 160px; font-size: 16px; }
     #toolbar .hint { display: none; }
@@ -286,47 +312,51 @@
 </style>
 </head>
 <body>
-<div id="toolbar">
-  <button id="zoomOutBtn">🔍-</button>
-  <span id="zoomLabel" style="min-width:48px; text-align:center;">40%</span>
-  <button id="zoomInBtn">🔍+</button>
-  <input id="searchInput" type="text" placeholder="건물 이름 검색 후 Enter" />
-  <span class="sep"></span>
-  <label id="labelToggleWrap"><input type="checkbox" id="labelToggle" checked /> 라벨 표시</label>
-  <label id="skyToggleWrap" title="models/의 glb를 위에서 본 그림(img/skyview/)을 각 건물 자리에 깝니다 — 그림은 node tools/make_skyview.cjs로 만듭니다"><input type="checkbox" id="skyToggle" checked /> 스카이뷰</label>
-  <input id="skyOpacity" type="range" min="0.2" max="1" step="0.05" value="0.9" title="스카이뷰 진하기" />
-  <label id="laneToggleWrap" title="도로를 게임과 같은 실제 폭·색·차선으로 그립니다"><input type="checkbox" id="laneToggle" checked /> 차선</label>
-  <input id="roadOpacity" type="range" min="0.2" max="1" step="0.05" value="0.85" title="도로 진하기(낮추면 밑의 지도 사진이 비쳐 보여요)" />
-  <label id="terrainToggleWrap" title="실제 지형(models/GameMap.glb)을 위에서 찍은 그림을 지도 자리에 깝니다 — 그림은 node tools/make_terrain_topdown.cjs로 만듭니다"><input type="checkbox" id="terrainToggle" /> 실제 지형</label>
-  <input id="terrainOpacity" type="range" min="0.1" max="1" step="0.05" value="0.9" title="지형 그림 진하기" />
-  <span class="sep"></span>
-  <div id="layerFilterGroup" role="group" aria-label="레이어 단독 보기 필터" title="원하는 요소 한 가지만 골라서 보고 편집할 수 있어요 (같은 버튼을 다시 누르면 전체 보기)">
-    <span class="filter-title">보기</span>
-    <button type="button" data-filter="all" class="active">👁 전체</button>
-    <button type="button" data-filter="shape" title="평지·경사 구역(고도)만 표시하고 다른 레이어 클릭을 막습니다">⛰ 고도만</button>
-    <button type="button" data-filter="road" title="도로·보도·신호등만 표시합니다">🛣️ 도로만</button>
-    <button type="button" data-filter="fence" title="울타리만 표시합니다">🧱 울타리만</button>
-    <button type="button" data-filter="place" title="건물 마커와 스카이뷰만 표시합니다">🏢 건물만</button>
-    <button type="button" data-filter="nature" title="공원과 나무만 표시합니다">🌳 공원·나무만</button>
+<div id="toolbarWrap">
+  <button id="tbScrollLeft" class="tb-scroll-btn" type="button" aria-label="메뉴 왼쪽으로 스크롤" title="메뉴 왼쪽으로 스크롤">◀</button>
+  <div id="toolbar">
+    <button id="zoomOutBtn">🔍-</button>
+    <span id="zoomLabel" style="min-width:48px; text-align:center;">40%</span>
+    <button id="zoomInBtn">🔍+</button>
+    <input id="searchInput" type="text" placeholder="건물 이름 검색 후 Enter" />
+    <span class="sep"></span>
+    <label id="labelToggleWrap"><input type="checkbox" id="labelToggle" checked /> 라벨 표시</label>
+    <label id="skyToggleWrap" title="models/의 glb를 위에서 본 그림(img/skyview/)을 각 건물 자리에 깝니다 — 그림은 node tools/make_skyview.cjs로 만듭니다"><input type="checkbox" id="skyToggle" checked /> 스카이뷰</label>
+    <input id="skyOpacity" type="range" min="0.2" max="1" step="0.05" value="0.9" title="스카이뷰 진하기" />
+    <label id="laneToggleWrap" title="도로를 게임과 같은 실제 폭·색·차선으로 그립니다"><input type="checkbox" id="laneToggle" checked /> 차선</label>
+    <input id="roadOpacity" type="range" min="0.2" max="1" step="0.05" value="0.85" title="도로 진하기(낮추면 밑의 지도 사진이 비쳐 보여요)" />
+    <label id="terrainToggleWrap" title="실제 지형(models/GameMap.glb)을 위에서 찍은 그림을 지도 자리에 깝니다 — 그림은 node tools/make_terrain_topdown.cjs로 만듭니다"><input type="checkbox" id="terrainToggle" /> 실제 지형</label>
+    <input id="terrainOpacity" type="range" min="0.1" max="1" step="0.05" value="0.9" title="지형 그림 진하기" />
+    <span class="sep"></span>
+    <div id="layerFilterGroup" role="group" aria-label="레이어 단독 보기 필터" title="원하는 요소 한 가지만 골라서 보고 편집할 수 있어요 (같은 버튼을 다시 누르면 전체 보기)">
+      <span class="filter-title">보기</span>
+      <button type="button" data-filter="all" class="active">👁 전체</button>
+      <button type="button" data-filter="shape" title="평지·경사 구역(고도)만 표시하고 다른 레이어 클릭을 막습니다">⛰ 고도만</button>
+      <button type="button" data-filter="road" title="도로·보도·신호등만 표시합니다">🛣️ 도로만</button>
+      <button type="button" data-filter="fence" title="울타리만 표시합니다">🧱 울타리만</button>
+      <button type="button" data-filter="place" title="건물 마커와 스카이뷰만 표시합니다">🏢 건물만</button>
+      <button type="button" data-filter="nature" title="공원과 나무만 표시합니다">🌳 공원·나무만</button>
+    </div>
+    <span class="sep"></span>
+    <button id="addPlaceBtn">🏢 건물 추가</button>
+    <button id="addRoadBtn">🛣️ 도로 추가</button>
+    <button id="addParkBtn">🌳 공원 추가</button>
+    <button id="addTreeBtn">🌲 나무 추가</button>
+    <button id="addShapeBtn" title="실제 지형 위에 평지(운동장 등)·경사로(진입로 등) 구역을 그립니다 — 지도를 차례로 눌러 꼭짓점을 찍고, 첫 점을 다시 누르거나 Enter로 끝. 높이가 다른 구역 가장자리엔 게임이 옹벽을 세웁니다">⛰ 평지·경사 구역</button>
+    <button id="addTerrainBtn" title="(지금 꺼 둔 예전 기능) 금호파크힐스 단지 높이 점 — 노란 점선 = 높이가 있는 구역">⛰ 단지 높이(꺼둠)</button>
+    <button id="addFenceBtn" title="누른 뒤 지도를 차례로 누르면 그 점들을 따라 울타리가 이어집니다(Esc나 버튼을 다시 누르면 끝)">🧱 울타리 추가</button>
+    <button id="addSignalBtn" title="도로 위를 누르면 그 자리에 횡단보도+신호등을 놓습니다(교차로 끝 근처를 누르면 그 끝의 횡단보도·신호등을 켭니다)">🚦 신호등 추가</button>
+    <button id="addJunctionBtn" title="누른 뒤 지도에서 길끼리 닿거나 가로지르는 자리를 누르면 그 자리만 교차로로 이어 줍니다(이어지지 않은 곳은 주황 점선 원으로 보여요)">🔗 교차로 추가</button>
+    <button id="addZoneBtn" title="누른 뒤 지도를 클릭하면 원형(8각형) 교차로 구역이 생깁니다 — 신금호역처럼 복잡한 다지 교차로 전체를 하나로 묶고 꼭짓점을 끌어 모양을 자유롭게 바꿀 수 있어요">⭕ 교차로 구역</button>
+    <button id="deleteModeBtn" title="누른 뒤 지도에서 교차로(빨간 점선 원)나 신호등(빨간 원)을 누르면 지웁니다">🗑 교차로·신호등 삭제</button>
+    <button id="pickElevationBtn" title="누른 뒤 지도를 누르면 그 자리의 raw 좌표(x,z)와 실제 지형 고도를 클립보드에 복사합니다 — 제미나이에 새 건물 3D 모델링을 요청할 때 붙여넣으면 됩니다">📍 위치+고도 뽑기</button>
+    <span class="hint" id="statusText">neighborhood3d.js 불러오는 중…</span>
+    <button id="undoBtn" title="되돌리기 (Ctrl+Z)" disabled>↶ 되돌리기</button>
+    <button id="redoBtn" title="다시 실행 (Ctrl+Shift+Z 또는 Ctrl+Y)" disabled>↷ 다시</button>
+    <button id="exportBtn">📋 내보내기</button>
+    <button id="ghSaveBtn" title="고친 map_data.js를 GitHub 저장소에 바로 커밋합니다">☁️ GitHub에 저장</button>
   </div>
-  <span class="sep"></span>
-  <button id="addPlaceBtn">🏢 건물 추가</button>
-  <button id="addRoadBtn">🛣️ 도로 추가</button>
-  <button id="addParkBtn">🌳 공원 추가</button>
-  <button id="addTreeBtn">🌲 나무 추가</button>
-  <button id="addShapeBtn" title="실제 지형 위에 평지(운동장 등)·경사로(진입로 등) 구역을 그립니다 — 지도를 차례로 눌러 꼭짓점을 찍고, 첫 점을 다시 누르거나 Enter로 끝. 높이가 다른 구역 가장자리엔 게임이 옹벽을 세웁니다">⛰ 평지·경사 구역</button>
-  <button id="addTerrainBtn" title="(지금 꺼 둔 예전 기능) 금호파크힐스 단지 높이 점 — 노란 점선 = 높이가 있는 구역">⛰ 단지 높이(꺼둠)</button>
-  <button id="addFenceBtn" title="누른 뒤 지도를 차례로 누르면 그 점들을 따라 울타리가 이어집니다(Esc나 버튼을 다시 누르면 끝)">🧱 울타리 추가</button>
-  <button id="addSignalBtn" title="도로 위를 누르면 그 자리에 횡단보도+신호등을 놓습니다(교차로 끝 근처를 누르면 그 끝의 횡단보도·신호등을 켭니다)">🚦 신호등 추가</button>
-  <button id="addJunctionBtn" title="누른 뒤 지도에서 길끼리 닿거나 가로지르는 자리를 누르면 그 자리만 교차로로 이어 줍니다(이어지지 않은 곳은 주황 점선 원으로 보여요)">🔗 교차로 추가</button>
-  <button id="addZoneBtn" title="누른 뒤 지도를 클릭하면 원형(8각형) 교차로 구역이 생깁니다 — 신금호역처럼 복잡한 다지 교차로 전체를 하나로 묶고 꼭짓점을 끌어 모양을 자유롭게 바꿀 수 있어요">⭕ 교차로 구역</button>
-  <button id="deleteModeBtn" title="누른 뒤 지도에서 교차로(빨간 점선 원)나 신호등(빨간 원)을 누르면 지웁니다">🗑 교차로·신호등 삭제</button>
-  <button id="pickElevationBtn" title="누른 뒤 지도를 누르면 그 자리의 raw 좌표(x,z)와 실제 지형 고도를 클립보드에 복사합니다 — 제미나이에 새 건물 3D 모델링을 요청할 때 붙여넣으면 됩니다">📍 위치+고도 뽑기</button>
-  <span class="hint" id="statusText">neighborhood3d.js 불러오는 중…</span>
-  <button id="undoBtn" title="되돌리기 (Ctrl+Z)" disabled>↶ 되돌리기</button>
-  <button id="redoBtn" title="다시 실행 (Ctrl+Shift+Z 또는 Ctrl+Y)" disabled>↷ 다시</button>
-  <button id="exportBtn">📋 내보내기</button>
-  <button id="ghSaveBtn" title="고친 map_data.js를 GitHub 저장소에 바로 커밋합니다">☁️ GitHub에 저장</button>
+  <button id="tbScrollRight" class="tb-scroll-btn" type="button" aria-label="메뉴 오른쪽으로 스크롤" title="메뉴 오른쪽으로 스크롤">▶</button>
 </div>
 <div id="main">
   <div id="stageWrap">
@@ -407,6 +437,70 @@
     toastEl.classList.add("show");
     clearTimeout(toast._t);
     toast._t = setTimeout(() => toastEl.classList.remove("show"), 1800);
+  }
+
+  // ── 상단 툴바 가로 스크롤 보조 (◀/▶ 버튼, 마우스 휠, 마우스/펜 드래그) — 데이터 로딩 전에도 즉시 동작 ──
+  {
+    const tbWrap = document.getElementById("toolbarWrap");
+    const tb = document.getElementById("toolbar");
+    const btnL = document.getElementById("tbScrollLeft");
+    const btnR = document.getElementById("tbScrollRight");
+    const updateTbScroll = () => {
+      const maxScroll = Math.max(0, tb.scrollWidth - tb.clientWidth);
+      tbWrap.classList.toggle("has-scroll", maxScroll > 2);
+      btnL.disabled = tb.scrollLeft <= 1;
+      btnR.disabled = tb.scrollLeft >= maxScroll - 1;
+    };
+    const scrollStep = (dir) => {
+      const step = Math.max(220, Math.round(tb.clientWidth * 0.65));
+      tb.scrollBy({ left: dir * step, behavior: "smooth" });
+    };
+    btnL.addEventListener("click", () => scrollStep(-1));
+    btnR.addEventListener("click", () => scrollStep(1));
+    tb.addEventListener("scroll", updateTbScroll, { passive: true });
+    window.addEventListener("resize", updateTbScroll);
+    if (typeof ResizeObserver !== "undefined") new ResizeObserver(updateTbScroll).observe(tb);
+    // 마우스 휠을 상단 툴바 위에서 굴리면 좌우로 스크롤되게
+    tb.addEventListener("wheel", (ev) => {
+      if (tb.scrollWidth <= tb.clientWidth + 2) return;
+      if (Math.abs(ev.deltaY) > Math.abs(ev.deltaX)) {
+        tb.scrollLeft += ev.deltaY;
+        ev.preventDefault();
+      }
+    }, { passive: false });
+    // 마우스·스타일러스(S-Pen)로 툴바를 좌우로 끌어 스크롤(터치는 브라우저 기본 관성 스크롤 사용)
+    let dragInfo = null;
+    let suppressClickUntil = 0;
+    tb.addEventListener("pointerdown", (ev) => {
+      if (ev.pointerType === "touch" || ev.button !== 0) return;
+      if (ev.target && ev.target.closest && ev.target.closest("input, select, textarea")) return;
+      if (tb.scrollWidth <= tb.clientWidth + 2) return;
+      dragInfo = { id: ev.pointerId, startX: ev.clientX, startLeft: tb.scrollLeft, moved: false };
+    });
+    window.addEventListener("pointermove", (ev) => {
+      if (!dragInfo || ev.pointerId !== dragInfo.id) return;
+      const dx = ev.clientX - dragInfo.startX;
+      if (!dragInfo.moved && Math.abs(dx) > 6) dragInfo.moved = true;
+      if (dragInfo.moved) {
+        tb.scrollLeft = dragInfo.startLeft - dx;
+        ev.preventDefault();
+      }
+    }, { passive: false });
+    const endTbDrag = (ev) => {
+      if (!dragInfo || ev.pointerId !== dragInfo.id) return;
+      if (dragInfo.moved) suppressClickUntil = performance.now() + 250;
+      dragInfo = null;
+    };
+    window.addEventListener("pointerup", endTbDrag);
+    window.addEventListener("pointercancel", endTbDrag);
+    tb.addEventListener("click", (ev) => {
+      if (performance.now() < suppressClickUntil) {
+        ev.preventDefault();
+        ev.stopPropagation();
+      }
+    }, true);
+    updateTbScroll();
+    requestAnimationFrame(updateTbScroll);
   }
 
   // ── neighborhood3d.js에서는 MAP_IMAGE/ROAD_* 상수만, 건물·도로·나무·공원 데이터는 map_data.js에서
@@ -2031,7 +2125,7 @@
     const key = selected ? selected.kind + ":" + (selected.ref.id ?? selected.ref.index ?? selected.ref.uid ?? "") + ":" + (selected.ref.seg ? ROADS.indexOf(selected.ref.seg) : "") : null;
     if (key !== lastPanelKey) setPanelCollapsed(!selected);
     lastPanelKey = key;
-    panelTitle.textContent = !selected ? "편집 패널" : selected.kind === "place" ? `🏢 ${selected.ref.name}` : selected.kind === "road" ? "🛣️ 도로" : selected.kind === "park" ? "🌳 공원" : selected.kind === "crosswalk" ? "🚦 횡단보도·신호등" : selected.kind === "fence" ? "🧱 울타리" : selected.kind === "terrain" ? "⛰ 지형 높이" : selected.kind === "shape" ? "⛰ 평지·경사 구역" : "🌲 나무";
+    panelTitle.textContent = !selected ? "편집 패널" : selected.kind === "place" ? `🏢 ${selected.ref.name}` : selected.kind === "road" ? "🛣️ 도로" : selected.kind === "park" ? "🌳 공원" : selected.kind === "crosswalk" ? "🚦 횡단보도·신호등" : selected.kind === "fence" ? "🧱 울타리" : selected.kind === "terrain" ? "⛰ 지형 높이" : selected.kind === "shape" ? "⛰ 평지·경사 구역" : selected.kind === "izone" ? "⭕ 교차로 구역" : "🌲 나무";
     panelBody.innerHTML = "";
     if (!selected) {
       panelBody.innerHTML = '<p class="empty">건물(원)·도로(선)·공원(초록 네모)·나무(초록 점)·신호등(파란 점)·울타리(하늘색 선)를 클릭해서 선택하세요.</p>';
@@ -2098,21 +2192,53 @@
       });
       yField.appendChild(yBtns);
       panelBody.appendChild(yField);
-      panelBody.appendChild(fieldText("model (glb 경로)", place.model, async (v) => {
+      // model 경로 입력 중에는 패널을 통째로 다시 그리지 않아 커서·한글 조합이 끊기지 않게 한다.
+      // rotationDeg/scaleRatio 활성 상태만 제자리에서 바로 갱신하고, GLB 기본 축 조회는 입력 완료(change/blur) 시점에 수행한다.
+      const rotField = fieldNum("rotationDeg", place.rotationDeg ?? 0, (v) => { place.rotationDeg = v; updateRotHandle(place.id); }, {
+        step: "1", disabled: !place.model, note: place.model ? "노란 손잡이를 드래그해도 바뀝니다." : "이 건물은 모델이 없어 회전이 게임에 적용되지 않습니다.",
+      });
+      const scaleField = fieldNum("scaleRatio", place.scaleRatio ?? 1, (v) => { place.scaleRatio = v; updateSky(place.id); }, {
+        step: "0.05", disabled: !place.model, note: place.model ? "모델이 실제보다 작게/크게 만들어졌을 때 전체 크기를 보정합니다(기본 1)." : "모델이 없는 건물에는 적용되지 않습니다.",
+      });
+      const syncModelDependentFields = () => {
+        const has = !!place.model;
+        rotField.classList.toggle("disabled", !has);
+        const rotInp = rotField.querySelector("input");
+        if (rotInp) rotInp.disabled = !has;
+        const rotNote = rotField.querySelector(".note");
+        if (rotNote) rotNote.textContent = has ? "노란 손잡이를 드래그해도 바뀝니다." : "이 건물은 모델이 없어 회전이 게임에 적용되지 않습니다.";
+        scaleField.classList.toggle("disabled", !has);
+        const scaleInp = scaleField.querySelector("input");
+        if (scaleInp) scaleInp.disabled = !has;
+        const scaleNote = scaleField.querySelector(".note");
+        if (scaleNote) scaleNote.textContent = has ? "모델이 실제보다 작게/크게 만들어졌을 때 전체 크기를 보정합니다(기본 1)." : "모델이 없는 건물에는 적용되지 않습니다.";
+      };
+      const modelField = fieldText("model (glb 경로)", place.model, (v) => {
         place.model = v.trim() || undefined;
-        const n = placeNodes[place.id];
-        n.axis = place.model ? await getDefaultAxis(place) : null;
         updatePlaceVisual(place.id);
-        if (selected && selected.kind === "place" && selected.ref.id === place.id) renderPanel();
+        syncModelDependentFields();
       }, {
         note: "비워 두면 이름표만 뜨고 건물은 보이지 않습니다(예: models/place_새건물.glb).",
-      }));
-      panelBody.appendChild(fieldNum("rotationDeg", place.rotationDeg ?? 0, (v) => { place.rotationDeg = v; updateRotHandle(place.id); }, {
-        step: "1", disabled: !place.model, note: place.model ? "노란 손잡이를 드래그해도 바뀝니다." : "이 건물은 모델이 없어 회전이 게임에 적용되지 않습니다.",
-      }));
-      panelBody.appendChild(fieldNum("scaleRatio", place.scaleRatio ?? 1, (v) => { place.scaleRatio = v; updateSky(place.id); }, {
-        step: "0.05", disabled: !place.model, note: place.model ? "모델이 실제보다 작게/크게 만들어졌을 때 전체 크기를 보정합니다(기본 1)." : "모델이 없는 건물에는 적용되지 않습니다.",
-      }));
+      });
+      const modelInput = modelField.querySelector("input");
+      let lastAxisModel = place.model || "";
+      const resolveModelAxis = async () => {
+        const cur = (modelInput.value || "").trim() || undefined;
+        place.model = cur;
+        syncModelDependentFields();
+        const key = cur || "";
+        if (key === lastAxisModel) return;
+        lastAxisModel = key;
+        const n = placeNodes[place.id];
+        if (!n) return;
+        n.axis = cur ? await getDefaultAxis(place) : null;
+        if (place.model === cur) updatePlaceVisual(place.id);
+      };
+      modelInput.addEventListener("change", resolveModelAxis);
+      modelInput.addEventListener("blur", resolveModelAxis);
+      panelBody.appendChild(modelField);
+      panelBody.appendChild(rotField);
+      panelBody.appendChild(scaleField);
       panelBody.appendChild(deleteButton(() => deletePlace(place.id), "🗑 이 건물 삭제"));
     } else if (selected.kind === "road") {
       const node = selected.ref;
@@ -2462,7 +2588,7 @@
       panelBody.appendChild(h2);
       panelBody.appendChild(fieldText("이름", zone.name, (v) => { zone.name = v; updateZoneVisual(node); }));
       const cr = izoneCenterAndRadius(zone);
-      panelBody.appendChild(fieldNum("크기 — 평균 반지름 (m)", Math.round(cr.r * 10) / 10, (v) => {
+      const radiusField = fieldNum("크기 — 평균 반지름 (m)", Math.round(cr.r * 10) / 10, (v) => {
         if (!Number.isFinite(v) || v < 5) return;
         const cur = izoneCenterAndRadius(zone);
         const k = cur.r > 0.1 ? v / cur.r : 1;
@@ -2472,8 +2598,11 @@
         });
         updateZoneVisual(node);
         scheduleRoadMarkings();
-        renderPanel();
-      }, { step: "1", note: "숫자를 바꾸면 중심을 기준으로 구역 전체가 커지거나 작아집니다." }));
+      }, { step: "1", note: "숫자를 바꾸면 중심을 기준으로 구역 전체가 커지거나 작아집니다." });
+      radiusField.querySelector("input").addEventListener("blur", () => {
+        if (selected && selected.kind === "izone" && selected.ref === node) renderPanel();
+      });
+      panelBody.appendChild(radiusField);
       const circleBtn = document.createElement("button");
       circleBtn.className = "full";
       circleBtn.textContent = "⭕ 원형(8각형)으로 맞추기";
@@ -2510,12 +2639,15 @@
       });
       swWrap.appendChild(swBtns);
       panelBody.appendChild(swWrap);
-      panelBody.appendChild(fieldNum("보도 폭 직접 입력 (m, 0이면 없음)", zone.sidewalk || 0, (v) => {
+      const swNumField = fieldNum("보도 폭 직접 입력 (m, 0이면 없음)", zone.sidewalk || 0, (v) => {
         if (!Number.isFinite(v) || v <= 0) { delete zone.sidewalk; delete zone.swStyle; }
         else zone.sidewalk = Math.min(30, Math.round(v * 10) / 10);
         updateZoneVisual(node);
-        renderPanel();
-      }, { step: "1", note: "교차로 구역 바깥 둘레에 보도블록·연석을 둘러줍니다(도로가 만나는 곳은 자동으로 비워집니다)." }));
+      }, { step: "1", note: "교차로 구역 바깥 둘레에 보도블록·연석을 둘러줍니다(도로가 만나는 곳은 자동으로 비워집니다)." });
+      swNumField.querySelector("input").addEventListener("blur", () => {
+        if (selected && selected.kind === "izone" && selected.ref === node) renderPanel();
+      });
+      panelBody.appendChild(swNumField);
       if (zone.sidewalk > 0) {
         const stWrap = document.createElement("div");
         stWrap.className = "field";
@@ -3747,14 +3879,16 @@
   undoBtn.addEventListener("click", undo);
   redoBtn.addEventListener("click", redo);
   // 바꾸기 직전에 기록: 지도(마커·손잡이·빈 곳 누르기), 오른쪽 패널(입력칸·버튼), 툴바의 추가/삭제 버튼
-  const NO_CHECKPOINT = "#undoBtn, #redoBtn, #zoomInBtn, #zoomOutBtn, #searchInput, #labelToggleWrap, #skyToggleWrap, #laneToggleWrap, #terrainToggleWrap, #layerFilterGroup, #panelHeader, #exportBtn, #ghSaveBtn";
+  const NO_CHECKPOINT = "#undoBtn, #redoBtn, #zoomInBtn, #zoomOutBtn, #searchInput, #labelToggleWrap, #skyToggleWrap, #laneToggleWrap, #terrainToggleWrap, #layerFilterGroup, #tbScrollLeft, #tbScrollRight, #panelHeader, #exportBtn, #ghSaveBtn";
   document.addEventListener("pointerdown", (ev) => {
     const t = ev.target;
-    if (t && t.closest && t.closest("#overlay, #panelBody, #toolbar") && !t.closest(NO_CHECKPOINT)) checkpoint();
+    if (!t || !t.closest || t.closest(NO_CHECKPOINT)) return;
+    if (t.closest("#overlay, #panelBody") || t.closest("#toolbar button, #toolbar input, #toolbar select")) checkpoint();
   }, true);
   document.addEventListener("click", (ev) => {
     const t = ev.target;
-    if (t && t.closest && t.closest("#panelBody, #toolbar") && !t.closest(NO_CHECKPOINT)) checkpoint();
+    if (!t || !t.closest || t.closest(NO_CHECKPOINT)) return;
+    if (t.closest("#panelBody") || t.closest("#toolbar button, #toolbar input, #toolbar select")) checkpoint();
   }, true);
   document.getElementById("panelBody").addEventListener("focusin", () => checkpoint());
   window.addEventListener("keydown", (ev) => {
