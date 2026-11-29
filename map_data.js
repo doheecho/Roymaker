@@ -43,7 +43,7 @@ export const PLACES = [
   { id: 5, name: "금호파크힐스 105동·이마트24", floors: 15, type: "아파트", x: -121.1, z: -124.9, rotationDeg: 0 },
   { id: 17, name: "파리바게뜨", floors: 6, type: "카페", x: 38.6, z: -160.9, diagonal: true, model: "models/place_남광빌딩.glb", rotationDeg: -4, scaleRatio: 1.5 },
   { id: 18, name: "대현교회", floors: 4, type: "기타", x: -240.1, z: -120.3, church: true, model: "models/place_대현교회.glb", rotationDeg: 20.8 },
-  { id: 19, name: "금호고등학교", floors: 5, type: "학교", x: -60.6, z: 193.5, model: "models/place_금호고등학교.glb", rotationDeg: -3.1, scaleRatio: 1.8 },
+  { id: 19, name: "금호고등학교", floors: 5, type: "학교", x: -60.6, z: 193.5, y: -2.5, model: "models/place_금호고등학교.glb", rotationDeg: -3.1, scaleRatio: 1.8 },
   { id: 20, name: "금호파크힐스 117동", floors: 15, type: "아파트", x: 54.9, z: 276.8, y: -1.5, model: "models/place_금파힐117동.glb", rotationDeg: -0.8, scaleRatio: 1.3 },
   { id: 21, name: "금호119안전센터", floors: 2, type: "기타", x: 16.6, z: 78.9, model: "models/place_금호119안전센터1.glb", rotationDeg: -0.3, scaleRatio: 1.3 },
   { id: 22, name: "성동구립금호도서관", floors: 4, type: "도서관", x: 89.1, z: 90.9, model: "models/place_library.glb", rotationDeg: 0, scaleRatio: 1.5 },
