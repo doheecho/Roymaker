@@ -295,6 +295,30 @@
   "width": 5.667,
   "depth": 2.417
  },
+ "models/asset_버스정류장_금북초등학교.e편한세상금호105동.glb": {
+  "file": "img/skyview/asset_버스정류장_금북초등학교.e편한세상금호105동.webp",
+  "hash": "f55d4d0e93",
+  "minX": -2.703,
+  "minZ": -0.93,
+  "width": 4.667,
+  "depth": 1.667
+ },
+ "models/asset_버스정류장_논골.e편한세상금호114동.glb": {
+  "file": "img/skyview/asset_버스정류장_논골.e편한세상금호114동.webp",
+  "hash": "56e033f13e",
+  "minX": -2.703,
+  "minZ": -0.93,
+  "width": 4.667,
+  "depth": 1.667
+ },
+ "models/asset_버스정류장_논골.금호벽산아파트.성동공유센터.glb": {
+  "file": "img/skyview/asset_버스정류장_논골.금호벽산아파트.성동공유센터.webp",
+  "hash": "d4731bf9a8",
+  "minX": -2.703,
+  "minZ": -0.93,
+  "width": 4.667,
+  "depth": 1.667
+ },
  "models/bus_241.glb": {
   "file": "img/skyview/bus_241.webp",
   "hash": "d54fe67e34",
@@ -471,6 +495,14 @@
   "width": 17.667,
   "depth": 14.5
  },
+ "models/place_구립금일어린이집.glb": {
+  "file": "img/skyview/place_구립금일어린이집.webp",
+  "hash": "ac66905988",
+  "minX": -10.57,
+  "minZ": -18.733,
+  "width": 19.833,
+  "depth": 37.083
+ },
  "models/place_구립성동청소년독서실.glb": {
   "file": "img/skyview/place_구립성동청소년독서실.webp",
   "hash": "7c2861c6d3",
@@ -521,7 +553,7 @@
  },
  "models/place_금북주택가.glb": {
   "file": "img/skyview/place_금북주택가.webp",
-  "hash": "7e64a4e3da",
+  "hash": "707477b5b7",
   "minX": -24.501,
   "minZ": -34.768,
   "width": 41.849,
@@ -671,6 +703,14 @@
   "width": 19.25,
   "depth": 21
  },
+ "models/place_금파힐117.glb": {
+  "file": "img/skyview/place_금파힐117.webp",
+  "hash": "a94ed5b7f1",
+  "minX": -26.187,
+  "minZ": -21.571,
+  "width": 52.25,
+  "depth": 47.083
+ },
  "models/place_금파힐117동.glb": {
   "file": "img/skyview/place_금파힐117동.webp",
   "hash": "0f865f58f0",
@@ -735,6 +775,54 @@
   "width": 32,
   "depth": 15.167
  },
+ "models/place_금호고등학교.glb": {
+  "file": "img/skyview/place_금호고등학교.webp",
+  "hash": "2e6255ad36",
+  "minX": -42,
+  "minZ": -33.001,
+  "width": 80.103,
+  "depth": 67.483
+ },
+ "models/place_금호동벽산501.glb": {
+  "file": "img/skyview/place_금호동벽산501.webp",
+  "hash": "aa773ad888",
+  "minX": -23.31,
+  "minZ": -21.639,
+  "width": 48.917,
+  "depth": 49
+ },
+ "models/place_금호동벽산502.glb": {
+  "file": "img/skyview/place_금호동벽산502.webp",
+  "hash": "724006ee34",
+  "minX": -33.314,
+  "minZ": -18.441,
+  "width": 49.75,
+  "depth": 49.667
+ },
+ "models/place_금호동벽산503.glb": {
+  "file": "img/skyview/place_금호동벽산503.webp",
+  "hash": "d602d7b128",
+  "minX": -15.743,
+  "minZ": -29.445,
+  "width": 51.75,
+  "depth": 50.833
+ },
+ "models/place_금호동벽산505.glb": {
+  "file": "img/skyview/place_금호동벽산505.webp",
+  "hash": "3820108e13",
+  "minX": -33.77,
+  "minZ": -15.885,
+  "width": 45.5,
+  "depth": 45.583
+ },
+ "models/place_금호돼지집.glb": {
+  "file": "img/skyview/place_금호돼지집.webp",
+  "hash": "521b71e06a",
+  "minX": -15.149,
+  "minZ": -14.549,
+  "width": 31.417,
+  "depth": 29.583
+ },
  "models/place_금호센트럴자이101.glb": {
   "file": "img/skyview/place_금호센트럴자이101.webp",
   "hash": "a6924c564c",
@@ -791,6 +879,14 @@
   "width": 100.507,
   "depth": 148.727
  },
+ "models/place_금화신금호.glb": {
+  "file": "img/skyview/place_금화신금호.webp",
+  "hash": "ef5db2c903",
+  "minX": -29.059,
+  "minZ": -26.703,
+  "width": 59,
+  "depth": 53.5
+ },
  "models/place_남광빌딩.glb": {
   "file": "img/skyview/place_남광빌딩.webp",
   "hash": "7d38278065",
@@ -801,19 +897,19 @@
  },
  "models/place_대림독서실.glb": {
   "file": "img/skyview/place_대림독서실.webp",
-  "hash": "3381879725",
-  "minX": -18.571,
-  "minZ": -14.82,
-  "width": 33.5,
-  "depth": 31.75
+  "hash": "83162b3427",
+  "minX": -15.83,
+  "minZ": -12.775,
+  "width": 27.917,
+  "depth": 27.917
  },
  "models/place_대현교회.glb": {
   "file": "img/skyview/place_대현교회.webp",
-  "hash": "8f9ba2811d",
-  "minX": -23.315,
-  "minZ": -24.669,
-  "width": 46.833,
-  "depth": 46.5
+  "hash": "f02775a7b3",
+  "minX": -16.756,
+  "minZ": -18.625,
+  "width": 33,
+  "depth": 35.25
  },
  "models/place_라쿵푸마라탕.glb": {
   "file": "img/skyview/place_라쿵푸마라탕.webp",
@@ -855,6 +951,22 @@
   "width": 15.167,
   "depth": 17.083
  },
+ "models/place_베스킨라빈스.glb": {
+  "file": "img/skyview/place_베스킨라빈스.webp",
+  "hash": "37e7749829",
+  "minX": -15.149,
+  "minZ": -13.997,
+  "width": 31.417,
+  "depth": 29
+ },
+ "models/place_벽산하이마트.glb": {
+  "file": "img/skyview/place_벽산하이마트.webp",
+  "hash": "ae644eb245",
+  "minX": -13.14,
+  "minZ": -21.864,
+  "width": 24.75,
+  "depth": 40.333
+ },
  "models/place_산마을돈타운.glb": {
   "file": "img/skyview/place_산마을돈타운.webp",
   "hash": "4bfef3e626",
@@ -865,11 +977,19 @@
  },
  "models/place_산마을돈타운2.glb": {
   "file": "img/skyview/place_산마을돈타운2.webp",
-  "hash": "38f5601d8a",
-  "minX": -28.5,
-  "minZ": -26.811,
-  "width": 43.75,
-  "depth": 43.25
+  "hash": "8ee7f3539c",
+  "minX": -27.56,
+  "minZ": -25.5,
+  "width": 40.917,
+  "depth": 41.25
+ },
+ "models/place_삼화페인트.glb": {
+  "file": "img/skyview/place_삼화페인트.webp",
+  "hash": "8b84138a71",
+  "minX": -15.5,
+  "minZ": -7.8,
+  "width": 22.5,
+  "depth": 41.417
  },
  "models/place_설내옥.glb": {
   "file": "img/skyview/place_설내옥.webp",
@@ -879,6 +999,14 @@
   "width": 51.75,
   "depth": 51.75
  },
+ "models/place_성동공유센터.glb": {
+  "file": "img/skyview/place_성동공유센터.webp",
+  "hash": "6160f38e7b",
+  "minX": -8.034,
+  "minZ": -8.821,
+  "width": 16.417,
+  "depth": 18.75
+ },
  "models/place_성동구보건소금호분소.glb": {
   "file": "img/skyview/place_성동구보건소금호분소.webp",
   "hash": "7aecffa8d5",
@@ -887,29 +1015,45 @@
   "width": 38.833,
   "depth": 21.417
  },
+ "models/place_성동아이사랑복합문화센터.glb": {
+  "file": "img/skyview/place_성동아이사랑복합문화센터.webp",
+  "hash": "4a666c44fa",
+  "minX": -12.865,
+  "minZ": -22.053,
+  "width": 25.75,
+  "depth": 44.333
+ },
  "models/place_성동중앙교회.glb": {
   "file": "img/skyview/place_성동중앙교회.webp",
-  "hash": "80adb0cdad",
-  "minX": -22.746,
-  "minZ": -25.557,
-  "width": 34.667,
-  "depth": 39.75
+  "hash": "6b46c337b5",
+  "minX": -22.132,
+  "minZ": -25.467,
+  "width": 34.083,
+  "depth": 38.5
+ },
+ "models/place_신금호두산위브101.glb": {
+  "file": "img/skyview/place_신금호두산위브101.webp",
+  "hash": "5c53eb3582",
+  "minX": -14.221,
+  "minZ": -14.636,
+  "width": 28.5,
+  "depth": 26.5
  },
  "models/place_신금호두산위브102.glb": {
   "file": "img/skyview/place_신금호두산위브102.webp",
-  "hash": "a68384a82c",
-  "minX": -20.026,
-  "minZ": -18.951,
-  "width": 38.5,
-  "depth": 34.917
+  "hash": "d28ad4f694",
+  "minX": -14.221,
+  "minZ": -14.654,
+  "width": 28.5,
+  "depth": 26.5
  },
  "models/place_신금호두산위브103.glb": {
   "file": "img/skyview/place_신금호두산위브103.webp",
-  "hash": "5bba6ea760",
-  "minX": -28.614,
-  "minZ": -28.558,
-  "width": 59.583,
-  "depth": 63.667
+  "hash": "ef723b768b",
+  "minX": -26.572,
+  "minZ": -26.616,
+  "width": 53.667,
+  "depth": 59.5
  },
  "models/place_신금호두산위브104.glb": {
   "file": "img/skyview/place_신금호두산위브104.webp",
@@ -918,6 +1062,22 @@
   "minZ": -19.173,
   "width": 47.083,
   "depth": 37.417
+ },
+ "models/place_신금호두산위브105.glb": {
+  "file": "img/skyview/place_신금호두산위브105.webp",
+  "hash": "2dd1ac2d04",
+  "minX": -10.447,
+  "minZ": -12.043,
+  "width": 20.25,
+  "depth": 24
+ },
+ "models/place_신금호숯불갈비.glb": {
+  "file": "img/skyview/place_신금호숯불갈비.webp",
+  "hash": "3ce20429b1",
+  "minX": -24.408,
+  "minZ": -18.616,
+  "width": 49.333,
+  "depth": 36.417
  },
  "models/place_신금호역4번출구앞건물.glb": {
   "file": "img/skyview/place_신금호역4번출구앞건물.webp",
@@ -1038,6 +1198,14 @@
   "minZ": -17.4,
   "width": 18.333,
   "depth": 33.333
+ },
+ "models/place_파리바게뜨.glb": {
+  "file": "img/skyview/place_파리바게뜨.webp",
+  "hash": "0aeec98e62",
+  "minX": -19.756,
+  "minZ": -13.341,
+  "width": 39.667,
+  "depth": 25.583
  },
  "models/place_페리카나.glb": {
   "file": "img/skyview/place_페리카나.webp",
