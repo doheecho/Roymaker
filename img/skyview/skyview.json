@@ -1007,6 +1007,14 @@
   "width": 34.083,
   "depth": 38.5
  },
+ "models/place_신금호두산위브101.glb": {
+  "file": "img/skyview/place_신금호두산위브101.webp",
+  "hash": "5c53eb3582",
+  "minX": -14.221,
+  "minZ": -14.636,
+  "width": 28.5,
+  "depth": 26.5
+ },
  "models/place_신금호두산위브102.glb": {
   "file": "img/skyview/place_신금호두산위브102.webp",
   "hash": "a68384a82c",
@@ -1030,6 +1038,14 @@
   "minZ": -19.173,
   "width": 47.083,
   "depth": 37.417
+ },
+ "models/place_신금호두산위브105.glb": {
+  "file": "img/skyview/place_신금호두산위브105.webp",
+  "hash": "2dd1ac2d04",
+  "minX": -10.447,
+  "minZ": -12.043,
+  "width": 20.25,
+  "depth": 24
  },
  "models/place_신금호숯불갈비.glb": {
   "file": "img/skyview/place_신금호숯불갈비.webp",
