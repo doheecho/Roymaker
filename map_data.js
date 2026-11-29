@@ -275,6 +275,16 @@ export const PLACES = [
   { id: 349, name: "", floors: 1, type: "버스정류장", x: 1294.8, z: -168.4, model: "models/asset_버스정류장.glb", rotationDeg: 39.6, stopId: "04524" },
   { id: 350, name: "무학여고", floors: 1, type: "버스정류장", x: 1322.8, z: -505.4, model: "models/asset_버스정류장.glb", rotationDeg: 92.3, stopId: "04516" },
   { id: 351, name: "", floors: 15, type: "버스정류장", x: 1362, z: -547.8, model: "models/asset_버스정류장.glb", rotationDeg: -87.9, stopId: "04584" },
+  { id: 352, name: "", floors: 15, type: "버스정류장", x: 1209.4, z: -633.9, model: "models/asset_버스정류장.glb", rotationDeg: -166.1, stopId: "04552" },
+  { id: 353, name: "", floors: 15, type: "버스정류장", x: 1201.2, z: -664.9, model: "models/asset_버스정류장.glb", rotationDeg: 11.4, stopId: "04281" },
+  { id: 354, name: "", floors: 15, type: "버스정류장", x: 1233.4, z: -671.2, model: "models/asset_버스정류장.glb", rotationDeg: 10.8, stopId: "04679" },
+  { id: 355, name: "", floors: 15, type: "버스정류장", x: 1318.3, z: -582.6, model: "models/asset_버스정류장.glb", rotationDeg: -84.3, stopId: "04132" },
+  { id: 356, name: "", floors: 15, type: "버스정류장", x: 1336.5, z: -278.8, model: "models/asset_버스정류장.glb", rotationDeg: -84.1, stopId: "04272" },
+  { id: 357, name: "", floors: 15, type: "버스정류장", x: 1333.7, z: -315.6, model: "models/asset_버스정류장.glb", rotationDeg: -83.9, stopId: "04780" },
+  { id: 358, name: "", floors: 15, type: "버스정류장", x: 1393.1, z: -64.1, model: "models/asset_버스정류장.glb", rotationDeg: -83.3, stopId: "04140" },
+  { id: 359, name: "응봉동주민센터", floors: 15, type: "버스정류장", x: 1242.8, z: 137.3, model: "models/asset_버스정류장.glb", rotationDeg: 53, stopId: "04139" },
+  { id: 360, name: "", floors: 1, type: "버스정류장", x: 1239.3, z: 215.9, model: "models/asset_버스정류장.glb", rotationDeg: -115.6, stopId: "04138" },
+  { id: 361, name: "", floors: 15, type: "버스정류장", x: 1385.4, z: 94.7, model: "models/asset_버스정류장.glb", rotationDeg: -78.9, stopId: "04701" },
 ];
 
 // 2026-11-21 갱신: 금호파크힐스 단지 주변(위 네 상수로 폭을 정하던 구간 중 old raw 기준
@@ -477,7 +487,7 @@ export const ROAD_SEGMENTS = [
   { a: [-588.2, -16.1], b: [-582, -29], width: 20, sidewalk: 10 },
   { a: [-669.4, -40.4], b: [-577.3, -120.2], width: 15, curve: [-658.4, -102], sidewalk: 10 },
   { a: [-577.3, -120.2], b: [-582, -29], width: 30, sidewalk: 10 },
-  { a: [796.2, -534.5], b: [964.4, -590], width: 20, curve: [877.8, -586], sidewalk: 10, lanes: 4 },
+  { a: [796.2, -534.5], b: [919, -590.2], width: 20, curve: [836, -567.1], sidewalk: 10, lanes: 4 },
   { a: [-822.1, -368.7], b: [-720.9, -373.9], width: 10, curve: [-785.3, -398.2], sidewalk: 5 },
   { a: [-720.9, -373.9], b: [-675.3, -385.1], width: 10, curve: [-701, -371.6], sidewalk: 5 },
   { a: [-675.3, -385.1], b: [-606.2, -382.3], width: 10, curve: [-661.8, -392.4], sidewalk: 5 },
@@ -497,7 +507,7 @@ export const ROAD_SEGMENTS = [
   { a: [587, 433.5], b: [605.8, 506.1], width: 10, curve: [577.1, 471.2], sidewalk: 10 },
   { a: [605.8, 506.1], b: [656.3, 546.7], width: 10, curve: [626.9, 541], sidewalk: 10 },
   { a: [638.9, 300.9], b: [752.9, 245.1], width: 10, sidewalk: 10 },
-  { a: [895.2, 224.4], b: [827.8, 208.4], width: 10, curve: [854.3, 196], sidewalk: 10 },
+  { a: [895.2, 224.4], b: [827.8, 208.4], width: 10, curve: [828.2, 209.2], sidewalk: 10 },
   { a: [895.2, 224.4], b: [912.8, 235.5], width: 10, sidewalk: 10 },
   { a: [956.8, 263.1], b: [1039.9, 275.8], width: 10, curve: [986, 282], sidewalk: 10 },
   { a: [289.1, 14], b: [265.6, -31.3], width: 10, curve: [293.6, -22.4], sidewalk: 10 },
@@ -531,12 +541,15 @@ export const ROAD_SEGMENTS = [
   { a: [1094, -17.2], b: [1170.7, -45.2], width: 10, curve: [1127.3, -20.8], sidewalk: 5 },
   { a: [1170.7, -45.2], b: [1257.5, -116.7], width: 10, curve: [1227.6, -72.4], sidewalk: 5 },
   { a: [1257.5, -116.7], b: [1361.4, -219.5], width: 10, sidewalk: 5 },
-  { a: [1322.2, -871.5], b: [1361.4, -219.5], width: 30, sidewalk: 15 },
+  { a: [1322.2, -871.5], b: [1333.9, -676.2], width: 30, sidewalk: 15 },
   { a: [1361.4, -219.5], b: [1372, -44.1], width: 30, sidewalk: 15 },
   { a: [1085.7, 546.3], b: [1177, 309.4], width: 30, sidewalk: 15 },
   { a: [1177, 309.4], b: [1252.6, 163.8], width: 30, curve: [1199.3, 233.7], sidewalk: 15 },
   { a: [1000.8, 46], b: [1094, -17.2], width: 10, curve: [1029.8, -4.3], sidewalk: 5 },
   { a: [1252.6, 163.8], b: [1372, -44.1], width: 30, curve: [1300.1, 79.8], sidewalk: 15 },
+  { a: [919, -590.2], b: [1333.9, -676.2], width: 20, sidewalk: 10, lanes: 4 },
+  { a: [1333.9, -676.2], b: [1361.4, -219.5], width: 30, sidewalk: 15 },
+  { a: [1411.8, 112.2], b: [1372, -44.1], width: 30, sidewalk: 10 },
 ];
 
 // ── 가로수(TREES) ──
