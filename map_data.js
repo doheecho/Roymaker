@@ -187,13 +187,14 @@ export const PLACES = [
   { id: 257, name: "", floors: 1, type: "버스정류장", x: 88.3, z: 329.9, y: 1, model: "models/asset_버스정류장.glb", rotationDeg: 136.2 },
   { id: 258, name: "", floors: 1, type: "버스정류장", x: 164.9, z: 351.6, y: 1, model: "models/asset_버스정류장.glb", rotationDeg: -74.5 },
   { id: 259, name: "", floors: 1, type: "버스정류장", x: -72.7, z: 244.5, y: 0.5, model: "models/asset_버스정류장.glb", rotationDeg: -22.7 },
-  { id: 260, name: "", floors: 1, type: "버스정류장", x: -117.3, z: 260.6, model: "models/asset_버스정류장.glb", rotationDeg: 159.6 },
+  { id: 260, name: "", floors: 1, type: "버스정류장", x: -120.7, z: 262.4, model: "models/asset_버스정류장.glb", rotationDeg: 159.6 },
   { id: 261, name: "", floors: 1, type: "버스정류장", x: -310.3, z: 173.6, model: "models/asset_버스정류장.glb", rotationDeg: -11.4 },
   { id: 262, name: "", floors: 1, type: "버스정류장", x: -498.8, z: -9.8, model: "models/asset_버스정류장.glb", rotationDeg: -180 },
   { id: 263, name: "", floors: 1, type: "버스정류장", x: -299.2, z: -106.1, model: "models/asset_버스정류장.glb", rotationDeg: 76.6 },
   { id: 264, name: "", floors: 1, type: "버스정류장", x: -497.2, z: -40.9, model: "models/asset_버스정류장.glb", rotationDeg: -2.8 },
   { id: 265, name: "", floors: 1, type: "버스정류장", x: -597.6, z: -51.7, model: "models/asset_버스정류장.glb", rotationDeg: 86.2 },
   { id: 266, name: "구립금일어린이집", floors: 5, type: "기타", x: 91.9, z: 132.3, model: "models/place_구립금일어린이집.glb", rotationDeg: -7.3, scaleRatio: 1.3 },
+  { id: 267, name: "", floors: 3, type: "기타", x: 22.7, z: 111.8, y: 0.5, model: "models/place_삼화페인트.glb", rotationDeg: 9.4, scaleRatio: 1.8 },
 ];
 
 // 2026-11-21 갱신: 금호파크힐스 단지 주변(위 네 상수로 폭을 정하던 구간 중 old raw 기준
