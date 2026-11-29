@@ -511,6 +511,14 @@
   "width": 44.917,
   "depth": 32.75
  },
+ "models/place_hanjin109.glb": {
+  "file": "img/skyview/place_hanjin109.webp",
+  "hash": "5d919d2537",
+  "minX": -16.946,
+  "minZ": -16.945,
+  "width": 33.917,
+  "depth": 35.5
+ },
  "models/place_hanjin110.glb": {
   "file": "img/skyview/place_hanjin110.webp",
   "hash": "516b7a9da0",
@@ -527,6 +535,14 @@
   "width": 44.917,
   "depth": 32.75
  },
+ "models/place_hanjin112.glb": {
+  "file": "img/skyview/place_hanjin112.webp",
+  "hash": "23a0c038d2",
+  "minX": -16.946,
+  "minZ": -16.945,
+  "width": 33.917,
+  "depth": 35.5
+ },
  "models/place_hanjin113.glb": {
   "file": "img/skyview/place_hanjin113.webp",
   "hash": "8c9c4038b8",
@@ -542,6 +558,22 @@
   "minZ": -15.129,
   "width": 46.917,
   "depth": 30.25
+ },
+ "models/place_hanjin115.glb": {
+  "file": "img/skyview/place_hanjin115.webp",
+  "hash": "757386a19b",
+  "minX": -16.946,
+  "minZ": -16.945,
+  "width": 33.917,
+  "depth": 35.5
+ },
+ "models/place_hanjin117.glb": {
+  "file": "img/skyview/place_hanjin117.webp",
+  "hash": "8278c817a6",
+  "minX": -23.943,
+  "minZ": -18.711,
+  "width": 48.333,
+  "depth": 36.333
  },
  "models/place_library.glb": {
   "file": "img/skyview/place_library.webp",
