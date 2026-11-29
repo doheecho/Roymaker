@@ -2014,7 +2014,11 @@ function fillPortraitFrame(frame, speaker, alt) {
   });
 }
 
-function presentChoice(panelId, heading, options, { body = null, tone = null, speaker = null, speakerName = null } = {}) {
+const pendingChoiceDismiss = {}; // dismissKey → 클릭 없이 지금 뜬 선택지를 강제로 닫는 함수
+window.dismissChoicePrompt = function dismissChoicePrompt(key, value) {
+  pendingChoiceDismiss[key]?.(value);
+};
+function presentChoice(panelId, heading, options, { body = null, tone = null, speaker = null, speakerName = null, dismissKey = null } = {}) {
   if (typeof hideScene === "function") hideScene();
   return new Promise((resolve) => {
     const panel = document.getElementById("event-panel");
@@ -2060,6 +2064,14 @@ function presentChoice(panelId, heading, options, { body = null, tone = null, sp
     main.appendChild(choices);
 
     let timer = 0;
+    if (dismissKey) {
+      pendingChoiceDismiss[dismissKey] = (value) => {
+        delete pendingChoiceDismiss[dismissKey];
+        clearInterval(timer);
+        panel.hidden = true;
+        resolve(value);
+      };
+    }
     let row = null;
     let currentGroup;
     options.forEach((opt) => {
@@ -2084,6 +2096,7 @@ function presentChoice(panelId, heading, options, { body = null, tone = null, sp
       if (opt.hint) btn.title = opt.hint;
       btn.addEventListener("click", (ev) => {
         ev.stopPropagation();
+        if (dismissKey) delete pendingChoiceDismiss[dismissKey];
         clearInterval(timer);
         panel.hidden = true;
         resolve(opt.value);
@@ -4671,7 +4684,7 @@ window.onBusStopArrival = async function onBusStopArrival(stopId) {
   const choice = await presentChoice("event-panel", info.stopName || "버스정류장", [
     { label: "기다린다", value: "wait" },
     { label: "지나간다", value: "pass" },
-  ], { body: formatBusStopBody(info), tone: "event" });
+  ], { body: formatBusStopBody(info), tone: "event", dismissKey: "busStopArrival" });
   if (choice !== "wait") {
     window.setBusPromptBusy?.(false);
     return;

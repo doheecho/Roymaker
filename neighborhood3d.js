@@ -6458,21 +6458,30 @@ let ledEl = null, ledRouteEl = null, ledCurrentEl = null, ledNextEl = null;
 // 찾고, 이름은 busstops.csv에서, 노선 머리글은 businfo.csv의 desc(기점↔종점)에서 가져온다.
 function showBusLed(st, car) {
   if (!ledEl || !ledCurrentEl || !ledNextEl) return;
-  const curId = normalizeStopId(st.place.stopId);
+  const depId = normalizeStopId(st.place.stopId); // 방금 출발한 정류장(차 안내 기준점일 뿐, 화면엔 안 보여준다)
   const busLabel = car?.busNo || busDefs[car?.busType]?.label || "";
-  let nextId = null;
+  // "이번"은 곧 도착할 정류장(depId 다음), "다음"은 그 다음 정류장(depId+2)이다.
+  let curId = null, nextId = null;
   if (car?.routeStops && car.routeStops.length >= 2) {
-    const rIdx = car.routeStops.findIndex((rs) => rs.stopId === curId);
-    if (rIdx >= 0) nextId = car.routeStops[(rIdx + 1) % car.routeStops.length].stopId;
+    const rIdx = car.routeStops.findIndex((rs) => rs.stopId === depId);
+    if (rIdx >= 0) {
+      curId = car.routeStops[(rIdx + 1) % car.routeStops.length].stopId;
+      nextId = car.routeStops[(rIdx + 2) % car.routeStops.length].stopId;
+    }
   }
-  if (!nextId) {
+  if (!curId) {
     const route = busRoutes.get(busLabel);
-    const idx = route ? route.indexOf(curId) : -1;
-    nextId = idx >= 0 ? route[(idx + 1) % route.length] : null;
+    const idx = route ? route.indexOf(depId) : -1;
+    if (idx >= 0) {
+      curId = route[(idx + 1) % route.length];
+      nextId = route[(idx + 2) % route.length];
+    }
   }
-  const stopInfo = busStopData.get(curId);
-  ledCurrentEl.textContent = stopInfo?.stopName || st.place.name || "";
-  const fallbackNext = stopInfo?.routes.find((r) => r.busNo === busLabel)?.nextStop;
+  const depInfo = busStopData.get(depId);
+  const fallbackCur = depInfo?.routes.find((r) => r.busNo === busLabel)?.nextStop;
+  ledCurrentEl.textContent = (curId && busStopData.get(curId)?.stopName) || fallbackCur || "-";
+  const curInfo = curId ? busStopData.get(curId) : null;
+  const fallbackNext = curInfo?.routes.find((r) => r.busNo === busLabel)?.nextStop;
   ledNextEl.textContent = (nextId && busStopData.get(nextId)?.stopName) || fallbackNext || "-";
   if (ledRouteEl) {
     const bi = busInfoByNo.get(busLabel);
@@ -6492,6 +6501,14 @@ function updateBusStopProximity() {
       busFlowState = null;
       busPromptBusy = false;
       busStopDismissed = null; // 다시 가까워지면 팝업이 또 뜨도록
+    }
+    return;
+  }
+  if (busPromptBusy && !busFlowState && busStopDismissed) {
+    // "기다린다/지나간다" 팝업이 떠 있는 동안 클릭 없이 10m 이상 멀어지면 그냥 닫는다
+    const stop = busStopCheckPoints.find((b) => b.stopId === busStopDismissed);
+    if (stop && Math.hypot(character.position.x - stop.x, character.position.z - stop.z) > BUS_INFO_POPUP_RADIUS) {
+      window.dismissChoicePrompt?.("busStopArrival", "pass");
     }
     return;
   }
@@ -7664,6 +7681,18 @@ function spawnErrandMom() {
   });
 }
 
+// 아파트 울타리(FENCES)는 평소엔 가로막는 담으로 막아서고, 점프해서 발이 떠 있는 동안에만 훌쩍 넘어갈 수 있다
+// (JUMP_VEL이 애초에 울타리 높이를 넘도록 맞춰져 있다 — JUMP_VEL 주석 참고).
+const FENCE_COLLIDE_R = 0.3 * WORLD_SCALE; // 울타리 선에서 이 거리 안쪽이면 못 지나간다
+const FENCE_COLLIDERS = FENCES.filter((f) => f.a && f.b).map((f) => ({
+  x1: f.a[0] * WORLD_SCALE, z1: f.a[1] * WORLD_SCALE, x2: f.b[0] * WORLD_SCALE, z2: f.b[1] * WORLD_SCALE,
+}));
+function blockedByFence(x, z) {
+  for (const f of FENCE_COLLIDERS) {
+    if (distToSegment(x, z, f.x1, f.z1, f.x2, f.z2) < FENCE_COLLIDE_R) return true;
+  }
+  return false;
+}
 // 방향키·WASD·화면 왼쪽 절반 터치 조이스틱은 모두 "지금 카메라가 보는 방향(camYaw)"을 기준으로 움직인다.
 const TERRAIN_STEP_MAX = 1.0 * WORLD_SCALE; // 한 걸음에 오르내릴 수 있는 땅 높이 차(raw 1m) — 경사로는 되고 옹벽은 안 된다
 const GROUND_FOLLOW_MAX_RATE = 2.0; // 초당 따라갈 수 있는 최대 높이 변화(world 단위) — 정상 경사로보다 훨씬 빨라서 안 느려지고, 끊긴 타일의 순간 단차만 눌러 걸러진다
@@ -7722,6 +7751,12 @@ function updateMovement(dt) {
         else if (ok(curX, nz)) nx = curX;
         else { nx = curX; nz = curZ; }
       }
+    }
+    // 아파트 울타리는 평소엔 담처럼 가로막는다 — 점프로 발이 떠 있는 동안에만 훌쩍 넘어간다
+    if (!jumping && FENCE_COLLIDERS.length && blockedByFence(nx, nz)) {
+      if (!blockedByFence(nx, curZ)) nz = curZ;
+      else if (!blockedByFence(curX, nz)) nx = curX;
+      else { nx = curX; nz = curZ; }
     }
     character.position.x = nx;
     character.position.z = nz;
@@ -7948,12 +7983,13 @@ function animate() {
   updateErrandHighlights();
   if (mixer) mixer.update(dt);
   if (momMixer) momMixer.update(dt);
+  updateSignals(dt);
+  updateAlleyEvent(dt);
+  updateCars(dt); // 버스에 타고 있으면 여기서 캐릭터 위치를 버스에 맞춰 옮긴다 — 카메라는 그 다음에 따라가야
+  // 한 프레임 묵은 자리를 보고 버벅이지 않는다(updateCars보다 먼저 돌면 카메라가 한 프레임 늦게 쫓아간다).
   updateCamera();
   updateSunFollow();
   updateSky(dt);
-  updateSignals(dt);
-  updateAlleyEvent(dt);
-  updateCars(dt);
   updatePedestrians(dt);
   updateGeumbukCrowd(dt);
   updateSchoolZone(dt);
@@ -10967,7 +11003,7 @@ function ensureAudio() {
   return audioCtx;
 }
 // 짧은 소리 하나: 주파수(끝 주파수로 미끄러짐), 파형, 시작 지연, 길이, 크기
-function playTone({ freq, freqEnd = 0, type = "sine", start = 0, dur = 0.2, gain = 0.2, attack = 0.005, filter = 0 }) {
+function playTone({ freq, freqEnd = 0, type = "sine", start = 0, dur = 0.2, sustain = 0, gain = 0.2, attack = 0.005, filter = 0 }) {
   if (!audioReady()) return;
   const ac = audioCtx;
   const t0 = ac.currentTime + start;
@@ -10978,6 +11014,7 @@ function playTone({ freq, freqEnd = 0, type = "sine", start = 0, dur = 0.2, gain
   const g = ac.createGain();
   g.gain.setValueAtTime(0.0001, t0);
   g.gain.exponentialRampToValueAtTime(Math.max(0.0002, gain), t0 + attack);
+  if (sustain > 0) g.gain.setValueAtTime(Math.max(0.0002, gain), t0 + attack + sustain); // 바로 꺼지지 않고 한동안 그대로 울린다
   g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
   let node = osc;
   if (filter) {
@@ -11022,7 +11059,8 @@ function playCrossTick() {
   playTone({ freq: 1500, start: 0, dur: 0.025, gain: 0.035, type: "square", filter: 3000 });
 }
 function playBusStopBell() {
-  playTone({ freq: 1046.5, start: 0, dur: 0.35, gain: 0.08, type: "sine" });
+  // 실제 버스 하차벨처럼 "삐ㅡ" 하고 2초 동안 길게 울린다
+  playTone({ freq: 1046.5, start: 0, dur: 2, sustain: 1.85, attack: 0.03, gain: 0.08, type: "sine" });
 }
 function playHorn(vol = 1) {
   [392, 494].forEach((f) => playTone({ freq: f, type: "square", dur: 0.5, gain: 0.07 * vol, attack: 0.012, filter: 1600 }));
@@ -11275,6 +11313,8 @@ async function initNeighborhood3D() {
       getCars: () => cars,
       getBusStopById: () => busStopById,
       showBusLed,
+      blockedByFence,
+      getFenceColliders: () => FENCE_COLLIDERS,
     };
     await loadCharacter();
     // 113동 중 북서쪽으로 뻗은 날개(WingA)가 건물 중심 쪽(동)·북쪽 모서리에서 북동쪽을 보고
