@@ -518,28 +518,41 @@
     return;
   }
 
-  // stopId는 실제로 5자리(ARS 번호, "04546"처럼 앞자리가 0인 경우가 많다)가 정식 형태다.
-  // 4자리로 입력되면 앞에 0을 채워 맞춘다(neighborhood3d.js의 normalizeStopId와 같은 규칙).
+  // stopId는 실제로 5자리(ARS 번호, "03455"·"04546"처럼 앞자리가 0인 경우가 많다)가 정식 형태다.
+  // 4자리로 입력됐거나 엑셀 저장 시 앞 0이 떨어졌으면 앞에 0을 채워 5자리로 맞춘다.
   function normalizeStopId(v) {
-    return (v || "").trim().padStart(5, "0");
+    const s = String(v ?? "").trim();
+    if (!s) return "";
+    return /^\d+$/.test(s) ? s.padStart(5, "0") : s;
   }
-  // 버스정류장 stopId → 이름·노선 정보(busstops.csv — 정류장 하나가 서는 노선 수만큼 행이
+  function decodeCsvBuffer(buf) {
+    let text;
+    try { text = new TextDecoder("utf-8", { fatal: true }).decode(buf); }
+    catch { text = new TextDecoder("euc-kr").decode(buf); }
+    return text.replace(/^\uFEFF/, "");
+  }
+  // 버스정류장 stopId(5자리) → 이름·노선 정보(busstops.csv — 정류장 하나가 서는 노선 수만큼 행이
   // 반복된다: busNo,stopName,stopId,prevStop,nextStop) — 못 받아와도 에디터는 그대로 쓸 수 있고
   // stopId 자동완성만 안 될 뿐이다.
   const BUS_STOP_DATA = new Map();
   try {
-    const csvText = await (await fetch("busstops.csv", { cache: "no-store" })).text();
+    const csvBuf = await (await fetch("busstops.csv", { cache: "no-store" })).arrayBuffer();
+    const csvText = decodeCsvBuffer(csvBuf);
     const lines = csvText.split(/\r?\n/).filter((l) => l.trim().length > 0);
-    const header = lines[0].split("\t").map((h) => h.trim()); // 탭으로 구분된 표다
-    lines.slice(1).forEach((line) => {
-      const cells = line.split("\t");
-      const row = {};
-      header.forEach((h, i) => { row[h] = (cells[i] ?? "").trim(); });
-      const stopId = normalizeStopId(row.stopId);
-      if (!stopId || !row.busNo) return;
-      if (!BUS_STOP_DATA.has(stopId)) BUS_STOP_DATA.set(stopId, { stopName: row.stopName, routes: [] });
-      BUS_STOP_DATA.get(stopId).routes.push(row.busNo);
-    });
+    if (lines.length) {
+      const sep = lines[0].includes("\t") ? "\t" : ",";
+      const header = lines[0].split(sep).map((h) => h.trim());
+      lines.slice(1).forEach((line) => {
+        const cells = line.split(sep);
+        const row = {};
+        header.forEach((h, i) => { row[h] = (cells[i] ?? "").trim(); });
+        const stopId = normalizeStopId(row.stopId);
+        if (!stopId || !row.busNo) return;
+        if (!BUS_STOP_DATA.has(stopId)) BUS_STOP_DATA.set(stopId, { stopName: row.stopName || "", routes: [] });
+        const entry = BUS_STOP_DATA.get(stopId);
+        if (!entry.routes.includes(row.busNo)) entry.routes.push(row.busNo);
+      });
+    }
   } catch (err) { /* busstops.csv 없이도 동작 */ }
 
   function parseMapImage(src) {
@@ -2159,7 +2172,8 @@
       rerenderOnBlur(typeField.querySelector("input")); // 버스정류장으로 바뀌면 stopId 칸이 나타나게
       panelBody.appendChild(typeField);
       if (place.type === "버스정류장") {
-        const info = place.stopId ? BUS_STOP_DATA.get(normalizeStopId(place.stopId)) : null;
+        const normCur = place.stopId ? normalizeStopId(place.stopId) : "";
+        const info = normCur ? BUS_STOP_DATA.get(normCur) : null;
         const stopField = fieldText("stopId", place.stopId ?? "", (v) => {
           // 4자리로 입력해도(앞 0 생략) 5자리 정식 형태로 맞춰서 저장한다 — "3455" → "03455"
           place.stopId = v.trim() ? normalizeStopId(v) : undefined;
@@ -2169,12 +2183,18 @@
             if (!place.model) place.model = "models/asset_버스정류장.glb";
             updatePlaceVisual(place.id);
           }
+          const noteEl = stopField.querySelector(".note");
+          if (noteEl) {
+            noteEl.textContent = place.stopId
+              ? (found ? `✅ ${found.stopName} (${place.stopId}) — 노선 ${found.routes.join(", ") || "없음"}` : `⚠ busstops.csv에 없는 stopId입니다(${place.stopId}).`)
+              : "서울 버스정류장 ARS 고유번호(5자리, busstops.csv 참고) — 입력하면 이름·모델이 자동으로 채워집니다. 4자리로 입력해도 앞에 0을 채워 저장합니다.";
+          }
         }, {
-          note: place.stopId
-            ? (info ? `✅ ${info.stopName} — 노선 ${info.routes.join(", ") || "없음"}` : "⚠ busstops.csv에 없는 stopId입니다.")
+          note: normCur
+            ? (info ? `✅ ${info.stopName} (${normCur}) — 노선 ${info.routes.join(", ") || "없음"}` : `⚠ busstops.csv에 없는 stopId입니다(${normCur}).`)
             : "서울 버스정류장 ARS 고유번호(5자리, busstops.csv 참고) — 입력하면 이름·모델이 자동으로 채워집니다. 4자리로 입력해도 앞에 0을 채워 저장합니다.",
         });
-        rerenderOnBlur(stopField.querySelector("input")); // 다 입력하고 나면 이름·노선 확인 문구를 보여준다
+        rerenderOnBlur(stopField.querySelector("input")); // 다 입력하고 나면 5자리 보정값·이름·노선을 패널에 반영
         panelBody.appendChild(stopField);
       }
       panelBody.appendChild(fieldNum("층수", place.floors ?? 15, (v) => { place.floors = Math.round(v); }, { step: "1" }));
@@ -3480,7 +3500,7 @@
     if (p.rotationDeg != null) parts.push(`rotationDeg: ${fmtNum(p.rotationDeg)}`);
     if (p.scaleRatio != null && p.scaleRatio !== 1) parts.push(`scaleRatio: ${fmtNum(p.scaleRatio)}`);
     if (p.terrain) parts.push(`terrain: ${JSON.stringify(p.terrain)}`);
-    if (p.stopId) parts.push(`stopId: "${p.stopId}"`);
+    if (p.stopId) parts.push(`stopId: "${normalizeStopId(p.stopId)}"`);
     return `  { ${parts.join(", ")} },`;
   }
   function serializeRoad(r) {

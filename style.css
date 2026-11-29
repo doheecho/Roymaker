@@ -1580,6 +1580,7 @@ li:last-child { border-bottom: none; }
   min-height: 420px;
 }
 #neighborhood3d-wrap.is-fullscreen { border: 0; border-radius: 0; }
+#neighborhood3d-wrap > .map-overlay-panel { z-index: 45; }
 #neighborhood3d-canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
 /* 전체화면 중 화면 맨 위를 터치하면 "화면 축소" 버튼을 다시 보여 주는 안 보이는 띠 —
    평소(전체화면이 아닐 때)는 카메라 드래그를 막지 않도록 통과시킨다(pointer-events: none) */

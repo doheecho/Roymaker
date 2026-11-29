@@ -7,7 +7,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import * as MAP_DATA from "./map_data.js?v=20261128b";
+import * as MAP_DATA from "./map_data.js?v=20261129a";
 import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D } from "./road_markings.js?v=20261128a";
 import { FENCE_TYPES, DEFAULT_FENCE_TYPE } from "./fence_types.js?v=20261125b";
 import { TERRAIN_ALIGN } from "./terrain_align.js?v=20261126a";
@@ -27,7 +27,7 @@ const TERRAIN_SHAPES = Array.isArray(MAP_DATA.TERRAIN_SHAPES) ? MAP_DATA.TERRAIN
 // 교차로 구역(맵 에디터 "⭕ 교차로 구역"): 신금호역 교차로처럼 복잡한 다지 교차로를 하나의 구역으로 묶는다
 const INTERSECTION_ZONES = Array.isArray(MAP_DATA.INTERSECTION_ZONES) ? MAP_DATA.INTERSECTION_ZONES : [];
 
-const ASSET_VERSION = "20261127j";
+const ASSET_VERSION = "20261129a";
 
 // 모든 .glb를 이 하나의 로더로 불러온다 — 로더를 호출마다 새로 만들면 매번 파서·확장 설정을
 // 다시 구성하는 비용이 들고, meshopt로 압축한 모델(용량 줄이려고 지오메트리를 압축해 둔 것)을
@@ -6327,36 +6327,52 @@ function conformParkHillsCommunityModel(entry, model) {
 // ════════════════════════════════════════════════════════════════════════════
 const BUS_STOP_CSV_PATH = "busstops.csv";
 const BUS_INFO_CSV_PATH = "businfo.csv";
-// stopId(문자열, 5자리 앞 0 채운 형태) → { stopName, routes: [{busNo, type, desc, prevStop, nextStop}] }
+// stopId(문자열, 5자리 앞 0 채운 형태) → { stopName, routes: [{ busNo, type, desc, prevStop, nextStop }] }
+// busstops.csv는 한 정류장이 서는 노선 수만큼 행이 반복된다(같은 stopId가 busNo별로 여러 줄) —
+// 노선마다 이전/다음 정류장이 다를 수 있어서 prevStop·nextStop도 행마다(=노선마다) 따로 둔다.
+// type·desc는 businfo.csv(노선번호 기준 전체 노선 정보)에서 busNo로 찾아 붙인다.
 let busStopData = new Map();
-// busstops.csv는 이제 한 정류장이 서는 노선 수만큼 행이 반복된다(같은 stopId가 busNo별로 여러 줄) —
-// 노선마다 이전/다음 정류장이 다를 수 있어서(물리적 정류장 하나에 여러 노선이 겹쳐도 각자 경로가
-// 다르다) prevStop·nextStop도 행마다(=노선마다) 따로 둔다. type·desc는 businfo.csv(노선번호 기준
-// 전체 노선 정보)에서 busNo로 찾아 붙인다.
-function splitRows(text, sep) {
-  return text.split(/\r?\n/).filter((l) => l.length > 0).map((l) => l.split(sep));
+let busInfoByNo = new Map(); // 노선번호 → { type, desc }
+function decodeCsvBuffer(buf) {
+  let text;
+  try {
+    text = new TextDecoder("utf-8", { fatal: true }).decode(buf);
+  } catch {
+    // 엑셀에서 내보낸 CSV(EUC-KR / CP949) 자동 대응
+    text = new TextDecoder("euc-kr").decode(buf);
+  }
+  return text.replace(/^\uFEFF/, "");
 }
-// stopId는 실제로 5자리(ARS 번호, 앞자리가 0인 경우가 많다 — "04546" 등)가 정식 형태다.
-// busstops.csv·busline.csv 모두 이 5자리 형태를 쓰므로, 4자리로 입력됐으면 앞에 0을 채운다.
+function parseDelimitedRows(text) {
+  const lines = text.split(/\r?\n/).filter((l) => l.trim().length > 0);
+  if (!lines.length) return [];
+  const sep = lines[0].includes("\t") ? "\t" : ",";
+  return lines.map((l) => l.split(sep));
+}
+// stopId는 실제로 5자리(ARS 번호, 앞자리가 0인 경우가 많다 — "03455", "04546" 등)가 정식 형태다.
+// 4자리로 입력됐거나 엑셀 저장 시 앞 0이 떨어졌으면 앞에 0을 채워 5자리로 맞춘다.
 function normalizeStopId(v) {
-  return (v || "").trim().padStart(5, "0");
+  const s = String(v ?? "").trim();
+  if (!s) return "";
+  return /^\d+$/.test(s) ? s.padStart(5, "0") : s;
 }
 async function loadBusStopData() {
   try {
-    const [stopsText, infoText] = await Promise.all([
-      (await fetch(`${BUS_STOP_CSV_PATH}?v=${ASSET_VERSION}`)).text(),
-      (await fetch(`${BUS_INFO_CSV_PATH}?v=${ASSET_VERSION}`)).text(),
+    const [stopsBuf, infoBuf] = await Promise.all([
+      (await fetch(`${BUS_STOP_CSV_PATH}?v=${ASSET_VERSION}`)).arrayBuffer(),
+      (await fetch(`${BUS_INFO_CSV_PATH}?v=${ASSET_VERSION}`)).arrayBuffer(),
     ]);
-    const infoRows = splitRows(infoText, "\t"); // businfo.csv는 탭으로 구분돼 있다
-    const infoHeader = infoRows[0] || [];
+    const infoRows = parseDelimitedRows(decodeCsvBuffer(infoBuf));
+    const infoHeader = (infoRows[0] || []).map((h) => h.trim());
     const busInfo = new Map(); // busNo → { type, desc }
     infoRows.slice(1).forEach((cells) => {
       const row = {};
-      infoHeader.forEach((h, i) => { row[h.trim()] = (cells[i] ?? "").trim(); });
+      infoHeader.forEach((h, i) => { row[h] = (cells[i] ?? "").trim(); });
       if (row["노선번호"]) busInfo.set(row["노선번호"], { type: row.Type || "", desc: row.Desc || "" });
     });
+    busInfoByNo = busInfo;
 
-    const stopRows = splitRows(stopsText, "\t"); // businfo.csv와 마찬가지로 탭으로 구분돼 있다
+    const stopRows = parseDelimitedRows(decodeCsvBuffer(stopsBuf));
     const stopHeader = (stopRows[0] || []).map((h) => h.trim());
     const next = new Map();
     stopRows.slice(1).forEach((cells) => {
@@ -6365,14 +6381,15 @@ async function loadBusStopData() {
       const stopId = normalizeStopId(row.stopId);
       if (!stopId || !row.busNo) return;
       if (!next.has(stopId)) next.set(stopId, { stopName: row.stopName || "", routes: [] });
-      next.get(stopId).routes.push({
-        busNo: row.busNo,
-        prevStopId: normalizeStopId(row.prevStop),
-        nextStopId: normalizeStopId(row.nextStop),
-      });
+      const prevStopId = normalizeStopId(row.prevStop);
+      const nextStopId = normalizeStopId(row.nextStop);
+      const routes = next.get(stopId).routes;
+      if (!routes.some((rt) => rt.busNo === row.busNo && rt.prevStopId === prevStopId && rt.nextStopId === nextStopId)) {
+        routes.push({ busNo: row.busNo, prevStopId, nextStopId });
+      }
     });
-    // prevStopId·nextStopId는 다른 행의 stopId를 가리키니, 같은 표에서 그 이름을 한 번 더 찾고
-    // businfo.csv에서 노선 유형·설명도 붙인다.
+    // prevStopId·nextStopId는 다른 행의 stopId를 가리키니 같은 표에서 정류장 이름을 찾아 붙이고,
+    // businfo.csv에서 노선 유형(Type)·설명(Desc)도 함께 연결한다.
     next.forEach((info) => {
       info.routes.forEach((rt) => {
         rt.prevStop = next.get(rt.prevStopId)?.stopName || rt.prevStopId || "";
@@ -6388,13 +6405,11 @@ async function loadBusStopData() {
   }
 }
 const BUS_LINE_CSV_PATH = "busline.csv";
-let busRoutes = new Map(); // 노선 이름(예: "성동01") → 정차 순서대로의 stopId 배열
+let busRoutes = new Map(); // 노선 이름(예: "성동01") → 정차 순서대로의 5자리 stopId 배열
 async function loadBusLineData() {
   try {
     const buf = await (await fetch(`${BUS_LINE_CSV_PATH}?v=${ASSET_VERSION}`)).arrayBuffer();
-    // 엑셀에서 내보낸 CSV라 EUC-KR(= 사실상 CP949)로 저장돼 있다 — UTF-8로 읽으면 한글이 깨진다.
-    const text = new TextDecoder("euc-kr").decode(buf);
-    const rows = text.split(/\r?\n/).filter((l) => l.length > 0).map((l) => l.split(","));
+    const rows = parseDelimitedRows(decodeCsvBuffer(buf));
     if (!rows.length) return;
     const header = rows[0];
     const next = new Map();
@@ -6403,8 +6418,8 @@ async function loadBusLineData() {
       if (!name) return;
       const ids = [];
       for (let ri = 1; ri < rows.length; ri++) {
-        const v = (rows[ri][ci] || "").trim();
-        if (v) ids.push(normalizeStopId(v)); // 중간에 빈 칸이 있으면 건너뛰고 그 아래 값을 계속 찾는다
+        const v = normalizeStopId(rows[ri][ci]);
+        if (v) ids.push(v); // 중간에 빈 칸이 있으면 건너뛰고 그 아래 값을 계속 찾는다
       }
       if (ids.length) next.set(name, ids);
     });
@@ -6447,7 +6462,7 @@ function makeBusStopSignTexture(info, stopId) {
   g.fillText(`ID ${stopId}`, 120, 56);
   g.strokeStyle = "#333a46";
   g.beginPath(); g.moveTo(14, 70); g.lineTo(226, 70); g.stroke();
-  const routes = info.routes.length ? info.routes : [{ busNo: "-", type: "", desc: "운행 정보 없음" }];
+  const routes = info.routes.length ? info.routes : [{ busNo: "-", type: "", desc: "운행 정보 없음", prevStop: "", nextStop: "" }];
   const rowH = 90;
   routes.slice(0, 3).forEach((rt, i) => {
     const y = 82 + i * rowH;
@@ -6457,7 +6472,7 @@ function makeBusStopSignTexture(info, stopId) {
     g.fill();
     g.fillStyle = "#ffffff";
     g.font = "bold 18px sans-serif";
-    g.fillText(rt.busNo, 44, y + 23);
+    g.fillText(rt.busNo, 44, y + 23, 56);
     g.textAlign = "left";
     g.fillStyle = "#d8dde6";
     g.font = "13px sans-serif";
@@ -6467,7 +6482,7 @@ function makeBusStopSignTexture(info, stopId) {
     wrapTextChars(g, rt.desc || "", 84, y + 30, 150, 13, 2);
     if (rt.prevStop || rt.nextStop) {
       g.font = "10px sans-serif";
-      wrapTextChars(g, `◀${rt.prevStop || "-"}  ${rt.nextStop || "-"}▶`, 14, y + 58, 212, 12, 1);
+      wrapTextChars(g, `◀${rt.prevStop || "-"}  ${rt.nextStop || "-"}▶`, 14, y + 60, 212, 12, 1);
     }
     g.textAlign = "center";
   });
@@ -6509,24 +6524,38 @@ function removeBusStopSign(entry) {
 // main.js 쪽은 window.onBusStopArrival/onBusArrival을 듣고, window.getBusStopInfo·
 // startBusWait·cancelBusWait·boardBusNow를 불러 이 쪽을 조종한다.
 // ════════════════════════════════════════════════════════════════════════════
-const BUS_BOARD_RADIUS = 1.0 * WORLD_SCALE; // 정류장에서 이 거리(raw 1m) 안이면 팝업이 뜬다
+// 정류장 쉘터 자체가 raw 약 3~4m 크기라 중심(place.x/z) 기준 1m(0.15 world)는 쉘터 벽 안쪽이었다.
+// 쉘터 바로 앞 인도(외곽에서 약 1~2m)에 서면 자연스럽게 감지되도록 중심 기준 6m(0.9 world)로 잡는다.
+const BUS_BOARD_RADIUS = 6.0 * WORLD_SCALE;
+const BUS_BOARD_EXIT_RADIUS = 8.0 * WORLD_SCALE; // 경계에서 깜빡 재팝업 방지용 여유 반경
 const busStopCheckPoints = PLACES.filter((p) => p.type === "버스정류장" && p.stopId != null).map((p) => ({
   stopId: normalizeStopId(p.stopId), x: p.x * WORLD_SCALE, z: p.z * WORLD_SCALE,
 }));
 let busFlowState = null; // null | { phase: "waiting", stopId, selectedBus } | { phase: "riding", car }
 let busStopDismissed = null; // 방금 "지나간다"를 고른 정류장 stopId — 그 반경을 벗어날 때까지 다시 안 뜬다
+let busPromptBusy = false; // 정류장/탑승 팝업이 이미 열려 있는 동안 중복 호출 방지
 let busStopBtnEl = null;
 let ledEl = null, ledCurrentEl = null, ledNextEl = null, ledHideTimer = null;
 // 버스 전광판: 타고 있는 버스가 다음 정류장에 거의 다 왔을 때(버스 방송처럼) 이번/다음 정류장
-// 이름을 잠깐 띄운다. busline.csv(노선별 stopId 순서)로 "다음"을 찾고, 이름은 busstops.csv에서.
+// 이름을 잠깐 띄운다. 실제 노선 순서(car.routeStops / busline.csv)로 "다음"을 찾고, 이름은 busstops.csv에서.
 function showBusLed(st, car) {
   if (!ledEl || !ledCurrentEl || !ledNextEl) return;
   const curId = normalizeStopId(st.place.stopId);
-  const route = busRoutes.get(BUS_TYPES[car.busType]?.label);
-  const idx = route ? route.indexOf(curId) : -1;
-  const nextId = idx >= 0 ? route[(idx + 1) % route.length] : null;
-  ledCurrentEl.textContent = busStopData.get(curId)?.stopName || st.place.name || "";
-  ledNextEl.textContent = (nextId && busStopData.get(nextId)?.stopName) || "-";
+  const busLabel = car?.busNo || busDefs[car?.busType]?.label || "";
+  let nextId = null;
+  if (car?.routeStops && car.routeStops.length >= 2) {
+    const rIdx = car.routeStops.findIndex((rs) => rs.stopId === curId);
+    if (rIdx >= 0) nextId = car.routeStops[(rIdx + 1) % car.routeStops.length].stopId;
+  }
+  if (!nextId) {
+    const route = busRoutes.get(busLabel);
+    const idx = route ? route.indexOf(curId) : -1;
+    nextId = idx >= 0 ? route[(idx + 1) % route.length] : null;
+  }
+  const stopInfo = busStopData.get(curId);
+  ledCurrentEl.textContent = stopInfo?.stopName || st.place.name || "";
+  const fallbackNext = stopInfo?.routes.find((r) => r.busNo === busLabel)?.nextStop;
+  ledNextEl.textContent = (nextId && busStopData.get(nextId)?.stopName) || fallbackNext || "-";
   ledEl.hidden = false;
   clearTimeout(ledHideTimer);
   ledHideTimer = setTimeout(() => { ledEl.hidden = true; }, 9000);
@@ -6536,17 +6565,32 @@ function hideBusLed() {
   clearTimeout(ledHideTimer);
 }
 function updateBusStopProximity() {
-  if (!character || busFlowState || !busStopCheckPoints.length) return;
+  if (!character || busFlowState || busPromptBusy || !busStopCheckPoints.length) return;
   const cp = character.position;
   let near = null;
+  let bestD = Infinity;
   for (const bs of busStopCheckPoints) {
-    if (Math.hypot(cp.x - bs.x, cp.z - bs.z) <= BUS_BOARD_RADIUS) { near = bs; break; }
+    const d = Math.hypot(cp.x - bs.x, cp.z - bs.z);
+    if (d <= BUS_BOARD_RADIUS && d < bestD) { bestD = d; near = bs; }
   }
-  if (!near) { busStopDismissed = null; return; }
+  if (!near) {
+    if (busStopDismissed) {
+      const prev = busStopCheckPoints.find((b) => b.stopId === busStopDismissed);
+      if (!prev || Math.hypot(cp.x - prev.x, cp.z - prev.z) > BUS_BOARD_EXIT_RADIUS) busStopDismissed = null;
+    }
+    return;
+  }
   if (busStopDismissed === near.stopId) return;
   busStopDismissed = near.stopId;
+  busPromptBusy = true;
   window.onBusStopArrival?.(near.stopId);
 }
+window.setBusPromptBusy = function setBusPromptBusy(v) {
+  busPromptBusy = !!v;
+};
+window.finishBusBoardPrompt = function finishBusBoardPrompt(car) {
+  if (car) car.awaitingBoard = false;
+};
 window.getBusStopInfo = function getBusStopInfo(stopId) {
   const id = normalizeStopId(stopId);
   const info = busStopData.get(id);
@@ -6555,22 +6599,35 @@ window.getBusStopInfo = function getBusStopInfo(stopId) {
     : { stopId: id, stopName: "버스정류장", routes: [] };
 };
 window.startBusWait = function startBusWait(stopId, selectedBus) {
-  busFlowState = { phase: "waiting", stopId: normalizeStopId(stopId), selectedBus };
+  const normId = normalizeStopId(stopId);
+  busFlowState = { phase: "waiting", stopId: normId, selectedBus };
+  // 기다리기로 한 노선 버스가 반대편(멀리)에 있으면 같은 노선의 직전 정류장 쪽으로 옮겨
+  // 실제 노선을 따라 곧 다가오도록 한다(너무 오래 기다리지 않게).
+  bringAwaitedBusUpstream(normId, selectedBus);
 };
 window.cancelBusWait = function cancelBusWait() {
   busFlowState = null;
+  busPromptBusy = false;
 };
 window.boardBusNow = function boardBusNow(car) {
   busFlowState = { phase: "riding", car };
+  busPromptBusy = false;
+  if (car) { car.awaitingBoard = false; car.dwell = Math.min(car.dwell || 0, 1.0); }
   if (character) character.visible = false;
   if (busStopBtnEl) busStopBtnEl.hidden = false;
 };
 function disembarkBus(car) {
   busFlowState = null;
+  busPromptBusy = false;
   car.playerRequestedStop = false;
+  car.awaitingBoard = false;
   if (character) {
     character.visible = true;
-    character.position.set(car.x, groundHeightAt(car.x, car.z), car.z);
+    const rx = -car.fz, rz = car.fx;
+    const dx = car.x + rx * 0.65, dz = car.z + rz * 0.65;
+    character.position.set(dx, groundHeightAt(dx, dz), dz);
+    const stopId = car.lastStop?.stopId;
+    if (stopId) busStopDismissed = stopId;
   }
   if (busStopBtnEl) busStopBtnEl.hidden = true;
   hideBusLed();
@@ -7979,9 +8036,21 @@ function showExitFullscreenBtnTemporarily() {
     exitFullscreenBtnEl.hidden = true;
   }, 2500);
 }
+let eventPanelHomeParent = null;
+function syncEventPanelFullscreenParent(fs) {
+  const panel = document.getElementById("event-panel");
+  if (!panel || !wrapEl) return;
+  if (fs) {
+    if (!eventPanelHomeParent && panel.parentElement !== wrapEl) eventPanelHomeParent = panel.parentElement;
+    if (panel.parentElement !== wrapEl) wrapEl.appendChild(panel);
+  } else if (eventPanelHomeParent && panel.parentElement === wrapEl) {
+    eventPanelHomeParent.appendChild(panel);
+  }
+}
 function onFullscreenChange() {
   const fs = isWrapFullscreen();
   wrapEl?.classList.toggle("is-fullscreen", fs);
+  syncEventPanelFullscreenParent(fs);
   if (fs) {
     showExitFullscreenBtnTemporarily();
   } else if (exitFullscreenBtnEl) {
@@ -8498,32 +8567,70 @@ const BUS_MAX_SPEED = 3.2;
 const BUS_ROAD_MIN_WIDTH = 13; // 버스가 다니는 큰길
 const CAR_ACCEL = 2.2, CAR_DECEL = 5.5;
 const CAR_COLORS = [0xf2f2f0, 0xc9ccd1, 0x2b2d31, 0xb8202a, 0x1f4e8c, 0x6b7076, 0x203247, 0xd8cdb0, 0x3c6e47];
-// 실제 성동구 마을버스·간선버스 glb — BUS_COUNT(4)와 정확히 1:1로 대응해 각자 한 대씩 돈다.
-// 노선을 바꾸거나 추가하고 싶으면 여기 배열만 고치면 된다(모델은 models/ 안에 미리 넣어 둘 것).
-const BUS_TYPES = [
-  { key: "seongdong01", model: "models/bus_성동01.glb", label: "성동01" },
-  { key: "seongdong02", model: "models/bus_성동02.glb", label: "성동02" },
-  { key: "seongdong03-2", model: "models/bus_성동03-2.glb", label: "성동03-2" },
-  { key: "241", model: "models/bus_241.glb", label: "241" },
+// busline.csv를 불러오지 못했을 때만 쓰는 기본 버스 목록
+const DEFAULT_BUS_TYPES = [
+  { key: "seongdong01", model: "models/bus_성동01.glb", fallbackModel: "models/bus_성동01.glb", label: "성동01" },
+  { key: "seongdong02", model: "models/bus_성동02.glb", fallbackModel: "models/bus_성동01.glb", label: "성동02" },
+  { key: "seongdong03-2", model: "models/bus_성동03-2.glb", fallbackModel: "models/bus_성동01.glb", label: "성동03-2" },
+  { key: "241", model: "models/bus_241.glb", fallbackModel: "models/bus_241.glb", label: "241" },
 ];
-let busModels = []; // BUS_TYPES와 같은 순서, 인덱스별 glb Object3D — 로드 전엔 null(그동안 그 버스는 숨김)
+// busline.csv 1행의 노선번호 순서대로 채워지는 실제 버스 정의 목록
+let busDefs = DEFAULT_BUS_TYPES.slice();
+let busModelCache = {}; // modelPath → 로드된 원본 Object3D(scene에 직접 넣지 않고 버스마다 clone)
+const busModelRequested = new Set();
+const busModelFailed = new Set();
+function initBusDefsFromCsv() {
+  if (busRoutes.size > 0) {
+    busDefs = [...busRoutes.keys()].map((busNo) => {
+      const bi = busInfoByNo.get(busNo);
+      const fallbackModel = bi?.type === "간선" ? "models/bus_241.glb" : "models/bus_성동01.glb";
+      return {
+        key: busNo,
+        label: busNo,
+        model: `models/bus_${busNo}.glb`,
+        fallbackModel,
+      };
+    });
+  } else {
+    busDefs = DEFAULT_BUS_TYPES.slice();
+  }
+}
+function loadBusModelPath(path, onFail) {
+  if (!path || busModelRequested.has(path)) return;
+  busModelRequested.add(path);
+  gltfLoader.load(
+    `${path}?v=${ASSET_VERSION}`,
+    (gltf) => {
+      const model = gltf.scene;
+      model.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+      busModelCache[path] = model;
+    },
+    undefined,
+    () => {
+      busModelFailed.add(path);
+      onFail?.();
+    }
+  );
+}
 function loadBusModels() {
-  BUS_TYPES.forEach((t, i) => {
-    gltfLoader.load(
-      `${t.model}?v=${ASSET_VERSION}`,
-      (gltf) => {
-        const model = gltf.scene;
-        model.scale.setScalar(WORLD_SCALE);
-        model.visible = false; // 매 프레임 car.active인 버스만 보이게 켠다
-        model.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-        model.rotation.order = "YXZ";
-        scene.add(model);
-        busModels[i] = model;
-      },
-      undefined,
-      (err) => console.warn(`${t.label} 버스 모델을 못 불러왔다`, err)
-    );
+  busDefs.forEach((def) => {
+    loadBusModelPath(def.model, () => {
+      if (def.fallbackModel && def.fallbackModel !== def.model) loadBusModelPath(def.fallbackModel);
+    });
   });
+}
+function ensureBusVisual(car) {
+  if (car.model || car.type !== "bus") return;
+  const def = busDefs[car.busType];
+  if (!def) return;
+  const base = busModelCache[def.model] || (busModelFailed.has(def.model) ? busModelCache[def.fallbackModel] : null);
+  if (!base) return;
+  const model = base.clone(true);
+  model.scale.setScalar(WORLD_SCALE);
+  model.visible = false;
+  model.rotation.order = "YXZ";
+  scene.add(model);
+  car.model = model;
 }
 // 실제 차종 glb(순백 베이스 1개씩) — 차마다 매번 새로 불러오면 같은 텍스처·지오메트리가 메모리에
 // 중복 쌓이니, 차종당 딱 한 번만 불러와 carModelCache에 원본으로만 갖고 있고(scene에는 안 넣음)
@@ -8646,9 +8753,11 @@ function buildCarNetwork() {
 // 오는 방향으로 달리는 버스는 정류장 앞에 서서 몇 초 기다렸다가(사람이 타고 내리는 시간) 다시 출발한다 ──
 const BUS_STOP_ATTACH_RAW = 30; // 정류장에서 이 거리(raw m) 안의 찻길에만 붙인다
 const BUS_DWELL_MIN = 4, BUS_DWELL_MAX = 7; // 정류장에 서 있는 시간(초)
-let busStopsBySeg = new Map(); // 도로 번호 → [{ s, dir, place }]
+let busStopsBySeg = new Map(); // 도로 번호 → [{ seg, s, dir, place, stopId }]
+let busStopById = new Map(); // 5자리 stopId → { seg, s, dir, place, stopId }
 function buildBusStops() {
   busStopsBySeg = new Map();
+  busStopById = new Map();
   PLACES.forEach((place) => {
     if (place.type !== "버스정류장") return;
     let best = null;
@@ -8665,9 +8774,181 @@ function buildBusStops() {
     // 정류장이 도로 중심선의 어느 쪽인가 → 그쪽이 오른쪽이 되는 진행 방향
     const side = (place.x - best.q.x) * -best.q.dz + (place.z - best.q.z) * best.q.dx; // dir=+1 기준 오른쪽(-dz, dx)이면 양수
     const dir = side >= 0 ? 1 : -1;
+    const stopId = place.stopId != null ? normalizeStopId(place.stopId) : "";
+    const entry = { seg: best.r.i, s: best.s, dir, place, stopId };
     if (!busStopsBySeg.has(best.r.i)) busStopsBySeg.set(best.r.i, []);
-    busStopsBySeg.get(best.r.i).push({ s: best.s, dir, place });
+    busStopsBySeg.get(best.r.i).push(entry);
+    if (stopId && !busStopById.has(stopId)) busStopById.set(stopId, entry);
   });
+}
+
+// busline.csv의 2행~마지막행 순서에서 지도에 실제로 놓인 정류장만 추린다(중간 번호가 없으면 다음 번호로).
+function buildBusRouteStops(busNo) {
+  const ids = busRoutes.get(busNo) || [];
+  const placed = [];
+  for (const sid of ids) {
+    const st = busStopById.get(sid);
+    if (!st) continue;
+    if (!placed.length || placed[placed.length - 1].stopId !== sid) placed.push(st);
+  }
+  // 순환 노선 마지막 행이 시작 정류장과 같으면 한 번만 정차하고 곧바로 다음 바퀴로 잇는다
+  if (placed.length > 1 && placed[0].stopId === placed[placed.length - 1].stopId) placed.pop();
+  return placed;
+}
+
+// 방향성 도로 그래프(seg, dir)에서 현재 위치 → 목표 정류장(target.seg, target.dir)까지 최단 경로(Dijkstra)
+function findBusRoadPath(fromSeg, fromDir, fromS, target) {
+  if (!carRoads || !carNodes || !target) return null;
+  if (fromSeg === target.seg && fromDir === target.dir && (target.s - fromS) * fromDir > 2) return [];
+  const key = (seg, dir) => `${seg}:${dir}`;
+  const dist = new Map();
+  const prev = new Map();
+  const pq = [];
+  const startK = key(fromSeg, fromDir);
+  const startRem = fromDir > 0 ? Math.max(0, carRoads[fromSeg].L - fromS) : Math.max(0, fromS);
+  dist.set(startK, startRem);
+  pq.push({ seg: fromSeg, dir: fromDir, cost: startRem });
+
+  const goalExact = key(target.seg, target.dir);
+  let bestGoal = null, bestGoalCost = Infinity;
+
+  while (pq.length) {
+    // 작은 그래프(~360 상태)라 선형 최소 선택이 빠르고 깔끔하다
+    let bi = 0;
+    for (let i = 1; i < pq.length; i++) if (pq[i].cost < pq[bi].cost) bi = i;
+    const cur = pq.splice(bi, 1)[0];
+    const ck = key(cur.seg, cur.dir);
+    if (cur.cost > dist.get(ck)) continue;
+    if (cur.cost >= bestGoalCost) break;
+
+    const endWhich = cur.dir > 0 ? "b" : "a";
+    const node = carNodes.get(`${cur.seg}:${endWhich}`);
+    const nextStates = [];
+    if (node) {
+      for (const m of node.members) {
+        if (m.i === cur.seg) continue;
+        nextStates.push({ seg: m.i, dir: m.which === "a" ? 1 : -1, penalty: 0 });
+      }
+    }
+    // 지도 끝 막다른 길에서는 유턴을 허용하고, 일반 교차로 유턴은 꼭 필요할 때만 쓰도록 큰 비용을 둔다
+    nextStates.push({ seg: cur.seg, dir: -cur.dir, penalty: node && node.members.length > 1 ? 600 : 120 });
+
+    for (const ns of nextStates) {
+      const nr = carRoads[ns.seg];
+      const nk = key(ns.seg, ns.dir);
+      const widthFactor = nr.w >= BUS_ROAD_MIN_WIDTH ? 1.0 : 1.35;
+      if (nk === goalExact) {
+        const toStop = ns.dir > 0 ? target.s : nr.L - target.s;
+        const total = cur.cost + ns.penalty + toStop * widthFactor;
+        if (total < bestGoalCost) {
+          bestGoalCost = total;
+          bestGoal = { seg: ns.seg, dir: ns.dir, parent: ck };
+        }
+      }
+      const nc = cur.cost + ns.penalty + nr.L * widthFactor;
+      if (nc < (dist.get(nk) ?? Infinity)) {
+        dist.set(nk, nc);
+        prev.set(nk, { from: ck, seg: ns.seg, dir: ns.dir });
+        pq.push({ seg: ns.seg, dir: ns.dir, cost: nc });
+      }
+    }
+  }
+  if (!bestGoal) return null;
+  const steps = [{ seg: bestGoal.seg, dir: bestGoal.dir }];
+  let k = bestGoal.parent;
+  while (k !== startK) {
+    const p = prev.get(k);
+    if (!p) break;
+    steps.push({ seg: p.seg, dir: p.dir });
+    k = p.from;
+  }
+  steps.reverse();
+  return steps;
+}
+
+function planBusToCurrentTarget(car) {
+  const stops = car.routeStops;
+  if (!stops || stops.length < 2) { car.routePath = null; car.routePathIdx = 0; return false; }
+  for (let tries = 0; tries < stops.length; tries++) {
+    const idx = ((car.routeStopIdx || 0) + tries) % stops.length;
+    const steps = findBusRoadPath(car.seg, car.dir, car.s, stops[idx]);
+    if (steps !== null) {
+      car.routeStopIdx = idx;
+      car.routePath = steps;
+      car.routePathIdx = 0;
+      return true;
+    }
+  }
+  car.routePath = null;
+  car.routePathIdx = 0;
+  return false;
+}
+
+function spawnBusOnRoute(car) {
+  const stops = car.routeStops || [];
+  if (!stops.length) return false;
+  const cp = character?.position || { x: 0, z: 0 };
+  const order = stops.map((st, i) => ({
+    st, i,
+    d: Math.hypot(st.place.x * WORLD_SCALE - cp.x, st.place.z * WORLD_SCALE - cp.z),
+  })).sort((a, b) => a.d - b.d);
+  for (const { st, i } of order) {
+    const r = carRoads[st.seg];
+    if (!r || !r.drivable) continue;
+    const s = Math.max(r.gapA + 2, Math.min(r.L - r.gapB - 2, st.s));
+    const dir = st.dir;
+    const lane = laneFor(car, r);
+    const clearRaw = (car.len * 1.6) / WORLD_SCALE + 4;
+    if (cars.some((o) => o !== car && o.active && o.mode === "road" && o.seg === r.i && o.dir === dir && Math.abs(o.lane - lane) < 0.5 && Math.abs(o.s - s) < clearRaw)) continue;
+    const pose = carRoadPose(r, s, dir, lane);
+    Object.assign(car, {
+      active: true, mode: "road", seg: r.i, s, dir, lane, turn: null,
+      x: pose.x, z: pose.z, fx: pose.fx, fz: pose.fz,
+      lean: 0, prevYaw: undefined, dwell: 0, awaitingBoard: false,
+      lastStop: st, announcedStop: null,
+      routeStopIdx: stops.length >= 2 ? (i + 1) % stops.length : 0,
+    });
+    car.maxSpeed = BUS_MAX_SPEED * (0.94 + Math.random() * 0.12);
+    car.speed = car.maxSpeed * 0.6;
+    if (stops.length >= 2) planBusToCurrentTarget(car);
+    return true;
+  }
+  return false;
+}
+
+// 플레이어가 정류장에서 특정 노선을 기다리기로 했을 때, 그 노선 버스가 반대편 멀리에 있다면
+// 같은 노선의 직전 정류장(시야 밖)으로 옮겨 실제 노선을 따라 곧 다가오게 해 준다.
+function bringAwaitedBusUpstream(stopId, selectedBus) {
+  if (!cars.length || !character) return;
+  const cp = character.position;
+  const targetBus =
+    cars.find((c) => c.type === "bus" && c.busNo === selectedBus && c.routeStops?.some((s) => s.stopId === stopId))
+    || cars.find((c) => c.type === "bus" && c.routeStops?.some((s) => s.stopId === stopId));
+  if (!targetBus || !targetBus.routeStops || targetBus.routeStops.length < 2) return;
+  if (busFlowState?.phase === "riding" && busFlowState.car === targetBus) return;
+  const targetStop = busStopById.get(stopId);
+  if (!targetStop) return;
+  const tx = targetStop.place.x * WORLD_SCALE, tz = targetStop.place.z * WORLD_SCALE;
+  if (targetBus.active && Math.hypot(targetBus.x - tx, targetBus.z - tz) < 32) return; // 이미 가까이 다가오는 중
+  const idx = targetBus.routeStops.findIndex((s) => s.stopId === stopId);
+  if (idx < 0) return;
+  const prevIdx = (idx - 1 + targetBus.routeStops.length) % targetBus.routeStops.length;
+  const prevStop = targetBus.routeStops[prevIdx];
+  const r = carRoads[prevStop.seg];
+  if (!r || !r.drivable) return;
+  const s = Math.max(r.gapA + 2, Math.min(r.L - r.gapB - 2, prevStop.s));
+  const lane = laneFor(targetBus, r);
+  const pose = carRoadPose(r, s, prevStop.dir, lane);
+  if (Math.hypot(pose.x - cp.x, pose.z - cp.z) < 8) return; // 눈앞 순간이동 방지
+  Object.assign(targetBus, {
+    active: true, mode: "road", seg: r.i, s, dir: prevStop.dir, lane, turn: null,
+    x: pose.x, z: pose.z, fx: pose.fx, fz: pose.fz,
+    dwell: 0, awaitingBoard: false, lastStop: prevStop, announcedStop: null,
+    routeStopIdx: idx,
+  });
+  targetBus.maxSpeed = targetBus.maxSpeed || BUS_MAX_SPEED;
+  targetBus.speed = targetBus.maxSpeed * 0.7;
+  planBusToCurrentTarget(targetBus);
 }
 
 function carRoadPose(r, s, dir, lane) {
@@ -8684,6 +8965,9 @@ function laneFor(car, r) {
 }
 
 function spawnCar(car) {
+  if (car.type === "bus" && car.routeStops) {
+    return spawnBusOnRoute(car);
+  }
   const cp = character.position;
   const isBus = car.type === "bus";
   const minRun = isBus ? 12 : 6;
@@ -8764,17 +9048,21 @@ function makeDeliveryBoxTexture() {
 
 function buildCars() {
   buildCarNetwork();
+  initBusDefsFromCsv();
   cars = [];
   const nCarSlots = CAR_COUNT + 1; // 마지막 한 대는 "골목에서 나오는 차" 이벤트 전용
-  const total = nCarSlots + BUS_COUNT + MOTO_COUNT;
+  const busCount = busDefs.length;
+  const total = nCarSlots + busCount + MOTO_COUNT;
   const wheelGeo = new THREE.CylinderGeometry(0.045, 0.045, 0.045, 10);
   wheelGeo.rotateZ(Math.PI / 2);
   const shadowGeo = new THREE.CircleGeometry(1, 16);
   shadowGeo.rotateX(-Math.PI / 2);
   const wheels = new THREE.InstancedMesh(wheelGeo, new THREE.MeshStandardMaterial({ color: 0x151618, roughness: 0.9 }), total * 4);
   const shadow = new THREE.InstancedMesh(shadowGeo, new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.28, depthWrite: false }), total);
-  busModels = BUS_TYPES.map(() => null);
-  loadBusModels(); // 노선별 glb — 비동기라 로드되기 전까진 그 버스는 숨겨진다
+  busModelCache = {};
+  busModelRequested.clear();
+  busModelFailed.clear();
+  loadBusModels(); // busline.csv 1행 노선별 glb (없으면 유형별 기본 glb로 자동 대체)
   carModelCache = {};
   loadCarModels(); // 차종별 glb(순백 베이스) — 차마다 clone()해서 쓴다(ensureCarVisual)
   const motoBody = new THREE.InstancedMesh(makeMotoBodyGeometry(), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4, metalness: 0.25 }), MOTO_COUNT);
@@ -8792,8 +9080,14 @@ function buildCars() {
     const color = isTaxi ? TAXI_COLORS[Math.floor(Math.random() * TAXI_COLORS.length)] : CAR_COLORS[Math.floor(Math.random() * CAR_COLORS.length)];
     cars.push({ active: false, index: k, type: "car", len: CAR_LEN, wid: CAR_WID, scripted: k === CAR_COUNT, carKey, color, model: null });
   }
-  for (let k = 0; k < BUS_COUNT; k++) {
-    cars.push({ active: false, index: k, type: "bus", busType: k % BUS_TYPES.length, len: BUS_LEN, wid: BUS_WID });
+  for (let k = 0; k < busCount; k++) {
+    const def = busDefs[k];
+    const routeStops = busRoutes.size > 0 ? buildBusRouteStops(def.label) : null;
+    cars.push({
+      active: false, index: k, type: "bus", busType: k, busNo: def.label,
+      len: BUS_LEN, wid: BUS_WID, model: null,
+      routeStops, routeStopIdx: 0, routePath: null, routePathIdx: 0, awaitingBoard: false,
+    });
   }
   for (let k = 0; k < MOTO_COUNT; k++) {
     cars.push({ active: false, index: k, type: "moto", len: MOTO_LEN, wid: MOTO_WID, lean: 0, latOff: 0.5 + Math.random() * 0.5 });
@@ -8812,6 +9106,26 @@ function chooseNextRoad(car) {
   const endWhich = car.dir > 0 ? "b" : "a";
   const node = carNodes.get(`${car.seg}:${endWhich}`);
   const options = node ? node.members.filter((m) => m.i !== car.seg) : [];
+  // 노선 버스는 busline.csv 정류장 순서에 맞춰 계산된 routePath를 따라 정확히 분기한다
+  if (car.type === "bus" && car.routeStops && car.routeStops.length >= 2) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      if (!car.routePath || car.routePathIdx >= car.routePath.length) {
+        if (!planBusToCurrentTarget(car) || !car.routePath || !car.routePath.length) break;
+      }
+      const step = car.routePath[car.routePathIdx];
+      if (step.seg === car.seg && step.dir === -car.dir) {
+        car.routePathIdx++;
+        return null; // 계획된 유턴
+      }
+      const match = options.find((m) => m.i === step.seg && (m.which === "a" ? 1 : -1) === step.dir);
+      if (match) {
+        car.routePathIdx++;
+        return match;
+      }
+      // 경로가 어긋났으면 현재 위치에서 다시 계산
+      car.routePath = null;
+    }
+  }
   if (!options.length) return null;
   // 지금 진행 방향과 비슷한(곧게 가는) 길을 더 자주 고른다. 버스는 큰길을 훨씬 더 자주 고른다.
   const weights = options.map((m) => {
@@ -8835,7 +9149,12 @@ function chooseNextRoad(car) {
 function startCarTurn(car) {
   const m = chooseNextRoad(car);
   if (!m) {
-    car.dir = -car.dir; // 막다른 길: 그 자리에서 돌아 나온다
+    // 막다른 길 또는 노선 끝 유턴: 반대 차로로 부드럽게 곡선 회전한다
+    const r = carRoads[car.seg];
+    const nextDir = -car.dir;
+    const nextS = nextDir > 0 ? r.gapA : r.L - r.gapB;
+    const lane = car.type === "bus" ? r.lanes[r.lanes.length - 1] : car.lane;
+    beginTurn(car, carRoadPose(r, nextS, nextDir, lane), { seg: car.seg, dir: nextDir, s: nextS, lane });
     return;
   }
   const nr = carRoads[m.i];
@@ -8855,8 +9174,14 @@ function beginTurn(car, p1, next) {
   const p0 = { x: car.x, z: car.z };
   // 제어점: 들어오는 방향 직선과 나가는 방향 직선이 만나는 점(없으면 두 점의 중간)
   let cx = (p0.x + p1.x) / 2, cz = (p0.z + p1.z) / 2;
+  const dot = car.fx * p1.fx + car.fz * p1.fz;
   const det = car.fx * -p1.fz - car.fz * -p1.fx;
-  if (Math.abs(det) > 0.15) {
+  if (dot < -0.5) {
+    // 180도 유턴: 진행 방향 앞으로 곡선을 내밀어 자연스럽게 돌아 나온다
+    const arc = Math.max(0.45, Math.hypot(p1.x - p0.x, p1.z - p0.z) * 0.9);
+    cx += car.fx * arc;
+    cz += car.fz * arc;
+  } else if (Math.abs(det) > 0.15) {
     const dx = p1.x - p0.x, dz = p1.z - p0.z;
     const u = (dx * -p1.fz - dz * -p1.fx) / det;
     if (u > 0 && u < 12) { cx = p0.x + car.fx * u; cz = p0.z + car.fz * u; }
@@ -8888,6 +9213,18 @@ function updateCars(dt) {
     const allowedCars = Math.round(CAR_COUNT * carDensity(worldHour));
     const busesRun = worldHour >= 5;
     cars.forEach((car) => {
+      const isRidingThis = busFlowState?.phase === "riding" && busFlowState.car === car;
+      if (isRidingThis || car.awaitingBoard) return;
+      if (car.type === "bus" && car.routeStops) {
+        if (!car.routeStops.length) return; // 지도에 이 노선 정류장이 아직 없으면 운행 대기
+        if (!busesRun) {
+          if (car.active && safeToHide(car.x, car.z)) car.active = false;
+          return;
+        }
+        // 정해진 busline.csv 노선을 도는 버스는 멀어져도 지우지 않고 계속 노선을 완주한다
+        if (!car.active) spawnBusOnRoute(car);
+        return;
+      }
       const far = !car.active || Math.hypot(car.x - cp.x, car.z - cp.z) > VEHICLE_DESPAWN;
       if (car.scripted) { if (far) car.active = false; return; } // 골목 이벤트 차는 이벤트 때만 나온다
       if ((car.type === "car" && car.index >= allowedCars) || (car.type === "bus" && !busesRun)) {
@@ -8945,14 +9282,21 @@ function updateCars(dt) {
           }
         }
       }
-      // 버스정류장: 이 도로·방향의 정류장 앞에서 서서 잠깐 기다린다
+      // 버스정류장: 노선 버스는 busline.csv 순서의 목표 정류장에 정차하고 다음 정류장으로 이동한다
       if (car.type === "bus") {
-        if (car.dwell > 0) {
+        if (car.awaitingBoard) {
+          limit = 0;
+        } else if (car.dwell > 0) {
           car.dwell -= dt;
           limit = 0;
           if (car.dwell <= 0) car.dwell = 0;
         } else {
-          for (const st of busStopsBySeg.get(car.seg) || []) {
+          const hasRoute = car.routeStops && car.routeStops.length >= 2;
+          const targetStop = hasRoute ? car.routeStops[car.routeStopIdx] : null;
+          const candidates = hasRoute
+            ? (targetStop && targetStop.seg === car.seg ? [targetStop] : [])
+            : (busStopsBySeg.get(car.seg) || []);
+          for (const st of candidates) {
             if (st.dir !== car.dir || car.lastStop === st) continue;
             const to = (st.s - car.s) * car.dir; // raw, 정류장까지
             if (to < -2 || to > 45) continue;
@@ -8962,18 +9306,32 @@ function updateCars(dt) {
               car.announcedStop = st;
               showBusLed(st, car);
             }
-            if (to < 1 && car.speed < 0.2) {
+            if (to < 1.5 && car.speed < 0.25) {
               car.dwell = BUS_DWELL_MIN + Math.random() * (BUS_DWELL_MAX - BUS_DWELL_MIN);
               car.lastStop = st; // 다 기다리면 이 정류장은 지나간다
               car.announcedStop = null; // 다음 구간에서 또 안내할 수 있게
               limit = 0;
-              // 플레이어가 이 정류장에서 기다리는 중이면 버스가 도착했다고 알리고,
+              if (hasRoute) {
+                car.routeStopIdx = (car.routeStopIdx + 1) % car.routeStops.length;
+                planBusToCurrentTarget(car);
+              }
+              // 플레이어가 이 정류장에서 기다리는 중이거나 정류장 바로 앞에 서 있으면 탑승 여부를 묻고,
               // 플레이어가 이 버스를 타고 있었으면 BUS STOP을 눌렀을 때 여기서 내린다.
-              if (st.place.stopId != null) {
-                if (busFlowState?.phase === "waiting" && busFlowState.stopId === normalizeStopId(st.place.stopId)) {
-                  window.onBusArrival?.({ label: BUS_TYPES[car.busType]?.label || "버스", car });
+              const stStopId = st.stopId || (st.place.stopId != null ? normalizeStopId(st.place.stopId) : "");
+              const busLabel = car.busNo || busDefs[car.busType]?.label || "버스";
+              if (stStopId) {
+                if (busFlowState?.phase === "waiting" && busFlowState.stopId === stStopId) {
+                  car.awaitingBoard = true;
+                  window.onBusArrival?.({ label: busLabel, stopId: stStopId, car });
                 } else if (busFlowState?.phase === "riding" && busFlowState.car === car && car.playerRequestedStop) {
                   disembarkBus(car);
+                } else if (!busFlowState && !busPromptBusy && character) {
+                  const dPlayer = Math.hypot(cp.x - st.place.x * W, cp.z - st.place.z * W);
+                  if (dPlayer <= BUS_BOARD_RADIUS) {
+                    busPromptBusy = true;
+                    car.awaitingBoard = true;
+                    window.onBusDirectArrival?.({ label: busLabel, stopId: stStopId, car });
+                  }
                 }
               }
             }
@@ -9039,11 +9397,11 @@ function updateCars(dt) {
   const y0 = ROAD_LAYER_BASE_Y + 0.006; // 도로 표면 바로 위(그림자 판 높이) — 실제 높이는 그 자리 지형을 더한다
   const pitchM = new THREE.Matrix4();
   let nAll = 0, nW = 0, nMoto = 0;
-  busModels.forEach((bm) => { if (bm) bm.visible = false; }); // 이번 프레임에 active인 버스만 다시 켠다
-  cars.forEach((c) => { if (c.model) c.model.visible = false; }); // 이번 프레임에 active인 승용차만 다시 켠다
+  cars.forEach((c) => { if (c.model) c.model.visible = false; }); // 이번 프레임에 active인 승용차·버스만 다시 켠다
   cars.forEach((car) => {
     if (!car.active) return;
     if (car.type === "car") ensureCarVisual(car); // 처음 등장할 때 딱 한 번만 clone() — 이미 있으면 그냥 통과
+    else if (car.type === "bus") ensureBusVisual(car);
     // 실제 지형: 차 앞뒤 끝의 높이로 앞뒤 기울기, 가운데 높이로 위치
     const hl = car.len * 0.5;
     const hF = getTerrainY(car.x + car.fx * hl, car.z + car.fz * hl), hB = getTerrainY(car.x - car.fx * hl, car.z - car.fz * hl);
@@ -9051,11 +9409,10 @@ function updateCars(dt) {
     shadow.setMatrixAt(nAll, m.multiplyMatrices(base, part.makeScale(car.wid * 0.75, 1, car.len * 0.62)));
     if (car.type === "bus") {
       // glb 자체에 바퀴·전조등 외형이 있으니 몸통용 박스 인스턴스·바퀴 인스턴스는 안 쓰고
-      // base(위치+진행방향+지형 기울기)를 glb Object3D에 직접 옮긴다(스케일은 로드 때 고정값 그대로 둔다).
-      const busModel = busModels[car.busType];
-      if (busModel) {
-        busModel.visible = true;
-        base.decompose(busModel.position, busModel.quaternion, _glbVehicleScratch);
+      // base(위치+진행방향+지형 기울기)를 car.model에 직접 옮긴다(스케일은 로드 때 고정값 그대로 둔다).
+      if (car.model) {
+        car.model.visible = true;
+        base.decompose(car.model.position, car.model.quaternion, _glbVehicleScratch);
       }
       // 이 버스를 타고 있는 중이면 캐릭터(숨긴 채)를 버스 위치에 그대로 붙여서 카메라가 따라가게 한다
       if (busFlowState?.phase === "riding" && busFlowState.car === car && character) {
@@ -10929,6 +11286,8 @@ async function initNeighborhood3D() {
       THREE,
       terrainTriIndex: () => terrainTriIndex,
       getBusRoutes: () => busRoutes,
+      getCars: () => cars,
+      getBusStopById: () => busStopById,
       showBusLed,
     };
     await loadCharacter();

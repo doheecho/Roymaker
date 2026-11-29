@@ -289,7 +289,7 @@
  },
  "models/asset_버스정류장.glb": {
   "file": "img/skyview/asset_버스정류장.webp",
-  "hash": "959445a279",
+  "hash": "e5b4e6c423",
   "minX": -2.703,
   "minZ": -0.93,
   "width": 4.667,
@@ -343,9 +343,25 @@
   "width": 2.833,
   "depth": 7.75
  },
+ "models/bus_성동03-1.glb": {
+  "file": "img/skyview/bus_성동03-1.webp",
+  "hash": "b77196b0f0",
+  "minX": -1.355,
+  "minZ": -3.7,
+  "width": 2.833,
+  "depth": 7.75
+ },
  "models/bus_성동03-2.glb": {
   "file": "img/skyview/bus_성동03-2.webp",
   "hash": "82d0e2ec1a",
+  "minX": -1.355,
+  "minZ": -3.7,
+  "width": 2.833,
+  "depth": 7.75
+ },
+ "models/bus_성동05.glb": {
+  "file": "img/skyview/bus_성동05.webp",
+  "hash": "998c28ca99",
   "minX": -1.355,
   "minZ": -3.7,
   "width": 2.833,
@@ -961,7 +977,7 @@
  },
  "models/place_메가커피.glb": {
   "file": "img/skyview/place_메가커피.webp",
-  "hash": "8c8cecc111",
+  "hash": "38deddf5b3",
   "minX": -17.869,
   "minZ": -11.749,
   "width": 35.667,

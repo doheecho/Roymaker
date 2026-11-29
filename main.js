@@ -4656,7 +4656,7 @@ function formatBusStopBody(info) {
   if (info.routes.length) {
     lines.push("정차 노선:");
     info.routes.forEach((r) => {
-      lines.push(`· ${r.busNo}(${r.type}) ${r.desc}`);
+      lines.push(`· ${r.busNo}${r.type ? `(${r.type})` : ""} ${r.desc || ""}`.trimEnd());
       lines.push(`  ◀ ${r.prevStop || "-"}     ${r.nextStop || "-"} ▶`);
     });
   } else {
@@ -4666,29 +4666,72 @@ function formatBusStopBody(info) {
 }
 window.onBusStopArrival = async function onBusStopArrival(stopId) {
   const info = window.getBusStopInfo?.(stopId);
-  if (!info) return;
+  if (!info) { window.setBusPromptBusy?.(false); return; }
   const choice = await presentChoice("event-panel", info.stopName || "버스정류장", [
     { label: "기다린다", value: "wait" },
     { label: "지나간다", value: "pass" },
   ], { body: formatBusStopBody(info), tone: "event" });
-  if (choice !== "wait") return;
+  if (choice !== "wait") {
+    window.setBusPromptBusy?.(false);
+    return;
+  }
   let selectedBus = null;
   if (info.routes.length) {
-    const busOptions = info.routes.map((r) => ({ label: `${r.busNo} · ${r.desc}`, value: r.busNo }));
+    // 같은 노선번호가 순환 양방향 등으로 중복 표시되지 않게 정리
+    const seen = new Set();
+    const uniqueRoutes = info.routes.filter((r) => !seen.has(r.busNo) && seen.add(r.busNo));
+    const busOptions = uniqueRoutes.map((r) => ({ label: `${r.busNo}${r.desc ? ` · ${r.desc}` : ""}`, value: r.busNo }));
+    busOptions.push({ label: "취소하고 걷기", value: "__cancel__" });
     selectedBus = await presentChoice("event-panel", "버스를 기다린다", busOptions, {
       body: "어떤 버스를 기다릴까?",
       tone: "event",
     });
+    if (selectedBus === "__cancel__") {
+      window.setBusPromptBusy?.(false);
+      return;
+    }
   }
   window.startBusWait?.(stopId, selectedBus);
   for (;;) {
     const arrived = await new Promise((resolve) => { window.onBusArrival = resolve; });
-    const heading = selectedBus && arrived.label === selectedBus ? "버스가 도착했다" : `${arrived.label}번 버스가 도착했다`;
+    window.onBusArrival = null;
+    const heading = selectedBus && arrived.label === selectedBus
+      ? `기다리던 ${arrived.label}번 버스가 도착했다`
+      : `${arrived.label}번 버스가 도착했다`;
+    const board = await presentChoice("event-panel", heading, [
+      { label: "탑승한다", value: "board" },
+      { label: "그냥 보낸다", value: "skip" },
+      { label: "그만 기다리기", value: "cancel" },
+    ], { tone: "event" });
+    if (board === "board") {
+      window.boardBusNow?.(arrived.car);
+      break;
+    }
+    window.finishBusBoardPrompt?.(arrived.car);
+    if (board === "cancel") {
+      window.cancelBusWait?.();
+      break;
+    }
+  }
+};
+
+// "기다린다"를 미리 누르지 않았더라도 정류장 앞에 서 있을 때 버스가 도착하면 바로 탑승 여부를 묻는다.
+window.onBusDirectArrival = async function onBusDirectArrival(arrived) {
+  try {
+    const heading = `${arrived.label}번 버스가 도착했다`;
     const board = await presentChoice("event-panel", heading, [
       { label: "탑승한다", value: true },
       { label: "그냥 간다", value: false },
     ], { tone: "event" });
-    if (board) { window.boardBusNow?.(arrived.car); break; }
+    if (board) {
+      window.boardBusNow?.(arrived.car);
+    } else {
+      window.finishBusBoardPrompt?.(arrived.car);
+      window.setBusPromptBusy?.(false);
+    }
+  } catch (err) {
+    window.finishBusBoardPrompt?.(arrived?.car);
+    window.setBusPromptBusy?.(false);
   }
 };
 
