@@ -195,6 +195,7 @@ export const PLACES = [
   { id: 265, name: "", floors: 1, type: "버스정류장", x: -597.6, z: -51.7, model: "models/asset_버스정류장.glb", rotationDeg: 86.2 },
   { id: 266, name: "구립금일어린이집", floors: 5, type: "기타", x: 91.9, z: 132.3, model: "models/place_구립금일어린이집.glb", rotationDeg: -7.3, scaleRatio: 1.3 },
   { id: 267, name: "", floors: 3, type: "기타", x: 22.7, z: 111.8, y: 0.5, model: "models/place_삼화페인트.glb", rotationDeg: 9.4, scaleRatio: 1.8 },
+  { id: 268, name: "", floors: 15, type: "상가", x: -586.7, z: 175.6, model: "models/place_신금호숯불갈비.glb", scaleRatio: 1.5 },
 ];
 
 // 2026-11-21 갱신: 금호파크힐스 단지 주변(위 네 상수로 폭을 정하던 구간 중 old raw 기준
