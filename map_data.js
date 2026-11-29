@@ -160,7 +160,6 @@ export const PLACES = [
   { id: 230, name: "버스정류장", floors: 1, type: "버스정류장", x: 87.7, z: -143.9, model: "models/asset_버스정류장.glb", rotationDeg: -95.1, scaleRatio: 1.3 },
   { id: 231, name: "", floors: 1, type: "버스정류장", x: 50.5, z: -551.9, model: "models/asset_버스정류장.glb", rotationDeg: -64, stopId: "04560" },
   { id: 232, name: "버스정류장", floors: 15, type: "버스정류장", x: 62.3, z: -280.3, model: "models/asset_버스정류장.glb", rotationDeg: 89.2, stopId: "04672" },
-  { id: 233, name: "버스정류장", floors: 15, type: "버스정류장", x: 69.2, z: -473.4, model: "models/asset_버스정류장.glb", rotationDeg: 124.4 },
   { id: 234, name: "", floors: 15, type: "버스정류장", x: -43.6, z: -779.8, model: "models/asset_버스정류장.glb", rotationDeg: -93.9, stopId: "04276" },
   { id: 235, name: "", floors: 15, type: "버스정류장", x: 95.8, z: -243.9, model: "models/asset_버스정류장.glb", rotationDeg: -86.5, stopId: "04275" },
   { id: 236, name: "", floors: 1, type: "버스정류장", x: -94.8, z: -174.6, model: "models/asset_버스정류장_금북초등학교.e편한세상금호105동.glb", rotationDeg: -179.4, scaleRatio: 1.3, stopId: "04515" },
