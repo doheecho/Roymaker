@@ -943,6 +943,14 @@
   "width": 47.5,
   "depth": 42.917
  },
+ "models/place_메가커피.glb": {
+  "file": "img/skyview/place_메가커피.webp",
+  "hash": "8c8cecc111",
+  "minX": -17.869,
+  "minZ": -11.749,
+  "width": 35.667,
+  "depth": 23.167
+ },
  "models/place_미소김밥.glb": {
   "file": "img/skyview/place_미소김밥.webp",
   "hash": "1a6adc1bb0",
@@ -1182,6 +1190,14 @@
   "minZ": -21.85,
   "width": 53,
   "depth": 50.25
+ },
+ "models/place_탐나종합어시장.glb": {
+  "file": "img/skyview/place_탐나종합어시장.webp",
+  "hash": "663f434b6f",
+  "minX": -14.036,
+  "minZ": -26.85,
+  "width": 28.083,
+  "depth": 53.5
  },
  "models/place_탕화쿵푸.glb": {
   "file": "img/skyview/place_탕화쿵푸.webp",
