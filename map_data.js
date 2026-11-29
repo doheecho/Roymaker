@@ -44,7 +44,7 @@ export const PLACES = [
   { id: 17, name: "파리바게뜨", floors: 6, type: "카페", x: 38.6, z: -160.9, diagonal: true, model: "models/place_남광빌딩.glb", rotationDeg: -4, scaleRatio: 1.5 },
   { id: 18, name: "대현교회", floors: 4, type: "기타", x: -240.1, z: -120.3, church: true, model: "models/place_대현교회.glb", rotationDeg: 20.8 },
   { id: 19, name: "금호고등학교", floors: 5, type: "학교", x: -63.5, z: 200.8, y: -15, model: "models/place_금호고등학교.glb", rotationDeg: -2, scaleRatio: 1.8 },
-  { id: 20, name: "금호파크힐스 117동", floors: 15, type: "아파트", x: 46.5, z: 269.3, y: -1.5, model: "models/place_금파힐117동.glb", rotationDeg: -2.7, scaleRatio: 1.3 },
+  { id: 20, name: "금호파크힐스 117동", floors: 15, type: "아파트", x: 46.5, z: 269.3, model: "models/place_금파힐117.glb", rotationDeg: -2.7, scaleRatio: 1.3 },
   { id: 21, name: "금호119안전센터", floors: 2, type: "기타", x: 12.7, z: 66.6, model: "models/place_금호119안전센터1.glb", rotationDeg: -1.9, scaleRatio: 1.5 },
   { id: 22, name: "성동구립금호도서관", floors: 4, type: "도서관", x: 89.1, z: 90.9, model: "models/place_library.glb", rotationDeg: 0, scaleRatio: 1.5 },
   { id: 23, name: "성동구보건소금호분소", floors: 4, type: "보건소", x: 189.1, z: 248.9 },
@@ -195,7 +195,7 @@ export const PLACES = [
   { id: 265, name: "", floors: 1, type: "버스정류장", x: -597.6, z: -51.7, model: "models/asset_버스정류장.glb", rotationDeg: 86.2 },
   { id: 266, name: "구립금일어린이집", floors: 5, type: "기타", x: 91.9, z: 132.3, model: "models/place_구립금일어린이집.glb", rotationDeg: -7.3, scaleRatio: 1.3 },
   { id: 267, name: "", floors: 3, type: "기타", x: 16.8, z: 99.6, y: 0.5, model: "models/place_삼화페인트.glb", rotationDeg: 9.4, scaleRatio: 1.8 },
-  { id: 268, name: "", floors: 15, type: "상가", x: -568.1, z: 173.2, y: -1, model: "models/place_신금호숯불갈비.glb", scaleRatio: 1.5 },
+  { id: 268, name: "", floors: 15, type: "상가", x: -568.1, z: 173.2, y: -3, model: "models/place_신금호숯불갈비.glb", scaleRatio: 1.5 },
   { id: 269, name: "114동", floors: 15, type: "아파트", x: -17.6, z: -708.4, model: "models/place_왕십리풍림아이원114.glb", rotationDeg: 13.2 },
 ];
 
