@@ -1183,6 +1183,14 @@
   "width": 53,
   "depth": 50.25
  },
+ "models/place_탐나종합어시장.glb": {
+  "file": "img/skyview/place_탐나종합어시장.webp",
+  "hash": "663f434b6f",
+  "minX": -14.036,
+  "minZ": -26.85,
+  "width": 28.083,
+  "depth": 53.5
+ },
  "models/place_탕화쿵푸.glb": {
   "file": "img/skyview/place_탕화쿵푸.webp",
   "hash": "c182fb808b",
