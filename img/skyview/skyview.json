@@ -343,9 +343,25 @@
   "width": 2.833,
   "depth": 7.75
  },
+ "models/bus_성동03-1.glb": {
+  "file": "img/skyview/bus_성동03-1.webp",
+  "hash": "b77196b0f0",
+  "minX": -1.355,
+  "minZ": -3.7,
+  "width": 2.833,
+  "depth": 7.75
+ },
  "models/bus_성동03-2.glb": {
   "file": "img/skyview/bus_성동03-2.webp",
   "hash": "82d0e2ec1a",
+  "minX": -1.355,
+  "minZ": -3.7,
+  "width": 2.833,
+  "depth": 7.75
+ },
+ "models/bus_성동05.glb": {
+  "file": "img/skyview/bus_성동05.webp",
+  "hash": "998c28ca99",
   "minX": -1.355,
   "minZ": -3.7,
   "width": 2.833,
