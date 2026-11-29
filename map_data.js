@@ -94,7 +94,7 @@ export const PLACES = [
   { id: 74, name: "행현초등학교", floors: 5, type: "학교", x: 722.5, z: -540.6 },
   { id: 75, name: "금호동벽산아파트 501동", floors: 15, type: "아파트", x: 162.1, z: -40.7, model: "models/place_금호동벽산501.glb", rotationDeg: -1.4, scaleRatio: 1.5 },
   { id: 76, name: "금호동벽산아파트 502동", floors: 15, type: "아파트", x: 259.4, z: -5.7, model: "models/place_금호동벽산502.glb", rotationDeg: -1.4, scaleRatio: 1.5 },
-  { id: 77, name: "금호동벽산아파트 503동", floors: 15, type: "아파트", x: 173.1, z: 61.9, model: "models/place_금호동벽산503.glb", scaleRatio: 1.5 },
+  { id: 77, name: "금호동벽산아파트 503동", floors: 15, type: "아파트", x: 202.8, z: -136.4, model: "models/place_금호동벽산503.glb", scaleRatio: 1.5 },
   { id: 78, name: "금호동벽산아파트 505동", floors: 15, type: "아파트", x: 306.9, z: 89.4, model: "models/place_금호동벽산505.glb", rotationDeg: -1.3, scaleRatio: 1.8 },
   { id: 81, name: "행당대림아파트 101동", floors: 15, type: "아파트", x: 117.4, z: -549, model: "models/place_행당대림101.glb", rotationDeg: -2.3, scaleRatio: 1.5 },
   { id: 82, name: "행당대림아파트 102동", floors: 15, type: "아파트", x: 224.3, z: -594.6, model: "models/place_행당대림102.glb", rotationDeg: 0, scaleRatio: 1.5 },
@@ -197,6 +197,7 @@ export const PLACES = [
   { id: 268, name: "", floors: 15, type: "상가", x: -568.1, z: 173.2, y: -3, model: "models/place_신금호숯불갈비.glb", scaleRatio: 1.5 },
   { id: 269, name: "114동", floors: 15, type: "아파트", x: -17.6, z: -708.4, model: "models/place_왕십리풍림아이원114.glb", rotationDeg: 13.2 },
   { id: 270, name: "신금호두산위브 105동", floors: 15, type: "아파트", x: -130.2, z: -314.4, model: "models/place_신금호두산위브105.glb", rotationDeg: 24, scaleRatio: 1.3 },
+  { id: 271, name: "", floors: 15, type: "아파트", x: -182.1, z: -315.7, model: "models/place_금화신금호.glb", scaleRatio: 1.3 },
 ];
 
 // 2026-11-21 갱신: 금호파크힐스 단지 주변(위 네 상수로 폭을 정하던 구간 중 old raw 기준
