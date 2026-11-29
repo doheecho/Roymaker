@@ -823,6 +823,14 @@
   "width": 31.417,
   "depth": 29.583
  },
+ "models/place_금호새마을금고.glb": {
+  "file": "img/skyview/place_금호새마을금고.webp",
+  "hash": "ba7e3602da",
+  "minX": -13.499,
+  "minZ": -15.511,
+  "width": 21.333,
+  "depth": 29.5
+ },
  "models/place_금호센트럴자이101.glb": {
   "file": "img/skyview/place_금호센트럴자이101.webp",
   "hash": "a6924c564c",
