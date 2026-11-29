@@ -4652,12 +4652,13 @@ async function runMomErrand(atHome) {
 // 정류장 정보 + "기다린다/지나간다"를 묻고, 기다리면 노선 중 하나를 고르게 한 뒤 그 정류장에
 // 버스가 설 때마다(원하던 버스든 다른 버스든) 탑승 여부를 물어서 탈 때까지 반복한다.
 function formatBusStopBody(info) {
-  const lines = [`[정류소 ID ${info.stopId}]`];
-  lines.push(`◀ ${info.prevStop || "-"}     ${info.nextStop || "-"} ▶`);
-  lines.push("");
+  const lines = [`[정류소 ID ${info.stopId}]`, ""];
   if (info.routes.length) {
     lines.push("정차 노선:");
-    info.routes.forEach((r) => lines.push(`· ${r.number}(${r.type}) ${r.desc}`));
+    info.routes.forEach((r) => {
+      lines.push(`· ${r.busNo}${r.type ? `(${r.type})` : ""} ${r.desc || ""}`.trimEnd());
+      lines.push(`  ◀ ${r.prevStop || "-"}     ${r.nextStop || "-"} ▶`);
+    });
   } else {
     lines.push("운행 노선 정보 없음");
   }
@@ -4673,7 +4674,7 @@ window.onBusStopArrival = async function onBusStopArrival(stopId) {
   if (choice !== "wait") return;
   let selectedBus = null;
   if (info.routes.length) {
-    const busOptions = info.routes.map((r) => ({ label: `${r.number} · ${r.desc}`, value: r.number }));
+    const busOptions = info.routes.map((r) => ({ label: `${r.busNo}${r.desc ? ` · ${r.desc}` : ""}`, value: r.busNo }));
     selectedBus = await presentChoice("event-panel", "버스를 기다린다", busOptions, {
       body: "어떤 버스를 기다릴까?",
       tone: "event",
