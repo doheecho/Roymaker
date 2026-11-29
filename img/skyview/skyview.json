@@ -289,11 +289,11 @@
  },
  "models/asset_버스정류장.glb": {
   "file": "img/skyview/asset_버스정류장.webp",
-  "hash": "f89df4a9d4",
-  "minX": -3.275,
-  "minZ": -1.225,
-  "width": 5.667,
-  "depth": 2.417
+  "hash": "959445a279",
+  "minX": -2.703,
+  "minZ": -0.93,
+  "width": 4.667,
+  "depth": 1.667
  },
  "models/asset_버스정류장_금북초등학교.e편한세상금호105동.glb": {
   "file": "img/skyview/asset_버스정류장_금북초등학교.e편한세상금호105동.webp",
