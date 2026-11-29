@@ -202,6 +202,7 @@ export const PLACES = [
   { id: 273, name: "새 건물", floors: 15, type: "아파트", x: -609.1, z: 67.5, model: "models/place_탕화쿵푸.glb", rotationDeg: -18, scaleRatio: 1.5 },
   { id: 274, name: "", floors: 5, type: "식당", x: -661.8, z: 54.9, model: "models/place_파리바게뜨.glb", rotationDeg: 2.1, scaleRatio: 1.5 },
   { id: 275, name: "", floors: 5, type: "식당", x: -633.5, z: -2.8, model: "models/place_메가커피.glb", rotationDeg: -5.5, scaleRatio: 1.5 },
+  { id: 276, name: "금호새마을금고", floors: 10, type: "기타", x: -657, z: 106.5, model: "models/place_금호새마을금고.glb", scaleRatio: 1.5 },
 ];
 
 // 2026-11-21 갱신: 금호파크힐스 단지 주변(위 네 상수로 폭을 정하던 구간 중 old raw 기준
