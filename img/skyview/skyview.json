@@ -703,6 +703,14 @@
   "width": 19.25,
   "depth": 21
  },
+ "models/place_금파힐117.glb": {
+  "file": "img/skyview/place_금파힐117.webp",
+  "hash": "a94ed5b7f1",
+  "minX": -26.187,
+  "minZ": -21.571,
+  "width": 52.25,
+  "depth": 47.083
+ },
  "models/place_금파힐117동.glb": {
   "file": "img/skyview/place_금파힐117동.webp",
   "hash": "0f865f58f0",
