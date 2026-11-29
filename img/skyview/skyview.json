@@ -767,6 +767,14 @@
   "width": 32,
   "depth": 15.167
  },
+ "models/place_금호고등학교.glb": {
+  "file": "img/skyview/place_금호고등학교.webp",
+  "hash": "04510563b3",
+  "minX": -42,
+  "minZ": -33.001,
+  "width": 80.103,
+  "depth": 67.483
+ },
  "models/place_금호동벽산501.glb": {
   "file": "img/skyview/place_금호동벽산501.webp",
   "hash": "aa773ad888",
