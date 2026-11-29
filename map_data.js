@@ -227,6 +227,8 @@ export const PLACES = [
   { id: 300, name: "", floors: 1, type: "버스정류장", x: -902.8, z: -276.1, model: "models/asset_버스정류장.glb", stopId: "04691" },
   { id: 301, name: "", floors: 1, type: "버스정류장", x: -804.7, z: -369.3, model: "models/asset_버스정류장.glb", stopId: "04522" },
   { id: 302, name: "", floors: 15, type: "버스정류장", x: -808.3, z: -387.1, model: "models/asset_버스정류장.glb", rotationDeg: 19.2, stopId: "04684" },
+  { id: 303, name: "극동아파트", floors: 1, type: "버스정류장", x: -32.9, z: -607.8, model: "models/asset_버스정류장.glb", stopId: "04275" },
+  { id: 304, name: "", floors: 1, type: "버스정류장", x: 95.5, z: -354.3, model: "models/asset_버스정류장.glb", stopId: "04278" },
 ];
 
 // 2026-11-21 갱신: 금호파크힐스 단지 주변(위 네 상수로 폭을 정하던 구간 중 old raw 기준
