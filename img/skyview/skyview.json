@@ -1465,11 +1465,11 @@
  },
  "models/place_홈플러스익스프레스.glb": {
   "file": "img/skyview/place_홈플러스익스프레스.webp",
-  "hash": "fb912d9447",
-  "minX": -17.803,
-  "minZ": -12.68,
-  "width": 43.667,
-  "depth": 28.25
+  "hash": "84f8a3a012",
+  "minX": -17.294,
+  "minZ": -18.135,
+  "width": 41.833,
+  "depth": 28.667
  },
  "models/place_홍일빌딩.glb": {
   "file": "img/skyview/place_홍일빌딩.webp",
