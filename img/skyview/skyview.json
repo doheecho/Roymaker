@@ -951,6 +951,14 @@
   "width": 15.167,
   "depth": 17.083
  },
+ "models/place_베스킨라빈스.glb": {
+  "file": "img/skyview/place_베스킨라빈스.webp",
+  "hash": "37e7749829",
+  "minX": -15.149,
+  "minZ": -13.997,
+  "width": 31.417,
+  "depth": 29
+ },
  "models/place_벽산하이마트.glb": {
   "file": "img/skyview/place_벽산하이마트.webp",
   "hash": "ae644eb245",
