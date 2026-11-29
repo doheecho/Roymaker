@@ -815,6 +815,14 @@
   "width": 45.5,
   "depth": 45.583
  },
+ "models/place_금호돼지집.glb": {
+  "file": "img/skyview/place_금호돼지집.webp",
+  "hash": "521b71e06a",
+  "minX": -15.149,
+  "minZ": -14.549,
+  "width": 31.417,
+  "depth": 29.583
+ },
  "models/place_금호센트럴자이101.glb": {
   "file": "img/skyview/place_금호센트럴자이101.webp",
   "hash": "a6924c564c",
@@ -1182,6 +1190,14 @@
   "minZ": -17.4,
   "width": 18.333,
   "depth": 33.333
+ },
+ "models/place_파리바게뜨.glb": {
+  "file": "img/skyview/place_파리바게뜨.webp",
+  "hash": "0aeec98e62",
+  "minX": -19.756,
+  "minZ": -13.341,
+  "width": 39.667,
+  "depth": 25.583
  },
  "models/place_페리카나.glb": {
   "file": "img/skyview/place_페리카나.webp",
