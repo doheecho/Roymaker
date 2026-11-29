@@ -285,6 +285,10 @@ export const PLACES = [
   { id: 359, name: "응봉동주민센터", floors: 15, type: "버스정류장", x: 1242.8, z: 137.3, model: "models/asset_버스정류장.glb", rotationDeg: 53, stopId: "04139" },
   { id: 360, name: "", floors: 1, type: "버스정류장", x: 1239.3, z: 215.9, model: "models/asset_버스정류장.glb", rotationDeg: -115.6, stopId: "04138" },
   { id: 361, name: "", floors: 15, type: "버스정류장", x: 1385.4, z: 94.7, model: "models/asset_버스정류장.glb", rotationDeg: -78.9, stopId: "04701" },
+  { id: 362, name: "", floors: 15, type: "버스정류장", x: -657.2, z: -546.8, model: "models/asset_버스정류장.glb", rotationDeg: -69, stopId: "02256" },
+  { id: 363, name: "새 건물", floors: 15, type: "버스정류장", x: -734.7, z: -705.9, model: "models/asset_버스정류장.glb", rotationDeg: 95.8, stopId: "02255" },
+  { id: 364, name: "", floors: 15, type: "버스정류장", x: -830.1, z: -944.7, model: "models/asset_버스정류장.glb", rotationDeg: -16.8, stopId: "02213" },
+  { id: 365, name: "", floors: 15, type: "버스정류장", x: -805.3, z: -901.3, model: "models/asset_버스정류장.glb", rotationDeg: 162.8, stopId: "02214" },
 ];
 
 // 2026-11-21 갱신: 금호파크힐스 단지 주변(위 네 상수로 폭을 정하던 구간 중 old raw 기준
