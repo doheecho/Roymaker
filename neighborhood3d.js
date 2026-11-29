@@ -6369,75 +6369,85 @@ function wrapTextChars(g, text, x, y, maxWidth, lineHeight, maxLines) {
   }
   if (line) g.fillText(line, x, y + lines * lineHeight, maxWidth);
 }
-function makeBusStopSignTexture(info, stopId) {
+// 정류장명 헤더 배너(쉘터 유리벽 위쪽 가로로 긴 칸) — 가로로 긴 한 줄 간판
+function makeBusStopHeaderTexture(info) {
   const c = document.createElement("canvas");
-  c.width = 240;
-  c.height = 360;
+  c.width = 512; c.height = 100;
   const g = c.getContext("2d");
-  g.fillStyle = "#15181f";
-  g.fillRect(0, 0, 240, 360);
+  g.fillStyle = "#13161c";
+  g.fillRect(0, 0, 512, 100);
+  g.fillStyle = "#ffd34d";
+  g.fillRect(0, 0, 512, 6);
   g.fillStyle = "#ffffff";
   g.textAlign = "center";
-  g.font = "bold 22px sans-serif";
-  g.fillText(info.stopName || "버스정류장", 120, 34, 220);
-  g.fillStyle = "#9aa4b5";
-  g.font = "14px sans-serif";
-  g.fillText(`ID ${stopId}`, 120, 56);
-  g.strokeStyle = "#333a46";
-  g.beginPath(); g.moveTo(14, 70); g.lineTo(226, 70); g.stroke();
-  const routes = info.routes.length ? info.routes : [{ number: "-", type: "", desc: "운행 정보 없음" }];
-  const rowH = 80;
-  routes.slice(0, 3).forEach((rt, i) => {
-    const y = 82 + i * rowH;
-    g.fillStyle = BUS_SIGN_ROUTE_COLOR[rt.type] || "#555c6b";
-    g.beginPath();
-    if (g.roundRect) g.roundRect(14, y, 60, 34, 8); else g.rect(14, y, 60, 34);
-    g.fill();
-    g.fillStyle = "#ffffff";
-    g.font = "bold 18px sans-serif";
-    g.fillText(rt.number, 44, y + 23);
-    g.textAlign = "left";
-    g.fillStyle = "#d8dde6";
-    g.font = "13px sans-serif";
-    g.fillText(rt.type || "", 84, y + 14);
-    g.fillStyle = "#9aa4b5";
-    g.font = "11px sans-serif";
-    wrapTextChars(g, rt.desc || "", 84, y + 30, 150, 13, 2);
-    g.textAlign = "center";
-  });
-  g.strokeStyle = "#333a46";
-  g.beginPath(); g.moveTo(14, 330); g.lineTo(226, 330); g.stroke();
-  g.fillStyle = "#9aa4b5";
-  g.font = "12px sans-serif";
-  if (info.prevStop) { g.textAlign = "left"; g.fillText(`◀ ${info.prevStop}`, 14, 350, 210); }
-  if (info.nextStop) { g.textAlign = "right"; g.fillText(`${info.nextStop} ▶`, 226, 350, 210); }
+  g.textBaseline = "middle";
+  g.font = "bold 40px sans-serif";
+  g.fillText(info.stopName || "버스정류장", 256, 56, 490);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
-const BUS_SIGN_W = 0.3, BUS_SIGN_H = 0.42; // world 단위(실제 약 2×2.8m)
-function buildBusStopSign(entry) {
-  if (entry.busSign) return;
-  const info = busStopData.get(String(entry.place.stopId)) || { stopName: entry.place.name, prevStop: "", nextStop: "", routes: [] };
-  const tex = makeBusStopSignTexture(info, entry.place.stopId);
-  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(BUS_SIGN_W, BUS_SIGN_H), new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide }));
-  const rot = entry.place.rotationDeg != null ? THREE.MathUtils.degToRad(entry.place.rotationDeg) : entry.rotY;
-  const offset = 1.6 * WORLD_SCALE; // 쉘터 옆으로 비켜 세운다(raw 약 1.6m)
-  const sx = entry.px + Math.sin(rot) * offset, sz = entry.pz + Math.cos(rot) * offset;
-  // entry.group 기준이 아니라 입간판·학교 표지판처럼 groundHeightAt로 직접 바닥에 앉힌다
-  // (entry.group.position.y는 건물 높이 보정이 섞여 있어 작은 지면 애셋에는 안 맞는다).
-  mesh.position.set(sx, groundHeightAt(sx, sz) + BUS_SIGN_H / 2 + 0.05, sz);
-  mesh.rotation.y = rot;
-  scene.add(mesh);
-  entry.busSign = mesh;
+// 노선 안내 스티커(쉘터 유리벽의 큰 칸) — 노선 번호·유형과 이전/다음 정류장
+function makeBusStopRouteTexture(info) {
+  const c = document.createElement("canvas");
+  c.width = 340; c.height = 248;
+  const g = c.getContext("2d");
+  g.fillStyle = "#15181f";
+  g.fillRect(0, 0, 340, 248);
+  const routes = info.routes.length ? info.routes : [{ number: "-", type: "", desc: "운행 정보 없음" }];
+  const colW = 340 / Math.min(3, routes.length);
+  routes.slice(0, 3).forEach((rt, i) => {
+    const x = i * colW;
+    g.fillStyle = BUS_SIGN_ROUTE_COLOR[rt.type] || "#555c6b";
+    g.beginPath();
+    if (g.roundRect) g.roundRect(x + 8, 14, colW - 16, 40, 8); else g.rect(x + 8, 14, colW - 16, 40);
+    g.fill();
+    g.fillStyle = "#ffffff";
+    g.textAlign = "center";
+    g.font = "bold 20px sans-serif";
+    g.fillText(rt.number, x + colW / 2, 40, colW - 20);
+    g.fillStyle = "#d8dde6";
+    g.font = "13px sans-serif";
+    g.fillText(rt.type || "", x + colW / 2, 70, colW - 20);
+    g.fillStyle = "#9aa4b5";
+    g.font = "11px sans-serif";
+    g.textAlign = "left";
+    wrapTextChars(g, rt.desc || "", x + 8, 90, colW - 16, 13, 3);
+    g.textAlign = "center";
+  });
+  g.strokeStyle = "#333a46";
+  g.beginPath(); g.moveTo(10, 200); g.lineTo(330, 200); g.stroke();
+  g.fillStyle = "#9aa4b5";
+  g.font = "13px sans-serif";
+  if (info.prevStop) { g.textAlign = "left"; wrapTextChars(g, `◀ ${info.prevStop}`, 10, 220, 150, 15, 1); }
+  if (info.nextStop) { g.textAlign = "right"; wrapTextChars(g, `${info.nextStop} ▶`, 330, 220, 150, 15, 1); }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
 }
-function removeBusStopSign(entry) {
-  if (!entry.busSign) return;
-  scene.remove(entry.busSign);
-  entry.busSign.geometry.dispose();
-  entry.busSign.material.map?.dispose();
-  entry.busSign.material.dispose();
-  entry.busSign = null;
+// 쉘터 glb 자체("서울버스정류장생성기"가 만든 표준형)의 헤더 박스·노선 스티커 자리 — 원본 생성기
+// 소스코드에서 그대로 가져온 실측(raw m) 로컬 좌표다. 쉘터가 clone()으로 공유되는 빈 모델이라,
+// 글자는 이 위치에 맞춰 둔 별도의 얇은 판을 쉘터 모델의 자식으로 붙여서(모델 자체 위치·회전·
+// 크기를 그대로 물려받는다) 표현한다 — 쉘터 표면에 직접 구워 넣은 것처럼 보이면서도 정류장마다
+// glb를 따로 만들 필요가 없다.
+const BUS_SHELTER_HEADER_POS = [0.70, 2.21, -0.782]; // Shelter_HeaderSignBox 앞면 바로 위(겹침 방지로 0.002 띄움)
+const BUS_SHELTER_HEADER_SIZE = [2.18, 0.42];
+const BUS_SHELTER_ROUTE_POS = [0.17, 1.57, -0.774]; // Shelter_RouteSticker 바로 위
+const BUS_SHELTER_ROUTE_SIZE = [0.96, 0.70];
+function buildBusStopSign(entry, model) {
+  const info = busStopData.get(String(entry.place.stopId)) || { stopName: entry.place.name, prevStop: "", nextStop: "", routes: [] };
+  const header = new THREE.Mesh(
+    new THREE.PlaneGeometry(...BUS_SHELTER_HEADER_SIZE),
+    new THREE.MeshBasicMaterial({ map: makeBusStopHeaderTexture(info) })
+  );
+  header.position.set(...BUS_SHELTER_HEADER_POS);
+  model.add(header);
+  const route = new THREE.Mesh(
+    new THREE.PlaneGeometry(...BUS_SHELTER_ROUTE_SIZE),
+    new THREE.MeshBasicMaterial({ map: makeBusStopRouteTexture(info) })
+  );
+  route.position.set(...BUS_SHELTER_ROUTE_POS);
+  model.add(route);
 }
 
 // 지도 위 여러 자리에 똑같이 반복되는 모델(지금은 버스정류장 쉘터 하나뿐)은 자리마다 따로
@@ -6580,7 +6590,7 @@ function onPlaceModelReady(entry, gltf) {
       }
       entry.loadedModel = model;
       fitShopToModel(entry); // 입간판이 건물 안에 들어갔으면 옮기고, 문 닫은 시간엔 셔터
-      if (entry.place.type === "버스정류장" && entry.place.stopId != null) buildBusStopSign(entry);
+      if (entry.place.type === "버스정류장" && entry.place.stopId != null) buildBusStopSign(entry, model);
       if (entry.placeholder) entry.placeholder.visible = false;
 }
 
@@ -6675,7 +6685,8 @@ function updateModelStreaming(dt) {
       disposeObject3D(entry.loadedModel);
       entry.loadedModel = null;
       removeShopShutter(entry);
-      removeBusStopSign(entry);
+      // 버스정류장 안내판은 쉘터 모델의 자식으로 붙어 있어서 disposeObject3D(entry.loadedModel)가
+      // 통째로 같이 치워준다 — 따로 지울 필요 없다.
       if (entry.placeholder) entry.placeholder.visible = true;
     }
   });
