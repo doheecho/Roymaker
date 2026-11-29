@@ -823,6 +823,14 @@
   "width": 31.417,
   "depth": 29.583
  },
+ "models/place_금호무지개노인복지센터.glb": {
+  "file": "img/skyview/place_금호무지개노인복지센터.webp",
+  "hash": "6c8a55af75",
+  "minX": -8.968,
+  "minZ": -13.72,
+  "width": 17.5,
+  "depth": 27.25
+ },
  "models/place_금호새마을금고.glb": {
   "file": "img/skyview/place_금호새마을금고.webp",
   "hash": "ba7e3602da",
