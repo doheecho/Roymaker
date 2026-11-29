@@ -45,7 +45,7 @@ export const PLACES = [
   { id: 18, name: "대현교회", floors: 4, type: "기타", x: -240.1, z: -120.3, church: true, model: "models/place_대현교회.glb", rotationDeg: 20.8 },
   { id: 19, name: "금호고등학교", floors: 5, type: "학교", x: -63.5, z: 200.8, y: -15, model: "models/place_금호고등학교.glb", rotationDeg: -2, scaleRatio: 1.8 },
   { id: 20, name: "금호파크힐스 117동", floors: 15, type: "아파트", x: 46.5, z: 269.3, y: -1.5, model: "models/place_금파힐117동.glb", rotationDeg: -2.7, scaleRatio: 1.3 },
-  { id: 21, name: "금호119안전센터", floors: 2, type: "기타", x: 16.6, z: 78.9, model: "models/place_금호119안전센터1.glb", rotationDeg: -0.3, scaleRatio: 1.3 },
+  { id: 21, name: "금호119안전센터", floors: 2, type: "기타", x: 7.4, z: 61.3, model: "models/place_금호119안전센터1.glb", rotationDeg: -1.9, scaleRatio: 1.5 },
   { id: 22, name: "성동구립금호도서관", floors: 4, type: "도서관", x: 89.1, z: 90.9, model: "models/place_library.glb", rotationDeg: 0, scaleRatio: 1.5 },
   { id: 23, name: "성동구보건소금호분소", floors: 4, type: "보건소", x: 189.1, z: 248.9 },
   { id: 24, name: "성동아이사랑복합문화센터", floors: 5, type: "기타", x: 147.1, z: 262.6, y: -1.5, model: "models/place_성동아이사랑복합문화센터.glb", rotationDeg: -9.2, scaleRatio: 1.3 },
@@ -156,7 +156,7 @@ export const PLACES = [
   { id: 223, name: "행복한교회", floors: 5, type: "기타", x: 107.8, z: -495.1, model: "models/place_행복한교회.glb", rotationDeg: 5.5, scaleRatio: 1.5 },
   { id: 224, name: "대림상가", floors: 5, type: "기타", x: 53.4, z: -562.6, model: "models/place_대림독서실.glb", rotationDeg: -15.6, scaleRatio: 1.3 },
   { id: 225, name: "금호초등학교", floors: 5, type: "학교", x: -558.7, z: 335.9, model: "models/place_금호초등학교2.glb", rotationDeg: 2.5, scaleRatio: 1.7 },
-  { id: 227, name: "성동중앙교회", floors: 5, type: "기타", x: 49.4, z: 223.1, y: 0.5, model: "models/place_성동중앙교회.glb", rotationDeg: -1.3, scaleRatio: 2 },
+  { id: 227, name: "성동중앙교회", floors: 5, type: "기타", x: 45.6, z: 215.2, y: 0.5, model: "models/place_성동중앙교회.glb", rotationDeg: -1.3, scaleRatio: 2 },
   { id: 228, name: "", floors: 1, type: "버스정류장", x: 59.5, z: -117.8, y: 0.5, model: "models/asset_버스정류장_논골.e편한세상금호114동.glb", rotationDeg: 84.2, scaleRatio: 1.3 },
   { id: 230, name: "버스정류장", floors: 1, type: "버스정류장", x: 87.7, z: -143.9, model: "models/asset_버스정류장.glb", rotationDeg: -95.1, scaleRatio: 1.3 },
   { id: 231, name: "버스정류장", floors: 15, type: "버스정류장", x: 93, z: -244, model: "models/asset_버스정류장.glb", rotationDeg: -91.2 },
@@ -194,7 +194,7 @@ export const PLACES = [
   { id: 264, name: "", floors: 1, type: "버스정류장", x: -497.2, z: -40.9, model: "models/asset_버스정류장.glb", rotationDeg: -2.8 },
   { id: 265, name: "", floors: 1, type: "버스정류장", x: -597.6, z: -51.7, model: "models/asset_버스정류장.glb", rotationDeg: 86.2 },
   { id: 266, name: "구립금일어린이집", floors: 5, type: "기타", x: 91.9, z: 132.3, model: "models/place_구립금일어린이집.glb", rotationDeg: -7.3, scaleRatio: 1.3 },
-  { id: 267, name: "", floors: 3, type: "기타", x: 22.7, z: 111.8, y: 0.5, model: "models/place_삼화페인트.glb", rotationDeg: 9.4, scaleRatio: 1.8 },
+  { id: 267, name: "", floors: 3, type: "기타", x: 16.8, z: 99.6, y: 0.5, model: "models/place_삼화페인트.glb", rotationDeg: 9.4, scaleRatio: 1.8 },
   { id: 268, name: "", floors: 15, type: "상가", x: -565.4, z: 171.7, model: "models/place_신금호숯불갈비.glb", scaleRatio: 1.5 },
   { id: 269, name: "114동", floors: 15, type: "아파트", x: -17.6, z: -708.4, model: "models/place_왕십리풍림아이원114.glb", rotationDeg: 13.2 },
 ];
@@ -393,9 +393,10 @@ export const ROAD_SEGMENTS = [
   { a: [-40.4, -119.5], b: [-54.4, -137.8], width: 10, sidewalk: 5, kind: "walk" },
   { a: [-11.2, -193], b: [-54.3, -192.9], width: 30, sidewalk: 10 },
   { a: [-54.3, -192.9], b: [-191, -191.1], width: 30, sidewalk: 15 },
-  { a: [19.2, 79.6], b: [52.7, 81.2], width: 10 },
-  { a: [52.7, 81.2], b: [57.9, 28], width: 25, curve: [53.6, 56.2], sidewalk: 15, lanes: 6, signalA: false },
+  { a: [14.7, 59.3], b: [53.8, 62.9], width: 10 },
+  { a: [52.7, 81.2], b: [53.8, 62.9], width: 25, sidewalk: 15, lanes: 6, signalA: false },
   { a: [-605.7, 203], b: [-553.3, 215.9], width: 10, curve: [-566.7, 217.5], sidewalk: 10, lanes: 1, swStyle: "beige" },
+  { a: [53.8, 62.9], b: [57.9, 28], width: 25, curve: [55.1, 46.1], sidewalk: 15, lanes: 6 },
 ];
 
 // ── 가로수(TREES) ──
