@@ -1025,19 +1025,19 @@
  },
  "models/place_신금호두산위브102.glb": {
   "file": "img/skyview/place_신금호두산위브102.webp",
-  "hash": "a68384a82c",
-  "minX": -20.026,
-  "minZ": -18.951,
-  "width": 38.5,
-  "depth": 34.917
+  "hash": "d28ad4f694",
+  "minX": -14.221,
+  "minZ": -14.654,
+  "width": 28.5,
+  "depth": 26.5
  },
  "models/place_신금호두산위브103.glb": {
   "file": "img/skyview/place_신금호두산위브103.webp",
-  "hash": "5bba6ea760",
-  "minX": -28.614,
-  "minZ": -28.558,
-  "width": 59.583,
-  "depth": 63.667
+  "hash": "ef723b768b",
+  "minX": -26.572,
+  "minZ": -26.616,
+  "width": 53.667,
+  "depth": 59.5
  },
  "models/place_신금호두산위브104.glb": {
   "file": "img/skyview/place_신금호두산위브104.webp",
