@@ -1431,6 +1431,14 @@
   "width": 80.862,
   "depth": 54.224
  },
+ "models/place_한진노변상가1.glb": {
+  "file": "img/skyview/place_한진노변상가1.webp",
+  "hash": "dc07c766db",
+  "minX": -40.595,
+  "minZ": -27.492,
+  "width": 80.967,
+  "depth": 54.224
+ },
  "models/place_할인마트.glb": {
   "file": "img/skyview/place_할인마트.webp",
   "hash": "7e43a35c38",
