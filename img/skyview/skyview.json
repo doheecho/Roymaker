@@ -1471,6 +1471,14 @@
   "width": 26.25,
   "depth": 29
  },
+ "models/place_풍림아이원114.glb": {
+  "file": "img/skyview/place_풍림아이원114.webp",
+  "hash": "cf4fedd765",
+  "minX": -13.121,
+  "minZ": -14.469,
+  "width": 26.25,
+  "depth": 29
+ },
  "models/place_풍림아이원115.glb": {
   "file": "img/skyview/place_풍림아이원115.webp",
   "hash": "b886698cbe",
