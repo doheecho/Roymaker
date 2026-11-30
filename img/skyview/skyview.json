@@ -1423,6 +1423,62 @@
   "width": 23.333,
   "depth": 24.083
  },
+ "models/place_풍림아이원106.glb": {
+  "file": "img/skyview/place_풍림아이원106.webp",
+  "hash": "6d918f580c",
+  "minX": -27.85,
+  "minZ": -10.95,
+  "width": 55.75,
+  "depth": 19.583
+ },
+ "models/place_풍림아이원108.glb": {
+  "file": "img/skyview/place_풍림아이원108.webp",
+  "hash": "eb8d82b10f",
+  "minX": -19.389,
+  "minZ": -24.614,
+  "width": 38.833,
+  "depth": 49.25
+ },
+ "models/place_풍림아이원109.glb": {
+  "file": "img/skyview/place_풍림아이원109.webp",
+  "hash": "f33e3766ff",
+  "minX": -14.507,
+  "minZ": -9.544,
+  "width": 29.083,
+  "depth": 17.667
+ },
+ "models/place_풍림아이원110.glb": {
+  "file": "img/skyview/place_풍림아이원110.webp",
+  "hash": "50459e5faf",
+  "minX": -9.832,
+  "minZ": -24.904,
+  "width": 17.5,
+  "depth": 49.833
+ },
+ "models/place_풍림아이원112.glb": {
+  "file": "img/skyview/place_풍림아이원112.webp",
+  "hash": "b922a5deba",
+  "minX": -14.507,
+  "minZ": -9.452,
+  "width": 29.083,
+  "depth": 17.583
+ },
+ "models/place_풍림아이원113.glb": {
+  "file": "img/skyview/place_풍림아이원113.webp",
+  "hash": "c51fc1c0ff",
+  "minX": -13.121,
+  "minZ": -14.469,
+  "width": 26.25,
+  "depth": 29
+ },
+ "models/place_풍림아이원115.glb": {
+  "file": "img/skyview/place_풍림아이원115.webp",
+  "hash": "b886698cbe",
+  "minX": -8.4,
+  "minZ": -13.322,
+  "width": 18.25,
+  "depth": 26.667
+ },
  "models/place_한진노변상가.glb": {
   "file": "img/skyview/place_한진노변상가.webp",
   "hash": "927e084cfc",
