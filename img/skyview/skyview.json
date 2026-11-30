@@ -599,6 +599,14 @@
   "width": 48.333,
   "depth": 36.333
  },
+ "models/place_hanjin118.glb": {
+  "file": "img/skyview/place_hanjin118.webp",
+  "hash": "5b4f2d66a4",
+  "minX": -18.913,
+  "minZ": -25.717,
+  "width": 38.25,
+  "depth": 51.5
+ },
  "models/place_hanjin119.glb": {
   "file": "img/skyview/place_hanjin119.webp",
   "hash": "ff1adc26f0",
