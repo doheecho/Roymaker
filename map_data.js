@@ -78,7 +78,7 @@ export const PLACES = [
   { id: 57, name: "행당한진타운 117동", floors: 15, type: "아파트", x: 806.9, z: -190.1, model: "models/place_hanjin117.glb", scaleRatio: 1.4 },
   { id: 58, name: "행당한진타운 118동", floors: 15, type: "아파트", x: 858.2, z: -285, model: "models/place_hanjin118.glb", scaleRatio: 1.4 },
   { id: 59, name: "행당한진타운 119동", floors: 15, type: "아파트", x: 897.1, z: -154.4, model: "models/place_hanjin119.glb", scaleRatio: 1.4 },
-  { id: 60, name: "행당한진타운 120동", floors: 15, type: "아파트", x: 950, z: -239.8, model: "models/place_hanjin120.glb", scaleRatio: 1.4 },
+  { id: 60, name: "행당한진타운 120동", floors: 15, type: "아파트", x: 949.8, z: -238, model: "models/place_hanjin120.glb", rotationDeg: -89.5, scaleRatio: 1.4 },
   { id: 61, name: "행당한진타운 121동", floors: 15, type: "아파트", x: 972.3, z: -155, model: "models/place_hanjin121.glb", scaleRatio: 1.4 },
   { id: 62, name: "행당한진타운 201동", floors: 15, type: "아파트", x: 239.6, z: -154.8, model: "models/place_행당한진201.glb", rotationDeg: 55.9, scaleRatio: 1.3 },
   { id: 63, name: "행당한진타운 202동", floors: 15, type: "아파트", x: 318.5, z: -160.2, model: "models/place_행당한진202.glb", rotationDeg: 58.9, scaleRatio: 1.3 },
@@ -289,7 +289,7 @@ export const PLACES = [
   { id: 363, name: "새 건물", floors: 15, type: "버스정류장", x: -734.7, z: -705.9, model: "models/asset_버스정류장.glb", rotationDeg: 95.8, stopId: "02255" },
   { id: 364, name: "", floors: 15, type: "버스정류장", x: -830.1, z: -944.7, model: "models/asset_버스정류장.glb", rotationDeg: -16.8, stopId: "02213" },
   { id: 365, name: "", floors: 15, type: "버스정류장", x: -805.3, z: -901.3, model: "models/asset_버스정류장.glb", rotationDeg: 162.8, stopId: "02214" },
-  { id: 366, name: "새 건물", floors: 15, type: "아파트", x: 460.3, z: -294.7, model: "models/place_한진노변상가.glb", rotationDeg: 1.3, scaleRatio: 1.5 },
+  { id: 366, name: "새 건물", floors: 15, type: "아파트", x: 460.3, z: -294.7, model: "models/place_한진노변상가1.glb", rotationDeg: 1.3, scaleRatio: 1.5 },
 ];
 
 // 2026-11-21 갱신: 금호파크힐스 단지 주변(위 네 상수로 폭을 정하던 구간 중 old raw 기준
@@ -588,7 +588,6 @@ export const FENCES = [
   { a: [192.3, -173.3], b: [235.7, -186.2], type: "hanjin_stone" },
   { a: [235.7, -186.2], b: [281.7, -198.9], type: "hanjin_stone" },
   { a: [281.7, -198.9], b: [323.9, -219], type: "hanjin_stone" },
-  { a: [323.9, -219], b: [371.9, -134.2], type: "hanjin_stone" },
   { a: [308.3, -264], b: [265.6, -240.4], type: "daelim_brick" },
   { a: [265.6, -240.4], b: [199.4, -221.1], type: "daelim_brick" },
   { a: [199.4, -220.5], b: [161.2, -215.1], type: "daelim_brick" },
