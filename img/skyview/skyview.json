@@ -1687,6 +1687,14 @@
   "width": 39.417,
   "depth": 26.583
  },
+ "models/place_행현초등학교.glb": {
+  "file": "img/skyview/place_행현초등학교.webp",
+  "hash": "d036c926e5",
+  "minX": -30.629,
+  "minZ": -60.491,
+  "width": 88.632,
+  "depth": 116.358
+ },
  "models/place_홈플러스익스프레스.glb": {
   "file": "img/skyview/place_홈플러스익스프레스.webp",
   "hash": "84f8a3a012",
