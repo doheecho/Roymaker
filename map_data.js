@@ -192,7 +192,7 @@ export const PLACES = [
   { id: 266, name: "구립금일어린이집", floors: 5, type: "기타", x: 91.9, z: 132.3, model: "models/place_구립금일어린이집.glb", rotationDeg: -7.3, scaleRatio: 1.3 },
   { id: 267, name: "", floors: 3, type: "기타", x: 16.8, z: 99.6, y: 0.5, model: "models/place_삼화페인트.glb", rotationDeg: 9.4, scaleRatio: 1.8 },
   { id: 268, name: "", floors: 15, type: "상가", x: -550.9, z: 177, y: -3, model: "models/place_신금호숯불갈비.glb", scaleRatio: 1.5 },
-  { id: 269, name: "114동", floors: 15, type: "아파트", x: -17.6, z: -708.4, model: "models/place_풍림아이원114.glb", rotationDeg: 13.2, scaleRatio: 1.2 },
+  { id: 269, name: "114동", floors: 15, type: "아파트", x: -16.1, z: -702.9, model: "models/place_풍림아이원114.glb", rotationDeg: -34, scaleRatio: 1.2 },
   { id: 270, name: "신금호두산위브 105동", floors: 15, type: "아파트", x: -136.1, z: -309.9, model: "models/place_신금호두산위브105.glb", rotationDeg: 24, scaleRatio: 1.3 },
   { id: 271, name: "", floors: 15, type: "아파트", x: -191.2, z: -311.3, model: "models/place_금화신금호.glb", scaleRatio: 1.5 },
   { id: 272, name: "", floors: 3, type: "상가", x: -614, z: 106, y: 1.5, model: "models/place_BBQ.glb", scaleRatio: 1.5 },
