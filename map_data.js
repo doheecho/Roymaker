@@ -91,7 +91,6 @@ export const PLACES = [
   { id: 70, name: "극동미라주 103동", floors: 15, type: "아파트", x: -119.2, z: -774.3, model: "models/place_극미103.glb", scaleRatio: 1.2 },
   { id: 71, name: "극동미라주 104동", floors: 15, type: "아파트", x: -122.6, z: -843.2, model: "models/place_극미104.glb", rotationDeg: 1, scaleRatio: 1.3 },
   { id: 73, name: "행당대림프라자", floors: 7, type: "마트", x: 580.9, z: -457.4, model: "models/place_행당대림프라자.glb", rotationDeg: 30.9, scaleRatio: 2 },
-  { id: 74, name: "행현초등학교", floors: 5, type: "학교", x: 722.5, z: -540.6 },
   { id: 75, name: "", floors: 1, type: "버스정류장", x: 160.3, z: -27.6, model: "models/place_금호동벽산501.glb", rotationDeg: -1.4, scaleRatio: 1.5, stopId: "04582" },
   { id: 76, name: "금호동벽산아파트 502동", floors: 15, type: "아파트", x: 259.4, z: -5.7, model: "models/place_금호동벽산502.glb", rotationDeg: -1.4, scaleRatio: 1.5 },
   { id: 77, name: "금호동벽산아파트 503동", floors: 15, type: "아파트", x: 171.2, z: 58.6, model: "models/place_금호동벽산503.glb", scaleRatio: 1.5 },
@@ -290,6 +289,7 @@ export const PLACES = [
   { id: 364, name: "", floors: 15, type: "버스정류장", x: -830.1, z: -944.7, model: "models/asset_버스정류장.glb", rotationDeg: -16.8, stopId: "02213" },
   { id: 365, name: "", floors: 15, type: "버스정류장", x: -805.3, z: -901.3, model: "models/asset_버스정류장.glb", rotationDeg: 162.8, stopId: "02214" },
   { id: 366, name: "새 건물", floors: 15, type: "아파트", x: 460.3, z: -294.7, model: "models/place_한진노변상가1.glb", rotationDeg: 1.3, scaleRatio: 1.5 },
+  { id: 367, name: "행현초등학교", floors: 5, type: "학교", x: 697.2, z: -556.3, model: "models/place_행현초등학교.glb", rotationDeg: 1, scaleRatio: 1.2 },
 ];
 
 // 2026-11-21 갱신: 금호파크힐스 단지 주변(위 네 상수로 폭을 정하던 구간 중 old raw 기준
@@ -431,7 +431,7 @@ export const ROAD_SEGMENTS = [
   { a: [284.1, -641.2], b: [308.9, -669.3], width: 10, curve: [289.5, -661.6], sidewalk: 5 },
   { a: [267.5, -603], b: [284.1, -641.2], width: 10, sidewalk: 5 },
   { a: [536.4, -372.3], b: [475.2, -475.6], width: 10, sidewalk: 5 },
-  { a: [348.4, -689.7], b: [308.9, -669.3], width: 10, sidewalk: 5 },
+  { a: [348.4, -689.7], b: [308.9, -669.3], width: 10, curve: [297.6, -737.2], sidewalk: 5 },
   { a: [475.2, -475.6], b: [529, -529.9], width: 10, curve: [511, -493.2] },
   { a: [529, -529.9], b: [623.2, -700.6], width: 10, curve: [593.7, -612.1] },
   { a: [623.2, -700.6], b: [617, -788.5], width: 10, curve: [649, -753.8] },
