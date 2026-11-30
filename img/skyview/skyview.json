@@ -321,11 +321,11 @@
  },
  "models/bus_241.glb": {
   "file": "img/skyview/bus_241.webp",
-  "hash": "d54fe67e34",
-  "minX": -1.48,
-  "minZ": -5.4,
-  "width": 3.083,
-  "depth": 11.083
+  "hash": "b3c762387a",
+  "minX": -1.69,
+  "minZ": -5.312,
+  "width": 3.333,
+  "depth": 10.917
  },
  "models/bus_성동01.glb": {
   "file": "img/skyview/bus_성동01.webp",
