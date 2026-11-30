@@ -1585,11 +1585,11 @@
  },
  "models/place_행당대림112.glb": {
   "file": "img/skyview/place_행당대림112.webp",
-  "hash": "fbcfc5ca84",
-  "minX": -10.29,
-  "minZ": -7.017,
-  "width": 20.583,
-  "depth": 16.917
+  "hash": "f701ee7a5b",
+  "minX": -31.128,
+  "minZ": -10.086,
+  "width": 66.846,
+  "depth": 20.628
  },
  "models/place_행당대림113.glb": {
   "file": "img/skyview/place_행당대림113.webp",
