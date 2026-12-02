@@ -361,7 +361,7 @@ async function loadStations(path) {
 }
 
 // index.html의 ?v= 자산 버전과 맞춰서 올릴 것 — 데이터 파일(JSON/CSV)도 브라우저 캐시에 걸리지 않게 함
-const DATA_VERSION = "20261202b";
+const DATA_VERSION = "20261202c";
 
 async function loadJSON(path) {
   const res = await fetch(`${path}?v=${DATA_VERSION}`);
@@ -1450,7 +1450,15 @@ const FRIEND_MEETUP_MINUTES = 60;
 const FRIEND_MEETUP_EFFECT = { social: 2, agility: 1, staminaNow: -12, stress: -15 };
 
 async function inviteFriendCall(contact, clock) {
-  const nearPark = nearestStation(state.charPos, state.parks);
+  let nearPark = null;
+  if (state.outdoors) {
+    const p3d = window.get3DNearbyContext?.()?.nearPark;
+    if (p3d && p3d.distRaw <= FRIEND_INVITE_RADIUS_M) {
+      nearPark = { id: p3d.id, name: p3d.name, dist: p3d.distRaw };
+    }
+  } else {
+    nearPark = nearestStation(state.charPos, state.parks);
+  }
   if (!nearPark || nearPark.dist > FRIEND_INVITE_RADIUS_M) {
     await presentChoice("event-panel", `📞 ${contact.name}`, [{ label: "끊기", value: true }], {
       body: "\"어? 지금 근처에 만날 만한 공원이 없나 봐~ 다음에 놀자!\"",
@@ -1483,7 +1491,7 @@ async function inviteFriendCall(contact, clock) {
   });
   logLine(`📱 ${contact.name}에게 전화해서 ${nearPark.name}에서 만나기로 했다`);
   diary(`${contact.name}에게 전화해서 ${nearPark.name}에서 만나기로 약속했다.`);
-  state.friendMeetup = { parkId: nearPark.id, contactId: contact.id, contactName: contact.name };
+  state.friendMeetup = { parkId: nearPark.id, parkName: nearPark.name, contactId: contact.id, contactName: contact.name };
   return 0;
 }
 
@@ -1511,6 +1519,10 @@ async function meetFriendAtPark(park, meetup, clock) {
 // ── 저녁 7시 이후 밖에서 엄마·아빠한테 전화 — "어디야? 얼른 조심히 들어와"(2026-11 추가) ──
 const PARENTS_HOME_MIN = 19 * 60; // 이 시각부터 부모님이 집에 계신다
 function nearbyPlaceName() {
+  if (state.outdoors) {
+    const name3d = window.get3DNearbyContext?.()?.nearestPlaceName;
+    if (name3d) return name3d;
+  }
   const pos = state.charPos;
   if (!pos) return null;
   const candidates = [
@@ -1769,6 +1781,7 @@ async function openPhone(clock) {
     body: `${minutesToClock(clock)} · 누구한테 전화하지?`,
     tone: "phone",
     speaker: "iroi",
+    instant: true,
   });
   if (!contact) return 0;
 
@@ -1807,12 +1820,13 @@ async function openPhone(clock) {
     return eveningComeHomeCall(contact, clock);
   }
 
+  const near3D = state.outdoors ? window.get3DNearbyContext?.() : null;
   const placeCall = state.placeEvents.find(
     (pe) =>
-      pe.pos &&
       pe.calls?.[contact.id] &&
       !pe.callsToday?.has(contact.id) &&
-      distanceMeters(state.charPos, pe.pos) <= pe.callRadiusM
+      ((near3D?.nearPlaceEventIds?.includes(pe.id)) ||
+        (pe.pos && distanceMeters(state.charPos, pe.pos) <= pe.callRadiusM))
   );
   if (placeCall) return placeSpecialCall(placeCall, contact, clock);
 
@@ -2033,7 +2047,7 @@ const pendingChoiceDismiss = {}; // dismissKey → 클릭 없이 지금 뜬 선�
 window.dismissChoicePrompt = function dismissChoicePrompt(key, value) {
   pendingChoiceDismiss[key]?.(value);
 };
-function presentChoice(panelId, heading, options, { body = null, tone = null, speaker = null, speakerName = null, dismissKey = null, autoCloseMs = 0, autoCloseValue = null } = {}) {
+function presentChoice(panelId, heading, options, { body = null, tone = null, speaker = null, speakerName = null, dismissKey = null, autoCloseMs = 0, autoCloseValue = null, instant = null } = {}) {
   if (typeof hideScene === "function") hideScene();
   return new Promise((resolve) => {
     const panel = document.getElementById("event-panel");
@@ -2132,8 +2146,10 @@ function presentChoice(panelId, heading, options, { body = null, tone = null, sp
       }
     });
 
-    // 한 글자씩 써 내려가기 — 대화창을 누르면 바로 다 보인다
+    // 대화(화자가 있거나 instant=false)는 한 글자씩 써 내려가고, 버스정류장 안내·메뉴 같은
+    // 비대화 안내창(화자 없음 또는 instant=true)은 한 번에 바로 표시한다.
     const full = body ?? "";
+    const showInstantly = instant === true || (instant !== false && !speaker && !speakerName);
     let shown = 0;
     const finish = () => {
       clearInterval(timer);
@@ -2149,7 +2165,7 @@ function presentChoice(panelId, heading, options, { body = null, tone = null, sp
       if (!choices.hidden) return;
       finish();
     };
-    if (!full) {
+    if (!full || showInstantly) {
       finish();
     } else {
       timer = setInterval(() => {
@@ -4845,6 +4861,7 @@ window.onBusStopDisembarkChoice = async function onBusStopDisembarkChoice(stopId
     tone: "event",
     autoCloseMs: 5000,
     autoCloseValue: true,
+    instant: false,
   });
 };
 
@@ -5437,6 +5454,7 @@ async function openHomeActivities() {
     const pick = await presentChoice("event-panel", "🏠 집안활동", options, {
       body: `${minutesToClock(state.dayClock)} · 집에서 무엇을 할까?`,
       speaker: "iroi",
+      instant: true,
     });
     if (!pick || pick === "cancel") return;
 
@@ -5516,6 +5534,7 @@ async function triggerHomeBedtime() {
     ], {
       body: `${minutesToClock(state.dayClock)} · 오늘 하루를 마무리하고 일기를 쓸까?`,
       speaker: "iroi",
+      instant: true,
     });
     if (!ok) return;
     await finishFreeDayAndSleep();
@@ -5702,6 +5721,7 @@ window.open3DPhone = async function open3DPhone() {
     saveGame();
   } finally {
     state.worldBusy = false;
+    renderHomeHub();
   }
   if (state.dayClock >= BEDTIME_MIN) {
     returnHomeFrom3D({ forcedBedtime: true });
@@ -5720,11 +5740,331 @@ window.on3DHomeApproach = async function on3DHomeApproach() {
     ], {
       body: `${minutesToClock(state.dayClock)} · 우리집(113동) 앞에 도착했다. 집에 들어갈까?`,
       speaker: "iroi",
+      instant: true,
     });
   } finally {
     state.worldBusy = false;
+    renderHomeHub();
   }
   if (enterHome) await returnHomeFrom3D({ forcedBedtime: false });
+};
+
+// ════════════════════════════════════════════════════════════════════════════
+// ── 2단계: 3D 근거리 장소 트리거 ↔ 기존 이벤트(학교·학원·도서관·핫플레이스·편의점·공원·극동미라주) ──
+// ════════════════════════════════════════════════════════════════════════════
+const CONVENIENCE_MENU_3D = [
+  { icon: "🍙", name: "삼각김밥", price: 1200, minutes: 5, effect: { hunger: 25 }, reaction: "든든하다! 이제 다시 힘내서 뛰어다닐 수 있겠어~" },
+  { icon: "🍜", name: "컵라면", price: 1500, minutes: 10, effect: { hunger: 35, stress: -4 }, reaction: "뜨끈한 국물 최고! 배가 꽉 찼어~" },
+  { icon: "🧃", name: "시원한 음료수", price: 1000, minutes: 5, effect: { staminaNow: 15, hunger: 10 }, reaction: "시원하다! 기운이 펄펄 나네~" },
+  { icon: "🍦", name: "아이스크림", price: 1000, minutes: 5, effect: { stress: -8, hunger: 10 }, reaction: "달콤해~ 기분이 확 좋아졌어!" },
+];
+
+async function visitConvenience3D(trig, clock) {
+  const storeName = trig.name || "편의점";
+  const albaSpeaker = trig.id === "cu" ? "alba_lotteria" : "alba_kfc";
+  const albaName = `${storeName} 알바생`;
+  await maybeShowIntro(trig.introId || trig.id);
+  const options = [{ label: "그냥 지나가기", value: null }];
+  CONVENIENCE_MENU_3D.forEach((item) => {
+    options.push({
+      label: `${item.icon} ${item.name} · ${item.price}원 · ${item.minutes}분`,
+      value: item,
+      disabled: state.character.wallet < item.price,
+      hint: signedEffectText(item.effect),
+    });
+  });
+  const item = await presentChoice("event-panel", `🏪 ${storeName}`, options, {
+    body: `"어서오세요 ${storeName}입니다~ 간식이나 음료수 필요하신가요?"\n(지금 ${minutesToClock(clock)} · 용돈 ${state.character.wallet}원)`,
+    tone: "hot",
+    speaker: albaSpeaker,
+    speakerName: albaName,
+  });
+  if (!item) return 0;
+  state.character.wallet = Math.max(0, state.character.wallet - item.price);
+  const applied = applyEffect(item.effect);
+  renderStats(state.character);
+  logLine(`${storeName}에서 ${item.name} (${item.price}원) — ${appliedText(applied)}`);
+  diary(`${storeName}에 들러서 ${josa(item.name, "을/를")} 사 먹었다.`);
+  await presentChoice("event-panel", `${item.icon} ${item.name}`, [{ label: "▶ 계속 걷기", value: true }], {
+    body: `${item.reaction}\n(${appliedText(applied)})`,
+    tone: "hot",
+    speaker: "iroi",
+  });
+  return item.minutes;
+}
+
+// 학원 1회 수업/자율학습 실행 (2단계 근거리 학원 + 3단계 원거리 학원 공용)
+async function runAcademySession(academy, { block = null, clock = state.dayClock, allowShuttle = true } = {}) {
+  const dow = weekdayOf(state.day);
+  const cat = state.categoryMap[academy.categoryId];
+  const startMin = block ? Math.max(clock, block.startMin) : clock;
+  const endMin = block ? Math.max(startMin + 30, block.endMin) : Math.min(BEDTIME_MIN, startMin + ACADEMY_LESSON_MIN);
+  const registered = academyClassOpen(academy, dow, startMin, endMin);
+
+  await maybeShowIntro(cat?.introId);
+  if (cat?.id === "martial_arts" && !state.taekwondoDobokGiven) {
+    state.taekwondoDobokGiven = true;
+    const wardrobe = ensureWardrobeState();
+    if (!wardrobe.owned.includes("set_15")) wardrobe.owned.push("set_15");
+    await teacherSays(
+      cat?.teacher ?? "taekwondo_master",
+      `${cat?.icon ?? "🥋"} ${academy.name}`,
+      `"로이는 태권도 학원에 처음 오는구나? 자 이 태권도 도복을 받으렴! 앞으로 도장에 올 때는 이 도복을 입고 와야 해!"`,
+      "네!"
+    );
+    logLine(`${minutesToClock(startMin)} 태권도 사범님께 태권도복을 선물 받았다`);
+    diary("태권도 학원에 처음 가서 사범님께 태권도복을 선물로 받았다!");
+  }
+  if (registered) {
+    await teacherSays(
+      cat?.teacher ?? "teacher",
+      `${cat?.icon ?? "🏫"} ${academy.name}`,
+      `"${cat?.greeting ?? "로이야, 어서 와! 오늘도 열심히 해 보자~"}"`,
+      "네!"
+    );
+  } else {
+    const hours = academy.hours;
+    await teacherSays(
+      cat?.teacher ?? "teacher",
+      `${cat?.icon ?? "🏫"} ${academy.name}`,
+      `"어? 로이야, 지금은 수업 시간이 아니야${hours ? `(수업은 ${hours.open}~${hours.close})` : ""}. 오늘은 자율학습 하고 가렴~"`,
+      "네!"
+    );
+  }
+  const waitLabel = registered ? `${academy.name} 수업` : `${academy.name} 자율학습`;
+  await waitUntil(startMin, endMin, waitLabel, WAIT_PHASE_MS, sceneForAcademy(academy.categoryId, registered));
+  if (registered) applyAcademyEffects(academy);
+  else applyAutonomousStudy(academy);
+
+  const doneSet = new Set(state.completedBlockIds ?? []);
+  if (block) doneSet.add(block.id);
+  else {
+    // 예정된 학원 블록이 오늘 시간표에 있으면 함께 완료 처리
+    const matched = planFor(state.day).find((b) => b.kind === "academy" && b.academyId === academy.id && !doneSet.has(b.id));
+    if (matched) doneSet.add(matched.id);
+  }
+  state.completedBlockIds = [...doneSet];
+
+  let nextClock = endMin;
+  let takeShuttleHome = false;
+  if (allowShuttle && state.character.condition.stress < STRESS_ILLNESS_THRESHOLD && nextClock < BEDTIME_MIN) {
+    const how = await presentChoice(
+      "event-panel",
+      `${academy.name} 끝`,
+      [
+        { label: "🚌 하원버스 타고 집으로", value: "shuttle" },
+        { label: "🚶 하원버스 안 타고 개별 이동", value: "walk" },
+      ],
+      { body: "\"오늘 수업 끝! 수고했어. 로이는 하원버스 타고 갈 거니?\"", speaker: cat?.teacher ?? "teacher" }
+    );
+    if (how === "shuttle") {
+      nextClock = Math.min(BEDTIME_MIN, nextClock + 10);
+      logLine(`${minutesToClock(nextClock)} 하원버스를 타고 집으로 돌아왔다`);
+      diary("수업이 끝나고 하원버스를 타고 집에 왔다.");
+      takeShuttleHome = true;
+    } else {
+      logLine(`${minutesToClock(nextClock)} 하원버스를 타지 않고 개별적으로 이동한다`);
+    }
+  }
+  return { endClock: nextClock, takeShuttleHome };
+}
+
+// 금북초등학교(66) 진입 시 오늘 남은 학교·방과후·돌봄 일정을 순서대로 실행한다
+async function runSchoolAt3D() {
+  const dow = weekdayOf(state.day);
+  const doneSet = new Set(state.completedBlockIds ?? []);
+  const schoolKinds = new Set(["school", "afterschool", "care"]);
+  const pending = planFor(state.day)
+    .filter((b) => schoolKinds.has(b.kind) && !doneSet.has(b.id))
+    .sort((a, b) => a.startMin - b.startMin);
+
+  if (!pending.length) {
+    window.show3DToast?.("🏫 오늘은 남은 학교 일정이 없어요", 2200);
+    return;
+  }
+  const first = pending.find((b) => state.dayClock < b.endMin);
+  if (!first) {
+    window.show3DToast?.("🏫 오늘 학교 수업 시간이 이미 지났어요", 2400);
+    return;
+  }
+  const firstDisp = blockDisplay(first);
+  const enter = await presentChoice("event-panel", "🏫 금북초등학교", [
+    { label: `🏫 학교에 들어간다 (${firstDisp.label})`, value: true },
+    { label: "🚶 나중에 올게요", value: false },
+  ], {
+    body: `${minutesToClock(state.dayClock)} · 금북초등학교 교문 앞이다. 지금 들어갈까?`,
+    speaker: "iroi",
+    instant: true,
+  });
+  if (!enter) return;
+
+  let curBlock = first;
+  let stayedAtSchool = false;
+  while (curBlock) {
+    const late = !stayedAtSchool && state.dayClock > lateThresholdFor(curBlock);
+    logLine(`${minutesToClock(state.dayClock)} 금북초등학교 ${blockDisplay(curBlock).label}${late ? " — 지각" : ""}`);
+    if (late && curBlock.kind === "school") {
+      applyEffect({ diligence: -LATE_DILIGENCE_PENALTY });
+      renderStats(state.character);
+      logLine(`지각해서 선생님께 주의를 받았다 (성실성 -${LATE_DILIGENCE_PENALTY})`);
+      diary("학교에 늦어서 선생님께 주의를 받았다. 내일은 일찍 일어나야지.");
+    } else if (curBlock.kind === "school" && state.dayClock >= SCHOOL_START_MIN && !stayedAtSchool) {
+      diary("학교에 늦지 않게 도착했다.");
+    }
+
+    if (curBlock.kind === "school") {
+      state.dayClock = await runSchoolBlock(curBlock, state.dayClock, dow, late);
+    } else if (curBlock.kind === "afterschool") {
+      state.dayClock = await runAfterschoolBlock(curBlock, state.dayClock);
+    } else if (curBlock.kind === "care") {
+      state.dayClock = await runCareBlock(curBlock, state.dayClock);
+    }
+    doneSet.add(curBlock.id);
+    state.completedBlockIds = [...doneSet];
+    stayedAtSchool = true;
+
+    if (state.character.condition.stress >= STRESS_ILLNESS_THRESHOLD || state.dayClock >= BEDTIME_MIN) break;
+
+    // 바로 이어지는 학교 내 다음 일정(정규수업 → 방과후 / 돌봄)이 있으면 자연스럽게 연계
+    const nextInSchool = pending.find((b) => !doneSet.has(b.id) && b.startMin <= state.dayClock + 30 && state.dayClock < b.endMin);
+    if (!nextInSchool) break;
+    curBlock = nextInSchool;
+  }
+}
+
+function triggerOptionLabel(trig) {
+  if (trig.kind === "school") return "🏫 금북초등학교";
+  if (trig.kind === "library") return "📚 성동구립금호도서관";
+  if (trig.kind === "convenience") return `🏪 ${trig.name || "편의점"}`;
+  if (trig.kind === "park") return `🌳 ${trig.name || "공원"}`;
+  if (trig.kind === "academy") {
+    const ac = state.academies.find((a) => a.id === trig.id);
+    const cat = ac ? state.categoryMap[ac.categoryId] : null;
+    return `${cat?.icon ?? "🏫"} ${ac?.name ?? trig.id}`;
+  }
+  if (trig.kind === "hotplace") {
+    const hp = (state.hotplaces?.length ? state.hotplaces : state.hotplaceDefs ?? []).find((h) => h.id === trig.id);
+    return `${hp?.icon ?? "🍽️"} ${hp?.name ?? trig.id}`;
+  }
+  return trig.name || trig.id;
+}
+
+// 3D 근거리 장소 트리거 진입 시 neighborhood3d.js가 호출한다
+window.on3DPlaceTrigger = async function on3DPlaceTrigger(triggers) {
+  if (!state.character || state.worldBusy || state.dayRunning || window.isErrandActive?.()) return;
+  if (!Array.isArray(triggers) || !triggers.length) return;
+  ensureTodayInitialized();
+
+  // 하루 1회 추억장소 등 이미 완료된 트리거는 조용히 걸러낸다
+  const applicable = triggers.filter((t) => {
+    if (t.kind === "placeEvent") {
+      const pe = state.placeEvents.find((p) => p.id === t.id);
+      return !!pe && !pe.doneToday;
+    }
+    return true;
+  });
+  if (!applicable.length) return;
+
+  state.worldBusy = true;
+  let takeShuttleHome = false;
+  try {
+    let trig = applicable[0];
+    // 롯데마트(하이파이브미술+롯데리아), 아담리즈·CU 등 복합 건물은 선택지로 분기
+    if (applicable.length > 1) {
+      const pick = await presentChoice(
+        "event-panel",
+        "🏢 어디로 들어갈까?",
+        [
+          ...applicable.map((t) => ({ label: triggerOptionLabel(t), value: t })),
+          { label: "🚶 그냥 지나가기", value: null },
+        ],
+        { body: `${minutesToClock(state.dayClock)} · 건물 앞에 도착했다. 어디로 들어갈까?`, speaker: "iroi", instant: true }
+      );
+      if (!pick) return;
+      trig = pick;
+    }
+
+    const goal = nextScheduledGoal3D();
+    state.walkPurpose = goal ? `${goal.label}에 가야` : "동네 구경을 해야";
+
+    if (trig.kind === "school") {
+      await runSchoolAt3D();
+    } else if (trig.kind === "academy") {
+      const academy = state.academies.find((a) => a.id === trig.id);
+      if (!academy) return;
+      const doneSet = new Set(state.completedBlockIds ?? []);
+      const scheduledBlock = planFor(state.day).find(
+        (b) => b.kind === "academy" && b.academyId === academy.id && !doneSet.has(b.id)
+      ) ?? null;
+      const cat = state.categoryMap[academy.categoryId];
+      const subText = scheduledBlock
+        ? `오늘 예정 시간 ${minutesToClock(scheduledBlock.startMin)}~${minutesToClock(scheduledBlock.endMin)}`
+        : academy.hours
+        ? `운영 ${academy.hours.open}~${academy.hours.close} (1시간 수업/자율학습)`
+        : "1시간 수업/자율학습";
+      const enter = await presentChoice(
+        "event-panel",
+        `${cat?.icon ?? "🏫"} ${academy.name}`,
+        [
+          { label: "🏫 들어가서 수업/공부하기", value: true },
+          { label: "🚶 그냥 지나가기", value: false },
+        ],
+        { body: `${minutesToClock(state.dayClock)} · ${academy.name} 앞이다.\n(${subText})`, speaker: "iroi", instant: true }
+      );
+      if (enter) {
+        const res = await runAcademySession(academy, { block: scheduledBlock, clock: state.dayClock });
+        state.dayClock = res.endClock;
+        takeShuttleHome = res.takeShuttleHome;
+      }
+    } else if (trig.kind === "library") {
+      const lib = state.libraries?.[0] ?? { id: "geumho_library", name: "성동구립금호도서관", icon: "📚" };
+      const mins = await visitLibrary(lib, state.dayClock);
+      state.dayClock = Math.min(BEDTIME_MIN, state.dayClock + (mins || 0));
+    } else if (trig.kind === "hotplace") {
+      const hp =
+        state.hotplaces?.find((h) => h.id === trig.id) ??
+        state.hotplaceDefs?.find((h) => h.id === trig.id);
+      if (hp) {
+        const mins = await visitHotplace(hp, state.dayClock);
+        state.dayClock = Math.min(BEDTIME_MIN, state.dayClock + (mins || 0));
+      }
+    } else if (trig.kind === "convenience") {
+      const mins = await visitConvenience3D(trig, state.dayClock);
+      state.dayClock = Math.min(BEDTIME_MIN, state.dayClock + (mins || 0));
+    } else if (trig.kind === "park") {
+      const park = { id: trig.id, name: trig.name || "공원", icon: "🌳" };
+      const meetupMatch =
+        state.friendMeetup &&
+        (state.friendMeetup.parkId === park.id || state.friendMeetup.parkName === park.name);
+      const mins = meetupMatch
+        ? await meetFriendAtPark(park, state.friendMeetup, state.dayClock)
+        : await visitPark(park, state.dayClock);
+      state.dayClock = Math.min(BEDTIME_MIN, state.dayClock + (mins || 0));
+    } else if (trig.kind === "placeEvent") {
+      const pe = state.placeEvents.find((p) => p.id === trig.id);
+      if (pe && !pe.doneToday) {
+        pe.doneToday = true;
+        const mins = await runPlaceMemory(pe, state.dayClock);
+        state.dayClock = Math.min(BEDTIME_MIN, state.dayClock + (mins || 0));
+      }
+    }
+
+    window.syncNeighborhoodClock?.(state.dayClock);
+    renderStats(state.character);
+    saveGame();
+  } finally {
+    if (typeof hideScene === "function") hideScene();
+    state.worldBusy = false;
+    renderHomeHub();
+  }
+
+  if (takeShuttleHome) {
+    await returnHomeFrom3D({ forcedBedtime: false });
+  } else if (state.character.condition.stress >= STRESS_ILLNESS_THRESHOLD) {
+    await returnHomeFrom3D({ gotSick: true });
+  } else if (state.dayClock >= BEDTIME_MIN) {
+    await returnHomeFrom3D({ forcedBedtime: true });
+  }
 };
 
 function showView(name) {
@@ -6301,6 +6641,10 @@ async function main() {
   renderActivityInfo();
   renderTimetable();
   renderShop();
+  state.hotplaceDefs = hotplaces;
+  state.hotplaces = hotplaces.map((p) => ({ ...p }));
+  state.parks = stations.filter((r) => r.type === "park").map((r) => ({ id: r.id, name: r.name, pos: r.pos, icon: "🌳" }));
+  state.libraries = stations.filter((r) => r.name.includes("도서관")).map((r) => ({ id: r.id, name: r.name, pos: r.pos, icon: "📚" }));
   try {
     await renderMap(character, academies, activities, stations, hotplaces);
   } catch (err) {

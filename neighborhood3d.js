@@ -7625,6 +7625,113 @@ function updateHomeReturnTrigger() {
   }
 }
 
+// ── 2단계: world3d_triggers.json 기반 근거리 장소 반경 진입/이탈(히스테리시스) 및 체류 트리거 ──
+const TRIGGER_HYSTERESIS_RAW = 8;
+let localTriggerZonesCache = null;
+let localTriggerSourceRef = null;
+const suppressedTriggerZones = new Set();
+
+function build3DTriggerZones() {
+  const cfg = window.getWorld3DTriggers?.();
+  if (!cfg || !Array.isArray(cfg.localTriggers)) return [];
+  if (localTriggerZonesCache && localTriggerSourceRef === cfg) return localTriggerZonesCache;
+  localTriggerSourceRef = cfg;
+  const defaultR = cfg.defaultRadiusRaw ?? 18;
+  const byKey = new Map();
+  for (const trig of cfg.localTriggers) {
+    if (!trig || trig.kind === "home") continue;
+    const place = trig.place3dId != null ? PLACES.find((p) => p.id === trig.place3dId) : null;
+    const hasEntry = Array.isArray(trig.entryPos) && trig.entryPos.length >= 2;
+    const rawX = hasEntry ? Number(trig.entryPos[0]) : place?.x;
+    const rawZ = hasEntry ? Number(trig.entryPos[1]) : place?.z;
+    if (!Number.isFinite(rawX) || !Number.isFinite(rawZ)) continue;
+    const key = hasEntry ? `e:${rawX.toFixed(1)},${rawZ.toFixed(1)}` : `p:${trig.place3dId}`;
+    const enterR = (trig.radiusRaw ?? defaultR) * WORLD_SCALE;
+    const exitR = enterR + TRIGGER_HYSTERESIS_RAW * WORLD_SCALE;
+    const dwellSec = trig.dwellSec || 0;
+    const prev = byKey.get(key);
+    if (prev) {
+      prev.triggers.push(trig);
+      prev.enterR = Math.max(prev.enterR, enterR);
+      prev.exitR = Math.max(prev.exitR, exitR);
+      prev.dwellSec = Math.max(prev.dwellSec, dwellSec);
+    } else {
+      byKey.set(key, {
+        key,
+        x: rawX * WORLD_SCALE,
+        z: rawZ * WORLD_SCALE,
+        enterR,
+        exitR,
+        dwellSec,
+        dwell: 0,
+        triggers: [trig],
+      });
+    }
+  }
+  localTriggerZonesCache = [...byKey.values()];
+  return localTriggerZonesCache;
+}
+
+function updateLocalPlaceTriggers(dt) {
+  if (!character || currentErrand || busFlowState?.phase === "riding" || is3DWorldPaused()) return;
+  const zones = build3DTriggerZones();
+  if (!zones.length) return;
+  const cp = character.position;
+  for (const z of zones) {
+    const d = Math.hypot(cp.x - z.x, cp.z - z.z);
+    if (d > z.exitR) {
+      suppressedTriggerZones.delete(z.key);
+      z.dwell = 0;
+      continue;
+    }
+    if (suppressedTriggerZones.has(z.key)) continue;
+    if (d <= z.enterR) {
+      if (z.dwellSec > 0) {
+        z.dwell += dt;
+        if (z.dwell < z.dwellSec) continue;
+      }
+      z.dwell = 0;
+      suppressedTriggerZones.add(z.key);
+      window.on3DPlaceTrigger?.(z.triggers);
+      return;
+    }
+    z.dwell = 0;
+  }
+}
+
+function get3DNearbyContext() {
+  if (!character) return { nearestPlaceName: null, nearPark: null, nearPlaceEventIds: [] };
+  const cp = character.position;
+  const rx = cp.x / WORLD_SCALE;
+  const rz = cp.z / WORLD_SCALE;
+  let nearestPlaceName = null;
+  let bestPlaceD = 250;
+  for (const p of PLACES) {
+    if (!p.name || p.id === 0) continue;
+    const d = Math.hypot(p.x - rx, p.z - rz);
+    if (d < bestPlaceD) {
+      bestPlaceD = d;
+      nearestPlaceName = p.name;
+    }
+  }
+  const zones = build3DTriggerZones();
+  let nearPark = null;
+  let bestParkD = 300;
+  const nearPlaceEventIds = [];
+  for (const z of zones) {
+    const dRaw = Math.hypot(cp.x - z.x, cp.z - z.z) / WORLD_SCALE;
+    for (const t of z.triggers) {
+      if (t.kind === "park" && dRaw <= bestParkD) {
+        bestParkD = dRaw;
+        nearPark = { id: t.id, name: t.name || "공원", distRaw: dRaw };
+      } else if (t.kind === "placeEvent" && dRaw <= 150) {
+        nearPlaceEventIds.push(t.id);
+      }
+    }
+  }
+  return { nearestPlaceName, nearPark, nearPlaceEventIds };
+}
+
 function grantReward(amount, label, ms) {
   if (typeof window.grantAdventureReward === "function") window.grantAdventureReward(amount);
   showToast(`${label} · 용돈 +${amount}원`, ms);
@@ -8359,6 +8466,7 @@ function animate() {
   updateMovement(dt);
   updateFreeRoamClock(dt);
   updateHomeReturnTrigger();
+  updateLocalPlaceTriggers(dt);
   updateBusStopProximity();
   updateBusStopInfoPopup();
   updateEnemies(dt);
@@ -11766,6 +11874,7 @@ async function initNeighborhood3D() {
       getBusViewMode: () => busViewMode,
       setBusViewMode,
       pressBusStopBell,
+      getLocalTriggerZones: () => build3DTriggerZones(),
     };
     await loadCharacter();
     // 113동 중 북서쪽으로 뻗은 날개(WingA)가 건물 중심 쪽(동)·북쪽 모서리에서 북동쪽을 보고
@@ -12022,6 +12131,7 @@ window.syncNeighborhoodClock = function syncNeighborhoodClock(clockMin) {
 window.enter3DFreeRoam = function enter3DFreeRoam(clockMin) {
   homeReturnArmed = false;
   freeRoamClockAccum = 0;
+  suppressedTriggerZones.clear();
   window.syncNeighborhoodClock(clockMin);
   if (ready && character) {
     if (busFlowState?.phase === "riding" && busFlowState.car) disembarkBus(busFlowState.car);
@@ -12037,4 +12147,6 @@ window.is3DCharacterNearHome = function is3DCharacterNearHome() {
   const home = getHomeTriggerSpec();
   return Math.hypot(character.position.x - home.x, character.position.z - home.z) <= 20 * WORLD_SCALE;
 };
+window.get3DNearbyContext = get3DNearbyContext;
+window.show3DToast = showToast;
 window.exitNeighborhoodFullscreen = exitWrapFullscreen;

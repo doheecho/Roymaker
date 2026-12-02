@@ -8,9 +8,12 @@
     { "kind": "placeEvent", "id": "gukdong_memory", "place3dId": 68, "radiusRaw": 35, "dwellSec": 3 },
 
     { "kind": "academy", "id": "taebi_kts_taekwonschool", "place3dId": 25, "radiusRaw": 18 },
-    { "kind": "academy", "id": "adam_leeds_math_seongdong", "place3dId": 29, "radiusRaw": 18 },
+    { "kind": "academy", "id": "adam_leeds_math_seongdong", "place3dId": 29, "radiusRaw": 18, "sharedWith": ["cu"] },
     { "kind": "academy", "id": "hi5_art_seongdong", "place3dId": 27, "radiusRaw": 26, "sharedWith": ["lotteria"] },
     { "kind": "academy", "id": "cna_nonsul_haengdang", "place3dId": 73, "radiusRaw": 22 },
+
+    { "kind": "convenience", "id": "emart24", "name": "이마트24", "introId": "emart24_005", "place3dId": 5, "radiusRaw": 16 },
+    { "kind": "convenience", "id": "cu", "name": "CU", "introId": "cu", "place3dId": 29, "radiusRaw": 18, "sharedWith": ["adam_leeds_math_seongdong"] },
 
     { "kind": "hotplace", "id": "snackbar", "place3dId": 30, "radiusRaw": 16 },
     { "kind": "hotplace", "id": "kfc", "place3dId": 207, "radiusRaw": 18 },
