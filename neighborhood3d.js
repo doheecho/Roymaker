@@ -27,7 +27,7 @@ const TERRAIN_SHAPES = Array.isArray(MAP_DATA.TERRAIN_SHAPES) ? MAP_DATA.TERRAIN
 // 교차로 구역(맵 에디터 "⭕ 교차로 구역"): 신금호역 교차로처럼 복잡한 다지 교차로를 하나의 구역으로 묶는다
 const INTERSECTION_ZONES = Array.isArray(MAP_DATA.INTERSECTION_ZONES) ? MAP_DATA.INTERSECTION_ZONES : [];
 
-const ASSET_VERSION = "20261203b";
+const ASSET_VERSION = "20261203c";
 
 // 모든 .glb를 이 하나의 로더로 불러온다 — 로더를 호출마다 새로 만들면 매번 파서·확장 설정을
 // 다시 구성하는 비용이 들고, meshopt로 압축한 모델(용량 줄이려고 지오메트리를 압축해 둔 것)을
@@ -238,6 +238,9 @@ const AREA_MIN_X = Math.min(...ALL_COORD_XS) * WORLD_SCALE - AREA_MARGIN;
 const AREA_MAX_X = Math.max(...ALL_COORD_XS) * WORLD_SCALE + AREA_MARGIN;
 const AREA_MIN_Z = Math.min(...ALL_COORD_ZS) * WORLD_SCALE - AREA_MARGIN;
 const AREA_MAX_Z = Math.max(...ALL_COORD_ZS) * WORLD_SCALE + AREA_MARGIN;
+// 캐릭터가 걸어갈 수 있는 범위 — 처음엔 위 동네 범위, 실제 지형(GameMap_ngii.glb)을 불러오면 지형 끝까지로 넓힌다
+// (2026-12-03: 지형이 약 15×20km로 넓어졌는데 이동은 예전 동네 범위에서 막혀 있었다)
+let WALK_MIN_X = AREA_MIN_X, WALK_MAX_X = AREA_MAX_X, WALK_MIN_Z = AREA_MIN_Z, WALK_MAX_Z = AREA_MAX_Z;
 
 const ITEM_COUNT = 10;
 const ENEMY_COUNT = 5;
@@ -1026,7 +1029,7 @@ function buildTerrainTriIndex(meshOrList) {
       }
     }
   }
-  return { wx, wy, wz, triA, triB, triC, minX, minZ, cellW, cellH, cells };
+  return { wx, wy, wz, triA, triB, triC, minX, minZ, maxX, maxZ, cellW, cellH, cells };
 }
 // 그 자리 땅 높이(월드 단위, 우리집 = 0): 금파힐통합/커뮤니티 glb의 실제 보행 표면이 있으면
 // 그걸 최우선으로 쓰고(손으로 그린 TERRAIN_SHAPES보다 실제 모델 바닥이 더 정확하다),
@@ -2049,6 +2052,10 @@ function buildGlbTerrain(scene) {
         terrain.updateMatrixWorld(true);
         glbTerrain = terrain;
         terrainTriIndex = buildTerrainTriIndex(terrainMeshes);
+        // 걸어갈 수 있는 범위를 지형 끝까지(가장자리 3m 안쪽)로 넓힌다 — 동네 범위보다 좁아지지는 않게
+        const edge = 3 * WORLD_SCALE;
+        WALK_MIN_X = Math.min(AREA_MIN_X, terrainTriIndex.minX + edge); WALK_MAX_X = Math.max(AREA_MAX_X, terrainTriIndex.maxX - edge);
+        WALK_MIN_Z = Math.min(AREA_MIN_Z, terrainTriIndex.minZ + edge); WALK_MAX_Z = Math.max(AREA_MAX_Z, terrainTriIndex.maxZ - edge);
         const originY = rawTerrainY(0, 0);
         terrain.position.y -= originY;
         terrain.updateMatrixWorld(true);
@@ -8373,8 +8380,8 @@ function updateMovement(dt) {
     // 건물을 막는 벽으로 쓰지 않아서, 건물 자리든 어디든 그냥 뚫고 지나다닐 수 있다.
     let nx = curX + moveDirX * moveSpeed * dt;
     let nz = curZ + moveDirZ * moveSpeed * dt;
-    nx = Math.max(AREA_MIN_X + 1, Math.min(AREA_MAX_X - 1, nx));
-    nz = Math.max(AREA_MIN_Z + 1, Math.min(AREA_MAX_Z - 1, nz));
+    nx = Math.max(WALK_MIN_X + 1, Math.min(WALK_MAX_X - 1, nx));
+    nz = Math.max(WALK_MIN_Z + 1, Math.min(WALK_MAX_Z - 1, nz));
     // 평소 걸을 때는 옹벽(높이 차 > 1m)을 못 넘지만, 점프해서 발이 공중에 떠 있는 동안에는
     // 현재 발 높이(character.position.y + TERRAIN_STEP_MAX) 이하의 구조물·옹벽 턱을 훌쩍 넘어갈 수 있다.
     // 금호파크힐스 단지 내부(각 동 1층 출입구 앞 바닥·커뮤니티 3층 데크·단지 도로) 사이를 이동할 때는
