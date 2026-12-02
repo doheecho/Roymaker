@@ -213,6 +213,47 @@ def utmk_to_px(lay, E, N):
     return X - lay["mosaic_origin"][0] + lay["shift_px"][0], Y - lay["mosaic_origin"][1] + lay["shift_px"][1]
 
 
+def mosaic_bbox_local(lay, size):
+    """모자이크 네 모서리를 감싸는 상자(지형 모델 좌표 x0,x1,z0,z1)."""
+    from ngii_dem_to_glb import utmk_inv, latlon_to_wm
+    s = lay["affine_px_to_utmk"]; X0, Y0 = lay["mosaic_origin"]; sh = lay["shift_px"]
+    cs = []
+    for px, py in ((0, 0), (size[0], 0), (0, size[1]), (size[0], size[1])):
+        X = px + X0 - sh[0]; Y = py + Y0 - sh[1]
+        la, lo = utmk_inv(s[0] * X + s[1] * Y + s[2], s[3] * X + s[4] * Y + s[5])
+        wx, wy = latlon_to_wm(la, lo); cs.append((wx - WM_ORIGIN[0], WM_ORIGIN[1] - wy))
+    return (min(c[0] for c in cs), max(c[0] for c in cs), min(c[1] for c in cs), max(c[1] for c in cs))
+
+
+def covered_rect(lay, sat, extra_ok=None, res_m=40.0, need=0.995):
+    """캡처가 빈틈없이 덮는 가장 큰 축 정렬 직사각형(지형 모델 좌표). extra_ok(E, N) → bool 배열로 조건 추가(수치표고 범위 등)."""
+    from ngii_dem_to_glb import wm_to_latlon, LAT_REF
+    k = math.cos(math.radians(LAT_REF))
+    b = mosaic_bbox_local(lay, (sat.shape[1], sat.shape[0]))
+    st = res_m / k
+    xs = np.arange(b[0], b[1], st); zs = np.arange(b[2], b[3], st)
+    X, Z = np.meshgrid(xs, zs)
+    la, lo = wm_to_latlon(WM_ORIGIN[0] + X, WM_ORIGIN[1] - Z)
+    E, N = utmk(la, lo); cx, cy = utmk_to_px(lay, E, N)
+    H, W = sat.shape[:2]
+    ok = (cx >= 0) & (cy >= 0) & (cx <= W - 1) & (cy <= H - 1)
+    ix = np.clip(cx.round().astype(int), 0, W - 1); iy = np.clip(cy.round().astype(int), 0, H - 1)
+    ok &= sat[iy, ix].astype(int).sum(-1) > 6
+    if extra_ok is not None:
+        ok &= extra_ok(E, N)
+    r0, r1, c0, c1 = 0, ok.shape[0], 0, ok.shape[1]
+    while r1 - r0 > 2 and c1 - c0 > 2:  # 덮이지 않은 칸이 가장 많은 가장자리부터 한 줄씩 깎는다
+        edges = {"t": ok[r0, c0:c1].mean(), "b": ok[r1 - 1, c0:c1].mean(), "l": ok[r0:r1, c0].mean(), "r": ok[r0:r1, c1 - 1].mean()}
+        e, v = min(edges.items(), key=lambda kv: kv[1])
+        if v >= need:
+            break
+        if e == "t": r0 += 1
+        elif e == "b": r1 -= 1
+        elif e == "l": c0 += 1
+        else: c1 -= 1
+    return (float(xs[c0]), float(xs[c1 - 1]), float(zs[r0]), float(zs[r1 - 1]))
+
+
 def match_old(Csat, X0, Y0, aff):
     from scipy.ndimage import gaussian_filter, map_coordinates
     from ngii_dem_to_glb import wm_to_latlon, LAT_REF  # noqa

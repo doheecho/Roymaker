@@ -300,42 +300,25 @@ def build_tiled(a, dem, info, k):
     Image.MAX_IMAGE_PIXELS = None
     sat = np.asarray(Image.open(a.sat).convert("RGB"))
     Hs, Ws = sat.shape[:2]
-    # 모자이크 네 모서리 → 지형 모델 좌표(Web Mercator 원점 기준)
-    s = lay["affine_px_to_utmk"]; X0, Y0 = lay["mosaic_origin"]; sh = lay["shift_px"]
-    cs = []
-    for px, py in ((0, 0), (Ws, 0), (0, Hs), (Ws, Hs)):
-        X = px + X0 - sh[0]; Y = py + Y0 - sh[1]
-        la, lo = utmk_inv(s[0] * X + s[1] * Y + s[2], s[3] * X + s[4] * Y + s[5])
-        wx, wy = latlon_to_wm(la, lo); cs.append((wx - WM_ORIGIN[0], WM_ORIGIN[1] - wy))
-    bx0 = min(c[0] for c in cs); bx1 = max(c[0] for c in cs); bz0 = min(c[1] for c in cs); bz1 = max(c[1] for c in cs)
+    # 캡처가 빈틈없이 덮고 수치표고도 있는 가장 큰 직사각형
+    from naver_capture_mosaic import covered_rect
+    Nmin = info["uly"] - (dem.shape[0] - 3) * info["py"] + 50; Nmax = info["uly"] - 2 * info["py"] - 50
+    Emin = info["ulx"] + 2 * info["px"] + 50; Emax = info["ulx"] + (dem.shape[1] - 3) * info["px"] - 50
+    bx0, bx1, bz0, bz1 = covered_rect(lay, sat, lambda E, N: (E > Emin) & (E < Emax) & (N > Nmin) & (N < Nmax))
     step = a.spacing_m / k
     K = max(8, int(round(a.tile_km * 1000 / a.spacing_m)))  # 조각 한 변의 칸 수
     T = K * step
     hx, hz = HOME_LOCAL
-    ox = hx - T / 2 - math.ceil((hx - T / 2 - bx0) / T) * T  # 우리집이 한 조각 한가운데 오게 조각 격자를 맞춘다
-    oz = hz - T / 2 - math.ceil((hz - T / 2 - bz0) / T) * T
-    # 수치표고가 덮는 곳까지만(남·동쪽 끝을 자른다) — 모자이크가 더 넓으면 그 부분은 빠진다
-    Nmin = info["uly"] - (dem.shape[0] - 3) * info["py"]; Emax = info["ulx"] + (dem.shape[1] - 3) * info["px"]
-    zlim = []; xlim = []
-    for cx_ in (bx0, bx1):
-        la_, lo_ = wm_to_latlon(WM_ORIGIN[0] + cx_, WM_ORIGIN[1] - bz1)
-        e_, _ = utmk(np.array(la_), np.array(lo_))
-        la2_, lo2_ = utmk_inv(float(e_), Nmin + 50); zlim.append(WM_ORIGIN[1] - latlon_to_wm(la2_, lo2_)[1])
-    for cz_ in (bz0, bz1):
-        la_, lo_ = wm_to_latlon(WM_ORIGIN[0] + bx1, WM_ORIGIN[1] - cz_)
-        _, n_ = utmk(np.array(la_), np.array(lo_))
-        la2_, lo2_ = utmk_inv(Emax - 50, float(n_)); xlim.append(latlon_to_wm(la2_, lo2_)[0] - WM_ORIGIN[0])
-    cut = []
-    if min(zlim) < bz1:
-        cut.append(f"남쪽 {(bz1 - min(zlim)) * k / 1000:.1f}km"); bz1 = min(zlim)
-    if min(xlim) < bx1:
-        cut.append(f"동쪽 {(bx1 - min(xlim)) * k / 1000:.1f}km"); bx1 = min(xlim)
-    if cut:
-        print("  수치표고가 모자라 모자이크에서 잘라낸 곳: " + ", ".join(cut) + " (옆 도엽 .img를 data/terrain/에 넣으면 다시 넓어진다)")
+    ox, oz = bx0, bz0
     NX = int((bx1 - ox) // step) + 1; NZ = int((bz1 - oz) // step) + 1
-    cuts_x = list(range(0, NX - 1, K)) + [NX - 1]; cuts_z = list(range(0, NZ - 1, K)) + [NZ - 1]
-    if cuts_x[-1] - cuts_x[-2] < K // 4 and len(cuts_x) > 2: cuts_x.pop(-2)  # 너무 얇은 끝 조각은 옆 조각에 붙인다
-    if cuts_z[-1] - cuts_z[-2] < K // 4 and len(cuts_z) > 2: cuts_z.pop(-2)
+
+    def cuts(o, n, h):  # 우리집이 한 조각 한가운데 오게 조각 경계선을 긋는다(양 끝 조각은 짧을 수 있다)
+        first = h - T / 2 - math.floor((h - T / 2 - o) / T) * T
+        c = [0] + [int(round((L - o) / step)) for L in np.arange(first, o + (n - 1) * step, T) if 0 < (L - o) / step < n - 1] + [n - 1]
+        if len(c) > 2 and c[1] - c[0] < K // 4: c.pop(1)  # 너무 얇은 끝 조각은 옆 조각에 붙인다
+        if len(c) > 2 and c[-1] - c[-2] < K // 4: c.pop(-2)
+        return c
+    cuts_x = cuts(ox, NX, hx); cuts_z = cuts(oz, NZ, hz)
     ntx = len(cuts_x) - 1; ntz = len(cuts_z) - 1
     xs = ox + np.arange(NX) * step; zs = oz + np.arange(NZ) * step
     X, Z = np.meshgrid(xs, zs)
@@ -348,7 +331,7 @@ def build_tiled(a, dem, info, k):
     # 꼭짓점 법선(전체 격자에서 한 번에 — 조각 경계가 매끈하게 이어지게)
     gz, gx = np.gradient(Y, step)
     nrm_all = np.stack([-gx, np.ones_like(Y), -gz], -1); nrm_all /= np.linalg.norm(nrm_all, axis=-1, keepdims=True)
-    hti = int((hx - ox) // T); htj = int((hz - oz) // T)
+    hti = max(i for i in range(ntx) if cuts_x[i] * step + ox <= hx); htj = max(j for j in range(ntz) if cuts_z[j] * step + oz <= hz)
     order = [(htj, hti)] + [(j, i) for j in range(ntz) for i in range(ntx) if (j, i) != (htj, hti)]
     tiles = []
     lo_col = np.array([196, 214, 168.0]); mid_col = np.array([166, 190, 128.0]); hi_col = np.array([142, 128, 104.0])
@@ -389,8 +372,6 @@ def build_tiled(a, dem, info, k):
             col[hh < 9] = [150, 190, 220]
             img[gap] = col[gap]
         name = "NGII_TERRAIN_CORE" if core else f"NGII_TERRAIN_{j}_{i}"
-        if not core and gap.mean() > 0.9:
-            print(f"  조각 {name}: 모자이크 밖이라 뺌"); continue
         buf = io.BytesIO(); Image.fromarray(np.clip(img, 0, 255).astype(np.uint8)).save(buf, "WEBP", quality=a.quality)
         tiles.append({"name": name, "pos": pos, "nrm": nrm, "uv": uv, "idx": idx, "img": buf.getvalue()})
         print(f"  조각 {name}: 그림 {tw}×{th}px ({(px_[0, -1] - px_[0, 0]) * k / tw:.1f}m/px), 모자이크 밖 {100 * gap.mean():.0f}%, {len(buf.getvalue()) // 1024}KB")
