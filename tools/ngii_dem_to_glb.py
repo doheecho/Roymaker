@@ -11,6 +11,9 @@ KGD2002 / UTM-K 좌표)을 읽어서, 예전 Blender GIS 지형(models/GameMap.g
   python tools/ngii_dem_to_glb.py --size-km 6              # 범위를 바꿔서
   python tools/ngii_dem_to_glb.py --texture img/캡처합본.png  # 범위 전체를 덮는 지도 그림(위=북쪽)을 입혀서
   python tools/ngii_dem_to_glb.py --old-extent             # 예전처럼 금호동 주변(약 2.2km)만
+  python tools/ngii_dem_to_glb.py --sat build/naver_sat.jpg # 네이버 위성 모자이크 범위 전체를 조각(타일)으로
+      (모자이크는 tools/naver_capture_mosaic.py가 만든다 — 범위·위성사진 모두 모자이크를 따른다.
+       조각마다 위성사진 한 장, 우리집이 든 가운데 조각이 첫 메시이고 그림이 더 촘촘하다)
 
 수치표고 파일은 data/terrain/*.img를 전부 이어 붙여 쓴다(도엽 경계를 넘는 범위도 OK).
 지도 그림(--texture)이 없으면 높낮이 색칠 그림을 깔고, 예전 GameMap.glb 위성사진을 원래 자리에 붙인다.
@@ -29,6 +32,7 @@ KGD2002 / UTM-K 좌표)을 읽어서, 예전 Blender GIS 지형(models/GameMap.g
 """
 import argparse
 import glob
+import sys
 import io
 import json
 import math
@@ -232,6 +236,170 @@ def placeholder_texture(H, box, old_box, old_img, size, spacing_m):
     return buf.getvalue(), (tw, th)
 
 
+def write_tiled_glb(path, tiles, materials_tpl):
+    """tiles: [{name, pos, nrm, uv, idx, img(webp bytes)}] — 조각마다 메시·재질·텍스처 하나씩. 첫 조각이 첫 메시."""
+    chunks, views = [], []
+
+    def add(data, target=None):
+        off = sum(len(c) for c in chunks)
+        v = {"buffer": 0, "byteOffset": off, "byteLength": len(data)}
+        if target:
+            v["target"] = target
+        chunks.append(data + b"\0" * ((-len(data)) % 4)); views.append(v)
+        return len(views) - 1
+    acc, meshes, nodes, mats, texs, imgs = [], [], [], [], [], []
+    base = dict(materials_tpl[0]); base.pop("name", None)
+    for k, t in enumerate(tiles):
+        a0 = len(acc)
+        acc.append({"bufferView": add(t["idx"].tobytes(), 34963), "componentType": 5125 if t["idx"].dtype == np.uint32 else 5123,
+                    "count": int(t["idx"].size), "type": "SCALAR"})
+        acc.append({"bufferView": add(t["pos"].tobytes(), 34962), "componentType": 5126, "count": len(t["pos"]), "type": "VEC3",
+                    "min": t["pos"].min(0).tolist(), "max": t["pos"].max(0).tolist()})
+        acc.append({"bufferView": add(t["nrm"].tobytes(), 34962), "componentType": 5126, "count": len(t["nrm"]), "type": "VEC3"})
+        acc.append({"bufferView": add(t["uv"].tobytes(), 34962), "componentType": 5126, "count": len(t["uv"]), "type": "VEC2"})
+        imgs.append({"name": t["name"], "mimeType": "image/webp", "bufferView": add(t["img"])})
+        texs.append({"sampler": 0, "extensions": {"EXT_texture_webp": {"source": k}}})
+        m = json.loads(json.dumps(base)); m["name"] = t["name"]
+        m.setdefault("pbrMetallicRoughness", {})["baseColorTexture"] = {"index": k}
+        mats.append(m)
+        meshes.append({"name": t["name"], "primitives": [{"attributes": {"POSITION": a0 + 1, "NORMAL": a0 + 2, "TEXCOORD_0": a0 + 3},
+                                                          "indices": a0, "material": k, "mode": 4}]})
+        nodes.append({"name": t["name"], "mesh": k})
+    j = {"asset": {"version": "2.0", "generator": "roymaker tools/ngii_dem_to_glb.py"}, "extensionsUsed": ["EXT_texture_webp"],
+         "scene": 0, "scenes": [{"nodes": list(range(len(nodes)))}], "nodes": nodes, "meshes": meshes, "accessors": acc,
+         "bufferViews": views, "buffers": [{"byteLength": sum(len(c) for c in chunks)}], "images": imgs,
+         "samplers": [{"magFilter": 9729, "minFilter": 9987, "wrapS": 33071, "wrapT": 33071}], "textures": texs, "materials": mats}
+    js = json.dumps(j, separators=(",", ":"), ensure_ascii=False).encode(); js += b" " * ((-len(js)) % 4)
+    binb = b"".join(chunks)
+    with open(path, "wb") as f:
+        f.write(struct.pack("<III", 0x46546C67, 2, 28 + len(js) + len(binb)))
+        f.write(struct.pack("<II", len(js), 0x4E4F534A) + js)
+        f.write(struct.pack("<II", len(binb), 0x004E4942) + binb)
+
+
+def utmk_inv(E, N):
+    """UTM-K → 위도·경도(뉴턴법, 몇 점만 쓸 때)."""
+    lat, lon = 38.0 + (N - 2e6) / 111000.0, 127.5 + (E - 1e6) / 88000.0
+    for _ in range(8):
+        e0, n0 = utmk(np.array(lat), np.array(lon)); d = 1e-5
+        e1, n1 = utmk(np.array(lat + d), np.array(lon)); e2, n2 = utmk(np.array(lat), np.array(lon + d))
+        J = np.array([[(e1 - e0) / d, (e2 - e0) / d], [(n1 - n0) / d, (n2 - n0) / d]], float)
+        dl = np.linalg.solve(J, [E - float(e0), N - float(n0)]); lat += dl[0]; lon += dl[1]
+    return lat, lon
+
+
+HOME_LOCAL = (-227.09 / 1.2367, 302.86 / 1.2367)  # 게임 raw (0,0)=우리집 자리의 지형 모델 좌표(terrain_align.js 역변환)
+
+
+def build_tiled(a, dem, info, k):
+    from PIL import Image
+    from scipy.ndimage import map_coordinates
+    from naver_capture_mosaic import utmk_to_px
+    lay = json.load(open(a.layout, encoding="utf-8"))
+    print("위성 모자이크 읽는 중...")
+    Image.MAX_IMAGE_PIXELS = None
+    sat = np.asarray(Image.open(a.sat).convert("RGB"))
+    Hs, Ws = sat.shape[:2]
+    # 모자이크 네 모서리 → 지형 모델 좌표(Web Mercator 원점 기준)
+    s = lay["affine_px_to_utmk"]; X0, Y0 = lay["mosaic_origin"]; sh = lay["shift_px"]
+    cs = []
+    for px, py in ((0, 0), (Ws, 0), (0, Hs), (Ws, Hs)):
+        X = px + X0 - sh[0]; Y = py + Y0 - sh[1]
+        la, lo = utmk_inv(s[0] * X + s[1] * Y + s[2], s[3] * X + s[4] * Y + s[5])
+        wx, wy = latlon_to_wm(la, lo); cs.append((wx - WM_ORIGIN[0], WM_ORIGIN[1] - wy))
+    bx0 = min(c[0] for c in cs); bx1 = max(c[0] for c in cs); bz0 = min(c[1] for c in cs); bz1 = max(c[1] for c in cs)
+    step = a.spacing_m / k
+    K = max(8, int(round(a.tile_km * 1000 / a.spacing_m)))  # 조각 한 변의 칸 수
+    T = K * step
+    hx, hz = HOME_LOCAL
+    ox = hx - T / 2 - math.ceil((hx - T / 2 - bx0) / T) * T  # 우리집이 한 조각 한가운데 오게 조각 격자를 맞춘다
+    oz = hz - T / 2 - math.ceil((hz - T / 2 - bz0) / T) * T
+    # 수치표고가 덮는 곳까지만(남·동쪽 끝을 자른다) — 모자이크가 더 넓으면 그 부분은 빠진다
+    Nmin = info["uly"] - (dem.shape[0] - 3) * info["py"]; Emax = info["ulx"] + (dem.shape[1] - 3) * info["px"]
+    zlim = []; xlim = []
+    for cx_ in (bx0, bx1):
+        la_, lo_ = wm_to_latlon(WM_ORIGIN[0] + cx_, WM_ORIGIN[1] - bz1)
+        e_, _ = utmk(np.array(la_), np.array(lo_))
+        la2_, lo2_ = utmk_inv(float(e_), Nmin + 50); zlim.append(WM_ORIGIN[1] - latlon_to_wm(la2_, lo2_)[1])
+    for cz_ in (bz0, bz1):
+        la_, lo_ = wm_to_latlon(WM_ORIGIN[0] + bx1, WM_ORIGIN[1] - cz_)
+        _, n_ = utmk(np.array(la_), np.array(lo_))
+        la2_, lo2_ = utmk_inv(Emax - 50, float(n_)); xlim.append(latlon_to_wm(la2_, lo2_)[0] - WM_ORIGIN[0])
+    cut = []
+    if min(zlim) < bz1:
+        cut.append(f"남쪽 {(bz1 - min(zlim)) * k / 1000:.1f}km"); bz1 = min(zlim)
+    if min(xlim) < bx1:
+        cut.append(f"동쪽 {(bx1 - min(xlim)) * k / 1000:.1f}km"); bx1 = min(xlim)
+    if cut:
+        print("  수치표고가 모자라 모자이크에서 잘라낸 곳: " + ", ".join(cut) + " (옆 도엽 .img를 data/terrain/에 넣으면 다시 넓어진다)")
+    NX = int((bx1 - ox) // step) + 1; NZ = int((bz1 - oz) // step) + 1
+    cuts_x = list(range(0, NX - 1, K)) + [NX - 1]; cuts_z = list(range(0, NZ - 1, K)) + [NZ - 1]
+    if cuts_x[-1] - cuts_x[-2] < K // 4 and len(cuts_x) > 2: cuts_x.pop(-2)  # 너무 얇은 끝 조각은 옆 조각에 붙인다
+    if cuts_z[-1] - cuts_z[-2] < K // 4 and len(cuts_z) > 2: cuts_z.pop(-2)
+    ntx = len(cuts_x) - 1; ntz = len(cuts_z) - 1
+    xs = ox + np.arange(NX) * step; zs = oz + np.arange(NZ) * step
+    X, Z = np.meshgrid(xs, zs)
+    lat, lon = wm_to_latlon(WM_ORIGIN[0] + X, WM_ORIGIN[1] - Z)
+    E, N = utmk(lat, lon)
+    H = bicubic(dem, info, E, N)
+    if np.isnan(H).any():
+        raise SystemExit("수치표고 파일이 범위를 다 덮지 못해요 — 옆 도엽 .img를 data/terrain/에 더 넣어 주세요")
+    Y = H / k
+    # 꼭짓점 법선(전체 격자에서 한 번에 — 조각 경계가 매끈하게 이어지게)
+    gz, gx = np.gradient(Y, step)
+    nrm_all = np.stack([-gx, np.ones_like(Y), -gz], -1); nrm_all /= np.linalg.norm(nrm_all, axis=-1, keepdims=True)
+    hti = int((hx - ox) // T); htj = int((hz - oz) // T)
+    order = [(htj, hti)] + [(j, i) for j in range(ntz) for i in range(ntx) if (j, i) != (htj, hti)]
+    tiles = []
+    lo_col = np.array([196, 214, 168.0]); mid_col = np.array([166, 190, 128.0]); hi_col = np.array([142, 128, 104.0])
+    for (j, i) in order:
+        core = (j, i) == (htj, hti)
+        sl = (slice(cuts_z[j], cuts_z[j + 1] + 1), slice(cuts_x[i], cuts_x[i + 1] + 1))
+        px_ = X[sl]; pz_ = Z[sl]
+        pos = np.stack([px_, Y[sl], pz_], -1).reshape(-1, 3).astype(np.float32)
+        nrm = nrm_all[sl].reshape(-1, 3).astype(np.float32)
+        u = (px_ - px_[0, 0]) / (px_[0, -1] - px_[0, 0]); v = (pz_ - pz_[0, 0]) / (pz_[-1, 0] - pz_[0, 0])
+        uv = np.stack([u, v], -1).reshape(-1, 2).astype(np.float32)
+        nz_, n = px_.shape
+        jj, ii = np.meshgrid(np.arange(nz_ - 1), np.arange(n - 1), indexing="ij"); q = (jj * n + ii).ravel()
+        idx = np.stack([q, q + n, q + 1, q + 1, q + n, q + n + 1], -1).ravel().astype(np.uint32 if n * nz_ > 65535 else np.uint16)
+        # 그림: 텍셀 → 모자이크 픽셀(듬성듬성 정확히 계산하고 사이는 보간)
+        full = a.core_tex if core else a.tile_tex
+        tw = max(64, int(round(full * (n - 1) / K))); th = max(64, int(round(full * (nz_ - 1) / K)))
+        g = 65
+        gx_ = np.linspace(px_[0, 0], px_[0, -1], g); gz_ = np.linspace(pz_[0, 0], pz_[-1, 0], g)
+        GX, GZ = np.meshgrid(gx_, gz_)
+        la2, lo2 = wm_to_latlon(WM_ORIGIN[0] + GX, WM_ORIGIN[1] - GZ)
+        E2, N2 = utmk(la2, lo2); MX, MY = utmk_to_px(lay, E2, N2)
+        from scipy.interpolate import RegularGridInterpolator
+        uu = np.linspace(0, 1, g); tu = (np.arange(tw) + 0.5) / tw; tv = (np.arange(th) + 0.5) / th
+        TV, TU = np.meshgrid(tv, tu, indexing="ij"); pts = np.stack([TV.ravel(), TU.ravel()], -1)
+        cx = RegularGridInterpolator((uu, uu), MX)(pts).reshape(th, tw)
+        cy = RegularGridInterpolator((uu, uu), MY)(pts).reshape(th, tw)
+        img = np.zeros((th, tw, 3), np.float32)
+        for c in range(3):
+            img[..., c] = map_coordinates(sat[..., c], [cy, cx], order=1, mode="constant", cval=0)
+        gap = (img.sum(-1) < 6) | (cx < 0) | (cy < 0) | (cx > Ws - 1) | (cy > Hs - 1)
+        if gap.any():  # 모자이크 밖은 높낮이 색칠
+            hh = RegularGridInterpolator((np.linspace(0, 1, nz_), np.linspace(0, 1, n)), H[sl])(pts).reshape(th, tw)
+            ggz, ggx = np.gradient(hh, a.spacing_m * (n - 1) / tw)
+            shade = np.clip(0.92 + 1.2 * (-ggx + ggz) / np.sqrt(1 + ggx ** 2 + ggz ** 2), 0.7, 1.08)
+            t = np.clip(hh / 140.0, 0, 1)[..., None]
+            col = np.where(t < 0.5, lo_col + (mid_col - lo_col) * (t / 0.5), mid_col + (hi_col - mid_col) * ((t - 0.5) / 0.5)) * shade[..., None]
+            col[hh < 9] = [150, 190, 220]
+            img[gap] = col[gap]
+        name = "NGII_TERRAIN_CORE" if core else f"NGII_TERRAIN_{j}_{i}"
+        if not core and gap.mean() > 0.9:
+            print(f"  조각 {name}: 모자이크 밖이라 뺌"); continue
+        buf = io.BytesIO(); Image.fromarray(np.clip(img, 0, 255).astype(np.uint8)).save(buf, "WEBP", quality=a.quality)
+        tiles.append({"name": name, "pos": pos, "nrm": nrm, "uv": uv, "idx": idx, "img": buf.getvalue()})
+        print(f"  조각 {name}: 그림 {tw}×{th}px ({(px_[0, -1] - px_[0, 0]) * k / tw:.1f}m/px), 모자이크 밖 {100 * gap.mean():.0f}%, {len(buf.getvalue()) // 1024}KB")
+    _, _, _, _, materials = old_glb_parts()
+    write_tiled_glb(a.out, tiles, materials)
+    box = (ox, ox + (NX - 1) * step, oz, oz + (NZ - 1) * step)
+    return box, H, f"네이버 위성 모자이크 {len(tiles)}조각"
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--dem", nargs="+", default=sorted(glob.glob(os.path.join(ROOT, "data", "terrain", "*.img"))))
@@ -243,6 +411,12 @@ def main():
     ap.add_argument("--old-extent", action="store_true", help="예전 GameMap.glb 범위(금호동 주변)만 만든다")
     ap.add_argument("--texture", help="범위 전체를 덮는 지도 그림(위=북쪽). 없으면 높낮이 색칠 + 예전 위성사진")
     ap.add_argument("--tex-size", type=int, default=4096, help="색칠 그림 가로 픽셀")
+    ap.add_argument("--sat", help="네이버 위성 모자이크(tools/naver_capture_mosaic.py가 만든 build/naver_sat.jpg) — 주면 그 범위 전체를 조각으로")
+    ap.add_argument("--layout", default=os.path.join(ROOT, "data", "terrain", "naver_mosaic_layout.json"))
+    ap.add_argument("--tile-km", type=float, default=5.0, help="조각 한 변(km)")
+    ap.add_argument("--core-tex", type=int, default=4096, help="우리집 조각 그림 픽셀")
+    ap.add_argument("--tile-tex", type=int, default=2048, help="나머지 조각 그림 픽셀")
+    ap.add_argument("--quality", type=int, default=78, help="WebP 품질")
     a = ap.parse_args()
     if not a.dem:
         raise SystemExit("data/terrain/에 .img 파일이 없어요")
@@ -250,6 +424,14 @@ def main():
     dem, info = mosaic(a.dem)
     old_box, old_img, mime, samplers, materials = old_glb_parts()
     k = math.cos(math.radians(LAT_REF))
+    if a.sat:
+        if a.spacing_m == 40.0:
+            a.spacing_m = 45.0
+        box, H, texinfo = build_tiled(a, dem, info, k)
+        write_meta(a, box, k)
+        print(f"완료: {os.path.relpath(a.out, ROOT)} — {(box[1] - box[0]) * k / 1000:.1f}×{(box[3] - box[2]) * k / 1000:.1f}km, "
+              f"간격 {a.spacing_m:.0f}m, 높이 {H.min():.1f}~{H.max():.1f}m, {os.path.getsize(a.out) / 1e6:.1f}MB, 그림: {texinfo}")
+        return
     if a.old_extent:
         box = old_box
     else:
@@ -293,6 +475,12 @@ def main():
         img, ts = placeholder_texture(H, box, old_box, old_img, a.tex_size, a.spacing_m); mime = "image/webp"
         texinfo = f"높낮이 색칠 {ts[0]}×{ts[1]} + 예전 위성사진"
     write_glb(a.out, pos, nrm.astype(np.float32), uv, idx, img, mime, samplers, materials)
+    write_meta(a, box, k)
+    print(f"완료: {os.path.relpath(a.out, ROOT)} — 꼭짓점 {len(pos)}개, 삼각형 {idx.size // 3}개, 간격 약 {a.spacing_m:.0f}m, "
+          f"범위 {(box[1] - box[0]) * k / 1000:.1f}×{(box[3] - box[2]) * k / 1000:.1f}km, 높이 {H.min():.1f}~{H.max():.1f}m, 그림: {texinfo}")
+
+
+def write_meta(a, box, k):
     # 범위 기록 — 지도 캡처를 붙일 때 쓴다
     corners = {nm: dict(zip(("lat", "lon"), [float(c) for c in wm_to_latlon(WM_ORIGIN[0] + x, WM_ORIGIN[1] - z)]))
                for nm, x, z in (("nw", box[0], box[2]), ("ne", box[1], box[2]), ("sw", box[0], box[3]), ("se", box[1], box[3]))}
@@ -300,8 +488,6 @@ def main():
             "local_box_xz": [float(b) for b in box], "corners": corners, "spacing_m": a.spacing_m}
     with open(os.path.splitext(a.out)[0] + ".json", "w", encoding="utf-8") as f:
         json.dump(meta, f, ensure_ascii=False, indent=1)
-    print(f"완료: {os.path.relpath(a.out, ROOT)} — 꼭짓점 {len(pos)}개, 삼각형 {idx.size // 3}개, 간격 약 {a.spacing_m:.0f}m, "
-          f"범위 {(box[1] - box[0]) * k / 1000:.1f}×{(box[3] - box[2]) * k / 1000:.1f}km, 높이 {H.min():.1f}~{H.max():.1f}m, 그림: {texinfo}")
 
 
 if __name__ == "__main__":

@@ -13,5 +13,8 @@ export const TERRAIN_ALIGN = { scale: 1.2367, offsetX: 227.09, offsetZ: -302.86 
 // 텍스처가 똑같아서 위 TERRAIN_ALIGN 값은 그대로 쓴다. 예전 GameMap.glb 높이는 건물·숲 높이까지 땅으로 잡혀 있어서
 // (롯데마트행당점 일대가 우리집보다 33m 높게 나오는 식) 바꿨다. 예전 지형으로 되돌리려면 "models/GameMap.glb"로.
 // 같은 날 범위를 왕십리역 중심 10km×10km로 넓혔다(도엽 37608+37705 이어 붙임). 금호동 주변은 예전 위성사진, 바깥은
-// 높낮이 색칠 그림 — 네이버 지도 캡처가 오면 tools/ngii_dem_to_glb.py --texture로 바꿔 입힌다. 범위는 models/GameMap_ngii.json.
+// 높낮이 색칠 그림이었다. 범위는 models/GameMap_ngii.json.
+// 2026-12-03: 네이버 지도·위성 캡처 66장을 이어 붙여(tools/naver_capture_mosaic.py) 범위를 약 17.5×24km(북한산 동쪽~별내,
+// 중계·노원~압구정·대치)로 넓혔다. 지형이 5km 조각 18개(조각마다 위성사진 한 장)로 나뉘고, 첫 조각이 우리집 조각(그림 4096px)이다.
+// 금호동 위성사진 위치는 예전 GameMap.glb 위성사진에 맞춰서 TERRAIN_ALIGN은 그대로다.
 export const TERRAIN_GLB_FILE = "models/GameMap_ngii.glb";

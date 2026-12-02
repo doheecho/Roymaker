@@ -27,7 +27,7 @@ const TERRAIN_SHAPES = Array.isArray(MAP_DATA.TERRAIN_SHAPES) ? MAP_DATA.TERRAIN
 // 교차로 구역(맵 에디터 "⭕ 교차로 구역"): 신금호역 교차로처럼 복잡한 다지 교차로를 하나의 구역으로 묶는다
 const INTERSECTION_ZONES = Array.isArray(MAP_DATA.INTERSECTION_ZONES) ? MAP_DATA.INTERSECTION_ZONES : [];
 
-const ASSET_VERSION = "20261202b";
+const ASSET_VERSION = "20261203a";
 
 // 모든 .glb를 이 하나의 로더로 불러온다 — 로더를 호출마다 새로 만들면 매번 파서·확장 설정을
 // 다시 구성하는 비용이 들고, meshopt로 압축한 모델(용량 줄이려고 지오메트리를 압축해 둔 것)을
@@ -977,28 +977,36 @@ function conformToTerrain(objects) {
   }));
   console.info(`[지형] 도로·보도 등 지형에 붙임: 삼각형 ${Math.round(triIn)} → ${Math.round(triOut)}`);
 }
-function buildTerrainTriIndex(mesh) {
-  mesh.updateMatrixWorld(true);
-  const geo = mesh.geometry;
-  const pos = geo.attributes.position;
-  const idx = geo.index;
-  const m = mesh.matrixWorld;
-  const vcount = pos.count;
+// 2026-12-03: 지형이 여러 조각(타일, 조각마다 위성사진 한 장)으로 나뉘어서 메시 여러 개를 한 색인에 합쳐 담는다
+function buildTerrainTriIndex(meshOrList) {
+  const meshes = Array.isArray(meshOrList) ? meshOrList : [meshOrList];
+  let vcount = 0, triCount = 0;
+  meshes.forEach((mesh) => {
+    mesh.updateMatrixWorld(true);
+    const g = mesh.geometry;
+    vcount += g.attributes.position.count;
+    triCount += (g.index ? g.index.count : g.attributes.position.count) / 3;
+  });
   const wx = new Float64Array(vcount), wy = new Float64Array(vcount), wz = new Float64Array(vcount);
-  const v = new THREE.Vector3();
-  for (let i = 0; i < vcount; i++) {
-    v.fromBufferAttribute(pos, i).applyMatrix4(m);
-    wx[i] = v.x; wy[i] = v.y; wz[i] = v.z;
-  }
-  const triCount = idx ? idx.count / 3 : vcount / 3;
   const triA = new Int32Array(triCount), triB = new Int32Array(triCount), triC = new Int32Array(triCount);
+  const v = new THREE.Vector3();
   let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
-  for (let t = 0; t < triCount; t++) {
-    const a = idx ? idx.getX(t * 3) : t * 3, b = idx ? idx.getX(t * 3 + 1) : t * 3 + 1, c = idx ? idx.getX(t * 3 + 2) : t * 3 + 2;
-    triA[t] = a; triB[t] = b; triC[t] = c;
-    minX = Math.min(minX, wx[a], wx[b], wx[c]); maxX = Math.max(maxX, wx[a], wx[b], wx[c]);
-    minZ = Math.min(minZ, wz[a], wz[b], wz[c]); maxZ = Math.max(maxZ, wz[a], wz[b], wz[c]);
-  }
+  let vBase = 0, t = 0;
+  meshes.forEach((mesh) => {
+    const geo = mesh.geometry, pos = geo.attributes.position, idx = geo.index, m = mesh.matrixWorld;
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i).applyMatrix4(m);
+      wx[vBase + i] = v.x; wy[vBase + i] = v.y; wz[vBase + i] = v.z;
+    }
+    const n = (idx ? idx.count : pos.count) / 3;
+    for (let k = 0; k < n; k++, t++) {
+      const a = vBase + (idx ? idx.getX(k * 3) : k * 3), b = vBase + (idx ? idx.getX(k * 3 + 1) : k * 3 + 1), c = vBase + (idx ? idx.getX(k * 3 + 2) : k * 3 + 2);
+      triA[t] = a; triB[t] = b; triC[t] = c;
+      minX = Math.min(minX, wx[a], wx[b], wx[c]); maxX = Math.max(maxX, wx[a], wx[b], wx[c]);
+      minZ = Math.min(minZ, wz[a], wz[b], wz[c]); maxZ = Math.max(maxZ, wz[a], wz[b], wz[c]);
+    }
+    vBase += pos.count;
+  });
   // 칸마다 삼각형이 몇 개(평균 약 3개)만 들어가게 — 2026-12-02 지형이 10km(삼각형 12만 개)로 넓어져서 칸 수를 삼각형 수에 맞춘다
   const GRID_N = Math.max(48, Math.round(Math.sqrt(triCount / 3)));
   const cellW = Math.max((maxX - minX) / GRID_N, 1e-6), cellH = Math.max((maxZ - minZ) / GRID_N, 1e-6);
@@ -2025,7 +2033,8 @@ function buildGlbTerrain(scene) {
         terrain.scale.multiplyScalar(WORLD_SCALE * TERRAIN_ALIGN.scale);
         terrain.position.x += TERRAIN_ALIGN.offsetX * WORLD_SCALE;
         terrain.position.z += TERRAIN_ALIGN.offsetZ * WORLD_SCALE;
-        let terrainMesh = null;
+        let terrainMesh = null; // 첫 메시 = 우리집이 있는 가운데 조각(평지·경사 구역 다듬기는 이 조각에만)
+        const terrainMeshes = [];
         terrain.traverse((o) => {
           if (o.isMesh) {
             o.receiveShadow = true;
@@ -2034,11 +2043,12 @@ function buildGlbTerrain(scene) {
               if (m) { m.polygonOffset = true; m.polygonOffsetFactor = 2; m.polygonOffsetUnits = 2; }
             });
             if (!terrainMesh) terrainMesh = o;
+            terrainMeshes.push(o);
           }
         });
         terrain.updateMatrixWorld(true);
         glbTerrain = terrain;
-        terrainTriIndex = buildTerrainTriIndex(terrainMesh);
+        terrainTriIndex = buildTerrainTriIndex(terrainMeshes);
         const originY = rawTerrainY(0, 0);
         terrain.position.y -= originY;
         terrain.updateMatrixWorld(true);
