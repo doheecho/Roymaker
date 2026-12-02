@@ -361,7 +361,7 @@ async function loadStations(path) {
 }
 
 // index.html의 ?v= 자산 버전과 맞춰서 올릴 것 — 데이터 파일(JSON/CSV)도 브라우저 캐시에 걸리지 않게 함
-const DATA_VERSION = "20261202c";
+const DATA_VERSION = "20261202d";
 
 async function loadJSON(path) {
   const res = await fetch(`${path}?v=${DATA_VERSION}`);
@@ -1152,9 +1152,8 @@ function effectiveEventWeight(e) {
   return base * (e.locationBoost.multiplier ?? 1);
 }
 
-async function runRandomEvent(clock) {
-  const weighted = state.events.map((e) => ({ ...e, weight: effectiveEventWeight(e) }));
-  const event = pickWeighted(weighted);
+async function runEventObject(event, clock) {
+  if (!event) return 0;
   const vars = {};
   if (event.amounts) vars.amount = pickRandom(event.amounts);
   if (event.variants) Object.assign(vars, pickRandom(event.variants));
@@ -1177,7 +1176,11 @@ async function runRandomEvent(clock) {
   });
 
   if (event.id === "stranger") {
-    state.recentStranger = { pos: { ...state.charPos }, called: new Set() };
+    state.recentStranger = {
+      pos: state.charPos ? { ...state.charPos } : null,
+      pos3d: state.outdoors ? window.get3DCharacterPos?.() ?? null : null,
+      called: new Set(),
+    };
   }
 
   let result = choice.result;
@@ -1201,6 +1204,18 @@ async function runRandomEvent(clock) {
     speaker: result.speaker ?? event.resultSpeaker ?? "iroi",
   });
   return result.minutes ?? 0;
+}
+
+async function runEventById(eventId, clock) {
+  const event = state.events?.find((e) => e.id === eventId);
+  if (!event) return 0;
+  return runEventObject(event, clock);
+}
+
+async function runRandomEvent(clock) {
+  const weighted = state.events.map((e) => ({ ...e, weight: effectiveEventWeight(e) }));
+  const event = pickWeighted(weighted);
+  return runEventObject(event, clock);
 }
 
 const INTRO_SHOW_MS = 2500;
@@ -1787,13 +1802,13 @@ async function openPhone(clock) {
 
   const report = state.phone?.strangerReport;
   const rs = state.recentStranger;
-  if (
-    report &&
-    rs &&
-    report.calls[contact.id] &&
-    !rs.called.has(contact.id) &&
-    distanceMeters(state.charPos, rs.pos) <= report.radiusM
-  ) {
+  const curPos3d = state.outdoors ? window.get3DCharacterPos?.() : null;
+  const withinStrangerRange = rs && report
+    ? state.outdoors
+      ? !!(rs.pos3d && curPos3d && Math.hypot(curPos3d.rx - rs.pos3d.rx, curPos3d.rz - rs.pos3d.rz) <= report.radiusM)
+      : !!(rs.pos && state.charPos && distanceMeters(state.charPos, rs.pos) <= report.radiusM)
+    : false;
+  if (report && rs && report.calls[contact.id] && !rs.called.has(contact.id) && withinStrangerRange) {
     return strangerReportCall(contact, report);
   }
 
@@ -6067,6 +6082,255 @@ window.on3DPlaceTrigger = async function on3DPlaceTrigger(triggers) {
   }
 };
 
+// ════════════════════════════════════════════════════════════════════════════
+// 3D 자유 외출 3단계: 신금호역 원거리 지하철 이동 게이트 & 3D NPC 조우 → events.json 직결
+// ════════════════════════════════════════════════════════════════════════════
+async function runRemoteActivity3D(activity, { block = null, clock = state.dayClock } = {}) {
+  if (!activity) return clock;
+  const openMin = activity.hours ? clockToMinutes(activity.hours.open) : 0;
+  const closeMin = activity.hours ? clockToMinutes(activity.hours.close) : 24 * 60;
+  if (activity.hours && (clock < openMin || clock >= closeMin)) {
+    await presentChoice("event-panel", `${activity.icon} ${activity.name}`, [{ label: "▶ 신금호역으로 돌아가기", value: true }], {
+      body: `${activity.place ?? activity.name} 문이 닫혀 있다… (운영 ${activity.hours.open}~${activity.hours.close})`,
+      speaker: "iroi",
+    });
+    return clock;
+  }
+
+  const startMin = block ? Math.max(clock, block.startMin) : clock;
+  const durationMin = block ? Math.max(30, block.endMin - startMin) : (activity.durationMin ?? 60);
+  const endMin = Math.min(BEDTIME_MIN, startMin + durationMin);
+  await waitUntil(startMin, endMin, `${activity.name} 중`, WAIT_PHASE_MS, sceneForActivity(activity.id));
+  applyActivityEffects(activity);
+
+  const doneSet = new Set(state.completedBlockIds ?? []);
+  if (block) doneSet.add(block.id);
+  else {
+    const matched = planFor(state.day).find((b) => b.kind === "activity" && b.activityId === activity.id && !doneSet.has(b.id));
+    if (matched) doneSet.add(matched.id);
+  }
+  state.completedBlockIds = [...doneSet];
+
+  await presentChoice("event-panel", `${activity.icon} ${activity.name}`, [{ label: "▶ 신금호역으로 돌아가기", value: true }], {
+    body: `${minutesToClock(endMin)} · ${activity.name}을(를) 마쳤다!`,
+    speaker: "iroi",
+  });
+  return endMin;
+}
+
+async function runCompanyVisit3D(clock) {
+  const visit = state.phone?.companyVisit;
+  if (!visit) return clock;
+  if (!isWeekday(state.day) || clock >= PARENTS_HOME_MIN) {
+    await presentChoice("event-panel", `🏢 ${visit.placeName} 앞`, [{ label: "▶ 신금호역으로 돌아가기", value: true }], {
+      body: !isWeekday(state.day)
+        ? `오늘은 주말이라 ${visit.placeName}에 엄마·아빠가 안 계신다!`
+        : `${minutesToClock(clock)} · 이미 퇴근 시간이라 엄마·아빠가 회사에 안 계신다!`,
+      speaker: "iroi",
+    });
+    return clock;
+  }
+  if (state.companyVisitedToday) {
+    await presentChoice("event-panel", `🏢 ${visit.placeName} 앞`, [{ label: "▶ 신금호역으로 돌아가기", value: true }], {
+      body: "오늘은 이미 회사 앞에서 엄마·아빠를 만났다!",
+      speaker: "iroi",
+    });
+    return clock;
+  }
+  const momContact = state.phone?.contacts?.find((c) => c.id === "mom");
+  const dadContact = state.phone?.contacts?.find((c) => c.id === "dad");
+  const options = [];
+  if (momContact) options.push({ label: "👩 엄마에게 전화하기", value: momContact });
+  if (dadContact) options.push({ label: "👨 아빠에게 전화하기", value: dadContact });
+  options.push({ label: "🚶 그냥 돌아가기", value: null });
+  const target = await presentChoice("event-panel", `🏢 ${visit.placeName} 앞`, options, {
+    body: `${minutesToClock(clock)} · ${visit.placeName} 앞에 도착했다! 누구에게 전화할까?`,
+    tone: "phone",
+    speaker: "iroi",
+    instant: true,
+  });
+  if (!target) return clock;
+  const mins =
+    visit.persuade && target.id === visit.persuade.contactId
+      ? await offerMomCompanyOptions(target, visit, clock)
+      : await visitParentsCompany(target, visit);
+  return Math.min(BEDTIME_MIN, clock + (mins || 0));
+}
+
+// 신금호역(200, 211) 진입 시 원거리 목적지(압구정·대치·강동·노원·왕십리 등) 지하철 이동 게이트
+window.on3DRemoteGate = async function on3DRemoteGate() {
+  if (!state.character || state.worldBusy || state.dayRunning || window.isErrandActive?.()) return;
+  const gate = state.world3dTriggers?.remoteGate;
+  if (!gate || !Array.isArray(gate.destinations) || !gate.destinations.length) return;
+  ensureTodayInitialized();
+
+  state.worldBusy = true;
+  let takeShuttleHome = false;
+  try {
+    const fare = gate.fare ?? SUBWAY_FARE;
+    const doneSet = new Set(state.completedBlockIds ?? []);
+    const pendingBlocks = planFor(state.day).filter((b) => !doneSet.has(b.id));
+    const scheduledMatchFor = (dest) =>
+      pendingBlocks.find(
+        (b) =>
+          (dest.kind === "academy" && b.kind === "academy" && b.academyId === dest.id) ||
+          (dest.kind === "activity" && b.kind === "activity" && b.activityId === dest.id)
+      ) ?? null;
+
+    const groupTitle = {
+      academy: "🏫 원거리 학원",
+      activity: "🧺 원거리 심부름 · 나들이",
+      company: "🏢 부모님 회사",
+      hotplace: "🍔 원거리 핫플레이스",
+    };
+
+    const options = [{ label: "🚶 나중에 탈게요", value: null }];
+    for (const dest of gate.destinations) {
+      const matched = scheduledMatchFor(dest);
+      const canAfford = state.character.wallet >= fare;
+      const hintParts = [];
+      if (matched) hintParts.push(`⭐ 오늘 예정 ${minutesToClock(matched.startMin)}`);
+      hintParts.push(`편도 ${dest.travelMin}분 · ${fare}원`);
+      if (!canAfford) hintParts.push("용돈 부족");
+      options.push({
+        label: dest.label,
+        value: dest,
+        disabled: !canAfford,
+        hint: hintParts.join(" · "),
+        group: matched ? "⭐ 오늘 예정된 원거리 일정" : groupTitle[dest.kind] ?? "🚇 원거리 이동",
+      });
+    }
+
+    // 오늘 예정된 원거리 일정이 있으면 "나중에 탈게요" 바로 뒤에 우선 배치
+    const firstOpt = options[0];
+    const scheduledOpts = options.slice(1).filter((o) => o.group === "⭐ 오늘 예정된 원거리 일정");
+    const otherOpts = options.slice(1).filter((o) => o.group !== "⭐ 오늘 예정된 원거리 일정");
+    const orderedOptions = [firstOpt, ...scheduledOpts, ...otherOpts];
+
+    const dest = await presentChoice("event-panel", "🚇 신금호역 — 어디로 갈까?", orderedOptions, {
+      body: `${minutesToClock(state.dayClock)} · 지하철 요금 편도 ${fare}원 (용돈 ${state.character.wallet}원)`,
+      tone: "event",
+      speaker: "iroi",
+      instant: true,
+    });
+    if (!dest) return;
+
+    // 가는 길 요금 차감 + 이동 페이드
+    state.character.wallet = Math.max(0, state.character.wallet - fare);
+    state.dayClock = Math.min(BEDTIME_MIN, state.dayClock + (dest.travelMin ?? 15));
+    renderStats(state.character);
+    logLine(`${minutesToClock(state.dayClock)} 🚇 신금호역에서 지하철로 ${dest.label} 도착 (요금 ${fare}원)`);
+    await quickFade(`🚇 ${dest.label} 이동 중…`, () => {
+      window.syncNeighborhoodClock?.(state.dayClock);
+    });
+
+    const goal = nextScheduledGoal3D();
+    state.walkPurpose = goal ? `${goal.label}에 가야` : "동네 구경을 해야";
+
+    if (dest.kind === "academy") {
+      const academy = state.academies.find((a) => a.id === dest.id);
+      if (academy) {
+        const res = await runAcademySession(academy, {
+          block: scheduledMatchFor(dest),
+          clock: state.dayClock,
+          allowShuttle: true,
+        });
+        state.dayClock = res.endClock;
+        takeShuttleHome = res.takeShuttleHome;
+      }
+    } else if (dest.kind === "activity") {
+      const activity = state.activities.find((a) => a.id === dest.id);
+      if (activity) {
+        state.dayClock = await runRemoteActivity3D(activity, {
+          block: scheduledMatchFor(dest),
+          clock: state.dayClock,
+        });
+      }
+    } else if (dest.kind === "company") {
+      state.dayClock = await runCompanyVisit3D(state.dayClock);
+    } else if (dest.kind === "hotplace") {
+      const hp =
+        state.hotplaces?.find((h) => h.id === dest.id) ??
+        state.hotplaceDefs?.find((h) => h.id === dest.id);
+      if (hp) {
+        const mins = await visitHotplace(hp, state.dayClock);
+        state.dayClock = Math.min(BEDTIME_MIN, state.dayClock + (mins || 0));
+      }
+    }
+
+    // 하원버스·몸살·취침 시간이 아니면 지하철로 신금호역 복귀 (돌아올 요금이 부족해도 비상 복귀 허용)
+    if (!takeShuttleHome && state.character.condition.stress < STRESS_ILLNESS_THRESHOLD && state.dayClock < BEDTIME_MIN) {
+      const returnPaid = Math.min(state.character.wallet, fare);
+      state.character.wallet = Math.max(0, state.character.wallet - returnPaid);
+      state.dayClock = Math.min(BEDTIME_MIN, state.dayClock + (dest.travelMin ?? 15));
+      renderStats(state.character);
+      logLine(
+        returnPaid < fare
+          ? `${minutesToClock(state.dayClock)} 🚇 역무원 아저씨 도움으로 신금호역에 무사히 돌아왔다`
+          : `${minutesToClock(state.dayClock)} 🚇 지하철을 타고 신금호역으로 돌아왔다 (요금 ${returnPaid}원)`
+      );
+      await quickFade("🚇 신금호역으로 돌아왔다…", () => {
+        window.syncNeighborhoodClock?.(state.dayClock);
+      });
+    } else {
+      window.syncNeighborhoodClock?.(state.dayClock);
+    }
+
+    renderStats(state.character);
+    saveGame();
+  } finally {
+    if (typeof hideScene === "function") hideScene();
+    state.worldBusy = false;
+    renderHomeHub();
+  }
+
+  if (takeShuttleHome) {
+    await returnHomeFrom3D({ forcedBedtime: false });
+  } else if (state.character.condition.stress >= STRESS_ILLNESS_THRESHOLD) {
+    await returnHomeFrom3D({ gotSick: true });
+  } else if (state.dayClock >= BEDTIME_MIN) {
+    await returnHomeFrom3D({ forcedBedtime: true });
+  }
+};
+
+// 3D 동네 NPC(불량배·수상한 행인·친구)와 조우 시 본편 events.json 대화창 직결
+window.on3DNpcEncounter = async function on3DNpcEncounter(npcKind, { eventId = null } = {}) {
+  if (!state.character || state.worldBusy || state.dayRunning || window.isErrandActive?.()) return;
+  ensureTodayInitialized();
+
+  const resolvedId =
+    eventId ??
+    (npcKind === "bully"
+      ? "bully"
+      : npcKind === "stranger"
+      ? "stranger"
+      : npcKind === "friend"
+      ? Math.random() < 0.72
+        ? "friend_meet"
+        : "poor_friend"
+      : null);
+  if (!resolvedId) return;
+
+  state.worldBusy = true;
+  try {
+    const mins = await runEventById(resolvedId, state.dayClock);
+    state.dayClock = Math.min(BEDTIME_MIN, state.dayClock + (mins || 0));
+    window.syncNeighborhoodClock?.(state.dayClock);
+    renderStats(state.character);
+    saveGame();
+  } finally {
+    if (typeof hideScene === "function") hideScene();
+    state.worldBusy = false;
+    renderHomeHub();
+  }
+
+  if (state.character.condition.stress >= STRESS_ILLNESS_THRESHOLD) {
+    await returnHomeFrom3D({ gotSick: true });
+  } else if (state.dayClock >= BEDTIME_MIN) {
+    await returnHomeFrom3D({ forcedBedtime: true });
+  }
+};
+
 function showView(name) {
   // 캐시된 옛 index.html에는 "내 방" 화면이 없으니 그때는 주간 일정으로 대신 연다
   if (!document.getElementById(`view-${name}`)) name = "schedule";
@@ -6364,8 +6628,9 @@ window.grantAdventureReward = grantAdventureReward;
 // 비행화 높으면 불량배가 늘어나는 식) 읽어가는 값들
 function getAdventureStatContext() {
   const c = state.character;
-  if (!c) return { insa: 0, social: 0, stress: 0, delinquency: 0, hunger: 100, staminaNow: 100, wallet: 0, clockMin: FREE_DAY_START_MIN, outdoors: false, nextGoal: null, lowHunger: LOW_HUNGER, lowStaminaRunLock: LOW_STAMINA_RUN_LOCK };
+  if (!c) return { day: state.day ?? 1, insa: 0, social: 0, stress: 0, delinquency: 0, hunger: 100, staminaNow: 100, wallet: 0, clockMin: FREE_DAY_START_MIN, outdoors: false, nextGoal: null, lowHunger: LOW_HUNGER, lowStaminaRunLock: LOW_STAMINA_RUN_LOCK };
   return {
+    day: state.day ?? 1,
     insa: c.stats.insa ?? 0,
     social: c.stats.social ?? 0,
     stress: c.condition.stress ?? 0,

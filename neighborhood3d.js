@@ -293,7 +293,10 @@ let toastTimer = null;
 
 let items = [];
 let enemies = [];
-let friend = null; // { mesh, met } — 인싸력이 충분할 때만 한 명 등장(없으면 null)
+let strangers = [];
+let friends = [];
+let npcEncounterCooldown = 0;
+let lastNpcSpawnDay = null;
 
 // ── 카메라: 캐릭터를 중심으로 도는 궤도(드래그로 회전, 휠로 확대/축소) ──
 // 게임을 열자마자 113동 1-2호 출입구 앞(캐릭터 바로 뒤에서 나무·두 출입구·금호119안전센터/
@@ -481,7 +484,12 @@ function missionActiveIds() {
   else if (currentErrand?.phase === "toHome") activeIds.add(0);
   else {
     const goal = window.getAdventureStatContext?.()?.nextGoal;
-    if (goal?.place3dId != null) activeIds.add(goal.place3dId);
+    if (goal?.isRemote) {
+      const gates = window.getWorld3DTriggers?.()?.remoteGate?.gatePlace3dIds ?? [200, 211];
+      gates.forEach((id) => activeIds.add(id));
+    } else if (goal?.place3dId != null) {
+      activeIds.add(goal.place3dId);
+    }
   }
   return activeIds;
 }
@@ -7254,6 +7262,52 @@ function makeThug() {
   return group;
 }
 
+// 수상한 어른: 긴 어두운 트렌치코트·중절모·선글라스로 행인·불량배와 구별된다.
+const STRANGER_SCALE = 1.24;
+const STRANGER_WANDER_SPEED = 0.46;
+function makeStranger() {
+  const group = new THREE.Group();
+  const mat = (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.8 });
+  const coat = mat(0x232735), pants = mat(0x181b24), skin = mat(0xdfb28c), hatMat = mat(0x161820), shadesMat = mat(0x0b0c10), shoe = mat(0x1b1b1b);
+  const body = new THREE.Group();
+  const torso = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.22, 0.09), coat);
+  torso.position.y = 0.23;
+  const collar = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.035, 0.085), coat);
+  collar.position.set(0, 0.34, -0.004);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.045, 12, 10), skin);
+  head.position.y = 0.38;
+  const shades = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.018, 0.025), shadesMat);
+  shades.position.set(0, 0.386, 0.038);
+  const hatBrim = new THREE.Mesh(new THREE.CylinderGeometry(0.074, 0.076, 0.008, 14), hatMat);
+  hatBrim.position.y = 0.415;
+  const hatCrown = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.05, 0.038, 12), hatMat);
+  hatCrown.position.y = 0.436;
+  const legs = [-1, 1].map((sx) => {
+    const pivot = new THREE.Group();
+    pivot.position.set(sx * 0.032, 0.14, 0);
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.14, 0.045), pants);
+    leg.position.y = -0.07;
+    const sneaker = new THREE.Mesh(new THREE.BoxGeometry(0.046, 0.022, 0.068), shoe);
+    sneaker.position.set(0, -0.135, 0.01);
+    pivot.add(leg, sneaker);
+    return pivot;
+  });
+  const arms = [-1, 1].map((sx) => {
+    const pivot = new THREE.Group();
+    pivot.position.set(sx * 0.088, 0.31, 0);
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.15, 0.036), coat);
+    arm.position.y = -0.075;
+    pivot.add(arm);
+    return pivot;
+  });
+  body.add(torso, collar, head, shades, hatBrim, hatCrown, ...legs, ...arms);
+  body.scale.setScalar(STRANGER_SCALE);
+  body.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  group.add(body);
+  group.userData = { body, legs, arms };
+  return group;
+}
+
 // 친구: 이로이 또래 아이 — 어른 행인보다 작고 머리가 크며, 노랑 줄무늬 티·파란 반바지·빨간 책가방·
 // 노란 모자로 행인·불량배와 한눈에 구별된다. 팔다리는 불량배처럼 따로 움직일 수 있게(userData) 만들어 둬서
 // 나중에 "같이 걸어가기" 같은 이벤트에서 걷는 모습을 그대로 쓸 수 있다.
@@ -7315,35 +7369,45 @@ function makeFriend() {
 }
 
 // 친구는 가만히 서 있되 숨 쉬듯 살짝 들썩이고, 캐릭터가 가까이 오면 그쪽을 본다
-function updateFriend(dt) {
-  if (!friend || friend.met) return;
-  const m = friend.mesh;
-  const ud = m.userData;
-  if (!ud.body) return;
-  friend.t = (friend.t || 0) + dt;
-  ud.body.position.y = Math.abs(Math.sin(friend.t * 2.2)) * 0.006;
-  if (character) {
-    const dx = character.position.x - m.position.x, dz = character.position.z - m.position.z;
-    if (dx * dx + dz * dz < FRIEND_LOOK_RANGE * FRIEND_LOOK_RANGE) {
-      const want = Math.atan2(dx, dz);
-      let diff = want - ud.body.rotation.y;
-      diff = Math.atan2(Math.sin(diff), Math.cos(diff));
-      ud.body.rotation.y += diff * Math.min(1, dt * 5);
+function updateFriends(dt) {
+  if (!friends.length) return;
+  friends.forEach((fr) => {
+    if (fr.met) return;
+    const m = fr.mesh;
+    const ud = m.userData;
+    if (!ud.body) return;
+    fr.t = (fr.t || 0) + dt;
+    ud.body.position.y = Math.abs(Math.sin(fr.t * 2.2)) * 0.006;
+    if (character) {
+      const dx = character.position.x - m.position.x, dz = character.position.z - m.position.z;
+      if (dx * dx + dz * dz < FRIEND_LOOK_RANGE * FRIEND_LOOK_RANGE) {
+        const want = Math.atan2(dx, dz);
+        let diff = want - ud.body.rotation.y;
+        diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+        ud.body.rotation.y += diff * Math.min(1, dt * 5);
+      }
     }
-  }
+  });
 }
 
+// 3단계: 3D 아케이드 동전은 제거하고 본편 이벤트 중심의 거리 조우로 전환
 function spawnItems() {
   items.forEach((it) => scene.remove(it.mesh));
   items = [];
-  for (let i = 0; i < ITEM_COUNT; i++) {
-    const [x, z] = randomStreetSpot();
-    const mesh = makeCoin();
-    const baseY = groundHeightAt(x, z) + 0.9; // 실제 지형 높이 위로
-    mesh.position.set(x, baseY, z);
-    scene.add(mesh);
-    items.push({ mesh, taken: false, baseY });
+}
+
+function pickSidewalkSpawnAwayFromHome(minDist = 14, maxDist = Infinity) {
+  if (!pedPaths.length) return null;
+  for (let attempt = 0; attempt < 50; attempt++) {
+    const path = pedPaths[Math.floor(Math.random() * pedPaths.length)];
+    const d = Math.random() * path.len;
+    const q = pathPose(path, d, 0);
+    const distHome = Math.hypot(q.x - HOME_SPAWN_X, q.z - HOME_SPAWN_Z);
+    if ((distHome >= minDist && distHome <= maxDist) || attempt === 49) {
+      return { path, d, q };
+    }
   }
+  return null;
 }
 
 function spawnEnemies(count) {
@@ -7352,14 +7416,13 @@ function spawnEnemies(count) {
   for (let i = 0; i < count; i++) {
     const mesh = makeThug();
     const en = { mesh, defeated: false, phase: Math.random() * 6 };
-    if (pedPaths.length) {
-      // 보도 아무 데나 — 동네 곳곳의 보도를 어슬렁거린다
-      en.path = pedPaths[Math.floor(Math.random() * pedPaths.length)];
-      en.d = Math.random() * en.path.len;
+    const picked = pickSidewalkSpawnAwayFromHome(14);
+    if (picked) {
+      en.path = picked.path;
+      en.d = picked.d;
       en.dir = Math.random() < 0.5 ? 1 : -1;
       en.k = 0;
-      const q = pathPose(en.path, en.d, 0);
-      mesh.position.set(q.x, SIDEWALK_TOP_Y, q.z);
+      mesh.position.set(picked.q.x, SIDEWALK_TOP_Y, picked.q.z);
     } else {
       const [x, z] = randomStreetSpot();
       mesh.position.set(x, 0, z);
@@ -7370,7 +7433,7 @@ function spawnEnemies(count) {
 }
 
 function updateEnemies(dt) {
-  if (!enemies.length) return;
+  if (!enemies.length || is3DWorldPaused()) return;
   enemies.forEach((en) => {
     if (en.defeated) return;
     const m = en.mesh;
@@ -7400,44 +7463,102 @@ function updateEnemies(dt) {
   });
 }
 
-function spawnFriend(ctx) {
-  if (friend) {
-    scene.remove(friend.mesh);
-    friend = null;
-  }
-  if (ctx.insa < FRIEND_INSA_THRESHOLD) return;
-  const mesh = makeFriend();
-  // 보도 위 아무 데나 — 되도록 캐릭터에게서 너무 가깝지도 멀지도 않은 곳
-  let spot = null;
-  if (pedPaths.length) {
-    const cp = character ? character.position : new THREE.Vector3();
-    for (let attempt = 0; attempt < 60 && !spot; attempt++) {
-      const path = pedPaths[Math.floor(Math.random() * pedPaths.length)];
-      const q = pointAlongPolyline(path.pts, Math.random() * path.len);
-      const d = Math.hypot(q.x - cp.x, q.z - cp.z);
-      if ((d > 8 && d < 40) || attempt === 59) spot = [q.x, q.z];
+function strangerCountForStats(ctx) {
+  return (ctx.stress ?? 0) >= 40 || (ctx.delinquency ?? 0) >= 3 ? 2 : 1;
+}
+
+function spawnStrangers(ctx) {
+  strangers.forEach((st) => scene.remove(st.mesh));
+  strangers = [];
+  const count = strangerCountForStats(ctx);
+  for (let i = 0; i < count; i++) {
+    const mesh = makeStranger();
+    const st = { mesh, encountered: false, phase: Math.random() * 6 };
+    const picked = pickSidewalkSpawnAwayFromHome(18);
+    if (picked) {
+      st.path = picked.path;
+      st.d = picked.d;
+      st.dir = Math.random() < 0.5 ? 1 : -1;
+      st.k = 0;
+      mesh.position.set(picked.q.x, SIDEWALK_TOP_Y, picked.q.z);
+    } else {
+      const [x, z] = randomStreetSpot();
+      mesh.position.set(x, 0, z);
     }
+    scene.add(mesh);
+    strangers.push(st);
   }
-  const [x, z] = spot || randomStreetSpot();
-  mesh.position.set(x, groundHeightAt(x, z), z);
-  mesh.userData.body.rotation.y = Math.random() * Math.PI * 2;
-  scene.add(mesh);
-  friend = { mesh, met: false, t: Math.random() * 3 };
+}
+
+function updateStrangers(dt) {
+  if (!strangers.length || is3DWorldPaused()) return;
+  strangers.forEach((st) => {
+    if (st.encountered) return;
+    const m = st.mesh;
+    let fx = 0, fz = 1, speed = 0;
+    if (st.path) {
+      st.d += st.dir * STRANGER_WANDER_SPEED * dt;
+      if (st.d >= st.path.len) { st.d = st.path.len; st.dir = -1; }
+      if (st.d <= 0) { st.d = 0; st.dir = 1; }
+      const q = pathPose(st.path, st.d, st.k);
+      st.k = q.k;
+      m.position.x = q.x;
+      m.position.z = q.z;
+      fx = q.tx * st.dir; fz = q.tz * st.dir;
+      speed = STRANGER_WANDER_SPEED;
+    }
+    m.position.y += (groundHeightAt(m.position.x, m.position.z) - m.position.y) * Math.min(1, dt * 6);
+    const ud = m.userData;
+    if (speed > 0 && ud.body) {
+      ud.body.rotation.y = Math.atan2(fx, fz);
+      st.phase += speed * dt * 9;
+      const swing = Math.sin(st.phase) * 0.45;
+      ud.legs[0].rotation.x = swing;
+      ud.legs[1].rotation.x = -swing;
+      ud.arms[0].rotation.x = -swing * 0.65;
+      ud.arms[1].rotation.x = swing * 0.65;
+    }
+  });
+}
+
+function spawnFriends(ctx) {
+  friends.forEach((fr) => scene.remove(fr.mesh));
+  friends = [];
+  const count = (ctx.insa ?? 0) >= FRIEND_INSA_THRESHOLD ? 2 : 1;
+  for (let i = 0; i < count; i++) {
+    const mesh = makeFriend();
+    const picked = pickSidewalkSpawnAwayFromHome(10, 65);
+    const x = picked ? picked.q.x : randomStreetSpot()[0];
+    const z = picked ? picked.q.z : randomStreetSpot()[1];
+    mesh.position.set(x, groundHeightAt(x, z), z);
+    mesh.userData.body.rotation.y = Math.random() * Math.PI * 2;
+    scene.add(mesh);
+    friends.push({ mesh, met: false, t: Math.random() * 3 });
+  }
+}
+
+function clearAdventureNpcs() {
+  items.forEach((it) => scene.remove(it.mesh));
+  enemies.forEach((en) => scene.remove(en.mesh));
+  strangers.forEach((st) => scene.remove(st.mesh));
+  friends.forEach((fr) => scene.remove(fr.mesh));
+  items = [];
+  enemies = [];
+  strangers = [];
+  friends = [];
 }
 
 function startAdventure() {
-  const statCtx = window.getAdventureStatContext?.() ?? { insa: 0, social: 0, stress: 0, delinquency: 0 };
+  const statCtx = window.getAdventureStatContext?.() ?? { day: 1, insa: 0, social: 0, stress: 0, delinquency: 0 };
   if (currentErrand) {
-    items.forEach((it) => scene.remove(it.mesh));
-    enemies.forEach((en) => scene.remove(en.mesh));
-    if (friend) scene.remove(friend.mesh);
-    items = [];
-    enemies = [];
-    friend = null;
+    clearAdventureNpcs();
+    lastNpcSpawnDay = null;
   } else {
     spawnItems();
     spawnEnemies(enemyCountForStats(statCtx));
-    spawnFriend(statCtx);
+    spawnStrangers(statCtx);
+    spawnFriends(statCtx);
+    lastNpcSpawnDay = statCtx.day ?? 1;
   }
   if (resetBtnEl) resetBtnEl.hidden = true;
   updateHud();
@@ -7540,18 +7661,13 @@ function updateHud() {
     return;
   }
   const ctx = window.getAdventureStatContext?.();
-  const { itemsLeft, enemiesLeft } = remainingCounts();
-  const friendPart = friend && !friend.met ? " · 👫" : "";
   if (ctx && Number.isFinite(ctx.clockMin)) {
-    hudEl.textContent = `${formatClockHM(ctx.clockMin)} · 🍚 ${ctx.hunger} · 🔋 ${ctx.staminaNow} · 🪙 ${itemsLeft} · 👊 ${enemiesLeft}${friendPart}`;
+    hudEl.textContent = `${formatClockHM(ctx.clockMin)} · 🍚 ${ctx.hunger} · 🔋 ${ctx.staminaNow} · 💰 ${(ctx.wallet ?? 0).toLocaleString()}원`;
   } else {
-    hudEl.textContent = `🪙 동전 ${itemsLeft} · 👊 불량배 ${enemiesLeft}${friendPart}`;
+    hudEl.textContent = "🏘️ 금호동 자유 외출";
   }
+  if (resetBtnEl) resetBtnEl.hidden = true;
   updateGoalHud();
-  if (itemsLeft === 0 && enemiesLeft === 0 && resetBtnEl) {
-    resetBtnEl.hidden = false;
-    showToast("🎉 거리를 다 정리했다! 다시 하기를 눌러 보자");
-  }
 }
 
 function runLockReason() {
@@ -7699,6 +7815,56 @@ function updateLocalPlaceTriggers(dt) {
   }
 }
 
+// ── 3단계: 신금호역 원거리 지하철 이동 게이트(place3dId: 200, 211) 반경 진입/이탈 히스테리시스 ──
+let remoteGateZonesCache = null;
+let remoteGateSourceRef = null;
+const suppressedRemoteGates = new Set();
+
+function buildRemoteGateZones() {
+  const cfg = window.getWorld3DTriggers?.();
+  const gate = cfg?.remoteGate;
+  if (!gate || !Array.isArray(gate.gatePlace3dIds)) return [];
+  if (remoteGateZonesCache && remoteGateSourceRef === cfg) return remoteGateZonesCache;
+  remoteGateSourceRef = cfg;
+  const enterR = (gate.radiusRaw ?? 20) * WORLD_SCALE;
+  const exitR = enterR + TRIGGER_HYSTERESIS_RAW * WORLD_SCALE;
+  const zones = [];
+  for (const pid of gate.gatePlace3dIds) {
+    const place = PLACES.find((p) => p.id === pid);
+    if (!place) continue;
+    zones.push({
+      key: `rg:${pid}`,
+      place3dId: pid,
+      x: place.x * WORLD_SCALE,
+      z: place.z * WORLD_SCALE,
+      enterR,
+      exitR,
+    });
+  }
+  remoteGateZonesCache = zones;
+  return remoteGateZonesCache;
+}
+
+function updateRemoteGateTriggers() {
+  if (!character || currentErrand || busFlowState?.phase === "riding" || is3DWorldPaused()) return;
+  const zones = buildRemoteGateZones();
+  if (!zones.length) return;
+  const cp = character.position;
+  for (const z of zones) {
+    const d = Math.hypot(cp.x - z.x, cp.z - z.z);
+    if (d > z.exitR) {
+      suppressedRemoteGates.delete(z.key);
+      continue;
+    }
+    if (suppressedRemoteGates.has(z.key)) continue;
+    if (d <= z.enterR) {
+      suppressedRemoteGates.add(z.key);
+      window.on3DRemoteGate?.(z.place3dId);
+      return;
+    }
+  }
+}
+
 function get3DNearbyContext() {
   if (!character) return { nearestPlaceName: null, nearPark: null, nearPlaceEventIds: [] };
   const cp = character.position;
@@ -7742,37 +7908,44 @@ function grantFriendHangout() {
   showToast("👫 친구와 신나게 놀았다 · 스트레스 감소");
 }
 
-function updatePickups(dt) {
-  if (!character) return;
+// 3단계: 불량배·수상한 어른·친구와 마주치면 본편 events.json 대화창으로 직결한다
+function updateNpcEncounters(dt) {
+  if (npcEncounterCooldown > 0) npcEncounterCooldown = Math.max(0, npcEncounterCooldown - dt);
+  if (!character || currentErrand || busFlowState?.phase === "riding" || is3DWorldPaused() || npcEncounterCooldown > 0) return;
   const cp = character.position;
-  let changed = false;
-  items.forEach((it) => {
-    if (it.taken) return;
-    it.mesh.rotation.y += dt * 2.2;
-    it.mesh.position.y = (it.baseY ?? 0.9) + Math.sin(performance.now() / 300 + it.mesh.id) * 0.1;
-    if (cp.distanceTo(it.mesh.position) < PICKUP_RADIUS) {
-      it.taken = true;
-      scene.remove(it.mesh);
-      changed = true;
-      grantReward(randStep100(ITEM_REWARD_MIN, ITEM_REWARD_MAX), "🪙 동전을 주웠다");
-    }
-  });
-  enemies.forEach((en) => {
-    if (en.defeated) return;
-    if (cp.distanceTo(en.mesh.position) < PICKUP_RADIUS) {
+  for (const en of enemies) {
+    if (en.defeated) continue;
+    if (Math.hypot(cp.x - en.mesh.position.x, cp.z - en.mesh.position.z) < PICKUP_RADIUS) {
       en.defeated = true;
       scene.remove(en.mesh);
-      changed = true;
-      grantReward(randStep100(ENEMY_REWARD_MIN, ENEMY_REWARD_MAX), "👊 불량배를 혼내줬다");
+      npcEncounterCooldown = 4.0;
+      window.on3DNpcEncounter?.("bully");
+      updateHud();
+      return;
     }
-  });
-  if (friend && !friend.met && cp.distanceTo(friend.mesh.position) < PICKUP_RADIUS) {
-    friend.met = true;
-    scene.remove(friend.mesh);
-    changed = true;
-    grantFriendHangout();
   }
-  if (changed) updateHud();
+  for (const st of strangers) {
+    if (st.encountered) continue;
+    if (Math.hypot(cp.x - st.mesh.position.x, cp.z - st.mesh.position.z) < PICKUP_RADIUS) {
+      st.encountered = true;
+      scene.remove(st.mesh);
+      npcEncounterCooldown = 4.0;
+      window.on3DNpcEncounter?.("stranger");
+      updateHud();
+      return;
+    }
+  }
+  for (const fr of friends) {
+    if (fr.met) continue;
+    if (Math.hypot(cp.x - fr.mesh.position.x, cp.z - fr.mesh.position.z) < PICKUP_RADIUS) {
+      fr.met = true;
+      scene.remove(fr.mesh);
+      npcEncounterCooldown = 4.0;
+      window.on3DNpcEncounter?.("friend");
+      updateHud();
+      return;
+    }
+  }
 }
 
 const ERRAND_ARRIVAL_RADIUS = 3;
@@ -8467,11 +8640,13 @@ function animate() {
   updateFreeRoamClock(dt);
   updateHomeReturnTrigger();
   updateLocalPlaceTriggers(dt);
+  updateRemoteGateTriggers();
   updateBusStopProximity();
   updateBusStopInfoPopup();
   updateEnemies(dt);
-  updateFriend(dt);
-  updatePickups(dt);
+  updateStrangers(dt);
+  updateFriends(dt);
+  updateNpcEncounters(dt);
   updateErrand();
   updateErrandHighlights();
   if (mixer) mixer.update(dt);
@@ -11875,6 +12050,13 @@ async function initNeighborhood3D() {
       setBusViewMode,
       pressBusStopBell,
       getLocalTriggerZones: () => build3DTriggerZones(),
+      getRemoteGateZones: () => buildRemoteGateZones(),
+      getNpcCounts: () => ({
+        coins: items.length,
+        bullies: enemies.filter((e) => !e.defeated).length,
+        strangers: strangers.filter((s) => !s.encountered).length,
+        friends: friends.filter((f) => !f.met).length,
+      }),
     };
     await loadCharacter();
     // 113동 중 북서쪽으로 뻗은 날개(WingA)가 건물 중심 쪽(동)·북쪽 모서리에서 북동쪽을 보고
@@ -12131,14 +12313,21 @@ window.syncNeighborhoodClock = function syncNeighborhoodClock(clockMin) {
 window.enter3DFreeRoam = function enter3DFreeRoam(clockMin) {
   homeReturnArmed = false;
   freeRoamClockAccum = 0;
+  npcEncounterCooldown = 0;
   suppressedTriggerZones.clear();
+  suppressedRemoteGates.clear();
   window.syncNeighborhoodClock(clockMin);
   if (ready && character) {
     if (busFlowState?.phase === "riding" && busFlowState.car) disembarkBus(busFlowState.car);
     else if (busFlowState?.phase === "waiting") window.cancelBusWait?.();
     character.position.set(HOME_SPAWN_X, groundHeightAt(HOME_SPAWN_X, HOME_SPAWN_Z), HOME_SPAWN_Z);
     playAction("Idle_02");
-    updateHud();
+    const curDay = window.getAdventureStatContext?.()?.day ?? 1;
+    if (!currentErrand && lastNpcSpawnDay !== curDay) {
+      startAdventure();
+    } else {
+      updateHud();
+    }
     syncRunLockState(false);
   }
 };
@@ -12146,6 +12335,10 @@ window.is3DCharacterNearHome = function is3DCharacterNearHome() {
   if (!character) return true;
   const home = getHomeTriggerSpec();
   return Math.hypot(character.position.x - home.x, character.position.z - home.z) <= 20 * WORLD_SCALE;
+};
+window.get3DCharacterPos = function get3DCharacterPos() {
+  if (!character) return null;
+  return { rx: character.position.x / WORLD_SCALE, rz: character.position.z / WORLD_SCALE };
 };
 window.get3DNearbyContext = get3DNearbyContext;
 window.show3DToast = showToast;
