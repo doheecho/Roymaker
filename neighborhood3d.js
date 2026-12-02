@@ -265,7 +265,7 @@ let currentAction = null;
 let rafId = null;
 let ready = false;
 let loading = false;
-let canvasEl, loadingEl, danceBtnEl, walkBtnEl, runBtnEl, jumpBtnEl, momBtnEl, hudEl, toastEl, resetBtnEl, dpadEl;
+let canvasEl, loadingEl, danceBtnEl, walkBtnEl, runBtnEl, jumpBtnEl, momBtnEl, phone3dBtnEl, hudEl, goalHudEl, toastEl, resetBtnEl, dpadEl;
 let joystickEl, joystickKnobEl;
 let wrapEl, fullscreenBtnEl, exitFullscreenBtnEl, topZoneEl, exitBtnHideTimer = null;
 let mom = null;
@@ -328,8 +328,33 @@ function randStep100(min, max) {
   return Math.round(rand(min, max) / 100) * 100;
 }
 
+function is3DWorldPaused() {
+  return !!window.isWorld3DPaused?.();
+}
+
 window.addEventListener("keydown", (ev) => {
   if (!isNeighborhoodViewActive()) return;
+  if (ev.target && /INPUT|TEXTAREA|SELECT/.test(ev.target.tagName)) return;
+  // 개발용 단축키 P: 현재 이로이 발밑 raw 좌표를 world3d_triggers.json용 JSON 조각으로 클립보드 복사
+  if ((ev.key === "p" || ev.key === "P") && !ev.ctrlKey && !ev.metaKey && !ev.altKey && character) {
+    const rx = +(character.position.x / WORLD_SCALE).toFixed(1);
+    const rz = +(character.position.z / WORLD_SCALE).toFixed(1);
+    let nearest = null, best = Infinity;
+    for (const p of PLACES) {
+      const d = Math.hypot(p.x - rx, p.z - rz);
+      if (d < best) { best = d; nearest = p; }
+    }
+    const snippet = JSON.stringify({
+      entryPos: [rx, rz],
+      nearestPlace3dId: nearest?.id ?? null,
+      nearestName: nearest?.name || "(이름없음)",
+    });
+    navigator.clipboard?.writeText(snippet).catch(() => {});
+    console.log("[3D 좌표 복사]", snippet);
+    showToast(`📍 좌표 복사됨: [${rx}, ${rz}] (${nearest?.name || nearest?.id})`, 2500);
+    return;
+  }
+  if (is3DWorldPaused()) return;
   const dir = KEY_DIR[ev.key];
   if (!dir && ev.key !== " ") return;
   ev.preventDefault();
@@ -454,6 +479,10 @@ function missionActiveIds() {
   const activeIds = new Set();
   if (currentErrand?.phase === "toStore") currentErrand.storeIds.forEach((id) => activeIds.add(id));
   else if (currentErrand?.phase === "toHome") activeIds.add(0);
+  else {
+    const goal = window.getAdventureStatContext?.()?.nextGoal;
+    if (goal?.place3dId != null) activeIds.add(goal.place3dId);
+  }
   return activeIds;
 }
 
@@ -7430,18 +7459,169 @@ function remainingCounts() {
   return { itemsLeft, enemiesLeft };
 }
 
+const FREE_ROAM_SEC_PER_MIN = 2.0; // 현실 2초 = 게임 1분
+const HOME_SPAWN_X = 1.3;
+const HOME_SPAWN_Z = -1.31;
+let freeRoamClockAccum = 0;
+let pendingClockMin = null;
+let homeReturnArmed = false;
+let lastRunLockToastAt = 0;
+
+function formatClockHM(min) {
+  const m = ((Math.floor(min) % 1440) + 1440) % 1440;
+  const hh = Math.floor(m / 60);
+  const mm = m % 60;
+  const icon = hh >= 5 && hh < 9 ? "🌅" : hh >= 9 && hh < 17 ? "☀️" : hh >= 17 && hh < 20 ? "🌇" : "🌙";
+  return `${icon} ${String(hh).padStart(2, "0")}:${String(mm).padStart(2, "0")}`;
+}
+
+function compassArrowFor(dx, dz) {
+  // 카메라가 바라보는 정면(-sin(camYaw), -cos(camYaw)) 기준 8방향 화살표
+  const fx = -Math.sin(camYaw), fz = -Math.cos(camYaw);
+  const rx = Math.cos(camYaw), rz = -Math.sin(camYaw);
+  const fwd = dx * fx + dz * fz;
+  const right = dx * rx + dz * rz;
+  const ang = Math.atan2(right, fwd); // 0=앞, +PI/2=오른쪽
+  const arrows = ["⬆", "↗", "➡", "↘", "⬇", "↙", "⬅", "↖"];
+  const idx = ((Math.round(ang / (Math.PI / 4)) % 8) + 8) % 8;
+  return arrows[idx];
+}
+
+function getHomeTriggerSpec() {
+  const cfg = window.getWorld3DTriggers?.();
+  const home = cfg?.localTriggers?.find((t) => t.kind === "home");
+  const place = PLACES.find((p) => p.id === (home?.place3dId ?? 0));
+  const rawX = home?.entryPos?.[0] ?? place?.x ?? 0;
+  const rawZ = home?.entryPos?.[1] ?? place?.z ?? 0;
+  return {
+    x: rawX * WORLD_SCALE,
+    z: rawZ * WORLD_SCALE,
+    enterR: (home?.radiusRaw ?? 14) * WORLD_SCALE,
+    exitR: (cfg?.homeExitRadiusRaw ?? 22) * WORLD_SCALE,
+  };
+}
+
+function updateGoalHud() {
+  if (!goalHudEl) return;
+  if (currentErrand || !character) {
+    goalHudEl.hidden = true;
+    return;
+  }
+  const goal = window.getAdventureStatContext?.()?.nextGoal;
+  if (!goal) {
+    goalHudEl.hidden = true;
+    return;
+  }
+  let distText = "";
+  let tx = null, tz = null;
+  if (Array.isArray(goal.entryPos) && goal.entryPos.length >= 2) {
+    tx = goal.entryPos[0] * WORLD_SCALE;
+    tz = goal.entryPos[1] * WORLD_SCALE;
+  } else if (goal.place3dId != null) {
+    const p = PLACES.find((x) => x.id === goal.place3dId);
+    if (p) { tx = p.x * WORLD_SCALE; tz = p.z * WORLD_SCALE; }
+  }
+  if (tx != null && tz != null) {
+    const dx = tx - character.position.x;
+    const dz = tz - character.position.z;
+    const rawM = Math.round(Math.hypot(dx, dz) / WORLD_SCALE);
+    const arrow = compassArrowFor(dx, dz);
+    distText = goal.isRemote ? ` · 신금호역 ${rawM}m ${arrow}` : ` · ${rawM}m ${arrow}`;
+  }
+  goalHudEl.textContent = `🎯 ${goal.timeText} ${goal.label}${distText}`;
+  goalHudEl.hidden = false;
+}
+
 function updateHud() {
   if (!hudEl) return;
   if (currentErrand) {
     hudEl.textContent = currentErrand.hudText;
+    updateGoalHud();
     return;
   }
+  const ctx = window.getAdventureStatContext?.();
   const { itemsLeft, enemiesLeft } = remainingCounts();
-  const friendPart = friend && !friend.met ? " · 👫 친구" : "";
-  hudEl.textContent = `🪙 동전 ${itemsLeft} · 👊 불량배 ${enemiesLeft}${friendPart}`;
+  const friendPart = friend && !friend.met ? " · 👫" : "";
+  if (ctx && Number.isFinite(ctx.clockMin)) {
+    hudEl.textContent = `${formatClockHM(ctx.clockMin)} · 🍚 ${ctx.hunger} · 🔋 ${ctx.staminaNow} · 🪙 ${itemsLeft} · 👊 ${enemiesLeft}${friendPart}`;
+  } else {
+    hudEl.textContent = `🪙 동전 ${itemsLeft} · 👊 불량배 ${enemiesLeft}${friendPart}`;
+  }
+  updateGoalHud();
   if (itemsLeft === 0 && enemiesLeft === 0 && resetBtnEl) {
     resetBtnEl.hidden = false;
     showToast("🎉 거리를 다 정리했다! 다시 하기를 눌러 보자");
+  }
+}
+
+function runLockReason() {
+  const ctx = window.getAdventureStatContext?.();
+  if (!ctx) return null;
+  const lowH = ctx.lowHunger ?? 30;
+  const lowS = ctx.lowStaminaRunLock ?? 15;
+  if (ctx.hunger <= lowH) return "hunger";
+  if (ctx.staminaNow <= lowS) return "stamina";
+  return null;
+}
+
+function syncRunLockState(notify = false) {
+  const reason = runLockReason();
+  if (runBtnEl) {
+    runBtnEl.classList.toggle("locked", !!reason);
+    runBtnEl.textContent = reason ? "🏃 뛰기 불가" : "🏃 뛰기";
+    runBtnEl.title = reason === "hunger"
+      ? "배가 고파서 뛸 수 없어요 (허기 30 이하)"
+      : reason === "stamina"
+      ? "기력이 부족해서 뛸 수 없어요"
+      : "";
+  }
+  if (reason && moveMode === "run") {
+    moveMode = "walk";
+    walkBtnEl?.classList.add("active");
+    runBtnEl?.classList.remove("active");
+    const now = performance.now();
+    if (notify || now - lastRunLockToastAt > 8000) {
+      lastRunLockToastAt = now;
+      showToast(
+        reason === "hunger"
+          ? "🍚 배가 고파서 뛸 수 없어요! 걸어서 이동해요"
+          : "🔋 기력이 부족해서 뛸 수 없어요! 걸어서 이동해요",
+        2600
+      );
+    }
+  }
+}
+
+function updateFreeRoamClock(dt) {
+  syncRunLockState(false);
+  if (!character || currentErrand || is3DWorldPaused()) return;
+  freeRoamClockAccum += dt;
+  while (freeRoamClockAccum >= FREE_ROAM_SEC_PER_MIN) {
+    freeRoamClockAccum -= FREE_ROAM_SEC_PER_MIN;
+    const onFoot = busFlowState?.phase !== "riding";
+    const res = window.advanceFreeRoamMinute?.({
+      moving: onFoot && characterMoving,
+      running: onFoot && characterMoving && moveMode === "run",
+    });
+    if (res && Number.isFinite(res.clockMin)) {
+      setWorldHour(res.clockMin / 60, false);
+      updateHud();
+      syncRunLockState(true);
+    }
+  }
+}
+
+function updateHomeReturnTrigger() {
+  if (!character || currentErrand || busFlowState?.phase === "riding" || is3DWorldPaused()) return;
+  const home = getHomeTriggerSpec();
+  const d = Math.hypot(character.position.x - home.x, character.position.z - home.z);
+  if (!homeReturnArmed) {
+    if (d > home.exitR) homeReturnArmed = true;
+    return;
+  }
+  if (d <= home.enterR) {
+    homeReturnArmed = false;
+    window.on3DHomeApproach?.();
   }
 }
 
@@ -7516,11 +7696,9 @@ function updateErrand() {
   }
 }
 
-// 심부름 목적지(편의점들 → 다시 집)에 해당하는 라벨 뒤에서 파란 빛이 점멸한다
+// 심부름 또는 다음 일정 목적지에 해당하는 라벨 뒤에서 파란 빛이 점멸한다
 function updateErrandHighlights() {
-  const activeIds = new Set();
-  if (currentErrand?.phase === "toStore") currentErrand.storeIds.forEach((id) => activeIds.add(id));
-  else if (currentErrand?.phase === "toHome") activeIds.add(0);
+  const activeIds = missionActiveIds();
   const t = performance.now() / 300;
   Object.entries(placeHighlights).forEach(([id, sprite]) => {
     const active = activeIds.has(Number(id));
@@ -7572,6 +7750,22 @@ function playAction(name, { loop = true, onFinished } = {}) {
 }
 
 function setMoveMode(mode) {
+  if (mode === "run") {
+    const reason = runLockReason();
+    if (reason) {
+      moveMode = "walk";
+      walkBtnEl?.classList.add("active");
+      runBtnEl?.classList.remove("active");
+      syncRunLockState(false);
+      showToast(
+        reason === "hunger"
+          ? "🍚 배가 고파서 뛸 수 없어요! (허기 30 이하)"
+          : "🔋 기력이 부족해서 뛸 수 없어요!",
+        2400
+      );
+      return;
+    }
+  }
   moveMode = mode;
   walkBtnEl?.classList.toggle("active", mode === "walk");
   runBtnEl?.classList.toggle("active", mode === "run");
@@ -7850,6 +8044,10 @@ function updateMovement(dt) {
   characterMoving = false;
   if (!character || dancing) return;
   if (currentErrand?.phase === "awaitingDialog") return; // 편의점 대화 중엔 멈춰 선다
+  if (is3DWorldPaused()) {
+    if (!jumping && busFlowState?.phase !== "riding") playAction("Idle_02");
+    return;
+  }
   if (busFlowState?.phase === "riding") return; // 버스에 타고 있는 동안은 멈춰 선다(버스 위치를 그대로 따라간다) — 기다리는 중엔 자유롭게 움직일 수 있다
   const { forward: inputForward, right: inputRight, mag: inputMag } = getMoveInput();
   const moving = inputMag > 0.05;
@@ -8159,6 +8357,8 @@ function animate() {
   rafId = requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.05);
   updateMovement(dt);
+  updateFreeRoamClock(dt);
+  updateHomeReturnTrigger();
   updateBusStopProximity();
   updateBusStopInfoPopup();
   updateEnemies(dt);
@@ -8187,6 +8387,7 @@ function animate() {
     updateLabelVisibility();
     updatePlaceVisibility();
     updateFenceVisibility();
+    updateGoalHud();
   }
   updateModelStreaming(dt);
   renderer.render(scene, camera);
@@ -8238,15 +8439,22 @@ function showExitFullscreenBtnTemporarily() {
     exitFullscreenBtnEl.hidden = true;
   }, 2500);
 }
-let eventPanelHomeParent = null;
+const sharedOverlayHomeParents = new Map();
+const SHARED_OVERLAY_IDS = ["event-panel", "intro-panel", "scene-panel"];
 function syncEventPanelFullscreenParent(fs) {
-  const panel = document.getElementById("event-panel");
-  if (!panel || !wrapEl) return;
-  if (fs) {
-    if (!eventPanelHomeParent && panel.parentElement !== wrapEl) eventPanelHomeParent = panel.parentElement;
-    if (panel.parentElement !== wrapEl) wrapEl.appendChild(panel);
-  } else if (eventPanelHomeParent && panel.parentElement === wrapEl) {
-    eventPanelHomeParent.appendChild(panel);
+  if (!wrapEl) return;
+  for (const id of SHARED_OVERLAY_IDS) {
+    const el = document.getElementById(id);
+    if (!el) continue;
+    if (fs) {
+      if (!sharedOverlayHomeParents.has(id) && el.parentElement !== wrapEl) {
+        sharedOverlayHomeParents.set(id, el.parentElement);
+      }
+      if (el.parentElement !== wrapEl) wrapEl.appendChild(el);
+    } else {
+      const home = sharedOverlayHomeParents.get(id);
+      if (home && el.parentElement === wrapEl) home.appendChild(el);
+    }
   }
 }
 function onFullscreenChange() {
@@ -8493,11 +8701,21 @@ function wireTimeControls() {
       b.className = "nb-time-preset";
       b.dataset.h = String(p.h);
       b.textContent = `${p.icon} ${p.label}`;
-      b.addEventListener("click", () => { setWorldHour(p.h); b.blur(); });
+      b.addEventListener("click", () => {
+        setWorldHour(p.h);
+        window.setFreeRoamClock?.(Math.round(p.h * 60));
+        updateHud();
+        b.blur();
+      });
       presets.appendChild(b);
     });
   }
-  timeRangeEl?.addEventListener("input", () => setWorldHour(parseFloat(timeRangeEl.value)));
+  timeRangeEl?.addEventListener("input", () => {
+    const h = parseFloat(timeRangeEl.value);
+    setWorldHour(h);
+    window.setFreeRoamClock?.(Math.round(h * 60));
+    updateHud();
+  });
   timeRangeEl?.addEventListener("change", () => timeRangeEl.blur()); // 방향키가 막대 대신 캐릭터를 움직이게
   timeBtnEl.addEventListener("click", (ev) => {
     ev.stopPropagation();
@@ -11487,6 +11705,7 @@ async function initNeighborhood3D() {
   runBtnEl = document.getElementById("neighborhood3d-run-btn");
   jumpBtnEl = document.getElementById("neighborhood3d-jump-btn");
   momBtnEl = document.getElementById("neighborhood3d-mom-btn");
+  phone3dBtnEl = document.getElementById("neighborhood3d-phone-btn");
   busStopBtnEl = document.getElementById("neighborhood3d-busstop-btn");
   ledEl = document.getElementById("neighborhood3d-led");
   ledRouteEl = document.getElementById("neighborhood3d-led-route");
@@ -11494,6 +11713,7 @@ async function initNeighborhood3D() {
   ledNextEl = document.getElementById("neighborhood3d-led-next");
   busStopPopupEl = document.getElementById("neighborhood3d-busstop-popup");
   hudEl = document.getElementById("neighborhood3d-hud");
+  goalHudEl = document.getElementById("neighborhood3d-goal-hud");
   toastEl = document.getElementById("neighborhood3d-toast");
   bottomToastEl = document.getElementById("neighborhood3d-bottom-toast");
   busViewGroupEl = document.getElementById("neighborhood3d-busview-group");
@@ -11508,6 +11728,8 @@ async function initNeighborhood3D() {
   if (!canvasEl || ready || loading) {
     resize();
     if (ready && !rafId) {
+      updateHud();
+      syncRunLockState(false);
       animate();
       resumeSoundIfOn();
     }
@@ -11571,6 +11793,10 @@ async function initNeighborhood3D() {
       if (ev.detail === 0) triggerJump();
     });
     momBtnEl?.addEventListener("click", onMomClick);
+    phone3dBtnEl?.addEventListener("click", () => {
+      phone3dBtnEl.blur();
+      window.open3DPhone?.();
+    });
     busStopBtnEl?.addEventListener("click", () => {
       busStopBtnEl.blur();
       pressBusStopBell();
@@ -11588,11 +11814,15 @@ async function initNeighborhood3D() {
       if (isWrapFullscreen()) showExitFullscreenBtnTemporarily();
     });
     loadSavedHour();
+    const initClockMin = pendingClockMin ?? window.getAdventureStatContext?.()?.clockMin;
+    if (Number.isFinite(initClockMin)) worldHour = ((initClockMin / 60) % 24 + 24) % 24;
+    pendingClockMin = null;
     wireTimeControls();
     applyTimeOfDay();
     wireSoundControls();
     startAdventure();
-    [danceBtnEl, walkBtnEl, runBtnEl, jumpBtnEl, momBtnEl, hudEl, dpadEl].forEach((el) => {
+    syncRunLockState(false);
+    [danceBtnEl, walkBtnEl, runBtnEl, jumpBtnEl, momBtnEl, phone3dBtnEl, hudEl, dpadEl].forEach((el) => {
       if (el) el.hidden = false;
     });
     if (loadingEl) loadingEl.hidden = true;
@@ -11780,3 +12010,31 @@ window.errandDialogDone = function errandDialogDone() {
 window.isErrandActive = function isErrandActive() {
   return !!currentErrand;
 };
+window.syncNeighborhoodClock = function syncNeighborhoodClock(clockMin) {
+  if (!Number.isFinite(clockMin)) return;
+  pendingClockMin = clockMin;
+  if (ready) {
+    setWorldHour(clockMin / 60, false);
+    updateHud();
+    syncRunLockState(false);
+  }
+};
+window.enter3DFreeRoam = function enter3DFreeRoam(clockMin) {
+  homeReturnArmed = false;
+  freeRoamClockAccum = 0;
+  window.syncNeighborhoodClock(clockMin);
+  if (ready && character) {
+    if (busFlowState?.phase === "riding" && busFlowState.car) disembarkBus(busFlowState.car);
+    else if (busFlowState?.phase === "waiting") window.cancelBusWait?.();
+    character.position.set(HOME_SPAWN_X, groundHeightAt(HOME_SPAWN_X, HOME_SPAWN_Z), HOME_SPAWN_Z);
+    playAction("Idle_02");
+    updateHud();
+    syncRunLockState(false);
+  }
+};
+window.is3DCharacterNearHome = function is3DCharacterNearHome() {
+  if (!character) return true;
+  const home = getHomeTriggerSpec();
+  return Math.hypot(character.position.x - home.x, character.position.z - home.z) <= 20 * WORLD_SCALE;
+};
+window.exitNeighborhoodFullscreen = exitWrapFullscreen;
