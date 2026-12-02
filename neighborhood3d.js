@@ -27,7 +27,7 @@ const TERRAIN_SHAPES = Array.isArray(MAP_DATA.TERRAIN_SHAPES) ? MAP_DATA.TERRAIN
 // 교차로 구역(맵 에디터 "⭕ 교차로 구역"): 신금호역 교차로처럼 복잡한 다지 교차로를 하나의 구역으로 묶는다
 const INTERSECTION_ZONES = Array.isArray(MAP_DATA.INTERSECTION_ZONES) ? MAP_DATA.INTERSECTION_ZONES : [];
 
-const ASSET_VERSION = "20261202a";
+const ASSET_VERSION = "20261202b";
 
 // 모든 .glb를 이 하나의 로더로 불러온다 — 로더를 호출마다 새로 만들면 매번 파서·확장 설정을
 // 다시 구성하는 비용이 들고, meshopt로 압축한 모델(용량 줄이려고 지오메트리를 압축해 둔 것)을
@@ -856,7 +856,7 @@ function buildMapGround(scene) {
 // 게임이 지금까지 가정해 온 "도로·건물 바닥 = y 0"과 안 맞아서, 원점(113동, raw 0,0) 바로 위에서
 // 땅까지 레이캐스트한 높이를 통째로 빼서 그 자리만 y=0이 되게 맞춘다 — 나머지 지점은 거기서부터의
 // 실제 높이 차이(경사)를 그대로 가져간다. getTerrainY(x,z)로 이후 건물·캐릭터 배치에 쓸 수 있다.
-const GLB_TERRAIN_FILE = TERRAIN_GLB_FILE; // terrain_align.js — 2026-12-02부터 국토정보맵 수치표고모델로 만든 GameMap_ngii.glb
+const GLB_TERRAIN_FILE = TERRAIN_GLB_FILE; // terrain_align.js — 2026-12-02부터 국토정보맵 수치표고모델로 만든 GameMap_ngii.glb(왕십리역 중심 10km×10km, 바깥까지 걸어갈 수 있다)
 const GLB_TERRAIN_ENABLED = true;
 let glbTerrain = null;
 // [2026-11-26] 처음엔 Three.js Raycaster로 지형 높이를 구했는데, 이 지형 메시(삼각형 4096개) 하나
@@ -999,7 +999,8 @@ function buildTerrainTriIndex(mesh) {
     minX = Math.min(minX, wx[a], wx[b], wx[c]); maxX = Math.max(maxX, wx[a], wx[b], wx[c]);
     minZ = Math.min(minZ, wz[a], wz[b], wz[c]); maxZ = Math.max(maxZ, wz[a], wz[b], wz[c]);
   }
-  const GRID_N = 48; // 지형 전체를 대략 48x48칸으로 — 칸마다 삼각형 몇 개 정도로 가볍게
+  // 칸마다 삼각형이 몇 개(평균 약 3개)만 들어가게 — 2026-12-02 지형이 10km(삼각형 12만 개)로 넓어져서 칸 수를 삼각형 수에 맞춘다
+  const GRID_N = Math.max(48, Math.round(Math.sqrt(triCount / 3)));
   const cellW = Math.max((maxX - minX) / GRID_N, 1e-6), cellH = Math.max((maxZ - minZ) / GRID_N, 1e-6);
   const cells = new Map();
   for (let t = 0; t < triCount; t++) {
