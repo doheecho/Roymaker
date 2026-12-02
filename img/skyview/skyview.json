@@ -209,11 +209,11 @@
  },
  "models/GameMap_ngii.glb": {
   "file": "img/skyview/GameMap_ngii.webp",
-  "hash": "0611541cc9",
-  "minX": -1443.415,
-  "minZ": -1107.447,
-  "width": 2751.794,
-  "depth": 2142.673
+  "hash": "24b38a94fb",
+  "minX": -5065.424,
+  "minZ": -5830.123,
+  "width": 12614.021,
+  "depth": 12614.021
  },
  "models/Geumho_2Story_Commercial_NorthDoors.glb": {
   "file": "img/skyview/Geumho_2Story_Commercial_NorthDoors.webp",
