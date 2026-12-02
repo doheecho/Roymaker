@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Gaegu:wght@400;700&family=Gowun+Dodum&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261202b">
+<link rel="stylesheet" href="style.css?v=20261202d">
 </head>
 <body>
   <header>
@@ -239,7 +239,7 @@
             <button type="button" class="help-btn" data-help="neighborhood3d" data-title="⚔️ 거리 모험">❓ 설명보기</button>
           </span>
         </div>
-        <template id="help-neighborhood3d"><p>이로이가 사는 <b>진짜 동네(금호파크힐스 단지 주변)</b>를 본떠 만든 거리를 돌아다니며 <b>동전을 줍고 불량배를 혼내주면 용돈</b>을 번다. 화면 <b>왼쪽 절반</b>을 터치·드래그하거나 왼쪽 아래 방향 버튼·키보드 방향키(←↑↓→)·WASD로 이로이를 움직이고(지금 보고 있는 화면 방향 기준으로 움직인다), 화면 <b>오른쪽 절반</b>을 드래그해 360° 시점을 돌린다. 휠이나 두 손가락 핀치로 확대/축소할 수 있다. 오른쪽 아래 <b>걷기·뛰기·점프·춤추기</b> 버튼과 <b>스페이스바</b>로 점프하며, 앞방향을 누른 채 점프하면 앞으로 뛰어올라 옹벽·난간 등 구조물을 넘어갈 수 있다. "엄마 부르기"를 누르면 엄마가 이로이 옆에 와서 선다. 동전과 불량배를 다 치우면 "다시 하기"로 새로 시작할 수 있다. 오른쪽 위 "⛶ 전체화면"을 누르면 화면 해상도에 맞춰 꽉 채워 볼 수 있고, 화면 맨 위쪽을 터치하면 "축소" 버튼이 다시 나타난다.</p><p>위쪽 <b>시간 버튼</b>(☀️ 낮 13:00)으로 아침·낮·저녁·밤·새벽을 고를 수 있다. 밤에는 가로등·창문·차 불빛이 켜지고, 시간에 따라 거리를 오가는 사람 수(등하교·수업 시간엔 금북초 운동장과 학교 안에 아이들이 뛰어놀고 축구를 한다)와 가게 앞 입간판(영업 중/준비 중)이 바뀐다. <b>🔊 소리</b> 버튼으로 동네 소리(차·오토바이·새·풀벌레·학교 종·횡단보도 신호음)를 켜고 끈다. 빨간 <b>어린이 보호구역</b>에서는 차들이 천천히 달리고, 입구의 전광판이 다가오는 차의 속도를 보여 준다. 큰길을 걷다 <b>골목 입구</b>에서 차가 나오면 멈춰서 좌우를 살피자 — 잘 멈추면 용돈을 받는다!</p></template>
+        <template id="help-neighborhood3d"><p>이로이가 사는 <b>진짜 동네(금호파크힐스 단지 주변)</b>를 자유롭게 걸어다니며 <b>학교·학원·도서관·편의점·분식집·공원·극동미라주</b>를 직접 방문하고, <b>신금호역</b>에서 지하철(450원)을 타고 압구정·대치·강동·노원 등 원거리 장소에도 다녀올 수 있다. 거리에서 마주치는 <b>불량배·수상한 어른·친구</b>와는 선택지 이벤트가 열리며, 오른쪽 위 <b>📱 휴대전화</b>로 언제든 전화할 수 있다. 화면 <b>왼쪽 절반</b>을 터치·드래그하거나 방향키(←↑↓→)·WASD로 이동하고, <b>오른쪽 절반</b> 드래그로 360° 시점을 돌린다. 허기가 30 이하이거나 기력이 15 이하이면 뛸 수 없으니 편의점·간식으로 회복하자. <b>113동 우리집</b> 앞으로 돌아오면 집에 들어갈 수 있다.</p><p>현실 2초마다 게임 시각이 1분씩 흐르며 아침·낮·노을·밤 조명과 행인·차량 밀도가 자연스럽게 바뀐다. <b>🔊 소리</b> 버튼으로 동네 소리를 켜고 끌 수 있고, 버스정류장에서 마을·지선버스를 기다려 탑승·하차할 수도 있다. 큰길을 걷다 <b>골목 입구</b>에서 차가 나오면 멈춰서 좌우를 살피자 — 잘 멈추면 용돈을 받는다!</p></template>
         <div id="neighborhood3d-wrap">
           <div id="neighborhood3d-top-zone"></div>
           <canvas id="neighborhood3d-canvas"></canvas>
@@ -398,8 +398,8 @@
       }
     }
   </script>
-  <script type="module" src="neighborhood3d.js?v=20261202c"></script>
-  <script src="main.js?v=20261202c"></script>
+  <script type="module" src="neighborhood3d.js?v=20261202d"></script>
+  <script src="main.js?v=20261202d"></script>
   <script>
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
