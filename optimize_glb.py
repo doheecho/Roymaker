@@ -57,6 +57,10 @@ SAFE_OPTIMIZE_FLAGS = [
 # 크기 제한(resize) + WebP 변환만 하고 정점·뼈대·동작은 그대로 둔다(용량 대부분이 PNG 텍스처였다).
 DEFAULT_SKIP = {"mom.glb", "walk.glb", "dance.glb"}
 
+# 파일별 텍스처 최대 크기 — 넓은 범위에 그림 한 장을 펼치는 지형은 1024로 줄이면 너무 흐려진다
+# (2026-12-02: GameMap_ngii.glb는 10km에 그림 한 장이라 1024면 1px ≈ 10m, 금호동 위성사진이 뭉개졌다).
+TEXTURE_SIZE_OVERRIDE = {"GameMap_ngii.glb": 4096}
+
 
 def run_npx(args, **kwargs):
     npx = "npx.cmd" if os.name == "nt" else "npx"
@@ -219,7 +223,7 @@ def main():
             else:
                 skipped += 1
             continue
-        if optimize_one(path, args.texture_size):
+        if optimize_one(path, TEXTURE_SIZE_OVERRIDE.get(base, args.texture_size)):
             ok += 1
         else:
             failed += 1
