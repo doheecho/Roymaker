@@ -1805,6 +1805,21 @@ li:last-child { border-bottom: none; }
   max-width: calc(100% - 24px);
   text-align: center;
 }
+/* 버스 탑승 시점 버튼 줄: dpad가 숨겨지므로 화면 가로를 넉넉히 써서 4개가 한 줄로 깔끔하게 놓이게 */
+#neighborhood3d-busview-group {
+  max-width: calc(100% - 24px);
+}
+/* 하차벨 안내 등: 위쪽 전광판·정류장 안내와 겹치지 않게 아래 가운데(버튼 줄 위)에 띄운다 */
+.neighborhood3d-toast.neighborhood3d-toast-bottom {
+  top: auto;
+  bottom: 66px;
+  z-index: 12;
+  background: rgba(20, 24, 32, 0.88);
+  color: #fff;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
+}
+.neighborhood3d-toast[hidden],
+.neighborhood3d-move-group[hidden] { display: none; }
 .neighborhood3d-reset-btn {
   position: absolute;
   left: 50%;
@@ -1838,5 +1853,8 @@ li:last-child { border-bottom: none; }
   .neighborhood3d-mode-btn {
     padding: 8px 10px;
     font-size: 13px;
+  }
+  .neighborhood3d-toast.neighborhood3d-toast-bottom {
+    bottom: 92px;
   }
 }

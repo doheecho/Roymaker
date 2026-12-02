@@ -2018,7 +2018,7 @@ const pendingChoiceDismiss = {}; // dismissKey → 클릭 없이 지금 뜬 선�
 window.dismissChoicePrompt = function dismissChoicePrompt(key, value) {
   pendingChoiceDismiss[key]?.(value);
 };
-function presentChoice(panelId, heading, options, { body = null, tone = null, speaker = null, speakerName = null, dismissKey = null } = {}) {
+function presentChoice(panelId, heading, options, { body = null, tone = null, speaker = null, speakerName = null, dismissKey = null, autoCloseMs = 0, autoCloseValue = null } = {}) {
   if (typeof hideScene === "function") hideScene();
   return new Promise((resolve) => {
     const panel = document.getElementById("event-panel");
@@ -2064,14 +2064,18 @@ function presentChoice(panelId, heading, options, { body = null, tone = null, sp
     main.appendChild(choices);
 
     let timer = 0;
-    if (dismissKey) {
-      pendingChoiceDismiss[dismissKey] = (value) => {
-        delete pendingChoiceDismiss[dismissKey];
-        clearInterval(timer);
-        panel.hidden = true;
-        resolve(value);
-      };
-    }
+    let autoCloseTimer = 0;
+    let settled = false;
+    const close = (value) => {
+      if (settled) return;
+      settled = true;
+      if (dismissKey && pendingChoiceDismiss[dismissKey] === close) delete pendingChoiceDismiss[dismissKey];
+      clearInterval(timer);
+      clearTimeout(autoCloseTimer);
+      panel.hidden = true;
+      resolve(value);
+    };
+    if (dismissKey) pendingChoiceDismiss[dismissKey] = close;
     let row = null;
     let currentGroup;
     options.forEach((opt) => {
@@ -2096,10 +2100,7 @@ function presentChoice(panelId, heading, options, { body = null, tone = null, sp
       if (opt.hint) btn.title = opt.hint;
       btn.addEventListener("click", (ev) => {
         ev.stopPropagation();
-        if (dismissKey) delete pendingChoiceDismiss[dismissKey];
-        clearInterval(timer);
-        panel.hidden = true;
-        resolve(opt.value);
+        close(opt.value);
       });
       if (opt.hint) {
         const wrap = document.createElement("span");
@@ -2123,6 +2124,9 @@ function presentChoice(panelId, heading, options, { body = null, tone = null, sp
       bodyEl.textContent = full;
       bodyEl.classList.add("done");
       choices.hidden = false;
+      if (autoCloseMs > 0 && !autoCloseTimer) {
+        autoCloseTimer = setTimeout(() => close(autoCloseValue), autoCloseMs);
+      }
     };
     panel.onclick = (ev) => {
       if (ev.target.closest("button")) return;
@@ -4713,6 +4717,7 @@ window.onBusStopArrival = async function onBusStopArrival(stopId) {
   for (;;) {
     const arrived = await new Promise((resolve) => { window.onBusArrival = resolve; });
     window.onBusArrival = null;
+    if (!arrived || arrived.cancelled) break;
     const heading = selectedBus && arrived.label === selectedBus
       ? `기다리던 ${arrived.label}번 버스가 도착했다`
       : `${arrived.label}번 버스가 도착했다`;
@@ -4733,10 +4738,12 @@ window.onBusStopArrival = async function onBusStopArrival(stopId) {
   }
 };
 
-// "기다린다"를 미리 누르지 않았더라도 정류장 앞에 서 있을 때 버스가 도착하면 바로 탑승 여부를 묻는다.
+// "기다린다"를 미리 누르지 않았더라도 정류장에 버스가 도착하거나 서 있을 때 다가가면 바로 탑승 여부를 묻는다.
 window.onBusDirectArrival = async function onBusDirectArrival(arrived) {
   try {
-    const heading = `${arrived.label}번 버스가 도착했다`;
+    const heading = arrived.alreadyStopped
+      ? `정류장에 ${arrived.label}번 버스가 서 있다`
+      : `${arrived.label}번 버스가 도착했다`;
     const board = await presentChoice("event-panel", heading, [
       { label: "탑승한다", value: true },
       { label: "그냥 간다", value: false },
@@ -4754,23 +4761,28 @@ window.onBusDirectArrival = async function onBusDirectArrival(arrived) {
 };
 
 // BUS STOP(하차벨)을 누른 뒤 다음 정류장에 도착하면 내릴지 그냥 갈지 묻는다.
-// "그냥 간다"를 고르면 기사님이 한소리 하고 비행화가 오른다(장난으로 벨만 누른 셈이니까).
+// "그냥 간다"를 고르거나 선택하지 않아 버스가 그냥 출발하면 기사님이 한소리 하고(5초 뒤 자동 닫힘) 비행화가 오른다.
 window.onBusStopDisembarkChoice = async function onBusStopDisembarkChoice(stopId, busLabel, car) {
   const info = window.getBusStopInfo?.(stopId);
   const choice = await presentChoice("event-panel", `${info?.stopName || "정류장"}에 도착했다`, [
     { label: "하차한다", value: "off" },
     { label: "그냥 간다", value: "stay" },
-  ], { tone: "event" });
+  ], { tone: "event", dismissKey: "busAlight" });
+  if (choice === "closed") return;
   if (choice === "off") {
     window.resolveBusStopRequest?.(car, true);
     return;
   }
+  // "stay"(그냥 간다) 또는 "departed"(선택 없이 버스가 출발해 자동 닫힘)
+  window.resolveBusStopRequest?.(car, false);
+  applyEffect({ delinquency: 1 });
+  renderStats(state.character);
   await presentChoice("event-panel", "버스 기사", [{ label: "▶", value: true }], {
     body: `"바쁜데 왜 장난으로 벨만 누르고 안 내리는거야?"`,
     tone: "event",
+    autoCloseMs: 5000,
+    autoCloseValue: true,
   });
-  applyEffect({ delinquency: 1 });
-  window.resolveBusStopRequest?.(car, false);
 };
 
 function blockPlace(block) {
