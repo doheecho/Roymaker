@@ -320,6 +320,10 @@
     <button id="zoomInBtn">🔍+</button>
     <input id="searchInput" type="text" placeholder="건물 이름 검색 후 Enter" />
     <span class="sep"></span>
+    <label title="네이버 지도·위성 캡처를 이어 붙인 배경(img/editor_naver/, tools/make_editor_maps.py로 만듦) — 게임 지형과 같은 범위">🗺 네이버 <select id="naverBgSelect"><option value="">끔</option><option value="map">일반지도</option><option value="sat">위성</option></select></label>
+    <input id="naverBgOpacity" type="range" min="0.1" max="1" step="0.05" value="1" title="네이버 배경 진하기" />
+    <label title="편집 화면을 게임 지형 전체(약 15×20km)로 넓힙니다 — 바꾸면 페이지를 다시 불러옵니다"><input type="checkbox" id="wideMapToggle" /> 전체 지도</label>
+    <span class="sep"></span>
     <label id="labelToggleWrap"><input type="checkbox" id="labelToggle" checked /> 라벨 표시</label>
     <label id="skyToggleWrap" title="models/의 glb를 위에서 본 그림(img/skyview/)을 각 건물 자리에 깝니다 — 그림은 node tools/make_skyview.cjs로 만듭니다"><input type="checkbox" id="skyToggle" checked /> 스카이뷰</label>
     <input id="skyOpacity" type="range" min="0.2" max="1" step="0.05" value="0.9" title="스카이뷰 진하기" />
@@ -327,9 +331,6 @@
     <input id="roadOpacity" type="range" min="0.2" max="1" step="0.05" value="0.85" title="도로 진하기(낮추면 밑의 지도 사진이 비쳐 보여요)" />
     <label id="terrainToggleWrap" title="실제 지형(models/GameMap.glb)을 위에서 찍은 그림을 지도 자리에 깝니다 — 그림은 node tools/make_terrain_topdown.cjs로 만듭니다"><input type="checkbox" id="terrainToggle" /> 실제 지형</label>
     <input id="terrainOpacity" type="range" min="0.1" max="1" step="0.05" value="0.9" title="지형 그림 진하기" />
-    <label title="네이버 지도·위성 캡처를 이어 붙인 배경(img/editor_naver/, tools/make_editor_maps.py로 만듦) — 게임 지형과 같은 범위">🗺 네이버 <select id="naverBgSelect"><option value="">끔</option><option value="map">일반지도</option><option value="sat">위성</option></select></label>
-    <input id="naverBgOpacity" type="range" min="0.1" max="1" step="0.05" value="1" title="네이버 배경 진하기" />
-    <label title="편집 화면을 게임 지형 전체(약 15×20km)로 넓힙니다 — 바꾸면 페이지를 다시 불러옵니다"><input type="checkbox" id="wideMapToggle" /> 전체 지도</label>
     <span class="sep"></span>
     <div id="layerFilterGroup" role="group" aria-label="레이어 단독 보기 필터" title="원하는 요소 한 가지만 골라서 보고 편집할 수 있어요 (같은 버튼을 다시 누르면 전체 보기)">
       <span class="filter-title">보기</span>
@@ -800,7 +801,7 @@
     const toRaw = (L) => ({ ...L, x0: L.minX * A.scale + A.offsetX, z0: L.minZ * A.scale + A.offsetZ, x1: (L.minX + L.width) * A.scale + A.offsetX, z1: (L.minZ + L.depth) * A.scale + A.offsetZ });
     naverBg = { map: idx.layers.map.map(toRaw), sat: idx.layers.sat.map(toRaw) };
   } catch (err) { console.warn("네이버 배경(img/editor_naver/index.json)을 못 불러왔다 — python tools/make_editor_maps.py로 만들 수 있다", err); }
-  const WIDE_MAP = localStorage.getItem("editorWideMap") === "1" && !!naverBg;
+  const WIDE_MAP = localStorage.getItem("editorWideMap") !== "0" && !!naverBg; // 기본으로 켬(끄면 예전처럼 금호동 그림 범위만)
   let OFF_X = 0, OFF_Y = 0, STAGE_W = mapImage.width, STAGE_H = mapImage.height;
   if (WIDE_MAP) {
     const w = naverBg.map[0], a0 = mapImage.anchorPx;
@@ -929,7 +930,7 @@
     });
     naverBgGroup.setAttribute("visibility", "visible");
   }
-  naverSel.value = localStorage.getItem("editorNaverBg") || (WIDE_MAP ? "map" : "");
+  naverSel.value = localStorage.getItem("editorNaverBg") ?? (WIDE_MAP ? "map" : "");
   showNaverBg(naverSel.value);
   naverSel.addEventListener("change", () => { localStorage.setItem("editorNaverBg", naverSel.value); showNaverBg(naverSel.value); });
   const naverOp = document.getElementById("naverBgOpacity");
