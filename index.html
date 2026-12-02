@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Gaegu:wght@400;700&family=Gowun+Dodum&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261129a">
+<link rel="stylesheet" href="style.css?v=20261202a">
 </head>
 <body>
   <header>
@@ -264,6 +264,13 @@
             <button type="button" id="neighborhood3d-jump-btn" class="neighborhood3d-mode-btn" hidden>🤸 점프</button>
             <button type="button" id="neighborhood3d-dance-btn" class="neighborhood3d-mode-btn" hidden>💃 춤추기</button>
           </div>
+          <div class="neighborhood3d-move-group" id="neighborhood3d-busview-group" hidden>
+            <button type="button" class="neighborhood3d-mode-btn" data-busview="driver">🚌 운전자뷰</button>
+            <button type="button" class="neighborhood3d-mode-btn" data-busview="left">👈 좌측뷰</button>
+            <button type="button" class="neighborhood3d-mode-btn" data-busview="right">👉 우측뷰</button>
+            <button type="button" class="neighborhood3d-mode-btn active" data-busview="sky">🛰️ 스카이뷰</button>
+          </div>
+          <p id="neighborhood3d-bottom-toast" class="neighborhood3d-toast neighborhood3d-toast-bottom" hidden></p>
           <div class="dpad" id="neighborhood3d-dpad" hidden>
             <button type="button" data-dir="up" aria-label="위로 이동">▲</button>
             <button type="button" data-dir="left" aria-label="왼쪽으로 이동">◀</button>
@@ -377,8 +384,8 @@
       }
     }
   </script>
-  <script type="module" src="neighborhood3d.js?v=20261129r"></script>
-  <script src="main.js?v=20261129e"></script>
+  <script type="module" src="neighborhood3d.js?v=20261202a"></script>
+  <script src="main.js?v=20261202a"></script>
   <script>
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));

@@ -6454,6 +6454,48 @@ let busStopBtnEl = null;
 let busStopPopupEl = null; // 정류장 10m 이내에서 화면 좌측에 뜨는 2D 안내 팝업(3D 간판 대체)
 let busStopPopupShownId = null; // 지금 팝업에 표시 중인 stopId — 매 프레임 DOM을 다시 안 그리게
 let ledEl = null, ledRouteEl = null, ledCurrentEl = null, ledNextEl = null;
+// ── 버스 탑승 중 시점(운전자뷰·좌측뷰·우측뷰·스카이뷰) ──
+// 탑승하면 자동으로 스카이뷰(버스 뒤 위에서 진행방향을 내려다봄)로 바뀌고, 걷기·뛰기·점프·춤추기 버튼
+// 대신 시점 버튼 4개가 뜬다. camYaw는 버스가 도는 만큼 같이 돌아서(ridingBusLastHeading) 어느 시점이든
+// "버스 기준 상대 각도"가 유지된다. 1인칭 시점은 버스 앞머리 바로 앞에 눈을 둬서 버스 모델 안쪽 면이
+// 화면을 가리지 않는다.
+let busViewMode = "sky"; // "driver" | "left" | "right" | "sky"
+let busViewGroupEl = null;
+let bottomToastEl = null, bottomToastTimer = 0;
+let preBusCam = null; // 탑승 전 카메라(거리·높이각) — 내리면 되돌린다
+const BUS_FP_PITCH_MIN = -0.55, BUS_FP_PITCH_MAX = 0.75;
+const BUS_SIDE_LOOK = Math.PI / 4; // 좌·우측뷰: 진행방향에서 45° 옆을 본다
+function busHeadingOf(car) { return Math.atan2(car.fx, car.fz); }
+function setBusViewMode(mode) {
+  busViewMode = mode;
+  busViewGroupEl?.querySelectorAll("[data-busview]").forEach((b) => b.classList.toggle("active", b.dataset.busview === mode));
+  const car = busFlowState?.phase === "riding" ? busFlowState.car : null;
+  if (!car) return;
+  const h = busHeadingOf(car);
+  // camYaw는 "카메라가 캐릭터에서 떨어져 있는 방향"이라, 바라보는 방향은 camYaw + π 이다
+  if (mode === "sky") {
+    camYaw = h + Math.PI; // 버스 뒤에서 진행방향을 바라보며
+    camPitch = 0.52; // 위에서 내려다보는 탑뷰
+    camDistance = 4.6;
+  } else if (mode === "driver") {
+    camYaw = h + Math.PI;
+    camPitch = 0.05;
+  } else {
+    camYaw = h + Math.PI + (mode === "left" ? BUS_SIDE_LOOK : -BUS_SIDE_LOOK);
+    camPitch = 0.06;
+  }
+}
+function showBusViewButtons(on) {
+  [danceBtnEl, walkBtnEl, runBtnEl, jumpBtnEl, dpadEl].forEach((el) => { if (el) el.hidden = on; });
+  if (busViewGroupEl) busViewGroupEl.hidden = !on;
+}
+function showBottomToast(text, ms = 2800) {
+  if (!bottomToastEl) { showToast(text, ms); return; }
+  bottomToastEl.textContent = text;
+  bottomToastEl.hidden = false;
+  clearTimeout(bottomToastTimer);
+  bottomToastTimer = setTimeout(() => { bottomToastEl.hidden = true; }, ms);
+}
 // 버스 전광판: 타고 있는 동안 항상 떠 있고, 정류장을 "출발"하는 순간 바로 이번/다음 정류장
 // 이름을 갱신한다(도착해서가 아니라). 실제 노선 순서(car.routeStops / busline.csv)로 "다음"을
 // 찾고, 이름은 busstops.csv에서, 노선 머리글은 businfo.csv의 desc(기점↔종점)에서 가져온다.
@@ -6493,6 +6535,44 @@ function showBusLed(st, car) {
 function hideBusLed() {
   if (ledEl) ledEl.hidden = true;
 }
+const BUS_APPROACH_DOOR_RADIUS = 5.5 * WORLD_SCALE; // 버스 앞문(앞쪽 옆) 기준 탑승 가능 거리(raw 5.5m)
+const BUS_APPROACH_CENTER_RADIUS = 4.5 * WORLD_SCALE; // 버스 중심 기준 탑승 가능 거리(raw 4.5m)
+function playerNearStoppedBus(car) {
+  if (!character || !car || !car.active || car.type !== "bus" || car.mode !== "road") return false;
+  if (!car.lastStop || car.dwell <= 0 || car.awaitingBoard) return false;
+  if (car.boardDeclinedStop === car.lastStop) return false;
+  const cp = character.position;
+  // 앞문(우측 앞)과 차체 중심 중 어느 쪽이든 가까이 도달하면 탑승 가능
+  const doorX = car.x + car.fx * 0.42 - car.fz * 0.2;
+  const doorZ = car.z + car.fz * 0.42 + car.fx * 0.2;
+  if (Math.hypot(cp.x - doorX, cp.z - doorZ) <= BUS_APPROACH_DOOR_RADIUS) return true;
+  if (Math.hypot(cp.x - car.x, cp.z - car.z) <= BUS_APPROACH_CENTER_RADIUS) return true;
+  return false;
+}
+function findStoppedBusForStop(stopId) {
+  for (const car of cars) {
+    if (!car.active || car.type !== "bus" || car.mode !== "road") continue;
+    if (!car.lastStop || car.dwell <= 0 || car.awaitingBoard) continue;
+    if (car.boardDeclinedStop === car.lastStop) continue;
+    const stId = car.lastStop.stopId || (car.lastStop.place?.stopId != null ? normalizeStopId(car.lastStop.place.stopId) : "");
+    if (stId && stId === stopId) return car;
+  }
+  return null;
+}
+function findStoppedBusNearPlayer() {
+  for (const car of cars) {
+    if (playerNearStoppedBus(car)) return car;
+  }
+  return null;
+}
+function promptDirectBusBoard(car, alreadyStopped = true) {
+  const stStopId = car.lastStop?.stopId || (car.lastStop?.place?.stopId != null ? normalizeStopId(car.lastStop.place.stopId) : "");
+  const busLabel = car.busNo || busDefs[car.busType]?.label || "버스";
+  busPromptBusy = true;
+  car.awaitingBoard = true;
+  if (stStopId) busStopDismissed = stStopId;
+  window.onBusDirectArrival?.({ label: busLabel, stopId: stStopId, car, alreadyStopped });
+}
 function updateBusStopProximity() {
   if (!character) return;
   if (busFlowState?.phase === "waiting") {
@@ -6502,10 +6582,16 @@ function updateBusStopProximity() {
       busFlowState = null;
       busPromptBusy = false;
       busStopDismissed = null; // 다시 가까워지면 팝업이 또 뜨도록
+      if (window.onBusArrival) window.onBusArrival({ cancelled: true });
     }
     return;
   }
   if (busPromptBusy && !busFlowState && busStopDismissed) {
+    // 정류장 대기 팝업이 떠 있는데 이미 정차 중인 버스에 바짝 다가갔다면 팝업을 접고 바로 탑승을 묻게 넘긴다
+    if (findStoppedBusNearPlayer()) {
+      window.dismissChoicePrompt?.("busStopArrival", "pass");
+      return;
+    }
     // "기다린다/지나간다" 팝업이 떠 있는 동안 클릭 없이 10m 이상 멀어지면 그냥 닫는다
     const stop = busStopCheckPoints.find((b) => b.stopId === busStopDismissed);
     if (stop && Math.hypot(character.position.x - stop.x, character.position.z - stop.z) > BUS_INFO_POPUP_RADIUS) {
@@ -6514,6 +6600,12 @@ function updateBusStopProximity() {
     return;
   }
   if (busFlowState || busPromptBusy || !busStopCheckPoints.length) return;
+  // 미리 예약하지 않았더라도 정류장에 서 있는 버스 앞에 도달하면 바로 탑승 여부를 묻는다
+  const nearStoppedBus = findStoppedBusNearPlayer();
+  if (nearStoppedBus) {
+    promptDirectBusBoard(nearStoppedBus, true);
+    return;
+  }
   const cp = character.position;
   let near = null;
   let bestD = Infinity;
@@ -6526,6 +6618,12 @@ function updateBusStopProximity() {
       const prev = busStopCheckPoints.find((b) => b.stopId === busStopDismissed);
       if (!prev || Math.hypot(cp.x - prev.x, cp.z - prev.z) > BUS_BOARD_EXIT_RADIUS) busStopDismissed = null;
     }
+    return;
+  }
+  // 이 정류장에 이미 버스가 서 있다면 "기다린다/지나간다" 대신 바로 탑승 여부를 묻는다
+  const stoppedHere = findStoppedBusForStop(near.stopId);
+  if (stoppedHere) {
+    promptDirectBusBoard(stoppedHere, true);
     return;
   }
   if (busStopDismissed === near.stopId) return;
@@ -6582,7 +6680,10 @@ window.setBusPromptBusy = function setBusPromptBusy(v) {
   busPromptBusy = !!v;
 };
 window.finishBusBoardPrompt = function finishBusBoardPrompt(car) {
-  if (car) car.awaitingBoard = false;
+  if (car) {
+    car.awaitingBoard = false;
+    car.boardDeclinedStop = car.lastStop || true; // 이 정류장에 서 있는 동안 다시 묻지 않는다
+  }
 };
 window.getBusStopInfo = function getBusStopInfo(stopId) {
   const id = normalizeStopId(stopId);
@@ -6603,31 +6704,41 @@ window.cancelBusWait = function cancelBusWait() {
   busPromptBusy = false;
 };
 window.boardBusNow = function boardBusNow(car) {
+  // 기다리던 중(다른 정류장 대기 루프 등)이었다면 그 대기 약속도 같이 정리한다
+  if (busFlowState?.phase === "waiting" && window.onBusArrival) window.onBusArrival({ cancelled: true });
   busFlowState = { phase: "riding", car };
   busPromptBusy = false;
-  if (car) { car.awaitingBoard = false; car.dwell = Math.min(car.dwell || 0, 1.0); }
+  if (car) { car.awaitingBoard = false; car.dwell = Math.min(car.dwell || 0, 1.0); car.boardDeclinedStop = null; }
   if (character) character.visible = false;
   if (busStopBtnEl) busStopBtnEl.hidden = false;
   if (car?.lastStop) showBusLed(car.lastStop, car);
-  // 탑승하면 기본으로 버스 진행방향(전면)을 보게 카메라를 맞춘다 — 이후 사용자가 드래그로
-  // 돌려도 그 상대 각도가 버스 회전에 맞춰 그대로 유지된다.
+  // 탑승하면 자동으로 스카이뷰(버스 뒤 위에서 진행방향을 내려다봄)로 — 이후 드래그로 돌려도 그 상대
+  // 각도가 버스 회전에 맞춰 그대로 유지된다. 걷기·뛰기 버튼 대신 시점 버튼 4개를 보여 준다.
   if (car) {
-    ridingBusLastHeading = Math.atan2(car.fx, car.fz);
-    camYaw = ridingBusLastHeading;
+    if (!preBusCam) preBusCam = { pitch: camPitch, distance: camDistance };
+    ridingBusLastHeading = busHeadingOf(car);
+    setBusViewMode("sky");
+    showBusViewButtons(true);
   }
 };
 // main.js가 "하차한다/그냥 간다" 선택을 받은 뒤 결과를 알려오면 실제로 내리거나(disembark=true)
 // 하차벨 요청만 취소한다(그대로 탑승 유지).
 window.resolveBusStopRequest = function resolveBusStopRequest(car, disembark) {
   car.playerRequestedStop = false;
-  if (disembark) disembarkBus(car);
+  car.alightPromptOpen = false;
+  if (disembark && busFlowState?.phase === "riding" && busFlowState.car === car) disembarkBus(car);
 };
 function disembarkBus(car) {
+  if (car.alightPromptOpen) {
+    car.alightPromptOpen = false;
+    window.dismissChoicePrompt?.("busAlight", "closed"); // 이미 내렸으니 떠 있던 하차 선택 창은 그냥 닫는다
+  }
   busFlowState = null;
   busPromptBusy = false;
   ridingBusLastHeading = null;
   car.playerRequestedStop = false;
   car.awaitingBoard = false;
+  car.boardDeclinedStop = car.lastStop || true; // 방금 내린 버스에 바로 다시 타라고 묻지 않게
   if (character) {
     character.visible = true;
     const rx = -car.fz, rz = car.fx;
@@ -6638,8 +6749,37 @@ function disembarkBus(car) {
   }
   if (busStopBtnEl) busStopBtnEl.hidden = true;
   hideBusLed();
+  showBusViewButtons(false);
+  busViewMode = "sky";
+  if (preBusCam) {
+    camPitch = preBusCam.pitch;
+    camDistance = preBusCam.distance;
+    preBusCam = null;
+  }
 }
-
+// 하차벨: 달리는 중이면 다음 정류장에서 내리겠다고 알리고, 이미 정류장에 서 있으면(문 열린 채
+// 정차 중) 바로 내린다. 하차 선택 창이 떠 있는 중에 눌러도 "하차한다"로 친다.
+function pressBusStopBell() {
+  if (busFlowState?.phase !== "riding") return;
+  const car = busFlowState.car;
+  ensureAudio();
+  playBusStopBell();
+  if (car.alightPromptOpen) {
+    window.dismissChoicePrompt?.("busAlight", "off");
+    return;
+  }
+  const stoppedAtStop = car.mode === "road" && car.lastStop && (car.dwell > 0 || car.awaitingBoard) && car.speed < 0.35;
+  if (stoppedAtStop) {
+    const name = busStopData.get(car.lastStop.stopId)?.stopName || "정류장";
+    showBottomToast(`🔔 하차벨을 눌렀다 — ${name}에서 내린다`);
+    disembarkBus(car);
+    return;
+  }
+  car.playerRequestedStop = true;
+  // 전광판의 "이번"이 곧 설 정류장이다("다음"은 그 다음 정류장)
+  const nextName = (ledCurrentEl && !ledEl?.hidden && ledCurrentEl.textContent) || "다음 정류장";
+  showBottomToast(`🔔 버스 하차벨을 눌렀다 (다음 정류장 : ${nextName})`);
+}
 // 지도 위 여러 자리에 똑같이 반복되는 모델(지금은 버스정류장 쉘터 하나뿐)은 자리마다 따로
 // 불러오면(파싱·GPU 업로드 중복) 낭비라, 맨 처음 한 번만 받아 둔 원본을 clone()해서 쓴다 —
 // 이후 지형 맞춤·메시 합치기 등은 각 clone마다 평소대로 그대로 거친다(자리·지형이 저마다 다르니까).
@@ -7448,6 +7588,7 @@ function getMoveInput() {
 
 function triggerJump() {
   if (!character || !mixer || dancing || jumping || !actions["Regular_Jump"]) return;
+  if (busFlowState?.phase === "riding") return; // 버스 안에서는 점프 대신 시점 버튼을 쓴다
   if (currentErrand?.phase === "awaitingDialog") return;
   jumping = true;
   jumpVelY = JUMP_VEL;
@@ -7531,6 +7672,7 @@ function startRandomDance() {
 
 function onDanceClick() {
   if (!character || !mixer || dancing || jumping) return;
+  if (busFlowState?.phase === "riding") return;
   if (danceLoaded) {
     startRandomDance();
     return;
@@ -7848,7 +7990,8 @@ function wireOrbitControls() {
   canvasEl.addEventListener("pointerdown", (ev) => {
     ev.preventDefault();
     const rect = canvasEl.getBoundingClientRect();
-    const isLeftHalf = ev.clientX < rect.left + rect.width / 2;
+    const ridingBus = busFlowState?.phase === "riding";
+    const isLeftHalf = !ridingBus && ev.clientX < rect.left + rect.width / 2;
     try {
       canvasEl.setPointerCapture(ev.pointerId);
     } catch (err) {
@@ -7906,7 +8049,10 @@ function wireOrbitControls() {
     }
     if (!camPointers.has(ev.pointerId)) return;
     camPointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+    const ridingBus = busFlowState?.phase === "riding";
+    const ridingFp = ridingBus && busViewMode !== "sky";
     if (camPointers.size >= 2) {
+      if (ridingFp) return; // 1인칭 버스 시점에선 핀치 줌 안 함
       const dist = pinchDistance();
       const ratio = pinchStartDist > 0 && dist > 0 ? pinchStartDist / dist : 1;
       camDistance = Math.min(CAM_DIST_MAX, Math.max(CAM_DIST_MIN, pinchStartCamDistance * ratio));
@@ -7916,8 +8062,12 @@ function wireOrbitControls() {
     const dx = ev.clientX - lastPointer.x;
     const dy = ev.clientY - lastPointer.y;
     lastPointer = { x: ev.clientX, y: ev.clientY };
+    // 운전자뷰는 정면 고정, 좌측뷰·우측뷰·스카이뷰는 마우스/드래그로 자유롭게 시선을 옮긴다
+    if (ridingBus && busViewMode === "driver") return;
     camYaw -= dx * 0.006;
-    camPitch = Math.min(CAM_PITCH_MAX, Math.max(CAM_PITCH_MIN, camPitch + dy * 0.006));
+    const pMin = ridingFp ? BUS_FP_PITCH_MIN : CAM_PITCH_MIN;
+    const pMax = ridingFp ? BUS_FP_PITCH_MAX : CAM_PITCH_MAX;
+    camPitch = Math.min(pMax, Math.max(pMin, camPitch + dy * 0.006));
   });
   const stopPointer = (ev) => {
     if (ev.pointerId === movePointerId) {
@@ -7947,6 +8097,7 @@ function wireOrbitControls() {
     "wheel",
     (ev) => {
       ev.preventDefault();
+      if (busFlowState?.phase === "riding" && busViewMode !== "sky") return;
       camDistance = Math.min(CAM_DIST_MAX, Math.max(CAM_DIST_MIN, camDistance + ev.deltaY * 0.012));
     },
     { passive: false }
@@ -7966,6 +8117,32 @@ function wireDpad() {
 
 function updateCamera() {
   if (!character) return;
+  // 버스 탑승 중 1인칭 시점(운전자뷰·좌측뷰·우측뷰): 버스 앞쪽 눈높이에 카메라를 두고
+  // 운전자뷰는 진행방향 정면을, 좌·우측뷰는 마우스 드래그로 옮긴 시선 방향을 바라본다.
+  if (busFlowState?.phase === "riding" && busFlowState.car && busViewMode !== "sky") {
+    const car = busFlowState.car;
+    const h = busHeadingOf(car);
+    const rx = -car.fz, rz = car.fx;
+    const fwd = car.len * 0.42;
+    const lat = busViewMode === "left" ? -0.18 : busViewMode === "right" ? 0.18 : -0.10;
+    const eyeX = car.x + car.fx * fwd + rx * lat;
+    const eyeZ = car.z + car.fz * fwd + rz * lat;
+    const terrOff = terrainAt(eyeX, eyeZ);
+    const busBaseY = (car.groundY != null ? car.groundY : character.position.y - 0.12) + terrOff;
+    const slopeLift = Math.sin(car.pitch || 0) * fwd;
+    const eyeY = busBaseY + slopeLift + 0.34;
+    const lookYaw = busViewMode === "driver" ? h : camYaw + Math.PI;
+    const basePitch = busViewMode === "driver" ? 0.05 : Math.max(BUS_FP_PITCH_MIN, Math.min(BUS_FP_PITCH_MAX, camPitch));
+    const effPitch = basePitch - (car.pitch || 0) * Math.cos(lookYaw - h);
+    const lookDist = 5;
+    camera.position.set(eyeX, eyeY, eyeZ);
+    camera.lookAt(
+      eyeX + Math.sin(lookYaw) * Math.cos(effPitch) * lookDist,
+      eyeY - Math.sin(effPitch) * lookDist,
+      eyeZ + Math.cos(lookYaw) * Math.cos(effPitch) * lookDist
+    );
+    return;
+  }
   // 지형 단차가 있는 곳에선 캐릭터가 그려지는 높이(땅 높이만큼 올라감)를 따라간다
   const terrOff = terrainAt(character.position.x, character.position.z);
   const groundTy = groundHeightAt(character.position.x, character.position.z) + terrOff;
@@ -9312,14 +9489,36 @@ function updateCars(dt) {
         if (car.awaitingBoard) {
           limit = 0;
         } else if (car.dwell > 0) {
-          car.dwell -= dt;
-          limit = 0;
-          if (car.dwell <= 0) {
-            car.dwell = 0;
-            // 정류장을 출발하는 순간 전광판을 바로 갱신한다(도착해서가 아니라 출발해서)
-            if (busFlowState?.phase === "riding" && busFlowState.car === car && car.lastStop) {
-              showBusLed(car.lastStop, car);
+          // 정차 중(출발 전)에 플레이어가 대기 중이거나, 예약 없이 버스 앞으로 다가오면 바로 탑승 가능
+          if (car.lastStop && character && car.boardDeclinedStop !== car.lastStop) {
+            const stStopId = car.lastStop.stopId || (car.lastStop.place?.stopId != null ? normalizeStopId(car.lastStop.place.stopId) : "");
+            const busLabel = car.busNo || busDefs[car.busType]?.label || "버스";
+            if (busFlowState?.phase === "waiting" && stStopId && busFlowState.stopId === stStopId) {
+              car.awaitingBoard = true;
+              window.onBusArrival?.({ label: busLabel, stopId: stStopId, car });
+            } else if (!busFlowState && !busPromptBusy && playerNearStoppedBus(car)) {
+              promptDirectBusBoard(car, true);
             }
+          }
+          if (!car.awaitingBoard) {
+            car.dwell -= dt;
+            limit = 0;
+            if (car.dwell <= 0) {
+              car.dwell = 0;
+              car.boardDeclinedStop = null;
+              // 하차벨을 누르고 도착했는데 선택 없이 버스가 출발해 버렸다면 선택 창을 닫고 기사님 잔소리를 띄운다
+              if (car.alightPromptOpen) {
+                car.alightPromptOpen = false;
+                car.playerRequestedStop = false;
+                window.dismissChoicePrompt?.("busAlight", "departed");
+              }
+              // 정류장을 출발하는 순간 전광판을 바로 갱신한다(도착해서가 아니라 출발해서)
+              if (busFlowState?.phase === "riding" && busFlowState.car === car && car.lastStop) {
+                showBusLed(car.lastStop, car);
+              }
+            }
+          } else {
+            limit = 0;
           }
         } else {
           const hasRoute = car.routeStops && car.routeStops.length >= 2;
@@ -9335,6 +9534,7 @@ function updateCars(dt) {
             if (to < 1.5 && car.speed < 0.25) {
               car.dwell = BUS_DWELL_MIN + Math.random() * (BUS_DWELL_MAX - BUS_DWELL_MIN);
               car.lastStop = st; // 다 기다리면 이 정류장은 지나간다
+              car.boardDeclinedStop = null;
               limit = 0;
               if (hasRoute) {
                 car.routeStopIdx = (car.routeStopIdx + 1) % car.routeStops.length;
@@ -9349,13 +9549,14 @@ function updateCars(dt) {
                   car.awaitingBoard = true;
                   window.onBusArrival?.({ label: busLabel, stopId: stStopId, car });
                 } else if (busFlowState?.phase === "riding" && busFlowState.car === car && car.playerRequestedStop) {
+                  // 하차 선택할 시간(최소 6초)을 두고, 그 안에 안 고르면 출발 시 자동으로 닫힌다
+                  car.dwell = Math.max(car.dwell, 6.0);
+                  car.alightPromptOpen = true;
                   window.onBusStopDisembarkChoice?.(stStopId, busLabel, car);
                 } else if (!busFlowState && !busPromptBusy && character) {
                   const dPlayer = Math.hypot(cp.x - st.place.x * W, cp.z - st.place.z * W);
-                  if (dPlayer <= BUS_BOARD_RADIUS) {
-                    busPromptBusy = true;
-                    car.awaitingBoard = true;
-                    window.onBusDirectArrival?.({ label: busLabel, stopId: stStopId, car });
+                  if (dPlayer <= BUS_BOARD_RADIUS || playerNearStoppedBus(car)) {
+                    promptDirectBusBoard(car, false);
                   }
                 }
               }
@@ -9433,15 +9634,19 @@ function updateCars(dt) {
     base.makeRotationY(Math.atan2(car.fx, car.fz)).multiply(pitchM.makeRotationX(-Math.atan2(hF - hB, car.len))).setPosition(car.x, y0 + (hF + hB) / 2, car.z);
     shadow.setMatrixAt(nAll, m.multiplyMatrices(base, part.makeScale(car.wid * 0.75, 1, car.len * 0.62)));
     if (car.type === "bus") {
+      car.groundY = y0 + (hF + hB) / 2;
+      car.pitch = Math.atan2(hF - hB, car.len);
       // glb 자체에 바퀴·전조등 외형이 있으니 몸통용 박스 인스턴스·바퀴 인스턴스는 안 쓰고
       // base(위치+진행방향+지형 기울기)를 car.model에 직접 옮긴다(스케일은 로드 때 고정값 그대로 둔다).
+      const isRidingThis = busFlowState?.phase === "riding" && busFlowState.car === car;
       if (car.model) {
-        car.model.visible = true;
+        // 1인칭 시점(운전자뷰·좌측뷰·우측뷰)에선 버스 외형이 카메라 시야를 가리지 않게 잠시 숨긴다
+        car.model.visible = !(isRidingThis && busViewMode !== "sky");
         base.decompose(car.model.position, car.model.quaternion, _glbVehicleScratch);
       }
       // 이 버스를 타고 있는 중이면 캐릭터(숨긴 채)를 버스 위치에 그대로 붙여서 카메라가 따라가게 한다
-      if (busFlowState?.phase === "riding" && busFlowState.car === car && character) {
-        character.position.set(car.x, y0 + (hF + hB) / 2 + 0.12, car.z);
+      if (isRidingThis && character) {
+        character.position.set(car.x, car.groundY + 0.12, car.z);
         const heading = Math.atan2(car.fx, car.fz);
         character.rotation.y = heading;
         // 버스가 회전한 만큼만 camYaw도 같이 돌려서, 사용자가 드래그로 맞춰 둔 상대 각도를 유지한다
@@ -11290,6 +11495,8 @@ async function initNeighborhood3D() {
   busStopPopupEl = document.getElementById("neighborhood3d-busstop-popup");
   hudEl = document.getElementById("neighborhood3d-hud");
   toastEl = document.getElementById("neighborhood3d-toast");
+  bottomToastEl = document.getElementById("neighborhood3d-bottom-toast");
+  busViewGroupEl = document.getElementById("neighborhood3d-busview-group");
   resetBtnEl = document.getElementById("neighborhood3d-reset-btn");
   dpadEl = document.getElementById("neighborhood3d-dpad");
   joystickEl = document.getElementById("neighborhood3d-joystick");
@@ -11333,6 +11540,10 @@ async function initNeighborhood3D() {
       showBusLed,
       blockedByFence,
       getFenceColliders: () => FENCE_COLLIDERS,
+      getBusFlowState: () => busFlowState,
+      getBusViewMode: () => busViewMode,
+      setBusViewMode,
+      pressBusStopBell,
     };
     await loadCharacter();
     // 113동 중 북서쪽으로 뻗은 날개(WingA)가 건물 중심 쪽(동)·북쪽 모서리에서 북동쪽을 보고
@@ -11362,13 +11573,13 @@ async function initNeighborhood3D() {
     momBtnEl?.addEventListener("click", onMomClick);
     busStopBtnEl?.addEventListener("click", () => {
       busStopBtnEl.blur();
-      if (busFlowState?.phase === "riding") {
-        busFlowState.car.playerRequestedStop = true;
-        ensureAudio();
-        playBusStopBell();
-        const nextName = (ledNextEl && !ledEl?.hidden && ledNextEl.textContent) || "다음 정류장";
-        showToast(`버스 하차벨을 눌렀다 (다음 정류장: ${nextName})`);
-      }
+      pressBusStopBell();
+    });
+    busViewGroupEl?.querySelectorAll("[data-busview]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        btn.blur();
+        setBusViewMode(btn.dataset.busview);
+      });
     });
     resetBtnEl?.addEventListener("click", startAdventure);
     fullscreenBtnEl?.addEventListener("click", requestWrapFullscreen);
