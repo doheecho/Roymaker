@@ -51,7 +51,7 @@ export const PLACES = [
   { id: 24, name: "성동아이사랑복합문화센터", floors: 5, type: "기타", x: 147.1, z: 262.6, y: -1.5, model: "models/place_성동아이사랑복합문화센터.glb", rotationDeg: -9.2, scaleRatio: 1.3 },
   { id: 25, name: "태비KTS태권스쿨", floors: 4, type: "학원", x: 117.4, z: -98, model: "models/3D_place_taekwondo.glb", rotationDeg: 0, scaleRatio: 1.5 },
   { id: 26, name: "NEW웰빙마트", floors: 4, type: "중형마트", x: 106.6, z: -153.5, diagonal: true, model: "models/place_홍일빌딩.glb", rotationDeg: -4.6, scaleRatio: 1.5 },
-  { id: 27, name: "롯데마트행당점", floors: 6, type: "대형마트", x: 638.2, z: -370.4, model: "models/place_롯데마트.glb", rotationDeg: 31.9, scaleRatio: 1.9, terrain: "baked" },
+  { id: 27, name: "롯데마트행당점", floors: 6, type: "대형마트", x: 638.2, z: -370.4, y: -10, model: "models/place_롯데마트.glb", rotationDeg: 31.9, scaleRatio: 1.9, terrain: "baked" },
   { id: 28, name: "메가MGC커피", floors: 2, type: "카페", x: 50, z: -227.6, diagonal: true, model: "models/3D_place_megacoffee.glb", rotationDeg: 0, scaleRatio: 1.7 },
   { id: 29, name: "아담리즈수학·CU", floors: 3, type: "편의점", x: -101, z: -235.4, model: "models/place_adamleeds.glb", scaleRatio: 1.5 },
   { id: 30, name: "분식집", floors: 4, type: "식당", x: -31, z: -224.7, model: "models/place_bunsik.glb", scaleRatio: 1.1 },
