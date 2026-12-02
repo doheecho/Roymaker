@@ -1505,10 +1505,10 @@
  },
  "models/place_한진노변상가1.glb": {
   "file": "img/skyview/place_한진노변상가1.webp",
-  "hash": "dc07c766db",
+  "hash": "2ced857fb4",
   "minX": -40.595,
-  "minZ": -27.492,
-  "width": 80.967,
+  "minZ": -27.482,
+  "width": 80.862,
   "depth": 54.224
  },
  "models/place_할인마트.glb": {
