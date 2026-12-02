@@ -7,11 +7,16 @@ KGD2002 / UTM-K 좌표)을 읽어서, 예전 Blender GIS 지형(models/GameMap.g
 그래서 terrain_align.js의 TERRAIN_ALIGN 값을 다시 맞출 필요가 없다.
 
 사용법 (저장소 맨 위 폴더에서):
-  python tools/ngii_dem_to_glb.py                                   # 기본값으로 다시 만들기
-  python tools/ngii_dem_to_glb.py --dem data/terrain/새파일.img      # 다른 수치표고 파일로
-  python tools/ngii_dem_to_glb.py --grid 145 113                     # 격자를 더 촘촘하게(약 15m)
+  python tools/ngii_dem_to_glb.py                          # 기본값: 왕십리역 중심 10km × 10km, 40m 간격
+  python tools/ngii_dem_to_glb.py --size-km 6              # 범위를 바꿔서
+  python tools/ngii_dem_to_glb.py --texture img/캡처합본.png  # 범위 전체를 덮는 지도 그림(위=북쪽)을 입혀서
+  python tools/ngii_dem_to_glb.py --old-extent             # 예전처럼 금호동 주변(약 2.2km)만
 
-필요한 것: Python 3 + numpy (GDAL 없이 .img를 직접 읽는다).
+수치표고 파일은 data/terrain/*.img를 전부 이어 붙여 쓴다(도엽 경계를 넘는 범위도 OK).
+지도 그림(--texture)이 없으면 높낮이 색칠 그림을 깔고, 예전 GameMap.glb 위성사진을 원래 자리에 붙인다.
+범위·그림 자리는 models/GameMap_ngii.json에도 적어 둔다(지도 캡처를 맞춰 붙일 때 쓴다).
+
+필요한 것: Python 3 + numpy + Pillow (GDAL 없이 .img를 직접 읽는다).
 
 좌표 맞추는 방법(2026-12-02):
   · 예전 GameMap.glb는 Web Mercator(EPSG:3857) 위성사진·지형을 원점만 옮겨서 내보낸 모델이다.
@@ -23,6 +28,8 @@ KGD2002 / UTM-K 좌표)을 읽어서, 예전 Blender GIS 지형(models/GameMap.g
     높이를 0으로 맞춰 쓰니 절대 높이는 상관없다.
 """
 import argparse
+import glob
+import io
 import json
 import math
 import os
@@ -181,45 +188,120 @@ def write_glb(path, pos, nrm, uv, idx, img, mime, samplers, materials):
         f.write(struct.pack("<II", len(binb), 0x004E4942) + binb)
 
 
+def mosaic(paths):
+    """여러 도엽(같은 90m 격자)을 하나로 잇는다 — 겹치는 칸은 값이 같다(국토정보맵 도엽끼리 확인함)."""
+    tiles = [read_hfa(p) for p in paths]
+    px = tiles[0][1]["px"]
+    E0 = min(i["ulx"] for _, i in tiles); N0 = max(i["uly"] for _, i in tiles)
+    E1 = max(i["ulx"] + (a.shape[1] - 1) * px for a, i in tiles); N1 = min(i["uly"] - (a.shape[0] - 1) * px for a, i in tiles)
+    W = int(round((E1 - E0) / px)) + 1; H = int(round((N0 - N1) / px)) + 1
+    M = np.full((H, W), np.nan)
+    for a, i in tiles:
+        c = int(round((i["ulx"] - E0) / px)); r = int(round((N0 - i["uly"]) / px))
+        h = min(a.shape[0], H - r); w = min(a.shape[1], W - c)
+        sub = M[r:r + h, c:c + w]
+        M[r:r + h, c:c + w] = np.where(np.isnan(sub), a[:h, :w], sub)
+    return M, {"ulx": E0, "uly": N0, "px": px, "py": px}
+
+
+def latlon_to_wm(lat, lon):
+    R = 6378137.0
+    return R * math.radians(lon), R * math.log(math.tan(math.pi / 4 + math.radians(lat) / 2))
+
+
+def placeholder_texture(H, box, old_box, old_img, size, spacing_m):
+    """지도 그림이 없을 때: 높낮이 색 + 음영, 한강 같은 낮은 곳은 물색, 예전 위성사진은 원래 자리에."""
+    from PIL import Image
+    nz, nx = H.shape
+    tw = size; th = max(1, int(round(size * (box[3] - box[2]) / (box[1] - box[0]))))
+    gy, gx = np.gradient(H, spacing_m)  # 경사(m/m)
+    shade = np.clip(0.92 + 1.2 * (-gx + gy) / np.sqrt(1 + gx ** 2 + gy ** 2), 0.7, 1.08)
+    t = np.clip(H / 140.0, 0, 1)[..., None]
+    low = np.array([196, 214, 168]); mid = np.array([166, 190, 128]); high = np.array([142, 128, 104])
+    col = np.where(t < 0.5, low + (mid - low) * (t / 0.5), mid + (high - mid) * ((t - 0.5) / 0.5)) * shade[..., None]
+    water = H < 9.0
+    col[water] = [150, 190, 220]
+    img = Image.fromarray(np.clip(col, 0, 255).astype(np.uint8)).resize((tw, th), Image.BICUBIC)
+    if old_img is not None:
+        o = Image.open(io.BytesIO(old_img)).convert("RGB")
+        x0 = (old_box[0] - box[0]) / (box[1] - box[0]) * tw; x1 = (old_box[1] - box[0]) / (box[1] - box[0]) * tw
+        y0 = (old_box[2] - box[2]) / (box[3] - box[2]) * th; y1 = (old_box[3] - box[2]) / (box[3] - box[2]) * th
+        o = o.resize((int(round(x1 - x0)), int(round(y1 - y0))), Image.LANCZOS)
+        img.paste(o, (int(round(x0)), int(round(y0))))
+    buf = io.BytesIO(); img.save(buf, "WEBP", quality=88)
+    return buf.getvalue(), (tw, th)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--dem", default=os.path.join(ROOT, "data", "terrain", "ngii_dem90_seoul_east.img"))
+    ap.add_argument("--dem", nargs="+", default=sorted(glob.glob(os.path.join(ROOT, "data", "terrain", "*.img"))))
     ap.add_argument("--out", default=os.path.join(ROOT, "models", "GameMap_ngii.glb"))
-    ap.add_argument("--grid", type=int, nargs=2, default=[73, 57], metavar=("NX", "NZ"),
-                    help="꼭짓점 개수(가로 세로). 기본 73×57 ≈ 30m 간격")
+    ap.add_argument("--center", type=float, nargs=2, default=[37.553, 127.037], metavar=("LAT", "LON"),
+                    help="범위 가운데(기본: 왕십리역 부근)")
+    ap.add_argument("--size-km", type=float, default=10.0, help="범위 한 변 길이(km)")
+    ap.add_argument("--spacing-m", type=float, default=40.0, help="꼭짓점 간격(m) — 원본이 90m라 30~45면 충분")
+    ap.add_argument("--old-extent", action="store_true", help="예전 GameMap.glb 범위(금호동 주변)만 만든다")
+    ap.add_argument("--texture", help="범위 전체를 덮는 지도 그림(위=북쪽). 없으면 높낮이 색칠 + 예전 위성사진")
+    ap.add_argument("--tex-size", type=int, default=4096, help="색칠 그림 가로 픽셀")
     a = ap.parse_args()
+    if not a.dem:
+        raise SystemExit("data/terrain/에 .img 파일이 없어요")
 
-    dem, info = read_hfa(a.dem)
-    box, img, mime, samplers, materials = old_glb_parts()
-    NX, NZ = a.grid
+    dem, info = mosaic(a.dem)
+    old_box, old_img, mime, samplers, materials = old_glb_parts()
+    k = math.cos(math.radians(LAT_REF))
+    if a.old_extent:
+        box = old_box
+    else:
+        cx, cy = latlon_to_wm(*a.center)
+        cx -= WM_ORIGIN[0]; cz = WM_ORIGIN[1] - cy
+        half = a.size_km * 500 / k  # m → Web Mercator 단위
+        box = (cx - half, cx + half, cz - half, cz + half)
+    step = a.spacing_m / k
+    NX = int(round((box[1] - box[0]) / step)) + 1; NZ = int(round((box[3] - box[2]) / step)) + 1
     xs = np.linspace(box[0], box[1], NX); zs = np.linspace(box[2], box[3], NZ)
     X, Z = np.meshgrid(xs, zs)
     lat, lon = wm_to_latlon(WM_ORIGIN[0] + X, WM_ORIGIN[1] - Z)
     E, N = utmk(lat, lon)
     H = bicubic(dem, info, E, N)
-    Y = H / math.cos(math.radians(LAT_REF))
+    if np.isnan(H).any():
+        raise SystemExit("수치표고 파일이 범위를 다 덮지 못해요 — 옆 도엽 .img를 data/terrain/에 더 넣어 주세요")
+    Y = H / k
     pos = np.stack([X, Y, Z], -1).reshape(-1, 3).astype(np.float32)
-    # 예전 모델과 같은 텍스처 좌표(범위 전체에 위성사진 한 장)
     u = (X - box[0]) / (box[1] - box[0]); v = (Z - box[2]) / (box[3] - box[2])
     uv = np.stack([u, v], -1).reshape(-1, 2).astype(np.float32)
-    tris = []
-    for jz in range(NZ - 1):
-        for ix in range(NX - 1):
-            p = jz * NX + ix
-            tris += [p, p + NX, p + 1, p + 1, p + NX, p + NX + 1]
-    idx = np.array(tris, np.uint32 if len(pos) > 65535 else np.uint16)
+    jz, ix = np.meshgrid(np.arange(NZ - 1), np.arange(NX - 1), indexing="ij")
+    p = (jz * NX + ix).ravel()
+    idx = np.stack([p, p + NX, p + 1, p + 1, p + NX, p + NX + 1], -1).ravel()
+    idx = idx.astype(np.uint32 if len(pos) > 65535 else np.uint16)
     P = pos.astype(np.float64); t3 = idx.reshape(-1, 3).astype(np.int64)
     fn = np.cross(P[t3[:, 1]] - P[t3[:, 0]], P[t3[:, 2]] - P[t3[:, 0]])
     nrm = np.zeros_like(P)
-    for k in range(3):
-        np.add.at(nrm, t3[:, k], fn)
+    for kk in range(3):
+        np.add.at(nrm, t3[:, kk], fn)
     nrm /= np.linalg.norm(nrm, axis=1, keepdims=True)
     if nrm[:, 1].mean() < 0:
         nrm = -nrm
+    if a.old_extent and not a.texture:
+        img = old_img; texinfo = "예전 위성사진"
+    elif a.texture:
+        from PIL import Image
+        im = Image.open(a.texture).convert("RGB")
+        buf = io.BytesIO(); im.save(buf, "WEBP", quality=88); img = buf.getvalue(); mime = "image/webp"
+        texinfo = f"{os.path.basename(a.texture)} {im.size[0]}×{im.size[1]}"
+    else:
+        img, ts = placeholder_texture(H, box, old_box, old_img, a.tex_size, a.spacing_m); mime = "image/webp"
+        texinfo = f"높낮이 색칠 {ts[0]}×{ts[1]} + 예전 위성사진"
     write_glb(a.out, pos, nrm.astype(np.float32), uv, idx, img, mime, samplers, materials)
-    sp = (xs[1] - xs[0]) * math.cos(math.radians(LAT_REF))
-    print(f"완료: {os.path.relpath(a.out, ROOT)} — 꼭짓점 {len(pos)}개, 삼각형 {idx.size // 3}개, "
-          f"간격 약 {sp:.0f}m, 높이 {H.min():.1f}~{H.max():.1f}m (수치표고 격자 {info['px']:.0f}m)")
+    # 범위 기록 — 지도 캡처를 붙일 때 쓴다
+    corners = {nm: dict(zip(("lat", "lon"), [float(c) for c in wm_to_latlon(WM_ORIGIN[0] + x, WM_ORIGIN[1] - z)]))
+               for nm, x, z in (("nw", box[0], box[2]), ("ne", box[1], box[2]), ("sw", box[0], box[3]), ("se", box[1], box[3]))}
+    meta = {"note": "GameMap_ngii.glb 범위 — 텍스처 (0,0)=북서, (1,1)=남동, Web Mercator로 균일", "wm_origin": WM_ORIGIN,
+            "local_box_xz": [float(b) for b in box], "corners": corners, "spacing_m": a.spacing_m}
+    with open(os.path.splitext(a.out)[0] + ".json", "w", encoding="utf-8") as f:
+        json.dump(meta, f, ensure_ascii=False, indent=1)
+    print(f"완료: {os.path.relpath(a.out, ROOT)} — 꼭짓점 {len(pos)}개, 삼각형 {idx.size // 3}개, 간격 약 {a.spacing_m:.0f}m, "
+          f"범위 {(box[1] - box[0]) * k / 1000:.1f}×{(box[3] - box[2]) * k / 1000:.1f}km, 높이 {H.min():.1f}~{H.max():.1f}m, 그림: {texinfo}")
 
 
 if __name__ == "__main__":
