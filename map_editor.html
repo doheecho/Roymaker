@@ -327,6 +327,9 @@
     <input id="roadOpacity" type="range" min="0.2" max="1" step="0.05" value="0.85" title="도로 진하기(낮추면 밑의 지도 사진이 비쳐 보여요)" />
     <label id="terrainToggleWrap" title="실제 지형(models/GameMap.glb)을 위에서 찍은 그림을 지도 자리에 깝니다 — 그림은 node tools/make_terrain_topdown.cjs로 만듭니다"><input type="checkbox" id="terrainToggle" /> 실제 지형</label>
     <input id="terrainOpacity" type="range" min="0.1" max="1" step="0.05" value="0.9" title="지형 그림 진하기" />
+    <label title="네이버 지도·위성 캡처를 이어 붙인 배경(img/editor_naver/, tools/make_editor_maps.py로 만듦) — 게임 지형과 같은 범위">🗺 네이버 <select id="naverBgSelect"><option value="">끔</option><option value="map">일반지도</option><option value="sat">위성</option></select></label>
+    <input id="naverBgOpacity" type="range" min="0.1" max="1" step="0.05" value="1" title="네이버 배경 진하기" />
+    <label title="편집 화면을 게임 지형 전체(약 15×20km)로 넓힙니다 — 바꾸면 페이지를 다시 불러옵니다"><input type="checkbox" id="wideMapToggle" /> 전체 지도</label>
     <span class="sep"></span>
     <div id="layerFilterGroup" role="group" aria-label="레이어 단독 보기 필터" title="원하는 요소 한 가지만 골라서 보고 편집할 수 있어요 (같은 버튼을 다시 누르면 전체 보기)">
       <span class="filter-title">보기</span>
@@ -788,7 +791,24 @@
   statusText.textContent = `건물 ${PLACES.length}개 · 도로 ${ROADS.length}개 · 나무 ${TREES.length}그루 · 공원 ${PARKS.length}개${CROSSWALKS.length ? ` · 길 중간 신호등 ${CROSSWALKS.length}곳` : ""}${FENCES.length ? ` · 울타리 ${FENCES.length}토막` : ""}${INTERSECTION_ZONES.length ? ` · 교차로 구역 ${INTERSECTION_ZONES.length}곳` : ""} 불러옴`;
 
   const SCALE = mapImage.scale;
-  const ANCHOR = mapImage.anchorPx;
+  // ── 네이버 배경(img/editor_naver/index.json) — 범위는 지형 모델 좌표라 terrain_align.js 값으로 raw로 바꾼다.
+  // "전체 지도"를 켜면 편집 화면(stage)을 배경 범위 전체로 넓힌다: 기존 지도 그림·좌표는 그대로 두고 원점만 옮긴다(OFF_X/Y).
+  let naverBg = null;
+  try {
+    const idx = await (await fetch("img/editor_naver/index.json", { cache: "no-store" })).json();
+    const A = (await import("./terrain_align.js?v=20261202a")).TERRAIN_ALIGN;
+    const toRaw = (L) => ({ ...L, x0: L.minX * A.scale + A.offsetX, z0: L.minZ * A.scale + A.offsetZ, x1: (L.minX + L.width) * A.scale + A.offsetX, z1: (L.minZ + L.depth) * A.scale + A.offsetZ });
+    naverBg = { map: idx.layers.map.map(toRaw), sat: idx.layers.sat.map(toRaw) };
+  } catch (err) { console.warn("네이버 배경(img/editor_naver/index.json)을 못 불러왔다 — python tools/make_editor_maps.py로 만들 수 있다", err); }
+  const WIDE_MAP = localStorage.getItem("editorWideMap") === "1" && !!naverBg;
+  let OFF_X = 0, OFF_Y = 0, STAGE_W = mapImage.width, STAGE_H = mapImage.height;
+  if (WIDE_MAP) {
+    const w = naverBg.map[0], a0 = mapImage.anchorPx;
+    const px0 = a0.x + w.x0 / SCALE, py0 = a0.y + w.z0 / SCALE, px1 = a0.x + w.x1 / SCALE, py1 = a0.y + w.z1 / SCALE;
+    OFF_X = Math.max(0, Math.ceil(-px0)); OFF_Y = Math.max(0, Math.ceil(-py0));
+    STAGE_W = Math.ceil(Math.max(mapImage.width, px1) + OFF_X); STAGE_H = Math.ceil(Math.max(mapImage.height, py1) + OFF_Y);
+  }
+  const ANCHOR = { x: mapImage.anchorPx.x + OFF_X, y: mapImage.anchorPx.y + OFF_Y };
   function rawToPx(x, z) { return [ANCHOR.x + x / SCALE, ANCHOR.y + z / SCALE]; }
   function pxToRaw(px, py) { return [(px - ANCHOR.x) * SCALE, (py - ANCHOR.y) * SCALE]; }
 
@@ -797,21 +817,22 @@
   mapImg.src = mapImage.file;
   mapImg.width = mapImage.width;
   mapImg.height = mapImage.height;
+  if (WIDE_MAP) Object.assign(mapImg.style, { position: "absolute", left: OFF_X + "px", top: OFF_Y + "px" });
   const stage = document.getElementById("stage");
   const stageWrap = document.getElementById("stageWrap");
   const svg = document.getElementById("overlay");
-  svg.setAttribute("width", mapImage.width);
-  svg.setAttribute("height", mapImage.height);
-  svg.setAttribute("viewBox", `0 0 ${mapImage.width} ${mapImage.height}`);
+  svg.setAttribute("width", STAGE_W);
+  svg.setAttribute("height", STAGE_H);
+  svg.setAttribute("viewBox", `0 0 ${STAGE_W} ${STAGE_H}`);
 
   const COARSE = window.matchMedia("(pointer: coarse)").matches; // 손가락으로 쓰는 기기(휴대폰·태블릿)
-  const ZOOM_MIN = 0.08, ZOOM_MAX = 4;
+  const ZOOM_MIN = WIDE_MAP ? 0.02 : 0.08, ZOOM_MAX = 4;
   let zoom = window.innerWidth <= 760 || COARSE ? 0.6 : 0.4;
   let afterZoom = null; // 마커·손잡이가 다 만들어진 뒤 연결된다(확대 배율에 맞춰 손잡이 크기·거리 갱신)
   function applyZoom() {
     stage.style.transform = `scale(${zoom})`;
-    stage.style.width = mapImage.width + "px";
-    stage.style.height = mapImage.height + "px";
+    stage.style.width = STAGE_W + "px";
+    stage.style.height = STAGE_H + "px";
     document.getElementById("zoomLabel").textContent = Math.round(zoom * 100) + "%";
     if (afterZoom) afterZoom();
   }
@@ -834,6 +855,10 @@
   document.getElementById("zoomInBtn").addEventListener("click", () => setZoom(zoom * 1.3));
   document.getElementById("zoomOutBtn").addEventListener("click", () => setZoom(zoom / 1.3));
   applyZoom();
+  if (WIDE_MAP) requestAnimationFrame(() => { // 넓힌 화면에서는 우리집 자리가 가운데 오게
+    const rect = stageWrap.getBoundingClientRect();
+    setZoomAnchored(zoom, ANCHOR.x, ANCHOR.y, rect.left + stageWrap.clientWidth / 2, rect.top + stageWrap.clientHeight / 2);
+  });
 
   // ── 라벨 표시/숨김 + 숨겼을 때 마우스오버로 정보 보기 ──
   const labelToggle = document.getElementById("labelToggle");
@@ -891,6 +916,28 @@
   }
   const terrainBgImg = el("image", { class: "terrain-bg-img", preserveAspectRatio: "none", visibility: "hidden" });
   svg.insertBefore(terrainBgImg, svg.firstChild);
+  // 네이버 배경: 넓은 그림(wide) 위에 우리집 둘레 촘촘한 그림(core)을 겹친다 — 맨 아래 레이어
+  const naverBgGroup = el("g", { class: "naver-bg", visibility: "hidden" });
+  svg.insertBefore(naverBgGroup, svg.firstChild);
+  const naverSel = document.getElementById("naverBgSelect");
+  function showNaverBg(kind) {
+    naverBgGroup.replaceChildren();
+    if (!naverBg || !kind) { naverBgGroup.setAttribute("visibility", "hidden"); return; }
+    naverBg[kind].forEach((L) => {
+      const [x0, y0] = rawToPx(L.x0, L.z0), [x1, y1] = rawToPx(L.x1, L.z1);
+      naverBgGroup.appendChild(el("image", { href: `img/editor_naver/${L.file}`, x: Math.min(x0, x1), y: Math.min(y0, y1), width: Math.abs(x1 - x0), height: Math.abs(y1 - y0), preserveAspectRatio: "none" }));
+    });
+    naverBgGroup.setAttribute("visibility", "visible");
+  }
+  naverSel.value = localStorage.getItem("editorNaverBg") || (WIDE_MAP ? "map" : "");
+  showNaverBg(naverSel.value);
+  naverSel.addEventListener("change", () => { localStorage.setItem("editorNaverBg", naverSel.value); showNaverBg(naverSel.value); });
+  const naverOp = document.getElementById("naverBgOpacity");
+  naverOp.addEventListener("input", () => naverBgGroup.setAttribute("opacity", naverOp.value));
+  const wideToggle = document.getElementById("wideMapToggle");
+  wideToggle.checked = WIDE_MAP;
+  wideToggle.disabled = !naverBg;
+  wideToggle.addEventListener("change", () => { localStorage.setItem("editorWideMap", wideToggle.checked ? "1" : "0"); location.reload(); });
   (async () => {
     try {
       const info = await (await fetch("img/gamemap_topdown.json", { cache: "no-store" })).json();
