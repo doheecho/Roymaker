@@ -6621,6 +6621,7 @@ function findStoppedBusNearPlayer() {
   return null;
 }
 function promptDirectBusBoard(car, alreadyStopped = true) {
+  if (currentErrand || is3DWorldPaused()) return;
   const stStopId = car.lastStop?.stopId || (car.lastStop?.place?.stopId != null ? normalizeStopId(car.lastStop.place.stopId) : "");
   const busLabel = car.busNo || busDefs[car.busType]?.label || "버스";
   busPromptBusy = true;
@@ -6629,7 +6630,7 @@ function promptDirectBusBoard(car, alreadyStopped = true) {
   window.onBusDirectArrival?.({ label: busLabel, stopId: stStopId, car, alreadyStopped });
 }
 function updateBusStopProximity() {
-  if (!character) return;
+  if (!character || currentErrand || is3DWorldPaused()) return;
   if (busFlowState?.phase === "waiting") {
     // 기다리는 중엔 자유롭게 움직일 수 있게 했으니, 정류장에서 10m(raw) 이상 멀어지면 자동으로 대기를 접는다
     const stop = busStopCheckPoints.find((b) => b.stopId === busFlowState.stopId);
@@ -7971,7 +7972,7 @@ const ERRAND_ARRIVAL_RADIUS = 3;
 // 심부름 중엔 동전·불량배 대신 목적지(편의점 → 다시 집)에 가까워졌는지를 매 프레임 확인한다.
 // main.js 쪽 async 흐름이 window.onErrandStoreArrival / window.onErrandHomeReturn을 기다리고 있다.
 function updateErrand() {
-  if (!currentErrand || !character) return;
+  if (!currentErrand || !character || is3DWorldPaused()) return;
   const cp = character.position;
   if (currentErrand.phase === "toStore") {
     for (const id of currentErrand.storeIds) {
@@ -7989,6 +7990,8 @@ function updateErrand() {
     if (Math.hypot(cp.x, cp.z) < ERRAND_ARRIVAL_RADIUS) {
       currentErrand.phase = "done";
       currentErrand = null;
+      if (mom) mom.visible = false;
+      if (phone3dBtnEl) phone3dBtnEl.hidden = false;
       window.onErrandHomeReturn?.();
     }
   }
@@ -8338,14 +8341,21 @@ function blockedByFence(x, z) {
 // 방향키·WASD·화면 왼쪽 절반 터치 조이스틱은 모두 "지금 카메라가 보는 방향(camYaw)"을 기준으로 움직인다.
 const TERRAIN_STEP_MAX = 1.0 * WORLD_SCALE; // 한 걸음에 오르내릴 수 있는 땅 높이 차(raw 1m) — 경사로는 되고 옹벽은 안 된다
 const GROUND_FOLLOW_MAX_RATE = 2.0; // 초당 따라갈 수 있는 최대 높이 변화(world 단위) — 정상 경사로보다 훨씬 빨라서 안 느려지고, 끊긴 타일의 순간 단차만 눌러 걸러진다
+let was3DMovementPaused = false;
 function updateMovement(dt) {
   characterMoving = false;
   if (!character || dancing) return;
-  if (currentErrand?.phase === "awaitingDialog") return; // 편의점 대화 중엔 멈춰 선다
-  if (is3DWorldPaused()) {
+  const pausedNow = currentErrand?.phase === "awaitingDialog" || is3DWorldPaused();
+  if (pausedNow) {
+    if (!was3DMovementPaused) {
+      was3DMovementPaused = true;
+      clearMovePointer();
+      keys.up = keys.down = keys.left = keys.right = false;
+    }
     if (!jumping && busFlowState?.phase !== "riding") playAction("Idle_02");
     return;
   }
+  was3DMovementPaused = false;
   if (busFlowState?.phase === "riding") return; // 버스에 타고 있는 동안은 멈춰 선다(버스 위치를 그대로 따라간다) — 기다리는 중엔 자유롭게 움직일 수 있다
   const { forward: inputForward, right: inputRight, mag: inputMag } = getMoveInput();
   const moving = inputMag > 0.05;
@@ -10009,18 +10019,33 @@ function updateCars(dt) {
           limit = 0;
         } else if (car.dwell > 0) {
           // 정차 중(출발 전)에 플레이어가 대기 중이거나, 예약 없이 버스 앞으로 다가오면 바로 탑승 가능
-          if (car.lastStop && character && car.boardDeclinedStop !== car.lastStop) {
+          if (car.lastStop && character && !currentErrand && !is3DWorldPaused() && car.boardDeclinedStop !== car.lastStop) {
             const stStopId = car.lastStop.stopId || (car.lastStop.place?.stopId != null ? normalizeStopId(car.lastStop.place.stopId) : "");
             const busLabel = car.busNo || busDefs[car.busType]?.label || "버스";
             if (busFlowState?.phase === "waiting" && stStopId && busFlowState.stopId === stStopId) {
               car.awaitingBoard = true;
               window.onBusArrival?.({ label: busLabel, stopId: stStopId, car });
+            } else if (
+              !car.alightPromptOpen &&
+              busFlowState?.phase === "riding" &&
+              busFlowState.car === car &&
+              car.playerRequestedStop &&
+              stStopId
+            ) {
+              car.dwell = Math.max(car.dwell, 6.0);
+              car.alightPromptOpen = true;
+              window.onBusStopDisembarkChoice?.(stStopId, busLabel, car);
             } else if (!busFlowState && !busPromptBusy && playerNearStoppedBus(car)) {
               promptDirectBusBoard(car, true);
             }
           }
           if (!car.awaitingBoard) {
-            car.dwell -= dt;
+            // 탑승 중 하차벨을 눌렀는데 휴대폰 등 다른 대화창이 열려 있으면 닫힐 때까지 정차를 유지한다
+            if (busFlowState?.phase === "riding" && busFlowState.car === car && car.playerRequestedStop && !car.alightPromptOpen && is3DWorldPaused()) {
+              car.dwell = Math.max(car.dwell, 1.5);
+            } else {
+              car.dwell -= dt;
+            }
             limit = 0;
             if (car.dwell <= 0) {
               car.dwell = 0;
@@ -10063,7 +10088,7 @@ function updateCars(dt) {
               // 플레이어가 이 버스를 타고 있었으면 BUS STOP을 눌렀을 때 여기서 내린다.
               const stStopId = st.stopId || (st.place.stopId != null ? normalizeStopId(st.place.stopId) : "");
               const busLabel = car.busNo || busDefs[car.busType]?.label || "버스";
-              if (stStopId) {
+              if (stStopId && !currentErrand && !is3DWorldPaused()) {
                 if (busFlowState?.phase === "waiting" && busFlowState.stopId === stStopId) {
                   car.awaitingBoard = true;
                   window.onBusArrival?.({ label: busLabel, stopId: stStopId, car });
@@ -12134,6 +12159,7 @@ async function initNeighborhood3D() {
     [danceBtnEl, walkBtnEl, runBtnEl, jumpBtnEl, momBtnEl, phone3dBtnEl, hudEl, dpadEl].forEach((el) => {
       if (el) el.hidden = false;
     });
+    if (currentErrand && phone3dBtnEl) phone3dBtnEl.hidden = true;
     if (loadingEl) loadingEl.hidden = true;
     ready = true;
     initBuildingHeightTuner();
@@ -12307,7 +12333,22 @@ window.pauseNeighborhood3D = pauseNeighborhood3D;
 // main.js의 엄마 심부름 이벤트가 이 거리 모험 화면을 "조종"하는 다리 함수들
 window.startErrand = function startErrand({ storeIds, hudText }) {
   currentErrand = { storeIds, hudText, phase: "toStore" };
-  if (ready) startAdventure(); // 이미 들어와 있던 화면이면 동전·불량배를 바로 치운다
+  homeReturnArmed = false;
+  npcEncounterCooldown = 0;
+  suppressedTriggerZones.clear();
+  suppressedRemoteGates.clear();
+  if (phone3dBtnEl) phone3dBtnEl.hidden = true;
+  if (ready) {
+    if (busFlowState?.phase === "riding" && busFlowState.car) disembarkBus(busFlowState.car);
+    else if (busFlowState?.phase === "waiting") window.cancelBusWait?.();
+    if (character) {
+      character.position.set(HOME_SPAWN_X, groundHeightAt(HOME_SPAWN_X, HOME_SPAWN_Z), HOME_SPAWN_Z);
+      playAction("Idle_02");
+    }
+    if (mom) mom.visible = false;
+    startAdventure(); // 이미 들어와 있던 화면이면 NPC를 바로 치운다
+    syncRunLockState(false);
+  }
   if (hudEl) hudEl.hidden = false;
   updateHud();
 };
@@ -12334,10 +12375,12 @@ window.enter3DFreeRoam = function enter3DFreeRoam(clockMin) {
   npcEncounterCooldown = 0;
   suppressedTriggerZones.clear();
   suppressedRemoteGates.clear();
+  if (phone3dBtnEl) phone3dBtnEl.hidden = false;
   window.syncNeighborhoodClock(clockMin);
   if (ready && character) {
     if (busFlowState?.phase === "riding" && busFlowState.car) disembarkBus(busFlowState.car);
     else if (busFlowState?.phase === "waiting") window.cancelBusWait?.();
+    if (mom) mom.visible = false;
     character.position.set(HOME_SPAWN_X, groundHeightAt(HOME_SPAWN_X, HOME_SPAWN_Z), HOME_SPAWN_Z);
     playAction("Idle_02");
     const curDay = window.getAdventureStatContext?.()?.day ?? 1;
