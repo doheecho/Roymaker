@@ -633,11 +633,11 @@
  },
  "models/place_library.glb": {
   "file": "img/skyview/place_library.webp",
-  "hash": "f27f08453e",
-  "minX": -12.985,
-  "minZ": -12.708,
-  "width": 26.25,
-  "depth": 21.75
+  "hash": "7443e2e93b",
+  "minX": -8.644,
+  "minZ": -13.855,
+  "width": 19.917,
+  "depth": 28.583
  },
  "models/place_megacoffee.glb": {
   "file": "img/skyview/place_megacoffee.webp",
