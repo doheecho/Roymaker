@@ -1111,6 +1111,22 @@
   "width": 33,
   "depth": 35.25
  },
+ "models/place_동백상가_동.glb": {
+  "file": "img/skyview/place_동백상가_동.webp",
+  "hash": "34a43de2aa",
+  "minX": -22.609,
+  "minZ": -16.238,
+  "width": 45.417,
+  "depth": 32.583
+ },
+ "models/place_동백상가_서.glb": {
+  "file": "img/skyview/place_동백상가_서.webp",
+  "hash": "f9732fd3ca",
+  "minX": -22.6,
+  "minZ": -16.113,
+  "width": 45.25,
+  "depth": 33.333
+ },
  "models/place_라쿵푸마라탕.glb": {
   "file": "img/skyview/place_라쿵푸마라탕.webp",
   "hash": "3ae50388f8",
@@ -1206,6 +1222,14 @@
   "minZ": -18.208,
   "width": 51.75,
   "depth": 51.75
+ },
+ "models/place_섬진강민물장어.glb": {
+  "file": "img/skyview/place_섬진강민물장어.webp",
+  "hash": "2e8b2da813",
+  "minX": -17.16,
+  "minZ": -7.519,
+  "width": 34.583,
+  "depth": 11.333
  },
  "models/place_성동공유센터.glb": {
   "file": "img/skyview/place_성동공유센터.webp",
@@ -1718,6 +1742,14 @@
   "minZ": -18.48,
   "width": 67.875,
   "depth": 35.352
+ },
+ "models/place_행당역4.glb": {
+  "file": "img/skyview/place_행당역4.webp",
+  "hash": "1fa6610d97",
+  "minX": -5.65,
+  "minZ": -1.92,
+  "width": 12.75,
+  "depth": 3.917
  },
  "models/place_행당한진201.glb": {
   "file": "img/skyview/place_행당한진201.webp",
