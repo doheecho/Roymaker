@@ -1,0 +1,44 @@
+{
+  "defaultRadiusRaw": 18,
+  "homeExitRadiusRaw": 22,
+  "localTriggers": [
+    { "kind": "home", "id": "home", "place3dId": 0, "radiusRaw": 14, "note": "금호파크힐스 113동 우리집" },
+    { "kind": "school", "id": "school", "place3dId": 66, "radiusRaw": 28, "note": "금북초등학교 — 교문 앞 좌표로 entryPos 보정 권장" },
+    { "kind": "library", "id": "geumho_library", "place3dId": 22, "radiusRaw": 18 },
+    { "kind": "placeEvent", "id": "gukdong_memory", "place3dId": 68, "radiusRaw": 35, "dwellSec": 3 },
+
+    { "kind": "academy", "id": "taebi_kts_taekwonschool", "place3dId": 25, "radiusRaw": 18 },
+    { "kind": "academy", "id": "adam_leeds_math_seongdong", "place3dId": 29, "radiusRaw": 18 },
+    { "kind": "academy", "id": "hi5_art_seongdong", "place3dId": 27, "radiusRaw": 26, "sharedWith": ["lotteria"] },
+    { "kind": "academy", "id": "cna_nonsul_haengdang", "place3dId": 73, "radiusRaw": 22 },
+
+    { "kind": "hotplace", "id": "snackbar", "place3dId": 30, "radiusRaw": 16 },
+    { "kind": "hotplace", "id": "kfc", "place3dId": 207, "radiusRaw": 18 },
+    { "kind": "hotplace", "id": "lotteria", "place3dId": 27, "radiusRaw": 26, "sharedWith": ["hi5_art_seongdong"] },
+    { "kind": "hotplace", "id": "stationery", "place3dId": 224, "radiusRaw": 16, "note": "임시로 대림상가 매핑 — 추후 문구점 좌표로 변경" },
+    { "kind": "hotplace", "id": "momstouch", "place3dId": 212, "radiusRaw": 16, "note": "임시로 신금호역 북측 상가 매핑" },
+
+    { "kind": "park", "id": "park_nongol", "name": "논골새싹공원", "place3dId": 253, "radiusRaw": 28 },
+    { "kind": "park", "id": "park_daehyeonsan", "name": "대현산배수지공원", "place3dId": 67, "radiusRaw": 30 },
+    { "kind": "park", "id": "park_singeumho", "name": "신금호공원", "place3dId": 254, "radiusRaw": 30 }
+  ],
+  "remoteGate": {
+    "gatePlace3dIds": [200, 211],
+    "radiusRaw": 20,
+    "fare": 450,
+    "destinations": [
+      { "kind": "academy", "id": "creative_coding_lab", "label": "💻 창의코딩랩 AI코딩학원 (행당역)", "travelMin": 10 },
+      { "kind": "academy", "id": "yeollin_geumho_badminton", "label": "🏸 열린금호교육문화관 (금호동)", "travelMin": 10 },
+      { "kind": "academy", "id": "blue_lagoon_seongdong", "label": "🏊 블루라군 성동점 (왕십리)", "travelMin": 15 },
+      { "kind": "academy", "id": "elite_academy_main", "label": "✨ 엘리트어학원 본관 (압구정)", "travelMin": 35 },
+      { "kind": "academy", "id": "nonsul_hwarang", "label": "✒️ 논술화랑 (대치·한티역)", "travelMin": 35 },
+      { "kind": "activity", "id": "errand_grandma_seongdong", "label": "🧺 외할머니댁 심부름 (청계벽산)", "travelMin": 15 },
+      { "kind": "activity", "id": "errand_junggye", "label": "🧺 중계동 심부름 (친할머니댁)", "travelMin": 35 },
+      { "kind": "activity", "id": "butterfly_garden", "label": "🦋 불암산 나비정원 (중계역)", "travelMin": 35 },
+      { "kind": "company", "id": "samsung_medison", "label": "🏢 부모님 회사 앞 (강동역·삼성메디슨)", "travelMin": 25 },
+      { "kind": "hotplace", "id": "mcdonalds", "label": "🍔 맥도날드 한양대점", "travelMin": 15 },
+      { "kind": "hotplace", "id": "burgerking", "label": "🍔 버거킹 왕십리센트라스점", "travelMin": 15 },
+      { "kind": "hotplace", "id": "gimbab", "label": "🍙 김밥천국 마장점", "travelMin": 15 }
+    ]
+  }
+}

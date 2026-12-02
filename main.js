@@ -94,6 +94,8 @@ const HOTPLACE_SEARCH_RADIUS_M = 900;
 
 const LOW_HUNGER = 30;
 const LOW_ENERGY = 20;
+const LOW_STAMINA_RUN_LOCK = 15;
+const FREE_DAY_START_MIN = 7 * 60 + 30; // 07:30 내 방에서 하루 시작
 const LATE_DILIGENCE_PENALTY = 1;
 const SAVE_KEY = "roymaker-save-v2";
 const CLOUD_SAVE_ID = "iroi"; // 가족 공용 세이브 — Firestore의 saves/{CLOUD_SAVE_ID} 문서 하나를 모든 기기가 공유
@@ -192,6 +194,18 @@ const state = {
   ui: { afterschoolCourse: null, careProgram: null },
   dayRunning: false,
   day: 1,
+  dayClock: FREE_DAY_START_MIN,
+  dayInitializedDay: 0,
+  statsAtStart: null,
+  breakfastDone: false,
+  dinnerDone: false,
+  partyDone: false,
+  outdoors: false,
+  worldBusy: false,
+  completedBlockIds: [],
+  walkDrainMin: 0,
+  runDrainMin: 0,
+  world3dTriggers: null,
   holidaySet: new Set(),
   cloud: { ready: false, db: null, docRef: null },
 };
@@ -347,7 +361,7 @@ async function loadStations(path) {
 }
 
 // index.html의 ?v= 자산 버전과 맞춰서 올릴 것 — 데이터 파일(JSON/CSV)도 브라우저 캐시에 걸리지 않게 함
-const DATA_VERSION = "20261114v";
+const DATA_VERSION = "20261202b";
 
 async function loadJSON(path) {
   const res = await fetch(`${path}?v=${DATA_VERSION}`);
@@ -465,6 +479,7 @@ function lerp(a, b, t) {
 }
 
 function distanceMeters(a, b) {
+  if (!a || !b) return Infinity;
   const metersPerDegLat = 111320;
   const metersPerDegLng = 111320 * Math.cos((a.lat * Math.PI) / 180);
   const dy = (b.lat - a.lat) * metersPerDegLat;
@@ -2025,6 +2040,7 @@ function presentChoice(panelId, heading, options, { body = null, tone = null, sp
     const spec = speaker && typeof portraitSpec === "function" ? portraitSpec(speaker) : null;
     panel.className = `map-overlay-panel pm-dialog${spec ? "" : " no-portrait"}`;
     panel.dataset.tone = tone ?? "";
+    panel.dataset.dismissKey = dismissKey ?? "";
     panel.innerHTML = "";
     panel.hidden = false;
 
@@ -2497,6 +2513,13 @@ function buildSaveData() {
     insaHistory: state.insaHistory ?? [],
     statHistory: state.statHistory ?? [],
     wardrobe: state.wardrobe,
+    dayClock: state.dayClock ?? FREE_DAY_START_MIN,
+    breakfastDone: !!state.breakfastDone,
+    dinnerDone: !!state.dinnerDone,
+    partyDone: !!state.partyDone,
+    completedBlockIds: Array.isArray(state.completedBlockIds) ? state.completedBlockIds : [],
+    statsAtStart: state.statsAtStart ?? null,
+    dayInitializedDay: state.dayInitializedDay ?? 0,
   };
 }
 
@@ -2520,6 +2543,15 @@ function applySaveData(data) {
   state.insaHistory = data.insaHistory ?? [];
   state.statHistory = data.statHistory ?? [];
   state.wardrobe = data.wardrobe ?? { owned: [], equipped: { set: null, top: null, bot: null, shoe: null, etc: null } };
+  state.dayClock = Number.isFinite(data.dayClock) ? data.dayClock : FREE_DAY_START_MIN;
+  state.breakfastDone = !!data.breakfastDone;
+  state.dinnerDone = !!data.dinnerDone;
+  state.partyDone = !!data.partyDone;
+  state.completedBlockIds = Array.isArray(data.completedBlockIds) ? data.completedBlockIds : [];
+  state.statsAtStart = data.statsAtStart ? { ...data.statsAtStart } : { ...state.character.stats };
+  state.dayInitializedDay = data.dayInitializedDay === state.day ? state.day : 0;
+  state.outdoors = false;
+  state.worldBusy = false;
 }
 
 function saveGame() {
@@ -3638,10 +3670,11 @@ function renderTimetable() {
         ? "✏️ 이번 주 계획대로 진행해요. 오늘과 남은 요일 일정은 아직 고칠 수 있어요(지난 요일은 잠김)."
         : "🌤️ 주말이에요 — 오늘 하루 일정만 짜요. 월요일이 되면 새 한 주 일정을 짠다.";
   }
-  document.getElementById("start-day-btn").textContent = `오늘(${WEEKDAY_LABELS[weekdayOf(state.day)]}) 일과 시작`;
+  document.getElementById("start-day-btn").textContent = `🚪 오늘(${WEEKDAY_LABELS[weekdayOf(state.day)]}) 외출하기`;
   const travelBtn = document.getElementById("travel-btn");
   if (travelBtn) travelBtn.hidden = weekdayOf(state.day) !== 1; // 여행은 월요일에만 떠날 수 있다
   syncRoomTravelButton();
+  if (typeof renderHomeHub === "function") renderHomeHub();
 
   renderPalette();
 }
@@ -3737,6 +3770,29 @@ function screenFade(text, duringDark) {
   });
 }
 
+// 외출·귀가 등 짧은 화면 전환용 페이드(취침 페이드보다 빠르고 경쾌하게)
+function quickFade(text, duringDark, { fadeMs = 320, holdMs = 240 } = {}) {
+  return new Promise((resolve) => {
+    const fade = document.getElementById("sleep-fade");
+    if (!fade) {
+      Promise.resolve(duringDark?.()).then(resolve);
+      return;
+    }
+    const label = fade.querySelector("span");
+    if (label) label.textContent = text;
+    fade.hidden = false;
+    requestAnimationFrame(() => fade.classList.add("on"));
+    setTimeout(async () => {
+      await duringDark?.();
+      fade.classList.remove("on");
+      setTimeout(() => {
+        fade.hidden = true;
+        resolve();
+      }, fadeMs);
+    }, fadeMs + holdMs);
+  });
+}
+
 // 하루 일정 짤 때 "오늘은 아무것도 안 한다" — 일과를 건너뛰고 바로 하루를 마친 뒤 Zzz…로 다음 날
 const REST_DAY_MESSAGE_MS = 1800;
 async function restWholeDay() {
@@ -3811,10 +3867,15 @@ function advanceToNextDay() {
   saveGame();
 
   state.dayRunning = false;
+  state.outdoors = false;
+  state.worldBusy = false;
+  state.dayInitializedDay = 0;
+  ensureTodayInitialized();
   const startBtn = document.getElementById("start-day-btn");
   startBtn.disabled = false;
   document.getElementById("rest-day-btn")?.removeAttribute("disabled");
   renderShop();
+  renderHomeHub();
 }
 
 function logLine(text) {
@@ -4536,6 +4597,8 @@ async function playGame(clock) {
 }
 
 function isAtHome() {
+  if (!state.outdoors && !state.walkModeActive) return true;
+  if (state.outdoors) return !!window.is3DCharacterNearHome?.();
   return distanceMeters(state.charPos, state.positions.home) <= ARRIVAL_RADIUS_M;
 }
 
@@ -5154,6 +5217,516 @@ async function runDay(blocks) {
   showDiary({ delta, gotSick });
 }
 
+// ════════════════════════════════════════════════════════════════════════════
+// ── 내 방 허브 ↔ 3D 자유 외출 루프 (1단계 코어) ──
+// 매일 07:30 내 방에서 시작하며, 집안활동·휴대전화·일정·잠자기·외출하기를 자유롭게 고른다.
+// 첫 외출 시 엄마 아침밥이 자동 연결되고, 3D 외출 중엔 현실 2초 = 게임 1분으로 시간이 흐르며
+// worldHour·허기/기력·22:00 자동 귀가·113동 우리집 귀가가 실시간으로 연동된다.
+// ════════════════════════════════════════════════════════════════════════════
+function clockIconFor(min) {
+  const h = (min / 60) % 24;
+  if (h >= 5 && h < 9) return "🌅";
+  if (h >= 9 && h < 17) return "☀️";
+  if (h >= 17 && h < 20) return "🌇";
+  return "🌙";
+}
+
+function ensureTodayInitialized() {
+  if (!state.character) return;
+  if (state.dayInitializedDay === state.day) return;
+  state.dayInitializedDay = state.day;
+  state.dayClock = FREE_DAY_START_MIN;
+  state.statsAtStart = { ...state.character.stats };
+  state.breakfastDone = false;
+  state.dinnerDone = false;
+  state.partyDone = false;
+  state.outdoors = false;
+  state.completedBlockIds = [];
+  state.walkDrainMin = 0;
+  state.runDrainMin = 0;
+  state.eventsToday = 0;
+  state.recentStranger = null;
+  state.lastEventClock = -Infinity;
+  state.calledToday = new Set();
+  state.companyVisitedToday = false;
+  state.momEarlyHomeToday = false;
+  state.momDateDone = false;
+  state.libraryHoursToday = 0;
+  state.libraryPraiseChecked = false;
+  state.unclePartyPending = false;
+  state.friendMeetup = null;
+  state.gameMinutesToday = 0;
+  state.homeworkMinutesToday = 0;
+  state.homeworkPraiseDone = false;
+  state.readingCountToday = 0;
+  state.readingPraiseDone = false;
+  state.errandDoneToday = false;
+  state.diaryEntries = [];
+  state.logicHistory = [...(state.logicHistory ?? []).filter((h) => h.day >= state.day - LOGIC_LOOKBACK_DAYS), { day: state.day, logic: state.character.stats.logic ?? 0 }];
+  state.diligenceHistory = [...(state.diligenceHistory ?? []).filter((h) => h.day >= state.day - DILIGENCE_LOOKBACK_DAYS), { day: state.day, diligence: state.character.stats.diligence ?? 0 }];
+  state.insaHistory = [...(state.insaHistory ?? []).filter((h) => h.day >= state.day - INSA_LOOKBACK_DAYS), { day: state.day, insa: state.character.stats.insa ?? 0 }];
+  state.placeEvents.forEach((pe) => {
+    pe.doneToday = false;
+    pe.dwell = 0;
+    pe.callsToday = new Set();
+  });
+}
+
+// 오늘 남은 일정 중 가장 빠른 1건을 3D 목적지 정보와 함께 돌려준다
+function nextScheduledGoal3D() {
+  if (!state.character) return null;
+  const doneSet = new Set(state.completedBlockIds ?? []);
+  const blocks = planFor(state.day);
+  const block = blocks.find((b) => !doneSet.has(b.id) && b.endMin > (state.dayClock ?? FREE_DAY_START_MIN) - 30);
+  if (!block) return null;
+  const disp = blockDisplay(block);
+  const triggers = state.world3dTriggers;
+  const local = triggers?.localTriggers ?? [];
+  const gateId = triggers?.remoteGate?.gatePlace3dIds?.[0] ?? 200;
+  let place3dId = null;
+  let entryPos = null;
+  let isRemote = false;
+  if (block.kind === "school" || block.kind === "afterschool" || block.kind === "care") {
+    const t = local.find((x) => x.kind === "school");
+    place3dId = t?.place3dId ?? 66;
+    entryPos = t?.entryPos ?? null;
+  } else if (block.kind === "academy") {
+    const t = local.find((x) => x.kind === "academy" && x.id === block.academyId);
+    if (t) {
+      place3dId = t.place3dId;
+      entryPos = t.entryPos ?? null;
+    } else {
+      place3dId = gateId;
+      isRemote = true;
+    }
+  } else if (block.kind === "activity") {
+    const act = state.activities.find((a) => a.id === block.activityId);
+    if (act?.location === "home") {
+      place3dId = 0;
+    } else {
+      place3dId = gateId;
+      isRemote = true;
+    }
+  }
+  return {
+    blockId: block.id,
+    kind: block.kind,
+    startMin: block.startMin,
+    endMin: block.endMin,
+    timeText: minutesToClock(block.startMin),
+    label: disp.label,
+    place3dId,
+    entryPos,
+    isRemote,
+  };
+}
+
+function renderHomeHub() {
+  if (!state.character) return;
+  const clockEl = document.getElementById("home-clock");
+  const nextEl = document.getElementById("home-next-schedule");
+  const bfBtn = document.getElementById("home-breakfast-btn");
+  const clock = state.dayClock ?? FREE_DAY_START_MIN;
+  if (clockEl) clockEl.textContent = `${clockIconFor(clock)} ${minutesToClock(clock)}`;
+  if (nextEl) {
+    const goal = nextScheduledGoal3D();
+    const hungry = (state.character.condition.hunger ?? 100) <= LOW_HUNGER;
+    if (goal) {
+      nextEl.textContent = `다음 일정: ${goal.timeText} ${goal.label}${hungry ? " · 🍚 배고픔" : ""}`;
+    } else {
+      nextEl.textContent = hungry ? "🍚 배가 고파요 (뛰기 불가)" : "오늘 남은 일정 없음 · 자유시간";
+    }
+  }
+  if (bfBtn) bfBtn.hidden = !!state.breakfastDone;
+  const busy = !!state.worldBusy || !!state.dayRunning;
+  document.querySelectorAll("#home-hub-menu button").forEach((b) => {
+    b.disabled = busy;
+  });
+  syncRoomTravelButton();
+}
+
+async function checkHomePendingEvents({ forceBeforeSleep = false } = {}) {
+  if ((state.libraryHoursToday ?? 0) > 0 && !state.libraryPraiseChecked && !state.outdoors) {
+    state.libraryPraiseChecked = true;
+    if (Math.random() < LIBRARY_PRAISE_CHANCE) await libraryPraise();
+  }
+  if (!state.dinnerDone && (forceBeforeSleep || state.dayClock >= DINNER_MIN)) {
+    state.dinnerDone = true;
+    await serveDinner();
+  }
+  if (state.momEarlyHomeToday && !state.momDateDone && (forceBeforeSleep || state.dayClock >= MOM_DATE_CLOCK)) {
+    state.momDateDone = true;
+    state.dayClock = await momDateEvent(state.dayClock);
+  }
+  if (state.unclePartyPending && (forceBeforeSleep || state.dayClock >= UNCLE_PARTY_CLOCK)) {
+    state.unclePartyPending = false;
+    state.dayClock = await unclePartyEvent(state.dayClock);
+  }
+}
+
+async function runHomeChore(activity) {
+  const start = state.dayClock;
+  const end = start + activity.durationMin;
+  await waitUntil(start, end, `${activity.icon} ${activity.name} 하는 중`, WAIT_PHASE_MS, { id: "chore" });
+  applyActivityEffects(activity);
+  const doneSet = new Set(state.completedBlockIds ?? []);
+  planFor(state.day).forEach((b) => {
+    if (b.kind === "activity" && b.activityId === activity.id) doneSet.add(b.id);
+  });
+  state.completedBlockIds = [...doneSet];
+  await presentChoice("event-panel", `${activity.icon} ${activity.name}`, [{ label: "▶", value: true }], {
+    body: `${activity.name} 끝! 집이 깔끔해졌어~`,
+    speaker: "iroi",
+  });
+  return end;
+}
+
+async function finishFreeDayAndSleep({ gotSick = false } = {}) {
+  ensureTodayInitialized();
+  if (!gotSick) {
+    await checkHomePendingEvents({ forceBeforeSleep: true });
+    logLine(`${minutesToClock(state.dayClock)} 잠자리에 들었다`);
+  }
+  const stressRecovery = planFor(state.day).length === 0 ? NO_SCHEDULE_STRESS_RECOVERY : DAILY_STRESS_RECOVERY;
+  applyEndOfDay(stressRecovery);
+  const delta = statDelta(state.statsAtStart ?? state.character.stats, state.character.stats);
+  state.lastDay = { day: state.day, delta };
+  saveGame();
+  if (typeof hideScene === "function") hideScene();
+  showDiary({ delta, gotSick });
+}
+
+async function doHomeBreakfast() {
+  if (state.worldBusy || state.dayRunning || state.breakfastDone) return;
+  ensureTodayInitialized();
+  state.worldBusy = true;
+  renderHomeHub();
+  try {
+    await serveBreakfast();
+    state.breakfastDone = true;
+    state.dayClock = Math.min(BEDTIME_MIN, state.dayClock + 15);
+    saveGame();
+  } finally {
+    state.worldBusy = false;
+    renderHomeHub();
+  }
+}
+
+async function openHomeActivities() {
+  if (state.worldBusy || state.dayRunning) return;
+  ensureTodayInitialized();
+  if (state.dayClock >= BEDTIME_MIN) {
+    await triggerHomeBedtime();
+    return;
+  }
+  state.worldBusy = true;
+  renderHomeHub();
+  try {
+    const chores = state.activities.filter((a) => a.location === "home");
+    const canParty = PARTY_WEEKDAYS.includes(weekdayOf(state.day)) && state.dayClock >= PARTY_MIN && !state.partyDone;
+    const options = [
+      { label: "📚 숙제 하기 (60분)", value: "homework" },
+      { label: "📖 독서 하기 (60분)", value: "reading" },
+      { label: "🎮 게임 하기 (60분)", value: "game" },
+      ...chores.map((a) => ({ label: `${a.icon} ${a.name}`, value: `chore:${a.id}` })),
+      { label: "🛋️ 그냥 1시간 쉬기", value: "idle" },
+    ];
+    if (canParty) options.push({ label: "🎉 엄마한테 파티하자고 말하기", value: "party" });
+    options.push({ label: "↩️ 돌아가기", value: "cancel" });
+
+    const pick = await presentChoice("event-panel", "🏠 집안활동", options, {
+      body: `${minutesToClock(state.dayClock)} · 집에서 무엇을 할까?`,
+      speaker: "iroi",
+    });
+    if (!pick || pick === "cancel") return;
+
+    let triggerErrandCandidate = false;
+    if (pick === "homework") {
+      state.dayClock = await doHomework(state.dayClock);
+      triggerErrandCandidate = true;
+    } else if (pick === "reading") {
+      state.dayClock = await readAtHome(state.dayClock);
+      triggerErrandCandidate = true;
+    } else if (pick === "game") {
+      state.dayClock = await playGame(state.dayClock);
+      triggerErrandCandidate = true;
+    } else if (pick === "idle") {
+      state.dayClock = await spendIdleTime(state.dayClock);
+      triggerErrandCandidate = true;
+    } else if (pick === "party") {
+      state.dayClock = await askForParty(state.dayClock);
+    } else if (pick.startsWith("chore:")) {
+      const act = chores.find((a) => a.id === pick.slice(6));
+      if (act) state.dayClock = await runHomeChore(act);
+    }
+
+    if (state.character.condition.stress >= STRESS_ILLNESS_THRESHOLD) {
+      triggerIllness();
+      await presentChoice("event-panel", "🏠 집", [{ label: "😴 잠자러 가기", value: true }], {
+        body: "몸이 너무 안 좋아… 오늘은 일찍 자야겠다.",
+        speaker: "iroi",
+      });
+      await finishFreeDayAndSleep({ gotSick: true });
+      return;
+    }
+
+    await checkHomePendingEvents();
+    if (triggerErrandCandidate && state.dayClock >= 16 * 60 && state.dayClock < BEDTIME_MIN) {
+      await maybeTriggerMomErrand(true);
+    }
+    saveGame();
+    if (state.dayClock >= BEDTIME_MIN) {
+      await presentChoice("event-panel", "🌙 밤", [{ label: "😴 잠자러 가기", value: true }], {
+        body: `벌써 ${minutesToClock(state.dayClock)}이야! 이제 자야겠다.`,
+        speaker: "iroi",
+      });
+      await finishFreeDayAndSleep();
+    }
+  } finally {
+    state.worldBusy = false;
+    renderHomeHub();
+  }
+}
+
+async function openHomePhone() {
+  if (state.worldBusy || state.dayRunning) return;
+  ensureTodayInitialized();
+  state.worldBusy = true;
+  renderHomeHub();
+  try {
+    const mins = await openPhone(state.dayClock);
+    state.dayClock = Math.min(BEDTIME_MIN, state.dayClock + (mins || 0));
+    await checkHomePendingEvents();
+    saveGame();
+  } finally {
+    state.worldBusy = false;
+    renderHomeHub();
+  }
+}
+
+async function triggerHomeBedtime() {
+  if (state.worldBusy || state.dayRunning) return;
+  ensureTodayInitialized();
+  state.worldBusy = true;
+  renderHomeHub();
+  try {
+    const ok = await presentChoice("event-panel", "😴 잠자기", [
+      { label: "😴 오늘 하루 마치고 잠자기", value: true },
+      { label: "↩️ 아직 안 잘래", value: false },
+    ], {
+      body: `${minutesToClock(state.dayClock)} · 오늘 하루를 마무리하고 일기를 쓸까?`,
+      speaker: "iroi",
+    });
+    if (!ok) return;
+    await finishFreeDayAndSleep();
+  } finally {
+    state.worldBusy = false;
+    renderHomeHub();
+  }
+}
+
+async function goOutTo3D() {
+  if (state.worldBusy || state.dayRunning) return;
+  ensureTodayInitialized();
+  if (state.dayClock >= BEDTIME_MIN) {
+    state.worldBusy = true;
+    renderHomeHub();
+    try {
+      await presentChoice("event-panel", "🌙 밤", [{ label: "😴 잠자러 가기", value: true }], {
+        body: `벌써 ${minutesToClock(state.dayClock)}이라 너무 늦었어! 내일 나가자.`,
+        speaker: "iroi",
+      });
+      await finishFreeDayAndSleep();
+    } finally {
+      state.worldBusy = false;
+      renderHomeHub();
+    }
+    return;
+  }
+  state.worldBusy = true;
+  renderHomeHub();
+  try {
+    // 하루 첫 외출 시 아침밥을 아직 안 먹었다면 엄마가 아침밥을 차려 주신다
+    if (!state.breakfastDone) {
+      await serveBreakfast();
+      state.breakfastDone = true;
+      state.dayClock = Math.min(BEDTIME_MIN, state.dayClock + 15);
+      saveGame();
+    }
+    await maybeShowIntro("goout");
+    await quickFade("밖으로 나간다…", () => {
+      state.outdoors = true;
+      showView("neighborhood");
+      window.enter3DFreeRoam?.(state.dayClock);
+    });
+  } finally {
+    state.worldBusy = false;
+    renderHomeHub();
+  }
+}
+
+async function returnHomeFrom3D({ forcedBedtime = false, gotSick = false } = {}) {
+  if (state.worldBusy) return;
+  state.worldBusy = true;
+  renderHomeHub();
+  try {
+    window.exitNeighborhoodFullscreen?.();
+    const fadeMsg = gotSick
+      ? "몸이 너무 안 좋아 집으로 돌아왔다…"
+      : forcedBedtime
+      ? "밤이 늦어 집으로 돌아왔다…"
+      : "집에 들어왔다…";
+    await quickFade(fadeMsg, () => {
+      state.outdoors = false;
+      showView("home");
+    });
+
+    if (gotSick) {
+      triggerIllness();
+      await presentChoice("event-panel", "🏠 집", [{ label: "😴 잠자러 가기", value: true }], {
+        body: "몸이 너무 안 좋아… 오늘은 일찍 자야겠다.",
+        speaker: "iroi",
+      });
+      await finishFreeDayAndSleep({ gotSick: true });
+      return;
+    }
+
+    if (forcedBedtime) {
+      if (!state.dinnerDone) {
+        state.dinnerDone = true;
+        await lateDinnerTalk();
+      }
+      await presentChoice("event-panel", "🌙 밤", [{ label: "😴 잠자러 가기", value: true }], {
+        body: `벌써 ${minutesToClock(state.dayClock)}이야! 이제 자야겠다.`,
+        speaker: "iroi",
+      });
+      await finishFreeDayAndSleep();
+      return;
+    }
+
+    // 19시 초과 귀가 시 늦은 저녁밥 분기, 19시 이하 귀가는 자동 체크
+    if (state.dayClock > DINNER_MIN && !state.dinnerDone) {
+      state.dinnerDone = true;
+      await lateDinnerTalk();
+    } else {
+      await checkHomePendingEvents();
+    }
+    if (state.dayClock >= 16 * 60 && state.dayClock < BEDTIME_MIN && !state.errandDoneToday) {
+      await maybeTriggerMomErrand(false);
+    }
+    saveGame();
+  } finally {
+    state.worldBusy = false;
+    renderHomeHub();
+  }
+}
+
+function wireHomeHub() {
+  document.getElementById("home-goout-btn")?.addEventListener("click", goOutTo3D);
+  document.getElementById("home-breakfast-btn")?.addEventListener("click", doHomeBreakfast);
+  document.getElementById("home-activity-btn")?.addEventListener("click", openHomeActivities);
+  document.getElementById("home-schedule-btn")?.addEventListener("click", () => {
+    if (!state.worldBusy && !state.dayRunning) showView("schedule");
+  });
+  document.getElementById("home-phone-btn")?.addEventListener("click", openHomePhone);
+  document.getElementById("home-sleep-btn")?.addEventListener("click", triggerHomeBedtime);
+}
+
+// ── 3D ↔ 본편 공용 브리지 ──
+window.getWorld3DTriggers = () => state.world3dTriggers;
+window.setFreeRoamClock = function setFreeRoamClock(clockMin) {
+  if (!Number.isFinite(clockMin)) return;
+  ensureTodayInitialized();
+  state.dayClock = Math.max(0, Math.min(23 * 60 + 59, Math.round(clockMin)));
+  renderHomeHub();
+};
+
+// 대화창·인트로·장면창·일기·모달이 떠 있는 동안엔 3D 이동과 자동 시계를 일시 정지한다
+// (단, 정류장 10m 이탈로 닫히는 busStopArrival 선택창만은 걸어서 벗어날 수 있도록 예외 처리)
+window.isWorld3DPaused = function isWorld3DPaused() {
+  if (state.worldBusy) return true;
+  const evPanel = document.getElementById("event-panel");
+  if (evPanel && !evPanel.hidden && evPanel.dataset.dismissKey !== "busStopArrival") return true;
+  for (const id of ["intro-panel", "scene-panel", "diary-overlay", "help-modal", "slot-modal"]) {
+    const el = document.getElementById(id);
+    if (el && !el.hidden) return true;
+  }
+  return false;
+};
+
+// 3D 자유 외출 중 현실 2초마다 게임 1분 경과 + 이동 허기/기력 소모 + 22:00 자동 귀가·몸살 체크
+window.advanceFreeRoamMinute = function advanceFreeRoamMinute({ moving = false, running = false } = {}) {
+  if (!state.character || state.worldBusy || window.isErrandActive?.()) return null;
+  ensureTodayInitialized();
+  state.dayClock = Math.min(BEDTIME_MIN, (state.dayClock ?? FREE_DAY_START_MIN) + 1);
+  let condChanged = false;
+  if (running) {
+    state.runDrainMin = (state.runDrainMin ?? 0) + 1;
+    if (state.runDrainMin >= 10) {
+      state.runDrainMin -= 10;
+      state.character.condition.hunger = Math.max(0, state.character.condition.hunger - 2);
+      state.character.condition.staminaNow = Math.max(0, state.character.condition.staminaNow - 1);
+      condChanged = true;
+    }
+  } else if (moving) {
+    state.walkDrainMin = (state.walkDrainMin ?? 0) + 1;
+    if (state.walkDrainMin >= 10) {
+      state.walkDrainMin -= 10;
+      state.character.condition.hunger = Math.max(0, state.character.condition.hunger - 1);
+      condChanged = true;
+    }
+  }
+  if (condChanged) renderStats(state.character);
+  if (state.character.condition.stress >= STRESS_ILLNESS_THRESHOLD) {
+    setTimeout(() => returnHomeFrom3D({ gotSick: true }), 0);
+  } else if (state.dayClock >= BEDTIME_MIN) {
+    setTimeout(() => returnHomeFrom3D({ forcedBedtime: true }), 0);
+  }
+  return {
+    clockMin: state.dayClock,
+    hunger: state.character.condition.hunger,
+    staminaNow: state.character.condition.staminaNow,
+  };
+};
+
+// 3D 화면 위 📱 휴대전화 버튼 클릭 시 호출
+window.open3DPhone = async function open3DPhone() {
+  if (!state.character || state.worldBusy || window.isErrandActive?.()) return;
+  ensureTodayInitialized();
+  state.worldBusy = true;
+  try {
+    const mins = await openPhone(state.dayClock);
+    state.dayClock = Math.min(BEDTIME_MIN, state.dayClock + (mins || 0));
+    window.syncNeighborhoodClock?.(state.dayClock);
+    renderStats(state.character);
+    saveGame();
+  } finally {
+    state.worldBusy = false;
+  }
+  if (state.dayClock >= BEDTIME_MIN) {
+    returnHomeFrom3D({ forcedBedtime: true });
+  }
+};
+
+// 3D에서 113동 우리집 앞 반경으로 돌아왔을 때 귀가 여부 확인
+window.on3DHomeApproach = async function on3DHomeApproach() {
+  if (!state.character || state.worldBusy || !state.outdoors || window.isErrandActive?.()) return;
+  state.worldBusy = true;
+  let enterHome = false;
+  try {
+    enterHome = await presentChoice("event-panel", "🏠 우리집 앞", [
+      { label: "🏠 집에 들어간다", value: true },
+      { label: "🚶 조금 더 돌아다닌다", value: false },
+    ], {
+      body: `${minutesToClock(state.dayClock)} · 우리집(113동) 앞에 도착했다. 집에 들어갈까?`,
+      speaker: "iroi",
+    });
+  } finally {
+    state.worldBusy = false;
+  }
+  if (enterHome) await returnHomeFrom3D({ forcedBedtime: false });
+};
+
 function showView(name) {
   // 캐시된 옛 index.html에는 "내 방" 화면이 없으니 그때는 주간 일정으로 대신 연다
   if (!document.getElementById(`view-${name}`)) name = "schedule";
@@ -5167,13 +5740,19 @@ function showView(name) {
 
   if (name === "home") {
     randomizeRoomCharacter();
-    syncRoomTravelButton();
+    renderHomeHub();
   }
 
   if (name === "exam" && typeof renderExamView === "function") renderExamView();
 
-  if (name === "neighborhood" && typeof window.initNeighborhood3D === "function") window.initNeighborhood3D();
-  else if (typeof window.pauseNeighborhood3D === "function") window.pauseNeighborhood3D();
+  if (name === "neighborhood" && typeof window.initNeighborhood3D === "function") {
+    ensureTodayInitialized();
+    state.outdoors = true;
+    window.initNeighborhood3D();
+    window.syncNeighborhoodClock?.(state.dayClock);
+  } else if (typeof window.pauseNeighborhood3D === "function") {
+    window.pauseNeighborhood3D();
+  }
 
   if (name === "map" && state.map) {
     state.map.relayout();
@@ -5445,11 +6024,20 @@ window.grantAdventureReward = grantAdventureReward;
 // 비행화 높으면 불량배가 늘어나는 식) 읽어가는 값들
 function getAdventureStatContext() {
   const c = state.character;
+  if (!c) return { insa: 0, social: 0, stress: 0, delinquency: 0, hunger: 100, staminaNow: 100, wallet: 0, clockMin: FREE_DAY_START_MIN, outdoors: false, nextGoal: null, lowHunger: LOW_HUNGER, lowStaminaRunLock: LOW_STAMINA_RUN_LOCK };
   return {
     insa: c.stats.insa ?? 0,
     social: c.stats.social ?? 0,
     stress: c.condition.stress ?? 0,
     delinquency: c.stats.delinquency ?? 0,
+    hunger: c.condition.hunger ?? 100,
+    staminaNow: c.condition.staminaNow ?? 100,
+    wallet: c.wallet ?? 0,
+    clockMin: state.dayClock ?? FREE_DAY_START_MIN,
+    outdoors: !!state.outdoors,
+    nextGoal: nextScheduledGoal3D(),
+    lowHunger: LOW_HUNGER,
+    lowStaminaRunLock: LOW_STAMINA_RUN_LOCK,
   };
 }
 window.getAdventureStatContext = getAdventureStatContext;
@@ -5492,8 +6080,10 @@ function wireHelp() {
 function wireNav() {
   document.querySelectorAll(".nav-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
-      // 엄마 심부름 중엔 거리 모험 화면을 벗어나지 못하게 한다(심부름을 끝까지 마쳐야 다음으로 넘어간다)
+      // 대화·이벤트·엄마 심부름 중엔 다른 화면으로 이탈하지 못하게 한다
+      if (state.worldBusy) return;
       if (btn.dataset.view !== "neighborhood" && window.isErrandActive?.()) return;
+      if (btn.dataset.view === "home") state.outdoors = false;
       showView(btn.dataset.view);
     });
   });
@@ -5502,15 +6092,8 @@ function wireNav() {
 
 function wireScheduleEditor() {
   document.getElementById("start-day-btn").addEventListener("click", () => {
-    if (state.dayRunning) return;
-    state.dayRunning = true;
-    document.getElementById("start-day-btn").disabled = true;
-  document.getElementById("rest-day-btn")?.setAttribute("disabled", "");
-    renderShop();
-    showView("map");
-    const blocksForToday = planFor(state.day).map((b) => ({ ...b }));
-    renderTimetable();
-    runDay(blocksForToday);
+    if (state.dayRunning || state.worldBusy) return;
+    goOutTo3D();
   });
 }
 
@@ -5650,6 +6233,7 @@ async function main() {
     placeEvents,
     parkFriends,
     travel,
+    world3dTriggers,
   ] = await Promise.all([
     loadJSON("data/character.json"),
     loadJSON("data/academies.json"),
@@ -5669,9 +6253,11 @@ async function main() {
     loadJSON("data/place_events.json"),
     loadJSON("data/park_friends.json"),
     loadJSON("data/travel.json"),
+    loadJSON("data/world3d_triggers.json").catch(() => null),
   ]);
   state.parkFriends = parkFriends;
   state.travel = travel;
+  state.world3dTriggers = world3dTriggers;
 
   school.segments = school.segments.map((seg) => ({
     ...seg,
@@ -5708,6 +6294,7 @@ async function main() {
   }
   renderDayHeader();
   pruneWeekPlan();
+  ensureTodayInitialized();
 
   renderStats(character);
   renderAcademies(academies, state.categoryMap);
@@ -5737,6 +6324,8 @@ async function main() {
   wireSlots();
   wireTravel();
   wireRoomTravel();
+  wireHomeHub();
+  renderHomeHub();
   wireExam();
   wireDestConfirm();
   document.getElementById("apply-academy-week-btn")?.addEventListener("click", applyAcademyScheduleThisWeek);

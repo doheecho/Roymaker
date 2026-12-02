@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Gaegu:wght@400;700&family=Gowun+Dodum&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261202a">
+<link rel="stylesheet" href="style.css?v=20261202b">
 </head>
 <body>
   <header>
@@ -61,6 +61,18 @@
               <img class="room-layer" data-slot="top" alt="" draggable="false" hidden>
               <img class="room-layer" data-slot="etc" alt="" draggable="false" hidden>
             </div>
+          </div>
+          <div id="home-status-bar" class="room-status-bar">
+            <span id="home-clock" class="room-clock">🌅 07:30</span>
+            <span id="home-next-schedule" class="room-next-schedule"></span>
+          </div>
+          <div id="home-hub-menu" class="room-hub-menu" aria-label="집에서 할 일">
+            <button type="button" id="home-goout-btn" class="room-hub-btn primary">🚪 외출하기</button>
+            <button type="button" id="home-breakfast-btn" class="room-hub-btn meal">🍚 아침밥 먹기</button>
+            <button type="button" id="home-activity-btn" class="room-hub-btn">📚 집안활동</button>
+            <button type="button" id="home-schedule-btn" class="room-hub-btn">📋 일정</button>
+            <button type="button" id="home-phone-btn" class="room-hub-btn">📱 휴대전화</button>
+            <button type="button" id="home-sleep-btn" class="room-hub-btn sleep">😴 잠자기</button>
           </div>
           <button type="button" id="wardrobe-btn" class="wardrobe-btn">👕 옷장</button>
           <button type="button" id="room-travel-btn" class="room-travel-btn">✈️ 여행 가기</button>
@@ -164,12 +176,6 @@
           <button type="button" id="map-recenter-btn" class="map-recenter-btn" title="이로이 위치로 (기본 축척)" aria-label="이로이 위치로 지도 옮기기">
             <img class="map-recenter-face" src="img/character-face.png" alt="">
           </button>
-          <div id="intro-panel" class="intro-panel" hidden></div>
-          <div id="scene-panel" class="scene-panel" hidden>
-            <canvas id="scene-canvas" width="128" height="80" aria-label="일정 애니메이션"></canvas>
-            <p id="scene-caption" class="scene-caption"></p>
-          </div>
-          <button type="button" id="phone-btn" class="phone-btn" hidden>📱 휴대전화</button>
           <div id="dpad" class="dpad" hidden>
             <button type="button" data-dir="up" aria-label="위로 이동">▲</button>
             <button type="button" data-dir="left" aria-label="왼쪽으로 이동">◀</button>
@@ -242,6 +248,7 @@
           </div>
           <p id="neighborhood3d-loading" class="muted">불러오는 중…</p>
           <p id="neighborhood3d-hud" class="neighborhood3d-hud" hidden></p>
+          <p id="neighborhood3d-goal-hud" class="neighborhood3d-goal-hud" hidden></p>
           <p id="neighborhood3d-toast" class="neighborhood3d-toast" hidden></p>
           <div id="neighborhood3d-busstop-popup" class="nb-busstop-popup"></div>
           <div id="neighborhood3d-led" class="nb-led" hidden>
@@ -256,6 +263,7 @@
           </div>
           <button type="button" id="neighborhood3d-reset-btn" class="neighborhood3d-reset-btn" hidden>🔄 다시 하기</button>
           <button type="button" id="neighborhood3d-mom-btn" class="neighborhood3d-mom-btn" hidden>👩 엄마 부르기</button>
+          <button type="button" id="neighborhood3d-phone-btn" class="neighborhood3d-phone-btn" hidden>📱 휴대전화</button>
           <button type="button" id="neighborhood3d-busstop-btn" class="neighborhood3d-busstop-btn" hidden>🚏<br>BUS STOP</button>
           <button type="button" id="neighborhood3d-exit-fullscreen-btn" class="neighborhood3d-exit-fullscreen-btn" hidden>↙ 화면 축소</button>
           <div class="neighborhood3d-move-group">
@@ -280,6 +288,12 @@
         </div>
       </div>
 
+      <div id="intro-panel" class="intro-panel" hidden></div>
+      <div id="scene-panel" class="scene-panel" hidden>
+        <canvas id="scene-canvas" width="128" height="80" aria-label="일정 애니메이션"></canvas>
+        <p id="scene-caption" class="scene-caption"></p>
+      </div>
+      <button type="button" id="phone-btn" class="phone-btn" hidden>📱 휴대전화</button>
       <div id="event-panel" class="map-overlay-panel pm-dialog" hidden></div>
     </section>
   </main>
@@ -384,8 +398,8 @@
       }
     }
   </script>
-  <script type="module" src="neighborhood3d.js?v=20261202a"></script>
-  <script src="main.js?v=20261202a"></script>
+  <script type="module" src="neighborhood3d.js?v=20261202b"></script>
+  <script src="main.js?v=20261202b"></script>
   <script>
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
