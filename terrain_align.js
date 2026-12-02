@@ -6,3 +6,10 @@
 //   raw x = 지형 x × scale + offsetX,   raw z = 지형 z × scale + offsetZ,   높이도 × scale(경사 각도는 그대로)
 // 지형 모델을 새로 뽑으면(범위·원점이 바뀌면) 이 값도 다시 맞춰야 한다.
 export const TERRAIN_ALIGN = { scale: 1.2367, offsetX: 227.09, offsetZ: -302.86 };
+
+// ── 지형 모델 파일 — 게임(neighborhood3d.js)과 맵 에디터("위치+고도 뽑기")가 같이 쓴다 ──
+// 2026-12-02: 국토정보플랫폼(국토정보맵)에서 받은 수치표고모델(90m 격자, data/terrain/ngii_dem90_seoul_east.img)로
+// 높이만 새로 만든 지형으로 바꿨다(tools/ngii_dem_to_glb.py). 예전 GameMap.glb(Blender GIS)와 범위·좌표·위성사진
+// 텍스처가 똑같아서 위 TERRAIN_ALIGN 값은 그대로 쓴다. 예전 GameMap.glb 높이는 건물·숲 높이까지 땅으로 잡혀 있어서
+// (롯데마트행당점 일대가 우리집보다 33m 높게 나오는 식) 바꿨다. 예전 지형으로 되돌리려면 "models/GameMap.glb"로.
+export const TERRAIN_GLB_FILE = "models/GameMap_ngii.glb";

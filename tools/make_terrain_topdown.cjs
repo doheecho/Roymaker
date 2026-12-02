@@ -22,7 +22,7 @@ const path = require("path");
 const http = require("http");
 
 const ROOT = path.resolve(__dirname, "..");
-const SRC_FILE = path.join(ROOT, "models", "GameMap.glb");
+const SRC_FILE = path.join(ROOT, "models", "GameMap_ngii.glb"); // terrain_align.js의 TERRAIN_GLB_FILE과 맞춘다
 const OUT_IMG = path.join(ROOT, "img", "gamemap_topdown.webp");
 const OUT_JSON = path.join(ROOT, "img", "gamemap_topdown.json");
 const MAX_PX = 2400; // 그림의 긴 변 최대 픽셀 — map_editor에서 확대해도 흐려 보이지 않을 만큼
@@ -112,7 +112,7 @@ async function main() {
   page.on("pageerror", (err) => console.error("페이지 오류:", err.message));
   await page.goto(`${base}/__render.html`);
   await page.waitForFunction(() => window.rendererReady === true, null, { timeout: 20000 });
-  const r = await page.evaluate(([u, mx]) => window.renderTerrain(u, mx), [`${base}/models/GameMap.glb`, MAX_PX]);
+  const r = await page.evaluate(([u, mx]) => window.renderTerrain(u, mx), [`${base}/models/${path.basename(SRC_FILE)}`, MAX_PX]);
   fs.writeFileSync(OUT_IMG, Buffer.from(r.dataUrl.split(",")[1], "base64"));
   fs.writeFileSync(OUT_JSON, JSON.stringify({ minX: r.minX, minZ: r.minZ, width: r.width, depth: r.depth }, null, 1) + "\n");
   console.log(`완료: ${path.relative(ROOT, OUT_IMG)} (${r.px[0]}×${r.px[1]}px), ${path.relative(ROOT, OUT_JSON)}`);

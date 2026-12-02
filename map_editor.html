@@ -885,7 +885,7 @@
   let terrainAlignCache = null;
   async function terrainAlign() {
     if (!terrainAlignCache) {
-      try { terrainAlignCache = (await import("./terrain_align.js?v=20261126a")).TERRAIN_ALIGN; } catch (err) { terrainAlignCache = { scale: 1, offsetX: 0, offsetZ: 0 }; }
+      try { terrainAlignCache = (await import("./terrain_align.js?v=20261202a")).TERRAIN_ALIGN; } catch (err) { terrainAlignCache = { scale: 1, offsetX: 0, offsetZ: 0 }; }
     }
     return terrainAlignCache;
   }
@@ -927,7 +927,8 @@
       const { MeshoptDecoder } = await import("three/addons/libs/meshopt_decoder.module.js");
       const loader = new GLTFLoader();
       loader.setMeshoptDecoder(MeshoptDecoder);
-      const gltf = await loader.loadAsync("models/GameMap.glb");
+      const terrainFile = (await import("./terrain_align.js?v=20261202a")).TERRAIN_GLB_FILE || "models/GameMap.glb";
+      const gltf = await loader.loadAsync(terrainFile);
       const terrainMesh = gltf.scene;
       terrainMesh.updateMatrixWorld(true);
       const ray = new THREE.Raycaster();
