@@ -361,7 +361,7 @@ async function loadStations(path) {
 }
 
 // index.html의 ?v= 자산 버전과 맞춰서 올릴 것 — 데이터 파일(JSON/CSV)도 브라우저 캐시에 걸리지 않게 함
-const DATA_VERSION = "20261202d";
+const DATA_VERSION = "20261203d";
 
 async function loadJSON(path) {
   const res = await fetch(`${path}?v=${DATA_VERSION}`);
@@ -1818,6 +1818,8 @@ async function openPhone(clock) {
     contact.companyVisit &&
     companyPos &&
     !state.companyVisitedToday &&
+    !state.outdoors &&
+    state.charPos &&
     distanceMeters(state.charPos, companyPos) <= visit.radiusM
   ) {
     if (visit.persuade && contact.id === visit.persuade.contactId) {
@@ -1841,7 +1843,7 @@ async function openPhone(clock) {
       pe.calls?.[contact.id] &&
       !pe.callsToday?.has(contact.id) &&
       ((near3D?.nearPlaceEventIds?.includes(pe.id)) ||
-        (pe.pos && distanceMeters(state.charPos, pe.pos) <= pe.callRadiusM))
+        (!state.outdoors && pe.pos && state.charPos && distanceMeters(state.charPos, pe.pos) <= pe.callRadiusM))
   );
   if (placeCall) return placeSpecialCall(placeCall, contact, clock);
 
@@ -4488,6 +4490,7 @@ async function eveningFreeTime(clock, pendingTalk = null, needsDinner = false) {
 async function spendIdleTime(clock) {
   const end = clock + IDLE_TIME_MIN;
   await waitUntil(clock, end, "🛋️ 그냥 시간을 보내는 중", WAIT_PHASE_MS, { id: "rest" });
+  if (typeof hideScene === "function") hideScene();
   logLine(`${minutesToClock(end)} 딱히 할 일 없이 그냥 시간을 보냈다`);
   diary("딱히 할 일이 없어서 그냥 빈둥거리며 한 시간을 보냈다.");
   return end;
@@ -4684,9 +4687,14 @@ async function runMomErrand(atHome) {
   showView("neighborhood");
   window.startErrand?.({ storeIds: [5, 29], hudText: "🧺 엄마의 심부름 : 편의점 다녀오기" });
 
-  const storeId = await new Promise((resolve) => {
-    window.onErrandStoreArrival = resolve;
-  });
+  let storeId;
+  try {
+    storeId = await new Promise((resolve) => {
+      window.onErrandStoreArrival = resolve;
+    });
+  } finally {
+    window.onErrandStoreArrival = null;
+  }
   const store = ERRAND_STORES[storeId];
 
   await maybeShowIntro(store.introId);
@@ -4717,11 +4725,16 @@ async function runMomErrand(atHome) {
 
   const boughtCorrect = chosen === correctItem;
   window.errandDialogDone?.();
-  await new Promise((resolve) => {
-    window.onErrandHomeReturn = resolve;
-  });
+  try {
+    await new Promise((resolve) => {
+      window.onErrandHomeReturn = resolve;
+    });
+  } finally {
+    window.onErrandHomeReturn = null;
+  }
 
   await screenFade("무사히 집에 들어왔다...", async () => {
+    state.outdoors = false;
     showView("home");
   });
 
@@ -5516,6 +5529,7 @@ async function openHomeActivities() {
       await finishFreeDayAndSleep();
     }
   } finally {
+    if (typeof hideScene === "function") hideScene();
     state.worldBusy = false;
     renderHomeHub();
   }
@@ -5532,6 +5546,7 @@ async function openHomePhone() {
     await checkHomePendingEvents();
     saveGame();
   } finally {
+    if (typeof hideScene === "function") hideScene();
     state.worldBusy = false;
     renderHomeHub();
   }
@@ -5554,6 +5569,7 @@ async function triggerHomeBedtime() {
     if (!ok) return;
     await finishFreeDayAndSleep();
   } finally {
+    if (typeof hideScene === "function") hideScene();
     state.worldBusy = false;
     renderHomeHub();
   }
@@ -5572,6 +5588,7 @@ async function goOutTo3D() {
       });
       await finishFreeDayAndSleep();
     } finally {
+      if (typeof hideScene === "function") hideScene();
       state.worldBusy = false;
       renderHomeHub();
     }
@@ -5594,6 +5611,7 @@ async function goOutTo3D() {
       window.enter3DFreeRoam?.(state.dayClock);
     });
   } finally {
+    if (typeof hideScene === "function") hideScene();
     state.worldBusy = false;
     renderHomeHub();
   }
@@ -5649,7 +5667,15 @@ async function returnHomeFrom3D({ forcedBedtime = false, gotSick = false } = {})
       await maybeTriggerMomErrand(false);
     }
     saveGame();
+    if (state.dayClock >= BEDTIME_MIN) {
+      await presentChoice("event-panel", "🌙 밤", [{ label: "😴 잠자러 가기", value: true }], {
+        body: `벌써 ${minutesToClock(state.dayClock)}이야! 이제 자야겠다.`,
+        speaker: "iroi",
+      });
+      await finishFreeDayAndSleep();
+    }
   } finally {
+    if (typeof hideScene === "function") hideScene();
     state.worldBusy = false;
     renderHomeHub();
   }
@@ -5676,15 +5702,16 @@ window.setFreeRoamClock = function setFreeRoamClock(clockMin) {
 };
 
 // 대화창·인트로·장면창·일기·모달이 떠 있는 동안엔 3D 이동과 자동 시계를 일시 정지한다
-// (단, 정류장 10m 이탈로 닫히는 busStopArrival 선택창만은 걸어서 벗어날 수 있도록 예외 처리)
+// (단, 정류장 10m 이탈로 닫히는 busStopArrival 선택창과, 엄마 심부름 도보 이동 중에는 자유롭게 이동할 수 있어야 한다)
 window.isWorld3DPaused = function isWorld3DPaused() {
-  if (state.worldBusy) return true;
   const evPanel = document.getElementById("event-panel");
   if (evPanel && !evPanel.hidden && evPanel.dataset.dismissKey !== "busStopArrival") return true;
-  for (const id of ["intro-panel", "scene-panel", "diary-overlay", "help-modal", "slot-modal"]) {
+  for (const id of ["intro-panel", "scene-panel", "diary-overlay", "help-modal", "slot-modal", "sleep-fade"]) {
     const el = document.getElementById(id);
     if (el && !el.hidden) return true;
   }
+  if (window.isErrandActive?.()) return false;
+  if (state.worldBusy) return true;
   return false;
 };
 
@@ -6343,6 +6370,7 @@ function showView(name) {
   document.getElementById("main-view").dataset.view = name;
 
   if (name === "home") {
+    state.outdoors = false;
     randomizeRoomCharacter();
     renderHomeHub();
   }
