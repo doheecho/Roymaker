@@ -7,7 +7,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import * as MAP_DATA from "./map_data.js?v=20261203j";
+import * as MAP_DATA from "./map_data.js?v=20261203m";
 import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D } from "./road_markings.js?v=20261128a";
 import { FENCE_TYPES, DEFAULT_FENCE_TYPE } from "./fence_types.js?v=20261125b";
 import { TERRAIN_ALIGN, TERRAIN_GLB_FILE } from "./terrain_align.js?v=20261202a";
@@ -2738,7 +2738,7 @@ const yellowLineMat = new THREE.MeshBasicMaterial({ color: LANE_YELLOW });
 let schoolDecals = []; // 어린이 보호구역 글씨 자리 { x, z(가운데, 월드), fx, fz(차가 달리는 방향), w, l(월드), y }
 function buildRoadRibbon(seg, segIndex) {
   const fullRawPts = roadPolyline(seg);
-  const clip = clipPolylineForParkHillsGates(fullRawPts);
+  const clip = clipPolylineForEastPortal(fullRawPts);
   const rawPts = clip ? clip.pts : fullRawPts;
   const pts = rawPts.map(([x, z]) => [x * WORLD_SCALE, z * WORLD_SCALE]);
   const n = pts.length;
@@ -2783,8 +2783,7 @@ function buildRoadRibbon(seg, segIndex) {
   const dashY = surfaceY + 0.0025;
   const halfDashRaw = dashLen / WORLD_SCALE / 2;
   const inGap = (sRaw) => gaps.some(([g0, g1]) => sRaw + halfDashRaw > g0 && sRaw - halfDashRaw < g1);
-  const dashMinX = clip?.cutX != null ? (clip.cutX + 1.5) * WORLD_SCALE : -Infinity;
-  const dashMaxZ = clip?.cutZ != null ? (clip.cutZ - 1.5) * WORLD_SCALE : Infinity;
+  const dashMinX = clip ? (clip.cutX + 1.5) * WORLD_SCALE : -Infinity;
   function pushDashes(offset, list) {
     let dist = 0;
     let nextDashAt = step / 2;
@@ -2800,7 +2799,7 @@ function buildRoadRibbon(seg, segIndex) {
           const t = (nextDashAt - dist) / segLen;
           if (inGap(nextDashAt / WORLD_SCALE)) { nextDashAt += step; continue; }
           const dx1 = x1 + dx * t + perpX * offset, dz1 = z1 + dz * t + perpZ * offset;
-          if (dx1 < dashMinX || dz1 > dashMaxZ) { nextDashAt += step; continue; }
+          if (dx1 < dashMinX) { nextDashAt += step; continue; }
           list.push({ x: dx1, z: dz1, yaw, y: dashY + getTerrainY(dx1, dz1) });
           nextDashAt += step;
         }
@@ -3032,7 +3031,7 @@ function buildRoadFootprints() {
   if (roadFootprintsCache) return roadFootprintsCache;
   roadFootprintsCache = ROAD_SEGMENTS.map((seg, i) => {
     const rawPts = roadPolyline(seg);
-    const clip = clipPolylineForParkHillsGates(rawPts);
+    const clip = clipPolylineForEastPortal(rawPts);
     const pts = (clip ? clip.pts : rawPts).map(([x, z]) => [x * WORLD_SCALE, z * WORLD_SCALE]);
     const xs = pts.map((q) => q[0]), zs = pts.map((q) => q[1]);
     return {
@@ -3371,7 +3370,7 @@ function collectChainSidewalk(members, stores, conns) {
   const first = ROAD_SEGMENTS[members[0].idx];
   const { pts: fullRawPts, gaps, len: fullRawLen } = chainGeometry(members);
   if (fullRawPts.length < 2) return;
-  const clip = clipPolylineForParkHillsGates(fullRawPts);
+  const clip = clipPolylineForEastPortal(fullRawPts);
   const rawPts = clip ? clip.pts : fullRawPts;
   let rawLen = fullRawLen;
   if (clip) {
@@ -3992,9 +3991,7 @@ let streetlightTransforms = []; // { x, z, yaw }
 
 function placeRoadsideProps(seg, segIndex) {
   const gaps = roadMarkings.gaps[segIndex] || []; // 교차로 안쪽(차선을 비운 구간)에는 가로등도 세우지 않는다
-  const fullRawPts = roadPolyline(seg);
-  const clip = clipPolylineForParkHillsGates(fullRawPts);
-  const pts = (clip ? clip.pts : fullRawPts).map(([x, z]) => [x * WORLD_SCALE, z * WORLD_SCALE]);
+  const pts = roadPolyline(seg).map(([x, z]) => [x * WORLD_SCALE, z * WORLD_SCALE]);
   const total = polylineLength(pts);
   if (total < 1e-3) return;
   const roadW = seg.width * WORLD_SCALE;
@@ -4006,9 +4003,7 @@ function placeRoadsideProps(seg, segIndex) {
     const { x, z, dirX, dirZ } = pointAlongPolyline(pts, d);
     const px = -dirZ, pz = dirX;
     const offset = roadW / 2 + STREETLIGHT_OFFSET_GAP;
-    const lx = x + px * offset * lightSide, lz = z + pz * offset * lightSide;
-    if (parkHillsWalkHeightAt(lx, lz) !== null) continue;
-    streetlightTransforms.push({ x: lx, z: lz, yaw: Math.atan2(dirX, dirZ) });
+    streetlightTransforms.push({ x: x + px * offset * lightSide, z: z + pz * offset * lightSide, yaw: Math.atan2(dirX, dirZ) });
   }
 }
 
@@ -4585,32 +4580,6 @@ function parkHillsBackGateApproachHeightAt(x, z) {
   if (w < 1e-4) return null;
   const ry = rawTerrainY(x, z);
   return ry + (bg.targetY - ry) * w;
-}
-
-// 금파힐 동측 주차장 입구(출입구 2)와 북측 후문(id 201) 진입 도로가
-// 3D 모델링된 경사로·과속방지턱·단지 내부 도로 위로 겹쳐 덮지 않도록 입구 경계에서 깔끔히 자른다.
-function clipPolylineForParkHillsGates(rawPts) {
-  const eastClip = clipPolylineForEastPortal(rawPts);
-  if (eastClip) return eastClip;
-  const bg = parkHillsBackGate;
-  if (!bg || !rawPts || rawPts.length < 2) return null;
-  const first = rawPts[0], last = rawPts[rawPts.length - 1];
-  if (!(first[1] < bg.cutZRaw - 5.0 && last[1] > bg.cutZRaw + 2.0 && Math.abs(last[0] - bg.gx) < 12.0)) {
-    return null;
-  }
-  const cutZ = bg.cutZRaw;
-  const out = [first];
-  for (let i = 0; i < rawPts.length - 1; i++) {
-    const a = rawPts[i], b = rawPts[i + 1];
-    if (b[1] <= cutZ) {
-      out.push(b);
-    } else {
-      const t = (cutZ - a[1]) / (b[1] - a[1] || 1e-6);
-      out.push([a[0] + (b[0] - a[0]) * t, cutZ]);
-      break;
-    }
-  }
-  return out.length >= 2 ? { pts: out, cutZ } : null;
 }
 
 // 잘린 동측 주차장 진입 도로 끝(x=cutX)과 사선 Walk_EastPortal_Driveway 외곽 변(E0→E1) 사이를
