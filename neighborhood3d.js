@@ -2134,13 +2134,24 @@ function buildFences() {
     const bay = L / n;
     const withBase = f.base !== false;
     const drop = withBase ? 0 : T.baseH || 0;
-    // 바닥 높이: 기둥(칸 경계)마다 그 자리 지형 높이 + (토막 가운데가 보도 위면 보도 턱 높이)
+    // 바닥 높이: 기둥(칸 경계)마다 그 자리 지형 높이 + (토막 가운데가 보도 위면 보도 턱 높이).
+    // 지대 단차(TERRAIN_SHAPES) 경계선에 정확히 맞춘 울타리는 부동소수점 경계 오차로 위아래로 튀지 않게
+    // 양옆 ±0.15m를 함께 확인해 단차가 있는 경계라면 높은 쪽(옹벽 상단) 높이에 안정적으로 세운다.
     const mx = (f.a[0] + f.b[0]) / 2 * W, mz = (f.a[1] + f.b[1]) / 2 * W;
     const lift = Math.max(0, groundHeightAt(mx, mz) - getTerrainY(mx, mz));
+    const edgeEps = 0.15 * W;
     const postY = [];
     for (let k = 0; k <= n; k++) {
       const t = k * bay;
-      postY.push(getTerrainY((f.a[0] + ux * t) * W, (f.a[1] + uz * t) * W) + lift);
+      const wx = (f.a[0] + ux * t) * W, wz = (f.a[1] + uz * t) * W;
+      const yC = getTerrainY(wx, wz);
+      const yL = getTerrainY(wx - uz * edgeEps, wz + ux * edgeEps);
+      const yR = getTerrainY(wx + uz * edgeEps, wz - ux * edgeEps);
+      if (Math.max(yL, yR) - Math.min(yL, yR) > 0.3 * W) {
+        postY.push(Math.max(yC, yL, yR));
+      } else {
+        postY.push(yC + lift);
+      }
     }
     const heightAt = (cx) => { // 토막을 따라 cx(raw m) 자리의 바닥 높이(기둥 사이는 직선으로)
       const k = Math.max(0, Math.min(n - 1, Math.floor(cx / bay)));
