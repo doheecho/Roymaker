@@ -161,7 +161,7 @@ export const PLACES = [
   { id: 232, name: "버스정류장", floors: 15, type: "버스정류장", x: 62.3, z: -280.3, model: "models/asset_버스정류장.glb", rotationDeg: 89.2, stopId: "04672" },
   { id: 234, name: "", floors: 15, type: "버스정류장", x: -42.6, z: -777.6, model: "models/asset_버스정류장.glb", rotationDeg: -93.9, stopId: "04276" },
   { id: 235, name: "논골.대림아파트107동.금호동벽산아파트", floors: 15, type: "버스정류장", x: 94.7, z: -251.6, model: "models/asset_버스정류장.glb", rotationDeg: -92, stopId: "04846" },
-  { id: 236, name: "", floors: 1, type: "버스정류장", x: -94.8, z: -174.6, model: "models/asset_버스정류장_금북초등학교.e편한세상금호105동.glb", rotationDeg: -179.4, scaleRatio: 1.3, stopId: "04515" },
+  { id: 236, name: "", floors: 1, type: "버스정류장", x: -94.8, z: -174.6, model: "models/asset_버스정류장.glb", rotationDeg: -179.4, stopId: "04515" },
   { id: 237, name: "성동구보건소 금호분소", floors: 5, type: "보건소", x: -393.1, z: 14.9, model: "models/place_성동구보건소금호분소.glb", rotationDeg: -1.9, scaleRatio: 1.5 },
   { id: 238, name: "금호센트럴자이 104동", floors: 15, type: "아파트", x: -111, z: 329.9, model: "models/place_금호센트럴자이104.glb", rotationDeg: 12.1, scaleRatio: 1.3 },
   { id: 239, name: "금호센트럴자이 103동", floors: 15, type: "아파트", x: -200.8, z: 305.1, model: "models/place_금호센트럴자이103.glb", rotationDeg: -107.9, scaleRatio: 1.3 },

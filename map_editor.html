@@ -354,6 +354,7 @@
     <span class="sep"></span>
     <button id="addPlaceBtn">🏢 건물 추가</button>
     <button id="dupPlaceBtn" title="선택한 건물을 일정 거리 옆에 그대로 복사합니다 (Ctrl+D)" disabled>📋 건물 복사</button>
+    <button id="addBusStopBtn" title="누른 뒤 도로를 클릭하면 같은 자리에서 우측 → 좌측 → 양쪽 순으로 버스정류장이 자동 배치됩니다 (도로 가장자리 2.5m · 1층 · asset_버스정류장.glb)">🚏 버스정류장 추가</button>
     <button id="addRoadBtn">🛣️ 도로 추가</button>
     <label id="roadHousesDefaultWrap" title="체크한 상태로 '도로 추가'로 새 도로를 그리면 그 도로 양옆에 한국형 주택이 자동 생성됩니다"><input id="roadHousesDefault" type="checkbox" /> 🏘️ 주택자동</label>
     <button id="addParkBtn">🌳 공원 추가</button>
@@ -3484,8 +3485,12 @@
   }
 
   // ── 추가 모드 ──
+  const BUS_STOP_EDGE_OFFSET = 2.5; // 도로 가장자리에서 정류장 중심까지 고정 거리(raw m, 도로 폭 무관 · 04591 기준)
+  const BUS_STOP_MODEL = "models/asset_버스정류장.glb";
+  let busStopCycle = null; // { segIdx, s, cx, cz, half, nx, nz, phase: 1|2|3, ids: number[] }
   const addButtons = {
     "add-place": document.getElementById("addPlaceBtn"),
+    "add-busstop": document.getElementById("addBusStopBtn"),
     "add-road": document.getElementById("addRoadBtn"),
     "add-park": document.getElementById("addParkBtn"),
     "add-tree": document.getElementById("addTreeBtn"),
@@ -3501,6 +3506,7 @@
   const MODE_HINT = {
     "select": "",
     "add-place": "지도를 클릭하면 그 자리에 새 건물이 생깁니다(다시 누르면 꺼집니다).",
+    "add-busstop": "도로를 클릭하면 우측 → 좌측 → 양쪽 순으로 버스정류장이 자동 배치됩니다(도로 가장자리 2.5m · 1층 · Esc로 종료).",
     "add-road": "지도를 두 번 클릭해서 도로의 시작점 → 끝점을 찍으세요(다시 누르면 꺼집니다).",
     "add-park": "지도를 클릭하면 그 자리에 20×20m 공원이 생깁니다 — 크기는 옆 칸에서 조절하세요(다시 누르면 꺼집니다).",
     "add-tree": "지도를 클릭할 때마다 나무가 하나씩 심어집니다(다시 누르면 꺼집니다).",
@@ -3566,6 +3572,7 @@
     pendingShape = null;
     pendingShapeSnaps = null;
     pendingShapeHover = null;
+    busStopCycle = null;
     mode = mode === next ? "select" : next;
     Object.entries(addButtons).forEach(([key, btn]) => btn.classList.toggle("active", key === mode));
     svg.classList.toggle("mode-add", mode !== "select");
@@ -3574,6 +3581,9 @@
       clearSelectionVisual();
       selected = null;
       renderPanel();
+      if (mode === "add-busstop" && activeLayerFilter !== "all") {
+        setLayerFilter("all", { force: true, silent: true });
+      }
       const needed = MODE_TO_FILTER[mode];
       if (needed && activeLayerFilter !== "all" && activeLayerFilter !== needed) {
         setLayerFilter(needed, { force: true, silent: true });
@@ -3584,6 +3594,7 @@
     if (mode === "delete") { refreshDeleteTargets(); toast("지울 교차로(빨간 점선 원)나 신호등(빨간 원)을 누르세요."); }
   }
   addButtons["add-place"].addEventListener("click", () => setMode("add-place"));
+  addButtons["add-busstop"].addEventListener("click", () => setMode("add-busstop"));
   addButtons["add-road"].addEventListener("click", () => setMode("add-road"));
   addButtons["add-park"].addEventListener("click", () => setMode("add-park"));
   addButtons["add-tree"].addEventListener("click", () => setMode("add-tree"));
@@ -3812,6 +3823,122 @@
       setMode("add-place"); // 토글 꺼서 select 모드로
       selectPlace(id);
       toast("건물을 추가했어요 — 오른쪽에서 이름·유형·모델을 채워주세요.");
+      return;
+    }
+    if (mode === "add-busstop") {
+      // 가장 가까운 도로 중심선 + 방향 찾기 (도로 폭과 무관하게 도로 가장자리에서 BUS_STOP_EDGE_OFFSET=2.5m 배치)
+      let hit = RM && RM.nearestRoadPoint ? RM.nearestRoadPoint(ROADS, rx, rz, 14) : null;
+      if (!hit) {
+        // road_markings.js 미로드 시 폴백
+        let best = null;
+        ROADS.forEach((seg, segIdx) => {
+          const pts = [];
+          if (seg.curve) {
+            for (let k = 0; k <= 16; k++) {
+              const u = k / 16, m = 1 - u;
+              pts.push([m * m * seg.a[0] + 2 * m * u * seg.curve[0] + u * u * seg.b[0], m * m * seg.a[1] + 2 * m * u * seg.curve[1] + u * u * seg.b[1]]);
+            }
+          } else {
+            pts.push(seg.a, seg.b);
+          }
+          let cum = 0;
+          for (let i = 0; i < pts.length - 1; i++) {
+            const [ax, az] = pts[i], [bx, bz] = pts[i + 1];
+            const dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz;
+            if (l2 < 1e-6) continue;
+            const len = Math.sqrt(l2);
+            const t = Math.max(0, Math.min(1, ((rx - ax) * dx + (rz - az) * dz) / l2));
+            const px = ax + dx * t, pz = az + dz * t;
+            const dist = Math.hypot(rx - px, rz - pz);
+            const half = (seg.width || 10) / 2;
+            if (dist <= half + 14) {
+              const score = dist - half;
+              if (!best || score < best.score) {
+                best = { seg: segIdx, s: cum + len * t, x: px, z: pz, dx: dx / len, dz: dz / len, half, dist, score };
+              }
+            }
+            cum += len;
+          }
+        });
+        hit = best;
+      }
+      if (!hit) { toast("도로 위(또는 바로 옆)를 눌러 주세요."); return; }
+
+      const removePlaceSilent = (pid) => {
+        const idx = PLACES.findIndex((p) => p.id === pid);
+        if (idx !== -1) PLACES.splice(idx, 1);
+        const n = placeNodes[pid];
+        if (n) {
+          n.g.remove();
+          n.rotLine.remove(); n.handle.remove(); n.handleHit.remove();
+          if (n.sky) n.sky.remove();
+          delete placeNodes[pid];
+        }
+      };
+
+      const sameSpot = busStopCycle &&
+        busStopCycle.segIdx === hit.seg &&
+        Math.abs(busStopCycle.s - hit.s) <= 14 &&
+        busStopCycle.ids.some((pid) => PLACES.some((p) => p.id === pid));
+
+      let anchor;
+      let nextPhase;
+      if (sameSpot) {
+        busStopCycle.ids.forEach(removePlaceSilent);
+        nextPhase = (busStopCycle.phase % 3) + 1; // 1(우측) → 2(좌측) → 3(양쪽) → 1
+        anchor = busStopCycle;
+      } else {
+        nextPhase = 1;
+        // 화면 기준 일관된 우측(+1)·좌측(-1) 법선: 남북 도로는 화면 오른쪽(+X)이 우측, 동서 도로는 화면 아래쪽(+Z)이 우측
+        let tx = hit.dx, tz = hit.dz;
+        if (Math.abs(tz) >= Math.abs(tx)) {
+          if (tz > 0) { tx = -tx; tz = -tz; }
+        } else if (tx < 0) {
+          tx = -tx; tz = -tz;
+        }
+        anchor = {
+          segIdx: hit.seg,
+          s: hit.s,
+          cx: hit.x,
+          cz: hit.z,
+          half: hit.half,
+          nx: -tz,
+          nz: tx,
+        };
+      }
+
+      const sides = nextPhase === 1 ? [1] : nextPhase === 2 ? [-1] : [1, -1];
+      const off = anchor.half + BUS_STOP_EDGE_OFFSET;
+      const createdIds = [];
+      for (const side of sides) {
+        const id = nextId(PLACES);
+        const bx = Math.round((anchor.cx + anchor.nx * side * off) * 10) / 10;
+        const bz = Math.round((anchor.cz + anchor.nz * side * off) * 10) / 10;
+        // asset_버스정류장.glb 앞면(+Z)이 도로 중심선 쪽(-side*normal)을 바라보도록 회전
+        const rotDeg = Math.round((Math.atan2(-anchor.nx * side, -anchor.nz * side) * 180 / Math.PI) * 10) / 10;
+        const place = {
+          id,
+          name: "",
+          floors: 1,
+          type: "버스정류장",
+          x: bx,
+          z: bz,
+          model: BUS_STOP_MODEL,
+          rotationDeg: rotDeg,
+        };
+        PLACES.push(place);
+        addPlaceNode(place);
+        createdIds.push(id);
+      }
+
+      busStopCycle = { ...anchor, phase: nextPhase, ids: createdIds };
+      selectPlace(createdIds[createdIds.length - 1]);
+      const phaseMsg = nextPhase === 1
+        ? "🚏 버스정류장 [우측] 배치 — 같은 자리를 다시 누르면 좌측 → 양쪽 순으로 바뀝니다"
+        : nextPhase === 2
+          ? "🚏 버스정류장 [좌측] 배치 — 같은 자리를 다시 누르면 양쪽에 배치됩니다"
+          : "🚏 버스정류장 [양쪽] 배치 완료 (우측+좌측 2개 · stopId는 오른쪽 패널에서 입력)";
+      toast(phaseMsg);
       return;
     }
     if (mode === "add-park") {
@@ -4605,6 +4732,7 @@
     TERRAIN_SHAPES.forEach(addShapeNode);
     INTERSECTION_ZONES.forEach(addZoneNode);
     setTerrainVisible();
+    busStopCycle = null;
     scheduleRoadMarkings();
     renderPanel();
     if (mode === "add-junction") refreshJoinSpots(false);
