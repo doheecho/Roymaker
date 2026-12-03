@@ -1249,11 +1249,11 @@
  },
  "models/place_섬진강민물장어.glb": {
   "file": "img/skyview/place_섬진강민물장어.webp",
-  "hash": "2e8b2da813",
-  "minX": -17.16,
-  "minZ": -7.519,
-  "width": 34.583,
-  "depth": 11.333
+  "hash": "c6572f9a0c",
+  "minX": -41.546,
+  "minZ": -27.889,
+  "width": 68.176,
+  "depth": 51.487
  },
  "models/place_성동공유센터.glb": {
   "file": "img/skyview/place_성동공유센터.webp",
