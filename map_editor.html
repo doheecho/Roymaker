@@ -102,6 +102,10 @@
   .road-line.selected { stroke: #e3482b !important; stroke-opacity: 0.85; }
   .sidewalk-line { stroke: #c7c2b4; stroke-linecap: round; pointer-events: none; }
   .railing-line { stroke: #4b5058; stroke-width: 1.6; stroke-dasharray: 3 2; pointer-events: none; }
+  .house-zone-line { stroke: rgba(217, 108, 60, 0.52); stroke-dasharray: 10 6; stroke-linecap: butt; pointer-events: none; }
+  .house-zone-line-outer { stroke: rgba(217, 108, 60, 0.28); stroke-dasharray: 6 8; stroke-linecap: butt; pointer-events: none; }
+  #roadHousesDefaultWrap { display: inline-flex; align-items: center; gap: 5px; background: #2d323c; border: 1px solid #484f5e; border-radius: 6px; padding: 4px 8px; font-size: 12px; color: #f0d7c4; cursor: pointer; user-select: none; }
+  #roadHousesDefaultWrap input { width: 15px; height: 15px; accent-color: #d96c3c; margin: 0; }
   /* 차선: 실제 폭(--w, 지도 px)이 화면에서 너무 가늘면 최소 굵기(--lane-min, 확대 배율로 계산)로 */
   .lane { fill: none; pointer-events: none; stroke-width: max(calc(var(--w) * 1px), calc(var(--lane-min, 1) * 1px)); }
   .lane-yellow { stroke: #f2c438; }
@@ -351,6 +355,7 @@
     <button id="addPlaceBtn">🏢 건물 추가</button>
     <button id="dupPlaceBtn" title="선택한 건물을 일정 거리 옆에 그대로 복사합니다 (Ctrl+D)" disabled>📋 건물 복사</button>
     <button id="addRoadBtn">🛣️ 도로 추가</button>
+    <label id="roadHousesDefaultWrap" title="체크한 상태로 '도로 추가'로 새 도로를 그리면 그 도로 양옆에 한국형 주택이 자동 생성됩니다"><input id="roadHousesDefault" type="checkbox" /> 🏘️ 주택자동</label>
     <button id="addParkBtn">🌳 공원 추가</button>
     <button id="addTreeBtn">🌲 나무 추가</button>
     <button id="addShapeBtn" title="실제 지형 위에 평지(운동장 등)·경사로(진입로 등) 구역을 그립니다 — 지도를 차례로 눌러 꼭짓점을 찍고, 첫 점을 다시 누르거나 Enter로 끝. 높이가 다른 구역 가장자리엔 게임이 옹벽을 세웁니다">⛰ 평지·경사 구역</button>
@@ -649,6 +654,10 @@
       if (lm) seg.lanes = parseInt(lm[1], 10);
       const ssm = line.match(/\bswStyle:\s*"(gray|red|beige|twotone)"/);
       if (ssm && ssm[1] !== "gray") seg.swStyle = ssm[1];
+      const hm = line.match(/\bhouses:\s*(true|"both"|"left"|"right")/);
+      if (hm) seg.houses = (hm[1] === "true" || hm[1] === '"both"') ? true : hm[1].slice(1, -1);
+      const hrm = line.match(/\bhouseRows:\s*([12])/);
+      if (hrm && hrm[1] === "2") seg.houseRows = 2;
       // 교차로 끝 설정(없으면 자동): 횡단보도·신호등을 끝(A/B)별로 켜고 끈 값
       for (const key of ["crosswalkA", "crosswalkB", "signalA", "signalB", "joinA", "joinB"]) {
         const km = line.match(new RegExp(`\\b${key}:\\s*(true|false)`));
@@ -1420,18 +1429,34 @@
   function updateRoadSidewalk(node) {
     node.sidewalk.innerHTML = "";
     const seg = node.seg;
-    if (!seg.sidewalk) return;
+    if (!seg.sidewalk && !seg.houses) return;
     const pts = roadPolylinePx(seg);
-    const sw = seg.sidewalk / SCALE;
-    const off = (seg.width / 2 + seg.sidewalk / 2) / SCALE;
-    [-off, off].forEach((o) => {
-      node.sidewalk.appendChild(el("path", { d: offsetPolylineD(pts, o), class: "sidewalk-line", fill: "none", "stroke-width": sw, style: `stroke: ${SIDEWALK_COLOR[seg.swStyle] || SIDEWALK_COLOR.gray}` }));
-    });
-    if (seg.railing) {
-      // 울타리 미리보기: 보도 도로 쪽 가장자리를 따라 짙은 점선
-      const ro = (seg.width / 2 + 0.25) / SCALE;
-      [-ro, ro].forEach((o) => {
-        node.sidewalk.appendChild(el("path", { d: offsetPolylineD(pts, o), class: "railing-line", fill: "none" }));
+    if (seg.sidewalk) {
+      const sw = seg.sidewalk / SCALE;
+      const off = (seg.width / 2 + seg.sidewalk / 2) / SCALE;
+      [-off, off].forEach((o) => {
+        node.sidewalk.appendChild(el("path", { d: offsetPolylineD(pts, o), class: "sidewalk-line", fill: "none", "stroke-width": sw, style: `stroke: ${SIDEWALK_COLOR[seg.swStyle] || SIDEWALK_COLOR.gray}` }));
+      });
+      if (seg.railing) {
+        // 울타리 미리보기: 보도 도로 쪽 가장자리를 따라 짙은 점선
+        const ro = (seg.width / 2 + 0.25) / SCALE;
+        [-ro, ro].forEach((o) => {
+          node.sidewalk.appendChild(el("path", { d: offsetPolylineD(pts, o), class: "railing-line", fill: "none" }));
+        });
+      }
+    }
+    if (seg.houses) {
+      // 주변 주택 자동생성 미리보기: A→B 기준 왼쪽(-1), 오른쪽(+1) 방향에 주황 점선 주택대 표시
+      const sides = seg.houses === "left" ? [-1] : seg.houses === "right" ? [1] : [-1, 1];
+      const swClear = Math.max(seg.sidewalk || 0, seg.width >= 20 ? 3 : 1);
+      const bandW = 8.5 / SCALE;
+      const off1 = (seg.width / 2 + swClear + 6.5) / SCALE;
+      const off2 = (seg.width / 2 + swClear + 19.5) / SCALE;
+      sides.forEach((s) => {
+        node.sidewalk.appendChild(el("path", { d: offsetPolylineD(pts, s * off1), class: "house-zone-line", fill: "none", "stroke-width": bandW }));
+        if (seg.houseRows === 2) {
+          node.sidewalk.appendChild(el("path", { d: offsetPolylineD(pts, s * off2), class: "house-zone-line-outer", fill: "none", "stroke-width": bandW }));
+        }
       });
     }
   }
@@ -1463,7 +1488,10 @@
     wireHoverTip(hit, () => {
       const st = roadStyleOf(node.seg);
       const kindText = st.kind === "walk" ? " · 보행용 도로" : st.kind === "school" ? ` · 어린이 보호구역 · ${st.lanes}차로` : ` · ${st.lanes}차로`;
-      return `도로 #${node.index} · 폭 ${node.seg.width}m${kindText}${node.seg.curve ? " · 곡선" : ""}${node.seg.sidewalk ? ` · 보도 ${node.seg.sidewalk}m` : ""}`;
+      const houseText = node.seg.houses
+        ? ` · 🏘️ 주택자동(${node.seg.houses === "left" ? "왼쪽" : node.seg.houses === "right" ? "오른쪽" : "양쪽"}${node.seg.houseRows === 2 ? "·2열" : ""})`
+        : "";
+      return `도로 #${node.index} · 폭 ${node.seg.width}m${kindText}${node.seg.curve ? " · 곡선" : ""}${node.seg.sidewalk ? ` · 보도 ${node.seg.sidewalk}m` : ""}${houseText}`;
     });
     updateRoadVisual(node);
     return node;
@@ -2929,6 +2957,42 @@
           renderPanel();
         }));
       }
+      // ── 주변 주택 자동생성 (체크하면 게임에서 이 도로 빈 땅에 한국형 빌라·상가·단독주택을 자동 생성) ──
+      const houseWrap = document.createElement("label");
+      houseWrap.className = "field";
+      houseWrap.style.cssText = "display:flex; align-items:center; gap:8px; cursor:pointer;";
+      const houseBox = document.createElement("input");
+      houseBox.type = "checkbox";
+      houseBox.checked = !!node.seg.houses;
+      houseBox.style.cssText = "width:18px; height:18px; accent-color:#d96c3c;";
+      houseBox.addEventListener("change", () => {
+        if (houseBox.checked) {
+          node.seg.houses = true;
+        } else {
+          delete node.seg.houses;
+          delete node.seg.houseRows;
+        }
+        updateRoadVisual(node);
+        renderPanel();
+      });
+      const houseText = document.createElement("span");
+      houseText.textContent = "🏘️ 주변 주택 자동생성 (이 도로 빈 땅에 한국형 빌라·단독주택 자동 배치)";
+      houseWrap.appendChild(houseBox);
+      houseWrap.appendChild(houseText);
+      panelBody.appendChild(houseWrap);
+      if (node.seg.houses) {
+        const curSide = node.seg.houses === "left" || node.seg.houses === "right" ? node.seg.houses : "both";
+        panelBody.appendChild(choice("주택 생성 방향 (지도의 A → B 기준)", [["both", "양쪽"], ["left", "왼쪽만"], ["right", "오른쪽만"]], curSide, (v) => {
+          node.seg.houses = v === "both" ? true : v;
+          updateRoadVisual(node);
+          renderPanel();
+        }, "주황 점선으로 표시된 쪽에 주택이 생겨요. 기존 건물·다른 도로·공원·금파힐 단지·급경사는 자동으로 피해요."));
+        panelBody.appendChild(choice("주택 깊이", [[1, "1열 (도로변)"], [2, "2열 (안쪽 골목까지)"]], node.seg.houseRows === 2 ? 2 : 1, (v) => {
+          if (v === 2) node.seg.houseRows = 2; else delete node.seg.houseRows;
+          updateRoadVisual(node);
+          renderPanel();
+        }));
+      }
       // ── 교차로 끝(A/B)별 횡단보도·신호등 ──
       const segIdx = ROADS.indexOf(node.seg);
       const endsBox = document.createElement("div");
@@ -3919,6 +3983,7 @@
       } else {
         const endPt = snapRoadPoint(Math.round(rx * 10) / 10, Math.round(rz * 10) / 10, null, null);
         const seg = { a: pendingRoadStart, b: endPt, width: 6 };
+        if (document.getElementById("roadHousesDefault")?.checked) seg.houses = true;
         ROADS.push(seg);
         const node = addRoadNode(seg);
         pendingLayer.innerHTML = "";
@@ -4165,9 +4230,13 @@
     const kindPart = r.kind === "walk" || r.kind === "school" ? `, kind: "${r.kind}"` : "";
     const lanesPart = Number.isFinite(r.lanes) ? `, lanes: ${r.lanes}` : "";
     const swPart = r.sidewalk && r.swStyle && r.swStyle !== "gray" ? `, swStyle: "${r.swStyle}"` : "";
+    const housesPart = r.houses === true || r.houses === "both"
+      ? ", houses: true"
+      : (r.houses === "left" || r.houses === "right" ? `, houses: "${r.houses}"` : "");
+    const houseRowsPart = r.houses && r.houseRows === 2 ? ", houseRows: 2" : "";
     const endParts = ["crosswalkA", "crosswalkB", "signalA", "signalB"].filter((k) => typeof r[k] === "boolean").map((k) => `, ${k}: ${r[k]}`).join("") +
       ["joinA", "joinB"].filter((k) => r[k] === false).map((k) => `, ${k}: false`).join("");
-    return `  { a: [${fmtNum(r.a[0])}, ${fmtNum(r.a[1])}], b: [${fmtNum(r.b[0])}, ${fmtNum(r.b[1])}], width: ${fmtNum(r.width)}${curvePart}${sidewalkPart}${railingPart}${kindPart}${lanesPart}${swPart}${endParts} },`;
+    return `  { a: [${fmtNum(r.a[0])}, ${fmtNum(r.a[1])}], b: [${fmtNum(r.b[0])}, ${fmtNum(r.b[1])}], width: ${fmtNum(r.width)}${curvePart}${sidewalkPart}${railingPart}${kindPart}${lanesPart}${swPart}${housesPart}${houseRowsPart}${endParts} },`;
   }
   function serializeTree(t) {
     return `[${fmtNum(t.x)}, ${fmtNum(t.z)}]`;
@@ -4564,7 +4633,7 @@
   undoBtn.addEventListener("click", undo);
   redoBtn.addEventListener("click", redo);
   // 바꾸기 직전에 기록: 지도(마커·손잡이·빈 곳 누르기), 오른쪽 패널(입력칸·버튼), 툴바의 추가/삭제 버튼
-  const NO_CHECKPOINT = "#undoBtn, #redoBtn, #zoomInBtn, #zoomOutBtn, #searchInput, #labelToggleWrap, #skyToggleWrap, #laneToggleWrap, #terrainToggleWrap, #layerFilterGroup, #tbScrollLeft, #tbScrollRight, #panelHeader, #exportBtn, #ghSaveBtn";
+  const NO_CHECKPOINT = "#undoBtn, #redoBtn, #zoomInBtn, #zoomOutBtn, #searchInput, #labelToggleWrap, #skyToggleWrap, #laneToggleWrap, #terrainToggleWrap, #roadHousesDefaultWrap, #layerFilterGroup, #tbScrollLeft, #tbScrollRight, #panelHeader, #exportBtn, #ghSaveBtn";
   document.addEventListener("pointerdown", (ev) => {
     const t = ev.target;
     if (!t || !t.closest || t.closest(NO_CHECKPOINT)) return;

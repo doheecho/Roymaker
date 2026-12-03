@@ -11,8 +11,8 @@ import * as MAP_DATA from "./map_data.js?v=20261203j";
 import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D } from "./road_markings.js?v=20261128a";
 import { FENCE_TYPES, DEFAULT_FENCE_TYPE } from "./fence_types.js?v=20261125b";
 import { TERRAIN_ALIGN, TERRAIN_GLB_FILE } from "./terrain_align.js?v=20261202a";
-import { BG_HOUSES, BG_HOUSE_TINTS } from "./bg_houses_data.js?v=20261203k";
-import { buildBgHouses } from "./bg_houses.js?v=20261203k";
+import { BG_HOUSES, BG_HOUSE_TINTS } from "./bg_houses_data.js?v=20261203l";
+import { buildBgHouses } from "./bg_houses.js?v=20261203l";
 
 let bgHouseSystem = null;
 
@@ -702,6 +702,15 @@ async function buildStaticScene() {
     worldScale: WORLD_SCALE,
     timeListeners,
     bgHousesData: BG_HOUSES,
+    roads: ROAD_SEGMENTS,
+    places: PLACES,
+    parks: PARKS,
+    terrainShapes: TERRAIN_SHAPES,
+    intersectionZones: INTERSECTION_ZONES,
+    fences: FENCES,
+    isForbidden: (wx, wz) => parkHillsWalkHeightAt(wx, wz) !== null,
+    buildingFootprints: BUILDING_FOOTPRINT_OVERRIDE,
+    typeStyles: TYPE_STYLE,
     tints: BG_HOUSE_TINTS,
     gltfLoader,
   });
