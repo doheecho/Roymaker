@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Gaegu:wght@400;700&family=Gowun+Dodum&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261203e">
+<link rel="stylesheet" href="style.css?v=20261203f">
 </head>
 <body>
   <header>
@@ -267,8 +267,11 @@
           <div id="neighborhood3d-fly-group" class="neighborhood3d-fly-group" hidden>
             <button type="button" id="neighborhood3d-fly-btn" class="neighborhood3d-fly-btn" title="맵 점검 고속 비행 (Shift+F)" aria-label="맵 점검 고속 비행">🪽</button>
             <div id="neighborhood3d-fly-alt" class="neighborhood3d-fly-alt" hidden>
-              <button type="button" id="neighborhood3d-fly-up" class="neighborhood3d-fly-alt-btn" title="고도 상승 (Space / E)" aria-label="고도 상승">▲</button>
-              <button type="button" id="neighborhood3d-fly-down" class="neighborhood3d-fly-alt-btn" title="고도 하강 (Q / C)" aria-label="고도 하강">▼</button>
+              <div class="neighborhood3d-fly-alt-row">
+                <button type="button" id="neighborhood3d-fly-up" class="neighborhood3d-fly-alt-btn" title="고도 상승 (Space / E)" aria-label="고도 상승">▲</button>
+                <button type="button" id="neighborhood3d-fly-down" class="neighborhood3d-fly-alt-btn" title="고도 하강 (Q / C)" aria-label="고도 하강">▼</button>
+              </div>
+              <button type="button" id="neighborhood3d-fly-land" class="neighborhood3d-fly-land-btn" title="땅으로 내려오기 (Shift+F)" aria-label="땅으로 내려오기">🛬 착지</button>
             </div>
           </div>
           <button type="button" id="neighborhood3d-busstop-btn" class="neighborhood3d-busstop-btn" hidden>🚏<br>BUS STOP</button>
@@ -405,7 +408,7 @@
       }
     }
   </script>
-  <script type="module" src="neighborhood3d.js?v=20261203e"></script>
+  <script type="module" src="neighborhood3d.js?v=20261203f"></script>
   <script src="main.js?v=20261203d"></script>
   <script>
     if ("serviceWorker" in navigator) {
