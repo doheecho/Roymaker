@@ -31,7 +31,7 @@ const TERRAIN_SHAPES = Array.isArray(MAP_DATA.TERRAIN_SHAPES) ? MAP_DATA.TERRAIN
 // 교차로 구역(맵 에디터 "⭕ 교차로 구역"): 신금호역 교차로처럼 복잡한 다지 교차로를 하나의 구역으로 묶는다
 const INTERSECTION_ZONES = Array.isArray(MAP_DATA.INTERSECTION_ZONES) ? MAP_DATA.INTERSECTION_ZONES : [];
 
-const ASSET_VERSION = "20261203c";
+const ASSET_VERSION = "20261203d";
 
 // 모든 .glb를 이 하나의 로더로 불러온다 — 로더를 호출마다 새로 만들면 매번 파서·확장 설정을
 // 다시 구성하는 비용이 들고, meshopt로 압축한 모델(용량 줄이려고 지오메트리를 압축해 둔 것)을
@@ -7014,6 +7014,7 @@ function promptDirectBusBoard(car, alreadyStopped = true) {
 function updateBusStopProximity() {
   if (!character || currentErrand || flyMode || is3DWorldPaused()) return;
   if (busFlowState?.phase === "waiting") {
+    rescueLateBus();
     // 기다리는 중엔 자유롭게 움직일 수 있게 했으니, 정류장에서 10m(raw) 이상 멀어지면 자동으로 대기를 접는다
     const stop = busStopCheckPoints.find((b) => b.stopId === busFlowState.stopId);
     if (stop && Math.hypot(character.position.x - stop.x, character.position.z - stop.z) > 10 * WORLD_SCALE) {
@@ -7132,9 +7133,8 @@ window.getBusStopInfo = function getBusStopInfo(stopId) {
 };
 window.startBusWait = function startBusWait(stopId, selectedBus) {
   const normId = normalizeStopId(stopId);
-  busFlowState = { phase: "waiting", stopId: normId, selectedBus };
-  // 기다리기로 한 노선 버스가 반대편(멀리)에 있으면 같은 노선의 직전 정류장 쪽으로 옮겨
-  // 실제 노선을 따라 곧 다가오도록 한다(너무 오래 기다리지 않게).
+  busFlowState = { phase: "waiting", stopId: normId, selectedBus, waitSec: 0, lastTick: performance.now() };
+  // 기다리기로 한 노선 버스를 정류장까지 게임 시간 2.5~4분 거리의 노선 위로 옮겨 곧 다가오게 한다(5분 안에 도착).
   bringAwaitedBusUpstream(normId, selectedBus);
 };
 window.cancelBusWait = function cancelBusWait() {
@@ -10224,39 +10224,105 @@ function spawnBusOnRoute(car) {
   return false;
 }
 
-// 플레이어가 정류장에서 특정 노선을 기다리기로 했을 때, 그 노선 버스가 반대편 멀리에 있다면
-// 같은 노선의 직전 정류장(시야 밖)으로 옮겨 실제 노선을 따라 곧 다가오게 해 준다.
-function bringAwaitedBusUpstream(stopId, selectedBus) {
-  if (!cars.length || !character) return;
-  const cp = character.position;
-  const targetBus =
-    cars.find((c) => c.type === "bus" && c.busNo === selectedBus && c.routeStops?.some((s) => s.stopId === stopId))
+// ── 정류장에서 기다리면 게임 시간 5분 안에 버스가 온다 (2026-12-03) ──
+// 게임 1분 = 현실 FREE_ROAM_SEC_PER_MIN(2)초라 5분 = 현실 10초. 버스가 한 대씩 긴 노선을 돌아서 그냥 두면
+// 한참 걸리니, 기다리기 시작하면 그 노선 버스를 "정류장까지 도로로 2.5~4분 거리"의 노선 위 자리로 옮겨 다가오게 하고,
+// 4.3분이 지나도 안 오면 한 번 더 바짝 당긴다.
+const BUS_WAIT_MAX_MIN = 5; // 이 안에 온다(게임 분)
+const BUS_WAIT_ETA_MIN = [2.5, 4]; // 처음 옮길 때 도착 예상(게임 분) — 이 사이에서 무작위
+const BUS_WAIT_RESCUE_MIN = 4.3; // 이때까지 안 왔으면 바짝 당긴다
+const BUS_EFFECTIVE_RAW_PER_SEC = (BUS_MAX_SPEED / WORLD_SCALE) * 0.6; // 신호·커브·감속을 감안한 평균 속도(raw/s)
+
+// (seg, dir, s) → 정류장까지 도로 경로: 지나갈 토막들(시작·끝 s)과 총 길이(raw)
+function busPathLegs(fromSeg, fromDir, fromS, stop) {
+  const steps = findBusRoadPath(fromSeg, fromDir, fromS, stop);
+  if (steps === null) return null;
+  const legs = [];
+  const exitOf = (seg, dir) => (dir > 0 ? carRoads[seg].L : 0);
+  if (!steps.length) legs.push({ seg: fromSeg, dir: fromDir, s0: fromS, s1: stop.s, stepIdx: -1 });
+  else {
+    legs.push({ seg: fromSeg, dir: fromDir, s0: fromS, s1: exitOf(fromSeg, fromDir), stepIdx: -1 });
+    steps.forEach((st, k) => {
+      const last = k === steps.length - 1;
+      const s0 = st.dir > 0 ? 0 : carRoads[st.seg].L;
+      legs.push({ seg: st.seg, dir: st.dir, s0, s1: last ? stop.s : exitOf(st.seg, st.dir), stepIdx: k });
+    });
+  }
+  let total = 0;
+  legs.forEach((l) => { l.len = Math.max(0, (l.s1 - l.s0) * l.dir); total += l.len; });
+  return { steps, legs, total };
+}
+
+// 버스를 정류장 앞 distRaw만큼 떨어진 노선 위 자리에 놓는다(직전 정류장 → 이 정류장 경로를 거슬러 올라가서)
+function placeBusBeforeStop(bus, idx, distRaw) {
+  const stops = bus.routeStops;
+  const stop = stops[idx];
+  const prevStop = stops[(idx - 1 + stops.length) % stops.length];
+  const r0 = carRoads[prevStop.seg];
+  if (!r0 || !r0.drivable) return false;
+  const s0 = Math.max(r0.gapA + 2, Math.min(r0.L - r0.gapB - 2, prevStop.s));
+  const path = busPathLegs(prevStop.seg, prevStop.dir, s0, stop);
+  if (!path) return false;
+  // 정류장에서 거꾸로 distRaw만큼 — 경로가 그보다 짧으면 직전 정류장에서 출발
+  let need = Math.max(0, path.total - distRaw), leg = path.legs[0], s = s0;
+  for (const l of path.legs) {
+    if (need <= l.len) { leg = l; s = l.s0 + need * l.dir; break; }
+    need -= l.len;
+  }
+  const r = carRoads[leg.seg];
+  s = Math.max(r.gapA + 1, Math.min(r.L - r.gapB - 1, s));
+  const lane = laneFor(bus, r);
+  const pose = carRoadPose(r, s, leg.dir, lane);
+  Object.assign(bus, {
+    active: true, mode: "road", seg: r.i, s, dir: leg.dir, lane, turn: null,
+    x: pose.x, z: pose.z, fx: pose.fx, fz: pose.fz,
+    dwell: 0, awaitingBoard: false, lastStop: prevStop, routeStopIdx: idx,
+    routePath: path.steps.slice(leg.stepIdx + 1), routePathIdx: 0,
+  });
+  bus.maxSpeed = bus.maxSpeed || BUS_MAX_SPEED;
+  bus.speed = bus.maxSpeed * 0.7;
+  return true;
+}
+
+// 기다리는 노선 버스가 정류장까지 도로로 얼마나 남았는지(raw) — 모르면 Infinity
+function busRoadDistToStop(bus, stop) {
+  if (!bus.active) return Infinity;
+  if (bus.mode !== "road") return Math.hypot(bus.x - stop.place.x * WORLD_SCALE, bus.z - stop.place.z * WORLD_SCALE) / WORLD_SCALE * 1.3;
+  const p = busPathLegs(bus.seg, bus.dir, bus.s, stop);
+  return p ? p.total : Infinity;
+}
+
+function findAwaitedBus(stopId, selectedBus) {
+  return cars.find((c) => c.type === "bus" && c.busNo === selectedBus && c.routeStops?.some((s) => s.stopId === stopId))
     || cars.find((c) => c.type === "bus" && c.routeStops?.some((s) => s.stopId === stopId));
+}
+
+// 플레이어가 정류장에서 특정 노선을 기다리기로 했을 때: 그 노선 버스가 게임 시간 몇 분 안에 오도록 당겨 온다.
+// etaMin을 주면 그만큼(게임 분) 거리로, 안 주면 BUS_WAIT_ETA_MIN 사이 무작위.
+function bringAwaitedBusUpstream(stopId, selectedBus, etaMin) {
+  if (!cars.length || !character || worldHour < 5) return;
+  const targetBus = findAwaitedBus(stopId, selectedBus);
   if (!targetBus || !targetBus.routeStops || targetBus.routeStops.length < 2) return;
   if (busFlowState?.phase === "riding" && busFlowState.car === targetBus) return;
-  const targetStop = busStopById.get(stopId);
-  if (!targetStop) return;
-  const tx = targetStop.place.x * WORLD_SCALE, tz = targetStop.place.z * WORLD_SCALE;
-  if (targetBus.active && Math.hypot(targetBus.x - tx, targetBus.z - tz) < 32) return; // 이미 가까이 다가오는 중
+  if (targetBus.awaitingBoard) return;
   const idx = targetBus.routeStops.findIndex((s) => s.stopId === stopId);
   if (idx < 0) return;
-  const prevIdx = (idx - 1 + targetBus.routeStops.length) % targetBus.routeStops.length;
-  const prevStop = targetBus.routeStops[prevIdx];
-  const r = carRoads[prevStop.seg];
-  if (!r || !r.drivable) return;
-  const s = Math.max(r.gapA + 2, Math.min(r.L - r.gapB - 2, prevStop.s));
-  const lane = laneFor(targetBus, r);
-  const pose = carRoadPose(r, s, prevStop.dir, lane);
-  if (Math.hypot(pose.x - cp.x, pose.z - cp.z) < 8) return; // 눈앞 순간이동 방지
-  Object.assign(targetBus, {
-    active: true, mode: "road", seg: r.i, s, dir: prevStop.dir, lane, turn: null,
-    x: pose.x, z: pose.z, fx: pose.fx, fz: pose.fz,
-    dwell: 0, awaitingBoard: false, lastStop: prevStop,
-    routeStopIdx: idx,
-  });
-  targetBus.maxSpeed = targetBus.maxSpeed || BUS_MAX_SPEED;
-  targetBus.speed = targetBus.maxSpeed * 0.7;
-  planBusToCurrentTarget(targetBus);
+  const stop = targetBus.routeStops[idx];
+  const eta = etaMin ?? (BUS_WAIT_ETA_MIN[0] + Math.random() * (BUS_WAIT_ETA_MIN[1] - BUS_WAIT_ETA_MIN[0]));
+  const distRaw = eta * FREE_ROAM_SEC_PER_MIN * BUS_EFFECTIVE_RAW_PER_SEC;
+  if (busRoadDistToStop(targetBus, stop) <= distRaw * 1.05) return; // 이미 그 안쪽에서 다가오는 중
+  placeBusBeforeStop(targetBus, idx, distRaw);
+}
+
+// 기다린 지 BUS_WAIT_RESCUE_MIN이 지나도 버스가 안 왔으면 바짝 당긴다(updateBusStopProximity에서 부른다)
+function rescueLateBus() {
+  const w = busFlowState;
+  if (!w || w.phase !== "waiting" || w.rescued) return;
+  w.waitSec = (w.waitSec || 0) + (performance.now() - (w.lastTick || performance.now())) / 1000;
+  w.lastTick = performance.now();
+  if (w.waitSec < BUS_WAIT_RESCUE_MIN * FREE_ROAM_SEC_PER_MIN) return;
+  w.rescued = true;
+  bringAwaitedBusUpstream(w.stopId, w.selectedBus, Math.max(0.4, BUS_WAIT_MAX_MIN - BUS_WAIT_RESCUE_MIN - 0.2));
 }
 
 function carRoadPose(r, s, dir, lane) {
