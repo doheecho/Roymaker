@@ -663,6 +663,14 @@
   "width": 21.5,
   "depth": 54
  },
+ "models/place_강동ect.glb": {
+  "file": "img/skyview/place_강동ect.webp",
+  "hash": "66f9657bc2",
+  "minX": -29.257,
+  "minZ": -26.079,
+  "width": 59.833,
+  "depth": 59.667
+ },
  "models/place_경찰서.glb": {
   "file": "img/skyview/place_경찰서.webp",
   "hash": "e2e7de0bf4",
