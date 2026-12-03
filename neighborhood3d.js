@@ -7,7 +7,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import * as MAP_DATA from "./map_data.js?v=20261203m";
+import * as MAP_DATA from "./map_data.js?v=20261203n";
 import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D } from "./road_markings.js?v=20261128a";
 import { FENCE_TYPES, DEFAULT_FENCE_TYPE } from "./fence_types.js?v=20261125b";
 import { TERRAIN_ALIGN, TERRAIN_GLB_FILE } from "./terrain_align.js?v=20261202a";
@@ -6085,13 +6085,6 @@ function adaptLotteMartToTerrain(entry, model) {
   const sr = entry.place.scaleRatio ?? 1;
   const rad = THREE.MathUtils.degToRad(entry.place.rotationDeg ?? 0);
   const cos = Math.cos(rad), sin = Math.sin(rad);
-  const NW_BASE_RAW = 47.2; // 서북쪽 행당로 전면 기준 고도(raw m)
-  const SE_BASE_RAW = 61.4; // 동남쪽 주차장·매장입구 기준 고도(raw m — 서북보다 +14.2m ≈ 4층 높음)
-  const SE_LIFT = (SE_BASE_RAW - NW_BASE_RAW) / sr; // 모델 로컬 Y 상승량(≈ +7.47)
-
-  entry.group.position.y = NW_BASE_RAW * W;
-  model.position.y = 0;
-  entry.group.updateMatrixWorld(true);
 
   const toWorldXZ = (mx, mz) => [
     (entry.place.x + (mx * cos + mz * sin) * sr) * W,
@@ -6101,6 +6094,21 @@ function adaptLotteMartToTerrain(entry, model) {
     const [wx, wz] = toWorldXZ(mx, mz);
     return getTerrainY(wx, wz) / W;
   };
+
+  // 실제 지형(GameMap_ngii.glb)에서 서북 전면(행당로)과 동남 주차장 고도를 직접 샘플링해
+  // 지형 파일이 바뀌어도 건물이 공중에 뜨지 않게 밀착시킨다(예전 Blender GIS 고정값 47.2/61.4 제거).
+  const nwSamples = [terrainRawAt(-16, -14), terrainRawAt(0, -14), terrainRawAt(16, -14)].filter(Number.isFinite);
+  const seSamples = [terrainRawAt(-12, 16), terrainRawAt(0, 16), terrainRawAt(12, 16)].filter(Number.isFinite);
+  const nwAvg = nwSamples.length ? nwSamples.reduce((a, b) => a + b, 0) / nwSamples.length : getTerrainY(entry.px, entry.pz) / W;
+  const seAvg = seSamples.length ? seSamples.reduce((a, b) => a + b, 0) / seSamples.length : nwAvg;
+  const NW_BASE_RAW = nwAvg + (entry.place.y || 0);
+  const SE_BASE_RAW = Math.max(NW_BASE_RAW, seAvg + (entry.place.y || 0));
+  const SE_LIFT = (SE_BASE_RAW - NW_BASE_RAW) / sr;
+
+  entry.group.position.y = NW_BASE_RAW * W;
+  model.position.y = 0;
+  entry.group.updateMatrixWorld(true);
+
   const terrainLift = (mx, mz, extraRaw = 0.12) => (terrainRawAt(mx, mz) + extraRaw - NW_BASE_RAW) / sr;
   const seLift = (mx, mz, extraRaw = 0.12) => (Math.max(SE_BASE_RAW, terrainRawAt(mx, mz) + extraRaw) - NW_BASE_RAW) / sr;
   const surfaceLift = (mx, mz, extraRaw = 0.12) => (mz >= 11.5 && mx >= -26.2 ? seLift(mx, mz, extraRaw) : terrainLift(mx, mz, extraRaw));
@@ -6319,8 +6327,8 @@ function adaptLotteMartToTerrain(entry, model) {
       // 동측 커브 지하주차장 출입구 포털·램프·옹벽·차단봉은 동남쪽 주차장 높이(+SE_LIFT)로
       shiftObjectModelY(child, SE_LIFT);
     });
-    // 동측 커브 램프 아래가 동쪽 경사면 위에서 뜨지 않게 받침 옹벽 추가(램프 바닥 슬래브 -1.38 아래로)
-    addFoundation(19.4, 35.4, 3.2, 17.5, -2.5, SE_LIFT - 1.45, rampWallMat);
+    // 동측 커브 램프 아래가 동쪽 경사면 위에서 뜨지 않게 받침 옹벽 추가(램프 바닥 슬래브 아래로 깊이 연장)
+    addFoundation(19.4, 35.4, 3.2, 17.5, -6.8, SE_LIFT - 1.35, rampWallMat);
   }
 
   const grpEnv = root.getObjectByName("Sidewalk_Trees_ParkedCars");
