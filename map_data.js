@@ -77,7 +77,7 @@ export const PLACES = [
   { id: 56, name: "행당한진타운 116동", floors: 15, type: "아파트", x: 778.6, z: -322.5, model: "models/place_hanjin116.glb", scaleRatio: 1.4 },
   { id: 57, name: "행당한진타운 117동", floors: 15, type: "아파트", x: 806.9, z: -190.1, model: "models/place_hanjin117.glb", scaleRatio: 1.4 },
   { id: 58, name: "행당한진타운 118동", floors: 15, type: "아파트", x: 858.2, z: -285, model: "models/place_hanjin118.glb", scaleRatio: 1.4 },
-  { id: 59, name: "행당한진타운 119동", floors: 15, type: "아파트", x: 897.1, z: -154.4, model: "models/place_hanjin119.glb", scaleRatio: 1.4 },
+  { id: 59, name: "행당한진타운 119동", floors: 15, type: "아파트", x: 2076, z: -231.7, model: "models/place_hanjin119.glb", scaleRatio: 1.4 },
   { id: 60, name: "행당한진타운 120동", floors: 15, type: "아파트", x: 949.8, z: -238, model: "models/place_hanjin120.glb", rotationDeg: -89.5, scaleRatio: 1.4 },
   { id: 61, name: "행당한진타운 121동", floors: 15, type: "아파트", x: 972.3, z: -155, model: "models/place_hanjin121.glb", scaleRatio: 1.4 },
   { id: 62, name: "행당한진타운 201동", floors: 15, type: "아파트", x: 239.6, z: -154.8, model: "models/place_행당한진201.glb", rotationDeg: 55.9, scaleRatio: 1.3 },
@@ -299,10 +299,11 @@ export const PLACES = [
   { id: 374, name: "", floors: 15, type: "아파트", x: -21.5, z: -781.8, model: "models/place_풍림아이원115.glb", rotationDeg: 3.5, scaleRatio: 1.2 },
   { id: 375, name: "", floors: 15, type: "아파트", x: 42.3, z: -758.2, model: "models/place_풍림아이원111.glb" },
   { id: 376, name: "", floors: 15, type: "아파트", x: 210.4, z: -722.7, model: "models/place_풍림아이원107.glb", scaleRatio: 1.2 },
-  { id: 377, name: "섬진강민물장어", floors: 3, type: "식당", x: -7254.8, z: -9107.3, model: "models/place_섬진강민물장어.glb", rotationDeg: 37, scaleRatio: 1.5 },
+  { id: 377, name: "섬진강민물장어", floors: 3, type: "식당", x: -7258.6, z: -9108.2, model: "models/place_섬진강민물장어.glb", rotationDeg: -143, scaleRatio: 1.5 },
   { id: 378, name: "새 건물", floors: 15, type: "아파트", x: 469.2, z: -365.3, model: "models/place_동백상가_동.glb", rotationDeg: 1.3, scaleRatio: 1.3 },
   { id: 379, name: "새 건물", floors: 15, type: "아파트", x: 412.7, z: -332.6, model: "models/place_동백상가_서.glb", rotationDeg: 1.3, scaleRatio: 1.3 },
   { id: 380, name: "겅동이스트센트럴타워", floors: 36, type: "아파트", x: 14880.5, z: 2957.3, model: "models/강동ect.glb" },
+  { id: 381, name: "왕십리역", floors: 15, type: "대형마트", x: 1967, z: -1212.3, model: "models/place_왕십리민자역사.glb", rotationDeg: -2.9, scaleRatio: 1.5 },
 ];
 
 // 2026-11-21 갱신: 금호파크힐스 단지 주변(위 네 상수로 폭을 정하던 구간 중 old raw 기준
@@ -370,7 +371,7 @@ export const ROAD_SEGMENTS = [
   { a: [-400.5, 153.3], b: [-159.1, 228.2], width: 30, curve: [-309.1, 196.3], sidewalk: 10 },
   { a: [-159.1, 228.2], b: [7.4, 301.6], width: 30, curve: [-59, 264.3], sidewalk: 10 },
   { a: [35.7, 318.1], b: [146.8, 402.9], width: 30, sidewalk: 10 },
-  { a: [-393.5, -19.3], b: [-281.8, -111.9], width: 30, curve: [-293, -19.3], sidewalk: 15 },
+  { a: [-393.5, -19.3], b: [-281.8, -111.9], width: 30, curve: [295.8, 890.5], sidewalk: 15 },
   { a: [79.4, -384.6], b: [-17.5, -620.2], width: 25, curve: [71.7, -519.4], sidewalk: 15, lanes: 6 },
   { a: [-53.7, -821.8], b: [-17.5, -620.2], width: 25, curve: [-77.8, -689.1], sidewalk: 15, lanes: 6 },
   { a: [-54.1, -1005.7], b: [-50.9, -887.2], width: 25, curve: [-49.7, -948.9], sidewalk: 15, lanes: 6 },
