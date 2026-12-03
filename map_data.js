@@ -302,7 +302,7 @@ export const PLACES = [
   { id: 377, name: "섬진강민물장어", floors: 3, type: "식당", x: -7258.6, z: -9108.2, model: "models/place_섬진강민물장어.glb", rotationDeg: -143, scaleRatio: 1.5 },
   { id: 378, name: "새 건물", floors: 15, type: "아파트", x: 469.2, z: -365.3, model: "models/place_동백상가_동.glb", rotationDeg: 1.3, scaleRatio: 1.3 },
   { id: 379, name: "새 건물", floors: 15, type: "아파트", x: 412.7, z: -332.6, model: "models/place_동백상가_서.glb", rotationDeg: 1.3, scaleRatio: 1.3 },
-  { id: 380, name: "겅동이스트센트럴타워", floors: 36, type: "아파트", x: 14880.5, z: 2957.3, model: "models/강동ect.glb" },
+  { id: 380, name: "강동이스트센트럴타워", floors: 36, type: "아파트", x: 14893.1, z: 3101.2, model: "models/place_강동ect.glb", scaleRatio: 2 },
   { id: 381, name: "왕십리역", floors: 15, type: "대형마트", x: 1967, z: -1212.3, model: "models/place_왕십리민자역사.glb", rotationDeg: -2.9, scaleRatio: 1.5 },
   { id: 382, name: "서울성동경찰서", floors: 5, type: "기타", x: 1676, z: -1231.9, model: "models/place_서울성동경찰서.glb", rotationDeg: 8.7, scaleRatio: 1.5 },
   { id: 383, name: "", floors: 1, type: "지하철역", x: 1616.2, z: -1180.7, model: "models/place_왕십리역3.glb", rotationDeg: -3.4, scaleRatio: 1.5 },
