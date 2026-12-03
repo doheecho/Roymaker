@@ -643,22 +643,384 @@ function buildProceduralHouseGeometries() {
   return geos;
 }
 
-// ── 4) 청크 기반 InstancedMesh 조립 & 가시성 컬링 ──
+// ── 4) 도로 설정(r.houses) 기반 실시간 자동 배치 생성기 ──
+// 맵 에디터에서 도로의 "🏘️ 주변 주택 자동생성"(houses: true | "left" | "right", houseRows?: 1 | 2)을
+// 켠 도로 주변에만 한국형 배경 주택을 결정론적으로 자동 배치한다.
+// 기존 건물(PLACES)·모든 도로/보도·공원·평지/경사 구역·교차로·울타리·금파힐 단지·급경사를 자동 회피한다.
+function makeRoadRng(r) {
+  let s =
+    (Math.round((r.a?.[0] || 0) * 10) * 73856093) ^
+    (Math.round((r.a?.[1] || 0) * 10) * 19349663) ^
+    (Math.round((r.b?.[0] || 0) * 10) * 83492791) ^
+    (Math.round((r.b?.[1] || 0) * 10) * 2971215073);
+  s = (s >>> 0) || 20261203;
+  return () => {
+    s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+}
+
+function sampleRoadPoly(r) {
+  const ax = r.a[0], az = r.a[1], bx = r.b[0], bz = r.b[1];
+  if (!r.curve) return [[ax, az], [bx, bz]];
+  const cx = r.curve[0], cz = r.curve[1];
+  const len = Math.hypot(cx - ax, cz - az) + Math.hypot(bx - cx, bz - cz);
+  const steps = Math.max(4, Math.min(24, Math.ceil(len / 10)));
+  const pts = [];
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const u = 1 - t;
+    pts.push([
+      u * u * ax + 2 * u * t * cx + t * t * bx,
+      u * u * az + 2 * u * t * cz + t * t * bz,
+    ]);
+  }
+  return pts;
+}
+
+function pointInPoly2DLocal(x, z, poly) {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const xi = poly[i][0], zi = poly[i][1];
+    const xj = poly[j][0], zj = poly[j][1];
+    if ((zi > z) !== (zj > z) && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) inside = !inside;
+  }
+  return inside;
+}
+
+function distPtSegSq(px, pz, ax, az, bx, bz) {
+  const dx = bx - ax, dz = bz - az;
+  const lenSq = dx * dx + dz * dz;
+  if (lenSq < 1e-9) return (px - ax) ** 2 + (pz - az) ** 2;
+  let t = ((px - ax) * dx + (pz - az) * dz) / lenSq;
+  if (t < 0) t = 0; else if (t > 1) t = 1;
+  const cx = ax + t * dx, cz = az + t * dz;
+  return (px - cx) ** 2 + (pz - cz) ** 2;
+}
+
+function makeHouseObb(cx, cz, hw, hd, rotRad) {
+  const c = Math.cos(rotRad), s = Math.sin(rotRad);
+  return {
+    cx, cz, hw, hd, rot: rotRad, c, s,
+    radius: Math.hypot(hw, hd),
+    corners: [
+      [cx + (-hw) * c + (-hd) * s, cz - (-hw) * s + (-hd) * c],
+      [cx + hw * c + (-hd) * s, cz - hw * s + (-hd) * c],
+      [cx + hw * c + hd * s, cz - hw * s + hd * c],
+      [cx + (-hw) * c + hd * s, cz - (-hw) * s + hd * c],
+    ],
+  };
+}
+
+function obbIntersects(a, b) {
+  const dx = a.cx - b.cx, dz = a.cz - b.cz;
+  const rr = a.radius + b.radius;
+  if (dx * dx + dz * dz > rr * rr) return false;
+  const axes = [
+    [a.c, -a.s], [a.s, a.c],
+    [b.c, -b.s], [b.s, b.c],
+  ];
+  for (let i = 0; i < 4; i++) {
+    const ax = axes[i][0], az = axes[i][1];
+    let minA = Infinity, maxA = -Infinity;
+    for (let k = 0; k < 4; k++) {
+      const p = a.corners[k][0] * ax + a.corners[k][1] * az;
+      if (p < minA) minA = p;
+      if (p > maxA) maxA = p;
+    }
+    let minB = Infinity, maxB = -Infinity;
+    for (let k = 0; k < 4; k++) {
+      const p = b.corners[k][0] * ax + b.corners[k][1] * az;
+      if (p < minB) minB = p;
+      if (p > maxB) maxB = p;
+    }
+    if (maxA < minB || maxB < minA) return false;
+  }
+  return true;
+}
+
+export function generateBgHousesFromRoads({
+  roads = [],
+  places = [],
+  parks = [],
+  terrainShapes = [],
+  intersectionZones = [],
+  fences = [],
+  getTerrainY = null,
+  isForbidden = null,
+  worldScale = 0.15,
+  buildingFootprints = {},
+  typeStyles = {},
+  tintsCount = 8,
+}) {
+  const flaggedRoads = roads.filter(
+    (r) => r && r.a && r.b && (r.houses === true || r.houses === "both" || r.houses === "left" || r.houses === "right")
+  );
+  if (!flaggedRoads.length) return [];
+
+  // 1) 회피 다각형: 공원 · 평지/경사 구역 · 교차로 구역
+  const exclusionPolys = [];
+  for (const sh of terrainShapes) {
+    if (sh?.pts?.length >= 3) exclusionPolys.push(sh.pts.map((p) => [p[0], p[1]]));
+  }
+  for (const iz of intersectionZones) {
+    if (iz?.pts?.length >= 3) exclusionPolys.push(iz.pts.map((p) => [p[0], p[1]]));
+  }
+  for (const pk of parks) {
+    if (pk?.pts?.length >= 3) {
+      exclusionPolys.push(pk.pts.map((p) => [p[0], p[1]]));
+    } else if (pk && pk.x != null && pk.w != null) {
+      const hw = pk.w * 0.5 + 5, hd = (pk.d ?? pk.w) * 0.5 + 5;
+      exclusionPolys.push([
+        [pk.x - hw, pk.z - hd], [pk.x + hw, pk.z - hd],
+        [pk.x + hw, pk.z + hd], [pk.x - hw, pk.z + hd],
+      ]);
+    }
+  }
+
+  // 2) 모든 도로/보도 회피 선분
+  const roadSegs = [];
+  for (const r of roads) {
+    if (!r?.a || !r?.b) continue;
+    const pts = sampleRoadPoly(r);
+    const w = r.width || 10;
+    const sw = r.sidewalk || 0;
+    const clearHalf = w * 0.5 + Math.max(sw, w >= 20 ? 3.0 : 1.0) + 1.4;
+    for (let i = 0; i < pts.length - 1; i++) {
+      roadSegs.push({ ax: pts[i][0], az: pts[i][1], bx: pts[i + 1][0], bz: pts[i + 1][1], clearHalf });
+    }
+  }
+
+  // 3) 울타리 회피 선분
+  const fenceSegs = fences
+    .filter((f) => f?.a && f?.b)
+    .map((f) => ({ ax: f.a[0], az: f.a[1], bx: f.b[0], bz: f.b[1], clearHalf: 4.0 }));
+
+  // 4) 기존 건물(PLACES) 회피 OBB
+  const placeObbs = [];
+  for (const p of places) {
+    if (!p || !Number.isFinite(p.x) || !Number.isFinite(p.z)) continue;
+    const fo = buildingFootprints[p.id];
+    const st = typeStyles[p.type];
+    const sr = p.scaleRatio ?? 1;
+    let w = fo ? fo[0] : (st?.w ?? (p.type === "버스정류장" ? 6 : 14));
+    let d = fo ? fo[1] : (st?.d ?? (p.type === "버스정류장" ? 5 : 12));
+    if (!fo) {
+      w *= sr;
+      d *= sr;
+    }
+    const pad = p.type === "버스정류장" ? 4.0 : (p.type === "아파트" || p.type === "학교" ? 6.5 : 4.5);
+    const rotRad = p.rotationDeg != null ? (p.rotationDeg * Math.PI) / 180 : (p.diagonal ? Math.PI / 4 : 0);
+    placeObbs.push(makeHouseObb(p.x, p.z, w * 0.5 + pad, d * 0.5 + pad, rotRad));
+  }
+
+  const placedObbs = [];
+  const generated = [];
+  const W = worldScale;
+  const MAX_SLOPE_WORLD = 5.2 * W; // 지하 기단(-6m) 안에 항상 잠기도록
+
+  function canPlace(cx, cz, hw, hd, rotRad) {
+    const obb = makeHouseObb(cx, cz, hw, hd, rotRad);
+    const c = obb.corners;
+    const testPts = [[cx, cz], c[0], c[1], c[2], c[3]];
+
+    // 보호 구역 콜백 (금파힐 단지 등)
+    if (isForbidden) {
+      for (let i = 0; i < testPts.length; i++) {
+        if (isForbidden(testPts[i][0] * W, testPts[i][1] * W)) return false;
+      }
+    }
+
+    // 다각형 회피 (공원·평지/경사 구역·교차로)
+    for (let pi = 0; pi < exclusionPolys.length; pi++) {
+      const poly = exclusionPolys[pi];
+      for (let i = 0; i < testPts.length; i++) {
+        if (pointInPoly2DLocal(testPts[i][0], testPts[i][1], poly)) return false;
+      }
+    }
+
+    // 도로·보도 회피 (중심 + 4모서리 + 4변 중점)
+    const allPts = [
+      ...testPts,
+      [(c[0][0] + c[1][0]) * 0.5, (c[0][1] + c[1][1]) * 0.5],
+      [(c[1][0] + c[2][0]) * 0.5, (c[1][1] + c[2][1]) * 0.5],
+      [(c[2][0] + c[3][0]) * 0.5, (c[2][1] + c[3][1]) * 0.5],
+      [(c[3][0] + c[0][0]) * 0.5, (c[3][1] + c[0][1]) * 0.5],
+    ];
+    for (let i = 0; i < roadSegs.length; i++) {
+      const seg = roadSegs[i];
+      const maxD = seg.clearHalf + obb.radius + 1;
+      if (distPtSegSq(cx, cz, seg.ax, seg.az, seg.bx, seg.bz) > maxD * maxD) continue;
+      const cSq = seg.clearHalf * seg.clearHalf;
+      for (let k = 0; k < allPts.length; k++) {
+        if (distPtSegSq(allPts[k][0], allPts[k][1], seg.ax, seg.az, seg.bx, seg.bz) < cSq) return false;
+      }
+    }
+
+    // 울타리 회피
+    for (let i = 0; i < fenceSegs.length; i++) {
+      const seg = fenceSegs[i];
+      const maxD = seg.clearHalf + obb.radius + 1;
+      if (distPtSegSq(cx, cz, seg.ax, seg.az, seg.bx, seg.bz) > maxD * maxD) continue;
+      const cSq = seg.clearHalf * seg.clearHalf;
+      for (let k = 0; k < testPts.length; k++) {
+        if (distPtSegSq(testPts[k][0], testPts[k][1], seg.ax, seg.az, seg.bx, seg.bz) < cSq) return false;
+      }
+    }
+
+    // 기존 건물(PLACES) 회피
+    for (let i = 0; i < placeObbs.length; i++) {
+      if (obbIntersects(obb, placeObbs[i])) return false;
+    }
+
+    // 이미 놓인 배경 주택 회피 (+1.3m 골목 간격)
+    const padded = makeHouseObb(cx, cz, hw + 1.3, hd + 1.3, rotRad);
+    for (let i = 0; i < placedObbs.length; i++) {
+      if (obbIntersects(padded, placedObbs[i])) return false;
+    }
+
+    // 실제 지형 경사 검증 (급경사 절벽 부유 방지)
+    if (getTerrainY) {
+      let minY = Infinity, maxY = -Infinity;
+      for (let i = 0; i < testPts.length; i++) {
+        const y = getTerrainY(testPts[i][0] * W, testPts[i][1] * W);
+        if (!Number.isFinite(y)) return false;
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
+      }
+      if (maxY - minY > MAX_SLOPE_WORLD) return false;
+    }
+
+    return true;
+  }
+
+  function pickWeighted(rnd, pairs) {
+    let sum = 0;
+    for (const [, weight] of pairs) sum += weight;
+    let v = rnd() * sum;
+    for (const [val, weight] of pairs) {
+      v -= weight;
+      if (v <= 0) return val;
+    }
+    return pairs[pairs.length - 1][0];
+  }
+
+  for (const r of flaggedRoads) {
+    const rnd = makeRoadRng(r);
+    const randRange = (a, b) => a + (b - a) * rnd();
+    const pts = sampleRoadPoly(r);
+    const w = r.width || 10;
+    const sw = r.sidewalk || 0;
+    const isMain = w >= 20;
+    const sides = r.houses === "left" ? [-1] : r.houses === "right" ? [1] : [-1, 1];
+    const maxTier = r.houseRows === 2 ? 2 : 1;
+
+    for (let tier = 1; tier <= maxTier; tier++) {
+      const stepBase = isMain ? 16.0 : 13.5;
+      let carry = randRange(3.0, 7.0);
+      for (let i = 0; i < pts.length - 1; i++) {
+        const [ax, az] = pts[i], [bx, bz] = pts[i + 1];
+        const segLen = Math.hypot(bx - ax, bz - az);
+        if (segLen < 1) continue;
+        const ux = (bx - ax) / segLen;
+        const uz = (bz - az) / segLen;
+        // A→B 기준 오른쪽(+1) 법선 = (-uz, +ux), 왼쪽(-1) 법선 = (+uz, -ux) (map_editor.html과 동일)
+        const nx = -uz, nz = ux;
+
+        for (let s = carry; s < segLen - 2.5; s += stepBase + randRange(-1.5, 2.8)) {
+          const rx = ax + ux * s;
+          const rz = az + uz * s;
+
+          for (const side of sides) {
+            if (tier === 2 && rnd() > 0.72) continue;
+            const typeIdx = isMain
+              ? pickWeighted(rnd, [[2, 0.45], [1, 0.35], [0, 0.15], [5, 0.05]])
+              : pickWeighted(rnd, [[0, 0.24], [1, 0.16], [2, 0.14], [3, 0.16], [4, 0.18], [5, 0.12]]);
+            const T = BG_HOUSE_TYPES[typeIdx];
+            const sx = Number(randRange(0.86, 1.14).toFixed(2));
+            const sy = Number(randRange(0.88, 1.16).toFixed(2));
+            const sz = Number(randRange(0.88, 1.12).toFixed(2));
+            const hw = (T.w * sx) * 0.5;
+            const hd = (T.d * sz) * 0.5;
+
+            const baseOff = w * 0.5 + Math.max(sw, isMain ? 3.0 : 1.0) + hd + randRange(1.8, 3.4);
+            const off = tier === 1 ? baseOff : baseOff + randRange(12.0, 15.5);
+            const cx = rx + nx * side * off;
+            const cz = rz + nz * side * off;
+            // 앞면(+Z)이 도로를 바라보도록 회전
+            const rotRad = Math.atan2(-nx * side, -nz * side) + randRange(-0.04, 0.04);
+
+            if (canPlace(cx, cz, hw, hd, rotRad)) {
+              placedObbs.push(makeHouseObb(cx, cz, hw, hd, rotRad));
+              generated.push([
+                typeIdx,
+                Number(cx.toFixed(1)),
+                Number(cz.toFixed(1)),
+                Math.round((rotRad * 180) / Math.PI),
+                sx,
+                sy,
+                sz,
+                Math.floor(rnd() * tintsCount),
+              ]);
+            }
+          }
+        }
+        carry = Math.max(2.0, carry - segLen);
+      }
+    }
+  }
+  return generated;
+}
+
+// ── 5) 청크 기반 InstancedMesh 조립 & 가시성 컬링 ──
 // 기본(방식 B): 프로시저럴 6종 원형 + 공용 1024×1024 아틀라스 + 야간 창문 발광 맵으로 즉시 렌더링.
 // 방식 A 업그레이드: gltfLoader와 glbUrl("models/bg_houses.glb")를 넘기면 내부 house_0~house_5 메시로
-// 교체할 수 있으며, BG_HOUSES 배치 데이터와 청크 컬링 로직은 그대로 재사용된다.
+// 교체할 수 있으며, 도로 자동 배치 및 수동 BG_HOUSES와 청크 컬링 로직은 그대로 재사용된다.
 export function buildBgHouses({
   scene,
   getTerrainY,
   worldScale,
   timeListeners,
-  bgHousesData,
+  bgHousesData = [],
+  roads = [],
+  places = [],
+  parks = [],
+  terrainShapes = [],
+  intersectionZones = [],
+  fences = [],
+  isForbidden = null,
+  buildingFootprints = {},
+  typeStyles = {},
   tints = [0xffffff],
   gltfLoader = null,
   glbUrl = null,
 }) {
-  if (!scene || !Array.isArray(bgHousesData) || !bgHousesData.length) {
-    return { updateVisibility() {}, getStats: () => ({ houses: 0, chunks: 0, visibleMeshes: 0 }) };
+  const autoFromRoads = roads.length
+    ? generateBgHousesFromRoads({
+        roads,
+        places,
+        parks,
+        terrainShapes,
+        intersectionZones,
+        fences,
+        getTerrainY,
+        isForbidden,
+        worldScale,
+        buildingFootprints,
+        typeStyles,
+        tintsCount: tints.length || 1,
+      })
+    : [];
+  const allHouses = [...autoFromRoads, ...(Array.isArray(bgHousesData) ? bgHousesData : [])];
+
+  if (!scene || !allHouses.length) {
+    const emptyApi = {
+      updateVisibility() {},
+      setVisible() {},
+      getStats: () => ({ totalHouses: 0, autoFromRoads: 0, totalChunks: 0, visibleDrawCalls: 0, visibleHouses: 0 }),
+    };
+    if (typeof window !== "undefined") window.__bgHouses = emptyApi;
+    return emptyApi;
   }
 
   const W = worldScale;
@@ -683,8 +1045,8 @@ export function buildBgHouses({
   const tmpObj = new THREE.Object3D();
   const tintColors = tints.map((hex) => new THREE.Color(hex));
 
-  for (let i = 0; i < bgHousesData.length; i++) {
-    const entry = bgHousesData[i];
+  for (let i = 0; i < allHouses.length; i++) {
+    const entry = allHouses[i];
     const typeIdx = entry[0] | 0;
     if (typeIdx < 0 || typeIdx >= geometries.length) continue;
     const rawX = entry[1];
@@ -781,7 +1143,7 @@ export function buildBgHouses({
 
   let enabled = true;
   let lastVisibleMeshes = chunks.length;
-  let lastVisibleHouses = bgHousesData.length;
+  let lastVisibleHouses = allHouses.length;
 
   function updateVisibility(charPos) {
     if (!enabled) {
@@ -817,7 +1179,8 @@ export function buildBgHouses({
     },
     getStats() {
       return {
-        totalHouses: bgHousesData.length,
+        totalHouses: allHouses.length,
+        autoFromRoads: autoFromRoads.length,
         totalChunks: chunks.length,
         visibleDrawCalls: lastVisibleMeshes,
         visibleHouses: lastVisibleHouses,
