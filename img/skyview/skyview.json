@@ -1375,6 +1375,14 @@
   "width": 45.066,
   "depth": 83.6
  },
+ "models/place_아담리즈수학.glb": {
+  "file": "img/skyview/place_아담리즈수학.webp",
+  "hash": "71b1bf164c",
+  "minX": -14.6,
+  "minZ": -20.3,
+  "width": 29.083,
+  "depth": 34.417
+ },
  "models/place_영자네곱창.glb": {
   "file": "img/skyview/place_영자네곱창.webp",
   "hash": "d4a3ac6dfb",
