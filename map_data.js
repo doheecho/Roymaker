@@ -302,6 +302,7 @@ export const PLACES = [
   { id: 377, name: "섬진강민물장어", floors: 3, type: "식당", x: -7254.8, z: -9107.3, model: "models/place_섬진강민물장어.glb", rotationDeg: 37, scaleRatio: 1.5 },
   { id: 378, name: "새 건물", floors: 15, type: "아파트", x: 469.2, z: -365.3, model: "models/place_동백상가_동.glb", rotationDeg: 1.3, scaleRatio: 1.3 },
   { id: 379, name: "새 건물", floors: 15, type: "아파트", x: 412.7, z: -332.6, model: "models/place_동백상가_서.glb", rotationDeg: 1.3, scaleRatio: 1.3 },
+  { id: 380, name: "겅동이스트센트럴타워", floors: 36, type: "아파트", x: 14880.5, z: 2957.3, model: "models/강동ect.glb" },
 ];
 
 // 2026-11-21 갱신: 금호파크힐스 단지 주변(위 네 상수로 폭을 정하던 구간 중 old raw 기준
