@@ -136,6 +136,9 @@
   .shape-mid { fill: #fff; fill-opacity: 0.55; stroke: #333; stroke-width: 1; cursor: copy; touch-action: none; }
   .shape-txt { font: bold 13px sans-serif; fill: #111; paint-order: stroke; stroke: #fff; stroke-width: 3px; pointer-events: none; text-anchor: middle; }
   .shape-vtxt { font: bold 10px sans-serif; fill: #111; paint-order: stroke; stroke: #fff; stroke-width: 2.5px; pointer-events: none; text-anchor: middle; }
+  .shape-snap-ring { fill: rgba(0, 229, 160, 0.25); stroke: #00e5a0; stroke-width: 2.5; vector-effect: non-scaling-stroke; pointer-events: none; }
+  .shape-snap-line { fill: none; stroke: #00e5a0; stroke-width: 2; vector-effect: non-scaling-stroke; stroke-dasharray: 5 4; pointer-events: none; }
+  .shape-snap-label { font: bold 11px sans-serif; fill: #042f2e; paint-order: stroke; stroke: #6ee7b7; stroke-width: 3.5px; pointer-events: none; text-anchor: middle; }
   .izone-sw { fill: none; stroke: #c7c2b4; stroke-opacity: 0.78; stroke-linejoin: round; pointer-events: none; }
   .izone-poly { fill: #2f3a48; fill-opacity: 0.42; stroke: #38bdf8; stroke-width: 3; vector-effect: non-scaling-stroke; stroke-dasharray: 8 5; cursor: grab; touch-action: none; }
   .izone-poly:active { cursor: grabbing; }
@@ -1636,9 +1639,341 @@
 
   // ── 평지·경사 구역(TERRAIN_SHAPES): 색 = 높이(파랑 낮음 → 빨강 높음), 고르면 꼭짓점(흰 점·노란 점=높이 지정)과
   // 변 가운데 "+"점(누르면 꼭짓점 추가)이 나온다. 높이는 우리집 기준 raw m("위치+고도 뽑기"와 같은 기준).
-  const shapeNodes = []; // { shape, poly, label, g, uid }
+  // 1차 그리기(add-shape) 때는 주변 울타리·기존 옹벽·도로(보도 설정 시 보도 외곽)에 자동으로 딱 맞물리고,
+  // 꼭짓점이나 구역을 추가로 끌 때는 자동 맞춤이 풀려 수동으로 원하는 위치에 자유롭게 놓을 수 있다.
+  const shapeNodes = []; // { shape, poly, label, g, uid, handles, autoSnapped }
   let shapeUid = 0;
-  let pendingShape = null; // 그리는 중인 새 구역의 꼭짓점들 [[x, z]]
+  let pendingShape = null;      // 그리는 중인 새 구역의 꼭짓점들 [[x, z]]
+  let pendingShapeSnaps = null; // pendingShape 각 점의 1차 스냅 메타정보
+  let pendingShapeHover = null; // add-shape 중 실시간 미리보기 { rx, rz, snap, closeFirst }
+
+  function shapeRound1(v) { return Math.round(v * 10) / 10; }
+  function shapeProjSeg(px, pz, ax, az, bx, bz) {
+    const vx = bx - ax, vz = bz - az;
+    const len2 = vx * vx + vz * vz;
+    if (len2 < 1e-9) return { x: ax, z: az, t: 0, dist: Math.hypot(px - ax, pz - az) };
+    const t = Math.max(0, Math.min(1, ((px - ax) * vx + (pz - az) * vz) / len2));
+    const x = ax + vx * t, z = az + vz * t;
+    return { x, z, t, dist: Math.hypot(px - x, pz - z) };
+  }
+  function shapeLineIntersect(a1, a2, b1, b2) {
+    const r1x = a2[0] - a1[0], r1z = a2[1] - a1[1];
+    const r2x = b2[0] - b1[0], r2z = b2[1] - b1[1];
+    const l1 = Math.hypot(r1x, r1z), l2 = Math.hypot(r2x, r2z);
+    if (l1 < 1e-6 || l2 < 1e-6) return null;
+    const det = r1x * r2z - r1z * r2x;
+    if (Math.abs(det) / (l1 * l2) < 0.15) return null; // 거의 평행
+    const dx = b1[0] - a1[0], dz = b1[1] - a1[1];
+    const t = (dx * r2z - dz * r2x) / det;
+    const u = (dx * r1z - dz * r1x) / det;
+    const pad1 = 2.0 / l1, pad2 = 2.0 / l2;
+    if (t < -pad1 || t > 1 + pad1 || u < -pad2 || u > 1 + pad2) return null;
+    return [a1[0] + r1x * t, a1[1] + r1z * t];
+  }
+  function shapeRoadRawPolyline(seg) {
+    if (RM && RM.roadPolylineRaw) return RM.roadPolylineRaw(seg);
+    if (!seg.curve) return [seg.a, seg.b];
+    const out = [];
+    for (let i = 0; i <= 20; i++) {
+      const t = i / 20, u = 1 - t;
+      out.push([
+        u * u * seg.a[0] + 2 * u * t * seg.curve[0] + t * t * seg.b[0],
+        u * u * seg.a[1] + 2 * u * t * seg.curve[1] + t * t * seg.b[1],
+      ]);
+    }
+    return out;
+  }
+  function shapeRoadOffsetPoly(pts, off, side) {
+    const n = pts.length;
+    const out = [];
+    for (let i = 0; i < n; i++) {
+      const p0 = pts[Math.max(0, i - 1)], p1 = pts[Math.min(n - 1, i + 1)];
+      const dx = p1[0] - p0[0], dz = p1[1] - p0[1];
+      const len = Math.hypot(dx, dz) || 1;
+      const nx = (-dz / len) * side, nz = (dx / len) * side;
+      out.push([pts[i][0] + nx * off, pts[i][1] + nz * off]);
+    }
+    return out;
+  }
+  function shapeIzoneOuterPoly(zone) {
+    if (!zone || !Array.isArray(zone.pts) || zone.pts.length < 3) return null;
+    const pts = zone.pts.map(([x, z]) => [x, z]);
+    const off = zone.sidewalk > 0 ? zone.sidewalk : 0;
+    if (off <= 0) return pts;
+    let area2 = 0;
+    for (let i = 0; i < pts.length; i++) {
+      const a = pts[i], b = pts[(i + 1) % pts.length];
+      area2 += a[0] * b[1] - b[0] * a[1];
+    }
+    if (area2 < 0) pts.reverse();
+    const n = pts.length;
+    const edgeN = pts.map((a, i) => {
+      const b = pts[(i + 1) % n];
+      const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1;
+      return [dz / l, -dx / l];
+    });
+    const out = [];
+    for (let i = 0; i < n; i++) {
+      const n0 = edgeN[(i - 1 + n) % n], n1 = edgeN[i];
+      let mx = n0[0] + n1[0], mz = n0[1] + n1[1];
+      const ml = Math.hypot(mx, mz) || 1;
+      mx /= ml; mz /= ml;
+      const denom = Math.max(0.55, mx * n1[0] + mz * n1[1]);
+      const dist = Math.min(off * 1.6, off / denom);
+      out.push([pts[i][0] + mx * dist, pts[i][1] + mz * dist]);
+    }
+    return out;
+  }
+  function shapePointInsideOtherRoad(x, z, ignoreSeg) {
+    for (let i = 0; i < ROADS.length; i++) {
+      const seg = ROADS[i];
+      if (seg === ignoreSeg || !seg.a || !seg.b) continue;
+      const half = (seg.width || 10) * 0.5 - 0.2;
+      if (half <= 0) continue;
+      const pts = shapeRoadRawPolyline(seg);
+      for (let k = 0; k < pts.length - 1; k++) {
+        const a = pts[k], b = pts[k + 1];
+        if (x < Math.min(a[0], b[0]) - half || x > Math.max(a[0], b[0]) + half) continue;
+        if (z < Math.min(a[1], b[1]) - half || z > Math.max(a[1], b[1]) + half) continue;
+        if (shapeProjSeg(x, z, a[0], a[1], b[0], b[1]).dist < half) return true;
+      }
+    }
+    return false;
+  }
+  // 1차 자동 스냅: 울타리(FENCES) → 기존 옹벽(TERRAIN_SHAPES) → 도로 외곽 / 주변보도 외곽(ROADS·INTERSECTION_ZONES)
+  // 두 경계선이 만나는 코너 근처라면 교차점에 정확히 고정해 삐져나오는 단차가 없게 한다.
+  function findShapeSnapTarget(rx, rz, opts = {}) {
+    const excludeShape = opts.excludeShape || null;
+    const maxDist = opts.maxDistRaw ?? Math.max(4.5, Math.min(11, ((COARSE ? 26 : 18) / zoom) * SCALE));
+    const cands = [];
+
+    // 1) 울타리 (끝점 우선, 선분 스냅)
+    for (let fi = 0; fi < FENCES.length; fi++) {
+      const f = FENCES[fi];
+      if (!f || !f.a || !f.b) continue;
+      const da = Math.hypot(rx - f.a[0], rz - f.a[1]);
+      if (da <= maxDist) {
+        cands.push({ x: f.a[0], z: f.a[1], dist: da, score: da * 0.62 - 0.65, kind: "fence", label: "울타리 끝", edgeA: f.a, edgeB: f.b, fenceIdx: fi, fenceEnd: "a" });
+      }
+      const db = Math.hypot(rx - f.b[0], rz - f.b[1]);
+      if (db <= maxDist) {
+        cands.push({ x: f.b[0], z: f.b[1], dist: db, score: db * 0.62 - 0.65, kind: "fence", label: "울타리 끝", edgeA: f.a, edgeB: f.b, fenceIdx: fi, fenceEnd: "b" });
+      }
+      const pr = shapeProjSeg(rx, rz, f.a[0], f.a[1], f.b[0], f.b[1]);
+      if (pr.dist <= maxDist) {
+        cands.push({ x: pr.x, z: pr.z, dist: pr.dist, score: pr.dist * 0.76, kind: "fence", label: "울타리", edgeA: f.a, edgeB: f.b, fenceIdx: fi });
+      }
+    }
+
+    // 2) 기존 옹벽 / 평지·경사 구역 경계 (꼭짓점 우선, 변 스냅)
+    for (let si = 0; si < TERRAIN_SHAPES.length; si++) {
+      const sh = TERRAIN_SHAPES[si];
+      if (!sh || sh === excludeShape || !Array.isArray(sh.pts) || sh.pts.length < 3) continue;
+      const n = sh.pts.length;
+      for (let k = 0; k < n; k++) {
+        const a = sh.pts[k], b = sh.pts[(k + 1) % n];
+        const dv = Math.hypot(rx - a[0], rz - a[1]);
+        if (dv <= maxDist) {
+          cands.push({ x: a[0], z: a[1], dist: dv, score: dv * 0.66 - 0.55, kind: "wall", label: "옹벽 모서리", edgeA: a, edgeB: b });
+        }
+        const pr = shapeProjSeg(rx, rz, a[0], a[1], b[0], b[1]);
+        if (pr.dist <= maxDist) {
+          cands.push({ x: pr.x, z: pr.z, dist: pr.dist, score: pr.dist * 0.80, kind: "wall", label: "옹벽", edgeA: a, edgeB: b });
+        }
+      }
+    }
+
+    // 3) 도로 외곽 / 주변보도 외곽 (보도가 설정된 도로는 보도 바깥 경계, 없으면 도로 바깥 경계)
+    for (let ri = 0; ri < ROADS.length; ri++) {
+      const seg = ROADS[ri];
+      if (!seg || !seg.a || !seg.b) continue;
+      const halfRoad = (seg.width || 10) * 0.5;
+      const sw = seg.sidewalk > 0 ? seg.sidewalk : 0;
+      const off = halfRoad + sw;
+      const roadMaxDist = Math.max(maxDist, sw > 0 ? Math.min(sw + 1.5, 16) : maxDist);
+      const pts = shapeRoadRawPolyline(seg);
+      let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+      for (let k = 0; k < pts.length; k++) {
+        if (pts[k][0] < minX) minX = pts[k][0];
+        if (pts[k][0] > maxX) maxX = pts[k][0];
+        if (pts[k][1] < minZ) minZ = pts[k][1];
+        if (pts[k][1] > maxZ) maxZ = pts[k][1];
+      }
+      const pad = off + roadMaxDist + 1;
+      if (rx < minX - pad || rx > maxX + pad || rz < minZ - pad || rz > maxZ + pad) continue;
+
+      // 어느 쪽(좌/우)에 가까운지 확인하고, 보도 안쪽을 클릭한 경우에도 바깥 보도 경계에 깔끔히 붙인다
+      let bestCenterDist = Infinity;
+      for (let k = 0; k < pts.length - 1; k++) {
+        const d = shapeProjSeg(rx, rz, pts[k][0], pts[k][1], pts[k + 1][0], pts[k + 1][1]).dist;
+        if (d < bestCenterDist) bestCenterDist = d;
+      }
+      const insideSidewalkBand = sw > 0 && bestCenterDist >= halfRoad - 0.5 && bestCenterDist <= off + maxDist;
+      const effMax = insideSidewalkBand ? Math.max(maxDist, sw + 1.5) : maxDist;
+
+      for (const side of [-1, 1]) {
+        const bPts = shapeRoadOffsetPoly(pts, off, side);
+        let bestPr = null, bestSub = -1;
+        for (let k = 0; k < bPts.length - 1; k++) {
+          const pr = shapeProjSeg(rx, rz, bPts[k][0], bPts[k][1], bPts[k + 1][0], bPts[k + 1][1]);
+          if (pr.dist <= effMax && (!bestPr || pr.dist < bestPr.dist)) {
+            bestPr = pr;
+            bestSub = k;
+          }
+        }
+        if (bestPr && !shapePointInsideOtherRoad(bestPr.x, bestPr.z, seg)) {
+          cands.push({
+            x: bestPr.x, z: bestPr.z, dist: bestPr.dist,
+            score: bestPr.dist * 0.94,
+            kind: sw > 0 ? "sidewalk" : "road",
+            label: sw > 0 ? "보도 외곽" : "도로 외곽",
+            edgeA: bPts[bestSub], edgeB: bPts[bestSub + 1],
+            roadIdx: ri, roadSide: side, roadSub: bestSub, roadParam: bestPr.t, roadPoly: bPts,
+          });
+        }
+      }
+    }
+
+    // 4) 교차로 구역 외곽 (주변 보행도로 설정 시 보도 외곽, 아니면 교차로 외곽)
+    for (let zi = 0; zi < INTERSECTION_ZONES.length; zi++) {
+      const zone = INTERSECTION_ZONES[zi];
+      const poly = shapeIzoneOuterPoly(zone);
+      if (!poly) continue;
+      const hasSw = zone.sidewalk > 0;
+      const n = poly.length;
+      for (let k = 0; k < n; k++) {
+        const a = poly[k], b = poly[(k + 1) % n];
+        const pr = shapeProjSeg(rx, rz, a[0], a[1], b[0], b[1]);
+        if (pr.dist <= maxDist && !shapePointInsideOtherRoad(pr.x, pr.z, null)) {
+          cands.push({
+            x: pr.x, z: pr.z, dist: pr.dist, score: pr.dist * 0.95,
+            kind: hasSw ? "sidewalk" : "road",
+            label: hasSw ? "교차로 보도 외곽" : "교차로 외곽",
+            edgeA: a, edgeB: b,
+          });
+        }
+      }
+    }
+
+    if (!cands.length) return null;
+    cands.sort((a, b) => a.score - b.score);
+    let best = cands[0];
+
+    // 교차 코너 정밀 맞춤: 서로 다른 두 경계선(울타리×보도, 옹벽×보도, 보도×보도 등)이 가까이 만나면 교차점에 딱 고정
+    if (best.edgeA && best.edgeB) {
+      let bestCorner = null;
+      const limit = Math.min(cands.length, 10);
+      for (let i = 1; i < limit; i++) {
+        const other = cands[i];
+        if (!other.edgeA || !other.edgeB) continue;
+        if (other.dist > maxDist) continue;
+        if (best.roadIdx != null && other.roadIdx === best.roadIdx && other.roadSide === best.roadSide) continue;
+        const ix = shapeLineIntersect(best.edgeA, best.edgeB, other.edgeA, other.edgeB);
+        if (!ix) continue;
+        const cd = Math.hypot(rx - ix[0], rz - ix[1]);
+        if (cd <= maxDist * 1.15 && (!bestCorner || cd < bestCorner.dist)) {
+          bestCorner = {
+            x: ix[0], z: ix[1], dist: cd,
+            kind: best.kind === "fence" || other.kind === "fence" ? "fence" : best.kind,
+            label: "경계 코너",
+            roadIdx: best.roadIdx ?? other.roadIdx,
+            roadSide: best.roadIdx != null ? best.roadSide : other.roadSide,
+            roadSub: best.roadIdx != null ? best.roadSub : other.roadSub,
+            roadPoly: best.roadIdx != null ? best.roadPoly : other.roadPoly,
+            fenceIdx: best.fenceIdx ?? other.fenceIdx,
+          };
+        }
+      }
+      if (bestCorner && bestCorner.dist <= best.dist + 2.2) best = bestCorner;
+    }
+
+    return {
+      ...best,
+      x: shapeRound1(best.x),
+      z: shapeRound1(best.z),
+    };
+  }
+
+  // 연속된 두 1차 스냅 꼭짓점이 같은 곡선 도로(또는 서로 맞닿은 두 울타리)에 붙었을 때,
+  // 사이의 곡선/꺾임 꼭짓점을 자동 보간해 삐져나오는 단차(직선 절단)를 없앤다.
+  function intermediateEdgePtsForSnap(prevSnap, curSnap) {
+    if (!prevSnap || !curSnap) return [];
+    // 1) 같은 곡선 도로·보도 경계 추종
+    if (prevSnap.roadIdx != null && prevSnap.roadIdx === curSnap.roadIdx && prevSnap.roadSide === curSnap.roadSide && prevSnap.roadPoly && prevSnap.roadPoly.length > 2) {
+      const poly = prevSnap.roadPoly;
+      const i0 = prevSnap.roadSub, i1 = curSnap.roadSub;
+      if (i0 != null && i1 != null && Math.abs(i1 - i0) >= 1) {
+        const rawMid = [];
+        if (i1 > i0) {
+          for (let k = i0 + 1; k <= i1; k++) rawMid.push(poly[k]);
+        } else {
+          for (let k = i0; k >= i1 + 1; k--) rawMid.push(poly[k]);
+        }
+        // 직선에 가까운 불필요한 점은 건너뛰고 실제 꺾임이 0.25m 이상인 점만 남긴다
+        const kept = [];
+        let last = [prevSnap.x, prevSnap.z];
+        const end = [curSnap.x, curSnap.z];
+        for (let k = 0; k < rawMid.length; k++) {
+          const p = rawMid[k];
+          if (Math.hypot(p[0] - last[0], p[1] - last[1]) < 0.8 || Math.hypot(p[0] - end[0], p[1] - end[1]) < 0.8) continue;
+          const next = k + 1 < rawMid.length ? rawMid[k + 1] : end;
+          const dev = shapeProjSeg(p[0], p[1], last[0], last[1], next[0], next[1]).dist;
+          if (dev >= 0.22) {
+            const rp = [shapeRound1(p[0]), shapeRound1(p[1])];
+            kept.push(rp);
+            last = rp;
+          }
+        }
+        return kept;
+      }
+    }
+    // 2) 서로 끝점이 맞닿은 인접 울타리 2토막 사이의 모서리 보간
+    if (prevSnap.fenceIdx != null && curSnap.fenceIdx != null && prevSnap.fenceIdx !== curSnap.fenceIdx) {
+      const f1 = FENCES[prevSnap.fenceIdx], f2 = FENCES[curSnap.fenceIdx];
+      if (f1 && f2) {
+        for (const p1 of [f1.a, f1.b]) {
+          for (const p2 of [f2.a, f2.b]) {
+            if (Math.hypot(p1[0] - p2[0], p1[1] - p2[1]) <= 0.4) {
+              const cx = shapeRound1((p1[0] + p2[0]) * 0.5), cz = shapeRound1((p1[1] + p2[1]) * 0.5);
+              if (Math.hypot(cx - prevSnap.x, cz - prevSnap.z) > 0.6 && Math.hypot(cx - curSnap.x, cz - curSnap.z) > 0.6) {
+                return [[cx, cz]];
+              }
+            }
+          }
+        }
+      }
+    }
+    return [];
+  }
+
+  // 기존 구역에도 원클릭으로 1차 자동 맞춤을 다시 적용할 수 있게 한다
+  function autoAlignShapeToBoundaries(node) {
+    const sh = node.shape;
+    if (!sh || !sh.pts || sh.pts.length < 3) return 0;
+    checkpoint();
+    let count = 0;
+    const labels = new Set();
+    sh.pts.forEach((pt, i) => {
+      const sn = findShapeSnapTarget(pt[0], pt[1], { excludeShape: sh, maxDistRaw: 6.0 });
+      if (sn) {
+        const next = [sn.x, sn.z];
+        if (pt[2] != null) next.push(pt[2]);
+        sh.pts[i] = next;
+        count++;
+        labels.add(sn.label);
+      }
+    });
+    node.autoSnapped = count > 0;
+    updateShapeVisual(node);
+    renderPanel();
+    if (count > 0) {
+      toast(`꼭짓점 ${count}개를 주변 ${[...labels].slice(0, 3).join("·")}에 맞췄어요 — 추가로 끌면 수동으로 풀려요.`);
+    } else {
+      toast("6m 안에 맞출 울타리·옹벽·도로/보도가 없어요.");
+    }
+    return count;
+  }
+
   function shapeAutoH(x, z) { return sampleTerrainRaw ? (sampleTerrainRaw(x, z) ?? terrainOriginRawY) - terrainOriginRawY : 0; }
   function shapeVtxH(sh, pt) { return pt[2] != null ? pt[2] : sh.h != null ? sh.h : shapeAutoH(pt[0], pt[1]); }
   function shapeColor(sh) {
@@ -1659,7 +1994,7 @@
     g.appendChild(poly);
     g.appendChild(label);
     shapeLayer.appendChild(g);
-    const node = { shape, poly, label, g, uid: ++shapeUid, handles: [] };
+    const node = { shape, poly, label, g, uid: ++shapeUid, handles: [], autoSnapped: false };
     shapeNodes.push(node);
     poly.addEventListener("pointerdown", (ev) => startShapeDrag(ev, node));
     wireHoverTip(poly, () => "⛰ " + shapeLabelText(node.shape));
@@ -1683,12 +2018,13 @@
     node.handles.forEach((h) => h.remove());
     node.handles = [];
     if (!isSel) return;
-    // 변 가운데 "+": 누르면 그 자리에 꼭짓점을 넣고 바로 끌 수 있다
+    // 변 가운데 "+": 누르면 그 자리에 꼭짓점을 넣고 바로 끌 수 있다(수동 이동)
     pxs.forEach((a, i) => {
       const b = pxs[(i + 1) % pxs.length];
       const m = el("circle", { cx: ((a[0] + b[0]) / 2).toFixed(1), cy: ((a[1] + b[1]) / 2).toFixed(1), r: 6, class: "shape-mid" });
       m.addEventListener("pointerdown", (ev) => {
         ev.stopPropagation();
+        checkpoint();
         const A = sh.pts[i], B = sh.pts[(i + 1) % sh.pts.length];
         sh.pts.splice(i + 1, 0, [Math.round((A[0] + B[0]) * 5) / 10, Math.round((A[1] + B[1]) * 5) / 10]);
         updateShapeVisual(node);
@@ -1701,7 +2037,7 @@
       const pt = sh.pts[i];
       const v = el("circle", { cx: x.toFixed(1), cy: y.toFixed(1), r: 8, class: "shape-vtx" + (pt[2] != null ? " fixed" : "") });
       v.addEventListener("pointerdown", (ev) => startShapeVtxDrag(ev, node, i));
-      wireHoverTip(v, () => `꼭짓점 ${i + 1} · ${shapeVtxH(sh, sh.pts[i]).toFixed(1)}m${sh.pts[i][2] != null ? " (지정)" : sh.h != null ? " (구역 높이)" : " (실제 지형)"}`);
+      wireHoverTip(v, () => `꼭짓점 ${i + 1} · ${shapeVtxH(sh, sh.pts[i]).toFixed(1)}m${sh.pts[i][2] != null ? " (지정)" : sh.h != null ? " (구역 높이)" : " (실제 지형)"} — 끌면 수동 이동`);
       const t = el("text", { x: x.toFixed(1), y: (y - 11).toFixed(1), class: "shape-vtxt" });
       t.textContent = `${i + 1}`;
       handleLayer.appendChild(v);
@@ -1715,6 +2051,7 @@
     updateShapeVisual(node);
     renderPanel();
   }
+  // 2차 이동(구역 통째로 끌기): 자동 맞춤이 풀리고 수동으로 원하는 위치에 자유롭게 놓인다
   function startShapeDrag(ev, node) {
     ev.stopPropagation();
     if (mode !== "select") return;
@@ -1729,7 +2066,14 @@
       const [rx, rz] = pxToRaw(pt.x, pt.y);
       const dx = rx - r0x, dz = rz - r0z;
       if (!moved && Math.hypot(dx, dz) < 1) return;
-      moved = true;
+      if (!moved) {
+        moved = true;
+        checkpoint();
+        if (node.autoSnapped) {
+          node.autoSnapped = false;
+          toast("자동 맞춤 해제 — 수동으로 원하는 위치에 놓으세요.");
+        }
+      }
       sh.pts = orig.map((q) => { const n = [Math.round((q[0] + dx) * 10) / 10, Math.round((q[1] + dz) * 10) / 10]; if (q[2] != null) n.push(q[2]); return n; });
       updateShapeVisual(node);
     };
@@ -1741,12 +2085,22 @@
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
   }
+  // 2차 이동(꼭짓점 끌기): 자동 맞춤이 풀리고 수동으로 원하는 위치에 정확히 닿게 한다
   function startShapeVtxDrag(ev, node, i) {
     ev.stopPropagation();
     const sh = node.shape;
+    let moved = false;
     const move = (mev) => {
       const pt = svgPoint(mev);
       const [rx, rz] = pxToRaw(pt.x, pt.y);
+      if (!moved) {
+        moved = true;
+        checkpoint();
+        if (node.autoSnapped) {
+          node.autoSnapped = false;
+          toast("자동 맞춤 해제 — 수동으로 원하는 위치에 놓으세요.");
+        }
+      }
       const n = [Math.round(rx * 10) / 10, Math.round(rz * 10) / 10];
       if (sh.pts[i][2] != null) n.push(sh.pts[i][2]);
       sh.pts[i] = n;
@@ -1773,23 +2127,66 @@
   }
   function drawPendingShape() {
     pendingLayer.innerHTML = "";
-    if (!pendingShape || !pendingShape.length) return;
-    const pxs = pendingShape.map(([x, z]) => rawToPx(x, z));
-    if (pxs.length > 1) pendingLayer.appendChild(el("polyline", { points: pxs.map(([a, b]) => `${a},${b}`).join(" "), fill: "none", stroke: "#ffcc33", "stroke-width": 2.5, "vector-effect": "non-scaling-stroke", "stroke-dasharray": "6 4" }));
+    const pts = pendingShape || [];
+    const pxs = pts.map(([x, z]) => rawToPx(x, z));
+    if (pxs.length > 1) {
+      pendingLayer.appendChild(el("polyline", {
+        points: pxs.map(([a, b]) => `${a},${b}`).join(" "),
+        fill: "none", stroke: "#ffcc33", "stroke-width": 2.5,
+        "vector-effect": "non-scaling-stroke", "stroke-dasharray": "6 4",
+      }));
+    }
+    if (pendingShapeHover) {
+      const hv = pendingShapeHover;
+      const [hx, hy] = rawToPx(hv.rx, hv.rz);
+      if (pxs.length >= 1) {
+        const prev = pxs[pxs.length - 1];
+        pendingLayer.appendChild(el("line", {
+          x1: prev[0].toFixed(1), y1: prev[1].toFixed(1),
+          x2: hx.toFixed(1), y2: hy.toFixed(1),
+          class: "shape-snap-line",
+        }));
+      }
+      if (hv.snap || hv.closeFirst) {
+        pendingLayer.appendChild(el("circle", { cx: hx.toFixed(1), cy: hy.toFixed(1), r: 10, class: "shape-snap-ring" }));
+        const lbl = el("text", { x: hx.toFixed(1), y: (hy - 13).toFixed(1), class: "shape-snap-label" });
+        lbl.textContent = hv.closeFirst ? "✔ 구역 닫기" : `🧲 ${hv.snap.label}`;
+        pendingLayer.appendChild(lbl);
+      }
+    }
     pxs.forEach(([a, b], i) => pendingLayer.appendChild(el("circle", { cx: a, cy: b, r: i === 0 ? 10 : 6, class: "pending-point" })));
   }
   function finishPendingShape() {
     if (!pendingShape || pendingShape.length < 3) { toast("꼭짓점을 3개 이상 찍어 주세요."); return; }
+    checkpoint();
     const pts = pendingShape.map(([x, z]) => [x, z]);
+    const snaps = pendingShapeSnaps || [];
+    // 닫히는 변(마지막 점 → 첫 점)도 같은 곡선 도로·연결 울타리라면 자동 추종
+    if (snaps.length === pts.length && snaps.length >= 3) {
+      const closeMid = intermediateEdgePtsForSnap(snaps[snaps.length - 1], snaps[0]);
+      closeMid.forEach((mp) => {
+        if (!pts.some((q) => Math.hypot(q[0] - mp[0], q[1] - mp[1]) < 0.6)) pts.push(mp);
+      });
+    }
+    const snappedLabels = new Set();
+    let snappedCount = 0;
+    snaps.forEach((s) => { if (s) { snappedCount++; snappedLabels.add(s.label); } });
     const h = Math.round(shapeAutoH(pts[0][0], pts[0][1]) * 10) / 10;
     const shape = { name: `구역 ${TERRAIN_SHAPES.length + 1}`, h, pts };
     TERRAIN_SHAPES.push(shape);
     pendingShape = null;
+    pendingShapeSnaps = null;
+    pendingShapeHover = null;
     pendingLayer.innerHTML = "";
     const node = addShapeNode(shape);
+    node.autoSnapped = snappedCount > 0;
     setMode("add-shape"); // 끄고
     selectShapeNode(node);
-    toast("구역을 만들었어요 — 오른쪽에서 이름·높이를 정하세요(평지면 구역 높이만, 경사면 꼭짓점마다 높이).");
+    if (snappedCount > 0) {
+      toast(`구역을 만들었어요 (꼭짓점 ${snappedCount}개 ${[...snappedLabels].slice(0, 3).join("·")}에 1차 자동 맞춤) — 추가로 끌면 수동으로 풀려요.`);
+    } else {
+      toast("구역을 만들었어요 — 오른쪽에서 이름·높이를 정하세요(평지면 구역 높이만, 경사면 꼭짓점마다 높이).");
+    }
   }
   TERRAIN_SHAPES.forEach(addShapeNode);
   window.__refreshTerrainShapes = () => { shapeNodes.forEach(updateShapeVisual); if (selected && selected.kind === "shape") renderPanel(); };
@@ -2777,10 +3174,17 @@
         tbl.appendChild(del);
       });
       panelBody.appendChild(tbl);
+      const alignBtn = document.createElement("button");
+      alignBtn.type = "button";
+      alignBtn.className = "full";
+      alignBtn.style.marginBottom = "8px";
+      alignBtn.textContent = "🧲 주변 울타리·옹벽·도로/보도에 자동 맞춤";
+      alignBtn.addEventListener("click", () => autoAlignShapeToBoundaries(node));
+      panelBody.appendChild(alignBtn);
       const note = document.createElement("p");
       note.className = "note";
       note.style.marginBottom = "10px";
-      note.textContent = "꼭짓점 높이 칸을 비우면 구역 높이(없으면 그 자리 실제 지형)를 따라요 — 노란 점이 높이를 따로 정한 꼭짓점이에요. 경사로는 위쪽 끝 꼭짓점들에 윗 높이, 아래쪽 끝은 비워 두면 길에 자연스럽게 붙어요. 흰 점을 끌어 옮기고, 변 가운데 작은 점을 누르면 꼭짓점이 늘어나요. 구역 안을 끌면 통째로 옮겨요.";
+      note.textContent = "처음 그릴 때 주변 울타리·기존 옹벽·도로(보도 설정 시 보도 외곽)에 1차로 자동 밀착됩니다. 꼭짓점(흰 점)이나 구역을 추가로 끌 때는 자동 맞춤이 풀려 수동으로 원하는 위치에 자유롭게 놓을 수 있어요. 꼭짓점 높이 칸을 비우면 구역 높이(없으면 실제 지형)를 따릅니다.";
       panelBody.appendChild(note);
       panelBody.appendChild(deleteButton(() => deleteShape(node), "🗑 이 구역 삭제"));
     } else if (selected.kind === "izone") {
@@ -3038,7 +3442,7 @@
     "add-tree": "지도를 클릭할 때마다 나무가 하나씩 심어집니다(다시 누르면 꺼집니다).",
     "add-signal": "도로 위를 누르면 그 자리에 횡단보도+신호등이 생깁니다. 교차로 끝 근처를 누르면 그 끝의 횡단보도·신호등을 켭니다(다시 누르면 꺼집니다).",
     "add-terrain": "노란 점선(높이 구역) 안을 누르면 높이 점이 생겨요 — 숫자 = 바깥 도로보다 몇 층 높은지. 있는 점을 누르면 골라서 고칠 수 있어요(다시 누르면 꺼짐).",
-    "add-shape": "지도를 차례로 눌러 구역 꼭짓점을 찍으세요 — 첫 점(큰 원)을 다시 누르거나 Enter로 끝, Esc로 취소. 만든 뒤 오른쪽에서 높이를 정해요.",
+    "add-shape": "지도를 차례로 눌러 구역 꼭짓점을 찍으세요 — 주변 울타리·옹벽·도로(보도 포함)에 1차 자동 맞춤! 첫 점(큰 원) 클릭·Enter로 완료, 추가로 끌면 수동 이동.",
     "add-fence": "지도를 차례로 누르면 그 점들을 따라 울타리가 이어져요 — 다 그렸으면 Esc나 🧱 버튼을 다시 누르세요(다른 울타리 끝 3m 안을 누르면 딱 붙어요).",
     "add-junction": "주황 원(이어지지 않은 곳)을 누르면 거기만 교차로로 이어져요 — 연달아 눌러도 돼요(다시 누르면 꺼짐)",
     "add-zone": "교차로 가운데를 클릭하면 반지름 25m 원형(8각형) 교차로 구역이 생깁니다 — 꼭짓점을 끌어 원하는 모양으로 맞추세요.",
@@ -3096,6 +3500,8 @@
     pendingRoadStart = null;
     pendingFenceStart = null;
     pendingShape = null;
+    pendingShapeSnaps = null;
+    pendingShapeHover = null;
     mode = mode === next ? "select" : next;
     Object.entries(addButtons).forEach(([key, btn]) => btn.classList.toggle("active", key === mode));
     svg.classList.toggle("mode-add", mode !== "select");
@@ -3154,6 +3560,35 @@
     };
     window.addEventListener("pointerup", up);
     window.addEventListener("pointercancel", up);
+  });
+  svg.addEventListener("pointermove", (ev) => {
+    if (mode !== "add-shape" || ev.pointerType === "touch") return;
+    const pt = svgPoint(ev);
+    const [rx, rz] = pxToRaw(pt.x, pt.y);
+    let closeFirst = false;
+    if (pendingShape && pendingShape.length >= 3) {
+      const [fx, fy] = rawToPx(pendingShape[0][0], pendingShape[0][1]);
+      if (Math.hypot(fx - pt.x, fy - pt.y) * zoom < (COARSE ? 26 : 16)) {
+        closeFirst = true;
+      }
+    }
+    if (closeFirst) {
+      pendingShapeHover = { rx: pendingShape[0][0], rz: pendingShape[0][1], snap: null, closeFirst: true };
+    } else {
+      const snap = findShapeSnapTarget(rx, rz);
+      pendingShapeHover = {
+        rx: snap ? snap.x : shapeRound1(rx),
+        rz: snap ? snap.z : shapeRound1(rz),
+        snap,
+        closeFirst: false,
+      };
+    }
+    drawPendingShape();
+  });
+  svg.addEventListener("pointerleave", () => {
+    if (mode !== "add-shape" || !pendingShapeHover) return;
+    pendingShapeHover = null;
+    drawPendingShape();
   });
   // ── 도로 잇기: 길 끝이 다른 길 중간에 닿거나(T자) 서로 가로지르면(X자) 그 자리에서 길을 잘라 교차로로 만든다
   // (road_markings.js의 connectRoads가 ROADS를 고치고, 여기서는 바뀐 도로는 다시 그리고 새로 생긴 조각은 추가한다)
@@ -3415,15 +3850,31 @@
       return;
     }
     if (mode === "add-shape") {
-      const p = [Math.round(rx * 10) / 10, Math.round(rz * 10) / 10];
-      if (!pendingShape) pendingShape = [];
+      if (!pendingShape) { pendingShape = []; pendingShapeSnaps = []; }
       if (pendingShape.length >= 3) {
         const [fx, fy] = rawToPx(pendingShape[0][0], pendingShape[0][1]);
         if (Math.hypot(fx - pt.x, fy - pt.y) * zoom < (COARSE ? 26 : 16)) { finishPendingShape(); return; }
       }
+      const snap = findShapeSnapTarget(rx, rz);
+      const p = snap ? [snap.x, snap.z] : [Math.round(rx * 10) / 10, Math.round(rz * 10) / 10];
+      if (pendingShape.length >= 1) {
+        const prev = pendingShape[pendingShape.length - 1];
+        if (Math.hypot(p[0] - prev[0], p[1] - prev[1]) < 0.3) return;
+        const prevSnap = pendingShapeSnaps[pendingShapeSnaps.length - 1];
+        const midPts = intermediateEdgePtsForSnap(prevSnap, snap);
+        midPts.forEach((mp) => {
+          if (!pendingShape.some((q) => Math.hypot(q[0] - mp[0], q[1] - mp[1]) < 0.6)) {
+            pendingShape.push(mp);
+            pendingShapeSnaps.push(snap);
+          }
+        });
+      }
       pendingShape.push(p);
+      pendingShapeSnaps.push(snap);
+      pendingShapeHover = null;
       drawPendingShape();
-      statusText.textContent = `꼭짓점 ${pendingShape.length}개 — 첫 점(큰 원)을 누르거나 Enter로 끝, Esc로 취소`;
+      const snapMsg = snap ? ` (🧲 ${snap.label} 자동 맞춤)` : "";
+      statusText.textContent = `꼭짓점 ${pendingShape.length}개${snapMsg} — 첫 점(큰 원)을 누르거나 Enter로 끝, Esc로 취소`;
       return;
     }
     if (mode === "add-terrain") {
@@ -4056,6 +4507,8 @@
     pendingRoadStart = null;
     pendingFenceStart = null;
     pendingShape = null;
+    pendingShapeSnaps = null;
+    pendingShapeHover = null;
     [parkLayer, sidewalkLayer, laneLayer, roadMarkLayer, zoneLayer, skyLayer, shapeLayer, fenceLayer, terrainLayer, treeLayer, placeLayer, crossLayer, pendingLayer, handleLayer].forEach((l) => { l.innerHTML = ""; });
     // roadLayer 안에는 도로 표면 묶음(roadSurfaceLayer)도 들어 있어서 통째로 비우면 안 된다 — 클릭 영역(hit)만 지운다
     [...roadLayer.children].forEach((c) => { if (c !== roadSurfaceLayer) c.remove(); });
