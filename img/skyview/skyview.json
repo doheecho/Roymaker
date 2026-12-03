@@ -1377,11 +1377,11 @@
  },
  "models/place_아담리즈수학.glb": {
   "file": "img/skyview/place_아담리즈수학.webp",
-  "hash": "71b1bf164c",
-  "minX": -14.6,
-  "minZ": -20.3,
-  "width": 29.083,
-  "depth": 34.417
+  "hash": "d5b2d22ac7",
+  "minX": -24.076,
+  "minZ": -24.026,
+  "width": 39,
+  "depth": 38.167
  },
  "models/place_영자네곱창.glb": {
   "file": "img/skyview/place_영자네곱창.webp",
