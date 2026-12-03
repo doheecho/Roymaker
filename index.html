@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Gaegu:wght@400;700&family=Gowun+Dodum&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261203f">
+<link rel="stylesheet" href="style.css?v=20261203g">
 </head>
 <body>
   <header>
@@ -161,9 +161,13 @@
       </div>
 
       <div id="view-map" class="view" hidden>
-        <h2>🗺️ 지도</h2>
+        <div class="view-head">
+          <h2>🗺️ 지도</h2>
+          <button type="button" id="map-return-3d-btn" class="help-btn map-return-3d-btn" hidden>↩️ 3D로 돌아가기</button>
+        </div>
         <div class="map-wrap">
           <div id="map"></div>
+          <p id="map-live-loc" class="map-live-loc" hidden></p>
           <div id="next-schedule" class="next-schedule" role="button" tabindex="0" title="눌러서 목적지 확인" hidden></div>
           <div id="dest-confirm" class="dest-confirm" hidden>
             <p class="dest-confirm-q">다음 일정 목적지를 확인할까요?</p>
@@ -267,6 +271,11 @@
           <div id="neighborhood3d-fly-group" class="neighborhood3d-fly-group" hidden>
             <button type="button" id="neighborhood3d-fly-btn" class="neighborhood3d-fly-btn" title="맵 점검 고속 비행 (Shift+F)" aria-label="맵 점검 고속 비행">🪽</button>
             <div id="neighborhood3d-fly-alt" class="neighborhood3d-fly-alt" hidden>
+              <div class="neighborhood3d-fly-speed-row" role="group" aria-label="비행 속도 배율">
+                <button type="button" class="neighborhood3d-fly-speed-btn active" data-flyspeed="10" title="비행 속도 10배 (키 1)">x10</button>
+                <button type="button" class="neighborhood3d-fly-speed-btn" data-flyspeed="20" title="비행 속도 20배 (키 2)">x20</button>
+                <button type="button" class="neighborhood3d-fly-speed-btn" data-flyspeed="30" title="비행 속도 30배 (키 3)">x30</button>
+              </div>
               <div class="neighborhood3d-fly-alt-row">
                 <button type="button" id="neighborhood3d-fly-up" class="neighborhood3d-fly-alt-btn" title="고도 상승 (Space / E)" aria-label="고도 상승">▲</button>
                 <button type="button" id="neighborhood3d-fly-down" class="neighborhood3d-fly-alt-btn" title="고도 하강 (Q / C)" aria-label="고도 하강">▼</button>
@@ -408,8 +417,8 @@
       }
     }
   </script>
-  <script type="module" src="neighborhood3d.js?v=20261203f"></script>
-  <script src="main.js?v=20261203d"></script>
+  <script type="module" src="neighborhood3d.js?v=20261203g"></script>
+  <script src="main.js?v=20261203g"></script>
   <script>
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
