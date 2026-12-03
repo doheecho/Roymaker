@@ -1,0 +1,833 @@
+// ── 한국형 배경 주택 InstancedMesh 모듈 ──
+// 원형 6종(붉은 벽돌 빌라·석재 필로티 신축 빌라·1층 상가 근생·박공지붕 단독주택·
+// 옥탑방+파란 물탱크 다가구·골목 연립주택)을 단일 공용 1024×1024 아틀라스 +
+// 야간 창문 발광 맵(emissiveMap)으로 묶어, 청크 단위 InstancedMesh로 초경량 렌더링한다.
+// 추후 models/bg_houses.glb(house_0~house_5)를 준비하면 glbUrl 옵션만 넘겨 그대로 교체 가능하다.
+
+import * as THREE from "three";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+
+const BG_HOUSE_CHUNK = 90; // 월드 단위(약 600m) 구역 청크 — 모바일 드로우콜 최소화 + 원거리 컬링 균형
+const BG_HOUSE_VIEW_RANGE = 58; // 월드 단위(약 387m) 가시 반경 (라벨 범위 300m 바깥·안개 구간)
+const SKIRT_DEPTH = 6.0; // 경사지 부유 방지용 지하 기단 깊이 (raw m)
+
+export const BG_HOUSE_TYPES = [
+  { id: 0, name: "붉은 벽돌 구형 빌라", w: 10.0, d: 8.0, h: 12.0 },
+  { id: 1, name: "베이지·회색 석재 신축 빌라", w: 12.0, d: 9.0, h: 15.0 },
+  { id: 2, name: "1층 상가+주택 근생", w: 11.0, d: 9.0, h: 10.0 },
+  { id: 3, name: "박공지붕 단독주택", w: 9.0, d: 8.0, h: 7.5 },
+  { id: 4, name: "옥탑방+파란 물탱크 다가구", w: 10.0, d: 9.0, h: 11.0 },
+  { id: 5, name: "좁고 긴 골목 연립주택", w: 14.0, d: 7.0, h: 9.5 },
+];
+
+// ── 1) 공용 1024×1024 텍스처 아틀라스 + 야간 발광 아틀라스 (4×4 타일, 타일당 256×256) ──
+// 타일 배치(col, row):
+// (0,0) 붉은 벽돌 빌라 창문 파사드   (1,0) 베이지 석재 신축 빌라 창문   (2,0) 연회색 스투코 연립/다가구 창문  (3,0) 벽돌 2~3층 주거 창문
+// (0,1) 1층 동네 상가 유리·간판·셔터 (1,1) 1층 필로티 주차장 어두운 벽  (2,1) 붉은 벽돌 측면/난간/계단실   (3,1) 밝은 석재/크림 측면/옥탑벽
+// (0,2) 옥상 초록 우레탄 방수 바닥   (1,2) 지하 회색 콘크리트 기단      (2,2) 박공 적갈색 기와/슁글 지붕   (3,2) 상가 어닝 줄무늬/캐노피
+// (0,3) 파란 플라스틱 물탱크         (1,3) 콘크리트 난간 두겁/옥상바닥  (2,3) 어두운 스투코 측벽+배관      (3,3) 단독주택 따뜻한 벽돌+창문
+function createBgHouseAtlases() {
+  const SIZE = 1024;
+  const T = 256;
+  const colCanvas = document.createElement("canvas");
+  colCanvas.width = SIZE;
+  colCanvas.height = SIZE;
+  const g = colCanvas.getContext("2d");
+
+  const emCanvas = document.createElement("canvas");
+  emCanvas.width = SIZE;
+  emCanvas.height = SIZE;
+  const eg = emCanvas.getContext("2d");
+  eg.fillStyle = "#000000";
+  eg.fillRect(0, 0, SIZE, SIZE);
+
+  let seed = 918273;
+  const rnd = () => {
+    seed = (seed * 16807) % 2147483647;
+    return seed / 2147483647;
+  };
+
+  const tileOrigin = (col, row) => [col * T, row * T];
+
+  // 벽돌 패턴 채우기
+  function fillBrick(ox, oy, baseHex, mortarHex, palette) {
+    g.fillStyle = mortarHex;
+    g.fillRect(ox, oy, T, T);
+    const rows = 24;
+    const cols = 8;
+    const rh = T / rows;
+    const bw = T / cols;
+    for (let r = 0; r < rows; r++) {
+      const off = (r % 2) * (bw * 0.5);
+      for (let c = -1; c <= cols; c++) {
+        const bx = ox + c * bw + off;
+        const by = oy + r * rh;
+        const x0 = Math.max(ox, bx + 1);
+        const x1 = Math.min(ox + T, bx + bw - 1);
+        if (x1 <= x0) continue;
+        g.fillStyle = palette[Math.floor(rnd() * palette.length)] || baseHex;
+        g.fillRect(x0, by + 1, x1 - x0, rh - 1.5);
+      }
+    }
+    // 은은한 상하 풍화 그라데이션
+    const grad = g.createLinearGradient(ox, oy, ox, oy + T);
+    grad.addColorStop(0, "rgba(0,0,0,0.12)");
+    grad.addColorStop(0.15, "rgba(0,0,0,0)");
+    grad.addColorStop(0.88, "rgba(0,0,0,0)");
+    grad.addColorStop(1, "rgba(0,0,0,0.16)");
+    g.fillStyle = grad;
+    g.fillRect(ox, oy, T, T);
+  }
+
+  // 석재/스투코 타일 패턴 채우기
+  function fillStone(ox, oy, baseHex, seamColor, rows = 12, cols = 6) {
+    g.fillStyle = baseHex;
+    g.fillRect(ox, oy, T, T);
+    const rh = T / rows;
+    const cw = T / cols;
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const d = (rnd() - 0.5) * 14;
+        g.fillStyle = d > 0 ? `rgba(255,255,255,${(d / 180).toFixed(3)})` : `rgba(0,0,0,${(-d / 180).toFixed(3)})`;
+        g.fillRect(ox + c * cw, oy + r * rh, cw, rh);
+      }
+    }
+    g.strokeStyle = seamColor;
+    g.lineWidth = 1;
+    for (let r = 1; r < rows; r++) {
+      g.beginPath();
+      g.moveTo(ox, oy + r * rh);
+      g.lineTo(ox + T, oy + r * rh);
+      g.stroke();
+    }
+    for (let c = 1; c < cols; c++) {
+      g.beginPath();
+      g.moveTo(ox + c * cw, oy);
+      g.lineTo(ox + c * cw, oy + T);
+      g.stroke();
+    }
+  }
+
+  // 한국식 미닫이 창문 + 에어컨 실외기 + 야간 불빛 그리기
+  function drawWindows(ox, oy, floors, cols, opts = {}) {
+    const padX = opts.padX ?? 14;
+    const padTop = opts.padTop ?? 12;
+    const padBot = opts.padBot ?? 12;
+    const usableW = T - padX * 2;
+    const usableH = T - padTop - padBot;
+    const cellW = usableW / cols;
+    const cellH = usableH / floors;
+    const winW = cellW * (opts.winRatioW ?? 0.62);
+    const winH = cellH * (opts.winRatioH ?? 0.56);
+    const frameCol = opts.frameCol || "#363b42";
+    const sillCol = opts.sillCol || "#c8c5be";
+    const litChance = opts.litChance ?? 0.45;
+    const withBalcony = !!opts.balcony;
+
+    for (let f = 0; f < floors; f++) {
+      // 층간 수평 몰딩/줄눈
+      if (opts.floorBand && f > 0) {
+        g.fillStyle = opts.floorBand;
+        g.fillRect(ox, oy + padTop + f * cellH - 2, T, 4);
+      }
+      for (let c = 0; c < cols; c++) {
+        const wx = ox + padX + c * cellW + (cellW - winW) * 0.5;
+        const wy = oy + padTop + f * cellH + (cellH - winH) * 0.45;
+
+        // 창틀 외곽 그림자 + 창대
+        g.fillStyle = "rgba(0,0,0,0.22)";
+        g.fillRect(wx - 2, wy - 2, winW + 4, winH + 4);
+        g.fillStyle = frameCol;
+        g.fillRect(wx, wy, winW, winH);
+
+        // 유리면 (낮에는 어두운 청회색 반사)
+        const glassGrad = g.createLinearGradient(wx, wy, wx, wy + winH);
+        glassGrad.addColorStop(0, "#3b4c5e");
+        glassGrad.addColorStop(0.55, "#2a3745");
+        glassGrad.addColorStop(1, "#445466");
+        g.fillStyle = glassGrad;
+        g.fillRect(wx + 2.5, wy + 2.5, winW - 5, winH - 5);
+
+        // 실내 커튼/블라인드 암시
+        if (rnd() < 0.55) {
+          g.fillStyle = "rgba(235, 232, 224, 0.22)";
+          g.fillRect(wx + 3, wy + 3, (winW - 6) * 0.35, winH - 6);
+        }
+
+        // 미닫이 중간 창살
+        g.fillStyle = frameCol;
+        g.fillRect(wx + winW * 0.5 - 1, wy + 2, 2, winH - 4);
+        if (winW > 38) {
+          g.fillRect(wx + winW * 0.25 - 0.6, wy + 2, 1.2, winH - 4);
+          g.fillRect(wx + winW * 0.75 - 0.6, wy + 2, 1.2, winH - 4);
+        }
+
+        // 베란다 난간
+        if (withBalcony) {
+          g.fillStyle = "rgba(50,58,66,0.75)";
+          g.fillRect(wx - 2, wy + winH * 0.65, winW + 4, 2.5);
+          for (let rx = wx; rx <= wx + winW; rx += 6) {
+            g.fillRect(rx, wy + winH * 0.65, 1.2, winH * 0.35 + 2);
+          }
+        }
+
+        // 창틀 밑 실(sill)
+        g.fillStyle = sillCol;
+        g.fillRect(wx - 2, wy + winH, winW + 4, 3);
+
+        // 가끔 창 옆에 에어컨 실외기 박스
+        if (opts.acUnits && rnd() < 0.28 && wx + winW + 10 < ox + T - 4) {
+          g.fillStyle = "#d9d6ce";
+          g.fillRect(wx + winW + 3, wy + winH - 12, 9, 11);
+          g.fillStyle = "#5a5e63";
+          g.beginPath();
+          g.arc(wx + winW + 7.5, wy + winH - 6.5, 3, 0, Math.PI * 2);
+          g.fill();
+        }
+
+        // 야간 발광 맵 (일부 세대만 따뜻한 전구색·주광색으로 점등)
+        if (rnd() < litChance) {
+          const warmPal = ["#ffd27d", "#ffe39f", "#ffca66", "#fff0c8"];
+          eg.fillStyle = warmPal[Math.floor(rnd() * warmPal.length)];
+          eg.fillRect(wx + 3, wy + 3, winW - 6, winH - 6);
+          // 창살 그림자 유지
+          eg.fillStyle = "#1a140c";
+          eg.fillRect(wx + winW * 0.5 - 1, wy + 2, 2, winH - 4);
+        }
+      }
+    }
+  }
+
+  // (0,0) 붉은 벽돌 구형 빌라 (4층 창문)
+  {
+    const [ox, oy] = tileOrigin(0, 0);
+    fillBrick(ox, oy, "#8d4332", "#4e342c", ["#8f4434", "#9e4d3a", "#7c392a", "#a75540", "#853f2f"]);
+    drawWindows(ox, oy, 4, 3, { winRatioW: 0.62, winRatioH: 0.56, balcony: true, acUnits: true, litChance: 0.48 });
+  }
+
+  // (1,0) 베이지·회색 석재 신축 빌라 (4층분 상부 창문)
+  {
+    const [ox, oy] = tileOrigin(1, 0);
+    fillStone(ox, oy, "#ded7cb", "rgba(95,90,82,0.28)", 16, 6);
+    drawWindows(ox, oy, 4, 3, {
+      winRatioW: 0.72, winRatioH: 0.60, frameCol: "#2b3036",
+      floorBand: "rgba(120,115,108,0.35)", balcony: true, litChance: 0.52,
+    });
+  }
+
+  // (2,0) 연회색 스투코 골목 연립/다가구 (3층 규칙 베란다 창)
+  {
+    const [ox, oy] = tileOrigin(2, 0);
+    fillStone(ox, oy, "#d4d2cc", "rgba(110,110,106,0.22)", 12, 5);
+    drawWindows(ox, oy, 3, 4, {
+      winRatioW: 0.68, winRatioH: 0.58, frameCol: "#434950",
+      floorBand: "rgba(155,152,145,0.45)", balcony: true, acUnits: true, litChance: 0.44,
+    });
+  }
+
+  // (3,0) 벽돌 2~3층 주거 파사드 (근생 상부 및 옥탑용)
+  {
+    const [ox, oy] = tileOrigin(3, 0);
+    fillBrick(ox, oy, "#a66447", "#6a4c3d", ["#a8674b", "#b67254", "#985a40", "#be7b5c"]);
+    drawWindows(ox, oy, 2, 3, { winRatioW: 0.60, winRatioH: 0.52, acUnits: true, litChance: 0.50 });
+  }
+
+  // (0,1) 1층 동네 상가 유리창 + 간판 띠 + 출입문
+  {
+    const [ox, oy] = tileOrigin(0, 1);
+    fillStone(ox, oy, "#cbc6bc", "rgba(80,80,80,0.25)", 8, 6);
+    // 상단 간판 띠 (한국 동네 상가 특유의 2~3분할 컬러 간판)
+    const signY = oy + 16;
+    const signH = 44;
+    const signColors = ["#1e5aa8", "#c94034", "#2a7c5a"];
+    const segW = (T - 20) / 3;
+    for (let i = 0; i < 3; i++) {
+      const sx = ox + 10 + i * segW;
+      g.fillStyle = signColors[i];
+      g.fillRect(sx + 2, signY, segW - 4, signH);
+      // 간판 글씨 느낌의 흰색 블록 스트로크
+      g.fillStyle = "rgba(255,255,255,0.88)";
+      g.fillRect(sx + 10, signY + 14, segW - 22, 8);
+      g.fillRect(sx + 16, signY + 27, segW - 34, 5);
+      // 야간 간판 은은한 점등
+      eg.fillStyle = i === 0 ? "#8fc0ff" : i === 1 ? "#ffae88" : "#99e5be";
+      eg.fillRect(sx + 5, signY + 5, segW - 10, signH - 10);
+    }
+    // 하단 통유리 쇼윈도 + 출입문
+    const shopY = oy + 78;
+    const shopH = T - 90;
+    for (let i = 0; i < 3; i++) {
+      const sx = ox + 12 + i * segW;
+      g.fillStyle = "#2b3036";
+      g.fillRect(sx + 2, shopY, segW - 6, shopH);
+      const gl = g.createLinearGradient(sx, shopY, sx, shopY + shopH);
+      gl.addColorStop(0, "#506478");
+      gl.addColorStop(0.5, "#364758");
+      gl.addColorStop(1, "#25303b");
+      g.fillStyle = gl;
+      g.fillRect(sx + 6, shopY + 6, segW - 14, shopH - 12);
+      // 유리문 손잡이/중간바
+      g.fillStyle = "#cfd5dc";
+      g.fillRect(sx + 6, shopY + shopH * 0.52, segW - 14, 2);
+      // 야간 상가 실내등
+      if (i !== 2) {
+        eg.fillStyle = "#ffe5a8";
+        eg.fillRect(sx + 7, shopY + 8, segW - 16, shopH - 16);
+      }
+    }
+  }
+
+  // (1,1) 1층 필로티 주차장 어두운 벽 & 진입구
+  {
+    const [ox, oy] = tileOrigin(1, 1);
+    g.fillStyle = "#363a40";
+    g.fillRect(ox, oy, T, T);
+    // 어두운 콘크리트 기둥/벽면 + 공동현관 유리문
+    g.fillStyle = "#484d54";
+    g.fillRect(ox, oy, T, 28);
+    g.fillRect(ox, oy + T - 20, T, 20);
+    // 좌측 주차 공간 그림자 아치
+    g.fillStyle = "#23262b";
+    g.fillRect(ox + 16, oy + 42, 130, T - 62);
+    // 우측 공동현관(현관문 + 인터폰)
+    g.fillStyle = "#5f6670";
+    g.fillRect(ox + 164, oy + 42, 74, T - 62);
+    g.fillStyle = "#3b4c5e";
+    g.fillRect(ox + 172, oy + 52, 58, T - 82);
+    eg.fillStyle = "#ffdf9e";
+    eg.fillRect(ox + 174, oy + 54, 54, T - 86);
+  }
+
+  // (2,1) 붉은 벽돌 단색 (측면·난간·계단실)
+  {
+    const [ox, oy] = tileOrigin(2, 1);
+    fillBrick(ox, oy, "#8d4332", "#4e342c", ["#8c4232", "#9a4b39", "#7f3b2c", "#a3523e"]);
+  }
+
+  // (3,1) 밝은 베이지/석재 단색 (측면·필로티 기둥·옥탑)
+  {
+    const [ox, oy] = tileOrigin(3, 1);
+    fillStone(ox, oy, "#dfd9ce", "rgba(105,100,92,0.22)", 10, 5);
+  }
+
+  // (0,2) 한국식 옥상 초록 우레탄 방수 바닥
+  {
+    const [ox, oy] = tileOrigin(0, 2);
+    g.fillStyle = "#2f7e58";
+    g.fillRect(ox, oy, T, T);
+    for (let i = 0; i < 420; i++) {
+      g.fillStyle = rnd() < 0.5 ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.06)";
+      g.fillRect(ox + rnd() * T, oy + rnd() * T, 6 + rnd() * 24, 6 + rnd() * 24);
+    }
+    // 옥상 가장자리 배수구·이음새
+    g.strokeStyle = "rgba(22,68,46,0.45)";
+    g.lineWidth = 4;
+    g.strokeRect(ox + 10, oy + 10, T - 20, T - 20);
+    g.fillStyle = "#224d39";
+    g.fillRect(ox + T - 36, oy + T - 36, 16, 16);
+  }
+
+  // (1,2) 지하 회색 콘크리트/돌 기단 (-6m)
+  {
+    const [ox, oy] = tileOrigin(1, 2);
+    fillStone(ox, oy, "#6c7075", "rgba(38,40,44,0.35)", 8, 4);
+    const grad = g.createLinearGradient(ox, oy, ox, oy + T);
+    grad.addColorStop(0, "rgba(0,0,0,0.05)");
+    grad.addColorStop(1, "rgba(0,0,0,0.32)");
+    g.fillStyle = grad;
+    g.fillRect(ox, oy, T, T);
+  }
+
+  // (2,2) 박공지붕 기와/슁글 (적갈색)
+  {
+    const [ox, oy] = tileOrigin(2, 2);
+    g.fillStyle = "#7a382c";
+    g.fillRect(ox, oy, T, T);
+    const rows = 14;
+    const rh = T / rows;
+    for (let r = 0; r < rows; r++) {
+      const y = oy + r * rh;
+      g.fillStyle = r % 2 ? "#843e31" : "#703227";
+      g.fillRect(ox, y, T, rh - 1.5);
+      g.fillStyle = "rgba(0,0,0,0.22)";
+      g.fillRect(ox, y + rh - 2, T, 2);
+      for (let x = ox + (r % 2) * 14; x < ox + T; x += 28) {
+        g.fillRect(x, y, 1.5, rh);
+      }
+    }
+  }
+
+  // (3,2) 상가 어닝 줄무늬 (빨강/크림 스트라이프)
+  {
+    const [ox, oy] = tileOrigin(3, 2);
+    const stripes = 12;
+    const sw = T / stripes;
+    for (let i = 0; i < stripes; i++) {
+      g.fillStyle = i % 2 === 0 ? "#c84638" : "#f1eadf";
+      g.fillRect(ox + i * sw, oy, sw + 0.5, T);
+    }
+    const grad = g.createLinearGradient(ox, oy, ox, oy + T);
+    grad.addColorStop(0, "rgba(255,255,255,0.12)");
+    grad.addColorStop(1, "rgba(0,0,0,0.22)");
+    g.fillStyle = grad;
+    g.fillRect(ox, oy, T, T);
+  }
+
+  // (0,3) 파란 플라스틱 물탱크 (수평 리브)
+  {
+    const [ox, oy] = tileOrigin(0, 3);
+    g.fillStyle = "#1f6ec4";
+    g.fillRect(ox, oy, T, T);
+    for (let y = oy + 24; y < oy + T; y += 36) {
+      g.fillStyle = "rgba(255,255,255,0.22)";
+      g.fillRect(ox, y, T, 5);
+      g.fillStyle = "rgba(10,38,76,0.28)";
+      g.fillRect(ox, y + 5, T, 5);
+    }
+  }
+
+  // (1,3) 콘크리트 난간 두겁/회색 옥상
+  {
+    const [ox, oy] = tileOrigin(1, 3);
+    fillStone(ox, oy, "#a9aba8", "rgba(70,72,70,0.22)", 6, 6);
+  }
+
+  // (2,3) 어두운 스투코 측벽 + 수직 배수관
+  {
+    const [ox, oy] = tileOrigin(2, 3);
+    fillStone(ox, oy, "#b6b2a8", "rgba(75,72,68,0.24)", 10, 4);
+    g.fillStyle = "#6c7278";
+    g.fillRect(ox + T - 32, oy, 8, T);
+    g.fillStyle = "rgba(0,0,0,0.22)";
+    g.fillRect(ox + T - 24, oy, 4, T);
+  }
+
+  // (3,3) 단독주택 따뜻한 벽돌 + 2층 창문 + 하부 화강석 걸레받이
+  {
+    const [ox, oy] = tileOrigin(3, 3);
+    fillBrick(ox, oy, "#b36c49", "#694a3a", ["#b8704d", "#a66242", "#c27a56", "#9c593b"]);
+    // 하단 20% 회색 화강석 걸레받이
+    g.fillStyle = "#8a8984";
+    g.fillRect(ox, oy + T * 0.82, T, T * 0.18);
+    drawWindows(ox, oy, 2, 2, { padTop: 18, padBot: 54, winRatioW: 0.56, winRatioH: 0.54, acUnits: false, litChance: 0.55 });
+  }
+
+  const map = new THREE.CanvasTexture(colCanvas);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.anisotropy = 4;
+  map.needsUpdate = true;
+
+  const emissiveMap = new THREE.CanvasTexture(emCanvas);
+  emissiveMap.colorSpace = THREE.SRGBColorSpace;
+  emissiveMap.anisotropy = 4;
+  emissiveMap.needsUpdate = true;
+
+  return { map, emissiveMap };
+}
+
+// ── 2) UV 매핑된 저폴리 지오메트리 조립 유틸 ──
+const UV_PAD = 3 / 1024;
+function tileUVRect(tile) {
+  const [col, row] = tile;
+  return {
+    u0: col * 0.25 + UV_PAD,
+    u1: (col + 1) * 0.25 - UV_PAD,
+    v0: 1 - (row + 1) * 0.25 + UV_PAD,
+    v1: 1 - row * 0.25 - UV_PAD,
+  };
+}
+
+// BoxGeometry 면 순서: 0:+X(우), 1:-X(좌), 2:+Y(위), 3:-Y(아래), 4:+Z(앞), 5:-Z(뒤)
+function makeBoxPart(w, h, d, cx, cy, cz, faceTiles) {
+  const geo = new THREE.BoxGeometry(w, h, d);
+  const uv = geo.attributes.uv;
+  // BoxGeometry는 면당 정점 4개씩(총 24개)
+  for (let f = 0; f < 6; f++) {
+    const tile = Array.isArray(faceTiles[0]) ? faceTiles[f] : faceTiles;
+    const { u0, u1, v0, v1 } = tileUVRect(tile);
+    for (let k = 0; k < 4; k++) {
+      const idx = f * 4 + k;
+      const u = uv.getX(idx);
+      const v = uv.getY(idx);
+      uv.setXY(idx, u0 + u * (u1 - u0), v0 + v * (v1 - v0));
+    }
+  }
+  geo.translate(cx, cy, cz);
+  const nonIdx = geo.toNonIndexed();
+  geo.dispose();
+  return nonIdx;
+}
+
+// 박공지붕(삼각 프리즘: 용마루가 X축 방향, 경사면이 +Z/-Z, 삼각 박공면이 +X/-X)
+function makeGableRoofPart(w, h, d, cx, baseY, cz, roofTile, wallTile) {
+  const hw = w * 0.5;
+  const hd = d * 0.5;
+  const y0 = baseY;
+  const y1 = baseY + h;
+  const pos = [];
+  const uvs = [];
+  const rR = tileUVRect(roofTile);
+  const wR = tileUVRect(wallTile);
+
+  const pushTri = (a, b, c, ua, ub, uc) => {
+    pos.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
+    uvs.push(ua[0], ua[1], ub[0], ub[1], uc[0], uc[1]);
+  };
+  const pushQuad = (p0, p1, p2, p3, rect) => {
+    const t0 = [rect.u0, rect.v0];
+    const t1 = [rect.u1, rect.v0];
+    const t2 = [rect.u1, rect.v1];
+    const t3 = [rect.u0, rect.v1];
+    pushTri(p0, p1, p2, t0, t1, t2);
+    pushTri(p0, p2, p3, t0, t2, t3);
+  };
+
+  // 앞 경사면 (+Z)
+  pushQuad([cx - hw, y0, cz + hd], [cx + hw, y0, cz + hd], [cx + hw, y1, cz], [cx - hw, y1, cz], rR);
+  // 뒤 경사면 (-Z)
+  pushQuad([cx + hw, y0, cz - hd], [cx - hw, y0, cz - hd], [cx - hw, y1, cz], [cx + hw, y1, cz], rR);
+  // 우측 삼각 박공 (+X)
+  pushTri(
+    [cx + hw, y0, cz + hd], [cx + hw, y0, cz - hd], [cx + hw, y1, cz],
+    [wR.u0, wR.v0], [wR.u1, wR.v0], [(wR.u0 + wR.u1) * 0.5, wR.v1]
+  );
+  // 좌측 삼각 박공 (-X)
+  pushTri(
+    [cx - hw, y0, cz - hd], [cx - hw, y0, cz + hd], [cx - hw, y1, cz],
+    [wR.u0, wR.v0], [wR.u1, wR.v0], [(wR.u0 + wR.u1) * 0.5, wR.v1]
+  );
+  // 처마 아랫면 (-Y)
+  pushQuad([cx - hw, y0, cz - hd], [cx + hw, y0, cz - hd], [cx + hw, y0, cz + hd], [cx - hw, y0, cz + hd], wR);
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+  geo.computeVertexNormals();
+  return geo;
+}
+
+// 파란 물탱크용 원기둥
+function makeCylinderPart(radius, h, segs, cx, cy, cz, tile) {
+  const geo = new THREE.CylinderGeometry(radius, radius, h, segs);
+  const { u0, u1, v0, v1 } = tileUVRect(tile);
+  const uv = geo.attributes.uv;
+  for (let i = 0; i < uv.count; i++) {
+    uv.setXY(i, u0 + uv.getX(i) * (u1 - u0), v0 + uv.getY(i) * (v1 - v0));
+  }
+  geo.translate(cx, cy, cz);
+  const nonIdx = geo.toNonIndexed();
+  geo.dispose();
+  return nonIdx;
+}
+
+// 옥상 4면 난간(파라펫) 공통 생성
+function addParapet(parts, w, d, roofY, h, t, wallTile, capTile) {
+  const faces = [wallTile, wallTile, capTile, wallTile, wallTile, wallTile];
+  parts.push(makeBoxPart(w, h, t, 0, roofY + h * 0.5, d * 0.5 - t * 0.5, faces));
+  parts.push(makeBoxPart(w, h, t, 0, roofY + h * 0.5, -d * 0.5 + t * 0.5, faces));
+  parts.push(makeBoxPart(t, h, d - t * 2, w * 0.5 - t * 0.5, roofY + h * 0.5, 0, faces));
+  parts.push(makeBoxPart(t, h, d - t * 2, -w * 0.5 + t * 0.5, roofY + h * 0.5, 0, faces));
+}
+
+// ── 3) 한국형 주택 원형 6종 지오메트리 생성 ──
+const T_BRICK_WIN = [0, 0];
+const T_STONE_WIN = [1, 0];
+const T_STUCCO_WIN = [2, 0];
+const T_BRICK2_WIN = [3, 0];
+const T_SHOP_1F = [0, 1];
+const T_PILOTI = [1, 1];
+const T_BRICK = [2, 1];
+const T_STONE = [3, 1];
+const T_GREEN_ROOF = [0, 2];
+const T_CONCRETE = [1, 2];
+const T_SHINGLE = [2, 2];
+const T_AWNING = [3, 2];
+const T_WATER_TANK = [0, 3];
+const T_CAP = [1, 3];
+const T_SIDE_DARK = [2, 3];
+const T_HOUSE_WIN = [3, 3];
+
+function buildProceduralHouseGeometries() {
+  const geos = [];
+
+  // Type 0: 붉은 벽돌 구형 빌라 (4층, 10 × 8 × 12m)
+  {
+    const p = [];
+    p.push(makeBoxPart(9.92, SKIRT_DEPTH, 7.92, 0, -SKIRT_DEPTH * 0.5, 0, T_CONCRETE));
+    p.push(makeBoxPart(10.0, 12.0, 8.0, 0, 6.0, 0, [T_BRICK, T_BRICK, T_GREEN_ROOF, T_CONCRETE, T_BRICK_WIN, T_BRICK_WIN]));
+    addParapet(p, 10.0, 8.0, 12.0, 0.85, 0.36, T_BRICK, T_CAP);
+    // 계단실 돌출부
+    p.push(makeBoxPart(3.1, 2.5, 3.2, 2.4, 13.25, -1.6, [T_BRICK, T_BRICK, T_CAP, T_BRICK, T_BRICK, T_BRICK]));
+    geos.push(mergeGeometries(p, false));
+    p.forEach((g) => g.dispose());
+  }
+
+  // Type 1: 베이지·회색 석재 신축 빌라 (5층, 12 × 9 × 15m, 1층 필로티 기둥)
+  {
+    const p = [];
+    p.push(makeBoxPart(11.92, SKIRT_DEPTH, 8.92, 0, -SKIRT_DEPTH * 0.5, 0, T_CONCRETE));
+    // 1층 필로티 코어(뒤쪽으로 들어감) + 전면 기둥 4개
+    p.push(makeBoxPart(11.4, 3.1, 5.2, 0, 1.55, -1.8, [T_SIDE_DARK, T_SIDE_DARK, T_CAP, T_CONCRETE, T_PILOTI, T_SIDE_DARK]));
+    for (const px of [-5.4, -1.8, 1.8, 5.4]) {
+      p.push(makeBoxPart(0.66, 3.1, 0.66, px, 1.55, 3.9, T_STONE));
+    }
+    // 2~5층 본체
+    p.push(makeBoxPart(12.0, 11.9, 9.0, 0, 3.1 + 11.9 * 0.5, 0, [T_STONE, T_STONE, T_GREEN_ROOF, T_CAP, T_STONE_WIN, T_STONE_WIN]));
+    addParapet(p, 12.0, 9.0, 15.0, 0.9, 0.36, T_STONE, T_CAP);
+    p.push(makeBoxPart(3.3, 2.6, 3.2, -2.6, 16.3, -1.9, [T_STONE, T_STONE, T_CAP, T_STONE, T_STONE, T_STONE]));
+    geos.push(mergeGeometries(p, false));
+    p.forEach((g) => g.dispose());
+  }
+
+  // Type 2: 1층 상가 + 2~3층 주택 근생 (3층, 11 × 9 × 10m)
+  {
+    const p = [];
+    p.push(makeBoxPart(10.92, SKIRT_DEPTH, 8.92, 0, -SKIRT_DEPTH * 0.5, 0, T_CONCRETE));
+    // 1층 상가
+    p.push(makeBoxPart(11.0, 3.5, 9.0, 0, 1.75, 0, [T_SIDE_DARK, T_SIDE_DARK, T_CAP, T_CONCRETE, T_SHOP_1F, T_SIDE_DARK]));
+    // 1층 어닝 캐노피 돌출
+    p.push(makeBoxPart(10.6, 0.42, 1.15, 0, 2.55, 4.95, [T_AWNING, T_AWNING, T_AWNING, T_CAP, T_AWNING, T_AWNING]));
+    // 2~3층 주거부
+    p.push(makeBoxPart(11.0, 6.5, 9.0, 0, 3.5 + 6.5 * 0.5, 0, [T_BRICK, T_BRICK, T_GREEN_ROOF, T_CAP, T_BRICK2_WIN, T_BRICK2_WIN]));
+    addParapet(p, 11.0, 9.0, 10.0, 0.8, 0.34, T_BRICK, T_CAP);
+    p.push(makeBoxPart(2.8, 2.1, 2.8, 2.6, 11.05, -2.0, [T_BRICK, T_BRICK, T_CAP, T_BRICK, T_BRICK, T_BRICK]));
+    geos.push(mergeGeometries(p, false));
+    p.forEach((g) => g.dispose());
+  }
+
+  // Type 3: 빨간·갈색 박공지붕 단독주택 (2층, 9 × 8 × 7.5m)
+  {
+    const p = [];
+    p.push(makeBoxPart(8.92, SKIRT_DEPTH, 7.92, 0, -SKIRT_DEPTH * 0.5, 0, T_CONCRETE));
+    p.push(makeBoxPart(9.0, 5.4, 8.0, 0, 2.7, 0, [T_BRICK, T_BRICK, T_CAP, T_CONCRETE, T_HOUSE_WIN, T_HOUSE_WIN]));
+    // 박공지붕 (처마 돌출)
+    p.push(makeGableRoofPart(9.8, 2.35, 8.9, 0, 5.35, 0, T_SHINGLE, T_BRICK));
+    // 작은 현관 캐노피 + 대문 기둥 2개
+    p.push(makeBoxPart(2.6, 0.28, 1.1, 0, 2.55, 4.45, T_CAP));
+    p.push(makeBoxPart(0.42, 2.4, 0.42, -1.1, 1.2, 4.75, T_BRICK));
+    p.push(makeBoxPart(0.42, 2.4, 0.42, 1.1, 1.2, 4.75, T_BRICK));
+    geos.push(mergeGeometries(p, false));
+    p.forEach((g) => g.dispose());
+  }
+
+  // Type 4: 옥탑방 + 파란 물탱크 다가구 주택 (3층+옥탑, 10 × 9 × 11m)
+  {
+    const p = [];
+    p.push(makeBoxPart(9.92, SKIRT_DEPTH, 8.92, 0, -SKIRT_DEPTH * 0.5, 0, T_CONCRETE));
+    p.push(makeBoxPart(10.0, 8.8, 9.0, 0, 4.4, 0, [T_SIDE_DARK, T_SIDE_DARK, T_GREEN_ROOF, T_CONCRETE, T_STUCCO_WIN, T_STUCCO_WIN]));
+    addParapet(p, 10.0, 9.0, 8.8, 0.85, 0.34, T_STONE, T_CAP);
+    // 옥탑방 + 지붕 판
+    p.push(makeBoxPart(4.8, 2.35, 4.4, -1.7, 8.8 + 1.175, -1.2, [T_STONE, T_STONE, T_CAP, T_STONE, T_BRICK2_WIN, T_STONE]));
+    p.push(makeBoxPart(5.2, 0.24, 4.8, -1.7, 11.27, -1.2, T_CAP));
+    // 파란 물탱크 + 받침대
+    p.push(makeBoxPart(1.4, 0.55, 1.4, 2.7, 9.075, -2.1, T_CONCRETE));
+    p.push(makeCylinderPart(0.72, 1.45, 8, 2.7, 9.35 + 0.725, -2.1, T_WATER_TANK));
+    geos.push(mergeGeometries(p, false));
+    p.forEach((g) => g.dispose());
+  }
+
+  // Type 5: 좁고 긴 골목 연립주택 (3층, 14 × 7 × 9.5m)
+  {
+    const p = [];
+    p.push(makeBoxPart(13.92, SKIRT_DEPTH, 6.92, 0, -SKIRT_DEPTH * 0.5, 0, T_CONCRETE));
+    p.push(makeBoxPart(14.0, 9.5, 7.0, 0, 4.75, 0, [T_BRICK, T_BRICK, T_GREEN_ROOF, T_CONCRETE, T_STUCCO_WIN, T_STUCCO_WIN]));
+    // 2·3층 베란다 수평 돌출 띠
+    p.push(makeBoxPart(13.7, 0.22, 0.42, 0, 3.2, 3.62, T_CAP));
+    p.push(makeBoxPart(13.7, 0.22, 0.42, 0, 6.35, 3.62, T_CAP));
+    addParapet(p, 14.0, 7.0, 9.5, 0.8, 0.34, T_STONE, T_CAP);
+    p.push(makeBoxPart(3.1, 2.2, 2.7, 0, 10.6, -1.5, [T_STONE, T_STONE, T_CAP, T_STONE, T_STONE, T_STONE]));
+    geos.push(mergeGeometries(p, false));
+    p.forEach((g) => g.dispose());
+  }
+
+  return geos;
+}
+
+// ── 4) 청크 기반 InstancedMesh 조립 & 가시성 컬링 ──
+// 기본(방식 B): 프로시저럴 6종 원형 + 공용 1024×1024 아틀라스 + 야간 창문 발광 맵으로 즉시 렌더링.
+// 방식 A 업그레이드: gltfLoader와 glbUrl("models/bg_houses.glb")를 넘기면 내부 house_0~house_5 메시로
+// 교체할 수 있으며, BG_HOUSES 배치 데이터와 청크 컬링 로직은 그대로 재사용된다.
+export function buildBgHouses({
+  scene,
+  getTerrainY,
+  worldScale,
+  timeListeners,
+  bgHousesData,
+  tints = [0xffffff],
+  gltfLoader = null,
+  glbUrl = null,
+}) {
+  if (!scene || !Array.isArray(bgHousesData) || !bgHousesData.length) {
+    return { updateVisibility() {}, getStats: () => ({ houses: 0, chunks: 0, visibleMeshes: 0 }) };
+  }
+
+  const W = worldScale;
+  const { map, emissiveMap } = createBgHouseAtlases();
+  const sharedMat = new THREE.MeshStandardMaterial({
+    map,
+    emissive: new THREE.Color(0xffcf7a),
+    emissiveMap,
+    emissiveIntensity: 0,
+    roughness: 0.86,
+    metalness: 0.04,
+  });
+
+  const geometries = buildProceduralHouseGeometries();
+  geometries.forEach((geo) => geo.computeBoundingSphere());
+  const group = new THREE.Group();
+  group.name = "BgHousesGroup";
+  scene.add(group);
+
+  // (typeIdx, chunkX, chunkZ) 단위로 묶음
+  const buckets = new Map();
+  const tmpObj = new THREE.Object3D();
+  const tintColors = tints.map((hex) => new THREE.Color(hex));
+
+  for (let i = 0; i < bgHousesData.length; i++) {
+    const entry = bgHousesData[i];
+    const typeIdx = entry[0] | 0;
+    if (typeIdx < 0 || typeIdx >= geometries.length) continue;
+    const rawX = entry[1];
+    const rawZ = entry[2];
+    const rotDeg = entry[3] || 0;
+    const sx = entry[4] ?? 1;
+    const sy = entry[5] ?? 1;
+    const sz = entry[6] ?? 1;
+    const tintIdx = (entry[7] ?? 0) % tintColors.length;
+
+    const wx = rawX * W;
+    const wz = rawZ * W;
+    // 경사지에서는 중심 고도보다 아주 살짝(+0.15m) 올려 1층 현관이 언덕에 덜 파묻히고
+    // 아래쪽은 내장 -6m 콘크리트 기단이 자연스럽게 드러나도록 처리
+    const wy = getTerrainY(wx, wz) + 0.15 * W;
+
+    tmpObj.position.set(wx, wy, wz);
+    tmpObj.rotation.set(0, THREE.MathUtils.degToRad(rotDeg), 0);
+    tmpObj.scale.set(sx * W, sy * W, sz * W);
+    tmpObj.updateMatrix();
+
+    const cx = Math.floor(wx / BG_HOUSE_CHUNK);
+    const cz = Math.floor(wz / BG_HOUSE_CHUNK);
+    const key = `${typeIdx}:${cx},${cz}`;
+    let list = buckets.get(key);
+    if (!list) {
+      list = { typeIdx, items: [] };
+      buckets.set(key, list);
+    }
+    list.items.push({ matrix: tmpObj.matrix.clone(), color: tintColors[tintIdx] });
+  }
+
+  const chunks = [];
+  buckets.forEach(({ typeIdx, items }) => {
+    const mesh = new THREE.InstancedMesh(geometries[typeIdx], sharedMat, items.length);
+    for (let i = 0; i < items.length; i++) {
+      mesh.setMatrixAt(i, items[i].matrix);
+      mesh.setColorAt(i, items[i].color);
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    mesh.computeBoundingSphere();
+    mesh.castShadow = false;
+    mesh.receiveShadow = true;
+    mesh.matrixAutoUpdate = false;
+    mesh.updateMatrix();
+    group.add(mesh);
+    chunks.push({
+      mesh,
+      typeIdx,
+      count: items.length,
+      x: mesh.boundingSphere.center.x,
+      z: mesh.boundingSphere.center.z,
+      r: mesh.boundingSphere.radius,
+    });
+  });
+
+  // 방식 A 선택적 교체: 블렌더 원형 GLB(house_0~house_5)가 지정된 경우 비동기로 지오메트리·재질 스왑
+  if (gltfLoader && glbUrl) {
+    gltfLoader.load(
+      glbUrl,
+      (gltf) => {
+        const swapped = new Map();
+        gltf.scene.traverse((obj) => {
+          if (!obj.isMesh) return;
+          const m = /^house_(\d+)$/i.exec(obj.name || "");
+          if (m) swapped.set(Number(m[1]), { geo: obj.geometry, mat: obj.material });
+        });
+        if (!swapped.size) return;
+        for (const c of chunks) {
+          const rep = swapped.get(c.typeIdx);
+          if (!rep) continue;
+          c.mesh.geometry = rep.geo;
+          if (rep.mat) c.mesh.material = rep.mat;
+          c.mesh.computeBoundingSphere();
+          c.x = c.mesh.boundingSphere.center.x;
+          c.z = c.mesh.boundingSphere.center.z;
+          c.r = c.mesh.boundingSphere.radius;
+        }
+      },
+      undefined,
+      () => { /* GLB가 아직 없으면 방식 B 프로시저럴 원형 그대로 유지 */ }
+    );
+  }
+
+  // 시간대 연동: 해가 지면 창문·상가 불빛이 부드럽게 켜진다
+  const applyNight = (_h, nightLevel) => {
+    const glow = nightLevel > 0.15 ? Math.min(1, (nightLevel - 0.15) / 0.75) * 1.15 : 0;
+    sharedMat.emissiveIntensity = glow;
+  };
+  if (Array.isArray(timeListeners)) {
+    timeListeners.push(applyNight);
+  }
+
+  let enabled = true;
+  let lastVisibleMeshes = chunks.length;
+  let lastVisibleHouses = bgHousesData.length;
+
+  function updateVisibility(charPos) {
+    if (!enabled) {
+      group.visible = false;
+      lastVisibleMeshes = 0;
+      lastVisibleHouses = 0;
+      return;
+    }
+    group.visible = true;
+    if (!charPos) return;
+    let visMeshes = 0;
+    let visHouses = 0;
+    for (let i = 0; i < chunks.length; i++) {
+      const c = chunks[i];
+      const vis = Math.hypot(c.x - charPos.x, c.z - charPos.z) - c.r < BG_HOUSE_VIEW_RANGE;
+      c.mesh.visible = vis;
+      if (vis) {
+        visMeshes++;
+        visHouses += c.count;
+      }
+    }
+    lastVisibleMeshes = visMeshes;
+    lastVisibleHouses = visHouses;
+  }
+
+  const api = {
+    group,
+    chunks,
+    updateVisibility,
+    setVisible(v) {
+      enabled = !!v;
+      group.visible = enabled;
+    },
+    getStats() {
+      return {
+        totalHouses: bgHousesData.length,
+        totalChunks: chunks.length,
+        visibleDrawCalls: lastVisibleMeshes,
+        visibleHouses: lastVisibleHouses,
+      };
+    },
+  };
+
+  // 콘솔 점검용 (window.__bgHouses.stats() / setVisible(false))
+  if (typeof window !== "undefined") {
+    window.__bgHouses = api;
+  }
+  return api;
+}
