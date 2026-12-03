@@ -1359,6 +1359,14 @@
   "width": 16.417,
   "depth": 19.25
  },
+ "models/place_왕십리민자역사.glb": {
+  "file": "img/skyview/place_왕십리민자역사.webp",
+  "hash": "4f48f9b078",
+  "minX": -60.171,
+  "minZ": -129.764,
+  "width": 120.622,
+  "depth": 258.764
+ },
  "models/place_왕십리풍림아이원114.glb": {
   "file": "img/skyview/place_왕십리풍림아이원114.webp",
   "hash": "ce812b72e4",
