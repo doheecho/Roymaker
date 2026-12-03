@@ -260,9 +260,6 @@ export const PLACES = [
   { id: 349, name: "", floors: 1, type: "버스정류장", x: 1294.8, z: -168.4, model: "models/asset_버스정류장.glb", rotationDeg: 39.6, stopId: "04524" },
   { id: 350, name: "무학여고", floors: 1, type: "버스정류장", x: 1322.8, z: -505.4, model: "models/asset_버스정류장.glb", rotationDeg: 92.3, stopId: "04516" },
   { id: 351, name: "", floors: 15, type: "버스정류장", x: 1362, z: -547.8, model: "models/asset_버스정류장.glb", rotationDeg: -87.9, stopId: "04584" },
-  { id: 352, name: "", floors: 15, type: "버스정류장", x: 1209.4, z: -633.9, model: "models/asset_버스정류장.glb", rotationDeg: -166.1, stopId: "04552" },
-  { id: 353, name: "", floors: 15, type: "버스정류장", x: 1201.2, z: -664.9, model: "models/asset_버스정류장.glb", rotationDeg: 11.4, stopId: "04281" },
-  { id: 354, name: "", floors: 15, type: "버스정류장", x: 1233.4, z: -671.2, model: "models/asset_버스정류장.glb", rotationDeg: 10.8, stopId: "04679" },
   { id: 355, name: "", floors: 15, type: "버스정류장", x: 1318.3, z: -582.6, model: "models/asset_버스정류장.glb", rotationDeg: -84.3, stopId: "04132" },
   { id: 356, name: "", floors: 15, type: "버스정류장", x: 1336.5, z: -278.8, model: "models/asset_버스정류장.glb", rotationDeg: -84.1, stopId: "04272" },
   { id: 357, name: "", floors: 15, type: "버스정류장", x: 1333.7, z: -315.6, model: "models/asset_버스정류장.glb", rotationDeg: -83.9, stopId: "04780" },
@@ -308,6 +305,14 @@ export const PLACES = [
   { id: 397, name: "행당역.대림아파트정문", floors: 1, type: "버스정류장", x: 590.9, z: -427, model: "models/asset_버스정류장.glb", rotationDeg: 31.8, stopId: "04589" },
   { id: 401, name: "행당2동주민센터", floors: 1, type: "버스정류장", x: 868.7, z: -560, model: "models/asset_버스정류장.glb", rotationDeg: -158.6, stopId: "04544" },
   { id: 403, name: "행당2동주민센터", floors: 1, type: "버스정류장", x: 860.9, z: -584.2, model: "models/asset_버스정류장.glb", rotationDeg: 21.4, stopId: "04685" },
+  { id: 404, name: "무학중학교.무학여고", floors: 1, type: "버스정류장", x: 1203.4, z: -636.4, model: "models/asset_버스정류장.glb", rotationDeg: -168.3, stopId: "04552" },
+  { id: 405, name: "무학중학교", floors: 1, type: "버스정류장", x: 1198.4, z: -660.9, model: "models/asset_버스정류장.glb", rotationDeg: 11.7, stopId: "04281" },
+  { id: 406, name: "무학중학교.무학여고", floors: 1, type: "버스정류장", x: 1227.3, z: -666.9, model: "models/asset_버스정류장.glb", rotationDeg: 11.7, stopId: "04679" },
+  { id: 407, name: "왕십리광장.왕십리역7번출구", floors: 1, type: "버스정류장", x: 1654.3, z: -1138.9, model: "models/asset_버스정류장.glb", rotationDeg: -175.2, stopId: "04753" },
+  { id: 408, name: "왕십리광장.왕십리역7번출구", floors: 1, type: "버스정류장", x: 1702.5, z: -1143, model: "models/asset_버스정류장.glb", rotationDeg: -175.2, stopId: "04301" },
+  { id: 409, name: "왕십리민자역사", floors: 1, type: "버스정류장", x: 1877.3, z: -1267.9, model: "models/asset_버스정류장.glb", rotationDeg: -82.9, stopId: "04510" },
+  { id: 410, name: "성동구청", floors: 1, type: "버스정류장", x: 1623.6, z: -1537.7, model: "models/asset_버스정류장.glb", rotationDeg: 81.1, stopId: "04671" },
+  { id: 411, name: "성동구청", floors: 1, type: "버스정류장", x: 1674.5, z: -1685.7, model: "models/asset_버스정류장.glb", rotationDeg: -96.4, stopId: "04574" },
 ];
 
 // 2026-11-21 갱신: 금호파크힐스 단지 주변(위 네 상수로 폭을 정하던 구간 중 old raw 기준
