@@ -1223,6 +1223,22 @@
   "width": 22.5,
   "depth": 41.417
  },
+ "models/place_상왕십리역2.glb": {
+  "file": "img/skyview/place_상왕십리역2.webp",
+  "hash": "d6e702519a",
+  "minX": -7.01,
+  "minZ": -4.674,
+  "width": 14.083,
+  "depth": 9.417
+ },
+ "models/place_서울성동경찰서.glb": {
+  "file": "img/skyview/place_서울성동경찰서.webp",
+  "hash": "45d86e3808",
+  "minX": -36.755,
+  "minZ": -35.586,
+  "width": 72.652,
+  "depth": 69.814
+ },
  "models/place_설내옥.glb": {
   "file": "img/skyview/place_설내옥.webp",
   "hash": "7d5b042280",
@@ -1374,6 +1390,14 @@
   "minZ": -129.764,
   "width": 120.622,
   "depth": 258.764
+ },
+ "models/place_왕십리역3.glb": {
+  "file": "img/skyview/place_왕십리역3.webp",
+  "hash": "9a7013b4c5",
+  "minX": -7.577,
+  "minZ": -3.077,
+  "width": 14.833,
+  "depth": 6.417
  },
  "models/place_왕십리풍림아이원114.glb": {
   "file": "img/skyview/place_왕십리풍림아이원114.webp",
