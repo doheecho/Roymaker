@@ -11,6 +11,10 @@ import * as MAP_DATA from "./map_data.js?v=20261203j";
 import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D } from "./road_markings.js?v=20261128a";
 import { FENCE_TYPES, DEFAULT_FENCE_TYPE } from "./fence_types.js?v=20261125b";
 import { TERRAIN_ALIGN, TERRAIN_GLB_FILE } from "./terrain_align.js?v=20261202a";
+import { BG_HOUSES, BG_HOUSE_TINTS } from "./bg_houses_data.js?v=20261203k";
+import { buildBgHouses } from "./bg_houses.js?v=20261203k";
+
+let bgHouseSystem = null;
 
 const { PLACES, ROAD_SEGMENTS, TREES, PARKS } = MAP_DATA;
 // 길 중간 횡단보도·신호등(맵 에디터 "🚦 신호등 추가"로 찍은 곳) — 예전 map_data.js에는 이 목록이 없을 수 있어서
@@ -692,6 +696,15 @@ async function buildStaticScene() {
   buildPlaces(preloadedParkHills);
   before = new Set(scene.children);
   buildTrees();
+  bgHouseSystem = buildBgHouses({
+    scene,
+    getTerrainY,
+    worldScale: WORLD_SCALE,
+    timeListeners,
+    bgHousesData: BG_HOUSES,
+    tints: BG_HOUSE_TINTS,
+    gltfLoader,
+  });
   freezeStaticObjects(scene.children.filter((o) => !before.has(o)));
   // 하늘·차·행인(움직임)은 고정하지 않는다
   buildSky();
@@ -9275,6 +9288,7 @@ function animate() {
     updateLabelVisibility();
     updatePlaceVisibility();
     updateFenceVisibility();
+    bgHouseSystem?.updateVisibility(character?.position);
     updateGoalHud();
   }
   updateModelStreaming(dt);
