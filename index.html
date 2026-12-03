@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Gaegu:wght@400;700&family=Gowun+Dodum&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261202d">
+<link rel="stylesheet" href="style.css?v=20261203e">
 </head>
 <body>
   <header>
@@ -264,6 +264,13 @@
           <button type="button" id="neighborhood3d-reset-btn" class="neighborhood3d-reset-btn" hidden>🔄 다시 하기</button>
           <button type="button" id="neighborhood3d-mom-btn" class="neighborhood3d-mom-btn" hidden>👩 엄마 부르기</button>
           <button type="button" id="neighborhood3d-phone-btn" class="neighborhood3d-phone-btn" hidden>📱 휴대전화</button>
+          <div id="neighborhood3d-fly-group" class="neighborhood3d-fly-group" hidden>
+            <button type="button" id="neighborhood3d-fly-btn" class="neighborhood3d-fly-btn" title="맵 점검 고속 비행 (Shift+F)" aria-label="맵 점검 고속 비행">🪽</button>
+            <div id="neighborhood3d-fly-alt" class="neighborhood3d-fly-alt" hidden>
+              <button type="button" id="neighborhood3d-fly-up" class="neighborhood3d-fly-alt-btn" title="고도 상승 (Space / E)" aria-label="고도 상승">▲</button>
+              <button type="button" id="neighborhood3d-fly-down" class="neighborhood3d-fly-alt-btn" title="고도 하강 (Q / C)" aria-label="고도 하강">▼</button>
+            </div>
+          </div>
           <button type="button" id="neighborhood3d-busstop-btn" class="neighborhood3d-busstop-btn" hidden>🚏<br>BUS STOP</button>
           <button type="button" id="neighborhood3d-exit-fullscreen-btn" class="neighborhood3d-exit-fullscreen-btn" hidden>↙ 화면 축소</button>
           <div class="neighborhood3d-move-group">
@@ -398,7 +405,7 @@
       }
     }
   </script>
-  <script type="module" src="neighborhood3d.js?v=20261203d"></script>
+  <script type="module" src="neighborhood3d.js?v=20261203e"></script>
   <script src="main.js?v=20261203d"></script>
   <script>
     if ("serviceWorker" in navigator) {

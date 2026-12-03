@@ -1788,6 +1788,79 @@ li:last-child { border-bottom: none; }
   box-shadow: 0 3px 0 rgba(0, 0, 0, 0.16), 0 6px 14px rgba(0, 0, 0, 0.18);
 }
 .neighborhood3d-phone-btn[hidden] { display: none; }
+/* 자유여행(자유 외출) 전용 숨겨진 맵 점검 고속 비행 버튼 — 평소엔 거의 투명한 작은 점처럼 숨겨 두고, 켜면 파란 배지와 상승/하강 버튼이 나타난다 */
+.neighborhood3d-fly-group {
+  position: absolute;
+  right: 12px;
+  top: 102px;
+  z-index: 8;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+.neighborhood3d-fly-group[hidden],
+.neighborhood3d-fly-alt[hidden] { display: none; }
+.neighborhood3d-fly-btn {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 999px;
+  background: rgba(20, 28, 42, 0.35);
+  color: rgba(255, 255, 255, 0.85);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  opacity: 0.14;
+  transition: opacity 0.2s ease, background 0.2s ease, transform 0.15s ease;
+}
+.neighborhood3d-fly-btn:hover,
+.neighborhood3d-fly-btn:focus-visible {
+  opacity: 0.9;
+  background: rgba(24, 38, 62, 0.82);
+}
+.neighborhood3d-fly-btn.active {
+  width: auto;
+  height: auto;
+  padding: 7px 12px;
+  opacity: 0.96;
+  background: linear-gradient(135deg, #0ea5e9, #2563eb);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  border-color: rgba(255, 255, 255, 0.55);
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.18), 0 6px 16px rgba(14, 165, 233, 0.4);
+}
+.neighborhood3d-fly-alt {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.neighborhood3d-fly-alt-btn {
+  width: 38px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.38);
+  border-radius: 10px;
+  background: rgba(15, 28, 52, 0.8);
+  color: #fff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.22);
+}
+.neighborhood3d-fly-alt-btn:active,
+.neighborhood3d-fly-alt-btn.pressed {
+  background: #0ea5e9;
+  transform: translateY(1px);
+}
 .neighborhood3d-busstop-btn {
   position: absolute;
   right: 14px;

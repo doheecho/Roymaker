@@ -47,6 +47,17 @@ const KEY_DIR = {
 };
 const WALK_SPEED = 3.0; // m/s
 const RUN_SPEED = 7.5; // m/s
+const FLY_SPEED_MULT = 4; // 자유여행 맵 점검 비행 속도 배율 (달리기 4배속 = 30.0 world/s ≈ 200 raw m/s)
+const FLY_DEFAULT_ALT = 1.8; // 비행 시작 기본 고도 (12 raw m 상공)
+const FLY_MIN_ALT = 0.25; // 최소 비행 고도 (~1.7 raw m)
+const FLY_MAX_ALT = 45.0; // 최대 비행 고도 (300 raw m 상공)
+const FLY_VERT_SPEED = 4.5; // 상승·하강 속도 (30 raw m/s)
+const NORMAL_FOG_NEAR = 20;
+const NORMAL_FOG_FAR = 180;
+const NORMAL_CAM_FAR = 300;
+const FLY_FOG_NEAR = 80;
+const FLY_FOG_FAR = 520;
+const FLY_CAM_FAR = 700;
 
 // "춤추기"를 누르면 이 중 하나를 무작위로 고른다(뛰기/걷기 자체 동작은 제외)
 const DANCE_POOL = [
@@ -269,6 +280,7 @@ let rafId = null;
 let ready = false;
 let loading = false;
 let canvasEl, loadingEl, danceBtnEl, walkBtnEl, runBtnEl, jumpBtnEl, momBtnEl, phone3dBtnEl, hudEl, goalHudEl, toastEl, resetBtnEl, dpadEl;
+let flyGroupEl, flyBtnEl, flyAltEl, flyUpBtnEl, flyDownBtnEl;
 let joystickEl, joystickKnobEl;
 let wrapEl, fullscreenBtnEl, exitFullscreenBtnEl, topZoneEl, exitBtnHideTimer = null;
 let mom = null;
@@ -281,6 +293,12 @@ let currentErrand = null;
 const placeHighlights = {}; // place.id -> 목적지 표시용 파란 점멸 스프라이트
 const keys = { up: false, down: false, left: false, right: false };
 let moveMode = "walk"; // "walk" | "run"
+let flyMode = false;
+let flyAltitude = FLY_DEFAULT_ALT;
+let flyAscend = false;
+let flyDescend = false;
+let preFlyMoveMode = null;
+let flyHudTimer = 0;
 let dancing = false;
 let danceLoaded = false;
 let jumping = false;
@@ -321,6 +339,7 @@ const CAM_LOOK_Y = 0.2;
 const CHAR_SCALE = 0.25; // 이로이·엄마는 원래의 1/4 크기 — 15층 건물 대비 실제 사람 키 비율에 더 가깝게(2026-11-22, 기존 1/2에서 한 번 더 줄임)
 const CAM_DIST_MIN = 0.4; // 더 바짝 확대할 수 있게 더 줄임(2026-11-22, 기존 0.75에서)
 const CAM_DIST_MAX = 40;
+const CAM_DIST_FLY_MAX = 80;
 let dragging = false;
 let lastPointer = { x: 0, y: 0 };
 
@@ -341,8 +360,17 @@ function is3DWorldPaused() {
 window.addEventListener("keydown", (ev) => {
   if (!isNeighborhoodViewActive()) return;
   if (ev.target && /INPUT|TEXTAREA|SELECT/.test(ev.target.tagName)) return;
+  const lowKey = ev.key.toLowerCase();
+  // 자유여행 맵 점검용 숨겨진 단축키 Shift+F: 고속 비행 켜고 끄기
+  if (ev.shiftKey && lowKey === "f" && !ev.ctrlKey && !ev.metaKey && !ev.altKey) {
+    if (canUseFlyMode()) {
+      ev.preventDefault();
+      setFlyMode(!flyMode);
+    }
+    return;
+  }
   // 개발용 단축키 P: 현재 이로이 발밑 raw 좌표를 world3d_triggers.json용 JSON 조각으로 클립보드 복사
-  if ((ev.key === "p" || ev.key === "P") && !ev.ctrlKey && !ev.metaKey && !ev.altKey && character) {
+  if (lowKey === "p" && !ev.ctrlKey && !ev.metaKey && !ev.altKey && character) {
     const rx = +(character.position.x / WORLD_SCALE).toFixed(1);
     const rz = +(character.position.z / WORLD_SCALE).toFixed(1);
     let nearest = null, best = Infinity;
@@ -361,7 +389,23 @@ window.addEventListener("keydown", (ev) => {
     return;
   }
   if (is3DWorldPaused()) return;
-  const dir = KEY_DIR[ev.key];
+  if (flyMode && !ev.ctrlKey && !ev.metaKey && !ev.altKey) {
+    if (ev.key === " " || lowKey === "e") {
+      ev.preventDefault();
+      if (document.activeElement?.tagName === "BUTTON") document.activeElement.blur();
+      flyAscend = true;
+      flyUpBtnEl?.classList.add("pressed");
+      return;
+    }
+    if (lowKey === "q" || lowKey === "c") {
+      ev.preventDefault();
+      if (document.activeElement?.tagName === "BUTTON") document.activeElement.blur();
+      flyDescend = true;
+      flyDownBtnEl?.classList.add("pressed");
+      return;
+    }
+  }
+  const dir = KEY_DIR[ev.key] || KEY_DIR[lowKey];
   if (!dir && ev.key !== " ") return;
   ev.preventDefault();
   // 화면의 어떤 버튼이 포커스를 들고 있으면 스페이스/방향키가 그 버튼을 다시 누르는 걸로
@@ -374,8 +418,17 @@ window.addEventListener("keydown", (ev) => {
   triggerJump();
 });
 window.addEventListener("keyup", (ev) => {
-  const dir = KEY_DIR[ev.key];
+  const lowKey = ev.key.toLowerCase();
+  const dir = KEY_DIR[ev.key] || KEY_DIR[lowKey];
   if (dir) keys[dir] = false;
+  if (ev.key === " " || lowKey === "e") {
+    flyAscend = false;
+    flyUpBtnEl?.classList.remove("pressed");
+  }
+  if (lowKey === "q" || lowKey === "c") {
+    flyDescend = false;
+    flyDownBtnEl?.classList.remove("pressed");
+  }
 });
 
 // ── 글씨 라벨(간판·이름표) — 캔버스에 그려서 늘 카메라를 보는 스프라이트로 띄운다 ──
@@ -6630,7 +6683,7 @@ function promptDirectBusBoard(car, alreadyStopped = true) {
   window.onBusDirectArrival?.({ label: busLabel, stopId: stStopId, car, alreadyStopped });
 }
 function updateBusStopProximity() {
-  if (!character || currentErrand || is3DWorldPaused()) return;
+  if (!character || currentErrand || flyMode || is3DWorldPaused()) return;
   if (busFlowState?.phase === "waiting") {
     // 기다리는 중엔 자유롭게 움직일 수 있게 했으니, 정류장에서 10m(raw) 이상 멀어지면 자동으로 대기를 접는다
     const stop = busStopCheckPoints.find((b) => b.stopId === busFlowState.stopId);
@@ -6712,7 +6765,7 @@ function hideBusStopInfoPopup() {
 // 정류장 10m 이내면 화면 좌측에 계속 떠 있는 2D 팝업(쉘터 옆 3D 간판 대신) — 타는 중엔
 // 캐릭터 위치가 버스를 따라가서 지나치는 모든 정류장마다 뜨면 정신없으니 숨긴다(전광판이 대신한다).
 function updateBusStopInfoPopup() {
-  if (!busStopPopupEl || !character || busFlowState?.phase === "riding" || !busStopCheckPoints.length) {
+  if (!busStopPopupEl || !character || flyMode || busFlowState?.phase === "riding" || !busStopCheckPoints.length) {
     hideBusStopInfoPopup();
     return;
   }
@@ -6760,6 +6813,7 @@ window.cancelBusWait = function cancelBusWait() {
   busPromptBusy = false;
 };
 window.boardBusNow = function boardBusNow(car) {
+  if (flyMode) setFlyMode(false, { silent: true });
   // 기다리던 중(다른 정류장 대기 루프 등)이었다면 그 대기 약속도 같이 정리한다
   if (busFlowState?.phase === "waiting" && window.onBusArrival) window.onBusArrival({ cancelled: true });
   busFlowState = { phase: "riding", car };
@@ -6776,6 +6830,7 @@ window.boardBusNow = function boardBusNow(car) {
     setBusViewMode("sky");
     showBusViewButtons(true);
   }
+  syncFlyControls();
 };
 // main.js가 "하차한다/그냥 간다" 선택을 받은 뒤 결과를 알려오면 실제로 내리거나(disembark=true)
 // 하차벨 요청만 취소한다(그대로 탑승 유지).
@@ -6812,6 +6867,7 @@ function disembarkBus(car) {
     camDistance = preBusCam.distance;
     preBusCam = null;
   }
+  syncFlyControls();
 }
 // 하차벨: 달리는 중이면 다음 정류장에서 내리겠다고 알리고, 이미 정류장에 서 있으면(문 열린 채
 // 정차 중) 바로 내린다. 하차 선택 창이 떠 있는 중에 눌러도 "하차한다"로 친다.
@@ -7643,7 +7699,7 @@ function getHomeTriggerSpec() {
 
 function updateGoalHud() {
   if (!goalHudEl) return;
-  if (currentErrand || !character) {
+  if (currentErrand || flyMode || !character) {
     goalHudEl.hidden = true;
     return;
   }
@@ -7679,6 +7735,18 @@ function updateHud() {
     updateGoalHud();
     return;
   }
+  if (flyMode && character) {
+    const rx = (character.position.x / WORLD_SCALE).toFixed(0);
+    const rz = (character.position.z / WORLD_SCALE).toFixed(0);
+    const altRaw = Math.round(flyAltitude / WORLD_SCALE);
+    const terrRaw = (groundHeightAt(character.position.x, character.position.z) / WORLD_SCALE).toFixed(1);
+    const terrSign = Number(terrRaw) > 0 ? "+" : "";
+    const spdLabel = moveMode === "run" ? `뛰기 ${FLY_SPEED_MULT}×` : `걷기 ${FLY_SPEED_MULT}×`;
+    hudEl.textContent = `🪽 비행 점검 · x:${rx} z:${rz} · 상공 ${altRaw}m (지형 ${terrSign}${terrRaw}m) · ${spdLabel}`;
+    if (resetBtnEl) resetBtnEl.hidden = true;
+    updateGoalHud();
+    return;
+  }
   const ctx = window.getAdventureStatContext?.();
   if (ctx && Number.isFinite(ctx.clockMin)) {
     hudEl.textContent = `${formatClockHM(ctx.clockMin)} · 🍚 ${ctx.hunger} · 🔋 ${ctx.staminaNow} · 💰 ${(ctx.wallet ?? 0).toLocaleString()}원`;
@@ -7690,6 +7758,7 @@ function updateHud() {
 }
 
 function runLockReason() {
+  if (flyMode) return null;
   const ctx = window.getAdventureStatContext?.();
   if (!ctx) return null;
   const lowH = ctx.lowHunger ?? 30;
@@ -7701,10 +7770,15 @@ function runLockReason() {
 
 function syncRunLockState(notify = false) {
   const reason = runLockReason();
+  if (walkBtnEl) {
+    walkBtnEl.textContent = flyMode ? `🚶 걷기 (${FLY_SPEED_MULT}×)` : "🚶 걷기";
+  }
   if (runBtnEl) {
     runBtnEl.classList.toggle("locked", !!reason);
-    runBtnEl.textContent = reason ? "🏃 뛰기 불가" : "🏃 뛰기";
-    runBtnEl.title = reason === "hunger"
+    runBtnEl.textContent = flyMode ? `🏃 뛰기 (${FLY_SPEED_MULT}×)` : (reason ? "🏃 뛰기 불가" : "🏃 뛰기");
+    runBtnEl.title = flyMode
+      ? `비행 고속 이동 (달리기 ${FLY_SPEED_MULT}배속)`
+      : reason === "hunger"
       ? "배가 고파서 뛸 수 없어요 (허기 30 이하)"
       : reason === "stamina"
       ? "기력이 부족해서 뛸 수 없어요"
@@ -7729,7 +7803,7 @@ function syncRunLockState(notify = false) {
 
 function updateFreeRoamClock(dt) {
   syncRunLockState(false);
-  if (!character || currentErrand || is3DWorldPaused()) return;
+  if (!character || currentErrand || flyMode || is3DWorldPaused()) return;
   freeRoamClockAccum += dt;
   while (freeRoamClockAccum >= FREE_ROAM_SEC_PER_MIN) {
     freeRoamClockAccum -= FREE_ROAM_SEC_PER_MIN;
@@ -7747,7 +7821,7 @@ function updateFreeRoamClock(dt) {
 }
 
 function updateHomeReturnTrigger() {
-  if (!character || currentErrand || busFlowState?.phase === "riding" || is3DWorldPaused()) return;
+  if (!character || currentErrand || flyMode || busFlowState?.phase === "riding" || is3DWorldPaused()) return;
   const home = getHomeTriggerSpec();
   const d = Math.hypot(character.position.x - home.x, character.position.z - home.z);
   if (!homeReturnArmed) {
@@ -7808,7 +7882,7 @@ function build3DTriggerZones() {
 }
 
 function updateLocalPlaceTriggers(dt) {
-  if (!character || currentErrand || busFlowState?.phase === "riding" || is3DWorldPaused()) return;
+  if (!character || currentErrand || flyMode || busFlowState?.phase === "riding" || is3DWorldPaused()) return;
   const zones = build3DTriggerZones();
   if (!zones.length) return;
   const cp = character.position;
@@ -7865,7 +7939,7 @@ function buildRemoteGateZones() {
 }
 
 function updateRemoteGateTriggers() {
-  if (!character || currentErrand || busFlowState?.phase === "riding" || is3DWorldPaused()) return;
+  if (!character || currentErrand || flyMode || busFlowState?.phase === "riding" || is3DWorldPaused()) return;
   const zones = buildRemoteGateZones();
   if (!zones.length) return;
   const cp = character.position;
@@ -7930,7 +8004,7 @@ function grantFriendHangout() {
 // 3단계: 불량배·수상한 어른·친구와 마주치면 본편 events.json 대화창으로 직결한다
 function updateNpcEncounters(dt) {
   if (npcEncounterCooldown > 0) npcEncounterCooldown = Math.max(0, npcEncounterCooldown - dt);
-  if (!character || currentErrand || busFlowState?.phase === "riding" || is3DWorldPaused() || npcEncounterCooldown > 0) return;
+  if (!character || currentErrand || flyMode || busFlowState?.phase === "riding" || is3DWorldPaused() || npcEncounterCooldown > 0) return;
   const cp = character.position;
   for (const en of enemies) {
     if (en.defeated) continue;
@@ -7992,6 +8066,7 @@ function updateErrand() {
       currentErrand = null;
       if (mom) mom.visible = false;
       if (phone3dBtnEl) phone3dBtnEl.hidden = false;
+      syncFlyControls();
       window.onErrandHomeReturn?.();
     }
   }
@@ -8050,6 +8125,98 @@ function playAction(name, { loop = true, onFinished } = {}) {
   }
 }
 
+function canUseFlyMode() {
+  return !!(ready && character && !currentErrand && busFlowState?.phase !== "riding");
+}
+
+function syncFlyControls() {
+  const allowed = canUseFlyMode();
+  if (flyGroupEl) flyGroupEl.hidden = !allowed;
+  if (flyBtnEl) {
+    flyBtnEl.classList.toggle("active", flyMode && allowed);
+    flyBtnEl.textContent = flyMode && allowed ? "🪽 비행 ON" : "🪽";
+    flyBtnEl.setAttribute("aria-pressed", String(!!(flyMode && allowed)));
+  }
+  if (flyAltEl) flyAltEl.hidden = !(flyMode && allowed);
+}
+
+function applyFlyCameraRange(on) {
+  if (camera) {
+    camera.far = on ? FLY_CAM_FAR : NORMAL_CAM_FAR;
+    camera.updateProjectionMatrix();
+  }
+  if (scene?.fog) {
+    scene.fog.near = on ? FLY_FOG_NEAR : NORMAL_FOG_NEAR;
+    scene.fog.far = on ? FLY_FOG_FAR : NORMAL_FOG_FAR;
+  }
+  if (skyMesh) {
+    skyMesh.scale.setScalar(on ? 2.4 : 1);
+  }
+  if (!on && camDistance > CAM_DIST_MAX) {
+    camDistance = CAM_DIST_MAX;
+  }
+}
+
+function setFlyMode(on, { silent = false } = {}) {
+  const want = !!on;
+  if (want) {
+    if (!canUseFlyMode()) return false;
+    if (flyMode) {
+      syncFlyControls();
+      return true;
+    }
+    jumping = false;
+    jumpVelY = 0;
+    jumpAirTime = 0;
+    jumpLaunchSpeed = 0;
+    dancing = false;
+    flyAscend = false;
+    flyDescend = false;
+    flyUpBtnEl?.classList.remove("pressed");
+    flyDownBtnEl?.classList.remove("pressed");
+    preFlyMoveMode = moveMode;
+    flyMode = true;
+    flyAltitude = Math.max(FLY_MIN_ALT, Math.min(FLY_MAX_ALT, flyAltitude || FLY_DEFAULT_ALT));
+    flyHudTimer = 0;
+    moveMode = "run"; // 켜자마자 달리기 4배속으로 바로 날아갈 수 있게
+    walkBtnEl?.classList.remove("active");
+    runBtnEl?.classList.add("active");
+    if (character) character.rotation.order = "YXZ";
+    hideBusStopInfoPopup();
+    applyFlyCameraRange(true);
+    syncRunLockState(false);
+    syncFlyControls();
+    updateHud();
+    if (!silent) {
+      showBottomToast(`🪽 맵 점검 비행 ON · 달리기 ${FLY_SPEED_MULT}배속 (Space/E 상승 · Q/C 하강 · Shift+F 착지)`, 3400);
+    }
+    return true;
+  }
+  if (!flyMode) {
+    syncFlyControls();
+    return false;
+  }
+  flyMode = false;
+  flyAscend = false;
+  flyDescend = false;
+  flyUpBtnEl?.classList.remove("pressed");
+  flyDownBtnEl?.classList.remove("pressed");
+  if (character) {
+    character.position.y = groundHeightAt(character.position.x, character.position.z);
+    character.rotation.x = 0;
+  }
+  if (actions["Running"]) actions["Running"].timeScale = 1;
+  const restoreMode = preFlyMoveMode || "walk";
+  preFlyMoveMode = null;
+  applyFlyCameraRange(false);
+  setMoveMode(restoreMode);
+  syncRunLockState(false);
+  syncFlyControls();
+  updateHud();
+  if (!silent) showBottomToast("👟 비행 종료 · 착지했어요", 2000);
+  return false;
+}
+
 function setMoveMode(mode) {
   if (mode === "run") {
     const reason = runLockReason();
@@ -8070,6 +8237,7 @@ function setMoveMode(mode) {
   moveMode = mode;
   walkBtnEl?.classList.toggle("active", mode === "walk");
   runBtnEl?.classList.toggle("active", mode === "run");
+  if (flyMode) updateHud();
 }
 
 function getMoveInput() {
@@ -8082,6 +8250,11 @@ function getMoveInput() {
 }
 
 function triggerJump() {
+  if (flyMode) {
+    flyAltitude = Math.min(FLY_MAX_ALT, flyAltitude + 1.2);
+    updateHud();
+    return;
+  }
   if (!character || !mixer || dancing || jumping || !actions["Regular_Jump"]) return;
   if (busFlowState?.phase === "riding") return; // 버스 안에서는 점프 대신 시점 버튼을 쓴다
   if (currentErrand?.phase === "awaitingDialog") return;
@@ -8166,7 +8339,7 @@ function startRandomDance() {
 }
 
 function onDanceClick() {
-  if (!character || !mixer || dancing || jumping) return;
+  if (!character || !mixer || dancing || jumping || flyMode) return;
   if (busFlowState?.phase === "riding") return;
   if (danceLoaded) {
     startRandomDance();
@@ -8351,6 +8524,10 @@ function updateMovement(dt) {
       was3DMovementPaused = true;
       clearMovePointer();
       keys.up = keys.down = keys.left = keys.right = false;
+      flyAscend = false;
+      flyDescend = false;
+      flyUpBtnEl?.classList.remove("pressed");
+      flyDownBtnEl?.classList.remove("pressed");
     }
     if (!jumping && busFlowState?.phase !== "riding") playAction("Idle_02");
     return;
@@ -8359,6 +8536,49 @@ function updateMovement(dt) {
   if (busFlowState?.phase === "riding") return; // 버스에 타고 있는 동안은 멈춰 선다(버스 위치를 그대로 따라간다) — 기다리는 중엔 자유롭게 움직일 수 있다
   const { forward: inputForward, right: inputRight, mag: inputMag } = getMoveInput();
   const moving = inputMag > 0.05;
+  if (flyMode) {
+    characterMoving = moving;
+    if (moving) {
+      const fx = -Math.sin(camYaw);
+      const fz = -Math.cos(camYaw);
+      const rx = Math.cos(camYaw);
+      const rz = -Math.sin(camYaw);
+      const dx = fx * inputForward + rx * inputRight;
+      const dz = fz * inputForward + rz * inputRight;
+      const len = Math.hypot(dx, dz) || 1;
+      const dirX = dx / len;
+      const dirZ = dz / len;
+      const flySpeed = (moveMode === "run" ? RUN_SPEED : WALK_SPEED) * FLY_SPEED_MULT * inputMag;
+      let nx = character.position.x + dirX * flySpeed * dt;
+      let nz = character.position.z + dirZ * flySpeed * dt;
+      nx = Math.max(WALK_MIN_X + 1, Math.min(WALK_MAX_X - 1, nx));
+      nz = Math.max(WALK_MIN_Z + 1, Math.min(WALK_MAX_Z - 1, nz));
+      character.position.x = nx;
+      character.position.z = nz;
+      character.rotation.y = Math.atan2(dirX, dirZ);
+    }
+    const vertDir = (flyAscend ? 1 : 0) - (flyDescend ? 1 : 0);
+    if (vertDir !== 0) {
+      flyAltitude = Math.max(FLY_MIN_ALT, Math.min(FLY_MAX_ALT, flyAltitude + vertDir * FLY_VERT_SPEED * dt));
+    }
+    const targetFlyY = groundHeightAt(character.position.x, character.position.z) + flyAltitude;
+    const hoverBob = moving ? 0 : Math.sin((clock?.elapsedTime || 0) * 3.8) * 0.035;
+    character.position.y += (targetFlyY + hoverBob - character.position.y) * Math.min(1, dt * 12);
+    const targetPitch = moving ? (moveMode === "run" ? 0.42 : 0.22) : 0;
+    character.rotation.x += (targetPitch - character.rotation.x) * Math.min(1, dt * 10);
+    if (moving) {
+      playAction("Running");
+      if (actions["Running"]) actions["Running"].timeScale = moveMode === "run" ? 1.5 : 1.0;
+    } else {
+      playAction("Idle_02");
+    }
+    flyHudTimer += dt;
+    if (flyHudTimer >= 0.2) {
+      flyHudTimer = 0;
+      updateHud();
+    }
+    return;
+  }
   characterMoving = moving || (jumping && jumpLaunchSpeed > 0);
   let moveDirX = 0;
   let moveDirZ = 0;
@@ -8561,7 +8781,8 @@ function wireOrbitControls() {
       if (ridingFp) return; // 1인칭 버스 시점에선 핀치 줌 안 함
       const dist = pinchDistance();
       const ratio = pinchStartDist > 0 && dist > 0 ? pinchStartDist / dist : 1;
-      camDistance = Math.min(CAM_DIST_MAX, Math.max(CAM_DIST_MIN, pinchStartCamDistance * ratio));
+      const distMax = flyMode ? CAM_DIST_FLY_MAX : CAM_DIST_MAX;
+      camDistance = Math.min(distMax, Math.max(CAM_DIST_MIN, pinchStartCamDistance * ratio));
       return;
     }
     if (!dragging) return;
@@ -8598,13 +8819,18 @@ function wireOrbitControls() {
     camPointers.clear();
     dragging = false;
     keys.up = keys.down = keys.left = keys.right = false;
+    flyAscend = false;
+    flyDescend = false;
+    flyUpBtnEl?.classList.remove("pressed");
+    flyDownBtnEl?.classList.remove("pressed");
   });
   canvasEl.addEventListener(
     "wheel",
     (ev) => {
       ev.preventDefault();
       if (busFlowState?.phase === "riding" && busViewMode !== "sky") return;
-      camDistance = Math.min(CAM_DIST_MAX, Math.max(CAM_DIST_MIN, camDistance + ev.deltaY * 0.012));
+      const distMax = flyMode ? CAM_DIST_FLY_MAX : CAM_DIST_MAX;
+      camDistance = Math.min(distMax, Math.max(CAM_DIST_MIN, camDistance + ev.deltaY * 0.012));
     },
     { passive: false }
   );
@@ -11634,6 +11860,7 @@ function startAlleyExitTurn(car) {
 function updateAlleyEvent(dt) {
   if (!alleyMouths.length || !character || !carMeshes) return;
   if (alleyEvent) { runAlleyEvent(dt); return; }
+  if (flyMode) return;
   alleyCooldown -= dt;
   alleyCheckTimer += dt;
   if (alleyCooldown > 0 || alleyCheckTimer < 0.3 || !characterMoving || currentErrand?.phase === "awaitingDialog") return;
@@ -12032,6 +12259,11 @@ async function initNeighborhood3D() {
   jumpBtnEl = document.getElementById("neighborhood3d-jump-btn");
   momBtnEl = document.getElementById("neighborhood3d-mom-btn");
   phone3dBtnEl = document.getElementById("neighborhood3d-phone-btn");
+  flyGroupEl = document.getElementById("neighborhood3d-fly-group");
+  flyBtnEl = document.getElementById("neighborhood3d-fly-btn");
+  flyAltEl = document.getElementById("neighborhood3d-fly-alt");
+  flyUpBtnEl = document.getElementById("neighborhood3d-fly-up");
+  flyDownBtnEl = document.getElementById("neighborhood3d-fly-down");
   busStopBtnEl = document.getElementById("neighborhood3d-busstop-btn");
   ledEl = document.getElementById("neighborhood3d-led");
   ledRouteEl = document.getElementById("neighborhood3d-led-route");
@@ -12056,6 +12288,7 @@ async function initNeighborhood3D() {
     if (ready && !rafId) {
       updateHud();
       syncRunLockState(false);
+      syncFlyControls();
       animate();
       resumeSoundIfOn();
     }
@@ -12078,6 +12311,9 @@ async function initNeighborhood3D() {
       getMom: () => mom,
       getCameraState: () => ({ yaw: camYaw, pitch: camPitch, distance: camDistance }),
       getJumpState: () => ({ jumping, jumpVelY }),
+      getFlyState: () => ({ flyMode, flyAltitude, speedMult: FLY_SPEED_MULT, moveMode, canUse: canUseFlyMode() }),
+      setFlyMode,
+      toggleFly: () => setFlyMode(!flyMode),
       getGeumbukCrowd: () => gbCrowd,
       setHour: (h) => setWorldHour(h, false),
       THREE,
@@ -12112,7 +12348,7 @@ async function initNeighborhood3D() {
     wireDpad();
     // 버튼이 클릭 뒤에도 포커스를 들고 있으면, 스페이스바(점프)를 눌렀을 때 그 버튼이
     // 다시 눌리는 것으로 처리돼 버린다 — 눌린 직후 바로 포커스를 뺀다
-    [danceBtnEl, walkBtnEl, runBtnEl, jumpBtnEl, momBtnEl, resetBtnEl].forEach((btn) => {
+    [danceBtnEl, walkBtnEl, runBtnEl, jumpBtnEl, momBtnEl, resetBtnEl, flyBtnEl].forEach((btn) => {
       btn?.addEventListener("click", () => btn.blur());
     });
     danceBtnEl?.addEventListener("click", onDanceClick);
@@ -12121,7 +12357,20 @@ async function initNeighborhood3D() {
     jumpBtnEl?.addEventListener("pointerdown", (ev) => {
       ev.preventDefault();
       jumpBtnEl.blur();
+      if (flyMode) {
+        flyAscend = true;
+        flyUpBtnEl?.classList.add("pressed");
+        return;
+      }
       triggerJump();
+    });
+    ["pointerup", "pointerleave", "pointercancel"].forEach((evt) => {
+      jumpBtnEl?.addEventListener(evt, () => {
+        if (flyMode) {
+          flyAscend = false;
+          flyUpBtnEl?.classList.remove("pressed");
+        }
+      });
     });
     jumpBtnEl?.addEventListener("click", (ev) => {
       if (ev.detail === 0) triggerJump();
@@ -12131,6 +12380,28 @@ async function initNeighborhood3D() {
       phone3dBtnEl.blur();
       window.open3DPhone?.();
     });
+    flyBtnEl?.addEventListener("click", () => {
+      flyBtnEl.blur();
+      setFlyMode(!flyMode);
+    });
+    const wireFlyAltBtn = (btn, setFlag) => {
+      if (!btn) return;
+      btn.addEventListener("pointerdown", (ev) => {
+        ev.preventDefault();
+        btn.blur();
+        if (!flyMode) return;
+        setFlag(true);
+        btn.classList.add("pressed");
+      });
+      ["pointerup", "pointerleave", "pointercancel"].forEach((evt) => {
+        btn.addEventListener(evt, () => {
+          setFlag(false);
+          btn.classList.remove("pressed");
+        });
+      });
+    };
+    wireFlyAltBtn(flyUpBtnEl, (v) => { flyAscend = v; });
+    wireFlyAltBtn(flyDownBtnEl, (v) => { flyDescend = v; });
     busStopBtnEl?.addEventListener("click", () => {
       busStopBtnEl.blur();
       pressBusStopBell();
@@ -12162,6 +12433,10 @@ async function initNeighborhood3D() {
     if (currentErrand && phone3dBtnEl) phone3dBtnEl.hidden = true;
     if (loadingEl) loadingEl.hidden = true;
     ready = true;
+    syncFlyControls();
+    if (new URLSearchParams(location.search).has("fly") && canUseFlyMode()) {
+      setFlyMode(true);
+    }
     initBuildingHeightTuner();
     resize();
     animate();
@@ -12324,6 +12599,10 @@ function initBuildingHeightTuner() {
 function pauseNeighborhood3D() {
   if (rafId) cancelAnimationFrame(rafId);
   rafId = null;
+  flyAscend = false;
+  flyDescend = false;
+  flyUpBtnEl?.classList.remove("pressed");
+  flyDownBtnEl?.classList.remove("pressed");
   if (audioCtx && audioCtx.state === "running") audioCtx.suspend().catch(() => {});
 }
 
@@ -12332,6 +12611,7 @@ window.pauseNeighborhood3D = pauseNeighborhood3D;
 
 // main.js의 엄마 심부름 이벤트가 이 거리 모험 화면을 "조종"하는 다리 함수들
 window.startErrand = function startErrand({ storeIds, hudText }) {
+  if (flyMode) setFlyMode(false, { silent: true });
   currentErrand = { storeIds, hudText, phase: "toStore" };
   homeReturnArmed = false;
   npcEncounterCooldown = 0;
@@ -12349,6 +12629,7 @@ window.startErrand = function startErrand({ storeIds, hudText }) {
     startAdventure(); // 이미 들어와 있던 화면이면 NPC를 바로 치운다
     syncRunLockState(false);
   }
+  syncFlyControls();
   if (hudEl) hudEl.hidden = false;
   updateHud();
 };
@@ -12370,6 +12651,7 @@ window.syncNeighborhoodClock = function syncNeighborhoodClock(clockMin) {
   }
 };
 window.enter3DFreeRoam = function enter3DFreeRoam(clockMin) {
+  if (flyMode) setFlyMode(false, { silent: true });
   homeReturnArmed = false;
   freeRoamClockAccum = 0;
   npcEncounterCooldown = 0;
@@ -12391,6 +12673,7 @@ window.enter3DFreeRoam = function enter3DFreeRoam(clockMin) {
     }
     syncRunLockState(false);
   }
+  syncFlyControls();
 };
 window.is3DCharacterNearHome = function is3DCharacterNearHome() {
   if (!character) return true;
