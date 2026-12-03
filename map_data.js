@@ -304,6 +304,9 @@ export const PLACES = [
   { id: 379, name: "새 건물", floors: 15, type: "아파트", x: 412.7, z: -332.6, model: "models/place_동백상가_서.glb", rotationDeg: 1.3, scaleRatio: 1.3 },
   { id: 380, name: "겅동이스트센트럴타워", floors: 36, type: "아파트", x: 14880.5, z: 2957.3, model: "models/강동ect.glb" },
   { id: 381, name: "왕십리역", floors: 15, type: "대형마트", x: 1967, z: -1212.3, model: "models/place_왕십리민자역사.glb", rotationDeg: -2.9, scaleRatio: 1.5 },
+  { id: 382, name: "서울성동경찰서", floors: 5, type: "기타", x: 1673.3, z: -1249.5, model: "models/place_서울성동경찰서.glb" },
+  { id: 383, name: "", floors: 1, type: "지하철역", x: 1627.6, z: -1183.5, model: "models/place_왕십리역3.glb" },
+  { id: 384, name: "", floors: 1, type: "지하철역", x: 831, z: -1685, model: "models/place_상왕십리역2.glb", rotationDeg: 89.9 },
 ];
 
 // 2026-11-21 갱신: 금호파크힐스 단지 주변(위 네 상수로 폭을 정하던 구간 중 old raw 기준
