@@ -47,7 +47,8 @@ const KEY_DIR = {
 };
 const WALK_SPEED = 3.0; // m/s
 const RUN_SPEED = 7.5; // m/s
-const FLY_SPEED_MULT = 10; // 자유여행 맵 점검 비행 속도 배율 (뛰기 10배속 = 75.0 world/s ≈ 500 raw m/s)
+const FLY_SPEED_PRESETS = [10, 20, 30]; // 자유여행 맵 점검 비행 속도 배율 선택지 (x10 / x20 / x30)
+const FLY_SPEED_DEFAULT = 10;
 const FLY_DEFAULT_ALT = 3.0; // 비행 시작 기본 고도 (땅보다 20m 상공 = 20 * WORLD_SCALE)
 const FLY_MIN_ALT = 0.25; // 최소 비행 고도 (~1.7 raw m)
 const FLY_MAX_ALT = 45.0; // 최대 비행 고도 (300 raw m 상공)
@@ -58,6 +59,19 @@ const NORMAL_CAM_FAR = 300;
 const FLY_FOG_NEAR = 80;
 const FLY_FOG_FAR = 520;
 const FLY_CAM_FAR = 700;
+// GameMap_ngii.glb의 Web Mercator(EPSG:3857) 원점 — tools/ngii_dem_to_glb.py · models/GameMap_ngii.json과 동일
+const WM_ORIGIN_X = 14140452.565;
+const WM_ORIGIN_Y = 4516947.625;
+const EARTH_RADIUS_M = 6378137.0;
+function rawToLatLng(rx, rz) {
+  const lx = (rx - TERRAIN_ALIGN.offsetX) / TERRAIN_ALIGN.scale;
+  const lz = (rz - TERRAIN_ALIGN.offsetZ) / TERRAIN_ALIGN.scale;
+  const wx = WM_ORIGIN_X + lx;
+  const wy = WM_ORIGIN_Y - lz;
+  const lat = (2 * Math.atan(Math.exp(wy / EARTH_RADIUS_M)) - Math.PI / 2) * (180 / Math.PI);
+  const lng = (wx / EARTH_RADIUS_M) * (180 / Math.PI);
+  return { lat, lng };
+}
 
 // "춤추기"를 누르면 이 중 하나를 무작위로 고른다(뛰기/걷기 자체 동작은 제외)
 const DANCE_POOL = [
@@ -294,6 +308,7 @@ const placeHighlights = {}; // place.id -> 목적지 표시용 파란 점멸 스
 const keys = { up: false, down: false, left: false, right: false };
 let moveMode = "walk"; // "walk" | "run"
 let flyMode = false;
+let flySpeedMult = FLY_SPEED_DEFAULT;
 let flyAltitude = FLY_DEFAULT_ALT;
 let flyAscend = false;
 let flyDescend = false;
@@ -390,6 +405,11 @@ window.addEventListener("keydown", (ev) => {
   }
   if (is3DWorldPaused()) return;
   if (flyMode && !ev.ctrlKey && !ev.metaKey && !ev.altKey) {
+    if (ev.key === "1" || ev.key === "2" || ev.key === "3") {
+      ev.preventDefault();
+      setFlySpeedMult(FLY_SPEED_PRESETS[Number(ev.key) - 1]);
+      return;
+    }
     if (ev.key === " " || lowKey === "e") {
       ev.preventDefault();
       if (document.activeElement?.tagName === "BUTTON") document.activeElement.blur();
@@ -7741,7 +7761,7 @@ function updateHud() {
     const altRaw = Math.round(flyAltitude / WORLD_SCALE);
     const terrRaw = (groundHeightAt(character.position.x, character.position.z) / WORLD_SCALE).toFixed(1);
     const terrSign = Number(terrRaw) > 0 ? "+" : "";
-    const spdLabel = moveMode === "run" ? `뛰기 ${FLY_SPEED_MULT}×` : `걷기 ${FLY_SPEED_MULT}×`;
+    const spdLabel = moveMode === "run" ? `뛰기 ${flySpeedMult}×` : `걷기 ${flySpeedMult}×`;
     hudEl.textContent = `🪽 비행 점검 · x:${rx} z:${rz} · 상공 ${altRaw}m (지형 ${terrSign}${terrRaw}m) · ${spdLabel}`;
     if (resetBtnEl) resetBtnEl.hidden = true;
     updateGoalHud();
@@ -7771,13 +7791,13 @@ function runLockReason() {
 function syncRunLockState(notify = false) {
   const reason = runLockReason();
   if (walkBtnEl) {
-    walkBtnEl.textContent = flyMode ? `🚶 걷기 (${FLY_SPEED_MULT}×)` : "🚶 걷기";
+    walkBtnEl.textContent = flyMode ? `🚶 걷기 (${flySpeedMult}×)` : "🚶 걷기";
   }
   if (runBtnEl) {
     runBtnEl.classList.toggle("locked", !!reason);
-    runBtnEl.textContent = flyMode ? `🏃 뛰기 (${FLY_SPEED_MULT}×)` : (reason ? "🏃 뛰기 불가" : "🏃 뛰기");
+    runBtnEl.textContent = flyMode ? `🏃 뛰기 (${flySpeedMult}×)` : (reason ? "🏃 뛰기 불가" : "🏃 뛰기");
     runBtnEl.title = flyMode
-      ? `비행 고속 이동 (달리기 ${FLY_SPEED_MULT}배속)`
+      ? `비행 고속 이동 (뛰기 ${flySpeedMult}배속)`
       : reason === "hunger"
       ? "배가 고파서 뛸 수 없어요 (허기 30 이하)"
       : reason === "stamina"
@@ -8129,6 +8149,27 @@ function canUseFlyMode() {
   return !!(ready && character && !currentErrand && busFlowState?.phase !== "riding");
 }
 
+function syncFlySpeedButtons() {
+  flyAltEl?.querySelectorAll("[data-flyspeed]").forEach((btn) => {
+    const active = Number(btn.dataset.flyspeed) === flySpeedMult;
+    btn.classList.toggle("active", active);
+    btn.setAttribute("aria-pressed", String(active));
+  });
+}
+
+function setFlySpeedMult(mult, { silent = false } = {}) {
+  const n = Number(mult);
+  if (!FLY_SPEED_PRESETS.includes(n)) return flySpeedMult;
+  flySpeedMult = n;
+  syncFlySpeedButtons();
+  syncRunLockState(false);
+  if (flyMode) {
+    updateHud();
+    if (!silent) showBottomToast(`⚡ 비행 속도 x${flySpeedMult} 설정`, 1600);
+  }
+  return flySpeedMult;
+}
+
 function syncFlyControls() {
   const allowed = canUseFlyMode();
   if (flyGroupEl) flyGroupEl.hidden = !allowed;
@@ -8138,6 +8179,7 @@ function syncFlyControls() {
     flyBtnEl.setAttribute("aria-pressed", String(!!(flyMode && allowed)));
   }
   if (flyAltEl) flyAltEl.hidden = !(flyMode && allowed);
+  syncFlySpeedButtons();
 }
 
 function applyFlyCameraRange(on) {
@@ -8178,7 +8220,7 @@ function setFlyMode(on, { silent = false } = {}) {
     flyMode = true;
     flyAltitude = FLY_DEFAULT_ALT; // 매 비행 시작 시 땅보다 20m 상공으로
     flyHudTimer = 0;
-    moveMode = "run"; // 켜자마자 뛰기 10배속으로 바로 날아갈 수 있게
+    moveMode = "run"; // 켜자마자 고속 비행(x10/x20/x30)으로 바로 날아갈 수 있게
     walkBtnEl?.classList.remove("active");
     runBtnEl?.classList.add("active");
     if (character) character.rotation.order = "YXZ";
@@ -8188,7 +8230,7 @@ function setFlyMode(on, { silent = false } = {}) {
     syncFlyControls();
     updateHud();
     if (!silent) {
-      showBottomToast(`🪽 맵 점검 비행 ON · 뛰기 ${FLY_SPEED_MULT}배속 · 상공 ${Math.round(FLY_DEFAULT_ALT / WORLD_SCALE)}m (▲/▼ 고도 · 🛬 착지)`, 3400);
+      showBottomToast(`🪽 맵 점검 비행 ON · 뛰기 x${flySpeedMult} · 상공 ${Math.round(FLY_DEFAULT_ALT / WORLD_SCALE)}m (x10/x20/x30 · 🛬 착지)`, 3400);
     }
     return true;
   }
@@ -8548,7 +8590,7 @@ function updateMovement(dt) {
       const len = Math.hypot(dx, dz) || 1;
       const dirX = dx / len;
       const dirZ = dz / len;
-      const flySpeed = (moveMode === "run" ? RUN_SPEED : WALK_SPEED) * FLY_SPEED_MULT * inputMag;
+      const flySpeed = (moveMode === "run" ? RUN_SPEED : WALK_SPEED) * flySpeedMult * inputMag;
       let nx = character.position.x + dirX * flySpeed * dt;
       let nz = character.position.z + dirZ * flySpeed * dt;
       nx = Math.max(WALK_MIN_X + 1, Math.min(WALK_MAX_X - 1, nx));
@@ -8563,7 +8605,7 @@ function updateMovement(dt) {
     }
     const targetFlyY = groundHeightAt(character.position.x, character.position.z) + flyAltitude;
     const hoverBob = moving ? 0 : Math.sin((clock?.elapsedTime || 0) * 3.8) * 0.035;
-    character.position.y += (targetFlyY + hoverBob - character.position.y) * Math.min(1, dt * 15);
+    character.position.y += (targetFlyY + hoverBob - character.position.y) * Math.min(1, dt * 18);
     const targetPitch = moving ? (moveMode === "run" ? 0.42 : 0.22) : 0;
     character.rotation.x += (targetPitch - character.rotation.x) * Math.min(1, dt * 10);
     if (moving) {
@@ -12312,8 +12354,10 @@ async function initNeighborhood3D() {
       getMom: () => mom,
       getCameraState: () => ({ yaw: camYaw, pitch: camPitch, distance: camDistance }),
       getJumpState: () => ({ jumping, jumpVelY }),
-      getFlyState: () => ({ flyMode, flyAltitude, speedMult: FLY_SPEED_MULT, moveMode, canUse: canUseFlyMode() }),
+      getFlyState: () => ({ flyMode, flyAltitude, speedMult: flySpeedMult, moveMode, canUse: canUseFlyMode() }),
       setFlyMode,
+      setFlySpeedMult,
+      rawToLatLng,
       toggleFly: () => setFlyMode(!flyMode),
       getGeumbukCrowd: () => gbCrowd,
       setHour: (h) => setWorldHour(h, false),
@@ -12403,6 +12447,12 @@ async function initNeighborhood3D() {
     };
     wireFlyAltBtn(flyUpBtnEl, (v) => { flyAscend = v; });
     wireFlyAltBtn(flyDownBtnEl, (v) => { flyDescend = v; });
+    flyAltEl?.querySelectorAll("[data-flyspeed]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        btn.blur();
+        setFlySpeedMult(Number(btn.dataset.flyspeed));
+      });
+    });
     flyLandBtnEl?.addEventListener("click", () => {
       flyLandBtnEl.blur();
       setFlyMode(false);
@@ -12688,6 +12738,21 @@ window.is3DCharacterNearHome = function is3DCharacterNearHome() {
 window.get3DCharacterPos = function get3DCharacterPos() {
   if (!character) return null;
   return { rx: character.position.x / WORLD_SCALE, rz: character.position.z / WORLD_SCALE };
+};
+window.get3DCharacterLatLng = function get3DCharacterLatLng() {
+  if (!character) return null;
+  const rx = character.position.x / WORLD_SCALE;
+  const rz = character.position.z / WORLD_SCALE;
+  const { lat, lng } = rawToLatLng(rx, rz);
+  return {
+    lat,
+    lng,
+    rx: +rx.toFixed(1),
+    rz: +rz.toFixed(1),
+    flying: flyMode,
+    altM: flyMode ? Math.round(flyAltitude / WORLD_SCALE) : 0,
+    ridingBus: busFlowState?.phase === "riding",
+  };
 };
 window.get3DNearbyContext = get3DNearbyContext;
 window.show3DToast = showToast;

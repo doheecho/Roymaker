@@ -2381,6 +2381,7 @@ async function renderMap(character, academies, activities, csvRows, hotplaces) {
 
   state.charPos = { ...homePos };
   state.charOverlay = createCharacterOverlay(map, homePos);
+  if (state.outdoors) syncMapPosFrom3D();
 }
 
 function renderStats(character) {
@@ -5630,6 +5631,13 @@ async function returnHomeFrom3D({ forcedBedtime = false, gotSick = false } = {})
       : "집에 들어왔다…";
     await quickFade(fadeMsg, () => {
       state.outdoors = false;
+      if (state.positions?.home) {
+        state.charPos = { ...state.positions.home };
+        if (state.charOverlay && typeof kakao !== "undefined" && kakao.maps) {
+          state.charOverlay.setPosition(new kakao.maps.LatLng(state.charPos.lat, state.charPos.lng));
+        }
+      }
+      state.sprite?.el?.classList.remove("live-3d-pos");
       showView("home");
     });
 
@@ -6358,6 +6366,46 @@ window.on3DNpcEncounter = async function on3DNpcEncounter(npcKind, { eventId = n
   }
 };
 
+function syncMapPosFrom3D() {
+  const liveEl = document.getElementById("map-live-loc");
+  const backBtn = document.getElementById("map-return-3d-btn");
+  const pos3d = state.outdoors ? window.get3DCharacterLatLng?.() : null;
+  if (pos3d && Number.isFinite(pos3d.lat) && Number.isFinite(pos3d.lng)) {
+    state.charPos = { lat: pos3d.lat, lng: pos3d.lng };
+    if (state.charOverlay && typeof kakao !== "undefined" && kakao.maps) {
+      state.charOverlay.setPosition(new kakao.maps.LatLng(pos3d.lat, pos3d.lng));
+    }
+    state.sprite?.el?.classList.add("live-3d-pos");
+    if (state.sprite?.bubble && !state.dayRunning) {
+      if (pos3d.flying) {
+        state.sprite.bubble.textContent = "🪽";
+        state.sprite.bubble.hidden = false;
+      } else if (pos3d.ridingBus) {
+        state.sprite.bubble.textContent = "🚌";
+        state.sprite.bubble.hidden = false;
+      } else {
+        state.sprite.bubble.hidden = true;
+      }
+    }
+    if (liveEl) {
+      const modeTag = pos3d.flying
+        ? `🪽 비행 상공 ${pos3d.altM}m`
+        : pos3d.ridingBus
+        ? "🚌 버스 이동 중"
+        : "🚶 도보 이동 중";
+      liveEl.textContent = `📍 현재 위치 · ${modeTag} · ${pos3d.lat.toFixed(5)}, ${pos3d.lng.toFixed(5)}`;
+      liveEl.hidden = false;
+    }
+    if (backBtn) backBtn.hidden = false;
+    return pos3d;
+  }
+  state.sprite?.el?.classList.remove("live-3d-pos");
+  if (state.sprite?.bubble && !state.dayRunning) state.sprite.bubble.hidden = true;
+  if (liveEl) liveEl.hidden = true;
+  if (backBtn) backBtn.hidden = true;
+  return null;
+}
+
 function showView(name) {
   // 캐시된 옛 index.html에는 "내 방" 화면이 없으니 그때는 주간 일정으로 대신 연다
   if (!document.getElementById(`view-${name}`)) name = "schedule";
@@ -6386,10 +6434,17 @@ function showView(name) {
     window.pauseNeighborhood3D();
   }
 
-  if (name === "map" && state.map) {
-    state.map.relayout();
-    if (state.charPos) {
-      state.map.setCenter(new kakao.maps.LatLng(state.charPos.lat, state.charPos.lng));
+  if (name === "map") {
+    syncMapPosFrom3D();
+    if (state.map) {
+      const recenter = () => {
+        state.map.relayout();
+        if (state.charPos && typeof kakao !== "undefined" && kakao.maps) {
+          state.map.setCenter(new kakao.maps.LatLng(state.charPos.lat, state.charPos.lng));
+        }
+      };
+      recenter();
+      requestAnimationFrame(recenter);
     }
   }
 }
@@ -6430,13 +6485,19 @@ function wireAppFullscreen() {
 // 지도의 이로이 얼굴 버튼 — 누르면 기본 축척으로 돌아가고 이로이를 지도 정중앙에 둔다
 function wireMapRecenter() {
   const btn = document.getElementById("map-recenter-btn");
-  if (!btn) return;
-  btn.addEventListener("click", () => {
-    if (!state.map) return;
-    const pos = state.charPos ?? state.positions.home;
-    if (!pos) return;
-    state.map.setLevel(MAP_ZOOM_LEVEL);
-    state.map.setCenter(new kakao.maps.LatLng(pos.lat, pos.lng));
+  if (btn) {
+    btn.addEventListener("click", () => {
+      syncMapPosFrom3D();
+      if (!state.map) return;
+      const pos = state.charPos ?? state.positions.home;
+      if (!pos) return;
+      state.map.setLevel(MAP_ZOOM_LEVEL);
+      state.map.setCenter(new kakao.maps.LatLng(pos.lat, pos.lng));
+    });
+  }
+  document.getElementById("map-return-3d-btn")?.addEventListener("click", () => {
+    if (state.worldBusy) return;
+    showView("neighborhood");
   });
 }
 

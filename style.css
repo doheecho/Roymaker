@@ -1841,12 +1841,38 @@ li:last-child { border-bottom: none; }
   align-items: stretch;
   gap: 5px;
 }
+.neighborhood3d-fly-speed-row {
+  display: flex;
+  gap: 4px;
+}
+.neighborhood3d-fly-speed-btn {
+  flex: 1;
+  min-width: 36px;
+  padding: 5px 6px;
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  border-radius: 8px;
+  background: rgba(15, 28, 52, 0.78);
+  color: #dbeafe;
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.22);
+}
+.neighborhood3d-fly-speed-btn.active {
+  background: #0ea5e9;
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.7);
+}
 .neighborhood3d-fly-alt-row {
   display: flex;
   gap: 5px;
 }
 .neighborhood3d-fly-alt-btn {
-  width: 38px;
+  flex: 1;
+  min-width: 38px;
   height: 34px;
   padding: 0;
   border: 1px solid rgba(255, 255, 255, 0.38);
@@ -1884,6 +1910,43 @@ li:last-child { border-bottom: none; }
 .neighborhood3d-fly-land-btn:active {
   transform: translateY(1px);
   filter: brightness(0.95);
+}
+/* 3D 이동 중 카카오맵 지도 탭에서 내 현재 위치 표시 배지·3D 복귀 버튼·GPS 펄스 */
+.map-return-3d-btn {
+  background: var(--accent2);
+  color: #fff;
+  border-color: transparent;
+  font-weight: 700;
+}
+.map-return-3d-btn[hidden] { display: none; }
+.map-live-loc {
+  position: absolute;
+  left: 10px;
+  top: 10px;
+  z-index: 12;
+  margin: 0;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(16, 26, 46, 0.84);
+  color: #fff;
+  font-size: 12.5px;
+  font-weight: 700;
+  pointer-events: none;
+  max-width: calc(100% - 20px);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+}
+.map-live-loc[hidden] { display: none; }
+.char-sprite.live-3d-pos::after {
+  background: rgba(14, 165, 233, 0.55);
+  box-shadow: 0 0 0 4px rgba(14, 165, 233, 0.35), 0 0 0 10px rgba(14, 165, 233, 0.16);
+  animation: map-live-pulse 1.5s ease-out infinite;
+}
+@keyframes map-live-pulse {
+  0% { box-shadow: 0 0 0 2px rgba(14, 165, 233, 0.55), 0 0 0 5px rgba(14, 165, 233, 0.25); }
+  100% { box-shadow: 0 0 0 8px rgba(14, 165, 233, 0), 0 0 0 18px rgba(14, 165, 233, 0); }
 }
 .neighborhood3d-busstop-btn {
   position: absolute;
