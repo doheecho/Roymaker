@@ -1287,6 +1287,14 @@
   "width": 34.083,
   "depth": 38.5
  },
+ "models/place_성산교회.glb": {
+  "file": "img/skyview/place_성산교회.webp",
+  "hash": "bacebeff0b",
+  "minX": -10.997,
+  "minZ": -17.428,
+  "width": 20.333,
+  "depth": 32.667
+ },
  "models/place_신금호두산위브101.glb": {
   "file": "img/skyview/place_신금호두산위브101.webp",
   "hash": "5c53eb3582",
