@@ -106,7 +106,7 @@ export const PLACES = [
   { id: 89, name: "행당대림아파트 109동", floors: 15, type: "아파트", x: 263.7, z: -313.7, model: "models/place_행당대림109.glb", rotationDeg: -56.9, scaleRatio: 1.5 },
   { id: 90, name: "행당대림아파트 110동", floors: 15, type: "아파트", x: 361.5, z: -316.3, model: "models/place_행당대림110.glb", rotationDeg: -149.1, scaleRatio: 1.5 },
   { id: 91, name: "행당대림아파트 111동", floors: 15, type: "아파트", x: 391.3, z: -379.9, model: "models/place_행당대림111.glb", rotationDeg: 0 },
-  { id: 92, name: "행당대림아파트 112동", floors: 15, type: "아파트", x: 466.9, z: -377.1, model: "models/place_행당대림112.glb", rotationDeg: -148.4 },
+  { id: 92, name: "행당대림아파트 112동", floors: 15, type: "아파트", x: 456.5, z: -384.4, model: "models/place_행당대림112.glb", rotationDeg: -148.4, scaleRatio: 1.5 },
   { id: 93, name: "행당대림아파트 113동", floors: 15, type: "아파트", x: 411.6, z: -462.6, model: "models/place_행당대림113.glb", rotationDeg: -149, scaleRatio: 1.5 },
   { id: 94, name: "행당대림아파트 114동", floors: 15, type: "아파트", x: 329.7, z: -462.5, model: "models/place_행당대림114.glb", rotationDeg: 0 },
   { id: 95, name: "행당대림아파트 115동", floors: 15, type: "아파트", x: 364.4, z: -533.6, model: "models/place_행당대림115.glb", rotationDeg: -148.7, scaleRatio: 1.5 },
@@ -299,6 +299,9 @@ export const PLACES = [
   { id: 374, name: "", floors: 15, type: "아파트", x: -21.5, z: -781.8, model: "models/place_풍림아이원115.glb", rotationDeg: 3.5, scaleRatio: 1.2 },
   { id: 375, name: "", floors: 15, type: "아파트", x: 42.3, z: -758.2, model: "models/place_풍림아이원111.glb" },
   { id: 376, name: "", floors: 15, type: "아파트", x: 210.4, z: -722.7, model: "models/place_풍림아이원107.glb", scaleRatio: 1.2 },
+  { id: 377, name: "섬진강민물장어", floors: 3, type: "식당", x: -7254.8, z: -9107.3, model: "models/place_섬진강민물장어.glb", rotationDeg: 37, scaleRatio: 1.5 },
+  { id: 378, name: "새 건물", floors: 15, type: "아파트", x: 469.2, z: -365.3, model: "models/place_동백상가_동.glb", rotationDeg: 1.3, scaleRatio: 1.3 },
+  { id: 379, name: "새 건물", floors: 15, type: "아파트", x: 412.7, z: -332.6, model: "models/place_동백상가_서.glb", rotationDeg: 1.3, scaleRatio: 1.3 },
 ];
 
 // 2026-11-21 갱신: 금호파크힐스 단지 주변(위 네 상수로 폭을 정하던 구간 중 old raw 기준
@@ -611,7 +614,6 @@ export const FENCES = [
   { a: [199.4, -220.5], b: [161.2, -215.1], type: "daelim_brick" },
   { a: [161.2, -215.1], b: [106.7, -213.6], type: "daelim_brick" },
   { a: [106.7, -213.6], b: [107.2, -323.9], type: "daelim_brick" },
-  { a: [324.9, -273.6], b: [515.4, -387.6], type: "daelim_brick" },
   { a: [-15.2, 42.8], b: [28.7, 43], type: "parkhills_glass" },
   { a: [8, -158.9], b: [15.6, -127.7], type: "parkhills_glass" },
   { a: [-15.2, 43], b: [-20.8, 111.2], type: "parkhills_glass" },
