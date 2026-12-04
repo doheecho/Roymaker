@@ -1455,6 +1455,62 @@
   "width": 6.833,
   "depth": 12.25
  },
+ "models/place_청계벽산101.glb": {
+  "file": "img/skyview/place_청계벽산101.webp",
+  "hash": "bdb78f387e",
+  "minX": -36.702,
+  "minZ": -16.38,
+  "width": 73.403,
+  "depth": 35.268
+ },
+ "models/place_청계벽산102.glb": {
+  "file": "img/skyview/place_청계벽산102.webp",
+  "hash": "06f2f9e46d",
+  "minX": -36.702,
+  "minZ": -16.38,
+  "width": 73.403,
+  "depth": 35.268
+ },
+ "models/place_청계벽산103.glb": {
+  "file": "img/skyview/place_청계벽산103.webp",
+  "hash": "bdb78f387e",
+  "minX": -36.702,
+  "minZ": -16.38,
+  "width": 73.403,
+  "depth": 35.268
+ },
+ "models/place_청계벽산105.glb": {
+  "file": "img/skyview/place_청계벽산105.webp",
+  "hash": "4bc0b54f5a",
+  "minX": -36.702,
+  "minZ": -16.38,
+  "width": 73.403,
+  "depth": 35.268
+ },
+ "models/place_청계벽산106.glb": {
+  "file": "img/skyview/place_청계벽산106.webp",
+  "hash": "8bb4c364f9",
+  "minX": -38.926,
+  "minZ": -16.682,
+  "width": 78.289,
+  "depth": 35.781
+ },
+ "models/place_청계벽산107.glb": {
+  "file": "img/skyview/place_청계벽산107.webp",
+  "hash": "69344143d5",
+  "minX": -38.926,
+  "minZ": -16.682,
+  "width": 78.289,
+  "depth": 35.781
+ },
+ "models/place_청계벽산108.glb": {
+  "file": "img/skyview/place_청계벽산108.webp",
+  "hash": "b54fd57f4c",
+  "minX": -26.983,
+  "minZ": -15.497,
+  "width": 54,
+  "depth": 29
+ },
  "models/place_커뮤니티+102,106,107,108.glb": {
   "file": "img/skyview/place_커뮤니티+102,106,107,108.webp",
   "hash": "5d18467e38",
