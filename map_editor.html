@@ -1129,7 +1129,11 @@
       const A = alignMod.TERRAIN_ALIGN || (await terrainAlign());
       const gltf = await loader.loadAsync(`${terrainFile}?v=${TERRAIN_CACHE_BUST}`);
       const terrainRoot = gltf.scene;
-      terrainRoot.scale.multiplyScalar(A.scale);
+      terrainRoot.scale.set(
+        terrainRoot.scale.x * A.scale,
+        terrainRoot.scale.y * A.scale * (A.yScale ?? 1),
+        terrainRoot.scale.z * A.scale
+      );
       terrainRoot.position.x += A.offsetX;
       terrainRoot.position.z += A.offsetZ;
       terrainRoot.updateMatrixWorld(true);

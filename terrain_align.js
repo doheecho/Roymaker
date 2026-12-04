@@ -3,9 +3,11 @@
 // 그림을 눈대중으로 환산한 단위 — 도로·건물·텍스처가 전부 이 기준)와 크기·위치가 달랐다. 두 그림에서 같은 자리
 // 5곳을 찾아(대현산 배수지공원 잔디 타원, 금북초·금호초 운동장, 행당 테니스장 2곳) 최소제곱으로 맞춘 값이다
 // (2026-11-26, 맞춘 뒤 남는 차이 4~10m, 회전은 0.02°라 0으로 둠).
-//   raw x = 지형 x × scale + offsetX,   raw z = 지형 z × scale + offsetZ,   높이도 × scale(경사 각도는 그대로)
+//   raw x = 지형 x × scale + offsetX,   raw z = 지형 z × scale + offsetZ
+//   raw y = 지형 y × scale × yScale (2026-12-05: Web Mercator(1/cos 37.555° = 1.261) × scale(1.237) = 1.560배
+//   확대되던 지형 높낮이를 yScale = 1/1.560 ≈ 0.641로 보정해 실제 고도 1m = 게임 raw 1.0m로 맞춘다)
 // 지형 모델을 새로 뽑으면(범위·원점이 바뀌면) 이 값도 다시 맞춰야 한다.
-export const TERRAIN_ALIGN = { scale: 1.2367, offsetX: 227.09, offsetZ: -302.86 };
+export const TERRAIN_ALIGN = { scale: 1.2367, yScale: 0.641, offsetX: 227.09, offsetZ: -302.86 };
 
 // ── 지형 모델 파일 — 게임(neighborhood3d.js)과 맵 에디터("위치+고도 뽑기")가 같이 쓴다 ──
 // 2026-12-02: 국토정보플랫폼(국토정보맵)에서 받은 수치표고모델(90m 격자, data/terrain/ngii_dem90_seoul_east.img)로
