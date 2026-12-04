@@ -7,10 +7,10 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import * as MAP_DATA from "./map_data.js?v=20261204a";
+import * as MAP_DATA from "./map_data.js?v=20261205a";
 import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D } from "./road_markings.js?v=20261128a";
 import { FENCE_TYPES, DEFAULT_FENCE_TYPE } from "./fence_types.js?v=20261125b";
-import { TERRAIN_ALIGN, TERRAIN_GLB_FILE } from "./terrain_align.js?v=20261202a";
+import { TERRAIN_ALIGN, TERRAIN_GLB_FILE } from "./terrain_align.js?v=20261205a";
 import { BG_HOUSES, BG_HOUSE_TINTS } from "./bg_houses_data.js?v=20261203l";
 import { buildBgHouses } from "./bg_houses.js?v=20261203l";
 import { buildAptComplexes } from "./apt_complexes.js?v=20261204a";
@@ -2111,8 +2111,13 @@ function buildGlbTerrain(scene) {
       `${GLB_TERRAIN_FILE}?v=${ASSET_VERSION}`,
       (gltf) => {
         const terrain = gltf.scene;
-        // 네이버 지도 기준 raw 좌표에 맞춘다(terrain_align.js) — 크기를 키우고 옮긴 뒤 게임 단위(WORLD_SCALE)로
-        terrain.scale.multiplyScalar(WORLD_SCALE * TERRAIN_ALIGN.scale);
+        // 네이버 지도 기준 raw 좌표에 맞춘다(terrain_align.js) — X·Z는 scale, 높이(Y)는 scale × yScale로 실제 단차에 보정
+        const terrainYScale = TERRAIN_ALIGN.yScale ?? 1;
+        terrain.scale.set(
+          terrain.scale.x * WORLD_SCALE * TERRAIN_ALIGN.scale,
+          terrain.scale.y * WORLD_SCALE * TERRAIN_ALIGN.scale * terrainYScale,
+          terrain.scale.z * WORLD_SCALE * TERRAIN_ALIGN.scale
+        );
         terrain.position.x += TERRAIN_ALIGN.offsetX * WORLD_SCALE;
         terrain.position.z += TERRAIN_ALIGN.offsetZ * WORLD_SCALE;
         let terrainMesh = null; // 첫 메시 = 우리집이 있는 가운데 조각(평지·경사 구역 다듬기는 이 조각에만)
@@ -4554,15 +4559,19 @@ function buildParkHillsBackGateApproach() {
   const deckY = parkHillsWalkHeightAt((gx + 2.5) * W, (gz + 5.0) * W);
   const ryCenter = rawTerrainY((gx + 1.7) * W, cutZRaw * W);
   const ryWest = rawTerrainY((gx - 8.0) * W, cutZRaw * W);
-  // 서측 인도와 수평에 가깝고 4차선 도로(+12.4m)에서 완만히 올라가며 내부 데크(+14.7m)와 단차가 작도록 기준 고도 선정
+  // 서측 인도와 수평에 가깝고, yScale 보정 후에도 북측 4차선 대로(z≈-192.9)에서
+  // 금파힐 통합 모델 후문 데크(+14.7m)까지 18m 진입 구간에 걸쳐 완만하게 이어지도록 기준 고도 선정
   let targetY = Math.max(ryCenter + 1.2 * W, ryWest - 0.35 * W);
-  if (deckY !== null) targetY = Math.min(targetY, deckY - 1.0 * W);
+  if (deckY !== null) {
+    targetY = Math.max(targetY, deckY - 2.2 * W);
+    targetY = Math.min(targetY, deckY - 1.0 * W);
+  }
   const platX0 = (gx - 15.0) * W; // -71.0 (서측 문주 외곽)
   const platX1 = (gx + 15.5) * W; // -40.5 (동측 문주 외곽)
   const platZ0 = (gz - 5.6) * W;  // -174.3 (과속방지턱 북측 끝)
   const platZ1 = (gz + 4.2) * W;  // -164.5 (하단 데크 시작선)
-  const fadeNorth = 8.2 * W;      // 북측 4차선 대로(z≈-182.5)까지 부드럽게 감쇠
-  const fadeSide = 8.5 * W;       // 좌·우측 보도 자연 감쇠
+  const fadeNorth = 18.0 * W;     // 북측 4차선 대로(z≈-192.3)까지 부드럽게 완충
+  const fadeSide = 14.0 * W;      // 좌·우측 보도 자연 완충
   parkHillsBackGate = {
     gx, gz, cutZRaw,
     targetY,
