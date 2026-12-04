@@ -7,14 +7,16 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import * as MAP_DATA from "./map_data.js?v=20261203n";
+import * as MAP_DATA from "./map_data.js?v=20261204a";
 import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D } from "./road_markings.js?v=20261128a";
 import { FENCE_TYPES, DEFAULT_FENCE_TYPE } from "./fence_types.js?v=20261125b";
 import { TERRAIN_ALIGN, TERRAIN_GLB_FILE } from "./terrain_align.js?v=20261202a";
 import { BG_HOUSES, BG_HOUSE_TINTS } from "./bg_houses_data.js?v=20261203l";
 import { buildBgHouses } from "./bg_houses.js?v=20261203l";
+import { buildAptComplexes } from "./apt_complexes.js?v=20261204a";
 
 let bgHouseSystem = null;
+let aptComplexSystem = null;
 
 const { PLACES, ROAD_SEGMENTS, TREES, PARKS } = MAP_DATA;
 // 길 중간 횡단보도·신호등(맵 에디터 "🚦 신호등 추가"로 찍은 곳) — 예전 map_data.js에는 이 목록이 없을 수 있어서
@@ -30,6 +32,8 @@ const TERRAIN_POINTS = Array.isArray(MAP_DATA.TERRAIN_POINTS) ? MAP_DATA.TERRAIN
 const TERRAIN_SHAPES = Array.isArray(MAP_DATA.TERRAIN_SHAPES) ? MAP_DATA.TERRAIN_SHAPES : [];
 // 교차로 구역(맵 에디터 "⭕ 교차로 구역"): 신금호역 교차로처럼 복잡한 다지 교차로를 하나의 구역으로 묶는다
 const INTERSECTION_ZONES = Array.isArray(MAP_DATA.INTERSECTION_ZONES) ? MAP_DATA.INTERSECTION_ZONES : [];
+// 아파트 단지(지상) 구역(맵 에디터 "🅿️ 아파트 단지"): 주차선·차량·조경수·화단·보안등·벤치 자동 생성
+const APT_COMPLEXES = Array.isArray(MAP_DATA.APT_COMPLEXES) ? MAP_DATA.APT_COMPLEXES : [];
 
 const ASSET_VERSION = "20261203d";
 
@@ -713,6 +717,21 @@ async function buildStaticScene() {
     typeStyles: TYPE_STYLE,
     tints: BG_HOUSE_TINTS,
     gltfLoader,
+  });
+  aptComplexSystem = buildAptComplexes({
+    scene,
+    getTerrainY,
+    worldScale: WORLD_SCALE,
+    timeListeners,
+    complexes: APT_COMPLEXES,
+    places: PLACES,
+    roads: ROAD_SEGMENTS,
+    parks: PARKS,
+    intersectionZones: INTERSECTION_ZONES,
+    fences: FENCES,
+    isForbidden: (wx, wz) => parkHillsWalkHeightAt(wx, wz) !== null,
+    buildingFootprints: BUILDING_FOOTPRINT_OVERRIDE,
+    typeStyles: TYPE_STYLE,
   });
   freezeStaticObjects(scene.children.filter((o) => !before.has(o)));
   // 하늘·차·행인(움직임)은 고정하지 않는다
@@ -9275,6 +9294,7 @@ function animate() {
     updatePlaceVisibility();
     updateFenceVisibility();
     bgHouseSystem?.updateVisibility(character?.position);
+    aptComplexSystem?.updateVisibility(character?.position);
     updateGoalHud();
   }
   updateModelStreaming(dt);
