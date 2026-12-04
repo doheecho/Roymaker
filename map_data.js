@@ -53,7 +53,7 @@ export const PLACES = [
   { id: 27, name: "롯데마트행당점", floors: 6, type: "대형마트", x: 642.4, z: -365.7, model: "models/place_롯데마트.glb", rotationDeg: 31.1, scaleRatio: 1.9, terrain: "baked" },
   { id: 28, name: "메가MGC커피", floors: 2, type: "카페", x: 50, z: -227.6, diagonal: true, model: "models/3D_place_megacoffee.glb", rotationDeg: 0, scaleRatio: 1.7 },
   { id: 29, name: "아담리즈수학·CU", floors: 3, type: "편의점", x: -101, z: -235.4, model: "models/place_아담리즈수학.glb", scaleRatio: 1.5 },
-  { id: 30, name: "분식집", floors: 4, type: "식당", x: -31, z: -224.7, model: "models/place_bunsik.glb", scaleRatio: 1.1 },
+  { id: 30, name: "분식집", floors: 4, type: "식당", x: -31, z: -224.7, y: 2, model: "models/place_bunsik.glb", scaleRatio: 1.1 },
   { id: 31, name: "신금호두산위브 101동", floors: 15, type: "아파트", x: -271.1, z: -201.1, y: 1, model: "models/place_신금호두산위브101.glb", scaleRatio: 1.3 },
   { id: 32, name: "신금호두산위브 102동", floors: 15, type: "아파트", x: -220.7, z: -224.7, model: "models/place_신금호두산위브102.glb", scaleRatio: 1.3 },
   { id: 33, name: "신금호두산위브 103동", floors: 15, type: "아파트", x: -262.1, z: -272.7, model: "models/place_신금호두산위브103.glb", scaleRatio: 1.3 },
