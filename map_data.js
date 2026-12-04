@@ -325,6 +325,13 @@ export const PLACES = [
   { id: 422, name: "성동구도시관리공단.서울시시설관리공단", floors: 1, type: "버스정류장", x: 1734.2, z: -3019.3, model: "models/asset_버스정류장.glb", rotationDeg: -175.5, stopId: "04600" },
   { id: 423, name: "마장축산물시장", floors: 1, type: "버스정류장", x: 1837.9, z: -2740.1, model: "models/asset_버스정류장.glb", rotationDeg: 77.8, stopId: "04120" },
   { id: 424, name: "도선동사거리", floors: 1, type: "버스정류장", x: 1707, z: -2133.1, model: "models/asset_버스정류장.glb", rotationDeg: 77.8, stopId: "04668" },
+  { id: 425, name: "새 건물", floors: 15, type: "아파트", x: 918.2, z: -2528, model: "models/place_청계벽산106.glb", rotationDeg: -2.4, scaleRatio: 1.5 },
+  { id: 426, name: "새 건물", floors: 15, type: "아파트", x: 1036.2, z: -2555.5, model: "models/place_청계벽산107.glb", rotationDeg: -2.4, scaleRatio: 1.5 },
+  { id: 427, name: "", floors: 15, type: "아파트", x: 925.6, z: -2358, model: "models/place_청계벽산101.glb", rotationDeg: -1.2, scaleRatio: 1.5 },
+  { id: 428, name: "", floors: 15, type: "아파트", x: 1041.7, z: -2382.8, model: "models/place_청계벽산102.glb", rotationDeg: -2.4, scaleRatio: 1.5 },
+  { id: 429, name: "", floors: 15, type: "아파트", x: 922.1, z: -2438.7, model: "models/place_청계벽산103.glb", rotationDeg: -2.4, scaleRatio: 1.5 },
+  { id: 430, name: "", floors: 15, type: "아파트", x: 1038.1, z: -2461.1, model: "models/place_청계벽산105.glb", rotationDeg: -2.4, scaleRatio: 1.5 },
+  { id: 431, name: "", floors: 15, type: "아파트", x: 1164.4, z: -2442.6, model: "models/place_청계벽산108.glb", rotationDeg: -2.4, scaleRatio: 1.5 },
 ];
 
 // 2026-11-21 갱신: 금호파크힐스 단지 주변(위 네 상수로 폭을 정하던 구간 중 old raw 기준
