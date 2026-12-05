@@ -76,7 +76,7 @@ export const PLACES = [
   { id: 56, name: "행당한진타운 116동", floors: 15, type: "아파트", x: 778.6, z: -322.5, model: "models/place_hanjin116.glb", scaleRatio: 1.4 },
   { id: 57, name: "행당한진타운 117동", floors: 15, type: "아파트", x: 806.9, z: -190.1, model: "models/place_hanjin117.glb", scaleRatio: 1.4 },
   { id: 58, name: "행당한진타운 118동", floors: 15, type: "아파트", x: 858.2, z: -285, model: "models/place_hanjin118.glb", scaleRatio: 1.4 },
-  { id: 59, name: "행당한진타운 119동", floors: 15, type: "아파트", x: 2076, z: -231.7, model: "models/place_hanjin119.glb", scaleRatio: 1.4 },
+  { id: 59, name: "행당한진타운 119동", floors: 15, type: "아파트", x: 905, z: -231.7, model: "models/place_hanjin119.glb", scaleRatio: 1.4 }, // x가 2076(1km 밖)으로 잘못 찍혀 있던 걸 118/120동 사이로 임시 보정 — 정확한 자리 재확인 필요
   { id: 60, name: "행당한진타운 120동", floors: 15, type: "아파트", x: 949.8, z: -238, model: "models/place_hanjin120.glb", rotationDeg: -89.5, scaleRatio: 1.4 },
   { id: 61, name: "행당한진타운 121동", floors: 15, type: "아파트", x: 972.3, z: -155, model: "models/place_hanjin121.glb", scaleRatio: 1.4 },
   { id: 62, name: "행당한진타운 201동", floors: 15, type: "아파트", x: 239.6, z: -154.8, model: "models/place_행당한진201.glb", rotationDeg: 55.9, scaleRatio: 1.3 },
