@@ -1215,8 +1215,10 @@ function terrainRegionAt(x, z) {
     const hit = shapeHitAt(x, z, -1);
     if (hit) return 1e7 + hit.si * 1000 + (terrainShapes[hit.si].flat ? 0 : hit.ti);
   }
-  if (parkHillsEastPortalApproachHeightAt(x, z) !== null) return 2.5e7;
-  if (parkHillsBackGateApproachHeightAt(x, z) !== null) return 2.6e7;
+  const epY = parkHillsEastPortalApproachHeightAt(x, z);
+  if (epY !== null) return 2.5e7 + Math.round(epY / (0.3 * WORLD_SCALE));
+  const bgY = parkHillsBackGateApproachHeightAt(x, z);
+  if (bgY !== null) return 2.6e7 + Math.round(bgY / (0.3 * WORLD_SCALE));
   return terrainTriAt(x, z);
 }
 const SHAPE_WALL_MIN_RAW = TS.SHAPE_WALL_MIN_RAW;
@@ -4499,9 +4501,21 @@ function clipPolylineForEastPortal(rawPts) {
   return out.length >= 2 ? { pts: out, cutX } : null;
 }
 
-// 금파힐후문(id 201, raw -56, -168.7) 앞 4차선 도로(z=-192.9)는 동서 경사가 심해(서측 +13.9m, 동측 +9.7m)
-// 문주 입구 아스팔트가 대각선으로 뒤틀린다. 문주 앞 과속방지턱(z=-174.3) 폭 전체를 수평으로 평탄화해
-// 4차선 대로·보도에서 문주까지 부드럽게 잇는다.
+function parkHillsLinearEase(u, e = 0.18) {
+  if (u <= 0) return 0;
+  if (u >= 1) return 1;
+  const k = 1 / (1 - e);
+  if (u < e) return 0.5 * k * (u * u) / e;
+  if (u > 1 - e) {
+    const d = 1 - u;
+    return 1 - 0.5 * k * (d * d) / e;
+  }
+  return 0.5 * k * e + k * (u - e);
+}
+
+// 금파힐후문(id 201, raw -56, -168.7) 문주 앞 과속방지턱(z=-174.3) 폭은 수평으로 맞추되,
+// 바깥 4차선 대로(폭 30m, z=-208~-178)와 동측(분식집·논골사거리 방향)으로는 둔덕이나 급경사 없이
+// 자연 지형 경사를 따라 일직선에 가까운 완만한 선으로 매끄럽게 이어지도록 넓게 완충한다.
 function buildParkHillsBackGateApproach() {
   parkHillsBackGate = null;
   const gate = PLACES.find((p) => p.id === 201);
@@ -4512,29 +4526,31 @@ function buildParkHillsBackGateApproach() {
   const deckY = parkHillsWalkHeightAt((gx + 2.5) * W, (gz + 5.0) * W);
   const ryCenter = rawTerrainY((gx + 1.7) * W, cutZRaw * W);
   const ryWest = rawTerrainY((gx - 8.0) * W, cutZRaw * W);
-  // 서측 인도와 수평에 가깝고, yScale 보정 후에도 북측 4차선 대로(z≈-192.9)에서
-  // 금파힐 통합 모델 후문 데크(+14.7m)까지 18m 진입 구간에 걸쳐 완만하게 이어지도록 기준 고도 선정
   let targetY = Math.max(ryCenter + 1.2 * W, ryWest - 0.35 * W);
   if (deckY !== null) {
-    targetY = Math.max(targetY, deckY - 2.2 * W);
+    targetY = Math.max(targetY, deckY - 2.4 * W);
     targetY = Math.min(targetY, deckY - 1.0 * W);
   }
   const platX0 = (gx - 15.0) * W; // -71.0 (서측 문주 외곽)
   const platX1 = (gx + 15.5) * W; // -40.5 (동측 문주 외곽)
   const platZ0 = (gz - 5.6) * W;  // -174.3 (과속방지턱 북측 끝)
   const platZ1 = (gz + 4.2) * W;  // -164.5 (하단 데크 시작선)
-  const fadeNorth = 18.0 * W;     // 북측 4차선 대로(z≈-192.3)까지 부드럽게 완충
-  const fadeSide = 14.0 * W;      // 좌·우측 보도 자연 완충
+  const fadeWest = 55.0 * W;      // 서측 상행 도로(-126)까지 눌림 없이 단조 연결
+  const fadeEast = 82.0 * W;      // 동측(분식집·논골사거리 방향, +41.5)까지 일정한 직선 경사로 하강
+  const fadeNorth = 74.0 * W;     // 4차선 도로(z=-208) 너머 북측까지 길게 펼쳐 도로 횡단 꺾임 제거
+  const fadeSouth = 22.0 * W;     // 단지 외곽 남측 보도(파리바게뜨 쪽) 자연 감쇠(단지 내부는 Walk/Mask 우선)
+  // 동측 자연 경사율(dy/dx, 양수 = 동쪽으로 내려감) — 목표 높이도 함께 내려가게 해 중반 급경사 방지
+  const slopeEast = Math.max(0, (rawTerrainY(platX1, platZ0) - rawTerrainY(platX1 + 40 * W, platZ0)) / (40 * W));
   parkHillsBackGate = {
     gx, gz, cutZRaw,
-    targetY,
+    targetY, slopeEast,
     platX0, platX1, platZ0, platZ1,
-    fadeNorth, fadeSide,
-    minX: platX0 - fadeSide,
-    maxX: platX1 + fadeSide,
+    fadeWest, fadeEast, fadeNorth, fadeSouth,
+    minX: platX0 - fadeWest,
+    maxX: platX1 + fadeEast,
     minZ: platZ0 - fadeNorth,
-    maxZ: platZ1 + 1.0 * W,
-    box: [platX0 - fadeSide - 1.5 * W, platZ0 - fadeNorth - 1.5 * W, platX1 + fadeSide + 1.5 * W, platZ1 + 2.0 * W],
+    maxZ: platZ1 + fadeSouth,
+    box: [platX0 - fadeWest - 1.5 * W, platZ0 - fadeNorth - 1.5 * W, platX1 + fadeEast + 1.5 * W, platZ1 + fadeSouth + 1.5 * W],
   };
 }
 
@@ -4543,24 +4559,24 @@ function parkHillsBackGateApproachHeightAt(x, z) {
   if (!bg || x < bg.minX || x > bg.maxX || z < bg.minZ || z > bg.maxZ) return null;
   let wx = 1;
   if (x < bg.platX0) {
-    const u = Math.max(0, 1 - (bg.platX0 - x) / bg.fadeSide);
-    wx = u * u * (3 - 2 * u);
+    const u = Math.max(0, 1 - (bg.platX0 - x) / bg.fadeWest);
+    wx = parkHillsLinearEase(Math.min(1, u * 1.45), 0.25);
   } else if (x > bg.platX1) {
-    const u = Math.max(0, 1 - (x - bg.platX1) / bg.fadeSide);
-    wx = u * u * (3 - 2 * u);
+    wx = parkHillsLinearEase(1 - (x - bg.platX1) / bg.fadeEast, 0.18);
   }
   let wz = 1;
   if (z < bg.platZ0) {
-    const u = Math.max(0, 1 - (bg.platZ0 - z) / bg.fadeNorth);
-    wz = u * u * (3 - 2 * u);
+    wz = parkHillsLinearEase(1 - (bg.platZ0 - z) / bg.fadeNorth, 0.22);
   } else if (z > bg.platZ1) {
-    const u = Math.max(0, 1 - (z - bg.platZ1) / (1.0 * WORLD_SCALE));
-    wz = u * u * (3 - 2 * u);
+    wz = parkHillsLinearEase(1 - (z - bg.platZ1) / bg.fadeSouth, 0.25);
   }
   const w = wx * wz;
   if (w < 1e-4) return null;
   const ry = rawTerrainY(x, z);
-  return ry + (bg.targetY - ry) * w;
+  let tY = bg.targetY;
+  if (x > bg.platX1) tY = bg.targetY - bg.slopeEast * (x - bg.platX1);
+  else if (x < bg.platX0) tY = Math.max(bg.targetY, ry);
+  return ry + (tY - ry) * w;
 }
 
 // 잘린 동측 주차장 진입 도로 끝(x=cutX)과 사선 Walk_EastPortal_Driveway 외곽 변(E0→E1) 사이를
