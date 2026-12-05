@@ -11,6 +11,7 @@ import * as MAP_DATA from "./map_data.js?v=20261205a";
 import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D } from "./road_markings.js?v=20261128a";
 import { FENCE_TYPES, DEFAULT_FENCE_TYPE } from "./fence_types.js?v=20261125b";
 import { TERRAIN_ALIGN, TERRAIN_GLB_FILE } from "./terrain_align.js?v=20261205a";
+import * as TS from "./terrain_shapes.js?v=20261205p";
 import { BG_HOUSES, BG_HOUSE_TINTS } from "./bg_houses_data.js?v=20261203l";
 import { buildBgHouses } from "./bg_houses.js?v=20261203l";
 import { buildAptComplexes } from "./apt_complexes.js?v=20261204a";
@@ -1197,61 +1198,13 @@ function rawTerrainY(x, z) {
 // · 지형 메시는 구역 가장자리를 잘게 나눠 구역 높이에 맞추고, 가장자리에서 안팎 높이가 다르면 옹벽을 세운다.
 // · 캐릭터는 옹벽(한 걸음에 1m 넘는 단차)을 못 넘고, 경사로로만 오르내린다.
 // ════════════════════════════════════════════════════════════════════════════
-let terrainShapes = []; // { name, poly: [[x,z]], hs: [y], tris: [[i,j,k]], box, flat, walls }
+let terrainShapes = []; // { name, poly: [[x,z]], hs: [y], tris: [[i,j,k]], box, flat, walls } — 계산은 terrain_shapes.js(에디터 3D 미리보기와 공용)
 function prepareTerrainShapes() {
-  const W = WORLD_SCALE;
-  terrainShapes = [];
-  TERRAIN_SHAPES.forEach((sh) => {
-    const raw = (sh.pts || []).filter((pt) => Array.isArray(pt) && pt.length >= 2);
-    if (raw.length < 3) return;
-    const poly = raw.map(([x, z]) => [x * W, z * W]);
-    const hs = raw.map(([x, z, h], i) => {
-      const hh = h != null ? h : sh.h;
-      return hh != null && Number.isFinite(+hh) ? +hh * W : rawTerrainY(poly[i][0], poly[i][1]);
-    });
-    const contour = poly.map(([x, z]) => new THREE.Vector2(x, z));
-    if (THREE.ShapeUtils.isClockWise(contour)) { contour.reverse(); poly.reverse(); hs.reverse(); }
-    const tris = THREE.ShapeUtils.triangulateShape(contour, []);
-    if (!tris.length) return;
-    let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
-    poly.forEach(([x, z]) => { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); });
-    const flat = hs.every((h) => Math.abs(h - hs[0]) < 1e-6);
-    terrainShapes.push({ name: sh.name || "", poly, hs, tris, box: [x0, z0, x1, z1], flat, walls: sh.walls !== false });
-  });
+  terrainShapes = TS.prepareTerrainShapes(TERRAIN_SHAPES, { THREE, scale: WORLD_SCALE, baseY: rawTerrainY });
 }
 // (x, z)가 들어 있는 구역 번호와 그 안 삼각형 번호 — 없으면 null. skip번 구역은 건너뛴다
-function shapeHitAt(x, z, skip) {
-  for (let si = terrainShapes.length - 1; si >= 0; si--) {
-    if (si === skip) continue;
-    const S = terrainShapes[si];
-    const [x0, z0, x1, z1] = S.box;
-    if (x < x0 || x > x1 || z < z0 || z > z1) continue;
-    if (!pointInPoly2(x, z, S.poly)) continue;
-    let best = null, bestOut = Infinity;
-    for (let ti = 0; ti < S.tris.length; ti++) {
-      const [ia, ib, ic] = S.tris[ti];
-      const [ax, az] = S.poly[ia], [bx, bz] = S.poly[ib], [cx, cz] = S.poly[ic];
-      const v0x = bx - ax, v0z = bz - az, v1x = cx - ax, v1z = cz - az, v2x = x - ax, v2z = z - az;
-      const den = v0x * v1z - v1x * v0z;
-      if (Math.abs(den) < 1e-12) continue;
-      const v = (v2x * v1z - v1x * v2z) / den, w = (v0x * v2z - v2x * v0z) / den, u = 1 - v - w;
-      const out = Math.max(0, -u, -v, -w);
-      if (out < bestOut) { bestOut = out; best = { si, ti, u, v, w }; }
-      if (out === 0) break;
-    }
-    if (best) return best;
-  }
-  return null;
-}
-function shapeHeightAt(x, z, skip) {
-  const hit = shapeHitAt(x, z, skip);
-  if (!hit) return null;
-  const S = terrainShapes[hit.si];
-  if (S.flat) return S.hs[0];
-  const [ia, ib, ic] = S.tris[hit.ti];
-  const u = Math.max(0, hit.u), v = Math.max(0, hit.v), w = Math.max(0, hit.w), sum = u + v + w || 1;
-  return (S.hs[ia] * u + S.hs[ib] * v + S.hs[ic] * w) / sum;
-}
+function shapeHitAt(x, z, skip) { return TS.shapeHitAt(terrainShapes, x, z, skip); }
+function shapeHeightAt(x, z, skip) { return TS.shapeHeightAt(terrainShapes, x, z, skip); }
 // 땅이 한 평면으로 이어지는 "영역" 번호 — 도로를 지형에 붙일 때 서로 다른 영역을 걸치는 삼각형만 잘게 나눈다
 function terrainRegionAt(x, z) {
   if (parkHillsWalkIndices.size) {
@@ -1266,7 +1219,7 @@ function terrainRegionAt(x, z) {
   if (parkHillsBackGateApproachHeightAt(x, z) !== null) return 2.6e7;
   return terrainTriAt(x, z);
 }
-const SHAPE_WALL_MIN_RAW = 0.3;
+const SHAPE_WALL_MIN_RAW = TS.SHAPE_WALL_MIN_RAW;
 // 지형 메시를 구역 및 금파힐통합.glb 근처에서 잘게 나눠 꼭짓점 높이를 맞춘다.
 // 1) 금파힐통합.glb 내부(중앙 커뮤니티 외벽·지하주차장 터널 포함)는 구멍 닫기+침식 눌림을
 //    실제 지형 높이 이하로만 적용해 벽면·바닥 위로 지형이 솟아오르지 못하게 한다.

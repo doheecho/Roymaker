@@ -26,6 +26,24 @@
   #overlay[data-layer-filter="nature"] > .layer-nature { display: inline; }
   #overlay.sky-hidden > .sky-layer, #overlay.sky-hidden .sky-layer { display: none; }
   #skyOpacity { width: 80px; vertical-align: middle; }
+  /* 🧊 단차 3D 미리보기 창(editor_preview3d.js) */
+  #preview3d { position: fixed; left: 10px; bottom: 10px; width: min(560px, 46vw); height: min(420px, 48vh); z-index: 40; display: none; flex-direction: column; background: #1b1e24; border: 1px solid #4a5160; border-radius: 10px; box-shadow: 0 8px 28px rgba(0,0,0,.45); overflow: hidden; resize: both; min-width: 260px; min-height: 200px; }
+  #preview3d.open { display: flex; }
+  #preview3d.big { width: 80vw; height: 78vh; }
+  #preview3d .p3-head { display: flex; align-items: center; gap: 8px; padding: 6px 8px; font-size: 12px; background: #262a33; flex-wrap: wrap; }
+  #preview3d .p3-head b { margin-right: auto; }
+  #preview3d .p3-head select, #preview3d .p3-head button { font: inherit; padding: 2px 6px; }
+  #preview3d .p3-view { position: relative; flex: 1; min-height: 0; }
+  #preview3d canvas { width: 100%; height: 100%; display: block; touch-action: none; }
+  #preview3d .p3-labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  #preview3d .p3-l { position: absolute; transform: translate(-50%, -100%); white-space: nowrap; font-size: 11px; padding: 1px 5px; border-radius: 4px; }
+  #preview3d .p3-l.vtx { background: rgba(255,225,77,.92); color: #222; font-weight: bold; }
+  #preview3d .p3-l.place { background: rgba(20,22,26,.65); color: #fff; }
+  #preview3d .p3-hud, #preview3d .p3-hover, #preview3d .p3-msg { position: absolute; left: 6px; right: 6px; font-size: 11px; pointer-events: none; color: #fff; text-shadow: 0 1px 2px #000, 0 0 4px #000; }
+  #preview3d .p3-hud { top: 4px; }
+  #preview3d .p3-hover { bottom: 4px; }
+  #preview3d .p3-msg { top: 45%; text-align: center; font-size: 13px; }
+  @media (max-width: 760px) { #preview3d { left: 0; right: 0; bottom: 0; width: 100vw; height: 46vh; border-radius: 10px 10px 0 0; } #preview3d.big { height: 85vh; width: 100vw; } }
   html, body { margin: 0; width: 100%; max-width: 100%; height: 100%; overflow: hidden; font-family: "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
   body { display: flex; flex-direction: column; background: #20232a; color: #e8eaf0; }
   #toolbarWrap {
@@ -368,6 +386,7 @@
     <button id="addAptBtn" title="지도를 차례로 눌러 아파트 단지(지상) 구역을 그리세요(첫 점 클릭·Enter로 완료) — 건물을 피해 주차선·차량·조경수·화단·보안등·벤치가 자동 생성됩니다">🅿️ 아파트 단지</button>
     <button id="addTreeBtn">🌲 나무 추가</button>
     <button id="addShapeBtn" title="실제 지형 위에 평지(운동장 등)·경사로(진입로 등) 구역을 그립니다 — 지도를 차례로 눌러 꼭짓점을 찍고, 첫 점을 다시 누르거나 Enter로 끝. 높이가 다른 구역 가장자리엔 게임이 옹벽을 세웁니다">⛰ 평지·경사 구역</button>
+    <button id="preview3dBtn" title="고른 평지·경사 구역 주변을 게임과 같은 계산으로 3D로 보여 줍니다 — 꼭짓점을 끌거나 높이를 바꾸면 바로 다시 그려요">🧊 3D 미리보기</button>
     <button id="addTerrainBtn" title="(지금 꺼 둔 예전 기능) 금호파크힐스 단지 높이 점 — 노란 점선 = 높이가 있는 구역">⛰ 단지 높이(꺼둠)</button>
     <button id="addFenceBtn" title="누른 뒤 지도를 차례로 누르면 그 점들을 따라 울타리가 이어집니다(Esc나 버튼을 다시 누르면 끝)">🧱 울타리 추가</button>
     <button id="addSignalBtn" title="도로 위를 누르면 그 자리에 횡단보도+신호등을 놓습니다(교차로 끝 근처를 누르면 그 끝의 횡단보도·신호등을 켭니다)">🚦 신호등 추가</button>
@@ -1142,6 +1161,7 @@
       const grid = buildEditorTerrainGrid(THREE, meshes);
       sampleTerrainRaw = (x, z) => queryEditorTerrainGrid(grid, x, z);
       terrainOriginRawY = sampleTerrainRaw(0, 0) ?? 0;
+      window.__editorTerrainRaw = { meshes, sample: sampleTerrainRaw, originY: terrainOriginRawY };
       terrainLoadInfo = {
         status: "ready",
         file: terrainFile,
@@ -1724,6 +1744,7 @@
   // 변 가운데 "+"점(누르면 꼭짓점 추가)이 나온다. 높이는 우리집 기준 raw m("위치+고도 뽑기"와 같은 기준).
   // 1차 그리기(add-shape) 때는 주변 울타리·기존 옹벽·도로(보도 설정 시 보도 외곽)에 자동으로 딱 맞물리고,
   // 꼭짓점이나 구역을 추가로 끌 때는 자동 맞춤이 풀려 수동으로 원하는 위치에 자유롭게 놓을 수 있다.
+  let preview3d = null; // 🧊 3D 미리보기(아래 togglePreview3d에서 처음 열 때 만든다)
   const shapeNodes = []; // { shape, poly, label, g, uid, handles, autoSnapped }
   let shapeUid = 0;
   let pendingShape = null;      // 그리는 중인 새 구역의 꼭짓점들 [[x, z]]
@@ -2086,6 +2107,7 @@
   }
   function updateShapeVisual(node) {
     const sh = node.shape;
+    preview3d?.markDirty();
     const pxs = sh.pts.map(([x, z]) => rawToPx(x, z));
     node.poly.setAttribute("points", pxs.map(([a, b]) => `${a.toFixed(1)},${b.toFixed(1)}`).join(" "));
     const col = shapeColor(sh);
@@ -2274,6 +2296,52 @@
   TERRAIN_SHAPES.forEach(addShapeNode);
   window.__refreshTerrainShapes = () => { shapeNodes.forEach(updateShapeVisual); if (selected && selected.kind === "shape") renderPanel(); };
   if (sampleTerrainRaw) window.__refreshTerrainShapes();
+
+  // ── 🧊 단차 3D 미리보기(editor_preview3d.js): 고른 구역(없으면 지금 보는 자리) 주변을 게임과 같은 계산으로 세워 보여 준다 ──
+  let preview3dLoading = false;
+  const preview3dBtn = document.getElementById("preview3dBtn");
+  function preview3dFocus() {
+    if (selected && selected.kind === "shape" && selected.ref && selected.ref.shape.pts.length) {
+      const sh = selected.ref.shape;
+      let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+      sh.pts.forEach(([x, z]) => { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); });
+      return { box: [x0, z0, x1, z1], key: "shape:" + selected.ref.uid, shapeIndex: TERRAIN_SHAPES.indexOf(sh) };
+    }
+    const rect = stageWrap.getBoundingClientRect();
+    const [cx, cz] = pxToRaw((stageWrap.scrollLeft + stageWrap.clientWidth / 2) / zoom, (stageWrap.scrollTop + stageWrap.clientHeight / 2) / zoom);
+    void rect;
+    const gx = Math.round(cx / 100) * 100, gz = Math.round(cz / 100) * 100;
+    return { box: [gx - 110, gz - 110, gx + 110, gz + 110], key: `view:${gx},${gz}`, shapeIndex: -1 };
+  }
+  async function togglePreview3d() {
+    if (preview3d) { preview3d.toggle(); preview3dBtn.classList.toggle("active", preview3d.isOpen()); return; }
+    if (preview3dLoading) return;
+    if (!window.__editorTerrainRaw) { toast(terrainLoadInfo.status === "error" ? "지형(GameMap_ngii.glb)을 못 불러와서 3D 미리보기를 열 수 없어요." : "지형을 불러오는 중이에요 — 잠시 뒤 다시 눌러 주세요."); return; }
+    preview3dLoading = true;
+    try {
+      const mod = await import("./editor_preview3d.js?v=20261205p");
+      preview3d = mod.createShapePreview({
+        host: document.body,
+        terrain: window.__editorTerrainRaw,
+        getShapes: () => TERRAIN_SHAPES,
+        getRoads: () => ROADS,
+        roadPolyline: (seg) => shapeRoadRawPolyline(seg),
+        getFences: () => FENCES,
+        getPlaces: () => PLACES,
+        getFocus: preview3dFocus,
+        signature: () => JSON.stringify(TERRAIN_SHAPES) + "|" + ROADS.length + "|" + FENCES.length + "|" + PLACES.length,
+        onPickShape: (si) => { const n = shapeNodes.find((q) => q.shape === TERRAIN_SHAPES[si]); if (n) selectShapeNode(n); },
+        onClose: () => preview3dBtn.classList.remove("active"),
+      });
+      preview3d.open();
+      preview3dBtn.classList.add("active");
+      if (!(selected && selected.kind === "shape")) toast("구역을 고르면 그 구역을 중심으로 보여 줘요. 마우스 끌기 = 회전, 오른쪽 끌기 = 이동, 휠 = 확대.");
+    } catch (err) {
+      console.warn("3D 미리보기를 못 열었다", err);
+      toast("3D 미리보기를 열지 못했어요 — 콘솔을 확인해 주세요.");
+    } finally { preview3dLoading = false; }
+  }
+  preview3dBtn.addEventListener("click", togglePreview3d);
 
   // ── 교차로 구역(INTERSECTION_ZONES): 원형(8각형)으로 생성 후 꼭짓점을 끌어 복잡한 교차로 모양으로 자유롭게 조절 ──
   const izoneNodes = [];
