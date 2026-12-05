@@ -6,6 +6,8 @@
 // 단위는 전부 raw(m), 높이는 우리집 = 0.
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import * as TS from "./terrain_shapes.js?v=20261205p";
 
 export function createShapePreview(ctx) {
@@ -14,16 +16,22 @@ export function createShapePreview(ctx) {
   wrap.id = "preview3d";
   wrap.innerHTML = `
     <div class="p3-head">
-      <b>🧊 3D 미리보기</b>
+      <b>🧊 3D 보기</b>
       <label title="높이를 부풀려 단차를 잘 보이게 합니다(게임은 ×1)">높이 <select class="p3-ex"><option value="1">×1 (게임과 같게)</option><option value="1.5">×1.5</option><option value="2">×2</option><option value="3">×3</option></select></label>
+      <label title="건물 3D 모델(models/*.glb)을 게임처럼 올립니다"><input type="checkbox" class="p3-models" checked /> 건물 모델</label>
       <label title="끄면 지금 보이는 자리에 머뭅니다"><input type="checkbox" class="p3-follow" checked /> 선택 따라가기</label>
-      <button type="button" class="p3-frame" title="고른 구역이 화면에 꽉 차게">⤢ 맞추기</button>
-      <button type="button" class="p3-big" title="창 크게/작게">⬜</button>
-      <button type="button" class="p3-close" title="닫기">✕</button>
+      <button type="button" class="p3-here" title="지금 화면 가운데를 중심으로 주변을 다시 세웁니다">📍 이 자리 기준</button>
+      <button type="button" class="p3-frame" title="고른 구역(또는 범위)이 화면에 꽉 차게">⤢ 맞추기</button>
     </div>
     <div class="p3-view"><canvas></canvas><div class="p3-labels"></div>
-      <div class="p3-hud"></div><div class="p3-hover"></div><div class="p3-msg"></div></div>`;
-  ctx.host.appendChild(wrap);
+      <div class="p3-hud"></div><div class="p3-hover"></div><div class="p3-msg"></div>
+      <div class="p3-hctl" hidden>
+        <div class="p3-hname"></div>
+        <div class="p3-hrow"><button data-d="-1">−1</button><button data-d="-0.1">−0.1</button><b class="p3-hval"></b><button data-d="0.1">+0.1</button><button data-d="1">+1</button></div>
+        <div class="p3-hnote">구역 전체 높이(경사면은 꼭짓점 높이를 같이 옮김)</div>
+      </div>
+      <div class="p3-help">왼쪽 끌기 회전 · 오른쪽 끌기 이동 · 휠 확대 · 구역 클릭 = 선택</div></div>`;
+  ctx.host.insertBefore(wrap, ctx.before || null);
   const view = wrap.querySelector(".p3-view");
   const canvas = wrap.querySelector("canvas");
   const labelsEl = wrap.querySelector(".p3-labels");
@@ -32,6 +40,10 @@ export function createShapePreview(ctx) {
   const msgEl = wrap.querySelector(".p3-msg");
   const exSel = wrap.querySelector(".p3-ex");
   const followCb = wrap.querySelector(".p3-follow");
+  const modelsCb = wrap.querySelector(".p3-models");
+  const hctl = wrap.querySelector(".p3-hctl");
+  const hname = wrap.querySelector(".p3-hname");
+  const hval = wrap.querySelector(".p3-hval");
   try { exSel.value = localStorage.getItem("preview3dEx") || "1"; } catch (e) { /* 없음 */ }
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
@@ -92,7 +104,7 @@ export function createShapePreview(ctx) {
   const wallSelMat = new THREE.MeshLambertMaterial({ color: 0xf0b45a, side: THREE.DoubleSide });
   const roadMat = new THREE.MeshBasicMaterial({ color: 0x3a3d44, side: THREE.DoubleSide, transparent: true, opacity: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   const fenceMat = new THREE.MeshBasicMaterial({ color: 0xffd23f, side: THREE.DoubleSide, transparent: true, opacity: 0.8 });
-  const placeMat = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: 0.55 });
+  const placeMat = new THREE.MeshLambertMaterial({ color: 0xf2efe8, transparent: true, opacity: 0.7 });
   const outlineMat = new THREE.LineBasicMaterial({ color: 0xffe14d, depthTest: false, transparent: true });
 
   let shapes = [];
@@ -100,14 +112,17 @@ export function createShapePreview(ctx) {
   let dirty = true, lastBuild = 0, lastSig = "", lastFocusKey = null, isOpen = false, raf = 0;
 
   // ── 고른 구역 주변 범위 ──
+  let hereOverride = null; // "📍 이 자리 기준"으로 정한 중심 { box, key }
   function focusBox() {
-    const f = ctx.getFocus();
+    let f = ctx.getFocus();
+    if (hereOverride && f.shapeIndex < 0) f = hereOverride;
+    else if (hereOverride && f.key !== hereOverride.fromKey) hereOverride = null;
     let box = f.box;
     const w = box[2] - box[0], h = box[3] - box[1];
-    const pad = Math.max(25, 0.3 * Math.max(w, h));
+    const pad = Math.max(40, 0.3 * Math.max(w, h));
     box = [box[0] - pad, box[1] - pad, box[2] + pad, box[3] + pad];
-    // 너무 크면 가운데 700m만
-    const MAXS = 700;
+    // 너무 크면 가운데 800m만
+    const MAXS = 800;
     const cx = (box[0] + box[2]) / 2, cz = (box[1] + box[3]) / 2;
     if (box[2] - box[0] > MAXS) { box[0] = cx - MAXS / 2; box[2] = cx + MAXS / 2; }
     if (box[3] - box[1] > MAXS) { box[1] = cz - MAXS / 2; box[3] = cz + MAXS / 2; }
@@ -284,20 +299,28 @@ export function createShapePreview(ctx) {
       root.add(new THREE.Mesh(geo, fenceMat));
     }
 
-    // ── 건물(자리 표시 기둥 + 이름) ──
+    // ── 건물: 실제 3D 모델(없으면 종류별 크기 상자) + 이름 ──
     const labels = [];
-    const cyl = new THREE.CylinderGeometry(1.6, 1.6, 1, 10);
+    const ex = +exSel.value || 1;
+    const wantModels = new Map();
+    const boxGeo = new THREE.BoxGeometry(1, 1, 1);
     (ctx.getPlaces() || []).forEach((p) => {
-      if (!Number.isFinite(p.x) || !Number.isFinite(p.z) || !inBox(p.x, p.z)) return;
+      if (!Number.isFinite(p.x) || !Number.isFinite(p.z) || !inBox(p.x, p.z, 20)) return;
       const y = heightAt(p.x, p.z);
       const hgt = Math.min(60, Math.max(3, (p.floors || 2) * 3));
-      const m = new THREE.Mesh(cyl.clone(), placeMat);
-      m.scale.y = hgt;
-      m.position.set(p.x, y + hgt / 2, p.z);
-      root.add(m);
-      labels.push({ x: p.x, y: y + hgt + 1, z: p.z, text: p.name || "", cls: "place" });
+      if (p.model && modelsCb.checked) {
+        wantModels.set(modelKey(p), p);
+      } else {
+        const st = TYPE_SIZE[p.type] || TYPE_SIZE["기타"];
+        const m = new THREE.Mesh(boxGeo, placeMat);
+        m.scale.set(st[0], hgt, st[1]);
+        m.rotation.y = rotOf(p);
+        m.position.set(p.x, y + hgt / 2, p.z);
+        root.add(m);
+      }
+      labels.push({ x: p.x, y: y + hgt + 1, z: p.z, text: p.name || "", cls: "place", noEx: false });
     });
-    cyl.dispose();
+    syncModels(wantModels, heightAt, ex);
 
     // ── 고른 구역: 노란 테두리 + 꼭짓점 번호·높이 ──
     if (selSi >= 0) {
@@ -318,7 +341,8 @@ export function createShapePreview(ctx) {
     }
 
     built = { box: F.box, terrainMeshes, labels, selSi };
-    root.scale.y = +exSel.value || 1;
+    root.scale.y = ex;
+    updateHeightCtl(selSi);
     const nameTxt = selSi >= 0 ? `「${shapes[selSi].name || "구역"}」 옹벽 최고 ${selMaxWall.toFixed(1)}m · ` : "";
     hudEl.textContent = `${nameTxt}이 범위 옹벽 최고 ${maxWall.toFixed(1)}m · 구역 ${near.length}곳${(+exSel.value || 1) !== 1 ? ` · 높이 ×${exSel.value}로 부풀림` : ""}`;
     msgEl.textContent = "";
@@ -328,6 +352,87 @@ export function createShapePreview(ctx) {
       if (reframe) frame();
     }
   }
+
+  // ── 건물 3D 모델: 파일마다 한 번만 받고(캐시), 고친 자리 높이에 맞춰 매번 다시 앉힌다 ──
+  const modelsGroup = new THREE.Group(); // 높이 과장(root.scale.y)으로 건물이 늘어나지 않게 따로 둔다
+  scene.add(modelsGroup);
+  const gltfLoader = new GLTFLoader();
+  gltfLoader.setMeshoptDecoder(MeshoptDecoder);
+  const modelCache = new Map(); // path → Promise<{ scene, ok }>
+  const liveModels = new Map(); // key → { obj, place, floorY, anchor }
+  function loadModel(path) {
+    if (!modelCache.has(path)) {
+      modelCache.set(path, new Promise((resolve) => {
+        gltfLoader.load(`${path}?v=${ctx.assetVersion || ""}`, (g) => resolve(g.scene), undefined, (err) => { console.warn("[3D 보기] 모델 못 불러옴", path, err); resolve(null); });
+      }));
+    }
+    return modelCache.get(path);
+  }
+  function modelKey(p) { return `${p.id}|${p.model}|${p.x}|${p.z}|${p.rotationDeg}|${p.scaleRatio}|${p.diagonal ? 1 : 0}`; }
+  function rotOf(p) { return p.rotationDeg != null ? THREE.MathUtils.degToRad(p.rotationDeg) : p.diagonal ? Math.PI / 4 : 0; }
+  let lastHeightAt = null, lastEx = 1;
+  function placeModelY(rec) {
+    const p = rec.place;
+    const ax = rec.anchor ? rec.anchor[0] : p.x, az = rec.anchor ? rec.anchor[1] : p.z;
+    const ground = lastHeightAt ? lastHeightAt(ax, az) : 0;
+    const lift = p.terrain === "baked" || rec.anchor ? 0 : 0.075; // 게임: 건물 바닥 = 보도 윗면
+    return (ground + (p.y || 0)) * lastEx + lift - rec.floorY;
+  }
+  function syncModels(want, heightAt, ex) {
+    lastHeightAt = heightAt; lastEx = ex;
+    for (const [k, rec] of liveModels) {
+      if (!want.has(k)) { modelsGroup.remove(rec.obj); liveModels.delete(k); }
+    }
+    want.forEach((p, k) => {
+      const rec = liveModels.get(k);
+      if (rec) { if (rec.obj) rec.obj.position.y = placeModelY(rec); return; }
+      const pending = { obj: null, place: p, floorY: 0, anchor: null };
+      liveModels.set(k, pending);
+      loadModel(p.model).then((src) => {
+        if (liveModels.get(k) !== pending || !src) return;
+        const obj = src.clone(true);
+        obj.scale.setScalar(p.scaleRatio ?? 1);
+        obj.rotation.y = rotOf(p);
+        obj.position.set(p.x, 0, p.z);
+        obj.updateMatrixWorld(true);
+        const box = new THREE.Box3().setFromObject(obj);
+        let anchorNode = null;
+        obj.traverse((o) => { if (!anchorNode && /^(?:Anchor_1F|Ground_1F|Entrance_1F|Floor_1F|1F_Anchor|1F_Ground|1F_Entrance)$/i.test(o.name || "")) anchorNode = o; });
+        let floorY = p.terrain === "baked" ? 0 : Math.max(0, box.min.y);
+        if (anchorNode) {
+          if (anchorNode.isMesh) {
+            const ab = new THREE.Box3().setFromObject(anchorNode);
+            floorY = ab.min.y; pending.anchor = [(ab.min.x + ab.max.x) / 2, (ab.min.z + ab.max.z) / 2];
+            anchorNode.visible = false;
+          } else {
+            const ap = new THREE.Vector3().setFromMatrixPosition(anchorNode.matrixWorld);
+            floorY = ap.y; pending.anchor = [ap.x, ap.z];
+          }
+        }
+        pending.floorY = floorY;
+        pending.obj = obj;
+        obj.position.y = placeModelY(pending);
+        modelsGroup.add(obj);
+      });
+    });
+  }
+
+  // ── 고른 구역 높이 조절(3D 화면 오른쪽 아래) ──
+  function updateHeightCtl(selSi) {
+    if (selSi < 0 || !ctx.onAdjustShapeHeight) { hctl.hidden = true; return; }
+    const S = shapes[selSi];
+    const lo = Math.min(...S.hs), hi = Math.max(...S.hs);
+    hctl.hidden = false;
+    hctl.dataset.src = S.src;
+    hname.textContent = S.name || "구역";
+    hval.textContent = hi - lo < 0.05 ? `${lo.toFixed(1)}m` : `${lo.toFixed(1)}~${hi.toFixed(1)}m`;
+  }
+  hctl.addEventListener("click", (ev) => {
+    const b = ev.target.closest("button[data-d]");
+    if (!b) return;
+    ctx.onAdjustShapeHeight(+hctl.dataset.src, +b.dataset.d);
+    dirty = true;
+  });
 
   function frame() {
     if (!built) return;
@@ -383,8 +488,13 @@ export function createShapePreview(ctx) {
     dirty = true;
   });
   wrap.querySelector(".p3-frame").addEventListener("click", frame);
-  wrap.querySelector(".p3-close").addEventListener("click", () => close());
-  wrap.querySelector(".p3-big").addEventListener("click", () => { wrap.classList.toggle("big"); });
+  modelsCb.addEventListener("change", () => { dirty = true; });
+  wrap.querySelector(".p3-here").addEventListener("click", () => {
+    const t = controls.target, r = 160;
+    const f = ctx.getFocus();
+    hereOverride = { box: [t.x - r, t.z - r, t.x + r, t.z + r], key: `here:${t.x.toFixed(0)},${t.z.toFixed(0)}`, shapeIndex: -1, fromKey: f.key };
+    dirty = true;
+  });
   followCb.addEventListener("change", () => { if (followCb.checked) dirty = true; });
 
   // ── 그리기 루프(창이 열려 있을 때만) ──
@@ -465,3 +575,9 @@ function solve3(A, b) {
 function escapeHtml(s) {
   return String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 }
+
+// 모델이 없는 건물의 자리 상자 크기(게임 TYPE_STYLE과 같은 값, raw m)
+const TYPE_SIZE = {
+  "아파트": [22, 13], "카페": [13, 11], "기타": [12, 10], "학교": [30, 16], "도서관": [14, 12], "보건소": [13, 11],
+  "학원": [12, 10], "중형마트": [14, 12], "대형마트": [20, 16], "편의점": [10, 9], "식당": [11, 10],
+};
