@@ -380,6 +380,60 @@
     background: #1d2027; color: #e8eaf0; border: 1px solid #4a4f5b; border-radius: 6px;
     padding: 5px 10px; font-size: 13px; white-space: nowrap;
   }
+
+  /* ════════════════════════════════════════════════════════════════
+     🎮 게임 HUD 비주얼 레이어 — 위의 배치/표시 규칙은 그대로 두고,
+     패널에 입체감(그라디언트·그림자)·눌림 피드백·강조 글로우만 덧입힌다.
+     ════════════════════════════════════════════════════════════════ */
+  :root {
+    --hud-accent: #4a8ac4; --hud-accent-glow: rgba(74, 138, 196, .55);
+    --hud-ok: #3f9a52; --hud-ok-glow: rgba(63, 154, 82, .5);
+    --hud-shadow: 0 6px 18px rgba(0,0,0,.4);
+  }
+  #toolbarWrap {
+    background: linear-gradient(180deg, #30343f 0%, #272b33 100%);
+    box-shadow: 0 2px 10px rgba(0,0,0,.4), inset 0 -1px 0 rgba(255,255,255,.04);
+    border-bottom: 1px solid #141720;
+  }
+  #toolbar button, #toolbar input, .dock-sub button, #sidePanel button.full,
+  .btn-group button, .modal-box button, #viewPop button, #viewModeSeg button {
+    transition: background .15s ease, box-shadow .15s ease, transform .08s ease, border-color .15s ease;
+  }
+  #toolbar button:active:not(:disabled), .dock-sub button:active:not(:disabled), .dock-cat:active,
+  #sidePanel button.full:active, .btn-group button:active, .modal-box button:active {
+    transform: scale(.94);
+  }
+  #toolbar button.active, #viewModeSeg button.active, .btn-group button.on {
+    box-shadow: 0 0 0 1px var(--hud-accent), 0 0 10px var(--hud-accent-glow);
+  }
+  .dock-sub button.active { box-shadow: 0 0 0 1px var(--hud-ok), 0 0 10px var(--hud-ok-glow); }
+  #zoomLabel {
+    display: inline-block; font: 700 12px ui-monospace, "SF Mono", Consolas, monospace; letter-spacing: .03em;
+    padding: 4px 9px; border-radius: 999px; background: #14161c; border: 1px solid #3a3f4b;
+    color: #7fd0ff; text-shadow: 0 0 8px rgba(127,208,255,.5);
+  }
+  #dock { background: linear-gradient(180deg, #1d2027 0%, #171a1f 100%); box-shadow: 0 -2px 10px rgba(0,0,0,.4); }
+  .dock-cat { transition: background .15s ease, border-color .15s ease, transform .1s ease, box-shadow .15s ease; }
+  .dock-cat:hover { transform: translateY(-2px); }
+  .dock-cat.active { box-shadow: 0 0 0 1px var(--hud-accent), 0 0 12px var(--hud-accent-glow); }
+  #sidePanel {
+    background: linear-gradient(180deg, #282c36 0%, #222530 100%);
+    box-shadow: inset 1px 0 0 rgba(255,255,255,.03);
+    transition: width .2s ease, max-height .2s ease;
+  }
+  #sidePanel button.primary { box-shadow: 0 0 10px rgba(74,138,196,.35); }
+  #sidePanel button.primary:hover { box-shadow: 0 0 14px rgba(74,138,196,.55); }
+  #toast {
+    bottom: 92px; /* 아래 도구 막대(dock)에 안 가리게 — 원래 24px였는데 dock과 겹쳤다 */
+    background: linear-gradient(180deg, #363d4a, #262a33); border: 1px solid #4a4f5b;
+    box-shadow: var(--hud-shadow); transform: translate(-50%, 8px) scale(.96);
+    transition: opacity .25s ease, transform .25s ease;
+  }
+  @media (max-width: 760px) { #toast { bottom: 110px; } }
+  #toast.show { transform: translate(-50%, 0) scale(1); }
+  .modal-box, #viewPop, #preview3d .p3-hctl { box-shadow: var(--hud-shadow); }
+  .modal-box button.primary { box-shadow: 0 0 10px rgba(63,154,82,.4); }
+  #panelHeader { transition: background .15s ease; }
 </style>
 </head>
 <body>
@@ -5224,10 +5278,23 @@
   // iOS 사파리의 화면 전체 확대 제스처는 막는다(지도 확대는 위 핀치가 한다)
   document.addEventListener("gesturestart", (ev) => ev.preventDefault());
   // ── 조작 통일(게임식): 휠 = 확대/축소(마우스 위치 기준), 오른쪽·가운데 버튼 끌기 = 이동, Esc = 도구 해제 → 선택 해제 ──
+  // 트랙패드 핀치·빠른 휠은 한 프레임에 수십 번 들어올 수 있는데, setZoom()이 그때마다 바로
+  // 실행되면 refreshTouchSizes()가 건물·공원 손잡이를 전부 다시 훑어서 뚝뚝 끊긴다 — 한 프레임에
+  // 들어온 휠 입력은 누적해서 다음 애니메이션 프레임에 딱 한 번만 적용한다.
+  let pendingWheelZoom = null, wheelRafId = null;
+  const flushWheelZoom = () => {
+    wheelRafId = null;
+    if (!pendingWheelZoom) return;
+    const { z, cx, cy } = pendingWheelZoom;
+    pendingWheelZoom = null;
+    setZoom(z, cx, cy);
+  };
   stageWrap.addEventListener("wheel", (ev) => {
     ev.preventDefault();
     const k = ev.ctrlKey ? 0.01 : ev.deltaMode === 1 ? 0.05 : 0.0018; // 트랙패드 핀치(Ctrl+휠)는 값이 작다
-    setZoom(zoom * Math.exp(-ev.deltaY * k), ev.clientX, ev.clientY);
+    const baseZoom = pendingWheelZoom ? pendingWheelZoom.z : zoom;
+    pendingWheelZoom = { z: baseZoom * Math.exp(-ev.deltaY * k), cx: ev.clientX, cy: ev.clientY };
+    if (wheelRafId == null) wheelRafId = requestAnimationFrame(flushWheelZoom);
   }, { passive: false });
   stageWrap.addEventListener("contextmenu", (ev) => ev.preventDefault());
   stageWrap.addEventListener("pointerdown", (ev) => {
@@ -5236,10 +5303,25 @@
     ev.stopPropagation(); // 마커·지도 클릭(추가 도구)으로 넘어가지 않게
     const sx = ev.clientX, sy = ev.clientY, sl = stageWrap.scrollLeft, st = stageWrap.scrollTop;
     stageWrap.classList.add("panning");
-    const move = (mev) => { stageWrap.scrollLeft = sl - (mev.clientX - sx); stageWrap.scrollTop = st - (mev.clientY - sy); };
+    // 끄는 동안 pointermove마다 scrollLeft/Top을 바로 바꾸면(동기 레이아웃) 끊길 수 있어
+    // 최신 목표 위치만 저장해 두고 프레임당 한 번만 실제로 스크롤을 옮긴다.
+    let pendingPan = null, panRafId = null;
+    const flushPan = () => {
+      panRafId = null;
+      if (!pendingPan) return;
+      stageWrap.scrollLeft = pendingPan.left;
+      stageWrap.scrollTop = pendingPan.top;
+      pendingPan = null;
+    };
+    const move = (mev) => {
+      pendingPan = { left: sl - (mev.clientX - sx), top: st - (mev.clientY - sy) };
+      if (panRafId == null) panRafId = requestAnimationFrame(flushPan);
+    };
     const up = () => {
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
+      if (panRafId != null) { cancelAnimationFrame(panRafId); panRafId = null; }
+      if (pendingPan) { stageWrap.scrollLeft = pendingPan.left; stageWrap.scrollTop = pendingPan.top; pendingPan = null; }
       stageWrap.classList.remove("panning");
     };
     window.addEventListener("pointermove", move);
