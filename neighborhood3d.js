@@ -676,6 +676,16 @@ async function buildStaticScene() {
   }
   if (terrainRes.terrainMesh && (terrainShapes.length || parkHillsWalkIndices.size)) {
     refineTerrainMeshForShapes(terrainRes.terrainMesh);
+    // 다른 지형 조각도 평지·경사 구역(강 고수부지·강바닥 포함)에 걸치면 똑같이 다듬는다 — 예전엔 가운데 조각만 해서
+    // 다른 조각 위에 그린 강(한남대교 쪽 강 1)은 땅이 안 파여 수면을 덮었다(2026-12-06)
+    const bb = new THREE.Box3();
+    (terrainRes.terrainMeshes || []).forEach((m) => {
+      if (m === terrainRes.terrainMesh) return;
+      bb.setFromObject(m);
+      const hit = terrainShapes.some((S) => S.box && bb.max.x >= S.box[0] && bb.min.x <= S.box[2] && bb.max.z >= S.box[1] && bb.min.z <= S.box[3]);
+      // 바깥 조각은 대부분 강처럼 넓고 평평한 구역이라 경계만 잘게(3m), 안쪽은 크게(40m) 나눠 불러오는 시간을 아낀다
+      if (hit) refineTerrainMeshForShapes(m, { bigRaw: 40, smallRaw: 3 });
+    });
   }
   const bg = needsFlatGround ? buildFlatGround(scene) : null;
 
@@ -1271,15 +1281,17 @@ function synthesizeWaterShapes() {
     // (z-fighting), 물에 깊이감도 없다. 바닥을 내려 두면 반투명한 수면 아래로 바닥이 비친다.
     const bedY = waterY - WATER_BED_DROP_RAW;
 
+    let outerRing = poly;
     if (banks.some((b) => b > 0.5)) {
       const outer = offsetPolygonOutward(poly, banks);
+      outerRing = outer;
       // 고수부지는 수면 폴리곤과 바깥 링 사이의 도넛이다. 구역은 단순 다각형만 다루니
       // 바깥 링 → 안쪽 구멍(역순)을 한 점에서 이어 붙여 하나의 다각형으로 만든다.
       const ring = [...outer, outer[0], poly[0], ...poly.slice().reverse()];
       out.push({ name: `${name}_고수부지`, pts: ring.map(([x, z]) => [x, z, floodY]), walls: true });
     }
     out.push({ name: `${name}_강바닥`, pts: poly.map(([x, z]) => [x, z, bedY]), walls: true });
-    waterZoneInfo.push({ name, poly, waterY });
+    waterZoneInfo.push({ name, poly, waterY, outer: outerRing }); // outer = 고수부지 바깥 테두리(강이 파 놓은 영역 전체)
   });
   return out;
 }
@@ -1316,7 +1328,7 @@ const SHAPE_WALL_MIN_RAW = TS.SHAPE_WALL_MIN_RAW;
 //    3D 모델링된 회색 콘크리트 옹벽이 그대로 드러나도록 한다.
 // 3) 동측 주차장 입구(출입구 2)·후문·정문 진입 구간만 대로에서 경사로/문주까지 매끄럽게 이어 준다.
 // 원래 지형 높이 조회(terrainTriIndex)는 그대로 두고 그림만 바꾼다.
-function refineTerrainMeshForShapes(mesh) {
+function refineTerrainMeshForShapes(mesh, opts = {}) {
   const W = WORLD_SCALE;
   const boxes = terrainShapes.map((S) => S.box);
   if (parkHillsTerrainMask) {
@@ -1375,7 +1387,7 @@ function refineTerrainMeshForShapes(mesh) {
     UV.push(uv ? [uv.getX(i), uv.getY(i)] : [0, 0]);
   }
   const outP = [], outUV = [];
-  const BIG = 6 * W, SMALL = 0.6 * W, PH_STEP_EDGE = 2.0 * W, WALL_MIN = SHAPE_WALL_MIN_RAW * W;
+  const BIG = (opts.bigRaw ?? 6) * W, SMALL = (opts.smallRaw ?? 0.6) * W, PH_STEP_EDGE = 2.0 * W, WALL_MIN = SHAPE_WALL_MIN_RAW * W;
   const len2 = (A, B) => (A[0] - B[0]) ** 2 + (A[2] - B[2]) ** 2;
   const mid = (A, B) => [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2, (A[2] + B[2]) / 2];
   const midUV = (A, B) => [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2];
@@ -2205,9 +2217,10 @@ function buildGlbTerrain(scene) {
         for (let i = 0; i < terrainTriIndex.wy.length; i++) terrainTriIndex.wy[i] -= originY;
         // 평지·경사 구역을 준비한다(메시 세분화·금파힐 바닥 눌림 처리는 buildStaticScene에서 통합 GLB 로드 직후 실행)
         prepareTerrainShapes();
+        markBridgeApproaches();
         prepareBridgeSpans();
         scene.add(terrain);
-        resolve({ needsFlatGround: false, terrainMesh });
+        resolve({ needsFlatGround: false, terrainMesh, terrainMeshes });
       },
       undefined,
       (err) => {
@@ -2670,12 +2683,13 @@ function buildWaterSurfaces() {
 // 다리가 강(수면) 위를 지나는 구간에 일정 간격으로 교각(기둥)을 세운다 — 다리 상판(바닥 bakeBridgeDeckHeight와
 // 같은 보간) 밑에서 강바닥(수면보다 조금 아래)까지.
 function buildBridgePiers() {
-  const PIER_SPACING = 18; // raw m
+  const PIER_SPACING = 40; // raw m — 한강 다리 경간 느낌(마포·원효대교는 이보다 훨씬 길지만 게임 축척에 맞춤)
   const FOOTING_DROP = 1.5; // 수면보다 더 내려가 박히는 여유(raw m)
-  const pierMat = new THREE.MeshStandardMaterial({ color: 0x9a978c, roughness: 0.88 });
-  const transforms = [];
+  const pierMat = new THREE.MeshStandardMaterial({ color: 0xa8a59b, roughness: 0.88 });
+  const cols = []; // { x, z, topY, botY, r }
+  const caps = []; // { x, z, y(아래), yaw, len, h }
   ROAD_SEGMENTS.forEach((seg) => {
-    if (!isElevatedRoad(seg)) return;
+    if (!isDeckRoad(seg)) return;
     if (seg.bridge && !waterZoneInfo.length) return;
     const rawPts = roadPolyline(seg);
     if (rawPts.length < 2) return;
@@ -2683,48 +2697,79 @@ function buildBridgePiers() {
     const dists = [0];
     for (let i = 1; i < rawPts.length; i++) { cum += Math.hypot(rawPts[i][0] - rawPts[i - 1][0], rawPts[i][1] - rawPts[i - 1][1]); dists.push(cum); }
     const total = cum || 1;
-    const [hAw, hBw] = deckEndHeights(seg);
-    const hA = hAw / WORLD_SCALE, hB = hBw / WORLD_SCALE;
-    for (let d = PIER_SPACING / 2; d < total; d += PIER_SPACING) {
+    const deck = bridgeDeckYFn(seg, total);
+    const hw = deckHalfWidth(seg);
+    const bottomOff = deckGirderDepth(seg) + 0.05; // 상판에서 거더 바닥까지
+    const capH = Math.min(2.2, 1.2 + hw * 0.05);
+    const nCol = hw > 13 ? 2 : 1;
+    const colR = nCol === 2 ? Math.min(2.0, 1.1 + hw * 0.03) : Math.min(1.8, 1.0 + hw * 0.06);
+    const spacing = seg.bridge ? PIER_SPACING : 26;
+    const n = Math.max(1, Math.round(total / spacing));
+    for (let k = 0; k < n; k++) {
+      const d = ((k + 0.5) / n) * total;
       let i = 0;
       while (i < dists.length - 2 && dists[i + 1] < d) i++;
       const segLen = dists[i + 1] - dists[i] || 1e-6;
       const t = (d - dists[i]) / segLen;
+      const ux = (rawPts[i + 1][0] - rawPts[i][0]) / segLen, uz = (rawPts[i + 1][1] - rawPts[i][1]) / segLen;
       const x = rawPts[i][0] + (rawPts[i + 1][0] - rawPts[i][0]) * t;
       const z = rawPts[i][1] + (rawPts[i + 1][1] - rawPts[i][1]) * t;
-      if (!seg.bridge) {
-        // 고가도로: 상판이 땅보다 2.5m 넘게 떠 있는 자리마다 땅에서 거더 밑까지 기둥
-        const deckY = hA + (hB - hA) * (d / total) - 1.5;
-        const gy = getTerrainY(x * WORLD_SCALE, z * WORLD_SCALE) / WORLD_SCALE;
-        if (deckY - gy > 2.5) transforms.push({ x, z, topY: deckY, botY: gy - 0.5, wide: seg.width });
-        continue;
+      const capTop = deck(d) / WORLD_SCALE - bottomOff;
+      let botY = null;
+      if (seg.bridge) {
+        for (const wz of waterZoneInfo) {
+          if (pointInPoly2(x, z, wz.poly)) { botY = wz.waterY - FOOTING_DROP; break; } // 수면 위
+          if (wz.outer && pointInPoly2(x, z, wz.outer)) { botY = getTerrainY(x * WORLD_SCALE, z * WORLD_SCALE) / WORLD_SCALE - 0.5; break; } // 고수부지 위
+        }
+        if (botY === null) continue;
+      } else {
+        botY = getTerrainY(x * WORLD_SCALE, z * WORLD_SCALE) / WORLD_SCALE - 0.5;
       }
-      for (const wz of waterZoneInfo) {
-        if (!pointInPoly2(x, z, wz.poly)) continue; // 이 자리가 수면 폴리곤 안일 때만 교각을 세운다
-        const deckY = hA + (hB - hA) * (d / total);
-        transforms.push({ x, z, topY: deckY, botY: wz.waterY - FOOTING_DROP });
-        break;
-      }
+      if (capTop - capH - botY < 2) continue; // 땅에 거의 붙은 곳은 기둥이 필요 없다
+      const yaw = Math.atan2(ux, uz);
+      caps.push({ x, z, y: capTop - capH, yaw, len: Math.max(4, 2 * hw * (nCol === 2 ? 0.8 : 0.55)), h: capH, w: colR * 2 + 0.6 });
+      const offs = nCol === 2 ? [-hw * 0.4, hw * 0.4] : [0];
+      offs.forEach((o) => cols.push({ x: x - uz * o, z: z + ux * o, topY: capTop - capH + 0.2, botY, r: colR }));
     }
   });
-  if (!transforms.length) return;
-  const geo = new THREE.CylinderGeometry(0.9, 1.15, 1, 12);
-  const inst = new THREE.InstancedMesh(geo, pierMat, transforms.length);
   const dummy = new THREE.Object3D();
-  transforms.forEach((t, i) => {
-    const h = Math.max(1, t.topY - t.botY);
-    const r = t.wide ? Math.min(1.8, Math.max(1.1, t.wide / 12)) : 1; // 넓은 고가일수록 굵은 기둥
-    dummy.position.set(t.x * WORLD_SCALE, (t.botY + h / 2) * WORLD_SCALE, t.z * WORLD_SCALE);
-    dummy.scale.set(WORLD_SCALE * r, h * WORLD_SCALE, WORLD_SCALE * r);
-    dummy.updateMatrix();
-    inst.setMatrixAt(i, dummy.matrix);
-  });
-  inst.instanceMatrix.needsUpdate = true;
-  inst.castShadow = true;
-  inst.receiveShadow = true;
-  inst.userData.noConform = true;
-  inst.userData.isBridgePier = true;
-  scene.add(inst);
+  if (cols.length) {
+    const inst = new THREE.InstancedMesh(new THREE.CylinderGeometry(1, 1.08, 1, 16), pierMat, cols.length);
+    cols.forEach((c, i) => {
+      const h = Math.max(1, c.topY - c.botY);
+      dummy.position.set(c.x * WORLD_SCALE, (c.botY + h / 2) * WORLD_SCALE, c.z * WORLD_SCALE);
+      dummy.rotation.set(0, 0, 0);
+      dummy.scale.set(c.r * WORLD_SCALE, h * WORLD_SCALE, c.r * WORLD_SCALE);
+      dummy.updateMatrix();
+      inst.setMatrixAt(i, dummy.matrix);
+    });
+    inst.instanceMatrix.needsUpdate = true;
+    inst.castShadow = true;
+    inst.receiveShadow = true;
+    inst.userData.noConform = true;
+    inst.userData.isBridgePier = true;
+    scene.add(inst);
+  }
+  if (caps.length) {
+    // 기둥머리(코핑): 길을 가로지르는 방향으로 넓게 — 아래쪽 모서리를 깎은 모양 대신 상자 둘(위 넓게·아래 좁게)
+    const g1 = new THREE.BoxGeometry(1, 0.6, 1); g1.translate(0, 0.7, 0);
+    const g2 = new THREE.BoxGeometry(0.7, 0.4, 1); g2.translate(0, 0.2, 0);
+    const capGeo = mergeGeometries([g1, g2]);
+    const inst = new THREE.InstancedMesh(capGeo, pierMat, caps.length);
+    caps.forEach((c, i) => {
+      dummy.position.set(c.x * WORLD_SCALE, c.y * WORLD_SCALE, c.z * WORLD_SCALE);
+      dummy.rotation.set(0, c.yaw, 0);
+      dummy.scale.set(c.len * WORLD_SCALE, c.h * WORLD_SCALE, c.w * WORLD_SCALE);
+      dummy.updateMatrix();
+      inst.setMatrixAt(i, dummy.matrix);
+    });
+    inst.instanceMatrix.needsUpdate = true;
+    inst.castShadow = true;
+    inst.receiveShadow = true;
+    inst.userData.noConform = true;
+    inst.userData.isBridgePier = true;
+    scene.add(inst);
+  }
 }
 function updateWater(dt) {
   if (!WATER_WAVE_UNIFORMS.length) return;
@@ -3096,7 +3141,36 @@ let schoolDecals = []; // 어린이 보호구역 글씨 자리 { x, z(가운데,
 // 다리 상판 높이: 양 끝 땅 높이를 직선으로 이은 값(강 쪽으로 파인 지형을 무시하고 평평하게 건넌다).
 // sRaw = 도로 시작(a)에서 잰 거리(raw m) → 그 자리 상판 높이(월드 단위)를 돌려주는 함수를 만든다.
 // 고가도로(고속화도로 elevA/elevB > 0)도 같은 방식 — 양 끝 땅 높이(구역 포함)에 그 끝 고가 높이(m)를 더해서 잇는다.
+// 상판을 가진 도로: 다리·고가(elevA/elevB) + 다리 끝에 붙어 고수부지(강이 파 놓은 낮은 땅)로 들어가는 진입 도로
+function isDeckRoad(seg) {
+  return isElevatedRoad(seg) || !!seg.bridgeApproach;
+}
+// 다리 끝이 고수부지 안에 있으면, 거기 이어진 일반 도로는 고수부지로 푹 꺼지지 않고 다리 높이에서 완만하게(5%)
+// 내려와 원래 땅에 닿는 "진입 고가"가 된다(실제 한강 다리처럼 강변 둔치 위를 높게 지나간다).
+function markBridgeApproaches() {
+  ROAD_SEGMENTS.forEach((sg) => { delete sg.bridgeApproach; delete sg._deckFn; });
+  if (!waterZoneInfo.length) return;
+  const inBank = (p) => waterZoneInfo.some((wz) => pointInPoly2(p[0], p[1], wz.outer || wz.poly));
+  ROAD_SEGMENTS.forEach((br) => {
+    if (!br.bridge) return;
+    ["a", "b"].forEach((bw) => {
+      const E = br[bw];
+      if (!inBank(E)) return;
+      ROAD_SEGMENTS.forEach((sg) => {
+        if (sg === br || isElevatedRoad(sg) || sg.bridgeApproach || roadLook(sg).kind === "walk") return;
+        const which = Math.hypot(sg.a[0] - E[0], sg.a[1] - E[1]) < 3 ? "a" : Math.hypot(sg.b[0] - E[0], sg.b[1] - E[1]) < 3 ? "b" : null;
+        if (which) sg.bridgeApproach = { which, bridge: br, bridgeEnd: bw };
+      });
+    });
+  });
+}
+const APPROACH_SLOPE = 0.05;
 function deckEndHeights(seg) {
+  if (seg.bridgeApproach) {
+    const L = roadPolyline(seg).reduce((acc, p, i, arr) => (i ? acc + Math.hypot(p[0] - arr[i - 1][0], p[1] - arr[i - 1][1]) : 0), 0);
+    const fn = bridgeDeckYFn(seg, L);
+    return [fn(0), fn(L)];
+  }
   if (seg.bridge) {
     return [rawTerrainY(seg.a[0] * WORLD_SCALE, seg.a[1] * WORLD_SCALE), rawTerrainY(seg.b[0] * WORLD_SCALE, seg.b[1] * WORLD_SCALE)];
   }
@@ -3107,6 +3181,34 @@ function deckEndHeights(seg) {
   ];
 }
 function bridgeDeckYFn(seg, rawLen) {
+  if (seg.bridgeApproach) {
+    // 진입 고가: max(그 자리 땅, 다리 끝 높이에서 거리 × 5%만큼 내려온 높이) — 2m 간격으로 미리 재 둔다
+    const total = rawLen || 1;
+    if (seg._deckFn && Math.abs(seg._deckFn.total - total) < 0.01) return seg._deckFn.fn;
+    const ap = seg.bridgeApproach;
+    const H = deckEndHeights(ap.bridge)[ap.bridgeEnd === "a" ? 0 : 1];
+    const pts = roadPolyline(seg);
+    const cum = [0];
+    for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+    const L = cum[cum.length - 1] || 1;
+    const N = Math.max(2, Math.ceil(total / 2));
+    const ys = [];
+    let k = 0;
+    for (let j = 0; j <= N; j++) {
+      const sr = (j / N) * total, sl = sr * (L / total);
+      while (k < cum.length - 2 && cum[k + 1] < sl) k++;
+      const t = (sl - cum[k]) / ((cum[k + 1] - cum[k]) || 1);
+      const x = pts[k][0] + (pts[k + 1][0] - pts[k][0]) * t, z = pts[k][1] + (pts[k + 1][1] - pts[k][1]) * t;
+      const dist = ap.which === "a" ? sr : total - sr;
+      ys.push(Math.max(getTerrainY(x * WORLD_SCALE, z * WORLD_SCALE), H - dist * APPROACH_SLOPE * WORLD_SCALE));
+    }
+    const fn = (sRaw) => {
+      const f = Math.max(0, Math.min(1, sRaw / total)) * N, j = Math.min(N - 1, Math.floor(f));
+      return ys[j] + (ys[j + 1] - ys[j]) * (f - j);
+    };
+    seg._deckFn = { total, fn };
+    return fn;
+  }
   const [hA, hB] = deckEndHeights(seg);
   const total = rawLen || 1;
   return (sRaw) => hA + (hB - hA) * Math.max(0, Math.min(1, sRaw / total));
@@ -3129,7 +3231,7 @@ function bakeRibbonDeckY(geo, subRawPts, deckY, sRawStart = 0) {
 // baseY(sRaw, x, z) → 그 자리 바닥 높이(월드). 위·양옆·(bottom이면 밑) 면을 한 메시로.
 const expresswayWallMat = new THREE.MeshStandardMaterial({ color: 0xbdbab2, roughness: 0.9 });
 const expresswayGirderMat = new THREE.MeshStandardMaterial({ color: 0x9c998f, roughness: 0.92, side: THREE.DoubleSide });
-function buildWallStrip(rawPts, offRaw, thickRaw, y0Raw, y1Raw, baseY, mat, withBottom = false) {
+function buildWallStrip(rawPts, offRaw, thickRaw, y0Raw, y1Raw, baseY, mat, withBottom = false, uvTileRaw = 0) {
   const W = WORLD_SCALE, n = rawPts.length;
   if (n < 2) return null;
   const pos = [], idx = [];
@@ -3158,6 +3260,11 @@ function buildWallStrip(rawPts, offRaw, thickRaw, y0Raw, y1Raw, baseY, mat, with
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  if (uvTileRaw > 0) {
+    const tw = uvTileRaw * W, uv = [];
+    for (let i = 0; i < pos.length; i += 3) uv.push(pos[i] / tw, pos[i + 2] / tw);
+    geo.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+  }
   geo.setIndex(idx);
   geo.computeVertexNormals();
   const mesh = new THREE.Mesh(geo, mat);
@@ -3167,16 +3274,115 @@ function buildWallStrip(rawPts, offRaw, thickRaw, y0Raw, y1Raw, baseY, mat, with
   scene.add(mesh);
   return mesh;
 }
-function buildExpresswayWalls(seg, rawPts, rawLen, deckY, look, surfaceY) {
-  const half = seg.width / 2;
+const DECK_CURB_RAW = 0.25; // 다리 위 보도 턱 높이(raw m)
+const bridgeGirderMat = new THREE.MeshStandardMaterial({ color: 0x6f90b0, roughness: 0.7, metalness: 0.25, side: THREE.DoubleSide }); // 마포·원효대교 같은 푸른 회색 강상자형 거더
+const deckSlabMat = new THREE.MeshStandardMaterial({ color: 0xc9c5bb, roughness: 0.9, side: THREE.DoubleSide });
+const bridgeRailMat = new THREE.MeshStandardMaterial({ color: 0xe3e6e9, roughness: 0.45, metalness: 0.5 });
+const deckSidewalkMats = {};
+let deckRailPosts = []; // { x, z, y(월드 바닥), yaw, h0, h1 } — buildRoads 끝에 한 번에 인스턴스로
+// 상판 폭(보도 포함) 절반(raw)
+function deckHalfWidth(seg) {
+  return seg.width / 2 + (seg.sidewalk || 0);
+}
+function deckGirderDepth(seg) {
+  return seg.bridge ? 2.6 : 1.6;
+}
+// 다리·고가·고속화도로 구조물: 방호벽·난간·보도(상판 위)·중앙분리대·거더
+function buildDeckStructure(seg, rawPts, rawLen, deckY, look, surfaceY) {
+  const half = seg.width / 2, sw = seg.sidewalk || 0, hw = half + sw;
   const baseY = deckY ? (s) => deckY(s) + surfaceY : (s, x, z) => getTerrainY(x, z) + surfaceY;
-  // 가장자리 방호벽(높이 0.9m, 두께 0.45m) — 길 폭 바로 바깥에 붙인다
-  buildWallStrip(rawPts, -(half + 0.2), 0.45, -0.05, 0.9, baseY, expresswayWallMat);
-  buildWallStrip(rawPts, half + 0.2, 0.45, -0.05, 0.9, baseY, expresswayWallMat);
-  // 왕복 고속화도로: 가운데 콘크리트 중앙분리대(높이 0.85m, 두께 0.6m)
-  if (look.center === "barrier") buildWallStrip(rawPts, 0, 0.6, -0.05, 0.85, baseY, expresswayWallMat);
-  // 고가 상판 아래 거더(두께 1.4m 상자 — 아래에서 올려다봐도 판이 비치지 않게)
-  if (deckY && !seg.bridge) buildWallStrip(rawPts, 0, seg.width + 0.8, -1.5, -0.04, baseY, expresswayGirderMat, true);
+  const people = seg.bridge || seg.bridgeApproach || sw > 0; // 사람이 다니는 다리(난간), 아니면 자동차 전용(콘크리트 방호벽)
+  // ① 보도: 상판 위 연석 높이만큼 올린 띠(보도블록 무늬 그대로)
+  if (sw > 0 && deckY) {
+    const style = swStyleOf(seg);
+    if (!deckSidewalkMats[style]) deckSidewalkMats[style] = new THREE.MeshStandardMaterial({ map: getSidewalkTexture(style), roughness: 1 });
+    [-1, 1].forEach((side) => {
+      const m = buildWallStrip(rawPts, side * (half + sw / 2), sw, -0.05, DECK_CURB_RAW, baseY, deckSidewalkMats[style], false, SIDEWALK_TILE_RAW);
+      if (m) m.castShadow = false;
+      // 행인이 걸을 길(보도 가운데) — 다리 위에도 사람이 다닌다
+      const mid = [], ys = [];
+      let cum = 0;
+      for (let i = 0; i < rawPts.length; i++) {
+        if (i > 0) cum += Math.hypot(rawPts[i][0] - rawPts[i - 1][0], rawPts[i][1] - rawPts[i - 1][1]);
+        const p = rawPts[Math.max(0, i - 1)], q = rawPts[Math.min(rawPts.length - 1, i + 1)];
+        const dx = q[0] - p[0], dz = q[1] - p[1], dl = Math.hypot(dx, dz) || 1;
+        const o = side * (half + sw * 0.55);
+        mid.push([(rawPts[i][0] - (dz / dl) * o) * WORLD_SCALE, (rawPts[i][1] + (dx / dl) * o) * WORLD_SCALE]);
+        ys.push(deckY(cum) + DECK_CURB_RAW * WORLD_SCALE + ROAD_LAYER_BASE_Y);
+      }
+      if (mid.length >= 2 && rawLen > 20) {
+        // 점이 너무 드문 직선 다리는 잘게 나눠야 행인이 매끈하게 걷는다
+        const fine = [], fys = [];
+        for (let i = 0; i < mid.length - 1; i++) {
+          const segL = Math.hypot(mid[i + 1][0] - mid[i][0], mid[i + 1][1] - mid[i][1]);
+          const n = Math.max(1, Math.ceil(segL / (6 * WORLD_SCALE)));
+          for (let k = 0; k < n; k++) {
+            const t = k / n;
+            fine.push([mid[i][0] + (mid[i + 1][0] - mid[i][0]) * t, mid[i][1] + (mid[i + 1][1] - mid[i][1]) * t]);
+            fys.push(ys[i] + (ys[i + 1] - ys[i]) * t);
+          }
+        }
+        fine.push(mid[mid.length - 1]); fys.push(ys[ys.length - 1]);
+        const pcum = [0];
+        for (let i = 1; i < fine.length; i++) pcum.push(pcum[i - 1] + Math.hypot(fine[i][0] - fine[i - 1][0], fine[i][1] - fine[i - 1][1]));
+        pedPaths.push({ pts: fine, ys: fys, cum: pcum, len: pcum[pcum.length - 1], w: sw * WORLD_SCALE });
+      }
+    });
+    // 차도와 보도 사이: 울타리 설정이면 낮은 강철 방호울타리
+    if (seg.railing) [-1, 1].forEach((side) => buildRailing(rawPts, side * (half + 0.12), baseY, DECK_CURB_RAW, DECK_CURB_RAW + 0.85, 2.5));
+  }
+  // ② 바깥 가장자리: 콘크리트 기초 + 난간(사람 다니는 다리) / 높은 콘크리트 방호벽(자동차 전용)
+  [-1, 1].forEach((side) => {
+    const o = side * (hw + 0.18);
+    if (people) {
+      buildWallStrip(rawPts, o, 0.36, -0.05, 0.55, baseY, expresswayWallMat);
+      buildRailing(rawPts, o, baseY, 0.55, 1.35, 2.2);
+    } else {
+      buildWallStrip(rawPts, o, 0.45, -0.05, 0.95, baseY, expresswayWallMat);
+    }
+  });
+  // ③ 중앙분리대: 고속화도로(왕복)·왕복 4차로 이상 다리
+  if (look.center === "barrier" || (deckY && seg.bridge && look.center === "double")) buildWallStrip(rawPts, 0, 0.6, -0.05, 0.85, baseY, expresswayWallMat);
+  if (!deckY) return;
+  // ④ 상판 슬래브(가장자리 밖으로 살짝 나온 판) + 그 밑 상자형 거더
+  const gd = deckGirderDepth(seg);
+  buildWallStrip(rawPts, 0, 2 * hw + 0.8, -0.75, -0.04, baseY, deckSlabMat, true);
+  buildWallStrip(rawPts, 0, Math.max(4, 2 * hw * 0.72), -gd, -0.7, baseY, seg.bridge ? bridgeGirderMat : expresswayGirderMat, true);
+}
+// 난간: 위·가운데 가로대(띠) + 일정 간격 기둥(인스턴스로 모아 둔다)
+function buildRailing(rawPts, offRaw, baseY, y0, y1, spacing) {
+  buildWallStrip(rawPts, offRaw, 0.1, y1 - 0.08, y1, baseY, bridgeRailMat);
+  buildWallStrip(rawPts, offRaw, 0.06, (y0 + y1) / 2 - 0.03, (y0 + y1) / 2 + 0.03, baseY, bridgeRailMat);
+  let cum = 0, next = spacing / 2;
+  for (let i = 0; i < rawPts.length - 1; i++) {
+    const [ax, az] = rawPts[i], [bx, bz] = rawPts[i + 1];
+    const L = Math.hypot(bx - ax, bz - az) || 1e-6, ux = (bx - ax) / L, uz = (bz - az) / L;
+    while (next <= cum + L) {
+      const t = next - cum;
+      const x = ax + ux * t - uz * offRaw, z = az + uz * t + ux * offRaw;
+      deckRailPosts.push({ x: x * WORLD_SCALE, z: z * WORLD_SCALE, y: baseY(next, x * WORLD_SCALE, z * WORLD_SCALE), yaw: Math.atan2(ux, uz), h0: y0, h1: y1 });
+      next += spacing;
+    }
+    cum += L;
+  }
+}
+function buildDeckRailPosts() {
+  if (!deckRailPosts.length) return;
+  const geo = new THREE.BoxGeometry(0.08 * WORLD_SCALE, 1, 0.08 * WORLD_SCALE);
+  const inst = new THREE.InstancedMesh(geo, bridgeRailMat, deckRailPosts.length);
+  const dummy = new THREE.Object3D();
+  deckRailPosts.forEach((p, i) => {
+    const h = (p.h1 - p.h0) * WORLD_SCALE;
+    dummy.position.set(p.x, p.y + p.h0 * WORLD_SCALE + h / 2, p.z);
+    dummy.rotation.set(0, p.yaw, 0);
+    dummy.scale.set(1, h, 1);
+    dummy.updateMatrix();
+    inst.setMatrixAt(i, dummy.matrix);
+  });
+  inst.instanceMatrix.needsUpdate = true;
+  inst.userData.noConform = true;
+  scene.add(inst);
+  deckRailPosts = [];
 }
 function buildRoadRibbon(seg, segIndex) {
   const fullRawPts = roadPolyline(seg);
@@ -3196,7 +3402,7 @@ function buildRoadRibbon(seg, segIndex) {
   const surfaceY = surfaceYFor(seg);
   // 다리는 지형(강바닥)이 아니라 상판 높이를 따라야 한다 — 도로 표면뿐 아니라 그 위에 얹는 차선·
   // 점선까지 전부 같은 높이를 써야 물속에 가라앉지 않는다(2026-12-07 사용자 보고로 차선까지 확장).
-  const elevated = isElevatedRoad(seg);
+  const elevated = isDeckRoad(seg);
   const deckY = elevated ? bridgeDeckYFn(seg, rawLen) : null;
   const geo = buildRibbonGeometry(pts, tangents, roadW, 0);
   if (deckY) bakeRibbonDeckY(geo, rawPts, deckY, 0);
@@ -3207,7 +3413,7 @@ function buildRoadRibbon(seg, segIndex) {
   if (elevated) road.userData.noConform = true;
   scene.add(road);
   // 고속화도로·고가도로: 양쪽 가장자리 콘크리트 방호벽, 고가는 상판 아래 거더(옆면·밑면), 왕복이면 가운데 중앙분리대
-  if (look.kind === "expressway" || (elevated && !seg.bridge)) buildExpresswayWalls(seg, rawPts, rawLen, deckY, look, surfaceY);
+  if (look.kind === "expressway" || elevated) buildDeckStructure(seg, rawPts, rawLen, deckY, look, surfaceY);
 
   if (look.center === "double") {
     // 왕복 4차로 이상: 노란 겹실선(가는 실선 두 줄)
@@ -3595,6 +3801,7 @@ function buildRoadConnections() {
 // 연석·경계선이 엇갈리거나 겹치지 않고 곡선처럼 매끈하게 이어진다.
 function sidewalkCompatible(i, j) {
   const a = ROAD_SEGMENTS[i], b = ROAD_SEGMENTS[j];
+  if (isDeckRoad(a) || isDeckRoad(b)) return false; // 다리·고가 보도는 상판 위에 따로 만든다(buildDeckStructure)
   return !!a.sidewalk && !!b.sidewalk && a.width === b.width && a.sidewalk === b.sidewalk && !!a.railing === !!b.railing && swStyleOf(a) === swStyleOf(b);
 }
 function buildSidewalkChains(conns) {
@@ -3607,7 +3814,7 @@ function buildSidewalkChains(conns) {
   const visited = new Set();
   const chains = [];
   ROAD_SEGMENTS.forEach((seg, i) => {
-    if (!seg.sidewalk || visited.has(i)) return;
+    if (!seg.sidewalk || isDeckRoad(seg) || visited.has(i)) return;
     // 머리 찾기: a 쪽으로 이어진 데까지 거슬러 간다
     let cur = i, freeEnd = "a";
     const seen = new Set([i]);
@@ -3911,7 +4118,7 @@ function buildSidewalkJoints(conns, chainOf, stores) {
       if (j == null || j < i) return;
       if (chainOf.get(i) != null && chainOf.get(i) === chainOf.get(j)) return; // 같은 체인이면 이미 한 줄로 이어졌다
       const segJ = ROAD_SEGMENTS[j];
-      if (!seg.sidewalk || !segJ.sidewalk) return;
+      if (!seg.sidewalk || !segJ.sidewalk || isDeckRoad(seg) || isDeckRoad(segJ)) return;
       const whichJ = conns[i][which + "Which"];
       const u = endDir(seg, which, false);
       const v = endDir(segJ, whichJ, true);
@@ -3988,7 +4195,7 @@ function buildSidewalkCorners(stores) {
       else { dx = pts[n - 2][0] - pts[n - 1][0]; dz = pts[n - 2][1] - pts[n - 1][1]; }
       const dl = Math.hypot(dx, dz) || 1;
       // has: 이 길에 보도가 있는지 — 보도가 없는 길도 모서리의 한쪽 끝(도로 가장자리)은 알아야 해서 자리(P)는 구한다
-      const arm = { e, seg, angle: Math.atan2(dz / dl, dx / dl), has: !!seg.sidewalk, sw: (seg.sidewalk || 0) * WORLD_SCALE };
+      const arm = { e, seg, angle: Math.atan2(dz / dl, dx / dl), has: !!seg.sidewalk && !isDeckRoad(seg), sw: (seg.sidewalk || 0) * WORLD_SCALE };
       const ranges = markedRanges(rawLen, (roadMarkings.junctionGaps || roadMarkings.gaps)[e.i] || []);
       if (!ranges.length) return arm;
       const sEnd = e.which === "a" ? ranges[0][0] : ranges[ranges.length - 1][1];
@@ -4329,7 +4536,7 @@ function buildJunctionFillers() {
     if (hull.length < 3) continue;
     const positions = [];
     // 모이는 도로가 전부 고가면(고가 위 합류·분기) 메움판도 땅이 아니라 그 끝들의 상판 평균 높이에 띄운다
-    const allDeck = group.every((p) => isElevatedRoad(p.seg));
+    const allDeck = group.every((p) => isDeckRoad(p.seg));
     const deckH = allDeck ? group.reduce((acc, p) => acc + deckEndHeights(p.seg)[p.which === "a" ? 0 : 1], 0) / group.length : 0;
     hull.forEach(([x, z]) => positions.push(x * WORLD_SCALE, deckH, z * WORLD_SCALE)); // 높이는 conformToTerrain()이
     const indices = [];
@@ -4415,8 +4622,10 @@ function buildRoads() {
   whiteDashTransforms = [];
   schoolDecals = [];
   roadMarkings = computeRoadMarkings(ROAD_SEGMENTS, CROSSWALKS, INTERSECTION_ZONES);
+  deckRailPosts = [];
+  buildRoadSidewalks(); // (다리 보도 행인 길은 buildRoadRibbon이 pedPaths에 더하므로 보도를 먼저 만든다 — 여기서 pedPaths를 비운다)
   ROAD_SEGMENTS.forEach(buildRoadRibbon);
-  buildRoadSidewalks();
+  buildDeckRailPosts();
   buildLaneDashes();
   buildJunctionFillers();
   buildIntersectionZones();
@@ -4470,7 +4679,7 @@ function pointAlongPolyline(pts, dist) {
 let streetlightTransforms = []; // { x, z, yaw }
 
 function placeRoadsideProps(seg, segIndex) {
-  if (isElevatedRoad(seg) && !seg.bridge) return; // 고가도로 옆 땅에는 가로등을 세우지 않는다
+  if (isDeckRoad(seg)) { placeDeckLamps(seg); return; } // 다리·고가는 상판 위 양쪽 가장자리에
   const gaps = roadMarkings.gaps[segIndex] || []; // 교차로 안쪽(차선을 비운 구간)에는 가로등도 세우지 않는다
   const pts = roadPolyline(seg).map(([x, z]) => [x * WORLD_SCALE, z * WORLD_SCALE]);
   const total = polylineLength(pts);
@@ -4488,6 +4697,22 @@ function placeRoadsideProps(seg, segIndex) {
   }
 }
 
+function placeDeckLamps(seg) {
+  const rawPts = roadPolyline(seg);
+  let L = 0;
+  for (let i = 1; i < rawPts.length; i++) L += Math.hypot(rawPts[i][0] - rawPts[i - 1][0], rawPts[i][1] - rawPts[i - 1][1]);
+  if (L < 10) return;
+  const deck = bridgeDeckYFn(seg, L);
+  const pts = rawPts.map(([x, z]) => [x * WORLD_SCALE, z * WORLD_SCALE]);
+  const off = (deckHalfWidth(seg) - 0.35) * WORLD_SCALE;
+  const lift = (seg.sidewalk ? DECK_CURB_RAW : 0) * WORLD_SCALE + surfaceYFor(seg);
+  const SP = 32; // raw m — 양쪽에 엇갈려서
+  for (let d = SP / 2, k = 0; d < L - 4; d += SP / 2, k++) {
+    const { x, z, dirX, dirZ } = pointAlongPolyline(pts, d * WORLD_SCALE);
+    const side = k % 2 ? 1 : -1;
+    streetlightTransforms.push({ x: x - dirZ * off * side, z: z + dirX * off * side, yaw: Math.atan2(dirX, dirZ), y: deck(d) + lift });
+  }
+}
 function buildStreetlights() {
   if (!streetlightTransforms.length) return;
   const poleGeo = new THREE.CylinderGeometry(0.06 * WORLD_SCALE, 0.08 * WORLD_SCALE, STREETLIGHT_POLE_HEIGHT, 6);
@@ -4498,7 +4723,7 @@ function buildStreetlights() {
   const headInst = new THREE.InstancedMesh(headGeo, headMat, streetlightTransforms.length);
   const dummy = new THREE.Object3D();
   streetlightTransforms.forEach((t, i) => {
-    const gy = getTerrainY(t.x, t.z); // 실제 지형 높이(없으면 0)
+    const gy = t.y ?? getTerrainY(t.x, t.z); // 실제 지형 높이(없으면 0) — 다리 위 가로등은 상판 높이
     dummy.position.set(t.x, gy + STREETLIGHT_POLE_HEIGHT / 2, t.z); // 기둥 밑동이 땅에 닿도록
     dummy.rotation.set(0, t.yaw, 0);
     dummy.updateMatrix();
@@ -5443,7 +5668,7 @@ let bridgeSpans = []; // { pts:[[x,z]](world), roadW(world), hA, hB(world), dist
 function prepareBridgeSpans() {
   bridgeSpans = [];
   ROAD_SEGMENTS.forEach((seg) => {
-    if (!isElevatedRoad(seg)) return;
+    if (!isDeckRoad(seg)) return;
     const rawPts = roadPolyline(seg);
     if (rawPts.length < 2) return;
     const pts = rawPts.map(([x, z]) => [x * WORLD_SCALE, z * WORLD_SCALE]);
@@ -5453,12 +5678,17 @@ function prepareBridgeSpans() {
       cum += Math.hypot(rawPts[i][0] - rawPts[i - 1][0], rawPts[i][1] - rawPts[i - 1][1]);
       dists.push(cum);
     }
-    const [hA, hB] = deckEndHeights(seg);
-    // elevated: 다리가 아닌 고가도로 — 사람은 올라가지 않고(그 밑을 걷는다), 차만 자기가 달리는 높이에 맞춰 쓴다
-    bridgeSpans.push({ pts, roadW: seg.width * WORLD_SCALE, hA, hB, dists, total: cum || 1, elevated: !seg.bridge });
+    const total = cum || 1;
+    // elevated: 사람이 다니지 않는 고가(고속화도로 등) — 사람은 그 밑을 걷고, 차만 자기가 달리는 높이에 맞춰 쓴다.
+    // 다리·진입 고가는 보도까지 상판이라 사람도 올라선다(보도 위는 연석만큼 더 높다).
+    const sw = seg.sidewalk || 0;
+    bridgeSpans.push({
+      pts, roadW: (seg.width + 2 * sw) * WORLD_SCALE, halfRoad: (seg.width / 2) * WORLD_SCALE, fn: bridgeDeckYFn(seg, total), dists, total,
+      elevated: !seg.bridge && !seg.bridgeApproach,
+    });
   });
 }
-function spanHeightAt(b, x, z) {
+function spanHeightAt(b, x, z, withCurb = false) {
   let bestD2 = Infinity, bestT = 0;
   for (let i = 0; i < b.pts.length - 1; i++) {
     const [ax, az] = b.pts[i], [cx, cz] = b.pts[i + 1];
@@ -5469,13 +5699,21 @@ function spanHeightAt(b, x, z) {
     if (d2 < bestD2) { bestD2 = d2; bestT = (b.dists[i] + (b.dists[i + 1] - b.dists[i]) * t) / b.total; }
   }
   const halfW = b.roadW / 2;
-  return bestD2 <= halfW * halfW ? b.hA + (b.hB - b.hA) * bestT : null;
+  if (bestD2 > halfW * halfW) return null;
+  const h = b.fn(bestT * b.total);
+  return withCurb && bestD2 > b.halfRoad * b.halfRoad ? h + DECK_CURB_RAW * WORLD_SCALE : h;
 }
-function bridgeHeightAt(x, z) {
+// refY(월드)를 주면(캐릭터 발 높이) 상판이 그보다 한참 위·아래면 무시한다 — 다리 밑 고수부지를 걸을 때 다리 위로 순간이동하지 않게
+function bridgeHeightAt(x, z, refY = null, withCurb = false) {
   for (const b of bridgeSpans) {
     if (b.elevated) continue;
-    const h = spanHeightAt(b, x, z);
-    if (h !== null) return h;
+    const h = spanHeightAt(b, x, z, withCurb);
+    if (h === null) continue;
+    if (refY !== null && refY !== undefined && Math.abs(h - refY) > 2.5 * WORLD_SCALE) {
+      const g = getTerrainY(x, z);
+      if (Math.abs(g - refY) < Math.abs(h - refY)) continue;
+    }
+    return h;
   }
   return null;
 }
@@ -5493,8 +5731,8 @@ function vehicleSurfaceY(x, z, preferY = null) {
   }
   return best;
 }
-function groundHeightAt(x, z) {
-  const brY = bridgeHeightAt(x, z);
+function groundHeightAt(x, z, refY = null) {
+  const brY = bridgeHeightAt(x, z, refY, true);
   if (brY !== null) return brY + ROAD_LAYER_BASE_Y; // 다리 위는 다른 어떤 지형 판정보다 우선
   // 금파힐 통합/커뮤니티 GLB 범위 내라면 getTerrainY가 GLB 실제 보행 표면(1층·3층 데크·경사로·단지도로)을
   // 기준(base)으로 돌려주며, 그 위에 깔린 도로·보도 위라면 턱만큼 올려 발이 묻히지 않게 한다.
@@ -9855,11 +10093,12 @@ function updateMovement(dt) {
     // 금호파크힐스 단지 내부(각 동 1층 출입구 앞 바닥·커뮤니티 3층 데크·단지 도로) 사이를 이동할 때는
     // 별도 계단 없이도 1층/3층 바닥 위로 자유롭게 올라서고 내려올 수 있게 단차 차단을 푼다.
     if (terrainZones.length || glbTerrain) {
-      const t0 = groundHeightAt(curX, curZ);
+      const refY = character.position.y; // 다리 위/밑 중 지금 발 높이에 가까운 바닥을 쓴다
+      const t0 = groundHeightAt(curX, curZ, refY);
       const curInParkHills = parkHillsWalkHeightAt(curX, curZ) !== null;
       const ok = jumping
-        ? (x, z) => groundHeightAt(x, z) <= character.position.y + TERRAIN_STEP_MAX
-        : (x, z) => (curInParkHills || parkHillsWalkHeightAt(x, z) !== null) || Math.abs(groundHeightAt(x, z) - t0) <= TERRAIN_STEP_MAX;
+        ? (x, z) => groundHeightAt(x, z, refY) <= character.position.y + TERRAIN_STEP_MAX
+        : (x, z) => (curInParkHills || parkHillsWalkHeightAt(x, z) !== null) || Math.abs(groundHeightAt(x, z, refY) - t0) <= TERRAIN_STEP_MAX;
       if (!ok(nx, nz)) {
         if (ok(nx, curZ)) nz = curZ;
         else if (ok(curX, nz)) nx = curX;
@@ -9878,7 +10117,7 @@ function updateMovement(dt) {
   }
   // 점프 중에는 포물선 물리(속도·중력)로 높이가 바뀌고, 바닥에 닿는 순간 착지한다.
   // 평상시에는 서 있는 자리의 지면 높이를 부드럽게 따라간다.
-  const targetGroundY = groundHeightAt(character.position.x, character.position.z);
+  const targetGroundY = groundHeightAt(character.position.x, character.position.z, character.position.y);
   if (jumping) {
     jumpAirTime += dt;
     jumpVelY -= JUMP_GRAVITY * dt;
@@ -10115,7 +10354,7 @@ function updateCamera() {
   }
   // 지형 단차가 있는 곳에선 캐릭터가 그려지는 높이(땅 높이만큼 올라감)를 따라간다
   const terrOff = terrainAt(character.position.x, character.position.z);
-  const groundTy = groundHeightAt(character.position.x, character.position.z) + terrOff;
+  const groundTy = groundHeightAt(character.position.x, character.position.z, character.position.y) + terrOff;
   const ty = character.position.y + terrOff;
   const x = character.position.x + camDistance * Math.cos(camPitch) * Math.sin(camYaw);
   // 아래를 볼 때(pitch < 0)는 카메라가 땅 밑으로 내려가지 않게 바닥 위에 머문다
@@ -10957,7 +11196,7 @@ function buildCarNetwork() {
     const oneway = look.oneway || 0;
     for (let k = 0; k < Math.max(1, look.perDir); k++) lanes.push(oneway ? -w / 2 + (k + 0.5) * look.laneW : (k + 0.5) * look.laneW);
     // 고가도로(다리 포함)는 차가 지형 대신 상판 높이를 달린다(s → 월드 높이)
-    const deck = isElevatedRoad(seg) ? bridgeDeckYFn(seg, L) : null;
+    const deck = isDeckRoad(seg) ? bridgeDeckYFn(seg, L) : null;
     // 어린이 보호구역에서는 천천히(시속 30km 느낌), 고속화도로는 조금 빠르게
     const speedFactor = look.kind === "school" ? SCHOOL_SPEED_FACTOR : look.kind === "expressway" ? 1.35 : 1;
     return { i, pts, cum, L, w, drivable, gapA, gapB, lanes, oneway, deck, speedFactor };
