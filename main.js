@@ -5618,6 +5618,17 @@ async function goOutTo3D() {
   }
 }
 
+// 학원 하원버스(3D): 학원 앞에서 타고 우리집 앞까지 — 버스를 못 띄우면(길이 없음 등) 바로 넘어간다
+async function rideAcademyShuttle3D() {
+  if (typeof window.startAcademyShuttleRide !== "function") return;
+  const name = state.lastAcademyName || "학원";
+  try {
+    await window.startAcademyShuttleRide({ academyName: name });
+  } catch (err) {
+    console.warn("하원버스를 띄우지 못했다", err);
+  }
+}
+
 async function returnHomeFrom3D({ forcedBedtime = false, gotSick = false } = {}) {
   if (state.worldBusy) return;
   state.worldBusy = true;
@@ -5897,6 +5908,7 @@ async function runAcademySession(academy, { block = null, clock = state.dayClock
 
   let nextClock = endMin;
   let takeShuttleHome = false;
+  state.lastAcademyName = academy.name;
   if (allowShuttle && state.character.condition.stress < STRESS_ILLNESS_THRESHOLD && nextClock < BEDTIME_MIN) {
     const how = await presentChoice(
       "event-panel",
@@ -5909,7 +5921,7 @@ async function runAcademySession(academy, { block = null, clock = state.dayClock
     );
     if (how === "shuttle") {
       nextClock = Math.min(BEDTIME_MIN, nextClock + 10);
-      logLine(`${minutesToClock(nextClock)} 하원버스를 타고 집으로 돌아왔다`);
+      logLine(`${minutesToClock(nextClock)} 하원버스에 탔다`);
       diary("수업이 끝나고 하원버스를 타고 집에 왔다.");
       takeShuttleHome = true;
     } else {
@@ -6109,6 +6121,8 @@ window.on3DPlaceTrigger = async function on3DPlaceTrigger(triggers) {
   }
 
   if (takeShuttleHome) {
+    // 바로 집으로 옮기지 않고 3D에서 학원 하원버스를 타고 집 앞까지 간 다음 집에 들어간다
+    await rideAcademyShuttle3D();
     await returnHomeFrom3D({ forcedBedtime: false });
   } else if (state.character.condition.stress >= STRESS_ILLNESS_THRESHOLD) {
     await returnHomeFrom3D({ gotSick: true });
@@ -6320,6 +6334,8 @@ window.on3DRemoteGate = async function on3DRemoteGate() {
   }
 
   if (takeShuttleHome) {
+    // 바로 집으로 옮기지 않고 3D에서 학원 하원버스를 타고 집 앞까지 간 다음 집에 들어간다
+    await rideAcademyShuttle3D();
     await returnHomeFrom3D({ forcedBedtime: false });
   } else if (state.character.condition.stress >= STRESS_ILLNESS_THRESHOLD) {
     await returnHomeFrom3D({ gotSick: true });

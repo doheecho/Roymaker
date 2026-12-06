@@ -237,6 +237,7 @@
   .water-vtx { fill: #6fd0ff; stroke: #0b3a5c; stroke-width: 2; cursor: grab; pointer-events: all; transform-box: fill-box; transform-origin: center; transform: scale(var(--icon-k, 1)); }
   .water-mid { fill: #fff; fill-opacity: 0.85; stroke: #1d6fb8; stroke-width: 1.5; cursor: pointer; pointer-events: all; transform-box: fill-box; transform-origin: center; transform: scale(var(--icon-k, 1)); }
   /* 다리로 지정된 도로는 중심선에 굵은 흰 점선을 덧그려 한눈에 보이게 한다 */
+  .elev-mark { fill: none; stroke: #7fd3ff; stroke-width: 2.5; stroke-dasharray: 5 4; vector-effect: non-scaling-stroke; pointer-events: none; }
   .bridge-mark { fill: none; stroke: #ffe9a8; stroke-width: 3.5; stroke-dasharray: 2 7; stroke-linecap: round; vector-effect: non-scaling-stroke; pointer-events: none; }
   .apt-poly { fill: rgba(45, 168, 184, 0.22); stroke: #2fb8cc; stroke-width: 2.4; vector-effect: non-scaling-stroke; stroke-dasharray: 8 4; cursor: grab; pointer-events: all; }
   .apt-poly.selected { fill: rgba(58, 206, 186, 0.34); stroke: #6ff7e2; stroke-width: 3.4; stroke-dasharray: none; }
@@ -785,8 +786,14 @@
       const sm = line.match(/sidewalk:\s*([\d.]+)/);
       if (sm) seg.sidewalk = parseFloat(sm[1]);
       if (/\brailing:\s*true/.test(line)) seg.railing = true;
-      const km = line.match(/\bkind:\s*"(walk|school)"/);
+      const km = line.match(/\bkind:\s*"(walk|school|expressway)"/);
       if (km) seg.kind = km[1];
+      const owm = line.match(/\boneway:\s*(-?1)\b/);
+      if (owm) seg.oneway = parseInt(owm[1], 10);
+      const eam = line.match(/\belevA:\s*([\d.]+)/);
+      if (eam && parseFloat(eam[1]) > 0) seg.elevA = parseFloat(eam[1]);
+      const ebm = line.match(/\belevB:\s*([\d.]+)/);
+      if (ebm && parseFloat(ebm[1]) > 0) seg.elevB = parseFloat(ebm[1]);
       const lm = line.match(/\blanes:\s*(\d+)/);
       if (lm) seg.lanes = parseInt(lm[1], 10);
       const ssm = line.match(/\bswStyle:\s*"(gray|red|beige|twotone)"/);
@@ -1392,7 +1399,7 @@
   const roadLayer = el("g", { class: "editor-layer layer-road" });
   // 도로 표면은 게임처럼 "급"(rank)이 높은 길이 위에 오게 급별 그룹에 나눠 담고, 차선은 그 위 한 그룹에
   const roadSurfaceLayer = el("g", { opacity: 0.85 });
-  const roadRankGroups = [0, 1, 2, 3, 4].map(() => el("g", {}));
+  const roadRankGroups = [0, 1, 2, 3, 4, 5].map(() => el("g", {})); // 5 = 고속화도로
   roadRankGroups.forEach((g) => roadSurfaceLayer.appendChild(g));
   const laneLayer = el("g", { class: "lane-layer" });
   roadSurfaceLayer.appendChild(laneLayer);
@@ -1547,12 +1554,13 @@
   //   4차로 이상은 노란 겹실선 + 차로 사이 흰 점선, 8m 미만(자동)은 선 없는 골목 / 보행용 도로: 베이지, 선 없음 /
   //   어린이 보호구역: 붉은색
   const SURFACE_COLOR = { asphalt: "#4a4a4e", alley: "#7a7a7e", walk: "#d8c9a3", school: "#b8473d" };
+  const EXPRESSWAY_COLOR = "#2f3542"; // 고속화도로는 조금 더 짙은 아스팔트
   const SIDEWALK_COLOR = { gray: "#c7c2b4", red: "#b5574a", beige: "#d8c7a0", twotone: "#c4a49b" };
   function roadStyleOf(seg) {
     const look = RM && RM.roadLook
       ? RM.roadLook(seg)
       : { kind: "car", surface: seg.width < 8 ? "alley" : "asphalt", center: seg.width < 8 ? null : "dashed", lanes: 2, perDir: seg.width < 8 ? 0 : 1, laneW: seg.width / 2, rank: 2 };
-    return { ...look, color: SURFACE_COLOR[look.surface] || SURFACE_COLOR.asphalt };
+    return { ...look, color: look.kind === "expressway" ? EXPRESSWAY_COLOR : SURFACE_COLOR[look.surface] || SURFACE_COLOR.asphalt };
   }
   const ROAD_CURVE_STEPS = 20;
   function roadPolylinePx(seg) {
@@ -1579,7 +1587,7 @@
   // 교차로 노면표시(교차로 안 차선 비우기·정지선·횡단보도)는 게임과 같은 road_markings.js로 계산한다
   let RM = null;
   try {
-    RM = await import("./road_markings.js?v=20261128a");
+    RM = await import("./road_markings.js?v=20261206a");
   } catch (err) {
     console.warn("road_markings.js를 못 불러와서 교차로 표시 없이 그려요", err);
   }
@@ -1619,6 +1627,30 @@
     node.line.setAttribute("stroke", style.color);
     if (node.line.parentNode !== roadRankGroups[style.rank]) roadRankGroups[style.rank].appendChild(node.line);
     node.lanes.innerHTML = "";
+    // 일방통행: 진행 방향 화살표(길 가운데, 20m마다)
+    if (style.oneway) {
+      const ptsPx = roadPolylinePx(seg);
+      const total = ptsPx.reduce((acc, p, i) => (i ? acc + Math.hypot(p[0] - ptsPx[i - 1][0], p[1] - ptsPx[i - 1][1]) : 0), 0);
+      const stepPx = 20 / SCALE, sz = Math.max(3, Math.min(seg.width / SCALE * 0.45, 9));
+      for (let d = stepPx / 2; d < total; d += stepPx) {
+        let acc = 0;
+        for (let i = 1; i < ptsPx.length; i++) {
+          const l = Math.hypot(ptsPx[i][0] - ptsPx[i - 1][0], ptsPx[i][1] - ptsPx[i - 1][1]);
+          if (acc + l >= d) {
+            const t = (d - acc) / (l || 1);
+            const x = ptsPx[i - 1][0] + (ptsPx[i][0] - ptsPx[i - 1][0]) * t, y = ptsPx[i - 1][1] + (ptsPx[i][1] - ptsPx[i - 1][1]) * t;
+            const ang = Math.atan2(ptsPx[i][1] - ptsPx[i - 1][1], ptsPx[i][0] - ptsPx[i - 1][0]) * 180 / Math.PI + (style.oneway < 0 ? 180 : 0);
+            node.lanes.appendChild(el("path", {
+              d: `M ${sz} 0 L ${-sz * 0.6} ${-sz * 0.6} L ${-sz * 0.25} 0 L ${-sz * 0.6} ${sz * 0.6} Z`,
+              transform: `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${ang.toFixed(1)})`,
+              fill: "#ffffff", "fill-opacity": 0.85, "pointer-events": "none",
+            }));
+            break;
+          }
+          acc += l;
+        }
+      }
+    }
     if (!style.center && style.perDir < 2) return;
     const rawPts = RM ? RM.roadPolylineRaw(seg) : null;
     let pieces;
@@ -1639,6 +1671,17 @@
         [-off, off].forEach((o) => node.lanes.appendChild(el("path", { d: offsetPolylineD(pts, o), class: "lane lane-yellow", style: `--w: ${lw}` })));
       } else if (style.center === "dashed") {
         node.lanes.appendChild(el("path", { d: offsetPolylineD(pts, 0), class: "lane lane-yellow", style: `--w: ${(0.18 / SCALE).toFixed(3)}`, ...dashAttrs }));
+      } else if (style.center === "barrier") {
+        // 고속화도로 중앙분리대(콘크리트 — 회백색 굵은 실선)
+        node.lanes.appendChild(el("path", { d: offsetPolylineD(pts, 0), fill: "none", stroke: "#cfcac0", "stroke-width": (0.6 / SCALE).toFixed(3), "pointer-events": "none" }));
+      }
+      if (style.oneway) {
+        // 일방통행: 길 전체를 차로로 나눈 경계마다 흰 점선
+        for (let k = 1; k < style.perDir; k++) {
+          const o = (-seg.width / 2 + k * style.laneW) / SCALE;
+          node.lanes.appendChild(el("path", { d: offsetPolylineD(pts, o), class: "lane lane-white", style: `--w: ${(0.18 / SCALE).toFixed(3)}`, ...dashAttrs }));
+        }
+        continue;
       }
       // 방향별 차로 사이 흰 점선
       for (let k = 1; k < style.perDir; k++) {
@@ -1662,6 +1705,11 @@
     const seg = node.seg;
     // 다리로 지정된 도로는 중심선에 굵은 점선을 덧그려 한눈에 보이게 한다
     if (seg.bridge) node.sidewalk.appendChild(el("path", { d: roadPathD(seg), class: "bridge-mark" }));
+    // 고가도로(elevA/elevB)는 양 가장자리에 하늘색 점선 — 땅 위 길과 겹쳐도 위로 지나가는 길인 걸 알아보게
+    else if (RM && RM.isElevatedRoad && RM.isElevatedRoad(seg)) {
+      const ptsE = roadPolylinePx(seg), offE = seg.width / 2 / SCALE;
+      [-offE, offE].forEach((o) => node.sidewalk.appendChild(el("path", { d: offsetPolylineD(ptsE, o), class: "elev-mark" })));
+    }
     if (!seg.sidewalk && !seg.houses) return;
     const pts = roadPolylinePx(seg);
     if (seg.sidewalk) {
@@ -1720,7 +1768,9 @@
     curveHit.addEventListener("pointerdown", (ev) => startRoadCurveDrag(ev, node));
     wireHoverTip(hit, () => {
       const st = roadStyleOf(node.seg);
-      const kindText = st.kind === "walk" ? " · 보행용 도로" : st.kind === "school" ? ` · 어린이 보호구역 · ${st.lanes}차로` : ` · ${st.lanes}차로`;
+      const kindText = (st.kind === "walk" ? " · 보행용 도로" : st.kind === "school" ? ` · 어린이 보호구역 · ${st.lanes}차로` : st.kind === "expressway" ? ` · 🛣 고속화도로 · ${st.lanes}차로` : ` · ${st.lanes}차로`)
+        + (st.oneway ? " · 일방통행" : "")
+        + (node.seg.elevA > 0 || node.seg.elevB > 0 ? ` · 고가 ${node.seg.elevA || 0}→${node.seg.elevB || 0}m` : "");
       const houseText = node.seg.houses
         ? ` · 🏘️ 주택자동(${node.seg.houses === "left" ? "왼쪽" : node.seg.houses === "right" ? "오른쪽" : "양쪽"}${node.seg.houseRows === 2 ? "·2열" : ""})`
         : "";
@@ -4058,15 +4108,43 @@
         return wrap;
       };
       const kind = node.seg.kind || "car";
-      panelBody.appendChild(choice("도로 종류", [["car", "🚗 일반 도로"], ["walk", "🚶 보행용 도로"], ["school", "🏫 어린이 보호구역"]], kind, (v) => {
+      panelBody.appendChild(choice("도로 종류", [["car", "🚗 일반 도로"], ["walk", "🚶 보행용 도로"], ["school", "🏫 어린이 보호구역"], ["expressway", "🛣 고속화도로"]], kind, (v) => {
+        checkpoint();
         if (v === "car") delete node.seg.kind; else node.seg.kind = v;
+        if (v === "expressway") { delete node.seg.sidewalk; delete node.seg.houses; delete node.seg.houseRows; }
+        if (v === "walk") delete node.seg.oneway;
         updateRoadVisual(node);
         renderPanel();
       }, kind === "walk"
         ? "아파트 단지 안 길처럼 사람이 다니는 길 — 베이지 블록 포장, 차선·차 없음(보도와는 다른 포장이에요)."
         : kind === "school"
           ? "붉은 포장에 '어린이 보호구역'·'30' 글씨, 차가 천천히 다녀요. 교차로 끝에 횡단보도가 기본으로 생겨요."
-          : "아스팔트 + 차선, 차가 다녀요."));
+          : kind === "expressway"
+            ? "강변북로·올림픽대로 같은 자동차 전용도로 — 차로 하나 3.6m, 양옆 방호벽, 왕복이면 가운데 중앙분리대. 횡단보도·정지선·신호등이 없고 가로지르는 길과 평면으로 잇지 않아요(진입로·진출로 끝만 이어요). 차가 조금 빨리 달려요."
+            : "아스팔트 + 차선, 차가 다녀요."));
+      if (kind !== "walk") {
+        const ow = node.seg.oneway === 1 || node.seg.oneway === -1 ? node.seg.oneway : 0;
+        panelBody.appendChild(choice("방향", [[0, "↔ 양방향"], [1, "A → B 일방통행"], [-1, "B → A 일방통행"]], ow, (v) => {
+          checkpoint();
+          if (v) node.seg.oneway = v; else delete node.seg.oneway;
+          updateRoadVisual(node);
+          renderPanel();
+        }, ow
+          ? "지도에 흰 화살표 방향으로만 차가 다녀요(유턴 없음). 진입로·진출로(램프)는 폭 5~7m 일방통행 1차로로 그리면 돼요."
+          : "일방통행으로 바꾸면 노란 중앙선 없이 모든 차로가 한 방향이 돼요."));
+        // 고가(떠 있는 도로) 높이 — 양 끝이 그 자리 땅보다 몇 m 위인지
+        const elevField = (label, key) => fieldNum(label, node.seg[key] || 0, (v) => {
+          if (v > 0) node.seg[key] = Math.round(v * 10) / 10; else delete node.seg[key];
+          updateRoadVisual(node);
+        }, { step: "0.5" });
+        panelBody.appendChild(elevField("고가 높이 A 끝 (m · 0=땅)", "elevA"));
+        panelBody.appendChild(elevField("고가 높이 B 끝 (m · 0=땅)", "elevB"));
+        const eNote = document.createElement("p");
+        eNote.className = "note";
+        eNote.style.marginTop = "-4px";
+        eNote.textContent = "0보다 크면 그만큼 땅 위로 떠서(고가도로) 아래에 기둥이 생기고, 밑으로 다른 길·사람이 지나갈 수 있어요. 진입 경사로는 땅에 닿는 끝 0, 고가에 붙는 끝은 고가와 같은 높이(보통 7~9m)로 두세요. 다른 고가와 이어지는 끝은 높이를 똑같이 맞춰야 매끈해요.";
+        panelBody.appendChild(eNote);
+      }
       if (kind !== "walk") {
         const st = roadStyleOf(node.seg);
         const auto = RM && RM.autoLaneCount ? RM.autoLaneCount(node.seg.width) : 2;
@@ -4075,7 +4153,8 @@
         if (st.lanes >= 2 && lw < 2.75) laneNote += " ⚠️ 너무 좁아요 — 차로를 줄이거나 폭을 넓혀 주세요.";
         else if (st.lanes >= 2 && node.seg.width >= 8 && lw > 4.5) laneNote += " 넓은 편이에요 — 차로를 늘리거나 폭을 줄이면 실제와 비슷해요.";
         if (node.seg.width < 8 && node.seg.lanes == null) laneNote += " 8m 미만은 자동이면 선 없는 골목길로 그려요.";
-        panelBody.appendChild(choice("차선 (왕복 차로 수)", [["auto", `자동(${auto})`], [1, "1"], [2, "2"], [4, "4"], [6, "6"], [8, "8"]],
+        const laneOpts = node.seg.oneway ? [1, 2, 3, 4, 5] : [1, 2, 4, 6, 8];
+        panelBody.appendChild(choice(node.seg.oneway ? "차선 (한 방향 차로 수)" : "차선 (왕복 차로 수)", [["auto", `자동(${RM && RM.roadLaneCount ? RM.roadLaneCount({ ...node.seg, lanes: undefined }) : auto})`], ...laneOpts.map((n) => [n, String(n)])],
           Number.isFinite(node.seg.lanes) ? node.seg.lanes : "auto", (v) => {
             if (v === "auto") delete node.seg.lanes; else node.seg.lanes = v;
             updateRoadVisual(node);
@@ -5937,7 +6016,9 @@
     const curvePart = r.curve ? `, curve: [${fmtNum(r.curve[0])}, ${fmtNum(r.curve[1])}]` : "";
     const sidewalkPart = r.sidewalk ? `, sidewalk: ${fmtNum(r.sidewalk)}` : "";
     const railingPart = r.sidewalk && r.railing ? ", railing: true" : "";
-    const kindPart = r.kind === "walk" || r.kind === "school" ? `, kind: "${r.kind}"` : "";
+    const kindPart = r.kind === "walk" || r.kind === "school" || r.kind === "expressway" ? `, kind: "${r.kind}"` : "";
+    const onewayPart = r.oneway === 1 || r.oneway === -1 ? `, oneway: ${r.oneway}` : "";
+    const elevPart = (r.elevA > 0 ? `, elevA: ${fmtNum(r.elevA)}` : "") + (r.elevB > 0 ? `, elevB: ${fmtNum(r.elevB)}` : "");
     const lanesPart = Number.isFinite(r.lanes) ? `, lanes: ${r.lanes}` : "";
     const swPart = r.sidewalk && r.swStyle && r.swStyle !== "gray" ? `, swStyle: "${r.swStyle}"` : "";
     const housesPart = r.houses === true || r.houses === "both"
@@ -5947,7 +6028,7 @@
     const bridgePart = r.bridge ? ", bridge: true" : "";
     const endParts = ["crosswalkA", "crosswalkB", "signalA", "signalB"].filter((k) => typeof r[k] === "boolean").map((k) => `, ${k}: ${r[k]}`).join("") +
       ["joinA", "joinB"].filter((k) => r[k] === false).map((k) => `, ${k}: false`).join("");
-    return `  { a: [${fmtNum(r.a[0])}, ${fmtNum(r.a[1])}], b: [${fmtNum(r.b[0])}, ${fmtNum(r.b[1])}], width: ${fmtNum(r.width)}${curvePart}${sidewalkPart}${railingPart}${kindPart}${lanesPart}${swPart}${housesPart}${houseRowsPart}${bridgePart}${endParts} },`;
+    return `  { a: [${fmtNum(r.a[0])}, ${fmtNum(r.a[1])}], b: [${fmtNum(r.b[0])}, ${fmtNum(r.b[1])}], width: ${fmtNum(r.width)}${curvePart}${sidewalkPart}${railingPart}${kindPart}${onewayPart}${lanesPart}${swPart}${housesPart}${houseRowsPart}${bridgePart}${elevPart}${endParts} },`;
   }
   function serializeWater(w) {
     const parts = [`name: ${JSON.stringify(w.name || "강")}`];
