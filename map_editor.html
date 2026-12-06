@@ -910,7 +910,7 @@
     return out;
   }
 
-  // 아파트 단지(지상): { name, pts, style?, paving?, angle?, parking?, carFill?, trees?, shrubs?, lamps?, benches?, seed? }
+  // 아파트 단지(지상): { name, pts, style?, paving?, angle?, parking?, carFill?, trees?, shrubs?, lamps?, benches?, playground?, seed? }
   function parseAptComplexes(src) {
     const out = [];
     for (const raw of arrayBlock(src, "APT_COMPLEXES").split("\n")) {
@@ -940,6 +940,8 @@
           if (lmBool) c.lamps = lmBool[1] === "true";
           const bnBool = line.match(/\bbenches:\s*(true|false)/);
           if (bnBool) c.benches = bnBool[1] === "true";
+          const pgBool = line.match(/\bplayground:\s*(true|false)/);
+          if (pgBool) c.playground = pgBool[1] === "true";
           const sd = grab(line, /\bseed:\s*(\d+)/, Number);
           if (Number.isFinite(sd)) c.seed = sd;
           out.push(c);
@@ -2678,10 +2680,10 @@
 
   // ── 아파트 단지(지상, APT_COMPLEXES): 자유 다각형으로 구역을 그리면 건물을 피해 주차선·차량·조경 자동 생성 ──
   const APT_STYLE_DEFAULTS = {
-    classic: { label: "구축 지상주차형", paving: "asphalt", parking: true, carFill: 0.65, trees: "medium", shrubs: true, lamps: true, benches: true },
-    dense:   { label: "주차 밀집형",    paving: "asphalt", parking: true, carFill: 0.82, trees: "low",    shrubs: false, lamps: true, benches: false },
-    park:    { label: "공원형 조경 단지", paving: "block",   parking: false, carFill: 0,   trees: "high",   shrubs: true, lamps: true, benches: true },
-    modern:  { label: "신축 복합형",    paving: "grayblock", parking: true, carFill: 0.45, trees: "high", shrubs: true, lamps: true, benches: true },
+    classic: { label: "구축 지상주차형", paving: "asphalt", parking: true, carFill: 0.65, trees: "medium", shrubs: true, lamps: true, benches: true, playground: false },
+    dense:   { label: "주차 밀집형",    paving: "asphalt", parking: true, carFill: 0.82, trees: "low",    shrubs: false, lamps: true, benches: false, playground: false },
+    park:    { label: "공원형 조경 단지", paving: "block",   parking: false, carFill: 0,   trees: "high",   shrubs: true, lamps: true, benches: true, playground: true },
+    modern:  { label: "신축 복합형",    paving: "grayblock", parking: true, carFill: 0.45, trees: "high", shrubs: true, lamps: true, benches: true, playground: false },
   };
   const aptNodes = [];
   let pendingApt = null; // add-apt 모드에서 찍고 있는 꼭짓점들 [[x, z], ...]
@@ -2701,7 +2703,8 @@
     const st = APT_STYLE_DEFAULTS[c.style] || APT_STYLE_DEFAULTS.classic;
     const pOn = c.parking !== undefined ? c.parking : st.parking;
     const tr = c.trees ?? st.trees;
-    const tag = `${pOn ? "🅿️" : ""}${tr !== "none" ? "🌳" : ""}`;
+    const pgOn = c.playground !== undefined ? c.playground : st.playground;
+    const tag = `${pOn ? "🅿️" : ""}${tr !== "none" ? "🌳" : ""}${pgOn ? "🛝" : ""}`;
     node.label.textContent = `${tag ? tag + " " : ""}${c.name || "아파트 단지"}`;
     node.handles.innerHTML = "";
     if (!isSel) return;
@@ -3865,6 +3868,7 @@
       const curShrubs = c.shrubs !== undefined ? !!c.shrubs : st.shrubs;
       const curLamps = c.lamps !== undefined ? !!c.lamps : st.lamps;
       const curBenches = c.benches !== undefined ? !!c.benches : st.benches;
+      const curPlayground = c.playground !== undefined ? !!c.playground : st.playground;
 
       const h2 = document.createElement("h2");
       h2.textContent = c.name || "아파트 단지(지상)";
@@ -3924,7 +3928,7 @@
         (val) => {
           c.style = val;
           delete c.paving; delete c.parking; delete c.carFill;
-          delete c.trees; delete c.shrubs; delete c.lamps; delete c.benches;
+          delete c.trees; delete c.shrubs; delete c.lamps; delete c.benches; delete c.playground;
           updateAptVisual(node);
           renderPanel();
         },
@@ -4009,6 +4013,11 @@
       }));
       panelBody.appendChild(makeCheck("🪑 쉼터 벤치 (녹지·마당 주변)", curBenches, (on) => {
         if (on === st.benches) delete c.benches; else c.benches = on;
+        renderPanel();
+      }));
+      panelBody.appendChild(makeCheck("🛝 놀이터 자동 생성 (미끄럼틀+그네, 단지당 한두 곳)", curPlayground, (on) => {
+        if (on === st.playground) delete c.playground; else c.playground = on;
+        updateAptVisual(node);
         renderPanel();
       }));
 
@@ -5123,6 +5132,7 @@
     if (typeof c.shrubs === "boolean") parts.push(`shrubs: ${c.shrubs}`);
     if (typeof c.lamps === "boolean") parts.push(`lamps: ${c.lamps}`);
     if (typeof c.benches === "boolean") parts.push(`benches: ${c.benches}`);
+    if (typeof c.playground === "boolean") parts.push(`playground: ${c.playground}`);
     if (Number.isFinite(c.seed) && c.seed !== 1) parts.push(`seed: ${Math.round(c.seed)}`);
     parts.push(`pts: [${c.pts.map(([x, zz]) => `[${fmtNum(x)}, ${fmtNum(zz)}]`).join(", ")}]`);
     return `  { ${parts.join(", ")} },`;
@@ -5223,12 +5233,16 @@
   // ── 터치: 확대 배율에 맞춰 손잡이·클릭 영역을 손가락 크기로 ──
   function refreshTouchSizes() {
     const touchPx = COARSE ? 22 : 10; // 화면에서 최소 이만큼(반지름)은 잡히게
-    const hitK = Math.min(3, Math.max(1, touchPx / zoom / 16));
-    const handleK = COARSE ? Math.min(3, Math.max(1, 9 / zoom / 7)) : 1;
+    // 마우스(COARSE 아님)는 "최소 크기" 바닥(1)을 안 두고 계속 줄어들게 해서, 확대해도
+    // 손잡이·아이콘이 화면에서 항상 같은 크기로 보이게 한다(= 확대했을 때 미세 조정이 되게) —
+    // 터치는 손가락이 작게 찍히면 안 되니 기존처럼 1 아래로는 안 줄인다.
+    const floorMouse = 0.2;
+    const hitK = COARSE ? Math.min(3, Math.max(1, touchPx / zoom / 16)) : Math.min(3, Math.max(floorMouse, touchPx / zoom / 16));
+    const handleK = COARSE ? Math.min(3, Math.max(1, 9 / zoom / 7)) : Math.min(3, Math.max(floorMouse, 9 / zoom / 7));
     svg.style.setProperty("--hit-k", hitK.toFixed(3));
     svg.style.setProperty("--handle-k", handleK.toFixed(3));
     svg.style.setProperty("--lane-min", (1.2 / zoom).toFixed(3)); // 차선은 화면에서 최소 1.2px
-    svg.style.setProperty("--cw-k", Math.max(1, (COARSE ? 12 : 8) / zoom / 9).toFixed(3)); // 신호등 점은 화면에서 최소 이만큼(반지름 px)
+    svg.style.setProperty("--cw-k", (COARSE ? Math.max(1, 12 / zoom / 9) : Math.max(floorMouse, 8 / zoom / 9)).toFixed(3)); // 신호등 점은 화면에서 최소 이만큼(반지름 px)
     Object.keys(placeNodes).forEach((id) => updateRotHandle(Number(id)));
     parkNodes.forEach(updateParkVisual);
   }

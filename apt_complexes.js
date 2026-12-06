@@ -20,6 +20,7 @@ export const APT_PRESETS = {
     shrubs: true,
     lamps: true,
     benches: true,
+    playground: false,
   },
   dense: {
     label: "주차 밀집형",
@@ -30,6 +31,7 @@ export const APT_PRESETS = {
     shrubs: false,
     lamps: true,
     benches: false,
+    playground: false,
   },
   park: {
     label: "공원형 조경 단지",
@@ -40,6 +42,7 @@ export const APT_PRESETS = {
     shrubs: true,
     lamps: true,
     benches: true,
+    playground: true,
   },
   modern: {
     label: "신축 복합형",
@@ -50,6 +53,7 @@ export const APT_PRESETS = {
     shrubs: true,
     lamps: true,
     benches: true,
+    playground: false,
   },
 };
 
@@ -359,6 +363,64 @@ function buildBenchGeometry() {
   return geo;
 }
 
+// 놀이터 한 세트(미끄럼틀 + 그네 2인승) — 안전매트 바닥과 분리된 지오메트리 2개를 돌려준다
+// (바닥은 무채색 포장 위에 도드라지는 색, 놀이기구는 밝은 원색 하나로 단순화해 과부하 없이 가볍게)
+function buildPlaygroundGeometries() {
+  const addPart = (list, geo) => {
+    geo.computeVertexNormals?.();
+    const n = geo.index ? geo.toNonIndexed() : geo;
+    if (n !== geo) geo.dispose();
+    list.push(n);
+  };
+  const addBox = (list, w, h, d, x, y, z, rx = 0) => {
+    const g = new THREE.BoxGeometry(w, h, d);
+    if (rx) g.rotateX(rx);
+    g.translate(x, y, z);
+    addPart(list, g);
+  };
+  const addCyl = (list, rTop, rBot, h, x, y, z, rx = 0) => {
+    const g = new THREE.CylinderGeometry(rTop, rBot, h, 6);
+    if (rx) g.rotateX(rx);
+    g.translate(x, y, z);
+    addPart(list, g);
+  };
+
+  // 미끄럼틀(플랫폼+경사판+양옆 난간+사다리 기둥) — 전부 로컬 원점(0,0,0) 기준 상대 배치
+  const equip = [];
+  addBox(equip, 1.3, 0.12, 1.3, -1.7, 1.1, 0);          // 상단 플랫폼
+  addBox(equip, 1.0, 0.08, 2.7, 0, 0.6, 1.05, -0.5);     // 경사 슬라이드판
+  addBox(equip, 0.08, 0.5, 1.3, -2.25, 1.4, 0);          // 좌 난간
+  addBox(equip, 0.08, 0.5, 1.3, -1.15, 1.4, 0);          // 우 난간
+  addCyl(equip, 0.06, 0.06, 1.1, -2.2, 0.55, -0.55);     // 사다리 기둥 1
+  addCyl(equip, 0.06, 0.06, 1.1, -1.2, 0.55, -0.55);     // 사다리 기둥 2
+
+  // 그네(A자 지지대 4개+상단 바+좌석 2개)
+  const SW_Z = -2.6, SW_HALF = 1.3;
+  addCyl(equip, 0.07, 0.07, SW_HALF * 2, 0, 2.0, SW_Z, Math.PI / 2); // 상단 가로 바
+  for (const side of [-1, 1]) {
+    for (const lean of [-1, 1]) {
+      const g = new THREE.CylinderGeometry(0.07, 0.09, 2.15, 6);
+      g.translate(0, 1.075, 0);
+      g.rotateX(lean * 0.4);
+      g.translate(side * SW_HALF, 0, SW_Z);
+      addPart(equip, g);
+    }
+  }
+  addBox(equip, 0.42, 0.06, 0.22, -SW_HALF * 0.55, 0.95, SW_Z); // 좌석 1
+  addBox(equip, 0.42, 0.06, 0.22, SW_HALF * 0.55, 0.95, SW_Z);  // 좌석 2
+
+  const equipGeo = mergeGeometries(equip, false);
+  equip.forEach((g) => g.dispose());
+  equipGeo.computeBoundingSphere();
+
+  // 안전 매트 바닥(미끄럼틀+그네를 한 번에 덮는 5m × 6.8m 패드)
+  const groundGeo = new THREE.BoxGeometry(5.0, 0.08, 6.8);
+  groundGeo.translate(-0.6, 0.02, -0.6);
+  groundGeo.computeBoundingSphere();
+
+  return { equipGeo, groundGeo };
+}
+
 // 지형에 밀착되는 단지 바닥 포장 메시 생성 (최대 변 길이 11m로 세분화)
 function buildConformedComplexPaving(poly, getTerrainY, W) {
   const contour = poly.map(([x, z]) => new THREE.Vector2(x, z));
@@ -458,7 +520,7 @@ export function computeAptComplexLayout({
 }) {
   const validComplexes = (complexes || []).filter((c) => c && Array.isArray(c.pts) && c.pts.length >= 3);
   if (!validComplexes.length) {
-    return { pavings: [], bays: [], cars: [], trees: [], planters: [], lamps: [], benches: [] };
+    return { pavings: [], bays: [], cars: [], trees: [], planters: [], lamps: [], benches: [], playgrounds: [] };
   }
 
   const W = worldScale;
@@ -518,6 +580,7 @@ export function computeAptComplexLayout({
   const planters = []; // { x, z, yaw }
   const lamps = [];    // { x, z }
   const benches = [];  // { x, z, yaw }
+  const playgrounds = []; // { x, z, yaw }
 
   function slopeTooSteep(cx, cz, radius) {
     if (!getTerrainY) return false;
@@ -541,6 +604,7 @@ export function computeAptComplexLayout({
     const shrubsOn = complex.shrubs !== undefined ? !!complex.shrubs : preset.shrubs;
     const lampsOn = complex.lamps !== undefined ? !!complex.lamps : preset.lamps;
     const benchesOn = complex.benches !== undefined ? !!complex.benches : preset.benches;
+    const playgroundOn = complex.playground !== undefined ? !!complex.playground : preset.playground;
 
     const poly = complex.pts;
     if (pavingKind && pavingKind !== "none") {
@@ -742,7 +806,25 @@ export function computeAptComplexLayout({
       }
     }
 
-    // 4-B) 화단·관목 (건물 주변 & 외곽 경계선 따라 정돈된 녹지)
+    // 4-B) 놀이터(미끄럼틀+그네 세트) — 나무·화단보다 먼저 자리를 잡아야 빽빽한 조경수에
+    // 빈자리를 다 뺏기지 않는다(뒤 단계들은 occGrid를 보고 이 자리를 자동으로 피해 간다).
+    // 자리를 넓게 써서 단지 안에 어쩌다 한두 곳만 생기게 한다.
+    if (playgroundOn) {
+      const pgStep = 46.0;
+      for (let u = minU + 10; u <= maxU - 10; u += pgStep) {
+        for (let v = minV + 10; v <= maxV - 10; v += pgStep) {
+          if (rnd() > 0.8) continue;
+          const yaw = thetaRad + (Math.floor(rnd() * 4) * Math.PI) / 2;
+          const [px, pz] = toWorld(u + (rnd() - 0.5) * 6, v + (rnd() - 0.5) * 6);
+          if (isClear(px, pz, 4.3, 3.6, yaw, 2.2, true)) {
+            addOccupied(makeObb(px, pz, 4.3, 3.6, yaw));
+            playgrounds.push({ x: px, z: pz, yaw });
+          }
+        }
+      }
+    }
+
+    // 4-C) 화단·관목 (건물 주변 & 외곽 경계선 따라 정돈된 녹지)
     if (shrubsOn) {
       for (let i = 0; i < poly.length; i++) {
         const a = poly[i], b = poly[(i + 1) % poly.length];
@@ -766,7 +848,7 @@ export function computeAptComplexLayout({
       }
     }
 
-    // 4-C) 단지 조경수 (외곽 가로수 + 빈 마당·건물 사이 조경수)
+    // 4-D) 단지 조경수 (외곽 가로수 + 빈 마당·건물 사이 조경수)
     if (treeMode !== "none") {
       const spacing = treeMode === "high" ? 7.2 : treeMode === "low" ? 14.5 : 10.2;
       const keepProb = treeMode === "high" ? 0.85 : treeMode === "low" ? 0.52 : 0.7;
@@ -812,7 +894,7 @@ export function computeAptComplexLayout({
       }
     }
 
-    // 4-D) 단지 내 보안등 (가로등) + 쉼터 벤치
+    // 4-E) 단지 내 보안등 (가로등) + 쉼터 벤치
     if (lampsOn) {
       const lampStep = 24.0;
       for (let u = minU + 8; u <= maxU - 8; u += lampStep) {
@@ -840,9 +922,10 @@ export function computeAptComplexLayout({
         }
       }
     }
+
   }
 
-  return { pavings, bays, cars, trees, planters, lamps, benches };
+  return { pavings, bays, cars, trees, planters, lamps, benches, playgrounds };
 }
 
 // ── 5) 청크 기반 InstancedMesh 생성 & 가시성 컬링 ──
@@ -864,7 +947,7 @@ export function buildAptComplexes({
   const emptyApi = {
     updateVisibility() {},
     setVisible() {},
-    getStats: () => ({ complexes: 0, bays: 0, cars: 0, trees: 0, planters: 0, lamps: 0, benches: 0, totalChunks: 0, visibleDrawCalls: 0 }),
+    getStats: () => ({ complexes: 0, bays: 0, cars: 0, trees: 0, planters: 0, lamps: 0, benches: 0, playgrounds: 0, totalChunks: 0, visibleDrawCalls: 0 }),
   };
   if (!scene || !Array.isArray(complexes) || !complexes.length) {
     if (typeof window !== "undefined") window.__aptComplexes = emptyApi;
@@ -1065,6 +1148,16 @@ export function buildAptComplexes({
     );
   }
 
+  // 8) 놀이터(미끄럼틀+그네) — 안전매트 바닥 + 기구, 각각 청크 InstancedMesh로
+  if (layout.playgrounds.length) {
+    const { equipGeo, groundGeo } = buildPlaygroundGeometries();
+    const equipMat = new THREE.MeshStandardMaterial({ color: 0xe2572c, roughness: 0.6, metalness: 0.08 });
+    const groundMat = new THREE.MeshStandardMaterial({ color: 0xc97a3a, roughness: 0.95 });
+    const pgMatrix = (p) => makeTerrainAlignedMatrix(p.x, p.z, p.yaw, 1, 1, 1, getTerrainY, W, 0.02);
+    emitChunkedInstances(layout.playgrounds, groundGeo, groundMat, pgMatrix);
+    emitChunkedInstances(layout.playgrounds, equipGeo, equipMat, pgMatrix);
+  }
+
   let enabled = true;
   let lastVisible = chunks.length;
 
@@ -1103,6 +1196,7 @@ export function buildAptComplexes({
         planters: layout.planters.length,
         lamps: layout.lamps.length,
         benches: layout.benches.length,
+        playgrounds: layout.playgrounds.length,
         totalChunks: chunks.length,
         visibleDrawCalls: lastVisible,
       };
