@@ -148,7 +148,7 @@ export const PLACES = [
   { id: 217, name: "금호1가동 주민센터", floors: 5, type: "아파트", x: -347, z: -63.7, model: "models/place_금호1가동주민센터.glb", rotationDeg: 28.9, scaleRatio: 1.5 },
   { id: 218, name: "GS25", floors: 15, type: "아파트", x: -21.8, z: -576.1, model: "models/place_gs25극미점.glb", scaleRatio: 1.8 },
   { id: 219, name: "상가", floors: 15, type: "기타", x: 2.6, z: -510.1, model: "models/place_산마을돈타운2.glb", scaleRatio: 1.4 },
-  { id: 220, name: "주택가", floors: 4, type: "기타", x: 8.7, z: -359.9, y: 4, model: "models/place_금북남전체구역.glb", rotationDeg: 0.6, scaleRatio: 1.4 },
+  { id: 220, name: "주택가", floors: 4, type: "기타", x: 8.7, z: -359.9, y: 4, model: "models/place_금북남전체구역.glb", rotationDeg: 0.6, scaleRatio: 1.3 },
   { id: 222, name: "", floors: 5, type: "기타", x: -586.3, z: 65.4, y: -1, model: "models/place_골드축산.glb", rotationDeg: -1.4, scaleRatio: 1.5 },
   { id: 223, name: "행복한교회", floors: 5, type: "기타", x: 107.8, z: -495.1, model: "models/place_행복한교회.glb", rotationDeg: 5.5, scaleRatio: 1.5 },
   { id: 224, name: "대림상가", floors: 5, type: "기타", x: 59, z: -564.4, model: "models/place_대림독서실.glb", rotationDeg: -15.6, scaleRatio: 1.3 },
@@ -358,7 +358,7 @@ export const ROAD_SEGMENTS = [
   { a: [155.4, -311.1], b: [159.8, -455.2], width: 10, sidewalk: 5 },
   { a: [147.1, -499.1], b: [159.8, -455.2], width: 10, curve: [163.3, -464.5], sidewalk: 5 },
   { a: [796.2, -534.5], b: [269.4, -217], width: 30, curve: [302, -224.5], sidewalk: 10 },
-  { a: [79.4, -384.6], b: [79.2, -252.4], width: 25, sidewalk: 15, lanes: 6 },
+  { a: [79.4, -384.6], b: [79.2, -252.4], width: 25, sidewalk: 15, railing: true, lanes: 6 },
   { a: [548, -380.3], b: [616.4, -269.9], width: 20, sidewalk: 5 },
   { a: [741.4, -346.3], b: [616.4, -269.9], width: 10, sidewalk: 5 },
   { a: [79.2, -252.4], b: [-11.5, -251.9], width: 5, sidewalk: 15, kind: "school", lanes: 1, swStyle: "beige", signalA: false },
@@ -399,7 +399,7 @@ export const ROAD_SEGMENTS = [
   { a: [-159.1, 228.2], b: [7.4, 301.6], width: 30, curve: [-59, 264.3], sidewalk: 10 },
   { a: [35.7, 318.1], b: [146.8, 402.9], width: 30, sidewalk: 10 },
   { a: [-393.5, -19.3], b: [-281.8, -111.9], width: 30, curve: [-309.1, -35.6], sidewalk: 15 },
-  { a: [79.4, -384.6], b: [61.6, -482.5], width: 25, curve: [76.5, -436], sidewalk: 15, lanes: 6 },
+  { a: [79.4, -384.6], b: [61.6, -482.5], width: 25, curve: [76.5, -436], sidewalk: 15, railing: true, lanes: 6 },
   { a: [-53.7, -821.8], b: [-17.5, -620.2], width: 25, curve: [-77.8, -689.1], sidewalk: 15, lanes: 6 },
   { a: [-54.1, -1005.7], b: [-50.9, -887.2], width: 25, curve: [-49.7, -948.9], sidewalk: 15, lanes: 6 },
   { a: [-37.5, -460.6], b: [-50.4, -367.7], width: 5, curve: [-37, -406.5], sidewalk: 10, kind: "school", lanes: 1, swStyle: "beige" },
@@ -687,7 +687,7 @@ export const ROAD_SEGMENTS = [
   { a: [-54.3, -192.9], b: [-54.6, -251.6], width: 5, sidewalk: 5, kind: "school", lanes: 1, swStyle: "beige" },
   { a: [79.2, -252.4], b: [79.1, -194], width: 25, sidewalk: 15, lanes: 6 },
   { a: [-11.5, -251.9], b: [-11.2, -193], width: 5, curve: [-12.7, -206.6], sidewalk: 5, kind: "school" },
-  { a: [-11.5, -251.9], b: [-54.6, -251.6], width: 5, sidewalk: 5, kind: "school", lanes: 1, swStyle: "beige" },
+  { a: [-11.5, -251.9], b: [-54.6, -251.6], width: 5, sidewalk: 10, kind: "school", lanes: 1, swStyle: "beige" },
   { a: [61.6, -482.5], b: [49.9, -514.3], width: 25, curve: [56.5, -498.7], sidewalk: 15, lanes: 6 },
   { a: [29.7, -554.8], b: [-17.5, -620.2], width: 25, curve: [10, -589.1], sidewalk: 15, lanes: 6 },
   { a: [49.9, -514.3], b: [29.7, -554.8], width: 25, curve: [41.1, -535.1], sidewalk: 15, lanes: 6 },
@@ -839,6 +839,7 @@ export const TERRAIN_SHAPES = [
   { name: "구역 12", h: -0.9, pts: [[-342.6, 124.7, -0.7], [-335.8, 134.1], [-324.6, 147.7, 3], [-323.6, 111.4, 3], [-329.9, 57.3, 3], [-364.3, 77.8, 4.5], [-358.3, 103, -0.6]] },
   { name: "구역 13", h: -27.7, pts: [[633.7, -268.7, -11.5], [769.1, -349.5, -11.5], [819.9, -382.6, -11.5], [772.4, -466.5, -11.5], [682.5, -415.2, -11.5], [674.6, -429, -26.8], [574.1, -366.6, -23.6], [623.8, -286.4], [623.8, -286.4, -11.5]] },
   { name: "구역 14", h: 1.1, pts: [[-283.7, 122.8, -9.7], [-285, 150.3, -9.7], [-324.6, 147.9, -9.7], [-335.8, 134.1, -1.9], [-353.6, 146.4, -2.5], [-332.5, 154.4, -3.7], [-274.8, 173.4, -4.4], [-205, 192.1, -6.5], [-140.8, 208.3, -9.7], [-137, 136.3, -9.7], [-3.9, 144.7, -9.7], [-22.1, 116.9, -9.7], [-139.8, 110.4, -9.7], [-144.1, 114.8, -9.7], [-147.7, 130.9, -9.7]] },
+  { name: "구역 15", h: 9.3, pts: [[-41.6, -264.2, 9.3], [51.7, -269.7, -5], [51.9, -378.4, -5], [47.3, -424.9, -5], [39.3, -461.1, -5], [36.9, -469.3, -5], [13.9, -467.8, 3], [-9.9, -464.4, 6], [-21.3, -461.1, 8], [-25, -459.3, 11.4], [-26.8, -419.9, 12], [-30.4, -394.4, 12.1], [-34.6, -376.5, 12], [-38, -365.5, 12.1], [-39.6, -320.1, 11.2]] },
 ];
 
 // 교차로 구역 — 신금호역 교차로처럼 도로 여러 개가 넓게 모이는 복잡한 다지 교차로를 하나의 구역으로 묶는다.
