@@ -165,7 +165,7 @@ export const PLACES = [
   { id: 240, name: "금호센트럴자이 102동", floors: 15, type: "아파트", x: -278, z: 280.2, model: "models/place_금호센트럴자이102.glb", rotationDeg: 4.8, scaleRatio: 1.3 },
   { id: 241, name: "금호센트럴자이 101동", floors: 15, type: "아파트", x: -362.1, z: 259.2, model: "models/place_금호센트럴자이101.glb", scaleRatio: 1.3 },
   { id: 242, name: "구립성동청소년독서실", floors: 5, type: "도서관", x: 308.2, z: -196.9, model: "models/place_구립성동청소년독서실.glb" },
-  { id: 245, name: "", floors: 15, type: "아파트", x: -160.5, z: -6.6, model: "models/place_금파힐통합.glb", terrain: "baked" },
+  { id: 245, name: "", floors: 15, type: "아파트", x: -160.5, z: -6.6, model: "models/place_금파힐261206.glb", terrain: "baked" },
   { id: 246, name: "", floors: 1, type: "버스정류장", x: -264, z: -105.7, model: "models/asset_버스정류장.glb", rotationDeg: -101.8, stopId: "04509" },
   { id: 247, name: "", floors: 15, type: "식당", x: -580, z: 85.6, model: "models/place_영자네곱창.glb", rotationDeg: 12, scaleRatio: 1.5 },
   { id: 248, name: "", floors: 3, type: "식당", x: -576.9, z: 112, model: "models/place_페리카나.glb", scaleRatio: 1.5 },
