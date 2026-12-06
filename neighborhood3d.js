@@ -8050,7 +8050,7 @@ function updateGoalHud() {
     const arrow = compassArrowFor(dx, dz);
     distText = goal.isRemote ? ` · 신금호역 ${rawM}m ${arrow}` : ` · ${rawM}m ${arrow}`;
   }
-  goalHudEl.textContent = `🎯 ${goal.timeText} ${goal.label}${distText}`;
+  goalHudEl.textContent = `다음 일정: 🎯 ${goal.timeText} ${goal.label}${distText}`;
   goalHudEl.hidden = false;
 }
 
