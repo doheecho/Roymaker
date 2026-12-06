@@ -7,7 +7,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import * as MAP_DATA from "./map_data.js?v=20261205a";
+import * as MAP_DATA from "./map_data.js?v=20261206a";
 import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D } from "./road_markings.js?v=20261128a";
 import { FENCE_TYPES, DEFAULT_FENCE_TYPE } from "./fence_types.js?v=20261125b";
 import { TERRAIN_ALIGN, TERRAIN_GLB_FILE } from "./terrain_align.js?v=20261205a";
@@ -1807,7 +1807,9 @@ function buildTerrainShapeWalls() {
     st.idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
   };
   const EPS = 0.25 * W, STEP = 1.5 * W, MIN = SHAPE_WALL_MIN_RAW * W, CAPW = 0.35 * W;
-  const GB_OX = -133.9, GB_OZ = -481.3; // 금북초 원점(raw m)
+  const gbPlace = PLACES.find((p) => p.id === 66);
+  const GB_OX = gbPlace ? gbPlace.x : -116.1;
+  const GB_OZ = gbPlace ? gbPlace.z : -478.7; // 금북초 원점(raw m)
   // 동쪽 옹벽 벽화 연속 U좌표: 남쪽 계단 끝(61.14, 103.96) -> 커브 -> 교문 -> 남동측 옹벽 북쪽(-17.5)까지 단조 증가
   const eastMuralU = (wx, wz) => {
     const rx = wx / W - GB_OX, rz = wz / W - GB_OZ;
@@ -11181,8 +11183,9 @@ function updatePedestrians(dt) {
 // 인조잔디 축구장 6대6 경기 + 굴러다니는 축구공, 육상 트랙 달리기, 남측 농구장 놀이,
 // 동측 광장·본관 앞·교문 보행로를 오가는 학생·선생님들을 InstancedMesh로 가볍게 그린다.
 // ════════════════════════════════════════════════════════════════════════════
-const GB_ORIGIN_X = -133.9;
-const GB_ORIGIN_Z = -481.3;
+const gbOriginPlace = PLACES.find((p) => p.id === 66);
+const GB_ORIGIN_X = gbOriginPlace ? gbOriginPlace.x : -116.1;
+const GB_ORIGIN_Z = gbOriginPlace ? gbOriginPlace.z : -478.7;
 const GB_FIELD_CX = -5.45;
 const GB_FIELD_CZ = 32.312;
 const GB_NORTH_GOAL_Z = -8.22;
