@@ -53,9 +53,23 @@ const MID_SNAP_EXTRA = 3; // 길 중간 횡단보도: 도로 가장자리에서 
 //         17~23m 6 · 23m 이상 8
 // swStyle: 보도블록 무늬 — 없으면 "gray"(회색 블록), "red"(붉은 벽돌), "beige"(베이지 블록), "twotone"(회색·붉은 투톤)
 // ════════════════════════════════════════════════════════════════════════════
+// kind "expressway" = 고속화도로(강변북로·올림픽대로처럼) — 차로 하나 3.6m, 왕복이면 가운데 콘크리트 중앙분리대,
+//         교차로 횡단보도·정지선 없음. 진입로·출입로(램프)는 폭 좁은 일방통행 도로로 그린다.
+// oneway: 1 = a→b 방향으로만, -1 = b→a 방향으로만(일반 도로·고속화도로 모두). 일방통행이면 노란 중앙선 없이
+//         모든 차로가 한 방향 — 차로 사이 흰 점선.
+// elevA·elevB: 고가(다리처럼 떠 있는 도로) — 양 끝이 그 자리 땅보다 몇 m 높은지(raw m). 사이는 직선으로 잇고
+//         땅에서 2m 넘게 뜬 곳엔 교각을 세운다. 진입로는 한쪽 끝 0, 다른 쪽 끝 고가 높이로 두면 경사로가 된다.
 export const SIDEWALK_STYLES = ["gray", "red", "beige", "twotone"];
+export const EXPRESSWAY_LANE_W = 3.6;
 export function roadKind(seg) {
-  return seg.kind === "walk" || seg.kind === "school" ? seg.kind : "car";
+  return seg.kind === "walk" || seg.kind === "school" || seg.kind === "expressway" ? seg.kind : "car";
+}
+export function roadOneway(seg) {
+  const o = Number(seg.oneway);
+  return o === 1 || o === -1 ? o : 0;
+}
+export function isElevatedRoad(seg) {
+  return !!seg.bridge || Number(seg.elevA) > 0 || Number(seg.elevB) > 0;
 }
 export function autoLaneCount(width) {
   if (width < 6) return 1;
@@ -67,7 +81,12 @@ export function autoLaneCount(width) {
 export function roadLaneCount(seg) {
   if (roadKind(seg) === "walk") return 0;
   const n = Math.round(Number(seg.lanes));
-  return Number.isFinite(n) && n >= 1 ? n : autoLaneCount(seg.width);
+  if (Number.isFinite(n) && n >= 1) return n;
+  if (roadKind(seg) === "expressway") {
+    const k = Math.max(1, Math.round(seg.width / EXPRESSWAY_LANE_W));
+    return roadOneway(seg) ? k : Math.max(2, k - (k % 2)); // 왕복이면 짝수
+  }
+  return autoLaneCount(seg.width);
 }
 // 노면 모양 — surface: "asphalt"|"alley"|"walk"|"school", center: null|"dashed"(노란 점선)|"double"(노란 겹실선),
 // perDir: 방향별 차로 수(그 사이에 흰 점선), laneW: 차로 하나 폭(raw), rank: 겹칠 때 위에 그릴 순서(클수록 위)
@@ -77,11 +96,18 @@ export function roadLook(seg) {
   if (kind === "walk") return { kind, surface: "walk", center: null, lanes: 0, perDir: 0, laneW: w, rank: 0 };
   const explicit = seg.lanes != null && Number.isFinite(Number(seg.lanes));
   const lanes = roadLaneCount(seg);
-  const narrow = w < 8 && !explicit; // 좁은 골목·이면도로(차로 수를 따로 정하지 않았으면 선 없음)
-  const center = narrow || lanes < 2 ? null : lanes >= 4 ? "double" : "dashed";
+  const oneway = roadOneway(seg);
+  const expressway = kind === "expressway";
+  const narrow = w < 8 && !explicit && !expressway && !oneway; // 좁은 골목·이면도로(차로 수를 따로 정하지 않았으면 선 없음)
+  if (oneway) {
+    // 일방통행: 모든 차로가 한 방향 — 중앙선 없음, perDir = 전체 차로 수
+    const rank = expressway ? 5 : lanes <= 2 ? 2 : lanes <= 4 ? 3 : 4;
+    return { kind, surface: kind === "school" ? "school" : "asphalt", center: null, lanes, perDir: lanes, laneW: w / lanes, rank, oneway };
+  }
+  const center = narrow || lanes < 2 ? null : expressway ? "barrier" : lanes >= 4 ? "double" : "dashed";
   const perDir = narrow || lanes < 2 ? 0 : Math.floor(lanes / 2);
-  const rank = narrow ? 1 : lanes <= 2 ? 2 : lanes <= 4 ? 3 : 4;
-  return { kind, surface: kind === "school" ? "school" : narrow ? "alley" : "asphalt", center, lanes, perDir, laneW: lanes ? w / lanes : w, rank };
+  const rank = expressway ? 5 : narrow ? 1 : lanes <= 2 ? 2 : lanes <= 4 ? 3 : 4;
+  return { kind, surface: kind === "school" ? "school" : narrow ? "alley" : "asphalt", center, lanes, perDir, laneW: lanes ? w / lanes : w, rank, oneway: 0 };
 }
 // 교차로 노면표시(정지선·차선 비우기)를 하는 길 — 8m 미만 골목길과 보행용 도로는 아니다
 export function isMarkedRoad(seg) {
@@ -348,13 +374,17 @@ export function computeRoadMarkings(segs, midList = [], zones = []) {
       continue;
     }
     // 13m 이상이거나 왕복 4차로 이상, 또는 어린이 보호구역이면 횡단보도가 기본
-    const autoCw = w >= CROSSWALK_MIN_WIDTH || roadLaneCount(r.seg) >= 4 || roadKind(r.seg) === "school";
+    const autoCw = roadKind(r.seg) !== "expressway" && !isElevatedRoad(r.seg) && (w >= CROSSWALK_MIN_WIDTH || roadLaneCount(r.seg) >= 4 || roadKind(r.seg) === "school");
     const cwOverride = e.which === "a" ? r.seg.crosswalkA : r.seg.crosswalkB;
     let cw = cwOverride === true ? true : cwOverride === false ? false : autoCw;
     junctionEnds.push({ seg: e.i, which: e.which, auto: autoCw, zone: Math.min(maxGap, c + CROSSWALK_DEPTH + STOP_LINE_GAP + STOP_LINE_WIDTH) });
     let stopAt = cw ? c + CROSSWALK_DEPTH + STOP_LINE_GAP : c + 0.3;
     if (stopAt + STOP_LINE_WIDTH > maxGap) { cw = false; stopAt = c + 0.3; }
-    const drawStop = stopAt + STOP_LINE_WIDTH <= maxGap;
+    // 고속화도로·고가(합류·분기)와 일방통행에서 교차로를 "빠져나가는" 끝에는 정지선이 없다
+    const ow = roadOneway(r.seg);
+    const leavesHere = ow !== 0 && (e.which === "a" ? ow === 1 : ow === -1);
+    const noStop = roadKind(r.seg) === "expressway" || isElevatedRoad(r.seg) || leavesHere;
+    const drawStop = !noStop && stopAt + STOP_LINE_WIDTH <= maxGap;
     const gapEnd = drawStop ? stopAt + STOP_LINE_WIDTH : c;
     gaps[e.i].push(e.which === "a" ? [-1, fromA(gapEnd)] : [fromA(gapEnd), r.L + 1]);
 
@@ -371,7 +401,7 @@ export function computeRoadMarkings(segs, midList = [], zones = []) {
       };
       whiteQuads.push([P(s0, o0), P(s0, o1), P(s1, o1), P(s1, o0)]);
     };
-    if (drawStop) quad(stopAt, stopAt + STOP_LINE_WIDTH, 0.2, r.half - 0.3);
+    if (drawStop) quad(stopAt, stopAt + STOP_LINE_WIDTH, ow ? -r.half + 0.3 : 0.2, r.half - 0.3); // 일방통행은 폭 전체
     if (cw) {
       const usable = r.half - 0.5;
       for (let o = -usable; o + CROSSWALK_STRIPE <= usable + 1e-6; o += CROSSWALK_STRIPE + CROSSWALK_GAP) {
@@ -513,6 +543,13 @@ function splitSegAt(segs, k, t, P) {
     second.b = [B[0], B[1]];
     delete second.curve;
   }
+  // 고가 높이(elevA/elevB)는 자른 자리 높이를 직선으로 나눠 갖는다
+  if (seg.elevA != null || seg.elevB != null) {
+    const ea = +seg.elevA || 0, eb = +seg.elevB || 0, em = Math.round((ea + (eb - ea) * t) * 10) / 10;
+    seg.elevB = em;
+    second.elevA = em;
+    second.elevB = eb;
+  }
   // 끝(A/B)별 횡단보도·신호등 설정은 원래 그 끝을 가진 쪽에만 남긴다(새로 생긴 가운데 끝은 자동)
   delete second.crosswalkA;
   delete second.signalA;
@@ -647,10 +684,13 @@ export function connectRoads(segs, focus, opts = {}) {
     // ② 두 길이 서로 가로지름(X자) — 둘 다 중간이면 둘 다 자르고, 한쪽이 "빈 끝" 근처에서 살짝 넘어간
     //    거면 그 끝을 교차점으로 당겨서 T자로 잇는다
     const cboxes = info.map((r) => box(r, 0));
+    // 고속화도로·고가도로는 가로지르는 길과 평면 교차로로 잇지 않는다(위로 지나간다) — 진입로처럼 길 끝이 닿는 T자만 잇는다
+    const gradeSep = (sg) => roadKind(sg) === "expressway" || isElevatedRoad(sg);
     for (let i = 0; i < segs.length; i++) {
       if (!reach[i]) continue;
       for (let k = i + 1; k < segs.length; k++) {
         if (!reach[k] || (!all && !work.has(i) && !work.has(k))) continue;
+        if (gradeSep(segs[i]) || gradeSep(segs[k])) continue;
         if (!overlap(cboxes[i], cboxes[k])) continue;
         const ri = info[i], rk = info[k];
         if (ri.L < 1e-3 || rk.L < 1e-3) continue;
