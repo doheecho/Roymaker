@@ -7544,11 +7544,105 @@ let busViewGroupEl = null;
 const BUS_RIDE_CLOCK_SLOWDOWN = 1 / 8;
 let busSpeedMultiplier = 1; // 1·2·3·4
 let busSpeedGroupEl = null;
+let busVoiceBtnEl = null;
+let busVoiceOn = true;
+let busSpeechUnlocked = false;
+let busAnnounceTimer = 0;
+let lastAnnouncedStopKey = null;
 let bottomToastEl = null, bottomToastTimer = 0;
 let preBusCam = null; // 탑승 전 카메라(거리·높이각) — 내리면 되돌린다
 const BUS_FP_PITCH_MIN = -0.55, BUS_FP_PITCH_MAX = 0.75;
 const BUS_SIDE_LOOK = Math.PI / 4; // 좌·우측뷰: 진행방향에서 45° 옆을 본다
 function busHeadingOf(car) { return Math.atan2(car.fx, car.fz); }
+function loadBusVoicePref() {
+  try { busVoiceOn = localStorage.getItem("roymaker-nb-bus-voice") !== "0"; } catch (err) { busVoiceOn = true; }
+}
+function updateBusVoiceBtn() {
+  if (!busVoiceBtnEl) return;
+  const speedPaused = busSpeedMultiplier > 2;
+  busVoiceBtnEl.textContent = busVoiceOn ? "🔊" : "🔇";
+  busVoiceBtnEl.classList.toggle("active", busVoiceOn && !speedPaused);
+  busVoiceBtnEl.classList.toggle("muted", !busVoiceOn);
+  busVoiceBtnEl.classList.toggle("speed-paused", busVoiceOn && speedPaused);
+  busVoiceBtnEl.setAttribute("aria-pressed", busVoiceOn ? "true" : "false");
+  busVoiceBtnEl.title = !busVoiceOn
+    ? "정류장 음성안내 꺼짐 (클릭해 켜기)"
+    : speedPaused
+      ? "정류장 음성안내는 X1·X2 속도에서만 재생됩니다"
+      : "정류장 음성안내 켜짐 (X1·X2 전용, 클릭해 끄기)";
+}
+function stopBusAnnouncement() {
+  if (busAnnounceTimer) {
+    clearTimeout(busAnnounceTimer);
+    busAnnounceTimer = 0;
+  }
+  try { window.speechSynthesis?.cancel(); } catch (err) { /* 미지원 브라우저 무시 */ }
+}
+function unlockBusSpeech() {
+  if (busSpeechUnlocked || !("speechSynthesis" in window)) return;
+  busSpeechUnlocked = true;
+  try {
+    window.speechSynthesis.getVoices();
+    const u = new SpeechSynthesisUtterance("");
+    u.lang = "ko-KR";
+    u.volume = 0;
+    window.speechSynthesis.speak(u);
+  } catch (err) { /* 무시 */ }
+}
+function setBusVoiceOn(on) {
+  busVoiceOn = !!on;
+  try { localStorage.setItem("roymaker-nb-bus-voice", busVoiceOn ? "1" : "0"); } catch (err) { /* 무시 */ }
+  if (!busVoiceOn) stopBusAnnouncement();
+  else unlockBusSpeech();
+  updateBusVoiceBtn();
+}
+function cleanStopNameForSpeech(name) {
+  return String(name || "")
+    .replace(/(\d),(\d)/g, "$1 $2")
+    .replace(/[·./]+/g, ", ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+function pickKoreanVoice() {
+  const voices = window.speechSynthesis?.getVoices?.() || [];
+  const ko = voices.filter((v) => /^ko/i.test(v.lang || ""));
+  if (!ko.length) return null;
+  return ko.find((v) => /google|yuna|sora|heami|samsung|natural/i.test(v.name || "")) || ko[0];
+}
+function announceBusStop(curName, nextName, stopKey) {
+  if (busFlowState?.phase !== "riding") return;
+  if (busSpeedMultiplier > 2 || !busVoiceOn || !soundOn || document.hidden) return;
+  if (!curName || curName === "-") return;
+  if (stopKey && stopKey === lastAnnouncedStopKey) return;
+  lastAnnouncedStopKey = stopKey || `${curName}:${nextName || ""}`;
+  stopBusAnnouncement();
+  ensureAudio();
+  if (audioCtx && audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+  playBusAnnounceChime();
+  if (!("speechSynthesis" in window)) return;
+  const curSpoken = cleanStopNameForSpeech(curName);
+  const hasNext = nextName && nextName !== "-" && nextName !== curName;
+  const nextSpoken = hasNext ? cleanStopNameForSpeech(nextName) : "";
+  const text = nextSpoken
+    ? `이번 정류장은 ${curSpoken}입니다. 다음 정류장은 ${nextSpoken}입니다.`
+    : `이번 정류장은 ${curSpoken}입니다.`;
+  const rate = busSpeedMultiplier === 2 ? 1.28 : 1.02;
+  busAnnounceTimer = setTimeout(() => {
+    busAnnounceTimer = 0;
+    if (busFlowState?.phase !== "riding" || busSpeedMultiplier > 2 || !busVoiceOn || !soundOn || document.hidden) return;
+    try {
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = "ko-KR";
+      const voice = pickKoreanVoice();
+      if (voice) utter.voice = voice;
+      utter.rate = rate;
+      utter.pitch = 1.04;
+      utter.volume = 0.92;
+      window.speechSynthesis.speak(utter);
+    } catch (err) { /* 무시 */ }
+  }, 340);
+}
 function setBusViewMode(mode) {
   busViewMode = mode;
   busViewGroupEl?.querySelectorAll("[data-busview]").forEach((b) => b.classList.toggle("active", b.dataset.busview === mode));
@@ -7573,10 +7667,13 @@ function showBusViewButtons(on) {
   if (busViewGroupEl) busViewGroupEl.hidden = !on;
   if (busSpeedGroupEl) busSpeedGroupEl.hidden = !on;
   if (!on) setBusSpeedMultiplier(1);
+  else updateBusVoiceBtn();
 }
 function setBusSpeedMultiplier(mult) {
   busSpeedMultiplier = mult;
   busSpeedGroupEl?.querySelectorAll("[data-busspeed]").forEach((b) => b.classList.toggle("active", Number(b.dataset.busspeed) === mult));
+  if (mult > 2) stopBusAnnouncement();
+  updateBusVoiceBtn();
 }
 function showBottomToast(text, ms = 2800) {
   if (!bottomToastEl) { showToast(text, ms); return; }
@@ -7611,15 +7708,20 @@ function showBusLed(st, car) {
   }
   const depInfo = busStopData.get(depId);
   const fallbackCur = depInfo?.routes.find((r) => r.busNo === busLabel)?.nextStop;
-  ledCurrentEl.textContent = (curId && busStopData.get(curId)?.stopName) || fallbackCur || "-";
+  const curName = (curId && busStopData.get(curId)?.stopName) || fallbackCur || "-";
+  ledCurrentEl.textContent = curName;
   const curInfo = curId ? busStopData.get(curId) : null;
   const fallbackNext = curInfo?.routes.find((r) => r.busNo === busLabel)?.nextStop;
-  ledNextEl.textContent = (nextId && busStopData.get(nextId)?.stopName) || fallbackNext || "-";
+  const nextName = (nextId && busStopData.get(nextId)?.stopName) || fallbackNext || "-";
+  ledNextEl.textContent = nextName;
   if (ledRouteEl) {
     const bi = busInfoByNo.get(busLabel);
     ledRouteEl.textContent = busLabel ? `${busLabel}번${bi?.desc ? ` (${bi.desc.replace(/↔/g, "-")})` : ""}` : "";
   }
   ledEl.hidden = false;
+  if (busFlowState?.phase === "riding" && (!car || busFlowState.car === car)) {
+    announceBusStop(curName, nextName, `${busLabel}:${depId}:${curId || curName}`);
+  }
 }
 function hideBusLed() {
   if (ledEl) ledEl.hidden = true;
@@ -7799,6 +7901,8 @@ window.boardBusNow = function boardBusNow(car) {
   if (busFlowState?.phase === "waiting" && window.onBusArrival) window.onBusArrival({ cancelled: true });
   busFlowState = { phase: "riding", car };
   busPromptBusy = false;
+  lastAnnouncedStopKey = null;
+  unlockBusSpeech();
   setBusSpeedMultiplier(1);
   if (car) { car.awaitingBoard = false; car.dwell = Math.min(car.dwell || 0, 1.0); car.boardDeclinedStop = null; }
   if (character) character.visible = false;
@@ -7825,6 +7929,8 @@ window.resolveBusStopRequest = function resolveBusStopRequest(car, disembark) {
   if (disembark && busFlowState?.phase === "riding" && busFlowState.car === car) disembarkBus(car);
 };
 function disembarkBus(car) {
+  stopBusAnnouncement();
+  lastAnnouncedStopKey = null;
   if (car.alightPromptOpen) {
     car.alightPromptOpen = false;
     window.dismissChoicePrompt?.("busAlight", "closed"); // 이미 내렸으니 떠 있던 하차 선택 창은 그냥 닫는다
@@ -13276,6 +13382,13 @@ function playBusStopBell() {
   // 실제 버스 하차벨처럼 "삐ㅡ" 하고 2초 동안 길게 울린다
   playTone({ freq: 1046.5, start: 0, dur: 2, sustain: 1.85, attack: 0.03, gain: 0.08, type: "sine" });
 }
+function playBusAnnounceChime() {
+  // 서울 시내버스 안내방송 전 짧은 2음 차임벨("딩-동")
+  playTone({ freq: 880, start: 0, dur: 0.16, attack: 0.008, gain: 0.065, type: "sine" });
+  playTone({ freq: 1760, start: 0, dur: 0.1, attack: 0.006, gain: 0.018, type: "sine" });
+  playTone({ freq: 1174.66, start: 0.15, dur: 0.28, attack: 0.008, gain: 0.07, type: "sine" });
+  playTone({ freq: 2349.32, start: 0.15, dur: 0.16, attack: 0.006, gain: 0.018, type: "sine" });
+}
 function playHorn(vol = 1) {
   [392, 494].forEach((f) => playTone({ freq: f, type: "square", dur: 0.5, gain: 0.07 * vol, attack: 0.012, filter: 1600 }));
 }
@@ -13361,6 +13474,7 @@ function setSoundOn(on) {
     audioCtx?.resume?.();
   } else {
     audioCtx?.suspend?.();
+    stopBusAnnouncement();
   }
   updateSoundBtn();
 }
@@ -13387,9 +13501,12 @@ function wireSoundControls() {
   wrapEl?.addEventListener("pointerdown", wake);
   window.addEventListener("keydown", wake);
   document.addEventListener("visibilitychange", () => {
-    if (!audioCtx) return;
-    if (document.hidden) audioCtx.suspend().catch(() => {});
-    else if (rafId && isNeighborhoodViewActive()) resumeSoundIfOn();
+    if (document.hidden) {
+      stopBusAnnouncement();
+      if (audioCtx) audioCtx.suspend().catch(() => {});
+    } else if (rafId && isNeighborhoodViewActive()) {
+      resumeSoundIfOn();
+    }
   });
   resumeSoundIfOn();
 }
@@ -13497,6 +13614,9 @@ async function initNeighborhood3D() {
   bottomToastEl = document.getElementById("neighborhood3d-bottom-toast");
   busViewGroupEl = document.getElementById("neighborhood3d-busview-group");
   busSpeedGroupEl = document.getElementById("neighborhood3d-bus-speed-group");
+  busVoiceBtnEl = document.getElementById("neighborhood3d-bus-voice-btn");
+  loadBusVoicePref();
+  updateBusVoiceBtn();
   resetBtnEl = document.getElementById("neighborhood3d-reset-btn");
   dpadEl = document.getElementById("neighborhood3d-dpad");
   joystickEl = document.getElementById("neighborhood3d-joystick");
@@ -13663,10 +13783,16 @@ async function initNeighborhood3D() {
         setBusViewMode(btn.dataset.busview);
       });
     });
+    busVoiceBtnEl?.addEventListener("click", () => {
+      busVoiceBtnEl.blur();
+      setBusVoiceOn(!busVoiceOn);
+    });
     busSpeedGroupEl?.querySelectorAll("[data-busspeed]").forEach((btn) => {
       btn.addEventListener("click", () => {
         btn.blur();
-        setBusSpeedMultiplier(Number(btn.dataset.busspeed));
+        const mult = Number(btn.dataset.busspeed);
+        if (mult <= 2) unlockBusSpeech();
+        setBusSpeedMultiplier(mult);
       });
     });
     resetBtnEl?.addEventListener("click", startAdventure);
@@ -13860,6 +13986,7 @@ function pauseNeighborhood3D() {
   flyDescend = false;
   flyUpBtnEl?.classList.remove("pressed");
   flyDownBtnEl?.classList.remove("pressed");
+  stopBusAnnouncement();
   if (audioCtx && audioCtx.state === "running") audioCtx.suspend().catch(() => {});
 }
 

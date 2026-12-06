@@ -1996,6 +1996,9 @@ li:last-child { border-bottom: none; }
 }
 .neighborhood3d-bus-speed-btn.active { background: var(--accent2); }
 .neighborhood3d-bus-speed-btn:active { transform: translateY(2px); }
+.neighborhood3d-bus-voice-btn { font-size: 15px; line-height: 1; }
+.neighborhood3d-bus-voice-btn.muted { opacity: 0.65; }
+.neighborhood3d-bus-voice-btn.speed-paused { opacity: 0.45; }
 .nb-led {
   position: absolute;
   left: 50%;
