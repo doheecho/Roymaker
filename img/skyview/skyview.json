@@ -263,6 +263,14 @@
   "width": 29.25,
   "depth": 31.75
  },
+ "models/asset_bus_academy.glb": {
+  "file": "img/skyview/asset_bus_academy.webp",
+  "hash": "8385b5aabd",
+  "minX": -1.336,
+  "minZ": -3.779,
+  "width": 2.667,
+  "depth": 7.417
+ },
  "models/asset_금파힐정문.glb": {
   "file": "img/skyview/asset_금파힐정문.webp",
   "hash": "a662c69dcd",
