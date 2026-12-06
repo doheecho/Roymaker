@@ -457,11 +457,11 @@
  },
  "models/place_bagel.glb": {
   "file": "img/skyview/place_bagel.webp",
-  "hash": "1259651202",
-  "minX": -17,
-  "minZ": -14,
-  "width": 34,
-  "depth": 26.583
+  "hash": "139866f8c4",
+  "minX": -15.38,
+  "minZ": -11.626,
+  "width": 30.667,
+  "depth": 20.833
  },
  "models/place_bunsik.glb": {
   "file": "img/skyview/place_bunsik.webp",
