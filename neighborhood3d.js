@@ -7,7 +7,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import * as MAP_DATA from "./map_data.js?v=20261206c";
+import * as MAP_DATA from "./map_data.js?v=20261206d";
 import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D } from "./road_markings.js?v=20261128a";
 import { FENCE_TYPES, DEFAULT_FENCE_TYPE } from "./fence_types.js?v=20261125b";
 import { TERRAIN_ALIGN, TERRAIN_GLB_FILE } from "./terrain_align.js?v=20261205a";
@@ -6316,7 +6316,7 @@ function snapPlaceEnvPropsToTerrain(entry, model) {
 // 자체가 경사를 그대로 따라가야" 하는 곳(RAMP_NAME_RE로 이름을 매칭해 둔 구역, 예: 금북초 교문 진입로)
 // 은 예전처럼 정점 단위로 경사면에 밀착시킨다 — 그 구역은 건물이 아니라 경사로·계단 자체이기 때문이다.
 const RAMP_SHAPE_NAME_RE = /교문 진입로/;
-function conformModelToSlopedShapes(model, baseY) {
+function conformModelToSlopedShapes(model, baseY, manualOffsetY = 0) {
   if (!terrainShapes.length) return;
   // 금파힐 커뮤니티 경사 데크 위 개별 동(113·114·115동 등)은 건물이 비스듬히 찌그러지지 않게 수직 유지
   const allSloped = terrainShapes.filter((S) => !S.flat && !S.name.includes("금파힐"));
@@ -6408,12 +6408,14 @@ function conformModelToSlopedShapes(model, baseY) {
 
   // 1) 일반 구역(아파트 앞 단차 등): 건물 원점 한 자리만 재서 건물 전체를 그대로 들어 올리거나 내린다 —
   // 모델링된 모양·비례는 그대로 두고 위치만 "앞쪽 기준 높이"에 맞춘다.
+  // 단, map_data.js에 수동 place.y(manualOffsetY)가 지정된 건물(예: 금호고등학교 등)은 그 수동 오프셋을
+  // 지워 버리지 않고 지형 높이 위에 그대로 유지한다.
   if (rigidShapes.length) {
     const wp = new THREE.Vector3();
     model.getWorldPosition(wp);
     const hit = slopedAtIn(rigidShapes, wp.x, wp.z);
     if (hit) {
-      const dy = hit.y - baseY;
+      const dy = hit.y + manualOffsetY - baseY;
       if (Math.abs(dy) > 1e-6) model.position.y += dy;
     }
   }
@@ -7813,7 +7815,7 @@ function onPlaceModelReady(entry, gltf) {
         conformParkHillsCommunityModel(entry, model);
       } else {
         if (!isParkHillsBldg) {
-          conformModelToSlopedShapes(model, entry.group.position.y + model.position.y);
+          conformModelToSlopedShapes(model, entry.group.position.y + model.position.y, entry.groundY);
         }
         if (entry.place.id === 201) {
           conformParkHillsBackGateApron(entry, model);
@@ -11129,13 +11131,63 @@ function speedToStopWithin(distWorld) {
   return distWorld <= 0 ? 0 : Math.sqrt(2 * CAR_DECEL * distWorld);
 }
 
+// 목표 정류장이 현재 도로뿐 아니라 다음(또는 다다음) 도로 초입 바로 뒤에 붙어 있을 때도
+// (예: 성동03-1의 04685 행당2동주민센터는 도로 진입 3m 뒤에 위치) 진입 전 도로에서부터 미리 감속할 수 있도록
+// routePath를 따라 최대 maxDistRaw 앞까지 남은 도로 거리(raw m)를 계산한다.
+function busDistToTargetStop(car, target, maxDistRaw = 45) {
+  if (!target || !carRoads) return null;
+  let acc = 0;
+  let seg, dir;
+  const pathIdx = car.routePathIdx || 0;
+  if (car.mode === "road") {
+    if (car.seg === target.seg && car.dir === target.dir) return (target.s - car.s) * car.dir;
+    const r = carRoads[car.seg];
+    if (!r) return null;
+    acc = car.dir > 0 ? Math.max(0, r.L - r.gapB - car.s) : Math.max(0, car.s - r.gapA);
+    seg = car.seg;
+    dir = car.dir;
+  } else if (car.mode === "turn" && car.turn?.next) {
+    const tn = car.turn;
+    acc = Math.max(0, (1 - tn.t) * tn.len) / WORLD_SCALE;
+    const nx = tn.next;
+    const nr = carRoads[nx.seg];
+    if (!nr) return null;
+    if (nx.seg === target.seg && nx.dir === target.dir) {
+      const to = (target.s - nx.s) * nx.dir;
+      return to >= -6 ? acc + Math.max(0, to) : null;
+    }
+    acc += nx.dir > 0 ? Math.max(0, nr.L - nr.gapB - nx.s) : Math.max(0, nx.s - nr.gapA);
+    seg = nx.seg;
+    dir = nx.dir;
+  } else {
+    return null;
+  }
+  const path = car.routePath;
+  if (!path || acc > maxDistRaw) return null;
+  for (let k = pathIdx; k < path.length && acc <= maxDistRaw; k++) {
+    const st = path[k];
+    if (st.seg === seg && st.dir === -dir) return null; // 유턴 이후 구간은 미리 감속하지 않는다
+    const nr = carRoads[st.seg];
+    if (!nr) return null;
+    if (st.seg === target.seg && st.dir === target.dir) {
+      const into = st.dir > 0 ? Math.max(0, target.s - nr.gapA) : Math.max(0, nr.L - nr.gapB - target.s);
+      const total = acc + into;
+      return total <= maxDistRaw ? total : null;
+    }
+    acc += Math.max(0, nr.L - nr.gapA - nr.gapB);
+    seg = st.seg;
+    dir = st.dir;
+  }
+  return null;
+}
+
 let honkCooldown = 0;
-function updateCars(dt) {
+function updateCars(totalDt) {
   if (!carMeshes || !character) return;
-  honkCooldown = Math.max(0, honkCooldown - dt);
+  honkCooldown = Math.max(0, honkCooldown - totalDt);
   const W = WORLD_SCALE;
   const cp = character.position;
-  carRespawnTimer += dt;
+  carRespawnTimer += totalDt;
   if (carRespawnTimer > 0.5) {
     carRespawnTimer = 0;
     const allowedCars = Math.round(CAR_COUNT * carDensity(worldHour));
@@ -11165,6 +11217,10 @@ function updateCars(dt) {
       }
     });
   }
+  // 버스 탑승 중 배속(X2~X4)에서도 한 스텝이 0.05초를 넘지 않게 잘게 나눠 정류장·신호·커브 오버슈트를 막는다
+  const subSteps = Math.max(1, Math.ceil(totalDt / 0.05));
+  const dt = totalDt / subSteps;
+  for (let sub = 0; sub < subSteps; sub++) {
   cars.forEach((car) => {
     if (!car.active) return;
     const accel = car.type === "moto" ? CAR_ACCEL * 1.7 : CAR_ACCEL;
@@ -11214,6 +11270,9 @@ function updateCars(dt) {
         }
       }
       // 버스정류장: 노선 버스는 busline.csv 순서의 목표 정류장에 정차하고 다음 정류장으로 이동한다
+      let stopCandidate = null;
+      let stopCandidateTo = Infinity;
+      let stopHasRoute = false;
       if (car.type === "bus") {
         if (car.awaitingBoard) {
           limit = 0;
@@ -11266,48 +11325,25 @@ function updateCars(dt) {
           }
         } else {
           const hasRoute = car.routeStops && car.routeStops.length >= 2;
+          stopHasRoute = hasRoute;
           const targetStop = hasRoute ? car.routeStops[car.routeStopIdx] : null;
+          // 다음 도로 초입 바로 뒤에 정류장이 있는 경우에도 진입 전 도로에서부터 미리 감속한다
+          if (hasRoute && targetStop && car.lastStop !== targetStop && (targetStop.seg !== car.seg || targetStop.dir !== car.dir)) {
+            const lookAhead = busDistToTargetStop(car, targetStop, 45);
+            if (lookAhead !== null && lookAhead >= -6 && lookAhead <= 45) {
+              limit = Math.min(limit, speedToStopWithin(Math.max(0, lookAhead) * W));
+            }
+          }
           const candidates = hasRoute
             ? (targetStop && targetStop.seg === car.seg ? [targetStop] : [])
             : (busStopsBySeg.get(car.seg) || []);
           for (const st of candidates) {
             if (st.dir !== car.dir || car.lastStop === st) continue;
             const to = (st.s - car.s) * car.dir; // raw, 정류장까지
-            if (to < -2 || to > 45) continue;
+            if (to < -6 || to > 45) continue;
             limit = Math.min(limit, speedToStopWithin(Math.max(0, to) * W));
-            if (to < 1.5 && car.speed < 0.25) {
-              // 플레이어가 타고 있는데 이 정류장에서 내리겠다고 벨을 안 눌렀으면, 굳이 다른 승객
-              // 승하차 시간(4~7초)까지 기다릴 필요 없이 1초만 서 있다가 바로 출발한다.
-              const riderStaysOn = busFlowState?.phase === "riding" && busFlowState.car === car && !car.playerRequestedStop;
-              car.dwell = riderStaysOn ? 1.0 : BUS_DWELL_MIN + Math.random() * (BUS_DWELL_MAX - BUS_DWELL_MIN);
-              car.lastStop = st; // 다 기다리면 이 정류장은 지나간다
-              car.boardDeclinedStop = null;
-              limit = 0;
-              if (hasRoute) {
-                car.routeStopIdx = (car.routeStopIdx + 1) % car.routeStops.length;
-                planBusToCurrentTarget(car);
-              }
-              // 플레이어가 이 정류장에서 기다리는 중이거나 정류장 바로 앞에 서 있으면 탑승 여부를 묻고,
-              // 플레이어가 이 버스를 타고 있었으면 BUS STOP을 눌렀을 때 여기서 내린다.
-              const stStopId = st.stopId || (st.place.stopId != null ? normalizeStopId(st.place.stopId) : "");
-              const busLabel = car.busNo || busDefs[car.busType]?.label || "버스";
-              if (stStopId && !currentErrand && !is3DWorldPaused()) {
-                if (busFlowState?.phase === "waiting" && busFlowState.stopId === stStopId) {
-                  car.awaitingBoard = true;
-                  window.onBusArrival?.({ label: busLabel, stopId: stStopId, car });
-                } else if (busFlowState?.phase === "riding" && busFlowState.car === car && car.playerRequestedStop) {
-                  // 하차 선택할 시간(최소 6초)을 두고, 그 안에 안 고르면 출발 시 자동으로 닫힌다
-                  car.dwell = Math.max(car.dwell, 6.0);
-                  car.alightPromptOpen = true;
-                  window.onBusStopDisembarkChoice?.(stStopId, busLabel, car);
-                } else if (!busFlowState && !busPromptBusy && character) {
-                  const dPlayer = Math.hypot(cp.x - st.place.x * W, cp.z - st.place.z * W);
-                  if (dPlayer <= BUS_BOARD_RADIUS || playerNearStoppedBus(car)) {
-                    promptDirectBusBoard(car, false);
-                  }
-                }
-              }
-            }
+            stopCandidate = st;
+            stopCandidateTo = to;
             break;
           }
         }
@@ -11322,11 +11358,55 @@ function updateCars(dt) {
       if (lead) limit = Math.min(limit, speedToStopWithin(gapRaw * W - (car.len + lead.len) * 0.5 - 0.25));
       car.speed += Math.max(-CAR_DECEL * dt, Math.min(accel * dt, limit - car.speed));
       car.speed = Math.max(0, car.speed);
-      car.s += (car.dir * car.speed * dt) / W;
+      const nextS = car.s + (car.dir * car.speed * dt) / W;
+      // 정류장 정차 판정: 충분히 감속해 정류장 앞에 섰거나, 이번 스텝에 정류장 지점을 지나치려 하면
+      // 지나쳐서 되돌아오는(이중 유턴) 일 없이 정류장에 정확히 멈춰 세운다.
+      if (stopCandidate) {
+        const nextTo = (stopCandidate.s - nextS) * car.dir;
+        const arrived = (stopCandidateTo < 1.5 && car.speed < 0.35) || (stopCandidateTo >= -1.0 && nextTo <= 0);
+        if (arrived) {
+          if (stopCandidateTo >= -1.0 && nextTo <= 0) car.s = stopCandidate.s;
+          car.speed = 0;
+          // 플레이어가 타고 있는데 이 정류장에서 내리겠다고 벨을 안 눌렀으면, 굳이 다른 승객
+          // 승하차 시간(4~7초)까지 기다릴 필요 없이 1초만 서 있다가 바로 출발한다.
+          const riderStaysOn = busFlowState?.phase === "riding" && busFlowState.car === car && !car.playerRequestedStop;
+          car.dwell = riderStaysOn ? 1.0 : BUS_DWELL_MIN + Math.random() * (BUS_DWELL_MAX - BUS_DWELL_MIN);
+          car.lastStop = stopCandidate; // 다 기다리면 이 정류장은 지나간다
+          car.boardDeclinedStop = null;
+          if (stopHasRoute) {
+            car.routeStopIdx = (car.routeStopIdx + 1) % car.routeStops.length;
+            planBusToCurrentTarget(car);
+          }
+          // 플레이어가 이 정류장에서 기다리는 중이거나 정류장 바로 앞에 서 있으면 탑승 여부를 묻고,
+          // 플레이어가 이 버스를 타고 있었으면 BUS STOP을 눌렀을 때 여기서 내린다.
+          const stStopId = stopCandidate.stopId || (stopCandidate.place.stopId != null ? normalizeStopId(stopCandidate.place.stopId) : "");
+          const busLabel = car.busNo || busDefs[car.busType]?.label || "버스";
+          if (stStopId && !currentErrand && !is3DWorldPaused()) {
+            if (busFlowState?.phase === "waiting" && busFlowState.stopId === stStopId) {
+              car.awaitingBoard = true;
+              window.onBusArrival?.({ label: busLabel, stopId: stStopId, car });
+            } else if (busFlowState?.phase === "riding" && busFlowState.car === car && car.playerRequestedStop) {
+              // 하차 선택할 시간(최소 6초)을 두고, 그 안에 안 고르면 출발 시 자동으로 닫힌다
+              car.dwell = Math.max(car.dwell, 6.0);
+              car.alightPromptOpen = true;
+              window.onBusStopDisembarkChoice?.(stStopId, busLabel, car);
+            } else if (!busFlowState && !busPromptBusy && character) {
+              const dPlayer = Math.hypot(cp.x - stopCandidate.place.x * W, cp.z - stopCandidate.place.z * W);
+              if (dPlayer <= BUS_BOARD_RADIUS || playerNearStoppedBus(car)) {
+                promptDirectBusBoard(car, false);
+              }
+            }
+          }
+        } else {
+          car.s = nextS;
+        }
+      } else {
+        car.s = nextS;
+      }
       const pose = carRoadPose(r, car.s, car.dir, car.lane + (car.type === "moto" ? car.latOff : 0));
       car.x = pose.x; car.z = pose.z; car.fx = pose.fx; car.fz = pose.fz;
       const turnAt = car.dir > 0 ? r.L - r.gapB : r.gapA;
-      if ((car.dir > 0 && car.s >= turnAt) || (car.dir < 0 && car.s <= turnAt)) startCarTurn(car);
+      if (!car.dwell && !car.awaitingBoard && ((car.dir > 0 && car.s >= turnAt) || (car.dir < 0 && car.s <= turnAt))) startCarTurn(car);
     } else if (car.mode === "alley") {
       // 골목 이벤트 차: 골목 가운데를 따라 큰길 쪽으로 나온다(멈춤·급정거는 updateAlleyEvent가 speedCap으로 정한다)
       const al = car.alley;
@@ -11338,6 +11418,15 @@ function updateCars(dt) {
       if ((al.dir > 0 && car.s >= al.sTurn) || (al.dir < 0 && car.s <= al.sTurn)) startAlleyExitTurn(car);
     } else {
       const tn = car.turn;
+      if (car.type === "bus" && car.routeStops && car.routeStops.length >= 2 && !car.awaitingBoard && car.dwell <= 0) {
+        const targetStop = car.routeStops[car.routeStopIdx];
+        if (targetStop && car.lastStop !== targetStop) {
+          const lookAhead = busDistToTargetStop(car, targetStop, 45);
+          if (lookAhead !== null && lookAhead >= -6 && lookAhead <= 45) {
+            limit = Math.min(limit, speedToStopWithin(Math.max(0, lookAhead) * W));
+          }
+        }
+      }
       car.speed += Math.max(-CAR_DECEL * dt, Math.min(accel * dt, Math.min(limit, car.maxSpeed * 0.75) - car.speed));
       car.speed = Math.max(0, car.speed);
       tn.t = Math.min(1, tn.t + (car.speed * dt) / tn.len);
@@ -11365,6 +11454,7 @@ function updateCars(dt) {
       car.lean += (target - car.lean) * Math.min(1, dt * 5);
     }
   });
+  }
   // 그리기(종류별로 활성인 것만 앞쪽 칸에 모아서)
   const { wheels, shadow, motoBody, rider, helmet, deliveryBox } = carMeshes;
   const m = new THREE.Matrix4(), part = new THREE.Matrix4(), base = new THREE.Matrix4(), sc = new THREE.Matrix4();
