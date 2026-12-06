@@ -7591,7 +7591,7 @@ function loadBusVoicePref() {
 }
 function updateBusVoiceBtn() {
   if (!busVoiceBtnEl) return;
-  const speedPaused = busSpeedMultiplier > 2;
+  const speedPaused = false; // 안내음은 모든 배속(X1~X4)에서 X1과 같은 속도로 재생한다
   busVoiceBtnEl.textContent = busVoiceOn ? "🔊" : "🔇";
   busVoiceBtnEl.classList.toggle("active", busVoiceOn && !speedPaused);
   busVoiceBtnEl.classList.toggle("muted", !busVoiceOn);
@@ -7600,8 +7600,8 @@ function updateBusVoiceBtn() {
   busVoiceBtnEl.title = !busVoiceOn
     ? "정류장 음성안내 꺼짐 (클릭해 켜기)"
     : speedPaused
-      ? "정류장 음성안내는 X1·X2 속도에서만 재생됩니다"
-      : "정류장 음성안내 켜짐 (X1·X2 전용, 클릭해 끄기)";
+      ? "정류장 음성안내 켜짐"
+      : "정류장 음성안내 켜짐 (클릭해 끄기) — 배속과 상관없이 같은 빠르기로 들려요";
 }
 function stopBusAnnouncement() {
   if (busAnnounceTimer) {
@@ -7643,7 +7643,7 @@ function pickKoreanVoice() {
 }
 function announceBusStop(curName, nextName, stopKey) {
   if (busFlowState?.phase !== "riding") return;
-  if (busSpeedMultiplier > 2 || !busVoiceOn || !soundOn || document.hidden) return;
+  if (!busVoiceOn || !soundOn || document.hidden) return;
   if (!curName || curName === "-") return;
   if (stopKey && stopKey === lastAnnouncedStopKey) return;
   lastAnnouncedStopKey = stopKey || `${curName}:${nextName || ""}`;
@@ -7658,10 +7658,10 @@ function announceBusStop(curName, nextName, stopKey) {
   const text = nextSpoken
     ? `이번 정류장은 ${curSpoken}입니다. 다음 정류장은 ${nextSpoken}입니다.`
     : `이번 정류장은 ${curSpoken}입니다.`;
-  const rate = busSpeedMultiplier === 2 ? 1.28 : 1.02;
+  const rate = 1.02; // 배속(X2~X4)과 상관없이 X1과 같은 빠르기 — 다음 정류장에 닿으면 위에서 이전 안내를 끊는다
   busAnnounceTimer = setTimeout(() => {
     busAnnounceTimer = 0;
-    if (busFlowState?.phase !== "riding" || busSpeedMultiplier > 2 || !busVoiceOn || !soundOn || document.hidden) return;
+    if (busFlowState?.phase !== "riding" || !busVoiceOn || !soundOn || document.hidden) return;
     try {
       window.speechSynthesis.cancel();
       const utter = new SpeechSynthesisUtterance(text);
@@ -7704,7 +7704,6 @@ function showBusViewButtons(on) {
 function setBusSpeedMultiplier(mult) {
   busSpeedMultiplier = mult;
   busSpeedGroupEl?.querySelectorAll("[data-busspeed]").forEach((b) => b.classList.toggle("active", Number(b.dataset.busspeed) === mult));
-  if (mult > 2) stopBusAnnouncement();
   updateBusVoiceBtn();
 }
 function showBottomToast(text, ms = 2800) {
