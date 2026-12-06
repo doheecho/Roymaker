@@ -2401,15 +2401,45 @@ function makeParkFoliageMaterial() {
     polygonOffset: true,
     polygonOffsetFactor: 1,
     polygonOffsetUnits: 1,
+    // 다각형 공원(PARKS의 pts)은 맵에디터에서 찍은 꼭짓점 순서(시계/반시계)를 게임이 보장하지 않으므로
+    // 앞면만 그리면 뒤집힌 경우 하늘에서 안 보일 수 있다 — 양면으로 둬서 어느 방향이든 보이게 한다.
+    side: THREE.DoubleSide,
   });
 }
 
 // 공원(PARKS): 바닥을 초록 잔디로 칠한 구역 — 지도 이미지(y=-0.025)보다는 위, 도로
 // (y≈0.005~0.006)보다는 아래에 깔아서 도로가 공원 위를 지나가도 도로가 보이게 한다.
+// pts(다각형, map_editor.html의 "🌳 공원 구역(다각형)")가 있으면 그 모양대로, 없으면(예전 데이터)
+// 가로세로 직사각형(x,z,w,d,rotationDeg)으로 깐다.
 function buildParks() {
   const mat = makeParkFoliageMaterial();
   const TILE_RAW = 24;
   PARKS.forEach((park) => {
+    if (park.pts && park.pts.length >= 3) {
+      const raw = park.pts.map(([x, z]) => [x, z]);
+      const contour = raw.map(([x, z]) => new THREE.Vector2(x, z));
+      if (THREE.ShapeUtils.isClockWise(contour)) { contour.reverse(); raw.reverse(); }
+      const tris = THREE.ShapeUtils.triangulateShape(contour, []);
+      if (!tris.length) return;
+      const positions = [], uvs = [];
+      tris.forEach(([ia, ib, ic]) => {
+        [ia, ib, ic].forEach((idx) => {
+          const [x, z] = raw[idx];
+          positions.push(x * WORLD_SCALE, 0, z * WORLD_SCALE);
+          uvs.push(x / TILE_RAW, z / TILE_RAW);
+        });
+      });
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+      geo.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+      geo.computeVertexNormals();
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.y = glbTerrain ? 0.015 : -0.01;
+      mesh.receiveShadow = true;
+      mesh.renderOrder = -1;
+      scene.add(mesh);
+      return;
+    }
     const geo = new THREE.PlaneGeometry(park.w * WORLD_SCALE, park.d * WORLD_SCALE);
     geo.rotateX(-Math.PI / 2);
     const uv = geo.attributes.uv;
@@ -5911,11 +5941,20 @@ function snapPlaceEnvPropsToTerrain(entry, model) {
 // 경사 구역(TERRAIN_SHAPES 중 평지가 아닌 곳) 위에 걸치는 모델 조각(금북초 교문 앞 초록 보행로·빨간 길·
 // 흰 차선·베이지 계단 보행로·우측 금속 울타리 등, InstancedMesh 포함)을 경사면에 밀착시킨다.
 // 좌측 벽돌 담장·교문 기둥처럼 평지 구역 경계에 걸친 조각은 높은 교정 평지를 그대로 유지한다.
+// 경사·단차 구역 위에 놓인 건물을 지형에 맞춘다. 대부분은(한진노변상가 등) 건물 "원점" 한 자리만 재서
+// 건물 전체를 그대로 들어 올리거나 내려서(모델링된 모양은 안 바꾼다) 앞쪽 기준 높이에 맞춘다 — 전에는
+// 정점 하나하나를 그 자리 지형 높이에 밀착시켜서, 건물 앞뒤가 서로 다른 구역에 걸치면 뒷면이 삐죽
+// 솟거나 꺼져 보였다(예: 한진노변상가 뒷면이 아파트 앞 단차에 맞춰 들림). 다만 계단·진입로처럼 "건물
+// 자체가 경사를 그대로 따라가야" 하는 곳(RAMP_NAME_RE로 이름을 매칭해 둔 구역, 예: 금북초 교문 진입로)
+// 은 예전처럼 정점 단위로 경사면에 밀착시킨다 — 그 구역은 건물이 아니라 경사로·계단 자체이기 때문이다.
+const RAMP_SHAPE_NAME_RE = /교문 진입로/;
 function conformModelToSlopedShapes(model, baseY) {
   if (!terrainShapes.length) return;
   // 금파힐 커뮤니티 경사 데크 위 개별 동(113·114·115동 등)은 건물이 비스듬히 찌그러지지 않게 수직 유지
-  const sloped = terrainShapes.filter((S) => !S.flat && !S.name.includes("금파힐"));
-  if (!sloped.length) return;
+  const allSloped = terrainShapes.filter((S) => !S.flat && !S.name.includes("금파힐"));
+  if (!allSloped.length) return;
+  const rampShapes = allSloped.filter((S) => RAMP_SHAPE_NAME_RE.test(S.name));
+  const rigidShapes = allSloped.filter((S) => !RAMP_SHAPE_NAME_RE.test(S.name));
   const flatShapes = terrainShapes.filter((S) => S.flat);
   const W = WORLD_SCALE;
   const SNAP = 0.35 * W; // 경사 구역 가장자리 바로 바깥(우측 금속 울타리·계단 끝)을 경사면에 붙이는 여유
@@ -5974,10 +6013,10 @@ function conformModelToSlopedShapes(model, baseY) {
     const sm = t * t * (3 - 2 * t);
     return sm * (SIDEWALK_TOP_Y + 0.008);
   };
-  const slopedAt = (x, z) => {
+  const slopedAtIn = (list, x, z) => {
     const snap2 = SNAP * SNAP;
-    for (let si = sloped.length - 1; si >= 0; si--) {
-      const S = sloped[si];
+    for (let si = list.length - 1; si >= 0; si--) {
+      const S = list[si];
       const [x0, z0, x1, z1] = S.box;
       if (x < x0 - SNAP || x > x1 + SNAP || z < z0 - SNAP || z > z1 + SNAP) continue;
       if (pointInPoly2(x, z, S.poly)) {
@@ -5993,11 +6032,29 @@ function conformModelToSlopedShapes(model, baseY) {
     }
     return null;
   };
-  const overlapsSloped = (x0, z0, x1, z1) => sloped.some(({ box: [bx0, bz0, bx1, bz1] }) =>
+  const overlapsIn = (list, x0, z0, x1, z1) => list.some(({ box: [bx0, bz0, bx1, bz1] }) =>
     x1 >= bx0 - SNAP && x0 <= bx1 + SNAP && z1 >= bz0 - SNAP && z0 <= bz1 + SNAP
   );
 
   model.updateMatrixWorld(true);
+
+  // 1) 일반 구역(아파트 앞 단차 등): 건물 원점 한 자리만 재서 건물 전체를 그대로 들어 올리거나 내린다 —
+  // 모델링된 모양·비례는 그대로 두고 위치만 "앞쪽 기준 높이"에 맞춘다.
+  if (rigidShapes.length) {
+    const wp = new THREE.Vector3();
+    model.getWorldPosition(wp);
+    const hit = slopedAtIn(rigidShapes, wp.x, wp.z);
+    if (hit) {
+      const dy = hit.y - baseY;
+      if (Math.abs(dy) > 1e-6) model.position.y += dy;
+    }
+  }
+
+  // 2) 램프형 구역(계단·진입로 자체): 예전처럼 정점 단위로 경사면에 밀착시킨다
+  if (!rampShapes.length) return;
+  const sloped = rampShapes;
+  const slopedAt = (x, z) => slopedAtIn(sloped, x, z);
+  const overlapsSloped = (x0, z0, x1, z1) => overlapsIn(sloped, x0, z0, x1, z1);
   const modelBox = new THREE.Box3().setFromObject(model);
   if (!overlapsSloped(modelBox.min.x, modelBox.min.z, modelBox.max.x, modelBox.max.z)) return;
 
@@ -10067,6 +10124,37 @@ function polyPointAt(pts, cum, s) {
   const dx = (pts[i + 1][0] - pts[i][0]) / len, dz = (pts[i + 1][1] - pts[i][1]) / len;
   return { x: pts[i][0] + dx * len * t, z: pts[i][1] + dz * len * t, dx, dz };
 }
+// polyPointAt과 같은 자리(x,z)를 주지만, 진행방향(dx,dz)만 양옆 구간 방향과 부드럽게 섞는다 — 여러 점으로
+// 그려진 도로(완만한 곡선을 표현한 폴리라인)가 정점을 지날 때 차체(그리고 탑승 중 카메라)가 한 프레임만에
+// 홱 꺾이는 대신 정점 앞뒤 BLEND 거리 안에서 자연스럽게 돈다. 차량의 "보이는 방향"에만 쓰고, 도로 표면
+// 메시·신호등·표지판 배치 등 다른 곳은 그대로 polyPointAt(정확한 구간 방향)을 쓴다.
+function polyDirSmoothAt(pts, cum, s) {
+  const L = cum[cum.length - 1];
+  s = Math.max(0, Math.min(L, s));
+  let i = 0;
+  while (i < pts.length - 2 && cum[i + 1] < s) i++;
+  const len = cum[i + 1] - cum[i] || 1e-6;
+  const t = (s - cum[i]) / len;
+  const x = pts[i][0] + ((pts[i + 1][0] - pts[i][0]) / len) * len * t;
+  const z = pts[i][1] + ((pts[i + 1][1] - pts[i][1]) / len) * len * t;
+  const dx0 = (pts[i + 1][0] - pts[i][0]) / len, dz0 = (pts[i + 1][1] - pts[i][1]) / len;
+  const BLEND = 1.5; // m, 정점 앞뒤로 이 거리 안에서 섞는다
+  let dx = dx0, dz = dz0;
+  const distToEnd = len * (1 - t), distToStart = len * t;
+  if (i < pts.length - 2 && distToEnd < BLEND) {
+    const len2 = cum[i + 2] - cum[i + 1] || 1e-6;
+    const dx1 = (pts[i + 2][0] - pts[i + 1][0]) / len2, dz1 = (pts[i + 2][1] - pts[i + 1][1]) / len2;
+    const k = 0.5 * (1 - distToEnd / BLEND);
+    dx = dx0 * (1 - k) + dx1 * k; dz = dz0 * (1 - k) + dz1 * k;
+  } else if (i > 0 && distToStart < BLEND) {
+    const lenPrev = cum[i] - cum[i - 1] || 1e-6;
+    const dxP = (pts[i][0] - pts[i - 1][0]) / lenPrev, dzP = (pts[i][1] - pts[i - 1][1]) / lenPrev;
+    const k = 0.5 * (1 - distToStart / BLEND);
+    dx = dx0 * (1 - k) + dxP * k; dz = dz0 * (1 - k) + dzP * k;
+  }
+  const dl = Math.hypot(dx, dz) || 1;
+  return { x, z, dx: dx / dl, dz: dz / dl };
+}
 
 function buildCarNetwork() {
   carRoads = ROAD_SEGMENTS.map((seg, i) => {
@@ -10389,7 +10477,7 @@ function rescueLateBus() {
 }
 
 function carRoadPose(r, s, dir, lane) {
-  const q = polyPointAt(r.pts, r.cum, s);
+  const q = polyDirSmoothAt(r.pts, r.cum, s);
   const fx = q.dx * dir, fz = q.dz * dir;
   const rx = -fz, rz = fx; // 진행 방향 오른쪽(우측통행)
   return { x: (q.x + rx * lane) * WORLD_SCALE, z: (q.z + rz * lane) * WORLD_SCALE, fx, fz };
