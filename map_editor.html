@@ -3732,16 +3732,25 @@
       wl.appendChild(wb); wl.appendChild(wt);
       panelBody.appendChild(wl);
       const tbl = document.createElement("div");
-      tbl.style.cssText = "display:grid; grid-template-columns: 26px 1fr 1fr 1fr 28px; gap:4px; align-items:center; margin:8px 0; font-size:12px;";
-      ["#", "x", "z", "높이 m", ""].forEach((t) => { const d = document.createElement("b"); d.textContent = t; tbl.appendChild(d); });
+      tbl.style.cssText = "display:grid; grid-template-columns: 22px 1fr 1fr 1fr 30px 26px; gap:4px; align-items:center; margin:8px 0; font-size:12px;";
+      [["#", ""], ["x", ""], ["z", ""], ["높이 m", ""], ["원래", "체크하면 이 꼭짓점의 높이를 원래 지형 고도로 맞춥니다"], ["", ""]].forEach(([t, tip]) => {
+        const d = document.createElement("b");
+        d.textContent = t;
+        if (tip) { d.title = tip; d.style.textAlign = "center"; }
+        tbl.appendChild(d);
+      });
       sh.pts.forEach((pt, i) => {
         const num = document.createElement("span"); num.textContent = i + 1; tbl.appendChild(num);
+        let hInput = null;
         [0, 1, 2].forEach((k) => {
           const inp = document.createElement("input");
           inp.type = "number"; inp.step = k === 2 ? "0.1" : "0.5";
           inp.style.cssText = "width:100%; padding:3px; font:inherit; box-sizing:border-box;";
           inp.value = pt[k] != null ? pt[k] : "";
-          if (k === 2) inp.placeholder = shapeVtxH(sh, pt).toFixed(1);
+          if (k === 2) {
+            inp.placeholder = shapeVtxH(sh, pt).toFixed(1);
+            hInput = inp;
+          }
           inp.addEventListener("change", () => {
             const n = parseFloat(inp.value);
             if (k === 2) { if (inp.value === "" || !Number.isFinite(n)) pt.length = 2; else pt[2] = n; }
@@ -3751,6 +3760,45 @@
           });
           tbl.appendChild(inp);
         });
+        const rawH = sampleTerrainRaw ? Math.round(shapeAutoH(pt[0], pt[1]) * 10) / 10 : null;
+        const isAtRaw = rawH != null && (
+          sh.h == null && pt[2] == null
+            ? true
+            : pt[2] != null && Math.abs(pt[2] - rawH) <= 0.05
+        );
+        const rawCb = document.createElement("input");
+        rawCb.type = "checkbox";
+        rawCb.checked = isAtRaw;
+        rawCb.style.cssText = "width:16px; height:16px; margin:0 auto; cursor:pointer; accent-color:#3f9a52;";
+        rawCb.title = rawH != null
+          ? `원래 지형 고도(${rawH.toFixed(1)}m)로 맞추기 — 해제하면 구역 기본 높이로 되돌림`
+          : "지형 고도 불러오는 중…";
+        rawCb.addEventListener("change", () => {
+          if (!sampleTerrainRaw) {
+            toast("지형 고도를 아직 불러오는 중이에요 — 잠시 후 다시 눌러 주세요.");
+            rawCb.checked = false;
+            return;
+          }
+          const hRaw = Math.round(shapeAutoH(pt[0], pt[1]) * 10) / 10;
+          checkpoint();
+          if (rawCb.checked) {
+            pt[2] = hRaw;
+            updateShapeVisual(node);
+            renderPanel();
+            toast(`꼭짓점 ${i + 1} 높이를 원래 지형 고도(${hRaw.toFixed(1)}m)로 맞췄어요.`);
+          } else {
+            if (sh.h != null) {
+              pt.length = 2;
+              updateShapeVisual(node);
+              renderPanel();
+            } else {
+              pt[2] = hRaw;
+              updateShapeVisual(node);
+              if (hInput) { hInput.value = String(hRaw); hInput.focus(); hInput.select(); }
+            }
+          }
+        });
+        tbl.appendChild(rawCb);
         const del = document.createElement("button");
         del.textContent = "✕"; del.title = "이 꼭짓점 지우기"; del.style.cssText = "padding:2px 6px;";
         del.disabled = sh.pts.length <= 3;
@@ -3768,7 +3816,7 @@
       const note = document.createElement("p");
       note.className = "note";
       note.style.marginBottom = "10px";
-      note.textContent = "처음 그릴 때 주변 울타리·기존 옹벽·도로(보도 설정 시 보도 외곽)에 1차로 자동 밀착됩니다. 꼭짓점(흰 점)이나 구역을 추가로 끌 때는 자동 맞춤이 풀려 수동으로 원하는 위치에 자유롭게 놓을 수 있어요. 꼭짓점 높이 칸을 비우면 구역 높이(없으면 실제 지형)를 따릅니다.";
+      note.textContent = "처음 그릴 때 주변 울타리·기존 옹벽·도로(보도 설정 시 보도 외곽)에 1차로 자동 밀착됩니다. 꼭짓점(흰 점)이나 구역을 추가로 끌 때는 자동 맞춤이 풀려 수동으로 원하는 위치에 자유롭게 놓을 수 있어요. 각 점의 '원래' 체크박스를 켜면 그 자리 실제 지형 원래 고도로 바로 맞춰지며, 높이 칸을 비우면 구역 높이(없으면 실제 지형)를 따릅니다.";
       panelBody.appendChild(note);
       panelBody.appendChild(deleteButton(() => deleteShape(node), "🗑 이 구역 삭제"));
     } else if (selected.kind === "izone") {
