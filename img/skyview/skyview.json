@@ -911,6 +911,14 @@
   "width": 50,
   "depth": 47
  },
+ "models/place_금파힐261206.glb": {
+  "file": "img/skyview/place_금파힐261206.webp",
+  "hash": "d1f84a5810",
+  "minX": -181.636,
+  "minZ": -163.04,
+  "width": 387.418,
+  "depth": 324.866
+ },
  "models/place_금파힐정문.glb": {
   "file": "img/skyview/place_금파힐정문.webp",
   "hash": "eb1f485b8a",
@@ -1705,11 +1713,11 @@
  },
  "models/place_행당대림107.glb": {
   "file": "img/skyview/place_행당대림107.webp",
-  "hash": "65c8475bce",
-  "minX": -26.169,
-  "minZ": -40,
-  "width": 54.25,
-  "depth": 62
+  "hash": "39126d3513",
+  "minX": -22.593,
+  "minZ": -36.19,
+  "width": 46.833,
+  "depth": 53.667
  },
  "models/place_행당대림108.glb": {
   "file": "img/skyview/place_행당대림108.webp",

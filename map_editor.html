@@ -137,7 +137,9 @@
   #stage img { display: block; user-select: none; -webkit-user-drag: none; }
   #overlay { position: absolute; left: 0; top: 0; }
   #overlay.mode-add { cursor: crosshair; }
-  .marker-dot { cursor: grab; }
+  .ui-fixed { transform-box: fill-box; transform-origin: center; transform: scale(var(--icon-k, 1)); }
+  .ui-handle-fixed { transform-box: fill-box; transform-origin: center; transform: scale(var(--handle-k, 1)); }
+  .marker-dot { cursor: grab; transform-box: fill-box; transform-origin: center; transform: scale(var(--icon-k, 1)); }
   .marker-dot:active { cursor: grabbing; }
   .marker-dot.selected { stroke: #fff; stroke-width: 3; }
   .marker-hit { fill: transparent; cursor: grab; pointer-events: all; }
@@ -146,10 +148,11 @@
   .rot-hit { fill: transparent; cursor: grab; pointer-events: all; }
   .rot-hit:active { cursor: grabbing; }
   .rot-handle:active { cursor: grabbing; }
-  .rot-line { stroke: #ffd34d; stroke-width: 2; pointer-events: none; }
+  .rot-line { stroke: #ffd34d; stroke-width: 2; vector-effect: non-scaling-stroke; pointer-events: none; }
   .marker-label {
     font-size: 22px; fill: #202225; paint-order: stroke; stroke: #fff; stroke-width: 4px;
     pointer-events: none; font-weight: 600;
+    transform-box: fill-box; transform-origin: left center; transform: scale(var(--icon-k, 1));
   }
   .road-line { stroke: #4a4a4e; stroke-linecap: round; stroke-linejoin: round; cursor: pointer; pointer-events: none; }
   .road-line.selected { stroke: #e3482b !important; stroke-opacity: 0.85; }
@@ -165,7 +168,8 @@
   .lane-white { stroke: #f2f2f2; }
   .road-mark { fill: #f2f2f2; pointer-events: none; }
   .signal-icon { pointer-events: none; }
-  .end-label { font: 700 18px sans-serif; fill: #fff; stroke: #e3482b; stroke-width: 5px; paint-order: stroke; pointer-events: none; }
+  .signal-icon-body { transform-box: fill-box; transform-origin: center; transform: scale(var(--icon-k, 1)); }
+  .end-label { font: 700 18px sans-serif; fill: #fff; stroke: #e3482b; stroke-width: 5px; paint-order: stroke; pointer-events: none; transform-box: fill-box; transform-origin: center; transform: scale(var(--icon-k, 1)); }
   #overlay.lanes-hidden .lane-layer { display: none; }
   .road-hit { fill: none; stroke: transparent; stroke-width: 26; cursor: pointer; pointer-events: all; }
   .road-handle { fill: #e3482b; stroke: #fff; stroke-width: 2; cursor: grab; }
@@ -174,12 +178,12 @@
   .curve-handle:active { cursor: grabbing; }
   .curve-hit { fill: transparent; cursor: grab; pointer-events: all; }
   .curve-hit:active { cursor: grabbing; }
-  .pending-point { fill: #ffd34d; stroke: #202225; stroke-width: 2; pointer-events: none; }
-  .pick-elevation-mark { fill: none; stroke: #3fd0ff; stroke-width: 2.5; pointer-events: none; }
-  .park-rect { fill: #4fae3f; fill-opacity: 0.45; stroke: #2f7a2a; stroke-width: 2; cursor: grab; pointer-events: all; }
+  .pending-point { fill: #ffd34d; stroke: #202225; stroke-width: 2; pointer-events: none; transform-box: fill-box; transform-origin: center; transform: scale(var(--icon-k, 1)); }
+  .pick-elevation-mark { fill: none; stroke: #3fd0ff; stroke-width: 2.5; pointer-events: none; transform-box: fill-box; transform-origin: center; transform: scale(var(--icon-k, 1)); }
+  .park-rect { fill: #4fae3f; fill-opacity: 0.45; stroke: #2f7a2a; stroke-width: 2; vector-effect: non-scaling-stroke; cursor: grab; pointer-events: all; }
   .park-rect:active { cursor: grabbing; }
   .park-rect.selected { stroke: #fff; stroke-width: 3; }
-  .tree-dot { fill: #2f7a2a; stroke: #1c4a1a; stroke-width: 1.5; cursor: grab; }
+  .tree-dot { fill: #2f7a2a; stroke: #1c4a1a; stroke-width: 1.5; cursor: grab; transform-box: fill-box; transform-origin: center; transform: scale(var(--icon-k, 1)); }
   .tree-dot:active { cursor: grabbing; }
   .tree-dot.selected { stroke: #fff; stroke-width: 3; }
   .tree-hit { fill: transparent; cursor: grab; pointer-events: all; }
@@ -188,31 +192,31 @@
   .terrain-zone { fill: #ffd400; fill-opacity: 0.12; stroke: #e0a800; stroke-width: 3; vector-effect: non-scaling-stroke; stroke-dasharray: 10 6; pointer-events: none; }
   .shape-poly { stroke-width: 2.5; vector-effect: non-scaling-stroke; fill-opacity: 0.28; cursor: pointer; touch-action: none; }
   .shape-poly.selected { stroke: #fff !important; stroke-width: 4; fill-opacity: 0.4; }
-  .shape-vtx { fill: #fff; stroke: #111; stroke-width: 1.5; cursor: grab; touch-action: none; }
+  .shape-vtx { fill: #fff; stroke: #111; stroke-width: 1.5; cursor: grab; touch-action: none; transform-box: fill-box; transform-origin: center; transform: scale(var(--icon-k, 1)); }
   .shape-vtx.fixed { fill: #ffcc33; }
-  .shape-hh { fill: #2f7a3f; stroke: #fff; stroke-width: 2; cursor: ns-resize; touch-action: none; transform-box: fill-box; transform-origin: center; transform: scale(var(--handle-k, 1)); }
-  .shape-hht { font: bold 16px sans-serif; fill: #fff; pointer-events: none; text-anchor: middle; }
-  .shape-mid { fill: #fff; fill-opacity: 0.55; stroke: #333; stroke-width: 1; cursor: copy; touch-action: none; }
-  .shape-txt { font: bold 13px sans-serif; fill: #111; paint-order: stroke; stroke: #fff; stroke-width: 3px; pointer-events: none; text-anchor: middle; }
+  .shape-hh { fill: #2f7a3f; stroke: #fff; stroke-width: 2; cursor: ns-resize; touch-action: none; transform-box: fill-box; transform-origin: center; transform: scale(var(--icon-k, 1)); }
+  .shape-hht { font: bold 16px sans-serif; fill: #fff; pointer-events: none; text-anchor: middle; dominant-baseline: central; transform-box: fill-box; transform-origin: center; transform: scale(var(--icon-k, 1)); }
+  .shape-mid { fill: #fff; fill-opacity: 0.55; stroke: #333; stroke-width: 1; cursor: copy; touch-action: none; transform-box: fill-box; transform-origin: center; transform: scale(var(--icon-k, 1)); }
+  .shape-txt { font: bold 13px sans-serif; fill: #111; paint-order: stroke; stroke: #fff; stroke-width: 3px; pointer-events: none; text-anchor: middle; transform-box: fill-box; transform-origin: center; transform: scale(var(--icon-k, 1)); }
   .shape-vtxt { font: bold 10px sans-serif; fill: #111; paint-order: stroke; stroke: #fff; stroke-width: 2.5px; pointer-events: none; text-anchor: middle; }
-  .shape-snap-ring { fill: rgba(0, 229, 160, 0.25); stroke: #00e5a0; stroke-width: 2.5; vector-effect: non-scaling-stroke; pointer-events: none; }
+  .shape-snap-ring { fill: rgba(0, 229, 160, 0.25); stroke: #00e5a0; stroke-width: 2.5; vector-effect: non-scaling-stroke; pointer-events: none; transform-box: fill-box; transform-origin: center; transform: scale(var(--icon-k, 1)); }
   .shape-snap-line { fill: none; stroke: #00e5a0; stroke-width: 2; vector-effect: non-scaling-stroke; stroke-dasharray: 5 4; pointer-events: none; }
-  .shape-snap-label { font: bold 11px sans-serif; fill: #042f2e; paint-order: stroke; stroke: #6ee7b7; stroke-width: 3.5px; pointer-events: none; text-anchor: middle; }
+  .shape-snap-label { font: bold 11px sans-serif; fill: #042f2e; paint-order: stroke; stroke: #6ee7b7; stroke-width: 3.5px; pointer-events: none; text-anchor: middle; transform-box: fill-box; transform-origin: center; transform: scale(var(--icon-k, 1)); }
   .izone-sw { fill: none; stroke: #c7c2b4; stroke-opacity: 0.78; stroke-linejoin: round; pointer-events: none; }
   .izone-poly { fill: #2f3a48; fill-opacity: 0.42; stroke: #38bdf8; stroke-width: 3; vector-effect: non-scaling-stroke; stroke-dasharray: 8 5; cursor: grab; touch-action: none; }
   .izone-poly:active { cursor: grabbing; }
   .izone-poly.selected { stroke: #fff; stroke-width: 4; stroke-dasharray: none; fill-opacity: 0.55; }
-  .izone-vtx { fill: #38bdf8; stroke: #111; stroke-width: 1.8; cursor: grab; touch-action: none; }
-  .izone-mid { fill: #fff; fill-opacity: 0.7; stroke: #0284c7; stroke-width: 1.2; cursor: copy; touch-action: none; }
-  .izone-txt { font: bold 13px sans-serif; fill: #e0f2fe; paint-order: stroke; stroke: #0f172a; stroke-width: 3.5px; pointer-events: none; text-anchor: middle; }
+  .izone-vtx { fill: #38bdf8; stroke: #111; stroke-width: 1.8; cursor: grab; touch-action: none; transform-box: fill-box; transform-origin: center; transform: scale(var(--icon-k, 1)); }
+  .izone-mid { fill: #fff; fill-opacity: 0.7; stroke: #0284c7; stroke-width: 1.2; cursor: copy; touch-action: none; transform-box: fill-box; transform-origin: center; transform: scale(var(--icon-k, 1)); }
+  .izone-txt { font: bold 13px sans-serif; fill: #e0f2fe; paint-order: stroke; stroke: #0f172a; stroke-width: 3.5px; pointer-events: none; text-anchor: middle; transform-box: fill-box; transform-origin: center; transform: scale(var(--icon-k, 1)); }
   .terrain-pt { stroke: #222; stroke-width: 1.5; cursor: grab; touch-action: none; }
   .terrain-pt.selected { stroke: #fff; stroke-width: 3.5; }
   .terrain-txt { font: bold 12px sans-serif; fill: #111; paint-order: stroke; stroke: #fff; stroke-width: 3px; pointer-events: none; text-anchor: middle; }
   .terrain-off .terrain-ui { display: none; }
-  .fence-line { fill: none; stroke-width: 4; stroke-linecap: round; pointer-events: none; }
-  .fence-posts { fill: none; stroke: #111; stroke-width: 7; pointer-events: none; }
-  .fence-line.selected { stroke-width: 7; filter: drop-shadow(0 0 3px #fff); }
-  .fence-hit { fill: none; stroke: transparent; stroke-width: 16; cursor: grab; pointer-events: stroke; touch-action: none; }
+  .fence-line { fill: none; stroke-width: calc(4px * var(--icon-k, 1)); stroke-linecap: round; pointer-events: none; }
+  .fence-posts { fill: none; stroke: #111; stroke-width: calc(7px * var(--icon-k, 1)); pointer-events: none; }
+  .fence-line.selected { stroke-width: calc(7px * var(--icon-k, 1)); filter: drop-shadow(0 0 3px #fff); }
+  .fence-hit { fill: none; stroke: transparent; stroke-width: calc(16px * var(--hit-k, 1)); cursor: grab; pointer-events: stroke; touch-action: none; }
   .cw-dot { fill: #1f6feb; fill-opacity: 0.85; stroke: #fff; stroke-width: 2; }
   .cw-dot.off { fill: #6e7681; }
   .cw-dot.bad { fill: #d43d3d; stroke-dasharray: 3 2; }
@@ -220,12 +224,12 @@
   .cw-text { font-size: 9px; text-anchor: middle; dominant-baseline: central; pointer-events: none; user-select: none; }
   .cw-hit { fill: transparent; cursor: grab; pointer-events: all; }
   .cw-hit:active { cursor: grabbing; }
-  .apt-poly { fill: rgba(45, 168, 184, 0.22); stroke: #2fb8cc; stroke-width: 2.4; stroke-dasharray: 8 4; cursor: grab; pointer-events: all; }
+  .apt-poly { fill: rgba(45, 168, 184, 0.22); stroke: #2fb8cc; stroke-width: 2.4; vector-effect: non-scaling-stroke; stroke-dasharray: 8 4; cursor: grab; pointer-events: all; }
   .apt-poly.selected { fill: rgba(58, 206, 186, 0.34); stroke: #6ff7e2; stroke-width: 3.4; stroke-dasharray: none; }
-  .apt-hatch { stroke: rgba(111, 247, 226, 0.45); stroke-width: 1.4; pointer-events: none; }
-  .apt-txt { font: 700 13px sans-serif; fill: #e9ffff; paint-order: stroke; stroke: #0f3a44; stroke-width: 4px; text-anchor: middle; pointer-events: none; }
-  .apt-vtx { fill: #6ff7e2; stroke: #0b2d35; stroke-width: 2; cursor: grab; pointer-events: all; }
-  .apt-mid { fill: #fff; fill-opacity: 0.85; stroke: #2fb8cc; stroke-width: 1.5; cursor: pointer; pointer-events: all; }
+  .apt-hatch { stroke: rgba(111, 247, 226, 0.45); stroke-width: 1.4; vector-effect: non-scaling-stroke; pointer-events: none; }
+  .apt-txt { font: 700 13px sans-serif; fill: #e9ffff; paint-order: stroke; stroke: #0f3a44; stroke-width: 4px; text-anchor: middle; pointer-events: none; transform-box: fill-box; transform-origin: center; transform: scale(var(--icon-k, 1)); }
+  .apt-vtx { fill: #6ff7e2; stroke: #0b2d35; stroke-width: 2; cursor: grab; pointer-events: all; transform-box: fill-box; transform-origin: center; transform: scale(var(--icon-k, 1)); }
+  .apt-mid { fill: #fff; fill-opacity: 0.85; stroke: #2fb8cc; stroke-width: 1.5; cursor: pointer; pointer-events: all; transform-box: fill-box; transform-origin: center; transform: scale(var(--icon-k, 1)); }
   /* 🔗 교차로 추가: 길끼리 닿거나 가로지르는데 이어지지 않은 곳(주황 점선 원), 이은 자리는 초록 원이 퍼지며 사라짐 */
   .join-spot { fill: rgba(255, 140, 0, 0.22); stroke: #ff8c00; stroke-width: 2.5; stroke-dasharray: 5 3;
     transform-box: fill-box; transform-origin: center; transform: scale(var(--cw-k, 1)); }
@@ -1002,7 +1006,7 @@
   svg.setAttribute("viewBox", `0 0 ${STAGE_W} ${STAGE_H}`);
 
   const COARSE = window.matchMedia("(pointer: coarse)").matches; // 손가락으로 쓰는 기기(휴대폰·태블릿)
-  const ZOOM_MIN = WIDE_MAP ? 0.02 : 0.08, ZOOM_MAX = 4;
+  const ZOOM_MIN = WIDE_MAP ? 0.02 : 0.08, ZOOM_MAX = 6;
   let zoom = window.innerWidth <= 760 || COARSE ? 0.6 : 0.4;
   let afterZoom = null; // 마커·손잡이가 다 만들어진 뒤 연결된다(확대 배율에 맞춰 손잡이 크기·거리 갱신)
   function applyZoom() {
@@ -1546,8 +1550,10 @@
         if (!c.signal) return;
         const [px, py] = rawToPx(c.stopX + c.rx * (c.half + 1.5), c.stopZ + c.rz * (c.half + 1.5));
         const g = el("g", { class: "signal-icon", transform: `translate(${px.toFixed(1)}, ${py.toFixed(1)})` });
-        g.appendChild(el("rect", { x: -4.5, y: -11, width: 9, height: 22, rx: 2.5, fill: "#22252a", stroke: "#fff", "stroke-width": 1 }));
-        [["#ff3b30", -6], ["#ffc21a", 0], ["#27e36a", 6]].forEach(([col, dy]) => g.appendChild(el("circle", { cx: 0, cy: dy, r: 2.4, fill: col })));
+        const body = el("g", { class: "signal-icon-body" });
+        body.appendChild(el("rect", { x: -4.5, y: -11, width: 9, height: 22, rx: 2.5, fill: "#22252a", stroke: "#fff", "stroke-width": 1 }));
+        [["#ff3b30", -6], ["#ffc21a", 0], ["#27e36a", 6]].forEach(([col, dy]) => body.appendChild(el("circle", { cx: 0, cy: dy, r: 2.4, fill: col })));
+        g.appendChild(body);
         roadMarkLayer.appendChild(g);
       });
       crossNodes.forEach(updateCrossVisual);
@@ -1815,11 +1821,15 @@
     return `hsl(${Math.round(220 - 220 * t)}, 80%, 55%)`;
   }
   function addTerrainNode(pt) {
-    const dot = el("circle", { r: 12, class: "terrain-pt" });
-    const txt = el("text", { class: "terrain-txt" });
-    terrainLayer.appendChild(dot);
-    terrainLayer.appendChild(txt);
-    const node = { pt, dot, txt, uid: ++terrainUid };
+    const wrap = el("g");
+    const inner = el("g", { class: "ui-fixed" });
+    const dot = el("circle", { cx: 0, cy: 0, r: 12, class: "terrain-pt" });
+    const txt = el("text", { x: 0, y: -14, class: "terrain-txt" });
+    inner.appendChild(dot);
+    inner.appendChild(txt);
+    wrap.appendChild(inner);
+    terrainLayer.appendChild(wrap);
+    const node = { pt, wrap, dot, txt, uid: ++terrainUid };
     terrainNodes.push(node);
     dot.addEventListener("pointerdown", (ev) => startTerrainDrag(ev, node));
     wireHoverTip(dot, () => `⛰ ${node.pt.name || "높이 점"} · ${node.pt.h}층(약 ${(node.pt.h * 3).toFixed(1)}m)`);
@@ -1828,11 +1838,8 @@
   }
   function updateTerrainVisual(node) {
     const [px, py] = rawToPx(node.pt.x, node.pt.z);
-    node.dot.setAttribute("cx", px.toFixed(1));
-    node.dot.setAttribute("cy", py.toFixed(1));
+    node.wrap.setAttribute("transform", `translate(${px.toFixed(1)}, ${py.toFixed(1)})`);
     node.dot.setAttribute("fill", terrainColor(node.pt.h));
-    node.txt.setAttribute("x", px.toFixed(1));
-    node.txt.setAttribute("y", (py - 13).toFixed(1));
     node.txt.textContent = `${node.pt.h}층`;
   }
   drawTerrainZones();
@@ -1942,12 +1949,127 @@
     }
     return false;
   }
-  // 1차 자동 스냅: 울타리(FENCES) → 기존 옹벽(TERRAIN_SHAPES) → 도로 외곽 / 주변보도 외곽(ROADS·INTERSECTION_ZONES)
+  function shapePointInPoly(x, z, pts) {
+    let inside = false;
+    for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+      const xi = pts[i][0], zi = pts[i][1], xj = pts[j][0], zj = pts[j][1];
+      if (((zi > z) !== (zj > z)) && x < ((xj - xi) * (z - zi)) / ((zj - zi) || 1e-12) + xi) inside = !inside;
+    }
+    return inside;
+  }
+
+  // 인접 지형 구역(TERRAIN_SHAPES) 자석 스냅 + 중복 방지:
+  // 1) (rx, rz)가 다른 지형 구역 안쪽이면 가장 가까운 바깥 경계(모서리 우선)로 즉시 밀어내 중복을 원천 차단한다.
+  // 2) 바깥이라도 자석 거리(snapDist) 안으로 가까워지면 인접 구역의 꼭짓점(0.0m 일치) 또는 변에 딱 붙인다.
+  function snapPointToAdjacentShapes(rx, rz, excludeShape, opts = {}) {
+    const snapDist = opts.maxDistRaw ?? Math.max(2.2, Math.min(9.5, ((COARSE ? 22 : 15) / zoom) * SCALE));
+    let clampedHit = null;
+    let bestNear = null;
+
+    for (let si = 0; si < TERRAIN_SHAPES.length; si++) {
+      const sh = TERRAIN_SHAPES[si];
+      if (!sh || sh === excludeShape || !Array.isArray(sh.pts) || sh.pts.length < 3) continue;
+      const pts = sh.pts;
+      const n = pts.length;
+      let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+      for (let k = 0; k < n; k++) {
+        if (pts[k][0] < minX) minX = pts[k][0];
+        if (pts[k][0] > maxX) maxX = pts[k][0];
+        if (pts[k][1] < minZ) minZ = pts[k][1];
+        if (pts[k][1] > maxZ) maxZ = pts[k][1];
+      }
+      const inside = rx >= minX && rx <= maxX && rz >= minZ && rz <= maxZ && shapePointInPoly(rx, rz, pts);
+      if (!inside && (rx < minX - snapDist || rx > maxX + snapDist || rz < minZ - snapDist || rz > maxZ + snapDist)) continue;
+
+      let bestEdgePr = null, bestEdgeIdx = -1;
+      let bestVtxDist = Infinity, bestVtxIdx = -1;
+      for (let k = 0; k < n; k++) {
+        const a = pts[k], b = pts[(k + 1) % n];
+        const dv = Math.hypot(rx - a[0], rz - a[1]);
+        if (dv < bestVtxDist) { bestVtxDist = dv; bestVtxIdx = k; }
+        const pr = shapeProjSeg(rx, rz, a[0], a[1], b[0], b[1]);
+        if (!bestEdgePr || pr.dist < bestEdgePr.dist) { bestEdgePr = pr; bestEdgeIdx = k; }
+      }
+
+      if (inside && bestEdgePr) {
+        // 내부로 침범한 경우: 가장 가까운 경계로 밀어내고, 그 경계에서 모서리가 가까우면 모서리에 딱 맞춘다
+        let sx = shapeRound1(bestEdgePr.x), sz = shapeRound1(bestEdgePr.z), vtxIdx = null;
+        let label = "인접 지형 경계 (중복 방지)";
+        const vtxSnapRad = Math.min(snapDist * 0.75, 3.0);
+        if (bestVtxIdx >= 0) {
+          const vp = pts[bestVtxIdx];
+          if (Math.hypot(vp[0] - bestEdgePr.x, vp[1] - bestEdgePr.z) <= vtxSnapRad) {
+            sx = vp[0]; sz = vp[1]; vtxIdx = bestVtxIdx;
+            label = "인접 지형 모서리 (중복 방지)";
+          }
+        }
+        const cand = {
+          x: sx, z: sz, dist: bestEdgePr.dist, score: -100 + bestEdgePr.dist,
+          kind: "wall", label, clamped: true,
+          shapeIdx: si, edgeIdx: bestEdgeIdx, vtxIdx,
+          edgeA: pts[bestEdgeIdx], edgeB: pts[(bestEdgeIdx + 1) % n],
+        };
+        if (!clampedHit || cand.dist < clampedHit.dist) clampedHit = cand;
+        continue;
+      }
+
+      if (bestVtxIdx >= 0 && bestVtxDist <= snapDist) {
+        const vp = pts[bestVtxIdx];
+        const score = bestVtxDist * 0.45 - 1.1;
+        if (!bestNear || score < bestNear.score) {
+          bestNear = {
+            x: vp[0], z: vp[1], dist: bestVtxDist, score,
+            kind: "wall", label: "인접 지형 모서리", clamped: false,
+            shapeIdx: si, edgeIdx: bestVtxIdx, vtxIdx: bestVtxIdx,
+            edgeA: vp, edgeB: pts[(bestVtxIdx + 1) % n],
+          };
+        }
+      }
+      if (bestEdgePr && bestEdgePr.dist <= snapDist) {
+        const score = bestEdgePr.dist * 0.55 - 0.45;
+        if (!bestNear || score < bestNear.score) {
+          bestNear = {
+            x: shapeRound1(bestEdgePr.x), z: shapeRound1(bestEdgePr.z), dist: bestEdgePr.dist, score,
+            kind: "wall", label: "인접 지형 경계", clamped: false,
+            shapeIdx: si, edgeIdx: bestEdgeIdx, vtxIdx: null,
+            edgeA: pts[bestEdgeIdx], edgeB: pts[(bestEdgeIdx + 1) % n],
+          };
+        }
+      }
+    }
+
+    return clampedHit || bestNear;
+  }
+
+  function drawShapeMagnetGuide(snap) {
+    pendingLayer.innerHTML = "";
+    if (!snap) return;
+    if (snap.edgeA && snap.edgeB) {
+      const [ax, ay] = rawToPx(snap.edgeA[0], snap.edgeA[1]);
+      const [bx, by] = rawToPx(snap.edgeB[0], snap.edgeB[1]);
+      pendingLayer.appendChild(el("line", {
+        x1: ax.toFixed(1), y1: ay.toFixed(1),
+        x2: bx.toFixed(1), y2: by.toFixed(1),
+        class: "shape-snap-line",
+      }));
+    }
+    const [hx, hy] = rawToPx(snap.x, snap.z);
+    pendingLayer.appendChild(el("circle", { cx: hx.toFixed(1), cy: hy.toFixed(1), r: 10, class: "shape-snap-ring" }));
+    const lbl = el("text", { x: hx.toFixed(1), y: (hy - 13).toFixed(1), class: "shape-snap-label" });
+    lbl.textContent = `🧲 ${snap.label}`;
+    pendingLayer.appendChild(lbl);
+  }
+
+  // 1차 자동 스냅: 인접 지형 구역(TERRAIN_SHAPES, 중복 방지 최우선) → 울타리(FENCES) → 도로/보도 외곽(ROADS·INTERSECTION_ZONES)
   // 두 경계선이 만나는 코너 근처라면 교차점에 정확히 고정해 삐져나오는 단차가 없게 한다.
   function findShapeSnapTarget(rx, rz, opts = {}) {
     const excludeShape = opts.excludeShape || null;
     const maxDist = opts.maxDistRaw ?? Math.max(4.5, Math.min(11, ((COARSE ? 26 : 18) / zoom) * SCALE));
+    const adjSnap = snapPointToAdjacentShapes(rx, rz, excludeShape, { maxDistRaw: maxDist });
+    if (adjSnap && adjSnap.clamped) return adjSnap; // 다른 지형 구역 내부 침범 시 즉시 바깥 경계로 고정
+
     const cands = [];
+    if (adjSnap) cands.push(adjSnap);
 
     // 1) 울타리 (끝점 우선, 선분 스냅)
     for (let fi = 0; fi < FENCES.length; fi++) {
@@ -1967,7 +2089,7 @@
       }
     }
 
-    // 2) 기존 옹벽 / 평지·경사 구역 경계 (꼭짓점 우선, 변 스냅)
+    // 2) 기존 옹벽 / 평지·경사 구역 경계 (다른 변과의 교차 코너 계산용 후보도 함께 수집)
     for (let si = 0; si < TERRAIN_SHAPES.length; si++) {
       const sh = TERRAIN_SHAPES[si];
       if (!sh || sh === excludeShape || !Array.isArray(sh.pts) || sh.pts.length < 3) continue;
@@ -1976,11 +2098,11 @@
         const a = sh.pts[k], b = sh.pts[(k + 1) % n];
         const dv = Math.hypot(rx - a[0], rz - a[1]);
         if (dv <= maxDist) {
-          cands.push({ x: a[0], z: a[1], dist: dv, score: dv * 0.66 - 0.55, kind: "wall", label: "옹벽 모서리", edgeA: a, edgeB: b });
+          cands.push({ x: a[0], z: a[1], dist: dv, score: dv * 0.50 - 0.95, kind: "wall", label: "인접 지형 모서리", edgeA: a, edgeB: b, shapeIdx: si, edgeIdx: k, vtxIdx: k });
         }
         const pr = shapeProjSeg(rx, rz, a[0], a[1], b[0], b[1]);
         if (pr.dist <= maxDist) {
-          cands.push({ x: pr.x, z: pr.z, dist: pr.dist, score: pr.dist * 0.80, kind: "wall", label: "옹벽", edgeA: a, edgeB: b });
+          cands.push({ x: pr.x, z: pr.z, dist: pr.dist, score: pr.dist * 0.60 - 0.35, kind: "wall", label: "인접 지형 경계", edgeA: a, edgeB: b, shapeIdx: si, edgeIdx: k, vtxIdx: null });
         }
       }
     }
@@ -2076,8 +2198,11 @@
         if (cd <= maxDist * 1.15 && (!bestCorner || cd < bestCorner.dist)) {
           bestCorner = {
             x: ix[0], z: ix[1], dist: cd,
-            kind: best.kind === "fence" || other.kind === "fence" ? "fence" : best.kind,
+            kind: best.kind === "wall" || other.kind === "wall" ? "wall" : best.kind === "fence" || other.kind === "fence" ? "fence" : best.kind,
             label: "경계 코너",
+            shapeIdx: best.shapeIdx ?? other.shapeIdx,
+            edgeIdx: best.shapeIdx != null ? best.edgeIdx : other.edgeIdx,
+            vtxIdx: best.shapeIdx != null ? best.vtxIdx : other.vtxIdx,
             roadIdx: best.roadIdx ?? other.roadIdx,
             roadSide: best.roadIdx != null ? best.roadSide : other.roadSide,
             roadSub: best.roadIdx != null ? best.roadSub : other.roadSub,
@@ -2089,6 +2214,10 @@
       if (bestCorner && bestCorner.dist <= best.dist + 2.2) best = bestCorner;
     }
 
+    // 최종 스냅 결과가 다른 지형 구역 안쪽에 떨어지지 않도록 한 번 더 확인
+    const clampedFinal = snapPointToAdjacentShapes(best.x, best.z, excludeShape, { maxDistRaw: 0.01 });
+    if (clampedFinal && clampedFinal.clamped) return clampedFinal;
+
     return {
       ...best,
       x: shapeRound1(best.x),
@@ -2096,10 +2225,56 @@
     };
   }
 
-  // 연속된 두 1차 스냅 꼭짓점이 같은 곡선 도로(또는 서로 맞닿은 두 울타리)에 붙었을 때,
-  // 사이의 곡선/꺾임 꼭짓점을 자동 보간해 삐져나오는 단차(직선 절단)를 없앤다.
+  // 연속된 두 1차 스냅 꼭짓점이 같은 인접 지형 구역·곡선 도로·맞닿은 울타리에 붙었을 때,
+  // 사이의 경계 꼭짓점을 자동 추종해 겹치거나 빈 틈이 생기지 않게 한다.
   function intermediateEdgePtsForSnap(prevSnap, curSnap) {
     if (!prevSnap || !curSnap) return [];
+    // 0) 같은 인접 지형 구역(TERRAIN_SHAPES) 경계 추종 — 두 점 사이의 짧은 쪽 외곽선을 그대로 따라간다
+    if (prevSnap.shapeIdx != null && prevSnap.shapeIdx === curSnap.shapeIdx) {
+      const sh = TERRAIN_SHAPES[prevSnap.shapeIdx];
+      if (sh && Array.isArray(sh.pts) && sh.pts.length >= 3) {
+        const pts = sh.pts;
+        const n = pts.length;
+        const findIdx = (sn) => {
+          if (sn.vtxIdx != null) return sn.vtxIdx;
+          if (sn.edgeIdx != null) return sn.edgeIdx;
+          let bi = 0, bd = Infinity;
+          for (let k = 0; k < n; k++) {
+            const d = Math.hypot(sn.x - pts[k][0], sn.z - pts[k][1]);
+            if (d < bd) { bd = d; bi = k; }
+          }
+          return bi;
+        };
+        const i0 = findIdx(prevSnap);
+        const i1 = findIdx(curSnap);
+        if (i0 !== i1) {
+          const buildChain = (step) => {
+            const chain = [];
+            let cur = (i0 + step + n) % n;
+            let len = 0;
+            let prevP = [prevSnap.x, prevSnap.z];
+            while (cur !== i1 && chain.length < n) {
+              const vp = pts[cur];
+              len += Math.hypot(vp[0] - prevP[0], vp[1] - prevP[1]);
+              if (Math.hypot(vp[0] - prevSnap.x, vp[1] - prevSnap.z) > 0.5 && Math.hypot(vp[0] - curSnap.x, vp[1] - curSnap.z) > 0.5) {
+                chain.push([vp[0], vp[1]]);
+              }
+              prevP = vp;
+              cur = (cur + step + n) % n;
+            }
+            len += Math.hypot(curSnap.x - prevP[0], curSnap.z - prevP[1]);
+            return { chain, len };
+          };
+          const fwd = buildChain(1);
+          const bwd = buildChain(-1);
+          const chosen = fwd.len <= bwd.len ? fwd : bwd;
+          const direct = Math.hypot(curSnap.x - prevSnap.x, curSnap.z - prevSnap.z);
+          if (chosen.chain.length > 0 && chosen.chain.length <= Math.ceil(n / 2) && chosen.len <= direct * 2.2) {
+            return chosen.chain;
+          }
+        }
+      }
+    }
     // 1) 같은 곡선 도로·보도 경계 추종
     if (prevSnap.roadIdx != null && prevSnap.roadIdx === curSnap.roadIdx && prevSnap.roadSide === curSnap.roadSide && prevSnap.roadPoly && prevSnap.roadPoly.length > 2) {
       const poly = prevSnap.roadPoly;
@@ -2238,25 +2413,33 @@
     });
     pxs.forEach(([x, y], i) => {
       const pt = sh.pts[i];
-      const v = el("circle", { cx: x.toFixed(1), cy: y.toFixed(1), r: 8, class: "shape-vtx" + (pt[2] != null ? " fixed" : "") });
+      const vg = el("g", { transform: `translate(${x.toFixed(1)}, ${y.toFixed(1)})` });
+      const vi = el("g", { class: "ui-fixed" });
+      const v = el("circle", { cx: 0, cy: 0, r: 8, class: "shape-vtx" + (pt[2] != null ? " fixed" : "") });
       v.addEventListener("pointerdown", (ev) => startShapeVtxDrag(ev, node, i));
       v.addEventListener("wheel", (ev) => wheelVertexHeight(ev, node, i), { passive: false });
       wireHoverTip(v, () => `꼭짓점 ${i + 1} · ${shapeVtxH(sh, sh.pts[i]).toFixed(1)}m${sh.pts[i][2] != null ? " (지정)" : sh.h != null ? " (구역 높이)" : " (실제 지형)"} — 끌면 이동 · 휠로 높이 ±0.1m(Shift ±1m)`);
-      const t = el("text", { x: x.toFixed(1), y: (y - 11).toFixed(1), class: "shape-vtxt" });
+      const t = el("text", { x: 0, y: -11, class: "shape-vtxt" });
       t.textContent = `${i + 1}`;
-      handleLayer.appendChild(v);
-      handleLayer.appendChild(t);
-      node.handles.push(v, t);
+      vi.appendChild(v);
+      vi.appendChild(t);
+      vg.appendChild(vi);
+      handleLayer.appendChild(vg);
+      node.handles.push(vg);
     });
     // ↕ 구역 높이 손잡이: 위아래로 끌면 구역 전체 높이가 바뀐다(Shift = 미세)
-    const hh = el("circle", { cx: cx.toFixed(1), cy: (cy + 30).toFixed(1), r: 13, class: "shape-hh" });
-    const ht = el("text", { x: cx.toFixed(1), y: (cy + 35).toFixed(1), class: "shape-hht" });
+    const hhg = el("g", { transform: `translate(${cx.toFixed(1)}, ${(cy + 30).toFixed(1)})` });
+    const hhi = el("g", { class: "ui-handle-fixed" });
+    const hh = el("circle", { cx: 0, cy: 0, r: 13, class: "shape-hh" });
+    const ht = el("text", { x: 0, y: 0, class: "shape-hht" });
     ht.textContent = "↕";
     hh.addEventListener("pointerdown", (ev) => startShapeHeightDrag(ev, node));
     wireHoverTip(hh, () => "↕ 위아래로 끌면 구역 높이가 바뀌어요 (4px = 0.1m · Shift = 미세)");
-    handleLayer.appendChild(hh);
-    handleLayer.appendChild(ht);
-    node.handles.push(hh, ht);
+    hhi.appendChild(hh);
+    hhi.appendChild(ht);
+    hhg.appendChild(hhi);
+    handleLayer.appendChild(hhg);
+    node.handles.push(hhg);
   }
   function selectShapeNode(node) {
     clearSelectionVisual();
@@ -2264,7 +2447,7 @@
     updateShapeVisual(node);
     renderPanel();
   }
-  // 2차 이동(구역 통째로 끌기): 자동 맞춤이 풀리고 수동으로 원하는 위치에 자유롭게 놓인다
+  // 구역 통째로 끌기: 인접한 다른 지형 구역 근처에서는 모서리·경계에 자석처럼 딱 붙고 내부 중복을 막는다(Alt로 일시 해제)
   function startShapeDrag(ev, node) {
     ev.stopPropagation();
     if (mode !== "select") return;
@@ -2277,28 +2460,45 @@
     const move = (mev) => {
       const pt = svgPoint(mev);
       const [rx, rz] = pxToRaw(pt.x, pt.y);
-      const dx = rx - r0x, dz = rz - r0z;
+      let dx = rx - r0x, dz = rz - r0z;
       if (!moved && Math.hypot(dx, dz) < 1) return;
       if (!moved) {
         moved = true;
         checkpoint();
-        if (node.autoSnapped) {
-          node.autoSnapped = false;
-          toast("자동 맞춤 해제 — 수동으로 원하는 위치에 놓으세요.");
+        node.autoSnapped = false;
+      }
+      let bestSnap = null;
+      if (!mev.altKey) {
+        for (let k = 0; k < orig.length; k++) {
+          const cx = orig[k][0] + dx, cz = orig[k][1] + dz;
+          const sn = snapPointToAdjacentShapes(cx, cz, sh);
+          if (!sn) continue;
+          const sdx = sn.x - cx, sdz = sn.z - cz;
+          const moveDist = Math.hypot(sdx, sdz);
+          const cand = { sn, sdx, sdz, priority: sn.clamped ? 0 : sn.vtxIdx != null ? 1 : 2, moveDist };
+          if (!bestSnap || cand.priority < bestSnap.priority || (cand.priority === bestSnap.priority && cand.moveDist < bestSnap.moveDist)) {
+            bestSnap = cand;
+          }
+        }
+        if (bestSnap) {
+          dx += bestSnap.sdx;
+          dz += bestSnap.sdz;
         }
       }
+      drawShapeMagnetGuide(bestSnap ? bestSnap.sn : null);
       sh.pts = orig.map((q) => { const n = [Math.round((q[0] + dx) * 10) / 10, Math.round((q[1] + dz) * 10) / 10]; if (q[2] != null) n.push(q[2]); return n; });
       updateShapeVisual(node);
     };
     const up = () => {
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
+      pendingLayer.innerHTML = "";
       if (moved) renderPanel();
     };
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
   }
-  // 2차 이동(꼭짓점 끌기): 자동 맞춤이 풀리고 수동으로 원하는 위치에 정확히 닿게 한다
+  // 꼭짓점 끌기: 인접 지형 구역의 모서리·경계에 자석처럼 달라붙고 다른 지형 안으로 겹쳐 들어가지 못하게 막는다(Alt로 일시 해제)
   function startShapeVtxDrag(ev, node, i) {
     ev.stopPropagation();
     const sh = node.shape;
@@ -2309,12 +2509,13 @@
       if (!moved) {
         moved = true;
         checkpoint();
-        if (node.autoSnapped) {
-          node.autoSnapped = false;
-          toast("자동 맞춤 해제 — 수동으로 원하는 위치에 놓으세요.");
-        }
+        node.autoSnapped = false;
       }
-      const n = [Math.round(rx * 10) / 10, Math.round(rz * 10) / 10];
+      const snap = mev.altKey ? null : snapPointToAdjacentShapes(rx, rz, sh);
+      drawShapeMagnetGuide(snap);
+      const nx = snap ? snap.x : Math.round(rx * 10) / 10;
+      const nz = snap ? snap.z : Math.round(rz * 10) / 10;
+      const n = [nx, nz];
       if (sh.pts[i][2] != null) n.push(sh.pts[i][2]);
       sh.pts[i] = n;
       updateShapeVisual(node);
@@ -2322,6 +2523,7 @@
     const up = () => {
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
+      pendingLayer.innerHTML = "";
       if (selected && selected.kind === "shape" && selected.ref === node) renderPanel();
     };
     window.addEventListener("pointermove", move);
@@ -2875,7 +3077,8 @@
   function deleteTerrain(node) {
     const idx = TERRAIN_POINTS.indexOf(node.pt);
     if (idx !== -1) TERRAIN_POINTS.splice(idx, 1);
-    node.dot.remove(); node.txt.remove();
+    if (node.wrap) node.wrap.remove();
+    else { node.dot.remove(); node.txt.remove(); }
     const ni = terrainNodes.indexOf(node);
     if (ni !== -1) terrainNodes.splice(ni, 1);
     selected = null;
@@ -2967,7 +3170,7 @@
     if (!show) return;
     const worldAngle = rotationDegToWorldAngle(n.place.rotationDeg || 0, n.axis);
     const rad = (worldAngle * Math.PI) / 180;
-    const R = Math.max(34, 44 / zoom);
+    const R = Math.max(10, 44 / zoom);
     const hx = n.px + R * Math.cos(rad);
     const hy = n.py + R * Math.sin(rad);
     n.handle.setAttribute("cx", hx);
@@ -3010,7 +3213,7 @@
     const worldAngle = parkWorldAngle(node.park.rotationDeg);
     node.rect.setAttribute("transform", `rotate(${worldAngle}, ${px}, ${py})`);
     const rad = (worldAngle * Math.PI) / 180;
-    const R = Math.max(w, d) / 2 + Math.max(26, 34 / zoom);
+    const R = Math.max(w, d) / 2 + Math.max(8, 34 / zoom);
     const hx = px + R * Math.cos(rad);
     const hy = py + R * Math.sin(rad);
     node.handle.setAttribute("cx", hx);
@@ -3273,6 +3476,31 @@
         });
         rerenderOnBlur(stopField.querySelector("input")); // 다 입력하고 나면 5자리 보정값·이름·노선을 패널에 반영
         panelBody.appendChild(stopField);
+        const alignWrap = document.createElement("div");
+        alignWrap.className = "field";
+        const alignLbl = document.createElement("label");
+        alignLbl.textContent = "도로 자동 정렬";
+        alignWrap.appendChild(alignLbl);
+        const alignRow = document.createElement("div");
+        alignRow.style.cssText = "display:flex;gap:6px;flex-wrap:wrap;margin-top:4px;";
+        const snapBtn = document.createElement("button");
+        snapBtn.type = "button";
+        snapBtn.textContent = "🚏 위치 맞추기";
+        snapBtn.style.cssText = "flex:1;padding:7px 10px;border-radius:6px;border:1px solid #3f9a52;background:#2f7a3f;color:#fff;font-size:13px;font-weight:600;cursor:pointer;";
+        snapBtn.addEventListener("click", () => alignBusStopToRoad(place, { flip: false }));
+        const flipBtn = document.createElement("button");
+        flipBtn.type = "button";
+        flipBtn.textContent = "⇄ 반대편";
+        flipBtn.style.cssText = "padding:7px 10px;border-radius:6px;border:1px solid #4a4f5b;background:#3a3f4b;color:#e8eaf0;font-size:13px;cursor:pointer;";
+        flipBtn.addEventListener("click", () => alignBusStopToRoad(place, { flip: true }));
+        alignRow.appendChild(snapBtn);
+        alignRow.appendChild(flipBtn);
+        alignWrap.appendChild(alignRow);
+        const alignNote = document.createElement("div");
+        alignNote.className = "note";
+        alignNote.textContent = "가장 가까운 도로 가장자리에서 2.5m 떨어진 정위치·정면 방향으로 맞추고, 1층·공통 버스정류장 모델로 통일합니다.";
+        alignWrap.appendChild(alignNote);
+        panelBody.appendChild(alignWrap);
       }
       panelBody.appendChild(fieldNum("층수", place.floors ?? 15, (v) => { place.floors = Math.round(v); }, { step: "1" }));
       panelBody.appendChild(fieldNum("x (raw)", place.x, (v) => { place.x = v; updatePlaceVisual(place.id); window.__refreshPlaceElevation?.(); }));
@@ -3694,16 +3922,25 @@
       wl.appendChild(wb); wl.appendChild(wt);
       panelBody.appendChild(wl);
       const tbl = document.createElement("div");
-      tbl.style.cssText = "display:grid; grid-template-columns: 26px 1fr 1fr 1fr 28px; gap:4px; align-items:center; margin:8px 0; font-size:12px;";
-      ["#", "x", "z", "높이 m", ""].forEach((t) => { const d = document.createElement("b"); d.textContent = t; tbl.appendChild(d); });
+      tbl.style.cssText = "display:grid; grid-template-columns: 22px 1fr 1fr 1fr 30px 26px; gap:4px; align-items:center; margin:8px 0; font-size:12px;";
+      [["#", ""], ["x", ""], ["z", ""], ["높이 m", ""], ["원래", "체크하면 이 꼭짓점의 높이를 원래 지형 고도로 맞춥니다"], ["", ""]].forEach(([t, tip]) => {
+        const d = document.createElement("b");
+        d.textContent = t;
+        if (tip) { d.title = tip; d.style.textAlign = "center"; }
+        tbl.appendChild(d);
+      });
       sh.pts.forEach((pt, i) => {
         const num = document.createElement("span"); num.textContent = i + 1; tbl.appendChild(num);
+        let hInput = null;
         [0, 1, 2].forEach((k) => {
           const inp = document.createElement("input");
           inp.type = "number"; inp.step = k === 2 ? "0.1" : "0.5";
           inp.style.cssText = "width:100%; padding:3px; font:inherit; box-sizing:border-box;";
           inp.value = pt[k] != null ? pt[k] : "";
-          if (k === 2) inp.placeholder = shapeVtxH(sh, pt).toFixed(1);
+          if (k === 2) {
+            inp.placeholder = shapeVtxH(sh, pt).toFixed(1);
+            hInput = inp;
+          }
           inp.addEventListener("change", () => {
             const n = parseFloat(inp.value);
             if (k === 2) { if (inp.value === "" || !Number.isFinite(n)) pt.length = 2; else pt[2] = n; }
@@ -3713,6 +3950,45 @@
           });
           tbl.appendChild(inp);
         });
+        const rawH = sampleTerrainRaw ? Math.round(shapeAutoH(pt[0], pt[1]) * 10) / 10 : null;
+        const isAtRaw = rawH != null && (
+          sh.h == null && pt[2] == null
+            ? true
+            : pt[2] != null && Math.abs(pt[2] - rawH) <= 0.05
+        );
+        const rawCb = document.createElement("input");
+        rawCb.type = "checkbox";
+        rawCb.checked = isAtRaw;
+        rawCb.style.cssText = "width:16px; height:16px; margin:0 auto; cursor:pointer; accent-color:#3f9a52;";
+        rawCb.title = rawH != null
+          ? `원래 지형 고도(${rawH.toFixed(1)}m)로 맞추기 — 해제하면 구역 기본 높이로 되돌림`
+          : "지형 고도 불러오는 중…";
+        rawCb.addEventListener("change", () => {
+          if (!sampleTerrainRaw) {
+            toast("지형 고도를 아직 불러오는 중이에요 — 잠시 후 다시 눌러 주세요.");
+            rawCb.checked = false;
+            return;
+          }
+          const hRaw = Math.round(shapeAutoH(pt[0], pt[1]) * 10) / 10;
+          checkpoint();
+          if (rawCb.checked) {
+            pt[2] = hRaw;
+            updateShapeVisual(node);
+            renderPanel();
+            toast(`꼭짓점 ${i + 1} 높이를 원래 지형 고도(${hRaw.toFixed(1)}m)로 맞췄어요.`);
+          } else {
+            if (sh.h != null) {
+              pt.length = 2;
+              updateShapeVisual(node);
+              renderPanel();
+            } else {
+              pt[2] = hRaw;
+              updateShapeVisual(node);
+              if (hInput) { hInput.value = String(hRaw); hInput.focus(); hInput.select(); }
+            }
+          }
+        });
+        tbl.appendChild(rawCb);
         const del = document.createElement("button");
         del.textContent = "✕"; del.title = "이 꼭짓점 지우기"; del.style.cssText = "padding:2px 6px;";
         del.disabled = sh.pts.length <= 3;
@@ -3730,7 +4006,7 @@
       const note = document.createElement("p");
       note.className = "note";
       note.style.marginBottom = "10px";
-      note.textContent = "처음 그릴 때 주변 울타리·기존 옹벽·도로(보도 설정 시 보도 외곽)에 1차로 자동 밀착됩니다. 꼭짓점(흰 점)이나 구역을 추가로 끌 때는 자동 맞춤이 풀려 수동으로 원하는 위치에 자유롭게 놓을 수 있어요. 꼭짓점 높이 칸을 비우면 구역 높이(없으면 실제 지형)를 따릅니다.";
+      note.textContent = "새 구역을 그리거나 꼭짓점·구역을 끌 때 인접한 다른 지형 구역의 모서리·경계에 자석처럼 딱 붙으며, 다른 지형 안으로 겹쳐 들어가지 않도록 자동 차단됩니다(Alt를 누른 채 끌면 자석 일시 해제). 각 점의 '원래' 체크박스를 켜면 그 자리 실제 지형 원래 고도로 바로 맞춰지며, 높이 칸을 비우면 구역 높이(없으면 실제 지형)를 따릅니다.";
       panelBody.appendChild(note);
       panelBody.appendChild(deleteButton(() => deleteShape(node), "🗑 이 구역 삭제"));
     } else if (selected.kind === "izone") {
@@ -4195,6 +4471,72 @@
   const BUS_STOP_EDGE_OFFSET = 2.5; // 도로 가장자리에서 정류장 중심까지 고정 거리(raw m, 도로 폭 무관 · 04591 기준)
   const BUS_STOP_MODEL = "models/asset_버스정류장.glb";
   let busStopCycle = null; // { segIdx, s, cx, cz, half, nx, nz, phase: 1|2|3, ids: number[] }
+  function findNearestRoadForBusStop(rx, rz, margin = 14) {
+    let hit = RM && RM.nearestRoadPoint ? RM.nearestRoadPoint(ROADS, rx, rz, margin) : null;
+    if (hit) return hit;
+    let best = null;
+    ROADS.forEach((seg, segIdx) => {
+      const pts = [];
+      if (seg.curve) {
+        for (let k = 0; k <= 16; k++) {
+          const u = k / 16, m = 1 - u;
+          pts.push([m * m * seg.a[0] + 2 * m * u * seg.curve[0] + u * u * seg.b[0], m * m * seg.a[1] + 2 * m * u * seg.curve[1] + u * u * seg.b[1]]);
+        }
+      } else {
+        pts.push(seg.a, seg.b);
+      }
+      let cum = 0;
+      for (let i = 0; i < pts.length - 1; i++) {
+        const [ax, az] = pts[i], [bx, bz] = pts[i + 1];
+        const dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz;
+        if (l2 < 1e-6) continue;
+        const len = Math.sqrt(l2);
+        const t = Math.max(0, Math.min(1, ((rx - ax) * dx + (rz - az) * dz) / l2));
+        const px = ax + dx * t, pz = az + dz * t;
+        const dist = Math.hypot(rx - px, rz - pz);
+        const half = (seg.width || 10) / 2;
+        if (dist <= half + margin) {
+          const score = dist - half;
+          if (!best || score < best.score) {
+            best = { seg: segIdx, s: cum + len * t, x: px, z: pz, dx: dx / len, dz: dz / len, half, dist, score };
+          }
+        }
+        cum += len;
+      }
+    });
+    return best;
+  }
+  function busStopAnchorFromHit(hit) {
+    // 화면 기준 일관된 우측(+1)·좌측(-1) 법선: 남북 도로는 화면 오른쪽(+X)이 우측, 동서 도로는 화면 아래쪽(+Z)이 우측
+    let tx = hit.dx, tz = hit.dz;
+    if (Math.abs(tz) >= Math.abs(tx)) {
+      if (tz > 0) { tx = -tx; tz = -tz; }
+    } else if (tx < 0) {
+      tx = -tx; tz = -tz;
+    }
+    return { segIdx: hit.seg, s: hit.s, cx: hit.x, cz: hit.z, half: hit.half, nx: -tz, nz: tx };
+  }
+  function alignBusStopToRoad(place, { flip = false } = {}) {
+    if (!place) return;
+    const hit = findNearestRoadForBusStop(place.x, place.z, 36);
+    if (!hit) { toast("근처(36m 이내)에 도로가 없어 위치를 맞출 수 없어요."); return; }
+    const anchor = busStopAnchorFromHit(hit);
+    const dot = (place.x - anchor.cx) * anchor.nx + (place.z - anchor.cz) * anchor.nz;
+    const curSide = dot >= 0 ? 1 : -1;
+    const side = flip ? -curSide : curSide;
+    const off = anchor.half + BUS_STOP_EDGE_OFFSET;
+    checkpoint();
+    place.x = Math.round((anchor.cx + anchor.nx * side * off) * 10) / 10;
+    place.z = Math.round((anchor.cz + anchor.nz * side * off) * 10) / 10;
+    place.rotationDeg = Math.round((Math.atan2(-anchor.nx * side, -anchor.nz * side) * 180 / Math.PI) * 10) / 10;
+    place.floors = 1;
+    place.model = BUS_STOP_MODEL;
+    updatePlaceVisual(place.id);
+    updateSky(place.id);
+    renderPanel();
+    window.__refreshPlaceElevation?.();
+    toast(flip ? "🚏 도로 반대편(가장자리 2.5m)으로 옮기고 방향을 맞췄어요." : "🚏 가장 가까운 도로 가장자리(2.5m)에 위치·방향을 맞췄어요.");
+  }
   const addButtons = {
     "add-place": document.getElementById("addPlaceBtn"),
     "add-busstop": document.getElementById("addBusStopBtn"),
@@ -4544,41 +4886,7 @@
     }
     if (mode === "add-busstop") {
       // 가장 가까운 도로 중심선 + 방향 찾기 (도로 폭과 무관하게 도로 가장자리에서 BUS_STOP_EDGE_OFFSET=2.5m 배치)
-      let hit = RM && RM.nearestRoadPoint ? RM.nearestRoadPoint(ROADS, rx, rz, 14) : null;
-      if (!hit) {
-        // road_markings.js 미로드 시 폴백
-        let best = null;
-        ROADS.forEach((seg, segIdx) => {
-          const pts = [];
-          if (seg.curve) {
-            for (let k = 0; k <= 16; k++) {
-              const u = k / 16, m = 1 - u;
-              pts.push([m * m * seg.a[0] + 2 * m * u * seg.curve[0] + u * u * seg.b[0], m * m * seg.a[1] + 2 * m * u * seg.curve[1] + u * u * seg.b[1]]);
-            }
-          } else {
-            pts.push(seg.a, seg.b);
-          }
-          let cum = 0;
-          for (let i = 0; i < pts.length - 1; i++) {
-            const [ax, az] = pts[i], [bx, bz] = pts[i + 1];
-            const dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz;
-            if (l2 < 1e-6) continue;
-            const len = Math.sqrt(l2);
-            const t = Math.max(0, Math.min(1, ((rx - ax) * dx + (rz - az) * dz) / l2));
-            const px = ax + dx * t, pz = az + dz * t;
-            const dist = Math.hypot(rx - px, rz - pz);
-            const half = (seg.width || 10) / 2;
-            if (dist <= half + 14) {
-              const score = dist - half;
-              if (!best || score < best.score) {
-                best = { seg: segIdx, s: cum + len * t, x: px, z: pz, dx: dx / len, dz: dz / len, half, dist, score };
-              }
-            }
-            cum += len;
-          }
-        });
-        hit = best;
-      }
+      const hit = findNearestRoadForBusStop(rx, rz, 14);
       if (!hit) { toast("도로 위(또는 바로 옆)를 눌러 주세요."); return; }
 
       const removePlaceSilent = (pid) => {
@@ -4606,22 +4914,7 @@
         anchor = busStopCycle;
       } else {
         nextPhase = 1;
-        // 화면 기준 일관된 우측(+1)·좌측(-1) 법선: 남북 도로는 화면 오른쪽(+X)이 우측, 동서 도로는 화면 아래쪽(+Z)이 우측
-        let tx = hit.dx, tz = hit.dz;
-        if (Math.abs(tz) >= Math.abs(tx)) {
-          if (tz > 0) { tx = -tx; tz = -tz; }
-        } else if (tx < 0) {
-          tx = -tx; tz = -tz;
-        }
-        anchor = {
-          segIdx: hit.seg,
-          s: hit.s,
-          cx: hit.x,
-          cz: hit.z,
-          half: hit.half,
-          nx: -tz,
-          nz: tx,
-        };
+        anchor = busStopAnchorFromHit(hit);
       }
 
       const sides = nextPhase === 1 ? [1] : nextPhase === 2 ? [-1] : [1, -1];
@@ -5230,19 +5523,20 @@
   });
   document.body.appendChild(datalist);
 
-  // ── 터치: 확대 배율에 맞춰 손잡이·클릭 영역을 손가락 크기로 ──
+  // ── 확대 배율별 아이콘·손잡이 크기 보정 ──
+  // 축소 시에는 손가락/클릭 크기를 확보하고, 확대(zoom > 1) 시에는 아이콘·점·손잡이·울타리 선이
+  // 같이 커지지 않고 100% 화면 크기로 고정되어 미세 조절이 가능하도록 1/zoom 역스케일을 적용한다.
   function refreshTouchSizes() {
+    const iconK = Math.min(1, 1 / zoom);
     const touchPx = COARSE ? 22 : 10; // 화면에서 최소 이만큼(반지름)은 잡히게
-    // 마우스(COARSE 아님)는 "최소 크기" 바닥(1)을 안 두고 계속 줄어들게 해서, 확대해도
-    // 손잡이·아이콘이 화면에서 항상 같은 크기로 보이게 한다(= 확대했을 때 미세 조정이 되게) —
-    // 터치는 손가락이 작게 찍히면 안 되니 기존처럼 1 아래로는 안 줄인다.
-    const floorMouse = 0.2;
-    const hitK = COARSE ? Math.min(3, Math.max(1, touchPx / zoom / 16)) : Math.min(3, Math.max(floorMouse, touchPx / zoom / 16));
-    const handleK = COARSE ? Math.min(3, Math.max(1, 9 / zoom / 7)) : Math.min(3, Math.max(floorMouse, 9 / zoom / 7));
-    svg.style.setProperty("--hit-k", hitK.toFixed(3));
-    svg.style.setProperty("--handle-k", handleK.toFixed(3));
+    const hitK = Math.min(3, Math.max(iconK, touchPx / zoom / 16));
+    const handleK = COARSE ? Math.min(3, Math.max(iconK, 9 / zoom / 7)) : iconK;
+    const cwK = Math.max(iconK, (COARSE ? 12 : 8) / zoom / 9);
+    svg.style.setProperty("--icon-k", iconK.toFixed(4));
+    svg.style.setProperty("--hit-k", hitK.toFixed(4));
+    svg.style.setProperty("--handle-k", handleK.toFixed(4));
     svg.style.setProperty("--lane-min", (1.2 / zoom).toFixed(3)); // 차선은 화면에서 최소 1.2px
-    svg.style.setProperty("--cw-k", (COARSE ? Math.max(1, 12 / zoom / 9) : Math.max(floorMouse, 8 / zoom / 9)).toFixed(3)); // 신호등 점은 화면에서 최소 이만큼(반지름 px)
+    svg.style.setProperty("--cw-k", cwK.toFixed(4)); // 신호등·교차로 표시도 확대 시 고정 크기 유지
     Object.keys(placeNodes).forEach((id) => updateRotHandle(Number(id)));
     parkNodes.forEach(updateParkVisual);
   }

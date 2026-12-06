@@ -7,7 +7,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import * as MAP_DATA from "./map_data.js?v=20261205a";
+import * as MAP_DATA from "./map_data.js?v=20261206c";
 import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D } from "./road_markings.js?v=20261128a";
 import { FENCE_TYPES, DEFAULT_FENCE_TYPE } from "./fence_types.js?v=20261125b";
 import { TERRAIN_ALIGN, TERRAIN_GLB_FILE } from "./terrain_align.js?v=20261205a";
@@ -666,6 +666,9 @@ async function buildStaticScene() {
     buildParkHillsEastPortalApproach(preloadedParkHills.model);
     buildParkHillsBackGateApproach();
     buildParkHillsTerrainMask(preloadedParkHills.model);
+    if (!preloadedParkHills.isPreMergedUnified) {
+      mergeModelMeshes(preloadedParkHills.model, { includeWalkable: true });
+    }
   }
   if (terrainRes.terrainMesh && (terrainShapes.length || parkHillsWalkIndices.size)) {
     refineTerrainMeshForShapes(terrainRes.terrainMesh);
@@ -1807,7 +1810,9 @@ function buildTerrainShapeWalls() {
     st.idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
   };
   const EPS = 0.25 * W, STEP = 1.5 * W, MIN = SHAPE_WALL_MIN_RAW * W, CAPW = 0.35 * W;
-  const GB_OX = -133.9, GB_OZ = -481.3; // 금북초 원점(raw m)
+  const gbPlace = PLACES.find((p) => p.id === 66);
+  const GB_OX = gbPlace ? gbPlace.x : -116.1;
+  const GB_OZ = gbPlace ? gbPlace.z : -478.7; // 금북초 원점(raw m)
   // 동쪽 옹벽 벽화 연속 U좌표: 남쪽 계단 끝(61.14, 103.96) -> 커브 -> 교문 -> 남동측 옹벽 북쪽(-17.5)까지 단조 증가
   const eastMuralU = (wx, wz) => {
     const rx = wx / W - GB_OX, rz = wz / W - GB_OZ;
@@ -3321,9 +3326,16 @@ function emitSidewalkBand(stores, secs, opts) {
   }
 }
 
-// 도로 가장자리에서 바깥으로 스캔해 1.2m 넘는 수직 옹벽·단차가 나오면 그 직전에서 보도 폭을 끊는다
+// 도로 가장자리에서 바깥으로 스캔해 1.2m 넘는 수직 옹벽·단차 또는 금북초 교문 진입로(계단 에셋)가 나오면 그 직전에서 보도 폭을 끊는다
 function clipSidewalkWidthAtCliff(at, maxW) {
   if (!terrainShapes.length && !parkHillsWalkIndices.size) return maxW;
+  const gbRamp = terrainShapes.find((S) => S.name.includes("금북초 교문 진입로"));
+  const inGbRamp = (x, z) => {
+    if (!gbRamp) return false;
+    const [x0, z0, x1, z1] = gbRamp.box;
+    if (x < x0 || x > x1 || z < z0 || z > z1) return false;
+    return pointInPoly2(x, z, gbRamp.poly);
+  };
   const step = 0.5 * WORLD_SCALE;
   const p0 = at(0);
   let prevY = getTerrainY(p0[0], p0[1]);
@@ -3331,12 +3343,12 @@ function clipSidewalkWidthAtCliff(at, maxW) {
     const oCur = Math.min(o, maxW);
     const p = at(oCur);
     const ty = getTerrainY(p[0], p[1]);
-    if (Math.abs(ty - prevY) > 1.2 * WORLD_SCALE) {
+    if (inGbRamp(p[0], p[1]) || Math.abs(ty - prevY) > 1.2 * WORLD_SCALE) {
       let lo = Math.max(0, o - step), hi = oCur;
       for (let it = 0; it < 4; it++) {
         const mid = (lo + hi) * 0.5;
         const pm = at(mid);
-        if (Math.abs(getTerrainY(pm[0], pm[1]) - prevY) > 1.2 * WORLD_SCALE) hi = mid;
+        if (inGbRamp(pm[0], pm[1]) || Math.abs(getTerrainY(pm[0], pm[1]) - prevY) > 1.2 * WORLD_SCALE) hi = mid;
         else lo = mid;
       }
       return Math.max(0.2 * WORLD_SCALE, lo - 0.08 * WORLD_SCALE);
@@ -4138,8 +4150,8 @@ function addPolyPlatform(poly, y, fn = null) {
 // groundHeightAt(x, z)가 별도 지형(GameMap/TERRAIN_SHAPES)이나 1층 밑 지하가 아닌
 // 실제 각 동 1층 출입구 바닥 및 커뮤니티 3층 데크 위의 정확한 높이를 O(1)로 돌려준다.
 const parkHillsWalkIndices = new Map(); // model -> { tris, minX, maxX, minZ, maxZ, cellSize, cells }
-const PARKHILLS_WALK_1F_RE = /^(?:Walk_1F_Building|Walk_1F_Basement|Walkway_1F_(?:Base)?Deck|Walkway_NE_CircularPath|Garden_(?:109|110|NE_|NW_)|Basement_B1B2_|Podium_CantileveredUpperDeck|Merged_Play_EPDMFloor|Merged_Land_Lawns)/i;
-const PARKHILLS_RAMP_NODE_RE = /^(?:Walk_Promenade_Ramp|Promenade_Main_L_Path)$/i;
+const PARKHILLS_WALK_1F_RE = /^(?:Walk_1F_Building|Walk_1F_Basement|Walkway_1F_(?:Base)?Deck|Walkway_NE_CircularPath|Garden_(?:109|110|111|NE_|NW_)|Basement_B1B2_|Podium_CantileveredUpperDeck|Shop105_RoofTerrace|NorthShop_RoofTerrace|Merged_Play_EPDMFloor|Merged_Land_Lawns)/i;
+const PARKHILLS_RAMP_NODE_RE = /^(?:Walk_Promenade_Ramp|Promenade_Main_L_Path|Smooth_Ground_Transition_Aprons|SmoothSlope_|SmoothApron_)/i;
 const PARKHILLS_WALK_BASE_RE = /^(?:ParkHills_Walkable_Surface|Walk_Upper_Deck|Walk_Lower_Deck|Walk_Roads|Walk_EastPortal_Driveway|Lower_Deck_TopSurface|Upper_Deck_TopSurface|NW_Community_RoofGarden|RoundPark_StripedFloor|Internal_Roads_And_Walkways|EastPortal2_SlopedDriveway)$/i;
 
 function tagParkHillsBuildingWalkMeshes(model) {
@@ -4267,7 +4279,9 @@ function parkHillsWalkHeightAt(x, z) {
       if (uu < -1e-4 || vv < -1e-4 || ww < -1e-4) continue;
       const y = ay * uu + by * vv + cy * ww;
       const prio = T[o + 9];
-      if (prio > bestPrio || (prio === bestPrio && y > bestY)) {
+      const higherLevel = bestPrio >= 0 && y > bestY + 2.5 * WORLD_SCALE;
+      const lowerLevel = bestPrio >= 0 && bestY > y + 2.5 * WORLD_SCALE;
+      if (bestPrio < 0 || higherLevel || (!lowerLevel && (prio > bestPrio || (prio === bestPrio && y > bestY)))) {
         bestPrio = prio;
         bestY = y;
       }
@@ -5220,7 +5234,7 @@ function isParkHillsApartmentPlace(place) {
 
 function isParkHillsCommunityComplex(place) {
   if (!place) return false;
-  return /(?:금파힐통합|Community|커뮤니티)/i.test(place.model || "") || /(?:커뮤니티)/.test(place.name || "");
+  return /(?:금파힐(?:커뮤니티|통합|\d{6,})|Community|커뮤니티)/i.test(place.model || "") || /(?:커뮤니티)/.test(place.name || "");
 }
 
 let parkHillsSkirtMaterial = null;
@@ -5478,17 +5492,18 @@ function toFloatGeometry(geo) {
   if (geo.index) g.setIndex(new THREE.BufferAttribute(Uint32Array.from(geo.index.array), 1));
   return g;
 }
-function mergeModelMeshes(model) {
+function mergeModelMeshes(model, opts = {}) {
   model.updateMatrixWorld(true);
   const inv = new THREE.Matrix4().copy(model.matrixWorld).invert();
   const groups = new Map();
+  const includeWalkable = !!opts.includeWalkable;
   model.traverse((o) => {
-    if (!o.isMesh || !o.visible || o.userData._nbEnvProp || o.userData._nbWalkPrio || o.isInstancedMesh || o.isSkinnedMesh || Array.isArray(o.material) || !o.geometry?.attributes?.position) return;
+    if (!o.isMesh || !o.visible || o.userData._nbEnvProp || (!includeWalkable && o.userData._nbWalkPrio) || o.isInstancedMesh || o.isSkinnedMesh || Array.isArray(o.material) || !o.geometry?.attributes?.position) return;
     // 거울처럼 뒤집힌 조각은 합치면 면 방향이 뒤집혀 안 보일 수 있어서 그대로 둔다
     if (new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld).determinant() < 0) return;
     if (Object.keys(o.geometry.morphAttributes || {}).length) return;
     const geo = o.geometry;
-    const key = `${o.material.uuid}|${Object.keys(geo.attributes).sort().join(",")}|${geo.index ? "i" : "n"}`;
+    const key = `${o.material.uuid}|${o.castShadow ? 1 : 0}|${o.receiveShadow ? 1 : 0}|${Object.keys(geo.attributes).sort().join(",")}|${geo.index ? "i" : "n"}`;
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(o);
   });
@@ -5505,6 +5520,8 @@ function mergeModelMeshes(model) {
     geos.forEach((g) => g.dispose());
     if (!merged) { after += meshes.length; return; }
     const mesh = new THREE.Mesh(merged, meshes[0].material);
+    mesh.castShadow = meshes[0].castShadow;
+    mesh.receiveShadow = meshes[0].receiveShadow;
     model.add(mesh);
     meshes.forEach((m) => m.parent && m.parent.remove(m));
     after += 1;
@@ -5918,6 +5935,16 @@ function conformModelToSlopedShapes(model, baseY) {
     const u = Math.max(0, best.u), v = Math.max(0, best.v), w = Math.max(0, best.w), sum = u + v + w || 1;
     return { y: (S.hs[ia] * u + S.hs[ib] * v + S.hs[ic] * w) / sum, ti: best.ti };
   };
+  // 금북초 교문 진입로 하단(도로·보도와 맞닿는 쪽)은 보도 높이(SIDEWALK_TOP_Y) 위로 부드럽게 올려
+  // 보도가 빨간 진입로·볼라드·계단을 덮지 않고 계단 에셋이 항상 우선 표시되며 보도와 단차 없이 이어지게 한다.
+  const rampLiftAt = (S, z) => {
+    if (!S || !S.name.includes("금북초 교문 진입로")) return 0;
+    const z0 = S.box[1] + (S.box[3] - S.box[1]) * 0.42;
+    const z1 = S.box[3] - 12 * W;
+    const t = Math.max(0, Math.min(1, (z - z0) / Math.max(1e-4, z1 - z0)));
+    const sm = t * t * (3 - 2 * t);
+    return sm * (SIDEWALK_TOP_Y + 0.008);
+  };
   const slopedAt = (x, z) => {
     const snap2 = SNAP * SNAP;
     for (let si = sloped.length - 1; si >= 0; si--) {
@@ -5926,12 +5953,12 @@ function conformModelToSlopedShapes(model, baseY) {
       if (x < x0 - SNAP || x > x1 + SNAP || z < z0 - SNAP || z > z1 + SNAP) continue;
       if (pointInPoly2(x, z, S.poly)) {
         const r = evalSloped(S, x, z);
-        if (r) return { y: r.y, reg: si * 1000 + r.ti };
+        if (r) return { y: r.y + rampLiftAt(S, z), reg: si * 1000 + r.ti };
       } else {
         const c = closestOnPoly(x, z, S.poly);
         if (c.d2 <= snap2) {
           const r = evalSloped(S, c.x, c.z);
-          if (r) return { y: r.y, reg: si * 1000 + r.ti };
+          if (r) return { y: r.y + rampLiftAt(S, c.z), reg: si * 1000 + r.ti };
         }
       }
     }
@@ -6368,7 +6395,7 @@ const PARKHILLS_H_BACK = 15.2;
 const PARKHILLS_DECK_BASE_RAW_Y = 0.05; // 정문 입구 찻길(+0.09m)과 하단 데크(Y=0)가 자연스럽게 맞닿는 기준 고도
 
 function isParkHillsCommunityBaseModel(place) {
-  return !!place?.model && /place_금파힐(?:커뮤니티|통합)\.glb/i.test(place.model);
+  return !!place?.model && /place_금파힐(?:커뮤니티|통합|\d{6,})\.glb/i.test(place.model);
 }
 
 function parkHillsCommunityLiftRaw(rawZ) {
@@ -7316,24 +7343,10 @@ function onPlaceModelReady(entry, gltf) {
           }
         });
       }
-      if (!isPreMergedUnified) {
+      if (!isPreMergedUnified && !isCommBase) {
         mergeModelMeshes(model); // 같은 재질 조각을 합쳐 그리기 명령 줄이기(경사 밀착·환경 바닥 정리 후)
       }
-      const noCastNodes = new Set();
-      if (isCommBase) {
-        [
-          "Walk_1F_Building",
-          "Walk_Promenade_Ramp",
-          "Walk_Upper_Deck",
-          "Walk_Lower_Deck",
-          "Walk_Roads",
-          "Walk_EastPortal_Driveway",
-          "Shop_105_Emart24_Shinhyup_Ads",
-        ].forEach((nm) => {
-          const sub = model.getObjectByName(nm);
-          if (sub) sub.traverse((c) => noCastNodes.add(c));
-        });
-      }
+      const noCastNodes = isCommBase ? collectParkHillsNoCastNodes(model) : new Set();
       model.traverse((o) => {
         if (o.isMesh) {
           o.castShadow = !noCastNodes.has(o);
@@ -7350,6 +7363,9 @@ function onPlaceModelReady(entry, gltf) {
       }
       if (isCommBase || isParkHillsBldg || isParkHillsGate) {
         buildParkHillsWalkIndex(model);
+        if (isCommBase && !isPreMergedUnified) {
+          mergeModelMeshes(model, { includeWalkable: true });
+        }
         if (character && !jumping) {
           character.position.y = groundHeightAt(character.position.x, character.position.z);
         }
@@ -7362,7 +7378,18 @@ function onPlaceModelReady(entry, gltf) {
       if (entry.placeholder) entry.placeholder.visible = false;
 }
 
-// 게임 시작 시 도로·보도·지형 메시 정리보다 먼저 place_금파힐통합.glb를 불러와
+const PARKHILLS_NOCAST_RE = /^(?:Walk_1F_Building|Walk_Promenade_Ramp|Walk_Upper_Deck|Walk_Lower_Deck|Walk_Roads|Walk_EastPortal_Driveway|Shop_105_Emart24_Shinhyup_Ads|Lower_Deck_TopSurface|Upper_Deck_TopSurface|Internal_Roads_And_Walkways|Promenade_Main_L_Path|EastPortal2_SlopedDriveway|NW_Community_RoofGarden|RoundPark_StripedFloor|Smooth_Ground_Transition_Aprons|SmoothSlope_|SmoothApron_|Shop105_RoofTerrace|NorthShop_RoofTerrace|Walkway_1F_(?:Base)?Deck|Walkway_NE_CircularPath)/i;
+function collectParkHillsNoCastNodes(model) {
+  const noCast = new Set();
+  model.traverse((o) => {
+    if (PARKHILLS_NOCAST_RE.test(o.name || "")) {
+      o.traverse((c) => noCast.add(c));
+    }
+  });
+  return noCast;
+}
+
+// 게임 시작 시 도로·보도·지형 메시 정리보다 먼저 금파힐 통합 모델(place_금파힐통합/261206 등)을 불러와
 // 보행 표면 색인(parkHillsWalkIndices)을 채워 둔다 — 그래야 단지 내 도로·보도·울타리·
 // 정문/후문 진입로가 처음부터 GLB 바닥면 높이에 맞춰지고, GameMap.glb 언덕 메시도 깔끔히 눌린다.
 function preloadParkHillsBaseModel() {
@@ -7394,20 +7421,7 @@ function preloadParkHillsBaseModel() {
         const preEntry = { place: basePlace, px, pz, rotY, group, groundY, terrainY, eastParkingPortalAdded: false };
         const isPreMergedUnified = !!model.getObjectByName("ParkHills_Walkable_Surface");
         conformParkHillsCommunityModel(preEntry, model);
-        if (!isPreMergedUnified) mergeModelMeshes(model);
-        const noCastNodes = new Set();
-        [
-          "Walk_1F_Building",
-          "Walk_Promenade_Ramp",
-          "Walk_Upper_Deck",
-          "Walk_Lower_Deck",
-          "Walk_Roads",
-          "Walk_EastPortal_Driveway",
-          "Shop_105_Emart24_Shinhyup_Ads",
-        ].forEach((nm) => {
-          const sub = model.getObjectByName(nm);
-          if (sub) sub.traverse((c) => noCastNodes.add(c));
-        });
+        const noCastNodes = collectParkHillsNoCastNodes(model);
         model.traverse((o) => {
           if (o.isMesh) {
             o.castShadow = !noCastNodes.has(o);
@@ -7420,8 +7434,10 @@ function preloadParkHillsBaseModel() {
           }
         });
         settleBuildingBase(preEntry, model);
+        // 미병합 통합 모델(place_금파힐261206.glb 등)은 노드 이름을 유지한 채로 보행 색인·옹벽 연장·동측 입구 정합을
+        // 먼저 끝낸 뒤 buildStaticScene에서 한꺼번에 병합해 드로우콜을 줄인다.
         buildParkHillsWalkIndex(model);
-        resolve({ place: basePlace, model, group, eastParkingPortalAdded: preEntry.eastParkingPortalAdded });
+        resolve({ place: basePlace, model, group, eastParkingPortalAdded: preEntry.eastParkingPortalAdded, isPreMergedUnified });
       },
       undefined,
       (err) => {
@@ -11181,8 +11197,9 @@ function updatePedestrians(dt) {
 // 인조잔디 축구장 6대6 경기 + 굴러다니는 축구공, 육상 트랙 달리기, 남측 농구장 놀이,
 // 동측 광장·본관 앞·교문 보행로를 오가는 학생·선생님들을 InstancedMesh로 가볍게 그린다.
 // ════════════════════════════════════════════════════════════════════════════
-const GB_ORIGIN_X = -133.9;
-const GB_ORIGIN_Z = -481.3;
+const gbOriginPlace = PLACES.find((p) => p.id === 66);
+const GB_ORIGIN_X = gbOriginPlace ? gbOriginPlace.x : -116.1;
+const GB_ORIGIN_Z = gbOriginPlace ? gbOriginPlace.z : -478.7;
 const GB_FIELD_CX = -5.45;
 const GB_FIELD_CZ = 32.312;
 const GB_NORTH_GOAL_Z = -8.22;
