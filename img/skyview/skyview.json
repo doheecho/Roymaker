@@ -975,6 +975,14 @@
   "width": 32,
   "depth": 15.167
  },
+ "models/place_금호2,3가동주민센터.glb": {
+  "file": "img/skyview/place_금호2,3가동주민센터.webp",
+  "hash": "c211ea7438",
+  "minX": -21.009,
+  "minZ": -7.951,
+  "width": 37.667,
+  "depth": 16.333
+ },
  "models/place_금호고등학교.glb": {
   "file": "img/skyview/place_금호고등학교.webp",
   "hash": "2e6255ad36",
