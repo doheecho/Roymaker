@@ -705,35 +705,35 @@
  },
  "models/place_극미101.glb": {
   "file": "img/skyview/place_극미101.webp",
-  "hash": "900385ead1",
-  "minX": -44,
-  "minZ": -36.999,
-  "width": 92,
-  "depth": 74.031
+  "hash": "6faa77c828",
+  "minX": -39.3,
+  "minZ": -28.2,
+  "width": 78.2,
+  "depth": 56.512
  },
  "models/place_극미102.glb": {
   "file": "img/skyview/place_극미102.webp",
-  "hash": "e6b51342ba",
-  "minX": -32,
-  "minZ": -28,
-  "width": 56,
-  "depth": 56
+  "hash": "b9f768be91",
+  "minX": -30.39,
+  "minZ": -26.92,
+  "width": 46.333,
+  "depth": 54.583
  },
  "models/place_극미103.glb": {
   "file": "img/skyview/place_극미103.webp",
-  "hash": "b1299a2410",
-  "minX": -42,
-  "minZ": -32.501,
-  "width": 74,
-  "depth": 58.005
+  "hash": "5bccebac2c",
+  "minX": -33.13,
+  "minZ": -17.28,
+  "width": 54.917,
+  "depth": 33.75
  },
  "models/place_극미104.glb": {
   "file": "img/skyview/place_극미104.webp",
-  "hash": "60dc8dab44",
-  "minX": -32,
-  "minZ": -26.003,
-  "width": 66,
-  "depth": 52.078
+  "hash": "cc42edbaaa",
+  "minX": -23.2,
+  "minZ": -15.926,
+  "width": 46.417,
+  "depth": 31.75
  },
  "models/place_금북남전체구역.glb": {
   "file": "img/skyview/place_금북남전체구역.webp",
