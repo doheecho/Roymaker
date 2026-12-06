@@ -1038,8 +1038,8 @@ function terrainTriAt(x, z) {
 // 실제 지형은 큰 삼각형(약 60m) 판들이라, 한 삼각형 안에서는 평면이지만 경계에서 꺾인다 — 도로 삼각형이 그 꺾이는
 // 선을 걸치면 사이가 일직선으로 이어져서 땅에 묻히거나(볼록한 곳) 떠 보인다(오목한 곳). 그래서 꼭짓점들이 서로 다른
 // 지형 삼각형에 있는 삼각형만 반씩 잘게(raw 약 1.2m까지) 나눈 뒤 높이를 다시 매긴다. 오차는 몇 cm 안쪽이 된다.
-const CONFORM_MIN_EDGE_RAW = 1.2;
-const CONFORM_TOLERANCE = 0.004; // 월드 단위(raw 약 2.7cm) — 이보다 덜 어긋나면 더 나누지 않는다(삼각형 수 절약)
+const CONFORM_MIN_EDGE_RAW = 2.0; // (예전 1.2 — 불러오기 시간·삼각형 수 절약, 2026-12-06)
+const CONFORM_TOLERANCE = 0.01; // 월드 단위(raw 약 7cm, 예전 2.7cm — 도로는 땅보다 약 37cm 떠 있어서 충분) — 이보다 덜 어긋나면 더 나누지 않는다(삼각형 수 절약)
 function conformToTerrain(objects) {
   if (!terrainTriIndex) return;
   const minEdge = CONFORM_MIN_EDGE_RAW * WORLD_SCALE;
@@ -1330,7 +1330,12 @@ const SHAPE_WALL_MIN_RAW = TS.SHAPE_WALL_MIN_RAW;
 // 원래 지형 높이 조회(terrainTriIndex)는 그대로 두고 그림만 바꾼다.
 function refineTerrainMeshForShapes(mesh, opts = {}) {
   const W = WORLD_SCALE;
-  const boxes = terrainShapes.map((S) => S.box);
+  // 넓고 평평한 구역(강 고수부지·강바닥 등, 한 변 300m 넘는 평지)은 경계만 잘게 나누면 된다 — 안쪽까지 6m로 다 쪼개면
+  // 가운데 지형 조각 하나가 삼각형 266만 개가 돼서 불러오기 16초 + 매 프레임 부담이 됐다(2026-12-06 측정).
+  const W0 = WORLD_SCALE;
+  const isCoarse = (S) => S.flat && (S.box[2] - S.box[0] > 300 * W0 || S.box[3] - S.box[1] > 300 * W0);
+  const boxes = terrainShapes.filter((S) => !isCoarse(S)).map((S) => S.box);
+  const coarseBoxes = terrainShapes.filter(isCoarse).map((S) => S.box);
   if (parkHillsTerrainMask) {
     boxes.push([parkHillsTerrainMask.minX, parkHillsTerrainMask.minZ, parkHillsTerrainMask.maxX, parkHillsTerrainMask.maxZ]);
   } else {
@@ -1348,10 +1353,13 @@ function refineTerrainMeshForShapes(mesh, opts = {}) {
     boxes.push(parkHillsFrontGate.box);
   }
   const pad = 2 * W;
+  // 0 = 구역과 멀다, 1 = 넓은 평지 구역 근처만(경계만 잘게), 2 = 경사로·작은 구역·금파힐 근처(촘촘하게)
   const nearShape = (a, b, c) => {
     const x0 = Math.min(a[0], b[0], c[0]) - pad, x1 = Math.max(a[0], b[0], c[0]) + pad;
     const z0 = Math.min(a[2], b[2], c[2]) - pad, z1 = Math.max(a[2], b[2], c[2]) + pad;
-    return boxes.some(([bx0, bz0, bx1, bz1]) => x1 >= bx0 && x0 <= bx1 && z1 >= bz0 && z0 <= bz1);
+    const hitBox = ([bx0, bz0, bx1, bz1]) => x1 >= bx0 && x0 <= bx1 && z1 >= bz0 && z0 <= bz1;
+    if (boxes.some(hitBox)) return 2;
+    return coarseBoxes.some(hitBox) ? 1 : 0;
   };
   const region = (P) => {
     const sm = parkHillsTerrainMaskSample(P[0], P[2]);
@@ -1391,16 +1399,19 @@ function refineTerrainMeshForShapes(mesh, opts = {}) {
   const len2 = (A, B) => (A[0] - B[0]) ** 2 + (A[2] - B[2]) ** 2;
   const mid = (A, B) => [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2, (A[2] + B[2]) / 2];
   const midUV = (A, B) => [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2];
+  const COARSE_BIG = Math.max(BIG, 40 * W), COARSE_SMALL = Math.max(SMALL, 2 * W);
   const emit = (A, B, C, ua, ub, uc, depth, touched) => {
     const ab = len2(A, B), bc = len2(B, C), ca = len2(C, A), m = Math.max(ab, bc, ca);
-    const near = touched || nearShape(A, B, C);
+    const lvl = touched || nearShape(A, B, C);
+    const near = lvl > 0;
+    const big = lvl === 2 ? BIG : COARSE_BIG, small = lvl === 2 ? SMALL : COARSE_SMALL;
     let split = false;
     if (near && depth < 18) {
-      if (m > BIG * BIG) split = true;
-      else if (m > SMALL * SMALL) {
+      if (m > big * big) split = true;
+      else if (m > small * small) {
         const ra = region(A), rb = region(B), rc = region(C);
         const hasShape = ra >= 0 || rb >= 0 || rc >= 0;
-        const limit2 = hasShape ? SMALL * SMALL : PH_STEP_EDGE * PH_STEP_EDGE;
+        const limit2 = hasShape ? small * small : PH_STEP_EDGE * PH_STEP_EDGE;
         if (m > limit2) {
           if (ra !== rb || ra !== rc) split = true;
           else if (ra === -2 || ra === -4) {
@@ -1430,11 +1441,11 @@ function refineTerrainMeshForShapes(mesh, opts = {}) {
       });
       return;
     }
-    if (m === ab) { const M = mid(A, B), MU = midUV(ua, ub); emit(A, M, C, ua, MU, uc, depth + 1, true); emit(M, B, C, MU, ub, uc, depth + 1, true); }
-    else if (m === bc) { const M = mid(B, C), MU = midUV(ub, uc); emit(A, B, M, ua, ub, MU, depth + 1, true); emit(A, M, C, ua, MU, uc, depth + 1, true); }
-    else { const M = mid(C, A), MU = midUV(uc, ua); emit(A, B, M, ua, ub, MU, depth + 1, true); emit(M, B, C, MU, ub, uc, depth + 1, true); }
+    if (m === ab) { const M = mid(A, B), MU = midUV(ua, ub); emit(A, M, C, ua, MU, uc, depth + 1, lvl); emit(M, B, C, MU, ub, uc, depth + 1, lvl); }
+    else if (m === bc) { const M = mid(B, C), MU = midUV(ub, uc); emit(A, B, M, ua, ub, MU, depth + 1, lvl); emit(A, M, C, ua, MU, uc, depth + 1, lvl); }
+    else { const M = mid(C, A), MU = midUV(uc, ua); emit(A, B, M, ua, ub, MU, depth + 1, lvl); emit(M, B, C, MU, ub, uc, depth + 1, lvl); }
   };
-  for (let i = 0; i < P.length; i += 3) emit(P[i], P[i + 1], P[i + 2], UV[i], UV[i + 1], UV[i + 2], 0, false);
+  for (let i = 0; i < P.length; i += 3) emit(P[i], P[i + 1], P[i + 2], UV[i], UV[i + 1], UV[i + 2], 0, 0);
   const inv = mesh.matrixWorld.clone().invert();
   for (let i = 0; i < outP.length; i += 3) {
     v.set(outP[i], outP[i + 1], outP[i + 2]).applyMatrix4(inv);
@@ -3933,6 +3944,30 @@ function addWalkDip(poly, ax, az, bx, bz, y0, y1) {
 }
 // 보도 띠 하나를 그린다 — secs: [{ d(띠를 따라 잰 거리), c: [x,z](높이 보간 기준점), at(o)(안쪽 가장자리에서 바깥으로 o),
 // inner, outer, blocked }]. opts: { style, width, platform(걷는 높이를 다각형으로), ped(행인 길), railing }
+// 곧게 이어지고(방향 차 0.15° 미만) 높이·폭이 같은 단면들은 양 끝만 남긴다. 한 조각이 너무 길어지지 않게 최대 8m.
+function decimateSidewalkSecs(secs) {
+  const n = secs.length;
+  if (n <= 2) return secs;
+  const MAXLEN2 = (8 * WORLD_SCALE) ** 2;
+  const out = [secs[0]];
+  let last = secs[0];
+  for (let i = 1; i < n - 1; i++) {
+    const p = secs[i - 1], c = secs[i], q = secs[i + 1];
+    const keep =
+      Math.abs(c.y - p.y) > 1e-6 || Math.abs(c.y - q.y) > 1e-6 ||
+      Math.abs((c.effW ?? 0) - (p.effW ?? 0)) > 1e-6 || Math.abs((c.effW ?? 0) - (q.effW ?? 0)) > 1e-6 ||
+      (() => {
+        const ax = c.inner[0] - p.inner[0], az = c.inner[1] - p.inner[1], bx = q.inner[0] - c.inner[0], bz = q.inner[1] - c.inner[1];
+        const la = Math.hypot(ax, az), lb = Math.hypot(bx, bz);
+        if (la < 1e-9 || lb < 1e-9) return false;
+        return Math.abs(ax * bz - az * bx) / (la * lb) > 0.0026;
+      })() ||
+      (c.inner[0] - last.inner[0]) ** 2 + (c.inner[1] - last.inner[1]) ** 2 > MAXLEN2;
+    if (keep) { out.push(c); last = c; }
+  }
+  out.push(secs[n - 1]);
+  return out;
+}
 function emitSidewalkBand(stores, secs, opts) {
   if (secs.length < 2) return;
   const lineW = SIDEWALK_YELLOW_W_RAW * WORLD_SCALE;
@@ -3941,15 +3976,18 @@ function emitSidewalkBand(stores, secs, opts) {
   // 실제 지형(GLB)이 있으면 그 자리 실측 높이도 더한다 — sc.y 자체는(옛 평지 가정) 도로·연석의
   // 상대적인 턱 높이만 담당하고, 전역 높낮이는 여기서 더해 준다(건물·캐릭터와 같은 방식).
   const terrainAt = (sc) => getTerrainY(sc.c[0], sc.c[1]); // 행인 경로 높이에만 쓴다(그림은 conformToTerrain이 붙인다)
-  const ys = secs.map((sc) => sc.y - SIDEWALK_TOP_Y);
-  const A = secs.map((sc) => sc.inner), B = secs.map((sc) => sc.outer);
+  // 그림용 단면은 곧고 높이·폭이 같은 구간을 한 조각으로 합친다(판정은 0.6m 간격 그대로 — secs 전체를 쓴다).
+  // 예전엔 보도·연석·노란 선이 0.6m마다 잘려 각각 삼각형 60만 개 가까이 됐다(2026-12-06 측정).
+  const dsecs = decimateSidewalkSecs(secs);
+  const ys = dsecs.map((sc) => sc.y - SIDEWALK_TOP_Y);
+  const A = dsecs.map((sc) => sc.inner), B = dsecs.map((sc) => sc.outer);
   pushStripY(sideStore(stores, opts.style), A, B, ys);
   // 연석 벽 바닥은 그 자리 지형 높이로(꼭대기 ys와 같은 지형 기준이라야 벽 높이가 턱 높이만큼으로
   // 일정하게 유지된다) — 도로 rank 높이(약 0.055~0.07)는 연석 높이(SIDEWALK_TOP_Y=0.1)에 비해
   // 작아서 무시해도 눈에 띄지 않는다.
-  pushVerticalQuadStripY(stores.curb, A, secs.map((sc) => sc.y)); // 도로 쪽 연석 면
+  pushVerticalQuadStripY(stores.curb, A, dsecs.map((sc) => sc.y)); // 도로 쪽 연석 면
   [secs[0], secs[secs.length - 1]].forEach((sc) => pushVerticalQuadStripY(stores.curb, [sc.inner, sc.outer], [sc.y, sc.y])); // 띠 끝 단면
-  pushStripY(stores.line, secs.map((sc) => sc.at(inset)), secs.map((sc) => sc.at(inset + lineW)), ys);
+  pushStripY(stores.line, dsecs.map((sc) => sc.at(inset)), dsecs.map((sc) => sc.at(inset + lineW)), ys);
   // 걷는 높이: 보도 높이 그대로인 구간은 다각형(platform) 또는 walkBands, 내려앉은·경사진 곳은 조각(walkDips)으로
   const full = (sc) => sc.h >= 0.999;
   let lowStart = -1;
@@ -4010,9 +4048,23 @@ function emitSidewalkBand(stores, secs, opts) {
 }
 
 // 도로 가장자리에서 바깥으로 스캔해 1.2m 넘는 수직 옹벽·단차 또는 금북초 교문 진입로(계단 에셋)가 나오면 그 직전에서 보도 폭을 끊는다
+const clipCliffCache = { shapes: null, gbRamp: null };
 function clipSidewalkWidthAtCliff(at, maxW) {
   if (!terrainShapes.length && !parkHillsWalkIndices.size) return maxW;
-  const gbRamp = terrainShapes.find((S) => S.name.includes("금북초 교문 진입로"));
+  if (clipCliffCache.shapes !== terrainShapes) {
+    clipCliffCache.shapes = terrainShapes;
+    clipCliffCache.gbRamp = terrainShapes.find((S) => S.name.includes("금북초 교문 진입로")) || null;
+  }
+  const gbRamp = clipCliffCache.gbRamp;
+  // 빠른 확인: 보도 안쪽·바깥 끝이 같은 구역(또는 둘 다 구역 밖)이고 금파힐 바닥도 아니며 높이 차가 작으면 옹벽이 없다
+  {
+    const pa = at(0), pb = at(maxW);
+    const ha = shapeHitAt(pa[0], pa[1], -1), hb = shapeHitAt(pb[0], pb[1], -1);
+    const sa = ha ? ha.si : -1, sb = hb ? hb.si : -1;
+    const inGb = gbRamp && [pa, pb].some(([x, z]) => x >= gbRamp.box[0] && x <= gbRamp.box[2] && z >= gbRamp.box[1] && z <= gbRamp.box[3]);
+    if (sa === sb && !inGb && parkHillsWalkHeightAt(pa[0], pa[1]) === null && parkHillsWalkHeightAt(pb[0], pb[1]) === null
+      && Math.abs(getTerrainY(pa[0], pa[1]) - getTerrainY(pb[0], pb[1])) < 0.6 * WORLD_SCALE) return maxW;
+  }
   const inGbRamp = (x, z) => {
     if (!gbRamp) return false;
     const [x0, z0, x1, z1] = gbRamp.box;
@@ -4718,7 +4770,7 @@ function buildStreetlights() {
   const poleGeo = new THREE.CylinderGeometry(0.06 * WORLD_SCALE, 0.08 * WORLD_SCALE, STREETLIGHT_POLE_HEIGHT, 6);
   const poleMat = new THREE.MeshStandardMaterial({ color: 0x33363c });
   const poleInst = new THREE.InstancedMesh(poleGeo, poleMat, streetlightTransforms.length);
-  const headGeo = new THREE.SphereGeometry(0.28 * WORLD_SCALE, 8, 6);
+  const headGeo = new THREE.IcosahedronGeometry(0.28 * WORLD_SCALE, 0); // 구(80각형) 대신 20면체 — 가로등 수천 개라 삼각형이 크게 준다
   const headMat = new THREE.MeshBasicMaterial({ color: 0xfff1c2 }); // 조명 없이도 켜진 것처럼 보이게 unlit 재질
   const headInst = new THREE.InstancedMesh(headGeo, headMat, streetlightTransforms.length);
   const dummy = new THREE.Object3D();
