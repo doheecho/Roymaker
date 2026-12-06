@@ -377,6 +377,7 @@ export const PLACES = [
   { id: 476, name: "", floors: 1, type: "버스정류장", x: 1032.5, z: 8296.6, model: "models/asset_버스정류장.glb", rotationDeg: 20.6, stopId: "23120" },
   { id: 477, name: "", floors: 1, type: "버스정류장", x: 273.7, z: 8582.3, model: "models/asset_버스정류장.glb", rotationDeg: 20.6, stopId: "23121" },
   { id: 478, name: "", floors: 1, type: "버스정류장", x: -51.4, z: 8367.9, model: "models/asset_버스정류장.glb", rotationDeg: -69.5, stopId: "22014" },
+  { id: 479, name: "", floors: 15, type: "아파트", x: 1301.1, z: -720.7, model: "models/place_금돈옥.glb", scaleRatio: 1.5 },
 ];
 
 // 2026-11-21 갱신: 금호파크힐스 단지 주변(위 네 상수로 폭을 정하던 구간 중 old raw 기준
