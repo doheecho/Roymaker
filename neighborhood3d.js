@@ -134,6 +134,7 @@ const TYPE_STYLE = {
   "대형마트": { w: 20, d: 16, color: 0xc81432 },
   "편의점": { w: 10, d: 9, color: 0x6a2c91 },
   "식당": { w: 11, d: 10, color: 0xe0a040 },
+  "버스정류장": { w: 3, d: 2, color: 0xb8c4cc }, // TYPE_STYLE에 없어서 "기타"(12x10) 박스로 대체되던 것 — 실제 asset_버스정류장.glb가 스트리밍되기 전 임시 박스가 건물 크기로 커 보이던 문제(금파힐후문 근처에서 확인)
 };
 const NAME_COLOR_OVERRIDE = {
   "파리바게뜨": 0x163a73,
