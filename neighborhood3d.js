@@ -1227,6 +1227,7 @@ function waterTangentsRaw(pts) {
     return [dx / len, dz / len];
   });
 }
+const WATER_BED_DROP_RAW = 1.6; // 수면에서 강바닥까지(raw m) — 반투명 수면 아래로 바닥이 비쳐 깊이감이 생긴다
 let waterZoneInfo = []; // buildWaterSurfaces()가 수면 메시를 그릴 때 쓸 { name, centerline:[[x,z,y]], width }
 function synthesizeWaterShapes() {
   const out = [];
@@ -1244,6 +1245,9 @@ function synthesizeWaterShapes() {
     const cityH = pts.map(([x, z]) => rawTerrainY(x * WORLD_SCALE, z * WORLD_SCALE) / WORLD_SCALE);
     const floodY = cityH.map((h) => h - depth);
     const waterY = floodY.map((h) => h - waterDrop);
+    // 강바닥은 수면보다 더 아래에 둔다 — 지형(강바닥)과 수면 메시가 같은 높이면 서로 번쩍이고(z-fighting),
+    // 물에 깊이감도 없다. 바닥을 내려 두면 반투명한 수면 아래로 바닥이 비쳐 진짜 물처럼 보인다.
+    const bedY = waterY.map((h) => h - WATER_BED_DROP_RAW);
 
     if (bankWidth > 0.5) {
       [1, -1].forEach((side) => {
@@ -1266,8 +1270,8 @@ function synthesizeWaterShapes() {
       rightPts.push([pts[i][0] - tz * (width / 2), pts[i][1] + tx * (width / 2)]);
     }
     const waterPoly = [...leftPts, ...rightPts.slice().reverse()];
-    const waterHs = [...waterY, ...waterY.slice().reverse()];
-    out.push({ name: `${name}_수면`, pts: waterPoly.map((p, idx) => [p[0], p[1], waterHs[idx]]), walls: true });
+    const bedHs = [...bedY, ...bedY.slice().reverse()];
+    out.push({ name: `${name}_강바닥`, pts: waterPoly.map((p, idx) => [p[0], p[1], bedHs[idx]]), walls: true });
     waterZoneInfo.push({ name, width, centerline: pts.map(([x, z], i) => [x, z, waterY[i]]) });
   });
   return out;
@@ -2463,64 +2467,154 @@ function getParkFoliageTexture() {
   return tex;
 }
 
-// ── 강 수면: 잔물결처럼 보이게 범프맵을 천천히 흘려서(scroll) "찰랑이는" 느낌을 낸다 ──
-let _waterRippleTex = null;
-function getWaterRippleTexture() {
-  if (_waterRippleTex) return _waterRippleTex;
-  const S = 256;
-  const c = document.createElement("canvas");
-  c.width = S;
-  c.height = S;
-  const g = c.getContext("2d");
-  g.fillStyle = "#808080"; // 중립 높이(굴곡 없음)
-  g.fillRect(0, 0, S, S);
-  let seed = 77341;
-  const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
-  for (let i = 0; i < 46; i++) {
-    const y = rand() * S;
-    const h = 2 + rand() * 5;
-    g.fillStyle = rand() > 0.5 ? "rgba(255,255,255,0.12)" : "rgba(0,0,0,0.12)";
-    g.beginPath();
-    g.ellipse(rand() * S, y, 26 + rand() * 54, h, 0, 0, Math.PI * 2);
-    g.fill();
-  }
-  const tex = new THREE.CanvasTexture(c);
-  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  _waterRippleTex = tex;
-  return tex;
+// ── 강 수면: 실제로 찰랑이는 물 ──
+// 수면은 "물결이 지나가는 것"과 "햇빛이 잘게 반짝이는 것(윤슬)" 두 가지가 같이 보여야 물 같다.
+// 그래서 중심선을 따라 촘촘한 격자를 깔고 셰이더에서 두 겹으로 움직인다:
+//   ① 정점을 낮은 주파수 사인파로 위아래로 흔들어 큰 물결이 실제로 흘러가게 하고(눈에 보이는 넘실거림),
+//   ② 그보다 잔잔한 고주파 잔물결은 정점을 움직이는 대신 법선만 흔들어 반짝임을 만든다
+//      (정점으로 표현하려면 격자가 수십 배 촘촘해야 해서 무겁다 — 법선만 흔들면 공짜나 다름없다).
+// 예전엔 범프맵 텍스처를 천천히 흘리기만 해서 물이 "정지 화면에 무늬만 지나가는" 느낌이었다(2026-12-06 교체).
+const WATER_WAVE_UNIFORMS = []; // { value } — updateWater(dt)가 시간을 밀어 준다
+function makeWaterMaterial() {
+  const mat = new THREE.MeshStandardMaterial({
+    color: 0xffffff, // 실제 색은 정점 색(가운데 짙은 파랑 ↔ 가장자리 옅은 청록)이 정한다
+    vertexColors: true,
+    roughness: 0.08, // 아주 매끈 — 해 반사가 또렷하게 맺혀 물비늘이 생긴다
+    metalness: 0.1,
+    transparent: true,
+    opacity: 0.88,
+  });
+  const uTime = { value: 0 };
+  WATER_WAVE_UNIFORMS.push(uTime);
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.uTime = uTime;
+    shader.vertexShader = shader.vertexShader
+      .replace(
+        "#include <common>",
+        `#include <common>
+         uniform float uTime;
+         varying vec3 vWaterWP;
+         // 큰 물결 — 서로 다른 방향·속도로 겹쳐 흘러서 같은 모양이 반복돼 보이지 않게 한다
+         float waterWave(vec2 p, float t) {
+           float h = 0.0;
+           h += sin(p.x * 0.55 + t * 0.85) * 0.055;
+           h += sin(p.y * 0.47 - t * 0.70) * 0.048;
+           h += sin((p.x + p.y) * 0.31 + t * 1.15) * 0.032;
+           return h;
+         }`
+      )
+      .replace(
+        "#include <begin_vertex>",
+        `#include <begin_vertex>
+         vec4 _wWP = modelMatrix * vec4(transformed, 1.0);
+         vWaterWP = _wWP.xyz;
+         transformed.y += waterWave(_wWP.xz, uTime);`
+      );
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        "#include <common>",
+        `#include <common>
+         uniform float uTime;
+         varying vec3 vWaterWP;`
+      )
+      .replace(
+        "#include <normal_fragment_begin>",
+        `#include <normal_fragment_begin>
+         {
+           vec2 p = vWaterWP.xz;
+           float t = uTime;
+           // 큰 물결의 기울기(위 waterWave의 미분) + 잔물결 — 월드 기준으로 만든 뒤 뷰 좌표로 옮긴다
+           float sx = 0.0, sz = 0.0;
+           sx += cos(p.x * 0.55 + t * 0.85) * 0.55 * 0.055;
+           sz += cos(p.y * 0.47 - t * 0.70) * 0.47 * 0.048;
+           sx += cos((p.x + p.y) * 0.31 + t * 1.15) * 0.31 * 0.032;
+           sz += cos((p.x + p.y) * 0.31 + t * 1.15) * 0.31 * 0.032;
+           sx += cos(p.x * 3.10 + t * 2.30) * 0.055;
+           sz += cos(p.y * 2.70 - t * 1.95) * 0.050;
+           sx += cos(p.x * 1.70 + p.y * 1.10 + t * 1.45) * 0.035;
+           sz += cos(p.y * 1.90 - p.x * 1.30 - t * 1.70) * 0.033;
+           vec3 wn = normalize(vec3(-sx, 1.0, -sz));
+           normal = normalize((viewMatrix * vec4(wn, 0.0)).xyz);
+         }`
+      );
+  };
+  return mat;
 }
-let waterMeshes = []; // { mat } — updateWater(dt)가 범프맵을 흘려 잔물결을 움직인다
+// 중심선(raw [[x,z,y]])을 따라 촘촘한 격자 수면을 만든다 — 파동이 보이려면 정점이 충분해야 한다.
+const WATER_TESS_ALONG_RAW = 3; // 흐르는 방향으로 이 간격(raw m)마다 한 줄
+const WATER_TESS_ACROSS_RAW = 4; // 강을 가로지르는 방향 간격(raw m)
+const WATER_MAX_VERTS = 60000; // 아주 긴 강이면 간격을 자동으로 넓혀 이 선을 넘지 않게 한다
+function buildWaterGeometry(centerline, widthRaw) {
+  const n = centerline.length;
+  if (n < 2) return null;
+  const cum = [0];
+  for (let i = 1; i < n; i++) cum.push(cum[i - 1] + Math.hypot(centerline[i][0] - centerline[i - 1][0], centerline[i][1] - centerline[i - 1][1]));
+  const total = cum[n - 1];
+  if (total <= 0) return null;
+  let along = WATER_TESS_ALONG_RAW, across = WATER_TESS_ACROSS_RAW;
+  let rows = Math.max(2, Math.ceil(total / along) + 1);
+  let cols = Math.max(3, Math.ceil(widthRaw / across) + 1);
+  while (rows * cols > WATER_MAX_VERTS) { along *= 1.5; across *= 1.5; rows = Math.max(2, Math.ceil(total / along) + 1); cols = Math.max(3, Math.ceil(widthRaw / across) + 1); }
+  const tangents = waterTangentsRaw(centerline.map(([x, z]) => [x, z]));
+  const pos = new Float32Array(rows * cols * 3);
+  const col = new Float32Array(rows * cols * 3);
+  const uv = new Float32Array(rows * cols * 2);
+  // 가운데는 깊은 강물색, 가장자리는 물이 얕아 밝은 청록 — 물가가 자연스럽게 이어진다
+  const deep = new THREE.Color(0x1d5c92), shallow = new THREE.Color(0x4ba6b8), tmp = new THREE.Color();
+  for (let r = 0; r < rows; r++) {
+    const s = (r / (rows - 1)) * total;
+    let i = 0;
+    while (i < n - 2 && cum[i + 1] < s) i++;
+    const segLen = cum[i + 1] - cum[i] || 1e-6;
+    const t = Math.max(0, Math.min(1, (s - cum[i]) / segLen));
+    const cx = centerline[i][0] + (centerline[i + 1][0] - centerline[i][0]) * t;
+    const cz = centerline[i][1] + (centerline[i + 1][1] - centerline[i][1]) * t;
+    const cy = centerline[i][2] + (centerline[i + 1][2] - centerline[i][2]) * t;
+    const tx = tangents[i][0] + (tangents[i + 1][0] - tangents[i][0]) * t;
+    const tz = tangents[i][1] + (tangents[i + 1][1] - tangents[i][1]) * t;
+    const tl = Math.hypot(tx, tz) || 1;
+    const px = tz / tl, pz = -tx / tl; // 진행방향 왼쪽
+    for (let c = 0; c < cols; c++) {
+      const f = c / (cols - 1); // 0(왼쪽 기슭) ~ 1(오른쪽 기슭)
+      const off = (f - 0.5) * widthRaw;
+      const k = r * cols + c;
+      pos[k * 3] = (cx + px * off) * WORLD_SCALE;
+      pos[k * 3 + 1] = cy * WORLD_SCALE;
+      pos[k * 3 + 2] = (cz + pz * off) * WORLD_SCALE;
+      tmp.copy(deep).lerp(shallow, Math.pow(Math.abs(f - 0.5) * 2, 2.2));
+      col[k * 3] = tmp.r; col[k * 3 + 1] = tmp.g; col[k * 3 + 2] = tmp.b;
+      uv[k * 2] = s / 10; uv[k * 2 + 1] = f;
+    }
+  }
+  const idx = [];
+  for (let r = 0; r < rows - 1; r++) {
+    for (let c = 0; c < cols - 1; c++) {
+      const a = r * cols + c, b = a + 1, d = a + cols, e = d + 1;
+      idx.push(a, d, b, b, d, e);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
+  geo.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  return geo;
+}
+let waterMeshes = [];
 function buildWaterSurfaces() {
   waterMeshes = [];
+  WATER_WAVE_UNIFORMS.length = 0;
   if (!waterZoneInfo.length) return;
   waterZoneInfo.forEach((wz) => {
-    const pts = wz.centerline.map(([x, z]) => [x * WORLD_SCALE, z * WORLD_SCALE]);
-    if (pts.length < 2) return;
-    const tangents = polylineTangents(pts);
-    const geo = buildRibbonGeometry(pts, tangents, wz.width * WORLD_SCALE, 0);
-    const pos = geo.attributes.position;
-    for (let i = 0; i < wz.centerline.length; i++) {
-      const y = wz.centerline[i][2] * WORLD_SCALE;
-      pos.setY(i * 2, y);
-      pos.setY(i * 2 + 1, y);
-    }
-    pos.needsUpdate = true;
-    geo.computeVertexNormals();
-    addPlanarUV(geo, 10 * WORLD_SCALE);
-    const mat = new THREE.MeshStandardMaterial({
-      color: 0x2f6fae,
-      roughness: 0.2,
-      metalness: 0.15,
-      bumpMap: getWaterRippleTexture(),
-      bumpScale: 0.12,
-      transparent: true,
-      opacity: 0.85,
-    });
-    const mesh = new THREE.Mesh(geo, mat);
+    const geo = buildWaterGeometry(wz.centerline, wz.width);
+    if (!geo) return;
+    const mesh = new THREE.Mesh(geo, makeWaterMaterial());
     mesh.userData.noConform = true; // 수면 높이를 이미 직접 구워 넣었다 — 일반 지형 추종 대상이 아니다
     mesh.renderOrder = -1;
+    mesh.receiveShadow = true;
     scene.add(mesh);
-    waterMeshes.push({ mat });
+    waterMeshes.push(mesh);
   });
 }
 // 다리가 강(수면) 위를 지나는 구간에 일정 간격으로 교각(기둥)을 세운다 — 다리 상판(바닥 bakeBridgeDeckHeight와
@@ -2594,14 +2688,12 @@ function buildBridgePiers() {
   inst.castShadow = true;
   inst.receiveShadow = true;
   inst.userData.noConform = true;
+  inst.userData.isBridgePier = true;
   scene.add(inst);
 }
 function updateWater(dt) {
-  waterMeshes.forEach(({ mat }) => {
-    if (!mat.bumpMap) return;
-    mat.bumpMap.offset.x += dt * 0.015;
-    mat.bumpMap.offset.y += dt * 0.008;
-  });
+  if (!WATER_WAVE_UNIFORMS.length) return;
+  for (const u of WATER_WAVE_UNIFORMS) u.value = (u.value + dt) % 10000;
 }
 
 function makeParkFoliageMaterial() {
