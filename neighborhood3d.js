@@ -4887,8 +4887,11 @@ function groundHeightAt(x, z) {
     // 그 경계를 그냥 지형 높이로 쓰면 문주를 지나는 순간 바닥이 2m 넘게 턱 지며 끊겨 보인다.
     // 문주 메시 자체의 램프(conformParkHillsBackGateApron)와 같은 구간(HINGE~DECK_EDGE)에서
     // 똑같이 커뮤니티 데크 높이로 부드럽게 끌어올려서 발밑이 안 끊기게 한다.
-    const zRaw = z / WORLD_SCALE;
-    if (zRaw > BACKGATE_HINGE_Z_RAW - 3 && zRaw < BACKGATE_DECK_EDGE_Z_RAW) {
+    // (문주 폭 안(|x-BACKGATE_X_RAW|<20)으로 반드시 제한한다 — 안 그러면 같은 z대인 다른 곳의
+    // 울타리·건물까지 전부 커뮤니티 데크 높이로 끌어올려져 버린다. 2026-12-07에 이 제한이 빠져서
+    // 금파힐 104동 북쪽에 안 보이는 벽이 생기고 울타리가 3층 높이로 솟는 버그가 났었다.)
+    const zRaw = z / WORLD_SCALE, xRaw = x / WORLD_SCALE;
+    if (Math.abs(xRaw - BACKGATE_X_RAW) < 20 && zRaw > BACKGATE_HINGE_Z_RAW - 3 && zRaw < BACKGATE_DECK_EDGE_Z_RAW) {
       const estY = (PARKHILLS_DECK_BASE_RAW_Y + parkHillsCommunityLiftRaw(zRaw)) * WORLD_SCALE;
       const t = Math.max(0, Math.min(1, (zRaw - (BACKGATE_HINGE_Z_RAW - 3)) / (BACKGATE_DECK_EDGE_Z_RAW - (BACKGATE_HINGE_Z_RAW - 3))));
       base = base + (estY - base) * t;
@@ -6421,6 +6424,7 @@ const PARKHILLS_H_BACK = 15.2;
 const PARKHILLS_DECK_BASE_RAW_Y = 0.05; // 정문 입구 찻길(+0.09m)과 하단 데크(Y=0)가 자연스럽게 맞닿는 기준 고도
 // 금파힐후문(id 201) 문주~단지 안쪽 램프 구간 — conformParkHillsBackGateApron(문주 메시 자체)과
 // groundHeightAt(캐릭터가 밟는 높이)이 같은 경계를 써야 문주를 지날 때 바닥이 안 끊긴다.
+const BACKGATE_X_RAW = -56; // 금파힐후문(id 201) raw x — 이 근처 폭 안에서만 데크 높이 보정을 적용한다
 const BACKGATE_HINGE_Z_RAW = -166.5;
 const BACKGATE_DECK_EDGE_Z_RAW = -163.2;
 // 금파힐정문(id 202, raw -367.2,133.4, rotationDeg -53.9, scaleRatio 1.5) — 문주 자체 메쉬의 램프는
