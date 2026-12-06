@@ -11038,8 +11038,8 @@ function buildBusRouteStops(busNo) {
 // ── 학원 하원버스 ──
 // 학원 수업이 끝나고 "하원버스 타고 집으로"를 고르면(main.js) 바로 집으로 순간이동하지 않고, 학원 앞 찻길에 하원버스가
 // 서고 → 자동으로 타서 → 도로를 따라(시내버스와 같은 최단 경로) 우리집 앞까지 달려가 → 내리면 집으로 들어간다.
-// 노선은 학원↔집 전용(중간 정류장 없음). 모델은 models/bus_학원버스.glb(없으면 성동01 마을버스 모양으로 대신).
-const SHUTTLE_DEF = { key: "academy_shuttle", label: "학원버스", model: "models/bus_학원버스.glb", fallbackModel: "models/bus_성동01.glb" };
+// 노선은 학원↔집 전용(중간 정류장 없음). 모델은 models/bus_academy.glb(없으면 성동01 마을버스 모양으로 대신).
+const SHUTTLE_DEF = { key: "academy_shuttle", label: "학원버스", model: "models/bus_academy.glb", fallbackModel: "models/bus_성동01.glb" };
 let shuttleResolve = null;
 // (raw x, z) 가까운 찻길 위 임시 정류장 — 정류장이 진행 방향 오른쪽(인도 쪽)이 되는 방향으로
 function makeShuttleStop(rawX, rawZ, name) {

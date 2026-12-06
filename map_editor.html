@@ -5251,6 +5251,39 @@
   addButtons["add-shape"].addEventListener("click", () => setMode("add-shape"));
   addButtons["delete"].addEventListener("click", () => setMode("delete"));
   addButtons["pick-elevation"].addEventListener("click", () => setMode("pick-elevation"));
+  // ── 다각형 그리기 "완료" 버튼(모바일엔 Enter가 없어서) — 강·평지경사·공원 구역·아파트 단지 그리는 중에 지도 아래에 뜬다.
+  //    누르면 Enter와 똑같이 지금까지 찍은 꼭짓점으로 구역을 만든다.
+  const POLY_FINISH = {
+    "add-water": { label: "💧 강 만들기 완료", pending: () => pendingWater, finish: () => finishPendingWater() },
+    "add-shape": { label: "⛰ 구역 만들기 완료", pending: () => pendingShape, finish: () => finishPendingShape() },
+    "add-park-poly": { label: "🌳 공원 구역 완료", pending: () => pendingParkPoly, finish: () => finishPendingParkPoly() },
+    "add-apt": { label: "🅿️ 단지 만들기 완료", pending: () => pendingApt, finish: () => finishPendingApt() },
+  };
+  const polyFinishBtn = document.createElement("button");
+  polyFinishBtn.type = "button";
+  polyFinishBtn.id = "polyFinishBtn";
+  polyFinishBtn.style.cssText = "position:fixed; left:50%; transform:translateX(-50%); z-index:60; display:none; padding:12px 22px; font-size:16px; font-weight:700; border:none; border-radius:24px; background:#2e9d5b; color:#fff; box-shadow:0 4px 14px rgba(0,0,0,.45); touch-action:manipulation;";
+  document.body.appendChild(polyFinishBtn);
+  function updatePolyFinishBtn() {
+    const cfg = POLY_FINISH[mode];
+    if (!cfg) { polyFinishBtn.style.display = "none"; return; }
+    const n = (cfg.pending() || []).length;
+    const dock = document.getElementById("dock");
+    polyFinishBtn.style.bottom = ((dock ? dock.offsetHeight : 0) + 14) + "px";
+    polyFinishBtn.textContent = n >= 3 ? `✅ ${cfg.label} (꼭짓점 ${n}개)` : `${cfg.label} — 꼭짓점 ${n}/3`;
+    polyFinishBtn.style.opacity = n >= 3 ? "1" : "0.55";
+    polyFinishBtn.style.display = "block";
+  }
+  polyFinishBtn.addEventListener("click", (ev) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+    polyFinishBtn.blur();
+    const cfg = POLY_FINISH[mode];
+    if (cfg) cfg.finish(); // 3개 미만이면 각 finish 함수가 안내 토스트를 띄운다
+    updatePolyFinishBtn();
+  });
+  polyFinishBtn.addEventListener("pointerdown", (ev) => ev.stopPropagation()); // 지도에 점이 찍히지 않게
+  setInterval(updatePolyFinishBtn, 250); // 점을 찍거나 모드가 바뀌면 바로 따라간다(가벼운 확인)
   window.addEventListener("keydown", (ev) => {
     if (ev.key === "Enter" && mode === "add-shape" && pendingShape && document.activeElement?.tagName !== "INPUT") {
       ev.preventDefault(); // 눌려 있던(포커스된) 버튼이 Enter로 다시 눌리지 않게
