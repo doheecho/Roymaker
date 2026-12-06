@@ -911,6 +911,14 @@
   "width": 50,
   "depth": 47
  },
+ "models/place_금파힐261206.glb": {
+  "file": "img/skyview/place_금파힐261206.webp",
+  "hash": "d1f84a5810",
+  "minX": -181.636,
+  "minZ": -163.04,
+  "width": 387.418,
+  "depth": 324.866
+ },
  "models/place_금파힐정문.glb": {
   "file": "img/skyview/place_금파힐정문.webp",
   "hash": "eb1f485b8a",
