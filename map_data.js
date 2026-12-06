@@ -843,7 +843,7 @@ export const ROAD_SEGMENTS = [
   { a: [572.7, 4755.7], b: [586, 5143], width: 50, curve: [612.6, 4909.4], sidewalk: 20 },
   { a: [572.7, 4755.7], b: [861.6, 4565.3], width: 25, sidewalk: 10 },
   { a: [861.6, 4565.3], b: [1324.9, 4405.3], width: 25, curve: [1103.6, 4404.6], sidewalk: 10 },
-  { a: [-1115.7, 5329.6], b: [-1921.8, 4250], width: 30, sidewalk: 15, bridge: true },
+  { a: [-1115.7, 5329.6], b: [-1921.8, 4250], width: 30, sidewalk: 5, railing: true, swStyle: "red", bridge: true },
   { a: [-1921.8, 4250], b: [-2278, 3668.5], width: 35, sidewalk: 15 },
   { a: [-1700.5, 3129.1], b: [-1776.6, 3297.3], width: 25, curve: [-1772.8, 3203.4], sidewalk: 10 },
   { a: [-1776.6, 3297.3], b: [-1954.6, 3484.4], width: 25, curve: [-1823.7, 3431.4], sidewalk: 10 },
@@ -1004,6 +1004,6 @@ export const APT_COMPLEXES = [
 // 렌더링·보행 판정은 neighborhood3d.js에 다 들어가 있고, 맵 에디터에서 강을 그리는 도구는 아직
 // 만드는 중이다 — 그래서 지금은 비어 있다(여기에 직접 적어 넣어도 게임에는 바로 나온다).
 export const WATERS = [
-  { name: "강 1", pts: [[-2100.7, 5133.8], [-1479.3, 4713.5], [-1052.3, 4295.7]], width: 950, depth: 6, bankWidth: 80, waterDrop: 1.2 },
+  { name: "강 1", pts: [[-2100.7, 5133.8], [-1479.3, 4713.5], [-1052.3, 4295.7]], width: 950, depth: 6, bankWidth: 80, waterDrop: 5 },
 ];
 
