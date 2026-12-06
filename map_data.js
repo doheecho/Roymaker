@@ -332,6 +332,7 @@ export const PLACES = [
   { id: 430, name: "", floors: 15, type: "아파트", x: 1052.7, z: -2467.3, model: "models/place_청계벽산105.glb", rotationDeg: -2.4, scaleRatio: 1.5 },
   { id: 431, name: "", floors: 15, type: "아파트", x: 1164.4, z: -2442.6, model: "models/place_청계벽산108.glb", rotationDeg: -2.4, scaleRatio: 1.5 },
   { id: 432, name: "", floors: 15, type: "아파트", x: 717.6, z: -418.9, model: "models/place_hanjin118.glb", rotationDeg: 91.6, scaleRatio: 1.4 },
+  { id: 433, name: "금호2,3가동주민센터", floors: 5, type: "기타", x: -445.7, z: 232.4, model: "models/place_금호2,3가동주민센터.glb" },
 ];
 
 // 2026-11-21 갱신: 금호파크힐스 단지 주변(위 네 상수로 폭을 정하던 구간 중 old raw 기준
