@@ -735,6 +735,14 @@
   "width": 46.417,
   "depth": 31.75
  },
+ "models/place_금돈옥.glb": {
+  "file": "img/skyview/place_금돈옥.webp",
+  "hash": "d45f8203c2",
+  "minX": -14.968,
+  "minZ": -32.05,
+  "width": 25.083,
+  "depth": 61.667
+ },
  "models/place_금북남전체구역.glb": {
   "file": "img/skyview/place_금북남전체구역.webp",
   "hash": "26013299ec",

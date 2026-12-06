@@ -304,7 +304,7 @@ export const PLACES = [
   { id: 403, name: "행당2동주민센터", floors: 1, type: "버스정류장", x: 860.9, z: -584.2, model: "models/asset_버스정류장.glb", rotationDeg: 21.4, stopId: "04685" },
   { id: 404, name: "무학중학교.무학여고", floors: 1, type: "버스정류장", x: 1203.4, z: -636.4, model: "models/asset_버스정류장.glb", rotationDeg: -168.3, stopId: "04552" },
   { id: 405, name: "무학중학교", floors: 1, type: "버스정류장", x: 1198.4, z: -660.9, model: "models/asset_버스정류장.glb", rotationDeg: 11.7, stopId: "04281" },
-  { id: 406, name: "무학중학교.무학여고", floors: 1, type: "버스정류장", x: 1227.3, z: -666.9, model: "models/asset_버스정류장.glb", rotationDeg: -30, stopId: "04679" },
+  { id: 406, name: "무학중학교.무학여고", floors: 1, type: "버스정류장", x: 1227.3, z: -666.9, model: "models/asset_버스정류장.glb", rotationDeg: 11.7, stopId: "04679" },
   { id: 407, name: "", floors: 1, type: "버스정류장", x: 1651.6, z: -1138.7, model: "models/asset_버스정류장.glb", rotationDeg: -175.2, stopId: "04753" },
   { id: 408, name: "", floors: 1, type: "버스정류장", x: 1703.4, z: -1143.1, model: "models/asset_버스정류장.glb", rotationDeg: -175.2, stopId: "04301" },
   { id: 409, name: "", floors: 1, type: "버스정류장", x: 1877.3, z: -1267.9, model: "models/asset_버스정류장.glb", rotationDeg: -82.9, stopId: "04510" },
@@ -377,6 +377,7 @@ export const PLACES = [
   { id: 476, name: "", floors: 1, type: "버스정류장", x: 1032.5, z: 8296.6, model: "models/asset_버스정류장.glb", rotationDeg: 20.6, stopId: "23120" },
   { id: 477, name: "", floors: 1, type: "버스정류장", x: 273.7, z: 8582.3, model: "models/asset_버스정류장.glb", rotationDeg: 20.6, stopId: "23121" },
   { id: 478, name: "", floors: 1, type: "버스정류장", x: -51.4, z: 8367.9, model: "models/asset_버스정류장.glb", rotationDeg: -69.5, stopId: "22014" },
+  { id: 479, name: "", floors: 15, type: "아파트", x: 1301.1, z: -720.7, model: "models/place_금돈옥.glb", scaleRatio: 1.5 },
 ];
 
 // 2026-11-21 갱신: 금호파크힐스 단지 주변(위 네 상수로 폭을 정하던 구간 중 old raw 기준
@@ -523,7 +524,7 @@ export const ROAD_SEGMENTS = [
   { a: [623.2, -700.6], b: [617, -788.5], width: 10, curve: [649, -753.8] },
   { a: [617, -788.5], b: [531.1, -805], width: 10, curve: [589.5, -825.8] },
   { a: [492.8, -809.2], b: [531.1, -805], width: 10, curve: [513, -796.8] },
-  { a: [443.2, -811.3], b: [492.8, -809.2], width: 10, curve: [459.7, -824.7] },
+  { a: [443.2, -811.3], b: [492.8, -809.2], width: 10, curve: [492.8, -800], sidewalk: 5 },
   { a: [443.2, -811.3], b: [404.9, -787.5], width: 10 },
   { a: [377, -759.5], b: [404.9, -787.5], width: 10, curve: [385.7, -778.7] },
   { a: [377, -759.5], b: [348.4, -689.7], width: 10 },
@@ -634,7 +635,7 @@ export const ROAD_SEGMENTS = [
   { a: [1177, 309.4], b: [1252.6, 163.8], width: 30, curve: [1199.3, 233.7], sidewalk: 15 },
   { a: [1000.8, 46], b: [1094, -17.2], width: 10, curve: [1029.8, -4.3], sidewalk: 5 },
   { a: [1252.6, 163.8], b: [1372, -44.1], width: 30, curve: [1300.1, 79.8], sidewalk: 15 },
-  { a: [919, -590.2], b: [1333.9, -676.2], width: 20, sidewalk: 10, lanes: 4 },
+  { a: [919, -590.2], b: [1046.5, -616.6], width: 20, sidewalk: 10, lanes: 4 },
   { a: [1333.9, -676.2], b: [1361.4, -219.5], width: 30, sidewalk: 15 },
   { a: [1411.8, 112.2], b: [1372, -44.1], width: 30, sidewalk: 10 },
   { a: [-6987.8, -9469.6], b: [-6316.1, -9829.6], width: 30, sidewalk: 15 },
@@ -808,7 +809,7 @@ export const ROAD_SEGMENTS = [
   { a: [-869.5, 1076], b: [-1212.5, 969.7], width: 20, curve: [-1060.4, 1078.6], sidewalk: 10 },
   { a: [-1212.5, 969.7], b: [-1037.7, 1651.4], width: 50, curve: [-1051.3, 1280.3], sidewalk: 20 },
   { a: [-1037.7, 1651.4], b: [-1038.1, 1666.8], width: 50, sidewalk: 20 },
-  { a: [-804.2, 2497.1], b: [50.8, 4033.8], width: 50, sidewalk: 20 },
+  { a: [-804.2, 2497.1], b: [50.8, 4033.8], width: 50, sidewalk: 20, railing: true, bridge: true },
   { a: [50.8, 4033.8], b: [418.7, 4522.2], width: 50, curve: [200, 4313.5], sidewalk: 20 },
   { a: [418.7, 4522.2], b: [572.7, 4755.7], width: 50, curve: [531.6, 4595.8], sidewalk: 20 },
   { a: [586, 5143], b: [583.3, 5272.8], width: 50, sidewalk: 20 },
@@ -836,14 +837,14 @@ export const ROAD_SEGMENTS = [
   { a: [131, 1373.7], b: [-4.9, 1738.4], width: 25, sidewalk: 10, lanes: 6 },
   { a: [1411.8, 112.2], b: [1672.5, 1141.2], width: 30, sidewalk: 10 },
   { a: [1672.5, 1141.2], b: [1700.4, 1515.1], width: 30, curve: [1731.3, 1304.1], sidewalk: 10 },
-  { a: [1700.4, 1515.1], b: [1324.9, 4405.3], width: 30, sidewalk: 10 },
+  { a: [1700.4, 1515.1], b: [1324.9, 4405.3], width: 30, sidewalk: 10, railing: true, bridge: true },
   { a: [1878.8, -1175.5], b: [1917, -1077.3], width: 15, sidewalk: 10 },
   { a: [1917, -1077.3], b: [1938.9, -961], width: 15, sidewalk: 10 },
   { a: [-886.2, 5680.9], b: [572.7, 4755.7], width: 25, sidewalk: 10 },
   { a: [572.7, 4755.7], b: [586, 5143], width: 50, curve: [612.6, 4909.4], sidewalk: 20 },
   { a: [572.7, 4755.7], b: [861.6, 4565.3], width: 25, sidewalk: 10 },
   { a: [861.6, 4565.3], b: [1324.9, 4405.3], width: 25, curve: [1103.6, 4404.6], sidewalk: 10 },
-  { a: [-1115.7, 5329.6], b: [-1921.8, 4250], width: 30, sidewalk: 5, railing: true, swStyle: "red" },
+  { a: [-1115.7, 5329.6], b: [-1921.8, 4250], width: 30, sidewalk: 5, railing: true, swStyle: "red", bridge: true },
   { a: [-1921.8, 4250], b: [-2278, 3668.5], width: 35, sidewalk: 15 },
   { a: [-1700.5, 3129.1], b: [-1776.6, 3297.3], width: 25, curve: [-1772.8, 3203.4], sidewalk: 10 },
   { a: [-1776.6, 3297.3], b: [-1954.6, 3484.4], width: 25, curve: [-1823.7, 3431.4], sidewalk: 10 },
@@ -864,6 +865,20 @@ export const ROAD_SEGMENTS = [
   { a: [45.6, 8684.2], b: [1350.7, 8192.9], width: 25, sidewalk: 10 },
   { a: [1350.7, 8192.9], b: [2051.2, 10067.9], width: 25, sidewalk: 10 },
   { a: [1350.7, 8192.9], b: [4028.5, 7184.9], width: 25, sidewalk: 10 },
+  { a: [1046.5, -616.6], b: [1039.4, -720.2], width: 10, sidewalk: 5, lanes: 1, houses: true, houseRows: 2 },
+  { a: [1046.5, -616.6], b: [1333.9, -676.2], width: 20, sidewalk: 10, lanes: 4 },
+  { a: [1039.4, -720.2], b: [1011.1, -792.1], width: 10, sidewalk: 5, lanes: 1, houses: true, houseRows: 2 },
+  { a: [837.4, -845], b: [954, -937], width: 10, curve: [882.8, -911.9], sidewalk: 5, lanes: 1, houses: true, houseRows: 2 },
+  { a: [1035.9, -968.1], b: [954, -937], width: 10, sidewalk: 5, lanes: 1, houses: true, houseRows: 2 },
+  { a: [1035.9, -968.1], b: [1164.6, -832.9], width: 10, sidewalk: 5, lanes: 1, houses: true, houseRows: 2 },
+  { a: [1035.9, -968.1], b: [1110.7, -1049.9], width: 10, sidewalk: 5, lanes: 1, houses: true, houseRows: 2 },
+  { a: [986.9, -853.5], b: [870.5, -812.3], width: 10, sidewalk: 5, lanes: 1, houses: true, houseRows: 2 },
+  { a: [986.9, -853.5], b: [954, -937], width: 10, sidewalk: 5, lanes: 1, houses: true, houseRows: 2 },
+  { a: [1011.1, -792.1], b: [901.5, -751], width: 10, sidewalk: 5, lanes: 1, houses: true, houseRows: 2 },
+  { a: [1011.1, -792.1], b: [986.9, -853.5], width: 10, sidewalk: 5, lanes: 1, houses: true, houseRows: 2 },
+  { a: [837.4, -845], b: [870.5, -812.3], width: 10, sidewalk: 5, lanes: 1, houses: true, houseRows: 2 },
+  { a: [870.5, -812.3], b: [901.5, -751], width: 10, sidewalk: 5, lanes: 1, houses: true, houseRows: 2 },
+  { a: [919, -590.2], b: [901.5, -751], width: 10, curve: [846.9, -663.6], sidewalk: 5, lanes: 1, houses: true, houseRows: 2 },
 ];
 
 // ── 가로수(TREES) ──
@@ -996,15 +1011,15 @@ export const INTERSECTION_ZONES = [
 export const APT_COMPLEXES = [
 ];
 
-// 강(물) — 도로처럼 중심선(pts)을 점으로 이어 그리고, width(강 폭, m)·depth(주변 지형보다 몇 m
-// 아래인지)·bankWidth(고수부지/한강공원 폭, 중심선 한쪽 너비, m)로 단면을 정한다. 게임이 중심선
-// 양옆으로 고수부지(옹벽으로 도시 지면과 분리)·물(수면, 고수부지보다 조금 더 아래, 애니메이션되는
-// 물 재질)을 자동으로 만든다. ROAD_SEGMENTS에 bridge: true를 주면 그 도로는 이 강을 가로지르는
-// 다리(교각 자동 생성, 도로 높이는 강 쪽으로 안 꺼짐)로 다룬다.
-// 렌더링·보행 판정은 neighborhood3d.js에 다 들어가 있고, 맵 에디터에서 강을 그리는 도구는 아직
-// 만드는 중이다 — 그래서 지금은 비어 있다(여기에 직접 적어 넣어도 게임에는 바로 나온다).
+// 강(물) — map_editor.html의 "💧 강 추가"로 다룬다. 고도 구역처럼 수면이 차지할 영역을
+// 다각형(pts)으로 그린다. 꼭짓점의 세 번째 값은 그 자리 고수부지(둔치) 폭이다(없으면 bankWidth).
+// depth=주변 땅보다 몇 m 아래, waterDrop=고수부지보다 수면이 더 낮은 턱.
+// 게임이 이 다각형에서 강바닥·고수부지(옹벽으로 도시 지면과 분리)·수면을 자동으로 만든다.
+// ROAD_SEGMENTS에 bridge: true를 주면 그 도로는 이 강을 가로지르는 다리로 다룬다
+// (교각 자동 생성, 도로·차선 높이가 강 쪽으로 안 꺼짐).
 export const WATERS = [
-  { name: "강 1", pts: [[-2366.8, 4740.3], [-1779.7, 4345.5], [-1384.5, 3956.2], [-720.1, 4635.2], [-1178.9, 5081.5], [-1834.6, 5527.3]], depth: 6, bankWidth: 80, waterDrop: 5 },
-  { name: "강 2", pts: [[-1447.9, 3987.2], [-967.9, 3226], [-294.1, 2356.7], [1287, 2474.9], [2787.6, 2909.7], [4113.9, 3535.2], [4946.4, 3816.9], [6193.8, 4734.5], [7705.7, 4998.3], [9036, 4824.8], [10039.5, 4019.5], [10624.7, 4767.9], [9406.4, 5699.6], [7687.1, 5948.1], [5820.8, 5608.3], [4511.6, 4661.5], [3760.7, 4417], [2451.6, 3798.3], [1098.6, 3406.1], [100.7, 3220.9], [-173.1, 3746.4], [-644.3, 4493.8]], depth: 50, bankWidth: 80, waterDrop: 10 },
+  { name: "강 1", pts: [[-2575.2, 4794.5], [-2264.5, 4584.4], [-1941.1, 4365.3], [-1588.8, 3929.7], [-515.8, 4661.7], [-1292.1, 5178.8], [-1615.5, 5397.3], [-1936.2, 5620.4]], depth: 3, bankWidth: 80, waterDrop: 1 },
+  { name: "강 2", pts: [[-1446.1, 3993.5], [-954.3, 3213.1], [-299.2, 2249.7], [1273.4, 2434.6], [2762.8, 2866.4], [4094.2, 3494.3], [4904.1, 3763.6], [6139.5, 4663.2], [7641.8, 4925], [9070.4, 4723], [10120.1, 3902], [10544.1, 4885.4], [9372, 5801.4], [7751, 6021.4], [6076.1, 5679.8], [4751.9, 4714.8], [3951.9, 4448.8], [2476.4, 3841.6], [1112.2, 3446.4], [105.8, 3327.9], [-186.2, 3758.7], [-646.1, 4487.3]], depth: 3, bankWidth: 80, waterDrop: 1 },
+  { name: "강 3", pts: [[-2410.7, 4812.7], [-2810, 5170.4], [-2846.6, 5381.6], [-2845, 5296.5], [-2957.4, 5403.6], [-2959, 5488.7], [-2920.8, 5277.4], [-2521.5, 4919.7]], depth: 6, bankWidth: 30, waterDrop: 1.2 },
 ];
 
