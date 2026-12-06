@@ -76,9 +76,9 @@ export const PLACES = [
   { id: 56, name: "", floors: 15, type: "아파트", x: 780, z: -319.9, model: "models/place_hanjin116.glb", scaleRatio: 1.4 },
   { id: 57, name: "행당한진타운 117동", floors: 15, type: "아파트", x: 806.9, z: -190.1, model: "models/place_hanjin117.glb", scaleRatio: 1.4 },
   { id: 58, name: "", floors: 15, type: "아파트", x: 860.4, z: -287.4, model: "models/place_hanjin118.glb", scaleRatio: 1.4 },
-  { id: 59, name: "", floors: 15, type: "아파트", x: 906.3, z: -177.8, model: "models/place_hanjin119.glb", scaleRatio: 1.4 },
-  { id: 60, name: "", floors: 15, type: "아파트", x: 966.1, z: -250.7, model: "models/place_hanjin120.glb", rotationDeg: -89.5, scaleRatio: 1.4 },
-  { id: 61, name: "", floors: 15, type: "아파트", x: 998.9, z: -176.2, model: "models/place_hanjin121.glb", scaleRatio: 1.4 },
+  { id: 59, name: "", floors: 15, type: "아파트", x: 895.9, z: -153.4, model: "models/place_hanjin119.glb", scaleRatio: 1.4 },
+  { id: 60, name: "", floors: 15, type: "아파트", x: 949.1, z: -239.4, model: "models/place_hanjin120.glb", rotationDeg: -89.5, scaleRatio: 1.4 },
+  { id: 61, name: "", floors: 15, type: "아파트", x: 979.4, z: -157.4, model: "models/place_hanjin121.glb", scaleRatio: 1.4 },
   { id: 62, name: "행당한진타운 201동", floors: 15, type: "아파트", x: 239.6, z: -154.8, model: "models/place_행당한진201.glb", rotationDeg: 55.9, scaleRatio: 1.3 },
   { id: 63, name: "행당한진타운 202동", floors: 15, type: "아파트", x: 327.5, z: -153.1, model: "models/place_행당한진202.glb", rotationDeg: 58.9, scaleRatio: 1.3 },
   { id: 64, name: "행당한진타운 203동", floors: 15, type: "아파트", x: 295.3, z: -115, model: "models/place_행당한진203.glb", rotationDeg: 151.3, scaleRatio: 1.3 },
@@ -332,6 +332,7 @@ export const PLACES = [
   { id: 429, name: "", floors: 15, type: "아파트", x: 922.1, z: -2438.7, model: "models/place_청계벽산103.glb", rotationDeg: -2.4, scaleRatio: 1.5 },
   { id: 430, name: "", floors: 15, type: "아파트", x: 1038.1, z: -2461.1, model: "models/place_청계벽산105.glb", rotationDeg: -2.4, scaleRatio: 1.5 },
   { id: 431, name: "", floors: 15, type: "아파트", x: 1164.4, z: -2442.6, model: "models/place_청계벽산108.glb", rotationDeg: -2.4, scaleRatio: 1.5 },
+  { id: 432, name: "", floors: 15, type: "아파트", x: 717.6, z: -418.9, model: "models/place_hanjin118.glb", rotationDeg: 91.6, scaleRatio: 1.4 },
 ];
 
 // 2026-11-21 갱신: 금호파크힐스 단지 주변(위 네 상수로 폭을 정하던 구간 중 old raw 기준
@@ -365,7 +366,7 @@ export const ROAD_SEGMENTS = [
   { a: [-582, -29], b: [-563.3, -10.2], width: 30, sidewalk: 10 },
   { a: [326.4, -236.8], b: [387.2, -129.8], width: 10, sidewalk: 5 },
   { a: [719.9, -280.8], b: [637.6, -232], width: 10, sidewalk: 5 },
-  { a: [637.6, -232], b: [697.6, -120], width: 10, curve: [672.5, -165.1], sidewalk: 5 },
+  { a: [637.6, -232], b: [676.8, -158], width: 10, curve: [659, -190.9], sidewalk: 5 },
   { a: [-624.4, 58.7], b: [-597.9, 4], width: 10, sidewalk: 10, crosswalkB: true },
   { a: [-191, -191.1], b: [-281.8, -111.9], width: 30, curve: [-270.4, -169.6], sidewalk: 10 },
   { a: [-393.5, -19.3], b: [-582, -29], width: 30, sidewalk: 15 },
@@ -712,6 +713,20 @@ export const ROAD_SEGMENTS = [
   { a: [516.6, -208.9], b: [474.1, -182.9], width: 10, sidewalk: 5 },
   { a: [487.2, -254.1], b: [532.8, -282.8], width: 6 },
   { a: [532.8, -282.8], b: [549.6, -253], width: 6 },
+  { a: [741.4, -346.3], b: [786.4, -364.5], width: 10, curve: [764.4, -361.1], sidewalk: 5 },
+  { a: [713.6, -390.1], b: [758.9, -416.1], width: 5, sidewalk: 5 },
+  { a: [758.9, -416.1], b: [786.4, -364.5], width: 5, sidewalk: 5 },
+  { a: [786.4, -364.5], b: [876.5, -327.1], width: 10, curve: [833.7, -372], sidewalk: 5 },
+  { a: [876.5, -327.1], b: [905.3, -284], width: 10, sidewalk: 5 },
+  { a: [676.8, -158], b: [841.5, -252.7], width: 5, sidewalk: 10 },
+  { a: [676.8, -158], b: [697.6, -120], width: 10, curve: [687.9, -137.4], sidewalk: 5 },
+  { a: [743.2, -272.2], b: [808.9, -308.3], width: 5, sidewalk: 10 },
+  { a: [808.9, -308.3], b: [841.5, -252.7], width: 5, sidewalk: 10 },
+  { a: [719.9, -280.8], b: [743.2, -272.2], width: 10, curve: [737.3, -293], sidewalk: 5 },
+  { a: [874.2, -210.8], b: [945.6, -157.4], width: 5, sidewalk: 5 },
+  { a: [945.6, -157.4], b: [1007.5, -224.1], width: 5, sidewalk: 5 },
+  { a: [1007.5, -224.1], b: [933.5, -280.5], width: 5, sidewalk: 5 },
+  { a: [933.5, -280.5], b: [905.3, -284], width: 5, sidewalk: 5 },
 ];
 
 // ── 가로수(TREES) ──
@@ -822,6 +837,7 @@ export const TERRAIN_SHAPES = [
   { name: "구역 10", h: -23.6, pts: [[557.1, -337.1], [583.5, -351.6, -25.5], [623.8, -286.4, -11.5], [597.9, -271.4, -11.5]] },
   { name: "구역 11", h: -19.4, pts: [[513.6, -219], [524.7, -202.1, -20], [633.7, -268.7, -11.5], [623.8, -286.4, -11.5]] },
   { name: "구역 12", h: -0.9, pts: [[-342.6, 124.7, -0.7], [-335.8, 134.1], [-324.6, 147.7, 3], [-323.6, 111.4, 3], [-329.9, 57.3, 3], [-364.3, 77.8, 4.5], [-358.3, 103, -0.6]] },
+  { name: "구역 13", h: -27.7, pts: [[633.7, -268.7, -11.5], [769.1, -349.5, -11.5], [819.9, -382.6, -11.5], [772.4, -466.5, -11.5], [682.5, -415.2, -11.5], [674.6, -429, -26.8], [574.1, -366.6, -23.6], [623.8, -286.4], [623.8, -286.4, -11.5]] },
 ];
 
 // 교차로 구역 — 신금호역 교차로처럼 도로 여러 개가 넓게 모이는 복잡한 다지 교차로를 하나의 구역으로 묶는다.
