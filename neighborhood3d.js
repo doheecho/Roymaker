@@ -36,7 +36,7 @@ const INTERSECTION_ZONES = Array.isArray(MAP_DATA.INTERSECTION_ZONES) ? MAP_DATA
 // 아파트 단지(지상) 구역(맵 에디터 "🅿️ 아파트 단지"): 주차선·차량·조경수·화단·보안등·벤치 자동 생성
 const APT_COMPLEXES = Array.isArray(MAP_DATA.APT_COMPLEXES) ? MAP_DATA.APT_COMPLEXES : [];
 
-const ASSET_VERSION = "20261206a"; // 금파힐261206.glb 교체(8MB→5MB, 드로우콜 6515→1345) — 보행 인덱스용 노드 이름은 전부 보존
+const ASSET_VERSION = "20261203d";
 
 // 모든 .glb를 이 하나의 로더로 불러온다 — 로더를 호출마다 새로 만들면 매번 파서·확장 설정을
 // 다시 구성하는 비용이 들고, meshopt로 압축한 모델(용량 줄이려고 지오메트리를 압축해 둔 것)을
