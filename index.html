@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Gaegu:wght@400;700&family=Gowun+Dodum&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261203g">
+<link rel="stylesheet" href="style.css?v=20261206a">
 </head>
 <body>
   <header>
@@ -285,6 +285,7 @@
           </div>
           <button type="button" id="neighborhood3d-busstop-btn" class="neighborhood3d-busstop-btn" hidden>🚏<br>BUS STOP</button>
           <div class="neighborhood3d-bus-speed-group" id="neighborhood3d-bus-speed-group" hidden>
+            <button type="button" class="neighborhood3d-bus-speed-btn neighborhood3d-bus-voice-btn active" id="neighborhood3d-bus-voice-btn" title="정류장 음성안내 켜짐 (X1·X2 전용)" aria-label="정류장 음성안내">🔊</button>
             <button type="button" class="neighborhood3d-bus-speed-btn active" data-busspeed="1" title="보통 속도">X1</button>
             <button type="button" class="neighborhood3d-bus-speed-btn" data-busspeed="2" title="버스 이동·게임 시간 2배 빠르게">X2</button>
             <button type="button" class="neighborhood3d-bus-speed-btn" data-busspeed="3" title="버스 이동·게임 시간 3배 빠르게">X3</button>
@@ -423,7 +424,7 @@
       }
     }
   </script>
-  <script type="module" src="neighborhood3d.js?v=20261206f"></script>
+  <script type="module" src="neighborhood3d.js?v=20261206g"></script>
   <script src="main.js?v=20261203g"></script>
   <script>
     if ("serviceWorker" in navigator) {
