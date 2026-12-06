@@ -229,12 +229,10 @@
   .parkpoly-txt { font: 700 13px sans-serif; fill: #eaffea; paint-order: stroke; stroke: #1f4a16; stroke-width: 4px; text-anchor: middle; pointer-events: none; transform-box: fill-box; transform-origin: center; transform: scale(var(--icon-k, 1)); }
   .parkpoly-vtx { fill: #9cf77a; stroke: #1f4a16; stroke-width: 2; cursor: grab; pointer-events: all; transform-box: fill-box; transform-origin: center; transform: scale(var(--icon-k, 1)); }
   .parkpoly-mid { fill: #fff; fill-opacity: 0.85; stroke: #2f7a2a; stroke-width: 1.5; cursor: pointer; pointer-events: all; transform-box: fill-box; transform-origin: center; transform: scale(var(--icon-k, 1)); }
-  /* 강(물) — 도로처럼 중심선을 그리고, 실제 강 폭·고수부지 폭을 두 겹 띠로 미리 보여준다 */
-  .water-band-bank { fill: none; stroke: rgba(126, 196, 128, 0.42); stroke-linecap: butt; pointer-events: none; }
-  .water-band { fill: none; stroke: rgba(46, 134, 206, 0.55); stroke-linecap: butt; pointer-events: none; }
-  .water-line { fill: none; stroke: #1d6fb8; stroke-width: 3; stroke-dasharray: 10 5; vector-effect: non-scaling-stroke; cursor: grab; pointer-events: stroke; }
-  .water-line.selected { stroke: #6fd0ff; stroke-width: 4.2; stroke-dasharray: none; }
-  .water-hit { fill: none; stroke: transparent; stroke-width: 18; cursor: grab; pointer-events: stroke; }
+  /* 강(물) — 고도 구역처럼 수면 영역을 다각형으로 직접 그린다. 바깥 연초록 윤곽이 고수부지(둔치) */
+  .water-bank { fill: none; stroke: rgba(126, 196, 128, 0.5); stroke-width: 2; stroke-dasharray: 7 5; vector-effect: non-scaling-stroke; pointer-events: none; }
+  .water-poly { fill: rgba(46, 134, 206, 0.38); stroke: #1d6fb8; stroke-width: 2.4; vector-effect: non-scaling-stroke; stroke-dasharray: 8 4; cursor: grab; pointer-events: all; }
+  .water-poly.selected { fill: rgba(70, 170, 235, 0.45); stroke: #6fd0ff; stroke-width: 3.4; stroke-dasharray: none; }
   .water-txt { font: 700 13px sans-serif; fill: #e6f6ff; paint-order: stroke; stroke: #0b3a5c; stroke-width: 4px; text-anchor: middle; pointer-events: none; transform-box: fill-box; transform-origin: center; transform: scale(var(--icon-k, 1)); }
   .water-vtx { fill: #6fd0ff; stroke: #0b3a5c; stroke-width: 2; cursor: grab; pointer-events: all; transform-box: fill-box; transform-origin: center; transform: scale(var(--icon-k, 1)); }
   .water-mid { fill: #fff; fill-opacity: 0.85; stroke: #1d6fb8; stroke-width: 1.5; cursor: pointer; pointer-events: all; transform-box: fill-box; transform-origin: center; transform: scale(var(--icon-k, 1)); }
@@ -513,7 +511,7 @@
     <div class="dock-sub" data-cat="place"><button id="addPlaceBtn">🏢 건물 추가</button> <button id="dupPlaceBtn" title="선택한 건물을 일정 거리 옆에 그대로 복사합니다 (Ctrl+D)" disabled>📋 건물 복사</button> <button id="addBusStopBtn" title="누른 뒤 도로를 클릭하면 같은 자리에서 우측 → 좌측 → 양쪽 순으로 버스정류장이 자동 배치됩니다 (도로 가장자리 2.5m · 1층 · asset_버스정류장.glb)">🚏 버스정류장 추가</button> <button id="addAptBtn" title="지도를 차례로 눌러 아파트 단지(지상) 구역을 그리세요(첫 점 클릭·Enter로 완료) — 건물을 피해 주차선·차량·조경수·화단·보안등·벤치가 자동 생성됩니다">🅿️ 아파트 단지</button></div>
     <div class="dock-sub" data-cat="nature"><button id="addParkBtn">🌳 공원 추가</button> <button id="addParkPolyBtn" title="지도를 차례로 눌러 공원 구역 꼭짓점을 찍습니다 — 가로세로 네모가 아니라 원하는 모양대로 그릴 수 있어요. 첫 점(큰 원) 클릭·Enter로 완료">🌳 공원 구역(다각형)</button> <button id="addTreeBtn">🌲 나무 추가</button></div>
     <div class="dock-sub" data-cat="fence"><button id="addFenceBtn" title="누른 뒤 지도를 차례로 누르면 그 점들을 따라 울타리가 이어집니다(Esc나 버튼을 다시 누르면 끝)">🧱 울타리 추가</button></div>
-    <div class="dock-sub" data-cat="water"><button id="addWaterBtn" title="지도를 차례로 눌러 강이 흐르는 길(중심선)을 도로처럼 그립니다 — 마지막 점을 다시 누르거나 Enter로 완료. 폭·깊이·고수부지 폭은 오른쪽 패널에서. 강을 건너는 다리는 그 도로를 고른 뒤 패널의 '🌉 다리'를 켜세요.">💧 강 추가</button></div>
+    <div class="dock-sub" data-cat="water"><button id="addWaterBtn" title="지도를 차례로 눌러 물가(강이 차지할 영역)를 빙 둘러 그립니다 — 고도 구역처럼 점을 이어서 그려요. 첫 점을 다시 누르거나 Enter로 완료. 깊이·고수부지 폭은 오른쪽 패널에서(꼭짓점마다 따로도 가능). 강을 건너는 다리는 그 도로를 고른 뒤 패널의 '🌉 다리'를 켜세요.">💧 강 추가</button></div>
   </div>
   <div id="dockMain">
     <button type="button" class="dock-cat" data-cat="select" title="선택·이동 (Esc)"><span class="ic">🖐</span><span>선택</span></button>
@@ -973,7 +971,9 @@
     return out;
   }
 
-  // 강(물): { name, pts: [[x, z], ...], width, depth, bankWidth, waterDrop } — 도로처럼 중심선만 찍는 열린 선이다
+  // 강(물): { name, pts: [[x, z, bank?], ...], depth, bankWidth, waterDrop }
+  // pts는 수면 영역 그 자체인 닫힌 다각형이고, 꼭짓점마다 세 번째 값으로 그 자리 고수부지(둔치)
+  // 폭을 따로 줄 수 있다(TERRAIN_SHAPES가 pt[2]에 높이를 담는 것과 같은 방식).
   function parseWaters(src) {
     const out = [];
     for (const raw of arrayBlock(src, "WATERS").split("\n")) {
@@ -982,11 +982,10 @@
       const pm = line.match(/pts:\s*(\[\[[\s\S]*\]\])/);
       if (!pm) continue;
       try {
-        const pts = JSON.parse(pm[1]).filter((p) => Array.isArray(p) && p.length >= 2).map(([x, z]) => [+x, +z]);
-        if (pts.length >= 2) {
+        const pts = JSON.parse(pm[1]).filter((p) => Array.isArray(p) && p.length >= 2)
+          .map((p) => (p.length >= 3 && p[2] != null && Number.isFinite(+p[2]) ? [+p[0], +p[1], +p[2]] : [+p[0], +p[1]]));
+        if (pts.length >= 3) {
           const w = { name: grab(line, /name:\s*"([^"]*)"/, String) || "", pts };
-          const width = grab(line, /\bwidth:\s*([\d.]+)/, Number);
-          if (Number.isFinite(width)) w.width = width;
           const depth = grab(line, /\bdepth:\s*([\d.]+)/, Number);
           if (Number.isFinite(depth)) w.depth = depth;
           const bank = grab(line, /\bbankWidth:\s*([\d.]+)/, Number);
@@ -1906,43 +1905,77 @@
     toast("🌳 다각형 공원 구역을 만들었어요 — 오른쪽 패널에서 이름을 바꾸거나 지울 수 있어요.");
   }
 
-  // ── 강(물, WATERS): 도로처럼 중심선을 점으로 찍어 그리는 "열린 선"이다(닫힌 다각형이 아님).
-  // 중심선 양옆으로 width(강 폭)·bankWidth(고수부지 폭)만큼 띠를 그려 실제 차지할 범위를 미리 보여준다.
-  // 게임(neighborhood3d.js)은 이 중심선에서 고수부지·옹벽·수면을 자동으로 만든다.
-  const WATER_DEFAULTS = { width: 120, depth: 6, bankWidth: 30, waterDrop: 1.2 };
+  // ── 강(물, WATERS): 고도 구역(평지·경사)처럼 수면 영역을 "다각형 구역"으로 직접 그린다.
+  // 한강처럼 구간마다 강폭이 전혀 다른 물줄기는 중심선+균일 폭으로는 맞출 수가 없어서, 실제 물가
+  // 모양 그대로 찍는 방식으로 바꿨다(2026-12-07 사용자 요청). 꼭짓점마다 그 자리 고수부지(둔치)
+  // 폭을 따로 줄 수 있어서 둔치가 넓어졌다 좁아졌다 하는 것도 표현된다.
+  // 게임(neighborhood3d.js)은 이 다각형에서 강바닥·고수부지·옹벽·수면을 자동으로 만든다.
+  const WATER_DEFAULTS = { depth: 6, bankWidth: 30, waterDrop: 1.2 };
   function waterVal(w, key) { return Number.isFinite(w[key]) ? w[key] : WATER_DEFAULTS[key]; }
+  function waterBankAt(w, i) {
+    const p = w.pts[i];
+    return p && p.length >= 3 && Number.isFinite(+p[2]) ? +p[2] : waterVal(w, "bankWidth");
+  }
+  // 다각형을 꼭짓점별 거리만큼 바깥으로 민 링(고수부지 바깥 경계) — 게임 쪽 offsetPolygonOutward와 같은 규칙
+  function waterOuterRing(w) {
+    const poly = w.pts.map(([x, z]) => [x, z]);
+    const n = poly.length;
+    let area2 = 0;
+    for (let i = 0; i < n; i++) {
+      const [ax, az] = poly[i], [bx, bz] = poly[(i + 1) % n];
+      area2 += ax * bz - bx * az;
+    }
+    const sign = area2 >= 0 ? 1 : -1;
+    return poly.map(([x, z], i) => {
+      const [px, pz] = poly[(i - 1 + n) % n];
+      const [nx2, nz2] = poly[(i + 1) % n];
+      let e1x = x - px, e1z = z - pz; const l1 = Math.hypot(e1x, e1z) || 1; e1x /= l1; e1z /= l1;
+      let e2x = nx2 - x, e2z = nz2 - z; const l2 = Math.hypot(e2x, e2z) || 1; e2x /= l2; e2z /= l2;
+      const n1x = e1z * sign, n1z = -e1x * sign;
+      const n2x = e2z * sign, n2z = -e2x * sign;
+      let bx = n1x + n2x, bz = n1z + n2z;
+      const bl = Math.hypot(bx, bz);
+      if (bl < 1e-6) { bx = n2x; bz = n2z; } else { bx /= bl; bz /= bl; }
+      const cosHalf = Math.max(0.35, (bx * n2x + bz * n2z) || 1);
+      const d = waterBankAt(w, i) / cosHalf;
+      return [x + bx * d, z + bz * d];
+    });
+  }
   function updateWaterVisual(node) {
     const w = node.water;
     const pxs = w.pts.map(([x, z]) => rawToPx(x, z));
-    const d = pxs.map(([a, b], i) => `${i ? "L" : "M"}${a.toFixed(1)},${b.toFixed(1)}`).join(" ");
-    const widthPx = waterVal(w, "width") / SCALE;
-    const bankPx = (waterVal(w, "width") + waterVal(w, "bankWidth") * 2) / SCALE;
-    node.bank.setAttribute("d", d);
-    node.bank.setAttribute("stroke-width", bankPx.toFixed(1));
-    node.band.setAttribute("d", d);
-    node.band.setAttribute("stroke-width", widthPx.toFixed(1));
-    node.line.setAttribute("d", d);
-    node.hit.setAttribute("d", d);
+    node.poly.setAttribute("points", pxs.map(([a, b]) => `${a.toFixed(1)},${b.toFixed(1)}`).join(" "));
+    // 고수부지 바깥 경계를 연초록 점선으로 — 꼭짓점마다 폭이 다르면 그대로 들쭉날쭉하게 보인다
+    const anyBank = w.pts.some((p, i) => waterBankAt(w, i) > 0.5);
+    if (anyBank) {
+      const outer = waterOuterRing(w).map(([x, z]) => rawToPx(x, z));
+      node.bank.setAttribute("points", outer.map(([a, b]) => `${a.toFixed(1)},${b.toFixed(1)}`).join(" "));
+      node.bank.setAttribute("visibility", "visible");
+    } else {
+      node.bank.setAttribute("visibility", "hidden");
+    }
     const isSel = selected && selected.kind === "water" && selected.ref === node;
-    node.line.classList.toggle("selected", !!isSel);
-    // 이름표는 중심선 가운데 점 위에
-    const mid = pxs[Math.floor(pxs.length / 2)] || pxs[0];
-    node.label.setAttribute("x", mid[0].toFixed(1));
-    node.label.setAttribute("y", (mid[1] - 10).toFixed(1));
+    node.poly.classList.toggle("selected", !!isSel);
+    let cx = 0, cy = 0;
+    pxs.forEach(([a, b]) => { cx += a; cy += b; });
+    cx /= pxs.length; cy /= pxs.length;
+    node.label.setAttribute("x", cx.toFixed(1));
+    node.label.setAttribute("y", (cy + 4).toFixed(1));
     node.label.textContent = `💧 ${w.name || "강"}`;
     node.handles.innerHTML = "";
     if (!isSel) return;
-    // 변 가운데 점 — 누르면 그 사이에 꼭짓점을 끼워 넣는다(열린 선이라 마지막 점 뒤로는 안 잇는다)
-    for (let i = 0; i < pxs.length - 1; i++) {
-      const j = i + 1;
+    for (let i = 0; i < pxs.length; i++) {
+      const j = (i + 1) % pxs.length;
       const mx = (pxs[i][0] + pxs[j][0]) / 2, my = (pxs[i][1] + pxs[j][1]) / 2;
       const midDot = el("circle", { cx: mx.toFixed(1), cy: my.toFixed(1), r: 5.5, class: "water-mid" });
       midDot.addEventListener("pointerdown", (ev) => {
         ev.stopPropagation();
         checkpoint();
-        const nx = Math.round(((w.pts[i][0] + w.pts[j][0]) / 2) * 10) / 10;
-        const nz = Math.round(((w.pts[i][1] + w.pts[j][1]) / 2) * 10) / 10;
-        w.pts.splice(i + 1, 0, [nx, nz]);
+        const nx2 = Math.round(((w.pts[i][0] + w.pts[j][0]) / 2) * 10) / 10;
+        const nz2 = Math.round(((w.pts[i][1] + w.pts[j][1]) / 2) * 10) / 10;
+        // 새 꼭짓점의 둔치 폭은 양옆 평균으로 — 끼워 넣었다고 모양이 확 바뀌지 않게
+        const nb = Math.round(((waterBankAt(w, i) + waterBankAt(w, j)) / 2) * 10) / 10;
+        w.pts.splice(i + 1, 0, [nx2, nz2, nb]);
         updateWaterVisual(node);
         renderPanel();
       });
@@ -1987,23 +2020,18 @@
   }
   function addWaterNode(water) {
     const g = el("g", {});
-    const bank = el("path", { class: "water-band-bank" });
-    const band = el("path", { class: "water-band" });
-    const line = el("path", { class: "water-line" });
-    const hit = el("path", { class: "water-hit" });
+    const bank = el("polygon", { class: "water-bank" });
+    const poly = el("polygon", { class: "water-poly" });
     const label = el("text", { class: "water-txt" });
     const handles = el("g", {});
     g.appendChild(bank);
-    g.appendChild(band);
-    g.appendChild(line);
-    g.appendChild(hit);
+    g.appendChild(poly);
     g.appendChild(label);
     waterLayer.appendChild(g);
     handleLayer.appendChild(handles);
-    const node = { water, g, bank, band, line, hit, label, handles };
+    const node = { water, g, bank, poly, label, handles };
     waterNodes.push(node);
-    // 선을 끌면 강 전체가 평행이동한다(공원 구역과 같은 방식)
-    hit.addEventListener("pointerdown", (ev) => {
+    poly.addEventListener("pointerdown", (ev) => {
       if (mode !== "select") return;
       ev.stopPropagation();
       selectWaterNode(node);
@@ -2027,7 +2055,7 @@
       window.addEventListener("pointermove", move);
       window.addEventListener("pointerup", up);
     });
-    wireHoverTip(hit, () => `💧 ${water.name || "강"} · 폭 ${waterVal(water, "width")}m · 깊이 ${waterVal(water, "depth")}m · 고수부지 ${waterVal(water, "bankWidth")}m`);
+    wireHoverTip(poly, () => `💧 ${water.name || "강"} · 꼭짓점 ${water.pts.length}개 · 깊이 ${waterVal(water, "depth")}m`);
     updateWaterVisual(node);
     return node;
   }
@@ -2037,25 +2065,23 @@
     if (!pendingWater || !pendingWater.length) return;
     const pxs = pendingWater.map(([x, z]) => rawToPx(x, z));
     if (pxs.length >= 2) {
-      // 기본 강 폭·고수부지 폭을 미리 띠로 보여준다
-      const d = pxs.map(([a, b], i) => `${i ? "L" : "M"}${a.toFixed(1)},${b.toFixed(1)}`).join(" ");
-      pendingLayer.appendChild(el("path", { d, class: "water-band-bank", "stroke-width": ((WATER_DEFAULTS.width + WATER_DEFAULTS.bankWidth * 2) / SCALE).toFixed(1) }));
-      pendingLayer.appendChild(el("path", { d, class: "water-band", "stroke-width": (WATER_DEFAULTS.width / SCALE).toFixed(1) }));
       pendingLayer.appendChild(el("polyline", {
         points: pxs.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" "),
-        fill: "none", stroke: "#6fd0ff", "stroke-width": 2.6, "stroke-dasharray": "6 4",
+        fill: pxs.length >= 3 ? "rgba(46, 134, 206, 0.3)" : "none",
+        stroke: "#6fd0ff", "stroke-width": 2.6, "stroke-dasharray": "6 4",
       }));
     }
     pxs.forEach(([x, y], i) => {
       pendingLayer.appendChild(el("circle", {
-        cx: x.toFixed(1), cy: y.toFixed(1), r: 6,
+        cx: x.toFixed(1), cy: y.toFixed(1),
+        r: i === 0 && pxs.length >= 3 ? 10 : 6,
         fill: i === 0 ? "#6fd0ff" : "#fff", stroke: "#0b3a5c", "stroke-width": 2,
       }));
     });
   }
   function finishPendingWater() {
-    if (!pendingWater || pendingWater.length < 2) {
-      toast("강은 점을 2개 이상 찍어야 만들어져요(도로처럼 흐르는 길을 그리세요).");
+    if (!pendingWater || pendingWater.length < 3) {
+      toast("꼭짓점을 3개 이상 찍어야 강 구역이 만들어져요(물가 모양 그대로 둘러 찍으세요).");
       return;
     }
     checkpoint();
@@ -2067,7 +2093,7 @@
     pendingLayer.innerHTML = "";
     setMode("add-water"); // 끄고 select 모드로
     selectWaterNode(node);
-    toast("💧 강을 만들었어요 — 오른쪽 패널에서 폭·깊이·고수부지 폭을 조절하세요.");
+    toast("💧 강 구역을 만들었어요 — 오른쪽 패널에서 깊이·고수부지 폭(꼭짓점별로도)을 조절하세요.");
   }
 
   function addTreeNode(tree) {
@@ -4214,21 +4240,56 @@
         h2.textContent = v || "강";
         updateWaterVisual(node);
       }, { note: "한강·청계천처럼 이름을 붙이면 게임 안 구역 이름으로도 쓰여요." }));
-      panelBody.appendChild(fieldNum("강 폭 (m)", waterVal(w, "width"), (v) => {
-        if (Number.isFinite(v) && v >= 2) { w.width = v; updateWaterVisual(node); }
-      }, { step: "5", note: "물이 흐르는 수면의 좌우 폭이에요(중심선 기준 양쪽으로 절반씩)." }));
       panelBody.appendChild(fieldNum("깊이 (m · 주변 땅보다 얼마나 아래)", waterVal(w, "depth"), (v) => {
         if (Number.isFinite(v) && v >= 0.3) { w.depth = v; updateWaterVisual(node); }
-      }, { step: "0.5", note: "주변 도시 지면에서 이만큼 파고 내려가 고수부지(한강공원)를 만들어요 — 경계에는 옹벽이 자동으로 섭니다." }));
-      panelBody.appendChild(fieldNum("고수부지 폭 (m · 한쪽)", waterVal(w, "bankWidth"), (v) => {
-        if (Number.isFinite(v) && v >= 0) { w.bankWidth = v; updateWaterVisual(node); }
-      }, { step: "5", note: "물가 양옆에 걸어다닐 수 있는 둔치(한강공원) 폭이에요. 0으로 두면 물이 바로 옹벽에 닿아요." }));
+      }, { step: "0.5", note: "주변 도시 지면에서 이만큼 파고 내려가 고수부지(한강공원)를 만들어요 — 경계에는 옹벽이 자동으로 섭니다. 물은 수평이라 구역 전체가 한 높이로 찹니다." }));
+      panelBody.appendChild(fieldNum("기본 고수부지 폭 (m)", waterVal(w, "bankWidth"), (v) => {
+        if (Number.isFinite(v) && v >= 0) { w.bankWidth = v; updateWaterVisual(node); renderPanel(); }
+      }, { step: "5", note: "둔치(한강공원) 기본 폭이에요. 아래 표에서 꼭짓점마다 따로 지정하면 그 값이 우선해요. 0이면 물이 바로 옹벽에 닿아요." }));
       panelBody.appendChild(fieldNum("수면 낮춤 (m · 고수부지보다 더 아래)", waterVal(w, "waterDrop"), (v) => {
         if (Number.isFinite(v) && v >= 0.2) { w.waterDrop = v; updateWaterVisual(node); }
       }, { step: "0.2", note: "고수부지 바닥에서 수면까지의 턱이에요 — 물이 둔치보다 살짝 낮게 찰랑입니다." }));
+      // 꼭짓점별 고수부지 폭 — 한강처럼 구간마다 둔치가 넓어졌다 좁아졌다 하는 걸 그대로 표현한다
+      const wtbl = document.createElement("div");
+      wtbl.style.cssText = "display:grid; grid-template-columns: 24px 1fr 1fr 1fr 26px; gap:4px; align-items:center; margin:10px 0 6px; font-size:12px;";
+      ["#", "x", "z", "둔치폭", ""].forEach((t) => { const d = document.createElement("b"); d.textContent = t; wtbl.appendChild(d); });
+      w.pts.forEach((pt, i) => {
+        const num = document.createElement("span"); num.textContent = i + 1; wtbl.appendChild(num);
+        [0, 1].forEach((k) => {
+          const inp = document.createElement("input");
+          inp.type = "number"; inp.step = "0.5";
+          inp.style.cssText = "width:100%; padding:3px; font:inherit; box-sizing:border-box;";
+          inp.value = pt[k];
+          inp.addEventListener("change", () => {
+            const n = parseFloat(inp.value);
+            if (Number.isFinite(n)) { checkpoint(); pt[k] = Math.round(n * 10) / 10; }
+            updateWaterVisual(node);
+          });
+          wtbl.appendChild(inp);
+        });
+        const bInp = document.createElement("input");
+        bInp.type = "number"; bInp.step = "5"; bInp.min = "0";
+        bInp.style.cssText = "width:100%; padding:3px; font:inherit; box-sizing:border-box;";
+        bInp.value = waterBankAt(w, i);
+        bInp.title = "이 꼭짓점 자리의 고수부지(둔치) 폭 — 비우면 기본 폭을 씁니다";
+        bInp.addEventListener("change", () => {
+          const n = parseFloat(bInp.value);
+          checkpoint();
+          if (Number.isFinite(n) && n >= 0) pt[2] = Math.round(n * 10) / 10;
+          else if (pt.length >= 3) pt.length = 2;
+          updateWaterVisual(node);
+        });
+        wtbl.appendChild(bInp);
+        const del = document.createElement("button");
+        del.textContent = "✕"; del.title = "이 꼭짓점 지우기"; del.style.cssText = "padding:2px 5px;";
+        del.disabled = w.pts.length <= 3;
+        del.addEventListener("click", () => { checkpoint(); w.pts.splice(i, 1); updateWaterVisual(node); renderPanel(); });
+        wtbl.appendChild(del);
+      });
+      panelBody.appendChild(wtbl);
       const note = document.createElement("p");
       note.className = "note";
-      note.textContent = `중심선 점 ${w.pts.length}개 — 하늘색 점을 끌어 물길을 휘게 하고, 점 사이 흰 점을 누르면 점이 추가돼요. 파란 띠가 수면, 연초록 띠가 고수부지까지의 범위예요.`;
+      note.textContent = `꼭짓점 ${w.pts.length}개 — 하늘색 점을 끌어 물가 모양을 맞추고, 변 가운데 흰 점을 누르면 꼭짓점이 추가돼요. 파란 면이 수면, 바깥 연초록 점선이 고수부지 끝이에요.`;
       panelBody.appendChild(note);
       const bridgeNote = document.createElement("p");
       bridgeNote.className = "note";
@@ -5007,7 +5068,7 @@
     "add-park": "지도를 클릭하면 그 자리에 20×20m 공원이 생깁니다 — 크기는 옆 칸에서 조절하세요(다시 누르면 꺼집니다).",
     "add-park-poly": "지도를 차례로 눌러 공원 구역 꼭짓점을 찍으세요 — 가로세로 네모가 아니라 원하는 모양대로 그릴 수 있어요. 첫 점(큰 원) 클릭·Enter로 완료, Esc로 취소.",
     "add-apt": "지도를 차례로 눌러 아파트 단지(지상) 외곽을 그리세요 — 첫 점(큰 원) 클릭·Enter로 완료, Esc로 취소.",
-    "add-water": "지도를 차례로 눌러 강이 흐르는 길(중심선)을 도로처럼 그리세요 — 점 2개부터 만들 수 있고 Enter로 완료, Esc로 취소. 폭·깊이·고수부지는 오른쪽 패널에서.",
+    "add-water": "지도를 차례로 눌러 물가(강이 차지할 영역)를 빙 둘러 그리세요 — 고도 구역처럼 점을 이어서 그립니다. 첫 점(큰 원) 클릭·Enter로 완료, Esc로 취소. 깊이·고수부지 폭은 오른쪽 패널에서(꼭짓점마다 따로도 가능).",
     "add-tree": "지도를 클릭할 때마다 나무가 하나씩 심어집니다(다시 누르면 꺼집니다).",
     "add-signal": "도로 위를 누르면 그 자리에 횡단보도+신호등이 생깁니다. 교차로 끝 근처를 누르면 그 끝의 횡단보도·신호등을 켭니다(다시 누르면 꺼집니다).",
     "add-terrain": "노란 점선(높이 구역) 안을 누르면 높이 점이 생겨요 — 숫자 = 바깥 도로보다 몇 층 높은지. 있는 점을 누르면 골라서 고칠 수 있어요(다시 누르면 꺼짐).",
@@ -5576,11 +5637,9 @@
     }
     if (mode === "add-water") {
       if (!pendingWater) pendingWater = [];
-      // 강은 열린 선이라 "첫 점 클릭으로 닫기"가 없다 — 마지막 점을 다시 누르면 거기서 끝낸다
-      if (pendingWater.length >= 2) {
-        const last = pendingWater[pendingWater.length - 1];
-        const [lx, ly] = rawToPx(last[0], last[1]);
-        if (Math.hypot(lx - pt.x, ly - pt.y) * zoom < (COARSE ? 26 : 16)) { finishPendingWater(); return; }
+      if (pendingWater.length >= 3) {
+        const [fx, fy] = rawToPx(pendingWater[0][0], pendingWater[0][1]);
+        if (Math.hypot(fx - pt.x, fy - pt.y) * zoom < (COARSE ? 26 : 16)) { finishPendingWater(); return; }
       }
       const p = [Math.round(rx * 10) / 10, Math.round(rz * 10) / 10];
       if (pendingWater.length >= 1) {
@@ -5589,7 +5648,7 @@
       }
       pendingWater.push(p);
       drawPendingWater();
-      statusText.textContent = `강 중심선 ${pendingWater.length}개 — 마지막 점을 다시 누르거나 Enter로 완료, Esc로 취소`;
+      statusText.textContent = `강 구역 꼭짓점 ${pendingWater.length}개 — 첫 점(큰 원) 클릭·Enter로 완료, Esc로 취소`;
       return;
     }
     if (mode === "add-terrain") {
@@ -5892,8 +5951,10 @@
   }
   function serializeWater(w) {
     const parts = [`name: ${JSON.stringify(w.name || "강")}`];
-    parts.push(`pts: [${w.pts.map(([x, zz]) => `[${fmtNum(x)}, ${fmtNum(zz)}]`).join(", ")}]`);
-    parts.push(`width: ${fmtNum(waterVal(w, "width"))}`);
+    // 꼭짓점마다 고수부지 폭을 따로 준 경우에만 세 번째 값을 적는다(기본값과 같으면 생략)
+    parts.push(`pts: [${w.pts.map((p) => (p.length >= 3 && Number.isFinite(+p[2])
+      ? `[${fmtNum(p[0])}, ${fmtNum(p[1])}, ${fmtNum(+p[2])}]`
+      : `[${fmtNum(p[0])}, ${fmtNum(p[1])}]`)).join(", ")}]`);
     parts.push(`depth: ${fmtNum(waterVal(w, "depth"))}`);
     parts.push(`bankWidth: ${fmtNum(waterVal(w, "bankWidth"))}`);
     parts.push(`waterDrop: ${fmtNum(waterVal(w, "waterDrop"))}`);
@@ -6000,9 +6061,10 @@
     }
     if (!sections.some((sec) => sec.name === "WATERS") && WATERS.length) {
       out = out.replace(/\s*$/, "\n\n") +
-        "// 강(물) — map_editor.html의 \"💧 강 추가\"로 다룬다. 도로처럼 중심선(pts)을 찍어 그리고,\n" +
-        "// width(강 폭)·depth(주변 땅보다 몇 m 아래)·bankWidth(고수부지 한쪽 폭)·waterDrop(고수부지보다\n" +
-        "// 수면이 더 낮은 턱)으로 단면을 정한다. ROAD_SEGMENTS에 bridge: true면 그 도로는 다리다.\n" + blocks.WATERS + "\n";
+        "// 강(물) — map_editor.html의 \"💧 강 추가\"로 다룬다. 고도 구역처럼 수면이 차지할 영역을\n" +
+        "// 다각형(pts)으로 그린다. 꼭짓점의 세 번째 값은 그 자리 고수부지(둔치) 폭이다(없으면 bankWidth).\n" +
+        "// depth=주변 땅보다 몇 m 아래, waterDrop=고수부지보다 수면이 더 낮은 턱.\n" +
+        "// ROAD_SEGMENTS에 bridge: true면 그 도로는 이 강을 건너는 다리다.\n" + blocks.WATERS + "\n";
     }
     if (!sections.some((sec) => sec.name === "FENCES") && FENCES.length) {
       out = out.replace(/\s*$/, "\n\n") +
@@ -6066,7 +6128,7 @@
     window.dispatchEvent(new PointerEvent("pointerup", { pointerType: "touch" }));
   }
   // 끌 수 있는 걸 손가락으로 누르면 화면이 같이 스크롤되지 않게(iOS는 SVG의 touch-action을 잘 안 지켜서 한 번 더 막는다)
-  const DRAGGABLE = ".shape-hh, .marker-hit, .rot-hit, .curve-hit, .tree-hit, .road-handle, .park-rect, .cw-hit, .fence-hit, .terrain-pt, .shape-poly, .shape-vtx, .shape-mid, .izone-poly, .izone-vtx, .izone-mid, .parkpoly-poly, .parkpoly-vtx, .parkpoly-mid, .water-hit, .water-vtx, .water-mid";
+  const DRAGGABLE = ".shape-hh, .marker-hit, .rot-hit, .curve-hit, .tree-hit, .road-handle, .park-rect, .cw-hit, .fence-hit, .terrain-pt, .shape-poly, .shape-vtx, .shape-mid, .izone-poly, .izone-vtx, .izone-mid, .parkpoly-poly, .parkpoly-vtx, .parkpoly-mid, .water-poly, .water-vtx, .water-mid";
   svg.addEventListener("touchstart", (ev) => {
     if (ev.touches.length === 1 && ev.target.closest && ev.target.closest(DRAGGABLE) && mode === "select") ev.preventDefault();
   }, { passive: false });
