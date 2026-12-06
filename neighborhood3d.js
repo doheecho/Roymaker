@@ -3323,9 +3323,16 @@ function emitSidewalkBand(stores, secs, opts) {
   }
 }
 
-// 도로 가장자리에서 바깥으로 스캔해 1.2m 넘는 수직 옹벽·단차가 나오면 그 직전에서 보도 폭을 끊는다
+// 도로 가장자리에서 바깥으로 스캔해 1.2m 넘는 수직 옹벽·단차 또는 금북초 교문 진입로(계단 에셋)가 나오면 그 직전에서 보도 폭을 끊는다
 function clipSidewalkWidthAtCliff(at, maxW) {
   if (!terrainShapes.length && !parkHillsWalkIndices.size) return maxW;
+  const gbRamp = terrainShapes.find((S) => S.name.includes("금북초 교문 진입로"));
+  const inGbRamp = (x, z) => {
+    if (!gbRamp) return false;
+    const [x0, z0, x1, z1] = gbRamp.box;
+    if (x < x0 || x > x1 || z < z0 || z > z1) return false;
+    return pointInPoly2(x, z, gbRamp.poly);
+  };
   const step = 0.5 * WORLD_SCALE;
   const p0 = at(0);
   let prevY = getTerrainY(p0[0], p0[1]);
@@ -3333,12 +3340,12 @@ function clipSidewalkWidthAtCliff(at, maxW) {
     const oCur = Math.min(o, maxW);
     const p = at(oCur);
     const ty = getTerrainY(p[0], p[1]);
-    if (Math.abs(ty - prevY) > 1.2 * WORLD_SCALE) {
+    if (inGbRamp(p[0], p[1]) || Math.abs(ty - prevY) > 1.2 * WORLD_SCALE) {
       let lo = Math.max(0, o - step), hi = oCur;
       for (let it = 0; it < 4; it++) {
         const mid = (lo + hi) * 0.5;
         const pm = at(mid);
-        if (Math.abs(getTerrainY(pm[0], pm[1]) - prevY) > 1.2 * WORLD_SCALE) hi = mid;
+        if (inGbRamp(pm[0], pm[1]) || Math.abs(getTerrainY(pm[0], pm[1]) - prevY) > 1.2 * WORLD_SCALE) hi = mid;
         else lo = mid;
       }
       return Math.max(0.2 * WORLD_SCALE, lo - 0.08 * WORLD_SCALE);
@@ -5920,6 +5927,16 @@ function conformModelToSlopedShapes(model, baseY) {
     const u = Math.max(0, best.u), v = Math.max(0, best.v), w = Math.max(0, best.w), sum = u + v + w || 1;
     return { y: (S.hs[ia] * u + S.hs[ib] * v + S.hs[ic] * w) / sum, ti: best.ti };
   };
+  // 금북초 교문 진입로 하단(도로·보도와 맞닿는 쪽)은 보도 높이(SIDEWALK_TOP_Y) 위로 부드럽게 올려
+  // 보도가 빨간 진입로·볼라드·계단을 덮지 않고 계단 에셋이 항상 우선 표시되며 보도와 단차 없이 이어지게 한다.
+  const rampLiftAt = (S, z) => {
+    if (!S || !S.name.includes("금북초 교문 진입로")) return 0;
+    const z0 = S.box[1] + (S.box[3] - S.box[1]) * 0.42;
+    const z1 = S.box[3] - 12 * W;
+    const t = Math.max(0, Math.min(1, (z - z0) / Math.max(1e-4, z1 - z0)));
+    const sm = t * t * (3 - 2 * t);
+    return sm * (SIDEWALK_TOP_Y + 0.008);
+  };
   const slopedAt = (x, z) => {
     const snap2 = SNAP * SNAP;
     for (let si = sloped.length - 1; si >= 0; si--) {
@@ -5928,12 +5945,12 @@ function conformModelToSlopedShapes(model, baseY) {
       if (x < x0 - SNAP || x > x1 + SNAP || z < z0 - SNAP || z > z1 + SNAP) continue;
       if (pointInPoly2(x, z, S.poly)) {
         const r = evalSloped(S, x, z);
-        if (r) return { y: r.y, reg: si * 1000 + r.ti };
+        if (r) return { y: r.y + rampLiftAt(S, z), reg: si * 1000 + r.ti };
       } else {
         const c = closestOnPoly(x, z, S.poly);
         if (c.d2 <= snap2) {
           const r = evalSloped(S, c.x, c.z);
-          if (r) return { y: r.y, reg: si * 1000 + r.ti };
+          if (r) return { y: r.y + rampLiftAt(S, c.z), reg: si * 1000 + r.ti };
         }
       }
     }
