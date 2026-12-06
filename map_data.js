@@ -403,7 +403,7 @@ export const ROAD_SEGMENTS = [
   { a: [79.4, -384.6], b: [61.6, -482.5], width: 25, curve: [76.5, -436], sidewalk: 15, lanes: 6 },
   { a: [-53.7, -821.8], b: [-17.5, -620.2], width: 25, curve: [-77.8, -689.1], sidewalk: 15, lanes: 6 },
   { a: [-54.1, -1005.7], b: [-50.9, -887.2], width: 25, curve: [-49.7, -948.9], sidewalk: 15, lanes: 6 },
-  { a: [-37.5, -460.6], b: [-52, -358.1], width: 5, curve: [-37, -406.5], sidewalk: 10, kind: "school", lanes: 1, swStyle: "beige" },
+  { a: [-37.5, -460.6], b: [-50.4, -367.7], width: 5, curve: [-37, -406.5], sidewalk: 10, kind: "school", lanes: 1, swStyle: "beige" },
   { a: [-649.9, 284.9], b: [-643.6, 135.4], width: 10, curve: [-651.4, 194.5], sidewalk: 10, kind: "school", signalA: false },
   { a: [-649.9, 284.9], b: [-650.3, 456.6], width: 10, sidewalk: 10, kind: "school", signalB: false },
   { a: [95.5, -96.5], b: [72.4, -126.1], width: 10, curve: [98.4, -110.1], sidewalk: 5 },
@@ -517,7 +517,7 @@ export const ROAD_SEGMENTS = [
   { a: [-565, 4.8], b: [-558.8, 100.2], width: 10, curve: [-569.7, 59.8], sidewalk: 15, kind: "school" },
   { a: [-545.1, 137], b: [-558.8, 100.2], width: 10, curve: [-554.5, 119.1], sidewalk: 15, kind: "school" },
   { a: [-54.3, -192.9], b: [-54.4, -137.8], width: 10, curve: [-53.5, -165.5], sidewalk: 10 },
-  { a: [-54.6, -251.6], b: [-52, -358.1], width: 5, sidewalk: 10, kind: "school", lanes: 1, swStyle: "beige" },
+  { a: [-54.6, -251.6], b: [-50.4, -367.7], width: 5, sidewalk: 10, kind: "school", lanes: 1, swStyle: "beige" },
   { a: [-54.4, -137.8], b: [-34.9, -115.1], width: 10, curve: [-53.3, -121], sidewalk: 10 },
   { a: [-11.2, -193], b: [-54.3, -192.9], width: 30, sidewalk: 10 },
   { a: [-54.3, -192.9], b: [-191, -191.1], width: 30, sidewalk: 15 },
@@ -726,6 +726,7 @@ export const ROAD_SEGMENTS = [
   { a: [1007.5, -224.1], b: [933.5, -280.5], width: 5, sidewalk: 5 },
   { a: [933.5, -280.5], b: [905.3, -284], width: 5, sidewalk: 5 },
   { a: [-32.1, -42.8], b: [-34.9, -115.1], width: 10, curve: [3.9, -79.7], sidewalk: 5 },
+  { a: [-50.4, -367.7], b: [-50.4, -367.7], width: 6, curve: [-67.3, -368.5], kind: "school", lanes: 1 },
 ];
 
 // ── 가로수(TREES) ──
