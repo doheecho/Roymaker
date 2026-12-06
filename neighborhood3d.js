@@ -36,7 +36,7 @@ const INTERSECTION_ZONES = Array.isArray(MAP_DATA.INTERSECTION_ZONES) ? MAP_DATA
 // 아파트 단지(지상) 구역(맵 에디터 "🅿️ 아파트 단지"): 주차선·차량·조경수·화단·보안등·벤치 자동 생성
 const APT_COMPLEXES = Array.isArray(MAP_DATA.APT_COMPLEXES) ? MAP_DATA.APT_COMPLEXES : [];
 
-const ASSET_VERSION = "20261203d";
+const ASSET_VERSION = "20261206a"; // 금파힐261206.glb 교체(8MB→5MB, 드로우콜 6515→1345) — 보행 인덱스용 노드 이름은 전부 보존
 
 // 모든 .glb를 이 하나의 로더로 불러온다 — 로더를 호출마다 새로 만들면 매번 파서·확장 설정을
 // 다시 구성하는 비용이 들고, meshopt로 압축한 모델(용량 줄이려고 지오메트리를 압축해 둔 것)을
@@ -10558,32 +10558,38 @@ function startCarTurn(car) {
   beginTurn(car, carRoadPose(nr, s, dir, lane), { seg: m.i, dir, s, lane });
 }
 
-// 지금 자리·방향에서 p1(다음 도로 위 자리·방향)까지 2차 곡선으로 돌아 들어간다
+// 지금 자리·방향에서 p1(다음 도로 위 자리·방향)까지 3차 곡선으로 돌아 들어간다
+// (들어오는/나가는 방향을 그대로 접선으로 삼는 큐빅 베지어 핸들 — 예전 2차 베지어는 두 방향이
+// 거의 평행하거나 교차점이 범위 밖일 때 그냥 중점을 제어점으로 써서 turn 시작·끝 순간 진행 방향이
+// 살짝 꺾였다. 그게 버스 탑승 중 "커브 돌 때마다 버벅이는" 원인 — 큐빅은 항상 양 끝에서 방향이
+// 정확히 이어져서 그런 꺾임이 생기지 않는다)
 function beginTurn(car, p1, next) {
   const p0 = { x: car.x, z: car.z };
-  // 제어점: 들어오는 방향 직선과 나가는 방향 직선이 만나는 점(없으면 두 점의 중간)
-  let cx = (p0.x + p1.x) / 2, cz = (p0.z + p1.z) / 2;
+  const chord = Math.hypot(p1.x - p0.x, p1.z - p0.z);
   const dot = car.fx * p1.fx + car.fz * p1.fz;
   const det = car.fx * -p1.fz - car.fz * -p1.fx;
+  let handleLen;
   if (dot < -0.5) {
-    // 180도 유턴: 진행 방향 앞으로 곡선을 내밀어 자연스럽게 돌아 나온다
-    const arc = Math.max(0.45, Math.hypot(p1.x - p0.x, p1.z - p0.z) * 0.9);
-    cx += car.fx * arc;
-    cz += car.fz * arc;
-  } else if (Math.abs(det) > 0.15) {
+    // 180도 유턴: 진행 방향 앞으로 핸들을 길게 내밀어 자연스럽게 돌아 나온다
+    handleLen = Math.max(0.45, chord * 0.9);
+  } else {
     const dx = p1.x - p0.x, dz = p1.z - p0.z;
-    const u = (dx * -p1.fz - dz * -p1.fx) / det;
-    if (u > 0 && u < 12) { cx = p0.x + car.fx * u; cz = p0.z + car.fz * u; }
+    const u = Math.abs(det) > 0.15 ? (dx * -p1.fz - dz * -p1.fx) / det : -1;
+    handleLen = u > 0 && u < 12 ? u : Math.max(0.6, chord * 0.42);
   }
+  const c1 = { x: p0.x + car.fx * handleLen, z: p0.z + car.fz * handleLen };
+  const c2 = { x: p1.x - p1.fx * handleLen, z: p1.z - p1.fz * handleLen };
   let len = 0, px = p0.x, pz = p0.z;
   for (let k = 1; k <= 8; k++) {
     const t = k / 8, w = 1 - t;
-    const qx = w * w * p0.x + 2 * w * t * cx + t * t * p1.x, qz = w * w * p0.z + 2 * w * t * cz + t * t * p1.z;
+    const b0 = w * w * w, b1 = 3 * w * w * t, b2 = 3 * w * t * t, b3 = t * t * t;
+    const qx = b0 * p0.x + b1 * c1.x + b2 * c2.x + b3 * p1.x;
+    const qz = b0 * p0.z + b1 * c1.z + b2 * c2.z + b3 * p1.z;
     len += Math.hypot(qx - px, qz - pz);
     px = qx; pz = qz;
   }
   car.mode = "turn";
-  car.turn = { p0, c: { x: cx, z: cz }, p1, len: Math.max(0.05, len), t: 0, next };
+  car.turn = { p0, c1, c2, p1, len: Math.max(0.05, len), t: 0, next };
 }
 
 function speedToStopWithin(distWorld) {
@@ -10797,10 +10803,12 @@ function updateCars(dt) {
       car.speed = Math.max(0, car.speed);
       tn.t = Math.min(1, tn.t + (car.speed * dt) / tn.len);
       const t = tn.t, w = 1 - t;
-      const x = w * w * tn.p0.x + 2 * w * t * tn.c.x + t * t * tn.p1.x;
-      const z = w * w * tn.p0.z + 2 * w * t * tn.c.z + t * t * tn.p1.z;
-      const dx = 2 * w * (tn.c.x - tn.p0.x) + 2 * t * (tn.p1.x - tn.c.x);
-      const dz = 2 * w * (tn.c.z - tn.p0.z) + 2 * t * (tn.p1.z - tn.c.z);
+      const b0 = w * w * w, b1 = 3 * w * w * t, b2 = 3 * w * t * t, b3 = t * t * t;
+      const x = b0 * tn.p0.x + b1 * tn.c1.x + b2 * tn.c2.x + b3 * tn.p1.x;
+      const z = b0 * tn.p0.z + b1 * tn.c1.z + b2 * tn.c2.z + b3 * tn.p1.z;
+      // 큐빅 베지어 1차 미분(접선) — t=0/1에서 각각 진입·진출 방향과 정확히 일치한다
+      const dx = 3 * w * w * (tn.c1.x - tn.p0.x) + 6 * w * t * (tn.c2.x - tn.c1.x) + 3 * t * t * (tn.p1.x - tn.c2.x);
+      const dz = 3 * w * w * (tn.c1.z - tn.p0.z) + 6 * w * t * (tn.c2.z - tn.c1.z) + 3 * t * t * (tn.p1.z - tn.c2.z);
       const dl = Math.hypot(dx, dz) || 1;
       car.x = x; car.z = z; car.fx = dx / dl; car.fz = dz / dl;
       if (tn.t >= 1) {
