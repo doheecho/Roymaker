@@ -35,6 +35,8 @@ const TERRAIN_SHAPES = Array.isArray(MAP_DATA.TERRAIN_SHAPES) ? MAP_DATA.TERRAIN
 const INTERSECTION_ZONES = Array.isArray(MAP_DATA.INTERSECTION_ZONES) ? MAP_DATA.INTERSECTION_ZONES : [];
 // 아파트 단지(지상) 구역(맵 에디터 "🅿️ 아파트 단지"): 주차선·차량·조경수·화단·보안등·벤치 자동 생성
 const APT_COMPLEXES = Array.isArray(MAP_DATA.APT_COMPLEXES) ? MAP_DATA.APT_COMPLEXES : [];
+// 강(맵 에디터 "💧 물(강) 추가"): 중심선(pts)+width(폭)+depth(주변 지형보다 몇 m 아래)+bankWidth(고수부지 폭)
+const WATERS = Array.isArray(MAP_DATA.WATERS) ? MAP_DATA.WATERS : [];
 
 const ASSET_VERSION = "20261203d";
 
@@ -698,7 +700,9 @@ async function buildStaticScene() {
   conformToTerrain(scene.children.filter((o) => !before.has(o))); // 평평하게 만든 도로·보도·공원 등을 실제 지형에 붙인다
   buildFences();
   buildTerrainWalls();
-  buildTerrainShapeWalls(); // 평지·경사 구역 가장자리 옹벽
+  buildTerrainShapeWalls(); // 평지·경사 구역 가장자리 옹벽(강 고수부지·수면 포함 — synthesizeWaterShapes로 끼워 넣음)
+  buildWaterSurfaces(); // 강 수면(애니메이션되는 물 재질) — 높이를 직접 구워 넣으므로 conformToTerrain 대상이 아니다
+  buildBridgePiers(); // 다리가 강을 지나는 구간에 교각 자동 생성
   buildParkHillsEastRampSidewalks(); // 113~114동 동측 지하주차장 진입로 좌·우측 도보스타일 보도 마감
   buildParkHillsEastPortalApron(); // 113~114동 동측 주차장 입구(출입구 2) 도로·보도 이음새 마감
   tessellateForTerrain(scene.children.filter((o) => !before.has(o)));
@@ -1203,9 +1207,74 @@ function rawTerrainY(x, z) {
 // · 지형 메시는 구역 가장자리를 잘게 나눠 구역 높이에 맞추고, 가장자리에서 안팎 높이가 다르면 옹벽을 세운다.
 // · 캐릭터는 옹벽(한 걸음에 1m 넘는 단차)을 못 넘고, 경사로로만 오르내린다.
 // ════════════════════════════════════════════════════════════════════════════
+// 강(WATERS)을 TERRAIN_SHAPES와 똑같은 모양({ name, pts: [[x,z,h]], walls })으로 바꿔서, 구역 높이·
+// 옹벽 자동 생성·지형 메시 추종·보행 충돌(옹벽은 한 걸음 1m 넘는 단차라 못 넘음)을 전부 기존
+// TERRAIN_SHAPES 처리기 하나로 공짜로 얻는다 — 중심선 양옆으로 고수부지(도시 지면보다 depth만큼
+// 낮음) 두 토막과, 그보다 조금 더 낮은 물(수면) 한 토막을 만든다.
+function waterTangentsRaw(pts) {
+  const n = pts.length;
+  return pts.map((p, i) => {
+    let dx, dz;
+    if (i === 0) { dx = pts[1][0] - pts[0][0]; dz = pts[1][1] - pts[0][1]; }
+    else if (i === n - 1) { dx = pts[n - 1][0] - pts[n - 2][0]; dz = pts[n - 1][1] - pts[n - 2][1]; }
+    else {
+      const l1x = pts[i][0] - pts[i - 1][0], l1z = pts[i][1] - pts[i - 1][1];
+      const l2x = pts[i + 1][0] - pts[i][0], l2z = pts[i + 1][1] - pts[i][1];
+      const len1 = Math.hypot(l1x, l1z) || 1, len2 = Math.hypot(l2x, l2z) || 1;
+      dx = l1x / len1 + l2x / len2; dz = l1z / len1 + l2z / len2;
+    }
+    const len = Math.hypot(dx, dz) || 1;
+    return [dx / len, dz / len];
+  });
+}
+let waterZoneInfo = []; // buildWaterSurfaces()가 수면 메시를 그릴 때 쓸 { name, centerline:[[x,z,y]], width }
+function synthesizeWaterShapes() {
+  const out = [];
+  waterZoneInfo = [];
+  (WATERS || []).forEach((w) => {
+    const pts = (w.pts || []).filter((p) => Array.isArray(p) && p.length >= 2).map(([x, z]) => [x, z]);
+    if (pts.length < 2) return;
+    const n = pts.length;
+    const tangents = waterTangentsRaw(pts);
+    const width = Math.max(2, w.width ?? 120);
+    const depth = Math.max(0.3, w.depth ?? 6);
+    const bankWidth = Math.max(0, w.bankWidth ?? 30);
+    const waterDrop = Math.max(0.2, w.waterDrop ?? 1.2); // 고수부지→수면 작은 턱(raw m)
+    const name = w.name || "강";
+    const cityH = pts.map(([x, z]) => rawTerrainY(x * WORLD_SCALE, z * WORLD_SCALE) / WORLD_SCALE);
+    const floodY = cityH.map((h) => h - depth);
+    const waterY = floodY.map((h) => h - waterDrop);
+
+    if (bankWidth > 0.5) {
+      [1, -1].forEach((side) => {
+        const innerPts = [], outerPts = [];
+        for (let i = 0; i < n; i++) {
+          const [tx, tz] = tangents[i];
+          const px = -tz * side, pz = tx * side;
+          innerPts.push([pts[i][0] + px * (width / 2), pts[i][1] + pz * (width / 2)]);
+          outerPts.push([pts[i][0] + px * (width / 2 + bankWidth), pts[i][1] + pz * (width / 2 + bankWidth)]);
+        }
+        const poly = [...innerPts, ...outerPts.slice().reverse()];
+        const hs = [...floodY, ...floodY.slice().reverse()];
+        out.push({ name: `${name}_고수부지_${side > 0 ? "R" : "L"}`, pts: poly.map((p, idx) => [p[0], p[1], hs[idx]]), walls: true });
+      });
+    }
+    const leftPts = [], rightPts = [];
+    for (let i = 0; i < n; i++) {
+      const [tx, tz] = tangents[i];
+      leftPts.push([pts[i][0] + tz * (width / 2), pts[i][1] - tx * (width / 2)]);
+      rightPts.push([pts[i][0] - tz * (width / 2), pts[i][1] + tx * (width / 2)]);
+    }
+    const waterPoly = [...leftPts, ...rightPts.slice().reverse()];
+    const waterHs = [...waterY, ...waterY.slice().reverse()];
+    out.push({ name: `${name}_수면`, pts: waterPoly.map((p, idx) => [p[0], p[1], waterHs[idx]]), walls: true });
+    waterZoneInfo.push({ name, width, centerline: pts.map(([x, z], i) => [x, z, waterY[i]]) });
+  });
+  return out;
+}
 let terrainShapes = []; // { name, poly: [[x,z]], hs: [y], tris: [[i,j,k]], box, flat, walls } — 계산은 terrain_shapes.js(에디터 3D 미리보기와 공용)
 function prepareTerrainShapes() {
-  terrainShapes = TS.prepareTerrainShapes(TERRAIN_SHAPES, { THREE, scale: WORLD_SCALE, baseY: rawTerrainY });
+  terrainShapes = TS.prepareTerrainShapes([...TERRAIN_SHAPES, ...synthesizeWaterShapes()], { THREE, scale: WORLD_SCALE, baseY: rawTerrainY });
 }
 // (x, z)가 들어 있는 구역 번호와 그 안 삼각형 번호 — 없으면 null. skip번 구역은 건너뛴다
 function shapeHitAt(x, z, skip) { return TS.shapeHitAt(terrainShapes, x, z, skip); }
@@ -2109,6 +2178,7 @@ function buildGlbTerrain(scene) {
         for (let i = 0; i < terrainTriIndex.wy.length; i++) terrainTriIndex.wy[i] -= originY;
         // 평지·경사 구역을 준비한다(메시 세분화·금파힐 바닥 눌림 처리는 buildStaticScene에서 통합 GLB 로드 직후 실행)
         prepareTerrainShapes();
+        prepareBridgeSpans();
         scene.add(terrain);
         resolve({ needsFlatGround: false, terrainMesh });
       },
@@ -2391,6 +2461,147 @@ function getParkFoliageTexture() {
   tex.anisotropy = 2;
   _parkFoliageTex = tex;
   return tex;
+}
+
+// ── 강 수면: 잔물결처럼 보이게 범프맵을 천천히 흘려서(scroll) "찰랑이는" 느낌을 낸다 ──
+let _waterRippleTex = null;
+function getWaterRippleTexture() {
+  if (_waterRippleTex) return _waterRippleTex;
+  const S = 256;
+  const c = document.createElement("canvas");
+  c.width = S;
+  c.height = S;
+  const g = c.getContext("2d");
+  g.fillStyle = "#808080"; // 중립 높이(굴곡 없음)
+  g.fillRect(0, 0, S, S);
+  let seed = 77341;
+  const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+  for (let i = 0; i < 46; i++) {
+    const y = rand() * S;
+    const h = 2 + rand() * 5;
+    g.fillStyle = rand() > 0.5 ? "rgba(255,255,255,0.12)" : "rgba(0,0,0,0.12)";
+    g.beginPath();
+    g.ellipse(rand() * S, y, 26 + rand() * 54, h, 0, 0, Math.PI * 2);
+    g.fill();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  _waterRippleTex = tex;
+  return tex;
+}
+let waterMeshes = []; // { mat } — updateWater(dt)가 범프맵을 흘려 잔물결을 움직인다
+function buildWaterSurfaces() {
+  waterMeshes = [];
+  if (!waterZoneInfo.length) return;
+  waterZoneInfo.forEach((wz) => {
+    const pts = wz.centerline.map(([x, z]) => [x * WORLD_SCALE, z * WORLD_SCALE]);
+    if (pts.length < 2) return;
+    const tangents = polylineTangents(pts);
+    const geo = buildRibbonGeometry(pts, tangents, wz.width * WORLD_SCALE, 0);
+    const pos = geo.attributes.position;
+    for (let i = 0; i < wz.centerline.length; i++) {
+      const y = wz.centerline[i][2] * WORLD_SCALE;
+      pos.setY(i * 2, y);
+      pos.setY(i * 2 + 1, y);
+    }
+    pos.needsUpdate = true;
+    geo.computeVertexNormals();
+    addPlanarUV(geo, 10 * WORLD_SCALE);
+    const mat = new THREE.MeshStandardMaterial({
+      color: 0x2f6fae,
+      roughness: 0.2,
+      metalness: 0.15,
+      bumpMap: getWaterRippleTexture(),
+      bumpScale: 0.12,
+      transparent: true,
+      opacity: 0.85,
+    });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.userData.noConform = true; // 수면 높이를 이미 직접 구워 넣었다 — 일반 지형 추종 대상이 아니다
+    mesh.renderOrder = -1;
+    scene.add(mesh);
+    waterMeshes.push({ mat });
+  });
+}
+// 다리가 강(수면) 위를 지나는 구간에 일정 간격으로 교각(기둥)을 세운다 — 다리 상판(바닥 bakeBridgeDeckHeight와
+// 같은 보간) 밑에서 강바닥(수면보다 조금 아래)까지.
+function closestPointOnPolylineRaw(x, z, pts) {
+  let bestD = Infinity, bestT = 0, bestIdx = 0;
+  let acc = 0;
+  const dists = [0];
+  for (let i = 1; i < pts.length; i++) { acc += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); dists.push(acc); }
+  const total = acc || 1;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const [ax, az] = pts[i], [bx, bz] = pts[i + 1];
+    const dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz;
+    const t = l2 > 1e-9 ? Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / l2)) : 0;
+    const px = ax + dx * t, pz = az + dz * t;
+    const d = Math.hypot(x - px, z - pz);
+    if (d < bestD) { bestD = d; bestIdx = i; bestT = (dists[i] + (dists[i + 1] - dists[i]) * t) / total; }
+  }
+  return { d: bestD, t: bestT };
+}
+function buildBridgePiers() {
+  if (!waterZoneInfo.length) return;
+  const PIER_SPACING = 18; // raw m
+  const FOOTING_DROP = 1.5; // 수면보다 더 내려가 박히는 여유(raw m)
+  const pierMat = new THREE.MeshStandardMaterial({ color: 0x9a978c, roughness: 0.88 });
+  const transforms = [];
+  ROAD_SEGMENTS.forEach((seg) => {
+    if (!seg.bridge) return;
+    const rawPts = roadPolyline(seg);
+    if (rawPts.length < 2) return;
+    let cum = 0;
+    const dists = [0];
+    for (let i = 1; i < rawPts.length; i++) { cum += Math.hypot(rawPts[i][0] - rawPts[i - 1][0], rawPts[i][1] - rawPts[i - 1][1]); dists.push(cum); }
+    const total = cum || 1;
+    const hA = rawTerrainY(seg.a[0] * WORLD_SCALE, seg.a[1] * WORLD_SCALE) / WORLD_SCALE;
+    const hB = rawTerrainY(seg.b[0] * WORLD_SCALE, seg.b[1] * WORLD_SCALE) / WORLD_SCALE;
+    for (let d = PIER_SPACING / 2; d < total; d += PIER_SPACING) {
+      let i = 0;
+      while (i < dists.length - 2 && dists[i + 1] < d) i++;
+      const segLen = dists[i + 1] - dists[i] || 1e-6;
+      const t = (d - dists[i]) / segLen;
+      const x = rawPts[i][0] + (rawPts[i + 1][0] - rawPts[i][0]) * t;
+      const z = rawPts[i][1] + (rawPts[i + 1][1] - rawPts[i][1]) * t;
+      for (const wz of waterZoneInfo) {
+        const cl = wz.centerline.map((p) => [p[0], p[1]]);
+        const close = closestPointOnPolylineRaw(x, z, cl);
+        if (close.d > wz.width / 2) continue;
+        // 수면 높이(centerline의 y)를 같은 비율로 보간
+        const wn = wz.centerline.length;
+        const wi = Math.max(0, Math.min(wn - 2, Math.floor(close.t * (wn - 1))));
+        const wt = close.t * (wn - 1) - wi;
+        const wy = wz.centerline[wi][2] + (wz.centerline[wi + 1][2] - wz.centerline[wi][2]) * wt;
+        const deckY = hA + (hB - hA) * (d / total);
+        transforms.push({ x, z, topY: deckY, botY: wy - FOOTING_DROP });
+        break;
+      }
+    }
+  });
+  if (!transforms.length) return;
+  const geo = new THREE.CylinderGeometry(0.9, 1.15, 1, 12);
+  const inst = new THREE.InstancedMesh(geo, pierMat, transforms.length);
+  const dummy = new THREE.Object3D();
+  transforms.forEach((t, i) => {
+    const h = Math.max(1, t.topY - t.botY);
+    dummy.position.set(t.x * WORLD_SCALE, (t.botY + h / 2) * WORLD_SCALE, t.z * WORLD_SCALE);
+    dummy.scale.set(WORLD_SCALE, h * WORLD_SCALE, WORLD_SCALE);
+    dummy.updateMatrix();
+    inst.setMatrixAt(i, dummy.matrix);
+  });
+  inst.instanceMatrix.needsUpdate = true;
+  inst.castShadow = true;
+  inst.receiveShadow = true;
+  inst.userData.noConform = true;
+  scene.add(inst);
+}
+function updateWater(dt) {
+  waterMeshes.forEach(({ mat }) => {
+    if (!mat.bumpMap) return;
+    mat.bumpMap.offset.x += dt * 0.015;
+    mat.bumpMap.offset.y += dt * 0.008;
+  });
 }
 
 function makeParkFoliageMaterial() {
@@ -2752,6 +2963,29 @@ function polylineTangents(pts) {
 
 const yellowLineMat = new THREE.MeshBasicMaterial({ color: LANE_YELLOW });
 let schoolDecals = []; // 어린이 보호구역 글씨 자리 { x, z(가운데, 월드), fx, fz(차가 달리는 방향), w, l(월드), y }
+// 다리(seg.bridge: true) 도로는 강(고수부지·수면)을 지나도 안 꺼지게, 일반 지형 추종(conformToTerrain)을
+// 건너뛰고 양 끝 실제 지형 높이(강 바닥이 아니라 GameMap.glb 원래 높이, rawTerrainY) 사이를 거리
+// 비례로 직접 굽는다 — 다리는 평평하거나 완만하게 기운 상판이라 양 끝만 재면 충분하다.
+function bakeBridgeDeckHeight(geo, rawPts, seg) {
+  const hA = rawTerrainY(seg.a[0] * WORLD_SCALE, seg.a[1] * WORLD_SCALE);
+  const hB = rawTerrainY(seg.b[0] * WORLD_SCALE, seg.b[1] * WORLD_SCALE);
+  let cum = 0;
+  const dists = [0];
+  for (let i = 1; i < rawPts.length; i++) {
+    cum += Math.hypot(rawPts[i][0] - rawPts[i - 1][0], rawPts[i][1] - rawPts[i - 1][1]);
+    dists.push(cum);
+  }
+  const total = cum || 1;
+  const pos = geo.attributes.position;
+  for (let i = 0; i < rawPts.length; i++) {
+    const t = dists[i] / total;
+    const y = hA + (hB - hA) * t;
+    pos.setY(i * 2, y);
+    pos.setY(i * 2 + 1, y);
+  }
+  pos.needsUpdate = true;
+  geo.computeVertexNormals();
+}
 function buildRoadRibbon(seg, segIndex) {
   const fullRawPts = roadPolyline(seg);
   const clip = clipPolylineForEastPortal(fullRawPts);
@@ -2769,10 +3003,12 @@ function buildRoadRibbon(seg, segIndex) {
   const look = roadLook(seg);
   const surfaceY = surfaceYFor(seg);
   const geo = buildRibbonGeometry(pts, tangents, roadW, 0);
+  if (seg.bridge) bakeBridgeDeckHeight(geo, rawPts, seg);
   if (PAVING_TILE_RAW[look.surface]) addPlanarUV(geo, PAVING_TILE_RAW[look.surface] * WORLD_SCALE);
   const road = new THREE.Mesh(geo, roadSurfaceMaterial(look.surface));
   road.position.y = surfaceY;
   road.receiveShadow = true;
+  if (seg.bridge) road.userData.noConform = true;
   scene.add(road);
 
   if (look.center === "double") {
@@ -4904,7 +5140,47 @@ function parkHillsTerrainMaskSample(x, z) {
   return null;
 }
 
+// 다리(ROAD_SEGMENTS의 bridge:true) 위 자리들 — bakeBridgeDeckHeight와 같은 식으로, 양 끝 실제
+// 지형 높이를 거리 비례로 구워 둔다. groundHeightAt이 강(고수부지·수면) 구역보다 먼저 확인해서
+// 다리를 건너는 동안 캐릭터가 강 바닥 높이로 꺼지지 않게 한다.
+let bridgeSpans = []; // { pts:[[x,z]](world), roadW(world), hA, hB(world), dists, total }
+function prepareBridgeSpans() {
+  bridgeSpans = [];
+  ROAD_SEGMENTS.forEach((seg) => {
+    if (!seg.bridge) return;
+    const rawPts = roadPolyline(seg);
+    if (rawPts.length < 2) return;
+    const pts = rawPts.map(([x, z]) => [x * WORLD_SCALE, z * WORLD_SCALE]);
+    let cum = 0;
+    const dists = [0];
+    for (let i = 1; i < rawPts.length; i++) {
+      cum += Math.hypot(rawPts[i][0] - rawPts[i - 1][0], rawPts[i][1] - rawPts[i - 1][1]);
+      dists.push(cum);
+    }
+    const hA = rawTerrainY(seg.a[0] * WORLD_SCALE, seg.a[1] * WORLD_SCALE);
+    const hB = rawTerrainY(seg.b[0] * WORLD_SCALE, seg.b[1] * WORLD_SCALE);
+    bridgeSpans.push({ pts, roadW: seg.width * WORLD_SCALE, hA, hB, dists, total: cum || 1 });
+  });
+}
+function bridgeHeightAt(x, z) {
+  for (const b of bridgeSpans) {
+    let bestD2 = Infinity, bestT = 0;
+    for (let i = 0; i < b.pts.length - 1; i++) {
+      const [ax, az] = b.pts[i], [cx, cz] = b.pts[i + 1];
+      const dx = cx - ax, dz = cz - az, l2 = dx * dx + dz * dz;
+      const t = l2 > 1e-9 ? Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / l2)) : 0;
+      const px = ax + dx * t, pz = az + dz * t;
+      const d2 = (x - px) ** 2 + (z - pz) ** 2;
+      if (d2 < bestD2) { bestD2 = d2; bestT = (b.dists[i] + (b.dists[i + 1] - b.dists[i]) * t) / b.total; }
+    }
+    const halfW = b.roadW / 2;
+    if (bestD2 <= halfW * halfW) return b.hA + (b.hB - b.hA) * bestT;
+  }
+  return null;
+}
 function groundHeightAt(x, z) {
+  const brY = bridgeHeightAt(x, z);
+  if (brY !== null) return brY + ROAD_LAYER_BASE_Y; // 다리 위는 다른 어떤 지형 판정보다 우선
   // 금파힐 통합/커뮤니티 GLB 범위 내라면 getTerrainY가 GLB 실제 보행 표면(1층·3층 데크·경사로·단지도로)을
   // 기준(base)으로 돌려주며, 그 위에 깔린 도로·보도 위라면 턱만큼 올려 발이 묻히지 않게 한다.
   const phY = parkHillsWalkHeightAt(x, z);
@@ -7024,6 +7300,14 @@ let ledEl = null, ledRouteEl = null, ledCurrentEl = null, ledNextEl = null;
 // 화면을 가리지 않는다.
 let busViewMode = "sky"; // "driver" | "left" | "right" | "sky"
 let busViewGroupEl = null;
+// ── 버스 탑승 중 배속(X1~X4) ── 평소 자유이동 시계(FREE_ROAM_SEC_PER_MIN)가 현실 2초=게임 1분으로
+// 꽤 빠른데, 버스는 실제 노선 길이만큼 도로를 달리느라 시간이 오래 걸려서 그대로 두면 짧은 버스
+// 여행(실제 25분)이 게임 안에서는 몇 시간씩 흘러버렸다(2026-12-06 사용자 보고). 그래서 탑승 중엔
+// 기본적으로 시계가 1/8 속도로만 흐르게 눌러 두고, 배속 버튼을 누르면 버스(와 주변 교통·신호)의
+// 실제 이동 자체도 그 배수만큼 빨리 돌리면서 시계도 같은 배수만큼 같이 빨라지게 한다.
+const BUS_RIDE_CLOCK_SLOWDOWN = 1 / 8;
+let busSpeedMultiplier = 1; // 1·2·3·4
+let busSpeedGroupEl = null;
 let bottomToastEl = null, bottomToastTimer = 0;
 let preBusCam = null; // 탑승 전 카메라(거리·높이각) — 내리면 되돌린다
 const BUS_FP_PITCH_MIN = -0.55, BUS_FP_PITCH_MAX = 0.75;
@@ -7051,6 +7335,12 @@ function setBusViewMode(mode) {
 function showBusViewButtons(on) {
   [danceBtnEl, walkBtnEl, runBtnEl, jumpBtnEl, dpadEl].forEach((el) => { if (el) el.hidden = on; });
   if (busViewGroupEl) busViewGroupEl.hidden = !on;
+  if (busSpeedGroupEl) busSpeedGroupEl.hidden = !on;
+  if (!on) setBusSpeedMultiplier(1);
+}
+function setBusSpeedMultiplier(mult) {
+  busSpeedMultiplier = mult;
+  busSpeedGroupEl?.querySelectorAll("[data-busspeed]").forEach((b) => b.classList.toggle("active", Number(b.dataset.busspeed) === mult));
 }
 function showBottomToast(text, ms = 2800) {
   if (!bottomToastEl) { showToast(text, ms); return; }
@@ -7273,6 +7563,7 @@ window.boardBusNow = function boardBusNow(car) {
   if (busFlowState?.phase === "waiting" && window.onBusArrival) window.onBusArrival({ cancelled: true });
   busFlowState = { phase: "riding", car };
   busPromptBusy = false;
+  setBusSpeedMultiplier(1);
   if (car) { car.awaitingBoard = false; car.dwell = Math.min(car.dwell || 0, 1.0); car.boardDeclinedStop = null; }
   if (character) character.visible = false;
   if (busStopBtnEl) busStopBtnEl.hidden = false;
@@ -9359,8 +9650,12 @@ function updateCamera() {
 function animate() {
   rafId = requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.05);
+  // 버스 탑승 중엔 배속(X1~X4)만큼 버스·교통·신호를 실제로 빨리 돌리고, 게임 시계는 그보다 한 번
+  // 더 느린 기본 배율(BUS_RIDE_CLOCK_SLOWDOWN)을 곱해 같은 배수로 같이 빨라지게 한다(위 설명 참고).
+  const ridingNow = busFlowState?.phase === "riding";
+  const rideDt = ridingNow ? dt * busSpeedMultiplier : dt;
   updateMovement(dt);
-  updateFreeRoamClock(dt);
+  updateFreeRoamClock(ridingNow ? dt * BUS_RIDE_CLOCK_SLOWDOWN * busSpeedMultiplier : dt);
   updateHomeReturnTrigger();
   updateLocalPlaceTriggers(dt);
   updateRemoteGateTriggers();
@@ -9374,13 +9669,14 @@ function animate() {
   updateErrandHighlights();
   if (mixer) mixer.update(dt);
   if (momMixer) momMixer.update(dt);
-  updateSignals(dt);
+  updateSignals(rideDt);
   updateAlleyEvent(dt);
-  updateCars(dt); // 버스에 타고 있으면 여기서 캐릭터 위치를 버스에 맞춰 옮긴다 — 카메라는 그 다음에 따라가야
+  updateCars(rideDt); // 버스에 타고 있으면 여기서 캐릭터 위치를 버스에 맞춰 옮긴다 — 카메라는 그 다음에 따라가야
   // 한 프레임 묵은 자리를 보고 버벅이지 않는다(updateCars보다 먼저 돌면 카메라가 한 프레임 늦게 쫓아간다).
   updateCamera();
   updateSunFollow();
   updateSky(dt);
+  updateWater(dt);
   updatePedestrians(dt);
   updateGeumbukCrowd(dt);
   updateSchoolZone(dt);
@@ -10703,6 +10999,15 @@ function beginTurn(car, p1, next) {
   const p0 = { x: car.x, z: car.z };
   const chord = Math.hypot(p1.x - p0.x, p1.z - p0.z);
   const dot = car.fx * p1.fx + car.fz * p1.fz;
+  // 도로를 여러 ROAD_SEGMENTS 토막으로 나눠 그린 이음매라 실제로는 같은 방향으로 거의 같은 자리를
+  // 잇는 것뿐인 경우(진짜 회전이 아님) — 아래 핸들 길이 계산은 최소 0.6m 바닥값이 있어서, 이동거리
+  // (chord)가 그보다 훨씬 작으면 베지어 핸들이 실제 거리보다 수십 배 길어져 곡선이 스스로 작게
+  // 말린다(loop). 그 구간을 지나는 동안 진행방향이 순간적으로 180도 가까이 뒤집혔다가 되돌아와
+  // 버스 탑승 중 화면이 홱 꺾이는 버그가 됐다(2026-12-06). 사실상 직진이니 곡선 없이 바로 잇는다.
+  if (chord < 3 && dot > 0.95) {
+    Object.assign(car, { mode: "road", seg: next.seg, dir: next.dir, s: next.s, lane: next.lane, turn: null });
+    return;
+  }
   const det = car.fx * -p1.fz - car.fz * -p1.fx;
   let handleLen;
   if (dot < -0.5) {
@@ -10772,11 +11077,14 @@ function updateCars(dt) {
     if (!car.active) return;
     const accel = car.type === "moto" ? CAR_ACCEL * 1.7 : CAR_ACCEL;
     let limit = car.maxSpeed * (car.mode === "road" ? carRoads[car.seg].speedFactor : 1);
-    // 앞에 사람(캐릭터)이 있으면 멈춘다
+    // 앞에 사람(캐릭터)이 있으면 멈춘다 — 탑승 중엔 캐릭터 위치가 타고 있는 버스 자리와 똑같아져서
+    // (숨긴 채 버스에 겹쳐 둔다) 뒤따르는 차가 "보행자가 차도에 서 있다"고 오판해 경적을 울리던
+    // 버그가 있었다(2026-12-06) — 탑승 중엔 이 판정 자체를 건너뛴다.
     const ax = cp.x - car.x, az = cp.z - car.z;
     const ahead = ax * car.fx + az * car.fz;
     const side = Math.abs(ax * -car.fz + az * car.fx);
-    if (ahead > 0 && ahead < car.len * 0.5 + 1.8 && side < car.wid * 0.5 + 0.25) {
+    if (busFlowState?.phase === "riding") car.blockedT = 0;
+    else if (ahead > 0 && ahead < car.len * 0.5 + 1.8 && side < car.wid * 0.5 + 0.25) {
       limit = Math.min(limit, speedToStopWithin(ahead - car.len * 0.5 - 0.35));
       // 차도에 서서 차를 오래 막고 있으면 "빵!"
       car.blockedT = car.speed < 0.3 ? (car.blockedT || 0) + dt : 0;
@@ -12864,6 +13172,7 @@ async function initNeighborhood3D() {
   toastEl = document.getElementById("neighborhood3d-toast");
   bottomToastEl = document.getElementById("neighborhood3d-bottom-toast");
   busViewGroupEl = document.getElementById("neighborhood3d-busview-group");
+  busSpeedGroupEl = document.getElementById("neighborhood3d-bus-speed-group");
   resetBtnEl = document.getElementById("neighborhood3d-reset-btn");
   dpadEl = document.getElementById("neighborhood3d-dpad");
   joystickEl = document.getElementById("neighborhood3d-joystick");
@@ -12907,6 +13216,8 @@ async function initNeighborhood3D() {
       toggleFly: () => setFlyMode(!flyMode),
       getGeumbukCrowd: () => gbCrowd,
       setHour: (h) => setWorldHour(h, false),
+      getWorldHour: () => worldHour,
+      getBusSpeedMultiplier: () => busSpeedMultiplier,
       THREE,
       terrainTriIndex: () => terrainTriIndex,
       getBusRoutes: () => busRoutes,
@@ -12917,6 +13228,20 @@ async function initNeighborhood3D() {
       getFenceColliders: () => FENCE_COLLIDERS,
       getParkHillsWalkHeightAt: (x, z) => parkHillsWalkHeightAt(x, z),
       getBusFlowState: () => busFlowState,
+      // 렌더링 없이 교통·신호만 빠르게 돌려 탑승 중 진행방향·정차 흐름을 검사한다(버스 회전 버그 추적용)
+      simulateCars: (steps, dt) => {
+        const out = [];
+        for (let i = 0; i < steps; i++) {
+          updateSignals(dt);
+          updateCars(dt);
+          const car = busFlowState?.car;
+          if (car) out.push({
+            i, mode: car.mode, seg: car.seg, s: +car.s.toFixed(2), dir: car.dir, speed: +car.speed.toFixed(2),
+            heading: +(Math.atan2(car.fx, car.fz) * 180 / Math.PI).toFixed(1),
+          });
+        }
+        return out;
+      },
       getBusViewMode: () => busViewMode,
       setBusViewMode,
       pressBusStopBell,
@@ -13012,6 +13337,12 @@ async function initNeighborhood3D() {
       btn.addEventListener("click", () => {
         btn.blur();
         setBusViewMode(btn.dataset.busview);
+      });
+    });
+    busSpeedGroupEl?.querySelectorAll("[data-busspeed]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        btn.blur();
+        setBusSpeedMultiplier(Number(btn.dataset.busspeed));
       });
     });
     resetBtnEl?.addEventListener("click", startAdventure);

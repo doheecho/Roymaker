@@ -1970,6 +1970,32 @@ li:last-child { border-bottom: none; }
   box-shadow: 0 4px 0 rgba(0, 0, 0, 0.25), 0 8px 18px rgba(0, 0, 0, 0.3);
 }
 .neighborhood3d-busstop-btn:active { transform: translateY(-50%) translateY(2px); box-shadow: 0 2px 0 rgba(0, 0, 0, 0.25); }
+.neighborhood3d-bus-speed-group {
+  position: absolute;
+  right: 14px;
+  top: calc(50% + 58px);
+  z-index: 9;
+  display: flex;
+  gap: 6px;
+}
+.neighborhood3d-bus-speed-group[hidden] { display: none; }
+.neighborhood3d-bus-speed-btn {
+  width: 36px;
+  height: 36px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: rgba(20, 24, 32, 0.78);
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  font-size: 12px;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.18), 0 6px 14px rgba(0, 0, 0, 0.2);
+}
+.neighborhood3d-bus-speed-btn.active { background: var(--accent2); }
+.neighborhood3d-bus-speed-btn:active { transform: translateY(2px); }
 .nb-led {
   position: absolute;
   left: 50%;
