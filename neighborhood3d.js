@@ -7,7 +7,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import * as MAP_DATA from "./map_data.js?v=20261206d";
+import * as MAP_DATA from "./map_data.js?v=20261206e";
 import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D } from "./road_markings.js?v=20261128a";
 import { FENCE_TYPES, DEFAULT_FENCE_TYPE } from "./fence_types.js?v=20261125b";
 import { TERRAIN_ALIGN, TERRAIN_GLB_FILE } from "./terrain_align.js?v=20261205a";
@@ -668,6 +668,7 @@ async function buildStaticScene() {
     extendParkHillsRetainingWallsToTerrain(preloadedParkHills.model);
     buildParkHillsEastPortalApproach(preloadedParkHills.model);
     buildParkHillsBackGateApproach();
+    buildParkHillsFrontGateApproach();
     buildParkHillsTerrainMask(preloadedParkHills.model);
     if (!preloadedParkHills.isPreMergedUnified) {
       mergeModelMeshes(preloadedParkHills.model, { includeWalkable: true });
@@ -1176,6 +1177,8 @@ function getTerrainY(x, z) {
   if (epY !== null) return epY;
   const bgY = parkHillsBackGateApproachHeightAt(x, z);
   if (bgY !== null) return bgY;
+  const fgY = parkHillsFrontGateApproachHeightAt(x, z);
+  if (fgY !== null) return fgY;
   return rawTerrainY(x, z);
 }
 // 실제 지형(GameMap.glb)만의 높이 — 구역을 무시한다
@@ -1297,6 +1300,8 @@ function terrainRegionAt(x, z) {
   if (epY !== null) return 2.5e7 + Math.round(epY / (0.3 * WORLD_SCALE));
   const bgY = parkHillsBackGateApproachHeightAt(x, z);
   if (bgY !== null) return 2.6e7 + Math.round(bgY / (0.3 * WORLD_SCALE));
+  const fgY = parkHillsFrontGateApproachHeightAt(x, z);
+  if (fgY !== null) return 2.7e7 + Math.round(fgY / (0.3 * WORLD_SCALE));
   return terrainTriAt(x, z);
 }
 const SHAPE_WALL_MIN_RAW = TS.SHAPE_WALL_MIN_RAW;
@@ -1305,7 +1310,7 @@ const SHAPE_WALL_MIN_RAW = TS.SHAPE_WALL_MIN_RAW;
 //    실제 지형 높이 이하로만 적용해 벽면·바닥 위로 지형이 솟아오르지 못하게 한다.
 // 2) 금파힐 외곽 단차는 별도 초록 경사 메시를 씌우지 않고 실제 지형 높이를 유지해
 //    3D 모델링된 회색 콘크리트 옹벽이 그대로 드러나도록 한다.
-// 3) 동측 주차장 입구(출입구 2)·후문 진입 구간만 대로에서 경사로/문주까지 매끄럽게 이어 준다.
+// 3) 동측 주차장 입구(출입구 2)·후문·정문 진입 구간만 대로에서 경사로/문주까지 매끄럽게 이어 준다.
 // 원래 지형 높이 조회(terrainTriIndex)는 그대로 두고 그림만 바꾼다.
 function refineTerrainMeshForShapes(mesh) {
   const W = WORLD_SCALE;
@@ -1323,6 +1328,9 @@ function refineTerrainMeshForShapes(mesh) {
   if (parkHillsBackGate) {
     boxes.push(parkHillsBackGate.box);
   }
+  if (parkHillsFrontGate) {
+    boxes.push(parkHillsFrontGate.box);
+  }
   const pad = 2 * W;
   const nearShape = (a, b, c) => {
     const x0 = Math.min(a[0], b[0], c[0]) - pad, x1 = Math.max(a[0], b[0], c[0]) + pad;
@@ -1332,7 +1340,11 @@ function refineTerrainMeshForShapes(mesh) {
   const region = (P) => {
     const sm = parkHillsTerrainMaskSample(P[0], P[2]);
     if (sm) return -2;
-    if (parkHillsEastPortalApproachHeightAt(P[0], P[2]) !== null || parkHillsBackGateApproachHeightAt(P[0], P[2]) !== null) return -4;
+    if (
+      parkHillsEastPortalApproachHeightAt(P[0], P[2]) !== null ||
+      parkHillsBackGateApproachHeightAt(P[0], P[2]) !== null ||
+      parkHillsFrontGateApproachHeightAt(P[0], P[2]) !== null
+    ) return -4;
     const h = shapeHitAt(P[0], P[2], -1);
     return h ? h.si * 1000 + (terrainShapes[h.si].flat ? 0 : h.ti) : -1;
   };
@@ -1343,6 +1355,8 @@ function refineTerrainMeshForShapes(mesh) {
     if (epY !== null) return epY;
     const bgY = parkHillsBackGateApproachHeightAt(x, z);
     if (bgY !== null) return bgY;
+    const fgY = parkHillsFrontGateApproachHeightAt(x, z);
+    if (fgY !== null) return fgY;
     return getTerrainY(x, z);
   };
   mesh.updateMatrixWorld(true);
@@ -1387,8 +1401,13 @@ function refineTerrainMeshForShapes(mesh) {
       const ra = near ? region(A) : -1;
       const rb = near ? region(B) : -1;
       const rc = near ? region(C) : -1;
-      const hasShape = ra >= 0 || rb >= 0 || rc >= 0;
-      const wallStraddle = near && hasShape && maxY - minY >= WALL_MIN && (ra !== rb || ra !== rc);
+      // 옹벽이 실제로 서 있는 구역 경계에서만 삼각형을 낮춰 수직 단차를 깔끔하게 가린다.
+      // walls:false 구역이나 금파힐 데크 눌림 경계(-2)에서 삼각형을 낮추면 옹벽 없이 땅이 찢어져 하늘이 비친다.
+      const touchesMask = ra === -2 || rb === -2 || rc === -2;
+      const hasWalledShape = (ra >= 0 && terrainShapes[Math.floor(ra / 1000)]?.walls)
+        || (rb >= 0 && terrainShapes[Math.floor(rb / 1000)]?.walls)
+        || (rc >= 0 && terrainShapes[Math.floor(rc / 1000)]?.walls);
+      const wallStraddle = near && hasWalledShape && !touchesMask && maxY - minY >= WALL_MIN && (ra !== rb || ra !== rc);
       [[A, ua], [B, ub], [C, uc]].forEach(([V, U], k) => {
         outP.push(V[0], wallStraddle ? minY : ys[k], V[2]);
         outUV.push(U[0], U[1]);
@@ -4689,6 +4708,7 @@ function parkHillsMinWalkYAt(x, z) {
 let parkHillsTerrainMask = null;
 let parkHillsEastPortal = null;
 let parkHillsBackGate = null;
+let parkHillsFrontGate = null;
 
 // 북동측(114~115동 외곽 등) 회색 옹벽 하단이 NGII 지형보다 위에 떠 있는 구간만
 // 옹벽 밑 꼭짓점을 실제 지형 2m 아래까지 자연스럽게 연장해 틈새를 없앤다(동측 주차장 터널 개구부 제외).
@@ -4890,6 +4910,8 @@ function parkHillsLinearEase(u, e = 0.18) {
 // 금파힐후문(id 201, raw -56, -168.7) 문주 앞 과속방지턱(z=-174.3) 폭은 수평으로 맞추되,
 // 바깥 4차선 대로(폭 30m, z=-208~-178)와 동측(분식집·논골사거리 방향)으로는 둔덕이나 급경사 없이
 // 자연 지형 경사를 따라 일직선에 가까운 완만한 선으로 매끄럽게 이어지도록 넓게 완충한다.
+// 문주 중심(z=-168.6) 안쪽부터 하단 데크 경계(z=-164.8, Lower_NE_EndWall -164.6 바로 앞)까지는
+// 차도·보도가 데크 상면(+0.05m)까지 부드럽게 올라가도록 경사로를 이어 도로 위 단차·벽 돌출을 없앤다.
 function buildParkHillsBackGateApproach() {
   parkHillsBackGate = null;
   const gate = PLACES.find((p) => p.id === 201);
@@ -4902,13 +4924,17 @@ function buildParkHillsBackGateApproach() {
   const ryWest = rawTerrainY((gx - 8.0) * W, cutZRaw * W);
   let targetY = Math.max(ryCenter + 1.2 * W, ryWest - 0.35 * W);
   if (deckY !== null) {
-    targetY = Math.max(targetY, deckY - 2.4 * W);
-    targetY = Math.min(targetY, deckY - 1.0 * W);
+    targetY = Math.max(targetY, deckY - 1.6 * W);
+    targetY = Math.min(targetY, deckY - 0.35 * W);
   }
   const platX0 = (gx - 15.0) * W; // -71.0 (서측 문주 외곽)
   const platX1 = (gx + 15.5) * W; // -40.5 (동측 문주 외곽)
   const platZ0 = (gz - 5.6) * W;  // -174.3 (과속방지턱 북측 끝)
   const platZ1 = (gz + 4.2) * W;  // -164.5 (하단 데크 시작선)
+  const rampStartZ = (gz + 0.1) * W; // -168.6 (문주 중심 직후 — 문주 원점 -168.7은 수평 유지)
+  const rampEndZ = -164.8 * W;       // -164.8 (Lower_NE_EndWall -164.6 직전에 데크 상면 도달)
+  const rampX0 = (gx - 10.5) * W;    // -66.5 (서측 보도 외곽)
+  const rampX1 = (gx + 11.5) * W;    // -44.5 (동측 보도 외곽)
   const fadeWest = 55.0 * W;      // 서측 상행 도로(-126)까지 눌림 없이 단조 연결
   const fadeEast = 82.0 * W;      // 동측(분식집·논골사거리 방향, +41.5)까지 일정한 직선 경사로 하강
   const fadeNorth = 74.0 * W;     // 4차선 도로(z=-208) 너머 북측까지 길게 펼쳐 도로 횡단 꺾임 제거
@@ -4917,8 +4943,9 @@ function buildParkHillsBackGateApproach() {
   const slopeEast = Math.max(0, (rawTerrainY(platX1, platZ0) - rawTerrainY(platX1 + 40 * W, platZ0)) / (40 * W));
   parkHillsBackGate = {
     gx, gz, cutZRaw,
-    targetY, slopeEast,
+    deckY, targetY, slopeEast,
     platX0, platX1, platZ0, platZ1,
+    rampStartZ, rampEndZ, rampX0, rampX1,
     fadeWest, fadeEast, fadeNorth, fadeSouth,
     minX: platX0 - fadeWest,
     maxX: platX1 + fadeEast,
@@ -4931,6 +4958,7 @@ function buildParkHillsBackGateApproach() {
 function parkHillsBackGateApproachHeightAt(x, z) {
   const bg = parkHillsBackGate;
   if (!bg || x < bg.minX || x > bg.maxX || z < bg.minZ || z > bg.maxZ) return null;
+  const W = WORLD_SCALE;
   let wx = 1;
   if (x < bg.platX0) {
     const u = Math.max(0, 1 - (bg.platX0 - x) / bg.fadeWest);
@@ -4950,7 +4978,72 @@ function parkHillsBackGateApproachHeightAt(x, z) {
   let tY = bg.targetY;
   if (x > bg.platX1) tY = bg.targetY - bg.slopeEast * (x - bg.platX1);
   else if (x < bg.platX0) tY = Math.max(bg.targetY, ry);
-  return ry + (tY - ry) * w;
+  let y = ry + (tY - ry) * w;
+  // 후문 아치 안쪽 진입로(z=-168.6 → -164.8): 데크 상면(+0.05m)까지 부드럽게 올려 Lower_NE_EndWall 단차를 덮는다
+  const sideFeather = 4.0 * W;
+  if (bg.deckY !== null && z > bg.rampStartZ && x > bg.rampX0 - sideFeather && x < bg.rampX1 + sideFeather) {
+    let rx = 1;
+    if (x < bg.rampX0) rx = parkHillsLinearEase(1 - (bg.rampX0 - x) / sideFeather, 0.2);
+    else if (x > bg.rampX1) rx = parkHillsLinearEase(1 - (x - bg.rampX1) / sideFeather, 0.2);
+    const tz = Math.max(0, Math.min(1, (z - bg.rampStartZ) / (bg.rampEndZ - bg.rampStartZ)));
+    const rampTarget = bg.deckY + 0.05 * W;
+    y = y + (rampTarget - y) * rx * tz;
+  }
+  return y;
+}
+
+// 금파힐 정문(id 202, raw -367.2, 133.4, rot -53.9°, scale 1.5) 문주 안쪽(로컬 z=-2.2 ~ -16.8)을
+// 바깥 도로 높이에서 하단 데크(PARKHILLS_DECK_BASE_RAW_Y = +0.05m)까지 부드럽게 올려
+// 정문 진입로(road[53])·문주 보도·구역 12·단지 하단 데크가 단차나 땅 찢어짐 없이 하나로 이어지게 한다.
+function buildParkHillsFrontGateApproach() {
+  parkHillsFrontGate = null;
+  const gate = PLACES.find((p) => p.id === 202);
+  if (!gate || !terrainTriIndex) return;
+  const W = WORLD_SCALE;
+  const gx = gate.x * W, gz = gate.z * W;
+  const rot = ((gate.rotationDeg ?? -53.9) * Math.PI) / 180;
+  const cos = Math.cos(rot), sin = Math.sin(rot);
+  const sc = (gate.scaleRatio ?? 1.5) * W;
+  const zStart = FRONTGATE_Z_START; // -2.2
+  const zEnd = -16.8;               // conformParkHillsFrontGateApron의 Z_END와 동일
+  const zFar = -44.0;               // Lower_Deck_TopSurface 경계 안쪽까지 여유 있게 덮어 미세 틈새 차단
+  const halfInnerX = 11.5;          // 문주 도로·양측 보도 전체 폭(로컬)
+  const halfOuterX = 17.5;          // 좌우 자연 완충 폭(로컬)
+  // 대략적 월드 바운딩 박스 계산
+  const corners = [
+    [-halfOuterX, zStart + 1], [halfOuterX, zStart + 1],
+    [-halfOuterX, zFar - 2], [halfOuterX, zFar - 2],
+  ];
+  let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+  for (const [lx, lz] of corners) {
+    const wx = gx + (lx * cos + lz * sin) * sc;
+    const wz = gz + (-lx * sin + lz * cos) * sc;
+    if (wx < minX) minX = wx; if (wx > maxX) maxX = wx;
+    if (wz < minZ) minZ = wz; if (wz > maxZ) maxZ = wz;
+  }
+  parkHillsFrontGate = {
+    gx, gz, cos, sin, sc,
+    zStart, zEnd, zFar, halfInnerX, halfOuterX,
+    targetY: PARKHILLS_DECK_BASE_RAW_Y * W,
+    minX, maxX, minZ, maxZ,
+    box: [minX - 1.5 * W, minZ - 1.5 * W, maxX + 1.5 * W, maxZ + 1.5 * W],
+  };
+}
+
+function parkHillsFrontGateApproachHeightAt(x, z) {
+  const fg = parkHillsFrontGate;
+  if (!fg || x < fg.minX || x > fg.maxX || z < fg.minZ || z > fg.maxZ) return null;
+  const dx = x - fg.gx, dz = z - fg.gz;
+  const lx = (dx * fg.cos - dz * fg.sin) / fg.sc;
+  const lz = (dx * fg.sin + dz * fg.cos) / fg.sc;
+  const ax = Math.abs(lx);
+  if (ax >= fg.halfOuterX || lz >= fg.zStart || lz <= fg.zFar) return null;
+  const wx = ax <= fg.halfInnerX ? 1 : parkHillsLinearEase(1 - (ax - fg.halfInnerX) / (fg.halfOuterX - fg.halfInnerX), 0.2);
+  const tz = Math.max(0, Math.min(1, (fg.zStart - lz) / (fg.zStart - fg.zEnd)));
+  const w = wx * tz;
+  if (w < 1e-4) return null;
+  const ry = rawTerrainY(x, z);
+  return ry + (fg.targetY - ry) * w;
 }
 
 // 잘린 동측 주차장 진입 도로 끝(x=cutX)과 사선 Walk_EastPortal_Driveway 외곽 변(E0→E1) 사이를
@@ -5281,28 +5374,23 @@ function groundHeightAt(x, z) {
     base = phY;
   } else {
     base = getTerrainY(x, z);
-    // 금파힐 통합 모델의 보행 인덱스는 후문 쪽 경계(약 z=-164 raw)에서 뚝 끊겨 null이 되는데,
-    // 그 경계를 그냥 지형 높이로 쓰면 문주를 지나는 순간 바닥이 2m 넘게 턱 지며 끊겨 보인다.
-    // 문주 메시 자체의 램프(conformParkHillsBackGateApron)와 같은 구간(HINGE~DECK_EDGE)에서
-    // 똑같이 커뮤니티 데크 높이로 부드럽게 끌어올려서 발밑이 안 끊기게 한다.
-    // (문주 폭 안(|x-BACKGATE_X_RAW|<20)으로 반드시 제한한다 — 안 그러면 같은 z대인 다른 곳의
-    // 울타리·건물까지 전부 커뮤니티 데크 높이로 끌어올려져 버린다. 2026-12-07에 이 제한이 빠져서
-    // 금파힐 104동 북쪽에 안 보이는 벽이 생기고 울타리가 3층 높이로 솟는 버그가 났었다.)
+    // getTerrainY가 이미 parkHillsBackGate / parkHillsFrontGate 진입 경사를 반영한다.
+    // 지형 GLB가 없어 해당 보정 객체가 비어 있는 폴백 환경에서만 기존 선형 보간을 쓴다.
     const zRaw = z / WORLD_SCALE, xRaw = x / WORLD_SCALE;
-    if (Math.abs(xRaw - BACKGATE_X_RAW) < 20 && zRaw > BACKGATE_HINGE_Z_RAW - 3 && zRaw < BACKGATE_DECK_EDGE_Z_RAW) {
+    if (!parkHillsBackGate && Math.abs(xRaw - BACKGATE_X_RAW) < 20 && zRaw > BACKGATE_HINGE_Z_RAW && zRaw < BACKGATE_DECK_EDGE_Z_RAW) {
       const estY = (PARKHILLS_DECK_BASE_RAW_Y + parkHillsCommunityLiftRaw(zRaw)) * WORLD_SCALE;
-      const t = Math.max(0, Math.min(1, (zRaw - (BACKGATE_HINGE_Z_RAW - 3)) / (BACKGATE_DECK_EDGE_Z_RAW - (BACKGATE_HINGE_Z_RAW - 3))));
+      const t = Math.max(0, Math.min(1, (zRaw - BACKGATE_HINGE_Z_RAW) / (BACKGATE_DECK_EDGE_Z_RAW - BACKGATE_HINGE_Z_RAW)));
       base = base + (estY - base) * t;
     }
-    // 금파힐정문: 문주의 회전된 로컬 좌표계로 변환해서, 문주 안쪽 진입로 폭 안(|localX|<15)이면서
-    // 문주 램프가 끝나는 지점(Z_START)부터 실제 커뮤니티 경계(Z_COMMUNITY)까지도 똑같이 데크 높이로 보간한다.
-    const dxF = x - FRONTGATE_X_RAW * WORLD_SCALE, dzF = z - FRONTGATE_Z_RAW * WORLD_SCALE;
-    const localXF = (dxF * FRONTGATE_COS - dzF * FRONTGATE_SIN) / (FRONTGATE_SCALE * WORLD_SCALE);
-    const localZF = (dxF * FRONTGATE_SIN + dzF * FRONTGATE_COS) / (FRONTGATE_SCALE * WORLD_SCALE);
-    if (Math.abs(localXF) < 15 && localZF < FRONTGATE_Z_START && localZF > FRONTGATE_Z_COMMUNITY - 5) {
-      const estY = PARKHILLS_DECK_BASE_RAW_Y * WORLD_SCALE;
-      const t = Math.max(0, Math.min(1, (FRONTGATE_Z_START - localZF) / (FRONTGATE_Z_START - FRONTGATE_Z_COMMUNITY)));
-      base = base + (estY - base) * t;
+    if (!parkHillsFrontGate) {
+      const dxF = x - FRONTGATE_X_RAW * WORLD_SCALE, dzF = z - FRONTGATE_Z_RAW * WORLD_SCALE;
+      const localXF = (dxF * FRONTGATE_COS - dzF * FRONTGATE_SIN) / (FRONTGATE_SCALE * WORLD_SCALE);
+      const localZF = (dxF * FRONTGATE_SIN + dzF * FRONTGATE_COS) / (FRONTGATE_SCALE * WORLD_SCALE);
+      if (Math.abs(localXF) < 15 && localZF < FRONTGATE_Z_START && localZF > FRONTGATE_Z_COMMUNITY - 5) {
+        const estY = PARKHILLS_DECK_BASE_RAW_Y * WORLD_SCALE;
+        const t = Math.max(0, Math.min(1, (FRONTGATE_Z_START - localZF) / (FRONTGATE_Z_START - FRONTGATE_Z_COMMUNITY)));
+        base = base + (estY - base) * t;
+      }
     }
   }
   for (const p of groundPlatforms) {
@@ -6852,8 +6940,8 @@ const PARKHILLS_DECK_BASE_RAW_Y = 0.05; // 정문 입구 찻길(+0.09m)과 하�
 // 금파힐후문(id 201) 문주~단지 안쪽 램프 구간 — conformParkHillsBackGateApron(문주 메시 자체)과
 // groundHeightAt(캐릭터가 밟는 높이)이 같은 경계를 써야 문주를 지날 때 바닥이 안 끊긴다.
 const BACKGATE_X_RAW = -56; // 금파힐후문(id 201) raw x — 이 근처 폭 안에서만 데크 높이 보정을 적용한다
-const BACKGATE_HINGE_Z_RAW = -166.5;
-const BACKGATE_DECK_EDGE_Z_RAW = -163.2;
+const BACKGATE_HINGE_Z_RAW = -168.6;
+const BACKGATE_DECK_EDGE_Z_RAW = -164.8; // Lower_NE_EndWall(-164.6) 바로 앞에서 데크 상면에 도달
 // 금파힐정문(id 202, raw -367.2,133.4, rotationDeg -53.9, scaleRatio 1.5) — 문주 자체 메쉬의 램프는
 // 로컬 Z -16.8(conformParkHillsFrontGateApron의 Z_END)에서 끝나는데, 실제 커뮤니티 보행면 경계는
 // 그보다 더 안쪽(약 로컬 -26)에 있어서 그 사이가 미처리된 원래 지형(언덕)으로 남아 단지로 들어가는
@@ -6874,28 +6962,71 @@ function parkHillsCommunityLiftRaw(rawZ) {
   return PARKHILLS_H_BACK * Math.min(1, (PARKHILLS_Z_HINGE - rawZ) / (PARKHILLS_Z_HINGE - PARKHILLS_Z_BACK));
 }
 
-// 금파힐 후문(id 201) 문주·경비실(z <= -166.5)은 바깥 4차선 도로와 수평을 유지하고,
-// 단지 안쪽(z > -166.5)으로 뻗은 진입로·인도·울타리·조경수만 금파힐통합 하단 데크 높이에 부드럽게 밀착시킨다.
+// 금파힐 후문(id 201) 문주·경비실은 바깥 4차선 도로와 수평을 유지하고,
+// 단지 안쪽으로 뻗은 진입로·인도·연석(Inner_Entrance_Road 등 4정점 판 포함)은 Z방향으로 잘게 나눈 뒤
+// 문주 중심(z=-168.6)부터 Lower_NE_EndWall(-164.6) 직전(-164.8)까지 데크 상면(+0.05m)으로 부드럽게
+// 끌어올려 도로 위 단차·벽 돌출 없이 금파힐통합 하단 데크와 매끄럽게 이어지게 한다.
 function conformParkHillsBackGateApron(entry, model) {
   const W = WORLD_SCALE;
   const HINGE_Z_RAW = BACKGATE_HINGE_Z_RAW;
   const DECK_EDGE_Z_RAW = BACKGATE_DECK_EDGE_Z_RAW;
-  const gateBaseRawY = (entry.group.position.y + model.position.y) / W;
+  const gateBaseY = entry.group.position.y + model.position.y;
+  const gateBaseRawY = gateBaseY / W;
   // 금파힐통합.glb가 이미 로드돼 그 자리 실제 보행 표면 높이를 알 수 있으면 그 값을 최우선으로 쓰고,
-  // 아직 안 불러왔으면(로딩 순서가 반대일 때) 기존 계산식(PARKHILLS_H_BACK 등)으로 대신한다.
+  // 데크 경계(-164.6) 직전 구간에서는 경계 안쪽(-164.0)의 실제 데크 높이를 목표값으로 삼아
+  // Lower_NE_EndWall 상단을 확실히 넘겨 덮는다.
   const deckAt = (xRaw, zRaw) => {
-    const phY = parkHillsWalkHeightAt(xRaw * W, zRaw * W);
-    const baseY = phY !== null ? phY / W : PARKHILLS_DECK_BASE_RAW_Y + parkHillsCommunityLiftRaw(zRaw);
-    return baseY + 0.04;
+    const sampleZ = Math.max(zRaw, -164.0);
+    const phY = parkHillsWalkHeightAt(xRaw * W, sampleZ * W);
+    const baseY = phY !== null ? phY / W : PARKHILLS_DECK_BASE_RAW_Y + parkHillsCommunityLiftRaw(sampleZ);
+    return baseY + 0.05;
   };
-  const offsetAt = (xRaw, zRaw) => {
-    if (zRaw <= HINGE_Z_RAW) return 0;
+  const offsetAt = (xRaw, zRaw, hingeZRaw = HINGE_Z_RAW) => {
+    if (zRaw <= hingeZRaw) return 0;
     const targetY = deckAt(xRaw, zRaw);
     if (zRaw < DECK_EDGE_Z_RAW) {
-      const t = (zRaw - HINGE_Z_RAW) / (DECK_EDGE_Z_RAW - HINGE_Z_RAW);
+      const t = (zRaw - hingeZRaw) / (DECK_EDGE_Z_RAW - hingeZRaw);
       return (targetY - gateBaseRawY) * t;
     }
     return targetY - gateBaseRawY;
+  };
+  // Inner_Entrance_Road(4정점)·Sidewalk_East/West(24정점)처럼 양 끝점만 있는 긴 판은
+  // 정점 높이를 바꿔도 중간이 꺾이지 않아 Lower_NE_EndWall 밑으로 파고들므로 Z방향으로 잘게 나눈다.
+  const subdivideLongZ = (geo, wm, maxDzWorld) => {
+    const g = geo.index ? geo.toNonIndexed() : geo;
+    const names = Object.keys(g.attributes);
+    const attrs = names.map((n) => g.attributes[n]);
+    const pi = names.indexOf("position");
+    const out = attrs.map(() => []);
+    const vert = (i) => attrs.map((at) => {
+      const arr = [];
+      for (let c = 0; c < at.itemSize; c++) arr.push(at.array[i * at.itemSize + c]);
+      return arr;
+    });
+    const mid = (A, B) => A.map((va, k) => va.map((x, c) => (x + B[k][c]) * 0.5));
+    const tv = new THREE.Vector3();
+    const wzOf = (V) => tv.set(V[pi][0], V[pi][1], V[pi][2]).applyMatrix4(wm).z;
+    const pushV = (V) => { for (let k = 0; k < attrs.length; k++) out[k].push(...V[k]); };
+    const emit = (A, B, C, depth) => {
+      const za = wzOf(A), zb = wzOf(B), zc = wzOf(C);
+      const dab = Math.abs(za - zb), dbc = Math.abs(zb - zc), dca = Math.abs(zc - za);
+      const m = Math.max(dab, dbc, dca);
+      if (depth >= 6 || m <= maxDzWorld) {
+        pushV(A); pushV(B); pushV(C);
+        return;
+      }
+      if (m === dab) { const M = mid(A, B); emit(A, M, C, depth + 1); emit(M, B, C, depth + 1); }
+      else if (m === dbc) { const M = mid(B, C); emit(A, B, M, depth + 1); emit(A, M, C, depth + 1); }
+      else { const M = mid(C, A); emit(A, B, M, depth + 1); emit(M, B, C, depth + 1); }
+    };
+    const nTri = Math.floor(attrs[pi].count / 3);
+    for (let t = 0; t < nTri; t++) {
+      emit(vert(t * 3), vert(t * 3 + 1), vert(t * 3 + 2), 0);
+    }
+    const res = new THREE.BufferGeometry();
+    names.forEach((n, k) => res.setAttribute(n, new THREE.Float32BufferAttribute(out[k], attrs[k].itemSize)));
+    if (g !== geo) g.dispose();
+    return res;
   };
   model.updateMatrixWorld(true);
   const v = new THREE.Vector3();
@@ -6906,12 +7037,15 @@ function conformParkHillsBackGateApron(entry, model) {
     if (!src.boundingBox) src.computeBoundingBox();
     const bb = src.boundingBox.clone().applyMatrix4(o.matrixWorld);
     if (bb.max.z <= HINGE_Z_RAW * W + 1e-4) return;
-    const floatGeo = toFloatGeometry(src);
-    const pos = floatGeo.attributes.position;
+    const isGroundLike = bb.max.y - gateBaseY < 1.2 * W;
+    // 문주 지붕·기둥·경비실처럼 문주 위치(z <= -165.0)에 세워진 높은 구조물은 기울어지지 않게 수평 그대로 둔다
+    if (!isGroundLike && bb.max.z <= -165.0 * W) return;
+    let floatGeo = toFloatGeometry(src);
     const wm = o.matrixWorld;
     invMat.copy(wm).invert();
-    const isTreeLike = /(?:Tree|Trunk|Pine|Deciduous|Shrub|Bollard)/i.test(o.name || "");
+    const isTreeLike = !isGroundLike || /(?:Tree|Trunk|Pine|Deciduous|Shrub|Bollard)/i.test(o.name || "");
     if (isTreeLike) {
+      const pos = floatGeo.attributes.position;
       const midXRaw = ((bb.min.x + bb.max.x) * 0.5) / W;
       const midZRaw = ((bb.min.z + bb.max.z) * 0.5) / W;
       const dyW = offsetAt(midXRaw, midZRaw) * W;
@@ -6924,9 +7058,17 @@ function conformParkHillsBackGateApron(entry, model) {
         }
       }
     } else {
+      if (bb.max.z - bb.min.z > 2.2 * W && (!src.groups || src.groups.length <= 1)) {
+        const sub = subdivideLongZ(floatGeo, wm, 1.2 * W);
+        floatGeo.dispose();
+        floatGeo = sub;
+      }
+      const pos = floatGeo.attributes.position;
+      const isSidewalkOrCurb = /(?:Sidewalk|Curb)/i.test(o.name || "");
+      const meshHingeZ = isSidewalkOrCurb ? -168.0 : HINGE_Z_RAW;
       for (let i = 0; i < pos.count; i++) {
         v.fromBufferAttribute(pos, i).applyMatrix4(wm);
-        const dyW = offsetAt(v.x / W, v.z / W) * W;
+        const dyW = offsetAt(v.x / W, v.z / W, meshHingeZ) * W;
         if (Math.abs(dyW) > 1e-5) {
           v.y += dyW;
           v.applyMatrix4(invMat);
@@ -6934,7 +7076,7 @@ function conformParkHillsBackGateApron(entry, model) {
         }
       }
     }
-    pos.needsUpdate = true;
+    floatGeo.attributes.position.needsUpdate = true;
     floatGeo.computeVertexNormals();
     floatGeo.computeBoundingBox();
     floatGeo.computeBoundingSphere();
