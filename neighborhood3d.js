@@ -349,7 +349,8 @@ let lastNpcSpawnDay = null;
 // 금호고등학교 이름표가 함께 보이는 구도)에서 시작하도록 맞춘 값 — 플레이어가 직접 돌리고
 // 확대/축소하면 당연히 바뀐다(2026-11-22).
 let camYaw = 2.8;
-let ridingBusLastHeading = null; // 버스 탑승 중 "지금 각도" — 매 프레임 버스가 돈 만큼만 camYaw를 같이 돌려서, 사용자가 맞춰 둔 상대 각도(예: 버스 전면)를 그대로 유지한다
+let ridingBusLastHeading = null; // 버스 탑승 중 카메라 요(yaw)가 따라갈 감쇠(smoothed) 각도 — 도로가 여러 점으로 꺾인 구간(폴리라인 정점)을 지날 때 차체 진행방향이 순간적으로 꺾이는데, 이 값은 그걸 부드럽게 눌러 따라가서 화면이 홱 돌아가지 않게 한다. 매 프레임 "감쇠된 각도가 변한 만큼만" camYaw를 같이 돌려서, 사용자가 드래그로 맞춰 둔 상대 각도(예: 버스 전면)는 그대로 유지한다
+let ridingBusSmoothedGroundY = null; // 같은 이유로 탑승 중 카메라 높이도 감쇠 — 지형 삼각형 경계를 지날 때 생기는 미세한 높낮이 단차를 흡수한다
 let camPitch = 0.26;
 let camDistance = 3.6; // 캐릭터가 더 작아진(CHAR_SCALE 0.25) 만큼, 화면에서 너무 작고 멀어 보이지 않게 조금 당김(2026-11-22)
 // 위아래 시선: 아래(-)부터 위(+)까지 거의 전 범위(±83°). 정확히 ±90°는 카메라가 뒤집혀서 피한다
@@ -4877,7 +4878,32 @@ function groundHeightAt(x, z) {
   // 금파힐 통합/커뮤니티 GLB 범위 내라면 getTerrainY가 GLB 실제 보행 표면(1층·3층 데크·경사로·단지도로)을
   // 기준(base)으로 돌려주며, 그 위에 깔린 도로·보도 위라면 턱만큼 올려 발이 묻히지 않게 한다.
   const phY = parkHillsWalkHeightAt(x, z);
-  const base = phY !== null ? phY : getTerrainY(x, z);
+  let base;
+  if (phY !== null) {
+    base = phY;
+  } else {
+    base = getTerrainY(x, z);
+    // 금파힐 통합 모델의 보행 인덱스는 후문 쪽 경계(약 z=-164 raw)에서 뚝 끊겨 null이 되는데,
+    // 그 경계를 그냥 지형 높이로 쓰면 문주를 지나는 순간 바닥이 2m 넘게 턱 지며 끊겨 보인다.
+    // 문주 메시 자체의 램프(conformParkHillsBackGateApron)와 같은 구간(HINGE~DECK_EDGE)에서
+    // 똑같이 커뮤니티 데크 높이로 부드럽게 끌어올려서 발밑이 안 끊기게 한다.
+    const zRaw = z / WORLD_SCALE;
+    if (zRaw > BACKGATE_HINGE_Z_RAW - 3 && zRaw < BACKGATE_DECK_EDGE_Z_RAW) {
+      const estY = (PARKHILLS_DECK_BASE_RAW_Y + parkHillsCommunityLiftRaw(zRaw)) * WORLD_SCALE;
+      const t = Math.max(0, Math.min(1, (zRaw - (BACKGATE_HINGE_Z_RAW - 3)) / (BACKGATE_DECK_EDGE_Z_RAW - (BACKGATE_HINGE_Z_RAW - 3))));
+      base = base + (estY - base) * t;
+    }
+    // 금파힐정문: 문주의 회전된 로컬 좌표계로 변환해서, 문주 안쪽 진입로 폭 안(|localX|<15)이면서
+    // 문주 램프가 끝나는 지점(Z_START)부터 실제 커뮤니티 경계(Z_COMMUNITY)까지도 똑같이 데크 높이로 보간한다.
+    const dxF = x - FRONTGATE_X_RAW * WORLD_SCALE, dzF = z - FRONTGATE_Z_RAW * WORLD_SCALE;
+    const localXF = (dxF * FRONTGATE_COS - dzF * FRONTGATE_SIN) / (FRONTGATE_SCALE * WORLD_SCALE);
+    const localZF = (dxF * FRONTGATE_SIN + dzF * FRONTGATE_COS) / (FRONTGATE_SCALE * WORLD_SCALE);
+    if (Math.abs(localXF) < 15 && localZF < FRONTGATE_Z_START && localZF > FRONTGATE_Z_COMMUNITY - 5) {
+      const estY = PARKHILLS_DECK_BASE_RAW_Y * WORLD_SCALE;
+      const t = Math.max(0, Math.min(1, (FRONTGATE_Z_START - localZF) / (FRONTGATE_Z_START - FRONTGATE_Z_COMMUNITY)));
+      base = base + (estY - base) * t;
+    }
+  }
   for (const p of groundPlatforms) {
     if (p.poly) {
       if (x < p.minx || x > p.maxx || z < p.minz || z > p.maxz) continue;
@@ -6393,6 +6419,20 @@ const PARKHILLS_Z_HINGE = 10.0;
 const PARKHILLS_Z_BACK = -168.7;
 const PARKHILLS_H_BACK = 15.2;
 const PARKHILLS_DECK_BASE_RAW_Y = 0.05; // 정문 입구 찻길(+0.09m)과 하단 데크(Y=0)가 자연스럽게 맞닿는 기준 고도
+// 금파힐후문(id 201) 문주~단지 안쪽 램프 구간 — conformParkHillsBackGateApron(문주 메시 자체)과
+// groundHeightAt(캐릭터가 밟는 높이)이 같은 경계를 써야 문주를 지날 때 바닥이 안 끊긴다.
+const BACKGATE_HINGE_Z_RAW = -166.5;
+const BACKGATE_DECK_EDGE_Z_RAW = -163.2;
+// 금파힐정문(id 202, raw -367.2,133.4, rotationDeg -53.9, scaleRatio 1.5) — 문주 자체 메쉬의 램프는
+// 로컬 Z -16.8(conformParkHillsFrontGateApron의 Z_END)에서 끝나는데, 실제 커뮤니티 보행면 경계는
+// 그보다 더 안쪽(약 로컬 -26)에 있어서 그 사이가 미처리된 원래 지형(언덕)으로 남아 단지로 들어가는
+// 길이 끊겨 보였다 — groundHeightAt도 같은 로컬 구간에서 문주 데크 높이로 부드럽게 이어지게 한다.
+const FRONTGATE_X_RAW = -367.2, FRONTGATE_Z_RAW = 133.4;
+const FRONTGATE_ROT = (-53.9 * Math.PI) / 180;
+const FRONTGATE_SIN = Math.sin(FRONTGATE_ROT), FRONTGATE_COS = Math.cos(FRONTGATE_ROT);
+const FRONTGATE_SCALE = 1.5;
+const FRONTGATE_Z_START = -2.2; // conformParkHillsFrontGateApron의 Z_START(문주, 바깥 높이 유지)
+const FRONTGATE_Z_COMMUNITY = -26; // 실측 커뮤니티 보행면 경계(로컬, 약간의 여유 포함)
 
 function isParkHillsCommunityBaseModel(place) {
   return !!place?.model && /place_금파힐(?:커뮤니티|통합|\d{6,})\.glb/i.test(place.model);
@@ -6407,8 +6447,8 @@ function parkHillsCommunityLiftRaw(rawZ) {
 // 단지 안쪽(z > -166.5)으로 뻗은 진입로·인도·울타리·조경수만 금파힐통합 하단 데크 높이에 부드럽게 밀착시킨다.
 function conformParkHillsBackGateApron(entry, model) {
   const W = WORLD_SCALE;
-  const HINGE_Z_RAW = -166.5;
-  const DECK_EDGE_Z_RAW = -163.2;
+  const HINGE_Z_RAW = BACKGATE_HINGE_Z_RAW;
+  const DECK_EDGE_Z_RAW = BACKGATE_DECK_EDGE_Z_RAW;
   const gateBaseRawY = (entry.group.position.y + model.position.y) / W;
   // 금파힐통합.glb가 이미 로드돼 그 자리 실제 보행 표면 높이를 알 수 있으면 그 값을 최우선으로 쓰고,
   // 아직 안 불러왔으면(로딩 순서가 반대일 때) 기존 계산식(PARKHILLS_H_BACK 등)으로 대신한다.
@@ -7180,7 +7220,10 @@ window.boardBusNow = function boardBusNow(car) {
   // 각도가 버스 회전에 맞춰 그대로 유지된다. 걷기·뛰기 버튼 대신 시점 버튼 4개를 보여 준다.
   if (car) {
     if (!preBusCam) preBusCam = { pitch: camPitch, distance: camDistance };
-    ridingBusLastHeading = busHeadingOf(car);
+    // null로 둬서 updateCars의 첫 프레임에서 바로 그 자리 값으로 시드되게 한다(여기서 미리 재면
+    // updateCars가 쓰는 groundY와 살짝 어긋나 높이 쪽이 NaN처럼 꼬일 수 있다)
+    ridingBusLastHeading = null;
+    ridingBusSmoothedGroundY = null;
     setBusViewMode("sky");
     showBusViewButtons(true);
   }
@@ -7201,6 +7244,7 @@ function disembarkBus(car) {
   busFlowState = null;
   busPromptBusy = false;
   ridingBusLastHeading = null;
+  ridingBusSmoothedGroundY = null;
   car.playerRequestedStop = false;
   car.awaitingBoard = false;
   car.boardDeclinedStop = car.lastStop || true; // 방금 내린 버스에 바로 다시 타라고 묻지 않게
@@ -10740,7 +10784,10 @@ function updateCars(dt) {
             if (to < -2 || to > 45) continue;
             limit = Math.min(limit, speedToStopWithin(Math.max(0, to) * W));
             if (to < 1.5 && car.speed < 0.25) {
-              car.dwell = BUS_DWELL_MIN + Math.random() * (BUS_DWELL_MAX - BUS_DWELL_MIN);
+              // 플레이어가 타고 있는데 이 정류장에서 내리겠다고 벨을 안 눌렀으면, 굳이 다른 승객
+              // 승하차 시간(4~7초)까지 기다릴 필요 없이 1초만 서 있다가 바로 출발한다.
+              const riderStaysOn = busFlowState?.phase === "riding" && busFlowState.car === car && !car.playerRequestedStop;
+              car.dwell = riderStaysOn ? 1.0 : BUS_DWELL_MIN + Math.random() * (BUS_DWELL_MAX - BUS_DWELL_MIN);
               car.lastStop = st; // 다 기다리면 이 정류장은 지나간다
               car.boardDeclinedStop = null;
               limit = 0;
@@ -10856,18 +10903,26 @@ function updateCars(dt) {
       }
       // 이 버스를 타고 있는 중이면 캐릭터(숨긴 채)를 버스 위치에 그대로 붙여서 카메라가 따라가게 한다
       if (isRidingThis && character) {
-        character.position.set(car.x, car.groundY + 0.12, car.z);
         const heading = Math.atan2(car.fx, car.fz);
-        character.rotation.y = heading;
-        // 버스가 회전한 만큼만 camYaw도 같이 돌려서, 사용자가 드래그로 맞춰 둔 상대 각도를 유지한다
-        // (예: 버스 전면을 보게 뒀으면, 버스가 우회전해도 계속 전면이 보인다).
-        if (ridingBusLastHeading !== null) {
+        const rawRideY = car.groundY + 0.12;
+        // 도로 폴리라인 정점·지형 삼각형 경계를 지날 때 진행방향·높이가 순간적으로 꺾이는 걸
+        // 그대로 카메라에 전달하면 화면이 홱 돌거나 위아래로 뚝뚝 끊겨 보인다 — 매 프레임 "그 변화량의
+        // 일부만" 따라가는 감쇠(지수 평활)로 눌러서, 전체적인 추적은 그대로 두되 순간적인 꺾임만 부드럽게 편다.
+        const smoothAlpha = 1 - Math.exp(-10 * dt);
+        if (ridingBusLastHeading === null) {
+          ridingBusLastHeading = heading;
+          ridingBusSmoothedGroundY = rawRideY;
+        } else {
           let dHeading = heading - ridingBusLastHeading;
           while (dHeading > Math.PI) dHeading -= Math.PI * 2;
           while (dHeading < -Math.PI) dHeading += Math.PI * 2;
-          camYaw += dHeading;
+          const dHeadingSmoothed = dHeading * smoothAlpha;
+          camYaw += dHeadingSmoothed; // 사용자가 맞춰 둔 상대 각도는 그대로, 변한 만큼만 같이 돈다
+          ridingBusLastHeading += dHeadingSmoothed;
+          ridingBusSmoothedGroundY += (rawRideY - ridingBusSmoothedGroundY) * smoothAlpha;
         }
-        ridingBusLastHeading = heading;
+        character.position.set(car.x, ridingBusSmoothedGroundY, car.z);
+        character.rotation.y = ridingBusLastHeading;
       }
     } else if (car.type === "moto") {
       base.multiply(part.makeRotationZ(car.lean || 0)); // 기울기는 바퀴 닿는 땅을 축으로
@@ -12768,6 +12823,7 @@ async function initNeighborhood3D() {
       showBusLed,
       blockedByFence,
       getFenceColliders: () => FENCE_COLLIDERS,
+      getParkHillsWalkHeightAt: (x, z) => parkHillsWalkHeightAt(x, z),
       getBusFlowState: () => busFlowState,
       getBusViewMode: () => busViewMode,
       setBusViewMode,
