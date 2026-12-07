@@ -11,7 +11,7 @@ import * as MAP_DATA from "./map_data.js?v=20261206e";
 import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D, isElevatedRoad, roadOneway } from "./road_markings.js?v=20261206a";
 import { FENCE_TYPES, DEFAULT_FENCE_TYPE } from "./fence_types.js?v=20261125b";
 import { TERRAIN_ALIGN, TERRAIN_GLB_FILE } from "./terrain_align.js?v=20261205a";
-import * as TS from "./terrain_shapes.js?v=20261205p";
+import * as TS from "./terrain_shapes.js?v=20261207a";
 import { BG_HOUSES, BG_HOUSE_TINTS } from "./bg_houses_data.js?v=20261203l";
 import { buildBgHouses } from "./bg_houses.js?v=20261203l";
 import { buildAptComplexes } from "./apt_complexes.js?v=20261204a";
@@ -717,6 +717,7 @@ async function buildStaticScene() {
   buildParkHillsEastRampSidewalks(); // 113~114동 동측 지하주차장 진입로 좌·우측 도보스타일 보도 마감
   buildParkHillsEastPortalApron(); // 113~114동 동측 주차장 입구(출입구 2) 도로·보도 이음새 마감
   tessellateForTerrain(scene.children.filter((o) => !before.has(o)));
+  mergeStaticSceneMeshes(scene.children.filter((o) => !before.has(o)), new Set(waterMeshes));
   freezeStaticObjects([...(bg ? [bg] : []), ...scene.children.filter((o) => !before.has(o))]);
   buildPlaces(preloadedParkHills);
   before = new Set(scene.children);
@@ -1361,7 +1362,16 @@ function refineTerrainMeshForShapes(mesh, opts = {}) {
     if (boxes.some(hitBox)) return 2;
     return coarseBoxes.some(hitBox) ? 1 : 0;
   };
+  // 같은 꼭짓점을 이웃 삼각형들이 여러 번 묻는다 — 구역 번호·높이를 꼭짓점마다 한 번만 계산해 둔다(2026-12-06)
+  const regionCache = new Map(), yCache = new Map();
+  const vkey = (x, z) => Math.round(x * 4096) * 67108864 + Math.round(z * 4096);
   const region = (P) => {
+    const k = vkey(P[0], P[2]);
+    let r = regionCache.get(k);
+    if (r === undefined) { r = regionRaw(P); regionCache.set(k, r); }
+    return r;
+  };
+  const regionRaw = (P) => {
     const sm = parkHillsTerrainMaskSample(P[0], P[2]);
     if (sm) return -2;
     if (
@@ -1373,6 +1383,12 @@ function refineTerrainMeshForShapes(mesh, opts = {}) {
     return h ? h.si * 1000 + (terrainShapes[h.si].flat ? 0 : h.ti) : -1;
   };
   const meshYAt = (x, z) => {
+    const k = vkey(x, z);
+    let y = yCache.get(k);
+    if (y === undefined) { y = meshYAtRaw(x, z); yCache.set(k, y); }
+    return y;
+  };
+  const meshYAtRaw = (x, z) => {
     const sm = parkHillsTerrainMaskSample(x, z);
     if (sm) return sm.y;
     const epY = parkHillsEastPortalApproachHeightAt(x, z);
@@ -4128,10 +4144,19 @@ function collectChainSidewalk(members, stores, conns) {
     for (let d = 0; d < L; d += h) stations.push(d);
     stations.push(L);
     // 단면의 방향은 앞뒤 점을 같이 보고 정해서(이음매에서 꺾이는 각을 나눠 가짐) 보도가 매끈하게 돈다
+    // 누적 길이(cum)로 해당 구간을 이분 탐색 — 매번 처음부터 훑던 pointAlongPolyline은 긴 도로에서 느렸다(2026-12-06)
+    const atDist = (dist) => {
+      let lo = 0, hi = pts.length - 2;
+      while (lo < hi) { const m = (lo + hi) >> 1; if (cum[m + 1] >= dist) hi = m; else lo = m + 1; } // 예전과 같게: dist ≤ 구간 끝인 첫 구간
+      const i = lo, [x1, z1] = pts[i], [x2, z2] = pts[i + 1];
+      const dx = x2 - x1, dz = z2 - z1, len = Math.hypot(dx, dz) || 1e-6;
+      const t = Math.max(0, Math.min(1, (dist - cum[i]) / len));
+      return { x: x1 + dx * t, z: z1 + dz * t, dirX: dx / len, dirZ: dz / len };
+    };
     const samples = stations.map((d) => {
-      const q = pointAlongPolyline(pts, d);
-      const q0 = pointAlongPolyline(pts, Math.max(0, d - h * 0.5));
-      const q1 = pointAlongPolyline(pts, Math.min(L, d + h * 0.5));
+      const q = atDist(d);
+      const q0 = atDist(Math.max(0, d - h * 0.5));
+      const q1 = atDist(Math.min(L, d + h * 0.5));
       let tx = q0.dirX + q1.dirX, tz = q0.dirZ + q1.dirZ;
       const tl = Math.hypot(tx, tz) || 1;
       return { x: q.x, z: q.z, tx: tx / tl, tz: tz / tl, d };
@@ -6427,11 +6452,104 @@ function toFloatGeometry(geo) {
   if (geo.index) g.setIndex(new THREE.BufferAttribute(Uint32Array.from(geo.index.array), 1));
   return g;
 }
+// 도로·차선·보도·옹벽처럼 장면에 바로 붙은 움직이지 않는 조각들을 같은 재질끼리, 가까운 것끼리(약 1km 칸) 한 덩어리로 합친다.
+// 도로마다 따로 그리던 조각이 수백 개라 화면 그리기 호출이 많았다(2026-12-06, 우리집 주변 445번).
+// 칸으로 나눠 합치는 건 화면 밖 칸은 여전히 통째로 건너뛰게(프러스텀 컬링) 하려는 것.
+const STATIC_MERGE_CELL_RAW = 1000;
+function mergeStaticSceneMeshes(objects, skip = new Set()) {
+  const cell = STATIC_MERGE_CELL_RAW * WORLD_SCALE;
+  const groups = new Map();
+  const v = new THREE.Vector3();
+  objects.forEach((o) => {
+    if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || o.parent !== scene || o.children.length || skip.has(o)) return;
+    if (!o.visible || Array.isArray(o.material) || !o.geometry?.attributes?.position || o.userData.noMerge) return;
+    if (o.onBeforeRender !== THREE.Object3D.prototype.onBeforeRender) return;
+    const geo = o.geometry;
+    if (geo.groups.length > 1 || Object.keys(geo.morphAttributes || {}).length) return;
+    o.updateMatrixWorld(true);
+    if (o.matrixWorld.determinant() < 0) return;
+    if (!geo.boundingSphere) geo.computeBoundingSphere();
+    v.copy(geo.boundingSphere.center).applyMatrix4(o.matrixWorld);
+    const cx = Math.floor(v.x / cell), cz = Math.floor(v.z / cell);
+    const key = `${o.material.uuid}|${o.castShadow ? 1 : 0}${o.receiveShadow ? 1 : 0}|${o.renderOrder}|${o.frustumCulled ? 1 : 0}|${Object.keys(geo.attributes).sort().join(",")}|${cx},${cz}`;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(o);
+  });
+  let before = 0, after = 0;
+  groups.forEach((meshes) => {
+    before += meshes.length;
+    if (meshes.length < 2) { after += meshes.length; return; }
+    const mixed = meshes.some((m) => m.geometry.index) && meshes.some((m) => !m.geometry.index);
+    const geos = meshes.map((m) => {
+      let g = toFloatGeometry(m.geometry);
+      if (mixed && g.index) { const ng = g.toNonIndexed(); g.dispose(); g = ng; }
+      g.applyMatrix4(m.matrixWorld);
+      return g;
+    });
+    const merged = mergeGeometries(geos, false);
+    geos.forEach((g) => g.dispose());
+    if (!merged) { after += meshes.length; return; }
+    merged.computeBoundingSphere();
+    merged.computeBoundingBox();
+    const m0 = meshes[0];
+    const mesh = new THREE.Mesh(merged, m0.material);
+    mesh.castShadow = m0.castShadow;
+    mesh.receiveShadow = m0.receiveShadow;
+    mesh.renderOrder = m0.renderOrder;
+    mesh.frustumCulled = m0.frustumCulled;
+    mesh.userData = { ...m0.userData, mergedStatic: meshes.length };
+    scene.add(mesh);
+    meshes.forEach((m) => { scene.remove(m); m.geometry.dispose(); });
+    after += 1;
+  });
+  return { before, after };
+}
+// 건물 GLB는 색만 다른 단색 재질이 수십 개라(재질마다 그리기 1번) 합쳐도 호출이 줄지 않았다.
+// 무늬(텍스처)·투명도 없는 단색 재질은 그 색을 꼭짓점 색으로 옮기고, 모델마다 공용 재질 하나로 바꿔 한 번에 그리게 한다(2026-12-06).
+const BAKE_MAP_KEYS = ["map", "alphaMap", "normalMap", "bumpMap", "roughnessMap", "metalnessMap", "emissiveMap", "aoMap", "lightMap", "envMap", "displacementMap", "specularMap"];
+function bakeModelSolidColors(model) {
+  const shared = new Map();
+  const col = new THREE.Color();
+  model.traverse((o) => {
+    if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || Array.isArray(o.material) || !o.geometry?.attributes?.position) return;
+    const m = o.material;
+    if (!m || !(m.isMeshStandardMaterial || m.isMeshLambertMaterial || m.isMeshPhongMaterial) || m.isMeshPhysicalMaterial) return;
+    if (m.transparent || m.opacity < 1 || m.alphaTest > 0 || m.wireframe || m.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile) return;
+    if (BAKE_MAP_KEYS.some((k) => m[k])) return;
+    if (m.defines && Object.keys(m.defines).some((k) => k !== "STANDARD" && k !== "NB_TERRAIN_BAKED")) return;
+    if (Object.keys(o.geometry.morphAttributes || {}).length) return;
+    const em = m.emissive ? m.emissive.getHex() : 0;
+    const key = `${m.type}|${(m.roughness ?? 1).toFixed(2)}|${(m.metalness ?? 0).toFixed(2)}|${m.side}|${m.flatShading ? 1 : 0}|${em}|${(m.emissiveIntensity ?? 1).toFixed(2)}|${m.depthWrite ? 1 : 0}|${m.polygonOffset ? m.polygonOffsetFactor + "," + m.polygonOffsetUnits : ""}|${Object.keys(m.defines || {}).sort().join(",")}`;
+    let sm = shared.get(key);
+    if (!sm) {
+      sm = m.clone();
+      sm.color.setRGB(1, 1, 1);
+      sm.vertexColors = true;
+      sm.name = "nb_baked_" + shared.size;
+      shared.set(key, sm);
+    }
+    const g = o.geometry.clone();
+    const pos = g.attributes.position;
+    const old = m.vertexColors ? g.attributes.color : null;
+    const arr = new Float32Array(pos.count * 3);
+    col.copy(m.color);
+    for (let i = 0; i < pos.count; i++) {
+      let r = col.r, gg = col.g, b = col.b;
+      if (old) { r *= old.getX(i); gg *= old.getY(i); b *= old.getZ(i); }
+      arr[i * 3] = r; arr[i * 3 + 1] = gg; arr[i * 3 + 2] = b;
+    }
+    g.setAttribute("color", new THREE.BufferAttribute(arr, 3));
+    o.geometry = g;
+    o.material = sm;
+  });
+  return shared.size;
+}
 function mergeModelMeshes(model, opts = {}) {
   model.updateMatrixWorld(true);
   const inv = new THREE.Matrix4().copy(model.matrixWorld).invert();
   const groups = new Map();
   const includeWalkable = !!opts.includeWalkable;
+  if (opts.bakeColors !== false) bakeModelSolidColors(model);
   model.traverse((o) => {
     if (!o.isMesh || !o.visible || o.userData._nbEnvProp || (!includeWalkable && o.userData._nbWalkPrio) || o.isInstancedMesh || o.isSkinnedMesh || Array.isArray(o.material) || !o.geometry?.attributes?.position) return;
     // 거울처럼 뒤집힌 조각은 합치면 면 방향이 뒤집혀 안 보일 수 있어서 그대로 둔다
