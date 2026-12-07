@@ -759,7 +759,7 @@ export const ROAD_SEGMENTS = [
   { a: [2190.2, -1931.3], b: [2414.3, -1897], width: 25, sidewalk: 10, lanes: 6 },
   { a: [2414.3, -1897], b: [2974.8, -2342.1], width: 20, curve: [2410.3, -1870.2], sidewalk: 10, lanes: 6 },
   { a: [2974.8, -2342.1], b: [2692.6, -2690.6], width: 25, curve: [2913.8, -2589.8], sidewalk: 10 },
-  { a: [2974.8, -2342.1], b: [3274.4, -2592.5], width: 20, curve: [3128.7, -2477.5], sidewalk: 10, railing: true, lanes: 6 },
+  { a: [2974.8, -2342.1], b: [3274.4, -2592.5], width: 20, curve: [3128.7, -2477.5], sidewalk: 10, railing: true, lanes: 6, bridge: true },
   { a: [2692.6, -2690.6], b: [2483.1, -2825.7], width: 25, sidewalk: 10 },
   { a: [1897, -2993.9], b: [2250.1, -2969.6], width: 15, sidewalk: 10 },
   { a: [1897, -2993.9], b: [1972.7, -4714.4], width: 25, sidewalk: 15, lanes: 6 },
