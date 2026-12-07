@@ -230,6 +230,12 @@
   .parkpoly-vtx { fill: #9cf77a; stroke: #1f4a16; stroke-width: 2; cursor: grab; pointer-events: all; transform-box: fill-box; transform-origin: center; transform: scale(var(--icon-k, 1)); }
   .parkpoly-mid { fill: #fff; fill-opacity: 0.85; stroke: #2f7a2a; stroke-width: 1.5; cursor: pointer; pointer-events: all; transform-box: fill-box; transform-origin: center; transform: scale(var(--icon-k, 1)); }
   /* 강(물) — 고도 구역처럼 수면 영역을 다각형으로 직접 그린다. 바깥 연초록 윤곽이 고수부지(둔치) */
+  /* 🌊 자동 하천(river_data.js) — 읽기 전용, 버튼으로만 켠다 */
+  #riverLayer { pointer-events: none; }
+  #riverLayer .rv-water { fill: rgba(30, 120, 220, 0.55); stroke: none; }
+  #riverLayer .rv-bank { fill: rgba(120, 200, 90, 0.45); stroke: none; }
+  #riverLayer .rv-txt { fill: #0b3f73; font-size: 22px; font-weight: 700; paint-order: stroke; stroke: rgba(255,255,255,0.85); stroke-width: 4px; }
+  #riverToggleBtn.active { background: #1f6fb8 !important; border-color: #4aa0e8 !important; }
   .water-bank { fill: none; stroke: rgba(126, 196, 128, 0.5); stroke-width: 2; stroke-dasharray: 7 5; vector-effect: non-scaling-stroke; pointer-events: none; }
   .water-poly { fill: rgba(46, 134, 206, 0.38); stroke: #1d6fb8; stroke-width: 2.4; vector-effect: non-scaling-stroke; stroke-dasharray: 8 4; cursor: grab; pointer-events: all; }
   .water-poly.selected { fill: rgba(70, 170, 235, 0.45); stroke: #6fd0ff; stroke-width: 3.4; stroke-dasharray: none; }
@@ -467,6 +473,7 @@
     <div id="viewModeSeg" role="group" aria-label="2D/3D 전환" title="2D 지도 편집 ↔ 3D로 보기(게임과 같은 단차 계산) — 단축키 Tab">
       <button type="button" data-view="2d" class="active">🗺 2D</button><button type="button" data-view="3d">🧊 3D</button>
     </div>
+    <button id="riverToggleBtn" type="button" title="자동으로 만든 하천(river_data.js) — 파랑 = 물, 연두 = 고수부지. 보기만 하는 그림이라 클릭·편집에 끼어들지 않고, 다른 보기 설정과 따로 켜고 끕니다. 다시 만들려면 python3 tools/make_rivers.py">🌊 하천</button>
     <button id="viewPopBtn" type="button" title="배경 지도·라벨·스카이뷰·차선·지형 그림·레이어 보기 설정">👁 보기 ▾</button>
     <span class="hint" id="statusText">neighborhood3d.js 불러오는 중…</span>
     <button id="undoBtn" title="되돌리기 (Ctrl+Z)" disabled>↶ 되돌리기</button>
@@ -1416,6 +1423,10 @@
   const handleLayer = el("g", {});
   svg.appendChild(parkLayer);
   svg.appendChild(waterLayer);
+  // 자동 하천 — 보기 필터(editor-layer)와 무관한 별도 레이어. 도로 아래라 다리가 그대로 보인다.
+  const riverLayer = el("g", { id: "riverLayer" });
+  riverLayer.style.display = "none";
+  svg.appendChild(riverLayer);
   svg.appendChild(aptLayer);
   svg.appendChild(sidewalkLayer);
   svg.appendChild(roadLayer);
@@ -6364,6 +6375,51 @@
   };
   setDockCat(null);
 
+  // ── 🌊 자동 하천 보기(읽기 전용) ──
+  const riverToggleBtn = document.getElementById("riverToggleBtn");
+  let riverDrawn = false;
+  async function drawRivers() {
+    const { RIVERS } = await import("./river_data.js?v=20261207a");
+    const d = { w: [], b: [] };
+    const labels = new Map(); // 이름별 가장 큰 물 조각에 이름 하나
+    for (const r of RIVERS) {
+      const p = r.p;
+      let s = "";
+      let area = 0, cx = 0, cz = 0;
+      for (let i = 0; i < p.length; i += 3) {
+        const [px, py] = rawToPx(p[i], p[i + 1]);
+        s += (i ? "L" : "M") + px.toFixed(1) + " " + py.toFixed(1);
+        const j = (i + 3) % p.length;
+        const cr = p[i] * p[j + 1] - p[j] * p[i + 1];
+        area += cr; cx += (p[i] + p[j]) * cr; cz += (p[i + 1] + p[j + 1]) * cr;
+      }
+      d[r.k === "w" ? "w" : "b"].push(s + "Z");
+      if (r.k === "w" && r.n !== "하천" && Math.abs(area) > 1e-6) {
+        const prev = labels.get(r.n);
+        if (!prev || Math.abs(area) > prev.a) labels.set(r.n, { a: Math.abs(area), x: cx / (3 * area), z: cz / (3 * area) });
+      }
+    }
+    riverLayer.appendChild(el("path", { class: "rv-bank", d: d.b.join("") }));
+    riverLayer.appendChild(el("path", { class: "rv-water", d: d.w.join("") }));
+    for (const [name, L] of labels) {
+      const [px, py] = rawToPx(L.x, L.z);
+      const t = el("text", { class: "rv-txt", x: px, y: py, "text-anchor": "middle" });
+      t.textContent = name;
+      riverLayer.appendChild(t);
+    }
+    riverDrawn = true;
+  }
+  async function setRiverVisible(on) {
+    riverToggleBtn.classList.toggle("active", on);
+    try { localStorage.setItem("editorShowRivers", on ? "1" : "0"); } catch (err) { /* 무시 */ }
+    if (on && !riverDrawn) {
+      try { await drawRivers(); } catch (err) { console.warn("river_data.js를 못 불러왔다", err); riverToggleBtn.classList.remove("active"); return; }
+    }
+    riverLayer.style.display = on ? "" : "none";
+  }
+  riverToggleBtn.addEventListener("click", () => setRiverVisible(riverLayer.style.display === "none"));
+  try { if (localStorage.getItem("editorShowRivers") === "1") setRiverVisible(true); } catch (err) { /* 무시 */ }
+
   // ── 👁 보기 설정 팝업 ──
   const viewPop = document.getElementById("viewPop");
   const viewPopBtn = document.getElementById("viewPopBtn");
@@ -6634,7 +6690,7 @@
   undoBtn.addEventListener("click", undo);
   redoBtn.addEventListener("click", redo);
   // 바꾸기 직전에 기록: 지도(마커·손잡이·빈 곳 누르기), 오른쪽 패널(입력칸·버튼), 툴바의 추가/삭제 버튼
-  const NO_CHECKPOINT = "#undoBtn, #redoBtn, #zoomInBtn, #zoomOutBtn, #searchInput, #labelToggleWrap, #skyToggleWrap, #laneToggleWrap, #terrainToggleWrap, #roadHousesDefaultWrap, #layerFilterGroup, #tbScrollLeft, #tbScrollRight, #panelHeader, #exportBtn, #ghSaveBtn";
+  const NO_CHECKPOINT = "#undoBtn, #redoBtn, #zoomInBtn, #zoomOutBtn, #searchInput, #labelToggleWrap, #skyToggleWrap, #laneToggleWrap, #terrainToggleWrap, #roadHousesDefaultWrap, #layerFilterGroup, #riverToggleBtn, #tbScrollLeft, #tbScrollRight, #panelHeader, #exportBtn, #ghSaveBtn";
   document.addEventListener("pointerdown", (ev) => {
     const t = ev.target;
     if (!t || !t.closest || t.closest(NO_CHECKPOINT)) return;

@@ -164,7 +164,13 @@ function nearestOnPolyline(pts, cum, p) {
 function roadInfo(seg) {
   const pts = roadPolylineRaw(seg);
   const cum = cumulative(pts);
-  return { seg, pts, cum, L: cum[cum.length - 1], half: seg.width / 2 };
+  // 바운딩박스(도로 수가 많을 때 "이 점 근처 도로인가"를 먼저 싸게 거른다)
+  let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+  for (const [x, z] of pts) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (z < z0) z0 = z; if (z > z1) z1 = z; }
+  return { seg, pts, cum, L: cum[cum.length - 1], half: seg.width / 2, x0, x1, z0, z1 };
+}
+function nearBox(r, x, z, pad) {
+  return x >= r.x0 - pad && x <= r.x1 + pad && z >= r.z0 - pad && z <= r.z1 + pad;
 }
 // (x,z)에서 가장 가까운 도로 — 도로 가장자리에서 extra만큼 바깥까지 찾는다. 여러 도로가 겹치는 곳에서는
 // "도로 안쪽으로 더 깊이 들어가 있는" 도로를 고른다. 없으면 null.
@@ -173,7 +179,7 @@ function roadInfo(seg) {
 function nearestOf(info, x, z, extra) {
   let best = null;
   info.forEach((r, i) => {
-    if (r.L < 1e-3) return;
+    if (r.L < 1e-3 || !nearBox(r, x, z, r.half + extra)) return;
     const near = nearestOnPolyline(r.pts, r.cum, [x, z]);
     if (near.dist > r.half + extra) return;
     const score = near.dist - r.half;
@@ -274,7 +280,7 @@ export function computeRoadMarkings(segs, midList = [], zones = []) {
     for (let k = 0; k < info.length; k++) {
       if (k === e.i || group.some((o) => o.i === k)) continue;
       const rk = info[k];
-      if (rk.L < 1e-3) continue;
+      if (rk.L < 1e-3 || !nearBox(rk, e.x, e.z, rk.half + 3)) continue;
       const near = nearestOnPolyline(rk.pts, rk.cum, [e.x, e.z]);
       if (near.dist > rk.half + 3) continue;
       if (near.s < JOIN_THRESH || near.s > rk.L - JOIN_THRESH) continue; // 끝 근처면 ①에서 다룬다
