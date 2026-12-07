@@ -800,6 +800,7 @@
       const sm = line.match(/sidewalk:\s*([\d.]+)/);
       if (sm) seg.sidewalk = parseFloat(sm[1]);
       if (/\brailing:\s*true/.test(line)) seg.railing = true;
+      if (/\bbridge:\s*true/.test(line)) seg.bridge = true;
       const km = line.match(/\bkind:\s*"(walk|school|expressway)"/);
       if (km) seg.kind = km[1];
       const owm = line.match(/\boneway:\s*(-?1)\b/);
@@ -850,8 +851,22 @@
     for (const raw of lines) {
       const line = raw.trim();
       if (!line.startsWith("{")) continue;
+      const id = grab(line, /id:\s*(-?\d+)/, Number);
+      const pm = line.match(/pts:\s*(\[\[[\s\S]*\]\])/);
+      if (pm) {
+        try {
+          const pts = JSON.parse(pm[1]).filter((p) => Array.isArray(p) && p.length >= 2).map(([x, z]) => [+x, +z]);
+          if (pts.length >= 3) {
+            const pk = { id, pts };
+            const name = grab(line, /name:\s*"([^"]*)"/, String);
+            if (name) pk.name = name;
+            parks.push(pk);
+          }
+        } catch (err) { /* 깨진 줄은 건너뜀 */ }
+        continue;
+      }
       parks.push({
-        id: grab(line, /id:\s*(-?\d+)/, Number),
+        id,
         x: grab(line, /\bx:\s*(-?[\d.]+)/, Number),
         z: grab(line, /\bz:\s*(-?[\d.]+)/, Number),
         w: grab(line, /\bw:\s*(-?[\d.]+)/, Number),
@@ -1748,7 +1763,7 @@
       const ptsE = roadPolylinePx(seg), offE = seg.width / 2 / SCALE;
       [-offE, offE].forEach((o) => node.sidewalk.appendChild(el("path", { d: offsetPolylineD(ptsE, o), class: "elev-mark" })));
     }
-    if (!seg.sidewalk && !seg.houses) return;
+    if (!seg.sidewalk && !seg.railing && !seg.houses) return;
     const pts = roadPolylinePx(seg);
     if (seg.sidewalk) {
       const sw = seg.sidewalk / SCALE;
@@ -1756,13 +1771,13 @@
       [-off, off].forEach((o) => {
         node.sidewalk.appendChild(el("path", { d: offsetPolylineD(pts, o), class: "sidewalk-line", fill: "none", "stroke-width": sw, style: `stroke: ${SIDEWALK_COLOR[seg.swStyle] || SIDEWALK_COLOR.gray}` }));
       });
-      if (seg.railing) {
-        // 울타리 미리보기: 보도 도로 쪽 가장자리를 따라 짙은 점선
-        const ro = (seg.width / 2 + 0.25) / SCALE;
-        [-ro, ro].forEach((o) => {
-          node.sidewalk.appendChild(el("path", { d: offsetPolylineD(pts, o), class: "railing-line", fill: "none" }));
-        });
-      }
+    }
+    if (seg.railing) {
+      // 울타리 미리보기: 보도 도로 쪽 가장자리를 따라 짙은 점선
+      const ro = (seg.width / 2 + 0.25) / SCALE;
+      [-ro, ro].forEach((o) => {
+        node.sidewalk.appendChild(el("path", { d: offsetPolylineD(pts, o), class: "railing-line", fill: "none" }));
+      });
     }
     if (seg.houses) {
       // 주변 주택 자동생성 미리보기: A→B 기준 왼쪽(-1), 오른쪽(+1) 방향에 점선 주택대 표시 (빌라 전용은 하늘색)
@@ -1809,11 +1824,12 @@
       const st = roadStyleOf(node.seg);
       const kindText = (st.kind === "walk" ? " · 보행용 도로" : st.kind === "school" ? ` · 어린이 보호구역 · ${st.lanes}차로` : st.kind === "expressway" ? ` · 🛣 고속화도로 · ${st.lanes}차로` : ` · ${st.lanes}차로`)
         + (st.oneway ? " · 일방통행" : "")
+        + (node.seg.bridge ? " · 🌉 다리" : "")
         + (node.seg.elevA > 0 || node.seg.elevB > 0 ? ` · 고가 ${node.seg.elevA || 0}→${node.seg.elevB || 0}m` : "");
       const houseText = node.seg.houses
         ? ` · 🏘️ ${node.seg.houseStyle === "villa" ? "5층 다세대빌라" : "주택자동"}(${node.seg.houses === "left" ? "왼쪽" : node.seg.houses === "right" ? "오른쪽" : "양쪽"}${node.seg.houseRows === 2 ? "·2열" : ""})`
         : "";
-      return `도로 #${node.index} · 폭 ${node.seg.width}m${kindText}${node.seg.curve ? " · 곡선" : ""}${node.seg.sidewalk ? ` · 보도 ${node.seg.sidewalk}m` : ""}${houseText}`;
+      return `도로 #${node.index} · 폭 ${node.seg.width}m${kindText}${node.seg.curve ? " · 곡선" : ""}${node.seg.sidewalk ? ` · 보도 ${node.seg.sidewalk}m` : ""}${node.seg.railing ? " · 🚧 울타리" : ""}${houseText}`;
     });
     updateRoadVisual(node);
     return node;
@@ -4199,6 +4215,7 @@
       railBox.checked = !!node.seg.railing;
       railBox.style.cssText = "width:18px; height:18px;";
       railBox.addEventListener("change", () => {
+        checkpoint();
         if (railBox.checked) node.seg.railing = true; else delete node.seg.railing;
         updateRoadVisual(node);
       });
@@ -6303,7 +6320,7 @@
   function serializeRoad(r) {
     const curvePart = r.curve ? `, curve: [${fmtNum(r.curve[0])}, ${fmtNum(r.curve[1])}]` : "";
     const sidewalkPart = r.sidewalk ? `, sidewalk: ${fmtNum(r.sidewalk)}` : "";
-    const railingPart = r.sidewalk && r.railing ? ", railing: true" : "";
+    const railingPart = r.railing ? ", railing: true" : "";
     const kindPart = r.kind === "walk" || r.kind === "school" || r.kind === "expressway" ? `, kind: "${r.kind}"` : "";
     const onewayPart = r.oneway === 1 || r.oneway === -1 ? `, oneway: ${r.oneway}` : "";
     const elevPart = (r.elevA > 0 ? `, elevA: ${fmtNum(r.elevA)}` : "") + (r.elevB > 0 ? `, elevB: ${fmtNum(r.elevB)}` : "");
