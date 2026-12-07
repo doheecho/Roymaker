@@ -13,9 +13,9 @@ import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly
 import { FENCE_TYPES, DEFAULT_FENCE_TYPE } from "./fence_types.js?v=20261125b";
 import { TERRAIN_ALIGN, TERRAIN_GLB_FILE } from "./terrain_align.js?v=20261205a";
 import * as TS from "./terrain_shapes.js?v=20261207b";
-import { BG_HOUSES, BG_HOUSE_TINTS } from "./bg_houses_data.js?v=20261203l";
-import { buildBgHouses } from "./bg_houses.js?v=20261203l";
-import { buildAptComplexes } from "./apt_complexes.js?v=20261204a";
+import { BG_HOUSES, BG_HOUSE_TINTS } from "./bg_houses_data.js?v=20261207a";
+import { buildBgHouses } from "./bg_houses.js?v=20261207a";
+import { buildAptComplexes } from "./apt_complexes.js?v=20261207a";
 
 let bgHouseSystem = null;
 let aptComplexSystem = null;
