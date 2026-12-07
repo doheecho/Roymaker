@@ -280,13 +280,8 @@ const AREA_MAX_Z = Math.max(...ALL_COORD_ZS) * WORLD_SCALE + AREA_MARGIN;
 // (2026-12-03: 지형이 약 15×20km로 넓어졌는데 이동은 예전 동네 범위에서 막혀 있었다)
 let WALK_MIN_X = AREA_MIN_X, WALK_MAX_X = AREA_MAX_X, WALK_MIN_Z = AREA_MIN_Z, WALK_MAX_Z = AREA_MAX_Z;
 
-const ITEM_COUNT = 10;
 const ENEMY_COUNT = 5;
 const PICKUP_RADIUS = 1.7;
-const ITEM_REWARD_MIN = 500;
-const ITEM_REWARD_MAX = 1500;
-const ENEMY_REWARD_MIN = 1000;
-const ENEMY_REWARD_MAX = 3000;
 // 거리 모험을 본편 능력치와 연결한다 — 스트레스·비행화가 높을수록 불량배가 늘고, 인싸력이
 // 충분하면 친구가 동네에 나와 있어서 만나 놀 수 있다(main.js의 getAdventureStatContext로 읽어온다).
 const ENEMY_COUNT_MAX = 10;
@@ -377,9 +372,6 @@ function isNeighborhoodViewActive() {
 }
 function rand(min, max) {
   return min + Math.random() * (max - min);
-}
-function randStep100(min, max) {
-  return Math.round(rand(min, max) / 100) * 100;
 }
 
 function is3DWorldPaused() {
@@ -1351,7 +1343,11 @@ function terrainRegionAt(x, z) {
   }
   if (terrainShapes.length) {
     const hit = shapeHitAt(x, z, -1, true);
-    if (hit) { const S = terrainShapes[hit.si]; return 1e7 + hit.si * 1000 + (S.flat || S.coarse ? 0 : hit.ti); }
+    if (hit) {
+      const S = terrainShapes[hit.si];
+      if (S.meta && S.meta.river) return S.meta.water ? 1.9e7 : 1.9e7 + 1; // 하천 타일 이음매는 같은 영역
+      return 1e7 + hit.si * 1000 + (S.flat || S.coarse ? 0 : hit.ti);
+    }
   }
   const epY = parkHillsEastPortalApproachHeightAt(x, z);
   if (epY !== null) return 2.5e7 + Math.round(epY / (0.3 * WORLD_SCALE));
@@ -1497,7 +1493,7 @@ function refineTerrainMeshForShapes(mesh, opts = {}) {
     const m = S.meta;
     if (!m || !m.river) return { big: 40, small: 2 };
     const lod = riverLod(m.dist);
-    return { big: m.wide ? (lod < 2 ? 40 : 80) : (lod < 2 ? 16 : 40), small: [2, 6, 16][lod] };
+    return { big: m.wide ? (lod < 2 ? 40 : 80) : (lod < 2 ? 32 : 40), small: [2, 6, 16][lod] };
   };
   // 넓은 구역은 상자(bbox)로 고르면 대각선으로 흐르는 하천 조각 하나가 1.5km 네모를 통째로 잘게 만든다 —
   // 다각형이 실제로 지나가는 칸만 표시한 격자(coverage)로 "근처"를 판단한다(2026-12-07)
@@ -1558,8 +1554,12 @@ function refineTerrainMeshForShapes(mesh, opts = {}) {
     const h = shapeHitAt(P[0], P[2], -1, true);
     if (!h) return -1;
     const S = terrainShapes[h.si];
+    // 자동 하천 조각은 400px 타일로 잘려 있다 — 같은 종류(물/고수부지) 조각끼리의 이음매는 높이가 이어지니
+    // 같은 영역으로 본다(이음매마다 잘게 쪼개던 게 지형 삼각형 수십만 개를 만들었다, 2026-12-07)
+    if (S.meta && S.meta.river) return S.meta.water ? 999000 : 999001;
     return h.si * 1000 + (S.flat || S.coarse ? 0 : h.ti);
   };
+  const walledRegion = (r) => r >= 999000 || (r >= 0 && !!terrainShapes[Math.floor(r / 1000)]?.walls); // 999000+ = 하천(모두 옹벽)
   const meshYAt = (x, z) => yCache.get(x, z, meshYAtRaw);
   const meshYAtRaw = (x, z) => {
     const sm = parkHillsTerrainMaskSample(x, z);
@@ -1595,8 +1595,12 @@ function refineTerrainMeshForShapes(mesh, opts = {}) {
     const big = lvl === 2 ? BIG : lvl.big, small = lvl === 2 ? SMALL : lvl.small;
     let split = false;
     if (near && depth < 20) {
-      if (m > big * big) split = true;
-      else if (m > small * small) {
+      if (m > big * big) {
+        // 촘촘한 구역 근처라도 세 꼭짓점·변 가운데가 모두 구역 밖(맨 지형)이면 두 배 크기까지는 그대로 둔다 —
+        // 맨 지형은 원래 60m 삼각형이라 더 쪼개도 모양이 같고 삼각형 수만 늘었다(2026-12-07)
+        split = !(lvl === 2 && m <= 4 * big * big && region(A) === -1 && region(B) === -1 && region(C) === -1
+          && region(mid(A, B)) === -1 && region(mid(B, C)) === -1 && region(mid(C, A)) === -1);
+      } else if (m > small * small) {
         const ra = region(A), rb = region(B), rc = region(C);
         const hasShape = ra >= 0 || rb >= 0 || rc >= 0;
         const limit2 = hasShape || lvl !== 2 ? small * small : PH_STEP_EDGE * PH_STEP_EDGE;
@@ -1622,9 +1626,7 @@ function refineTerrainMeshForShapes(mesh, opts = {}) {
       // 옹벽이 실제로 서 있는 구역 경계에서만 삼각형을 낮춰 수직 단차를 깔끔하게 가린다.
       // walls:false 구역이나 금파힐 데크 눌림 경계(-2)에서 삼각형을 낮추면 옹벽 없이 땅이 찢어져 하늘이 비친다.
       const touchesMask = ra === -2 || rb === -2 || rc === -2;
-      const hasWalledShape = (ra >= 0 && terrainShapes[Math.floor(ra / 1000)]?.walls)
-        || (rb >= 0 && terrainShapes[Math.floor(rb / 1000)]?.walls)
-        || (rc >= 0 && terrainShapes[Math.floor(rc / 1000)]?.walls);
+      const hasWalledShape = walledRegion(ra) || walledRegion(rb) || walledRegion(rc);
       // 단, 경계 삼각형이 큰 곳(먼 하천: 6~16m)은 누르면 옆 삼각형과 몇 m짜리 틈이 벌어져 하늘이 하얀 톱니로
       // 비친다(2026-12-07) — 거기선 꼭짓점 높이 그대로 비탈로 잇는다(멀리서 보면 자연스러운 둑으로 보인다)
       const fineEdge = lvl === 2 || lvl.small <= 2 * W + 1e-9; // small은 월드 단위(raw×W)
@@ -9224,14 +9226,6 @@ function randomStreetSpot() {
   return [x, z];
 }
 
-function makeCoin() {
-  const mesh = new THREE.Mesh(
-    new THREE.OctahedronGeometry(0.5, 0),
-    new THREE.MeshStandardMaterial({ color: 0xffd34d, emissive: 0x5a3c00, emissiveIntensity: 0.3, metalness: 0.5, roughness: 0.3 })
-  );
-  mesh.castShadow = true;
-  return mesh;
-}
 
 // 불량배: 서 있지 않고 행인처럼 보도를 어슬렁거린다(이름표 없음 — 모습으로 알아보게). 닿으면 예전처럼
 // "혼내줬다" 보상(updatePickups). 쫓아오기 같은 이벤트는 나중에 따로 만든다. 모습은 행인보다 조금 큰
@@ -9591,11 +9585,6 @@ function showToast(text, ms = 1600) {
   }, ms);
 }
 
-function remainingCounts() {
-  const itemsLeft = items.filter((it) => !it.taken).length;
-  const enemiesLeft = enemies.filter((en) => !en.defeated).length;
-  return { itemsLeft, enemiesLeft };
-}
 
 const FREE_ROAM_SEC_PER_MIN = 2.0; // 현실 2초 = 게임 1분
 const HOME_SPAWN_X = 1.3;
@@ -11477,7 +11466,6 @@ function updateSignals(dt) {
 //   멀어진 차는 캐릭터 근처로 다시 보낸다. 차 한 대 자리는 "골목에서 나오는 차" 이벤트 전용이다.
 // ════════════════════════════════════════════════════════════════════════════
 const CAR_COUNT = 18;
-const BUS_COUNT = 4; // 반은 파란 간선버스, 반은 초록 지선버스
 // 배달 오토바이: 스쿠터 + 헬멧 쓴 배달원 + 뒤에 배달통. 차처럼 차로·신호를 따르되 더 빠르고 바깥 차로 쪽으로 달리며,
 // 꺾을 때 몸을 기울인다.
 const MOTO_COUNT = 4;

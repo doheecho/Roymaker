@@ -12,17 +12,15 @@
 높이 격자는 게임에서 뽑는다(지형 GLB는 meshopt로 압축돼 있어 파이썬으로 직접 읽기 번거롭다):
     node tools/river_dem_grid.cjs        # → tools/.cache/dem_grid.f32 (+ .json)
     python3 tools/make_rivers.py         # → river_data.js
-필요한 패키지: numpy pillow scipy scikit-image shapely(>=2.1) rasterio
+필요한 패키지: numpy pillow scipy scikit-image shapely(>=2.1)
 """
-import json, os, sys, time
+import json, os, time
 import numpy as np
 from PIL import Image, ImageDraw
 from scipy import ndimage as ndi
 from scipy.spatial import cKDTree
 from skimage.morphology import disk, skeletonize
-import rasterio.features
 import shapely
-from shapely.geometry import shape as to_shape
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MAP = os.path.join(ROOT, "img/editor_naver/map_wide.webp")
@@ -413,9 +411,6 @@ def water_levels(wk, wide):
 
     wg = to_grid(wk)
     wideg = to_grid(wk & wide) & wg
-    # 한강(넓은 물): 지형 DEM이 수면을 그대로 담고 있다(서쪽 -57.3, 잠실수중보 위 -53.8) — 가장자리 칸이 둔치 높이를
-    # 섞지 않게 주변 7칸 최솟값을 쓴다.
-    dem_min7 = ndi.minimum_filter(D, size=7)
     # 좁은 하천: 90m DEM이 하천 골을 못 담아 물 칸 값이 둑 높이다 — 주변 낮은 땅(물 칸 뺀 하위 10%)보다 STREAM_DROP 아래로
     Dm = np.where(wg, np.inf, D)
     g10 = ndi.percentile_filter(Dm, 10, size=25)
@@ -467,77 +462,6 @@ def sample_grid(F, st, px, py):
             + F[j0 + 1, i0] * (1 - fx) * fy + F[j0 + 1, i0 + 1] * fx * fy)
 
 
-# ─────────────────────────────── 4) 조각 나누기 ───────────────────────────────
-def make_pieces(kind, wide):
-    """kind: 0 없음 / 1 물 / 2 고수부지. 같은 종류·같은 칸 안에서 이어진 덩어리 하나가 조각 하나.
-    조각에 구멍이 있으면(섬 등) 칸을 4등분해 구멍을 가른다 — 게임 구역은 구멍 없는 단순 다각형만 다룬다."""
-    H, W = kind.shape
-    piece = np.zeros((H, W), np.int32)
-    info = [None]  # id → (kind, wide)
-
-    def process(m, y0, x0, size, k, wd):
-        lab, n = ndi.label(m, structure=CROSS)
-        for c, sl in enumerate(ndi.find_objects(lab), 1):
-            if sl is None:
-                continue
-            mc = lab[sl] == c
-            hole = (ndi.binary_fill_holes(mc) & ~mc).any()
-            if hole and size > 8:
-                h2 = size // 2
-                for qy in (0, h2):
-                    for qx in (0, h2):
-                        sub = np.zeros_like(m)
-                        sub[qy:qy + h2, qx:qx + h2] = (lab == c)[qy:qy + h2, qx:qx + h2]
-                        if sub.any():
-                            process(sub[qy:qy + h2, qx:qx + h2], y0 + qy, x0 + qx, h2, k, wd)
-                continue
-            ys, xs = sl
-            tgt = piece[y0 + ys.start:y0 + ys.stop, x0 + xs.start:x0 + xs.stop]
-            tgt[mc] = len(info)
-            info.append((k, wd))
-
-    for k in (1, 2):
-        for wd, T in ((True, TILE_WIDE), (False, TILE_NARROW)):
-            mk = (kind == k) & (wide == wd)
-            if not mk.any():
-                continue
-            for ty in range(0, H, T):
-                for tx in range(0, W, T):
-                    sub = mk[ty:ty + T, tx:tx + T]
-                    if sub.any():
-                        full = np.zeros((T, T), bool)
-                        full[: sub.shape[0], : sub.shape[1]] = sub
-                        process(full, ty, tx, T, k, wd)
-    log("pieces", len(info) - 1)
-    return piece, info
-
-
-def polygonize(piece):
-    geoms = {}
-    for g, v in rasterio.features.shapes(piece, mask=piece > 0, connectivity=4):
-        v = int(v)
-        poly = to_shape(g)
-        if v in geoms:  # 한 조각에서 여러 다각형이 나오면(대각선으로만 닿는 픽셀) 큰 것만 쓴다
-            if poly.area > geoms[v].area:
-                geoms[v] = poly
-        else:
-            geoms[v] = poly
-    ids = sorted(geoms)
-    polys = [geoms[i] for i in ids]
-    simp = shapely.coverage_simplify(polys, tolerance=SIMPLIFY_PX)
-    out = {}
-    bad = 0
-    for i, p0, p in zip(ids, polys, simp):
-        if p.is_empty or not p.is_valid or p.geom_type != "Polygon" or p.area < 0.5:
-            bad += 1
-            p = p0  # 단순화가 망가뜨리면 원본(계단 모양)을 쓴다
-        if len(p.interiors):
-            p = shapely.Polygon(p.exterior)
-        out[i] = p
-    log("polygons", len(out), "fallback", bad)
-    return out
-
-
 # ─────────────────────── 4b) 벡터 조각(계단 없는 매끈한 물가) ───────────────────────
 # 픽셀 경계를 그대로 다각형으로 만들면 거의 곧은 물가가 계단 모양이 된다(사용자 지적, 2026-12-07). 그래서
 # ① 물·하천 영역(물+고수부지) 전체 윤곽을 먼저 다각형으로 만들고 Chaikin으로 둥글게 다듬은 뒤
@@ -547,16 +471,6 @@ TILE_VEC = 400
 CHAIKIN_ITERS = 3
 SMOOTH_SIGMA = 2.6   # 경계를 흐리는 정도(px) — 클수록 둥글다
 SIMPLIFY_VEC = 0.35  # 꼭짓점 줄이기 허용 오차(px≈1.6m)
-
-
-def _chaikin(coords, iters):
-    P = np.asarray(coords, float)
-    if len(P) > 1 and np.allclose(P[0], P[-1]):
-        P = P[:-1]
-    for _ in range(iters):
-        Q = np.roll(P, -1, axis=0)
-        P = np.stack([0.75 * P + 0.25 * Q, 0.25 * P + 0.75 * Q], 1).reshape(-1, 2)
-    return P
 
 
 def _smooth_geom(mask, min_area):
@@ -621,30 +535,6 @@ def vector_pieces(kind, wide_all):
                         pieces.append((k, r))
     log("vector pieces", len(pieces))
     return pieces, Ws, Bs
-
-
-# ─────────────────────────────── 5) 내보내기 ───────────────────────────────
-def name_pieces(piece, info, wide, kind):
-    seeds, names = [], []
-    for nm, pts in NAMED.items():
-        for p in pts:
-            seeds.append(p)
-            names.append(nm)
-    tree = cKDTree(np.array(seeds, float))
-    objs = ndi.find_objects(piece)
-    out = {}
-    for pid, sl in enumerate(objs, 1):
-        if sl is None:
-            continue
-        k, wd = info[pid]
-        if wd:
-            out[pid] = "한강"
-            continue
-        ys, xs = sl
-        cy, cx = (ys.start + ys.stop) / 2, (xs.start + xs.stop) / 2
-        d, j = tree.query((cx, cy))
-        out[pid] = names[j] if d < 900 else "하천"
-    return out
 
 
 def main():
