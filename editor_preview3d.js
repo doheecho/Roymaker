@@ -8,7 +8,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
-import * as TS from "./terrain_shapes.js?v=20261207a";
+import * as TS from "./terrain_shapes.js?v=20261207b";
 
 export function createShapePreview(ctx) {
   // ── 창 ──

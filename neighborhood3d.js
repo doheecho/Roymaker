@@ -7,11 +7,12 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import * as MAP_DATA from "./map_data.js?v=20261206e";
+import * as MAP_DATA from "./map_data.js?v=20261207a";
+import { RIVERS, RIVER_BANK_ABOVE, RIVER_BED_BELOW } from "./river_data.js?v=20261207a";
 import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D, isElevatedRoad, roadOneway } from "./road_markings.js?v=20261206a";
 import { FENCE_TYPES, DEFAULT_FENCE_TYPE } from "./fence_types.js?v=20261125b";
 import { TERRAIN_ALIGN, TERRAIN_GLB_FILE } from "./terrain_align.js?v=20261205a";
-import * as TS from "./terrain_shapes.js?v=20261207a";
+import * as TS from "./terrain_shapes.js?v=20261207b";
 import { BG_HOUSES, BG_HOUSE_TINTS } from "./bg_houses_data.js?v=20261203l";
 import { buildBgHouses } from "./bg_houses.js?v=20261203l";
 import { buildAptComplexes } from "./apt_complexes.js?v=20261204a";
@@ -1255,10 +1256,18 @@ function offsetPolygonOutward(poly, dists) {
     return [x + bx * d, z + bz * d];
   });
 }
-let waterZoneInfo = []; // buildWaterSurfaces()가 수면을 그릴 때 쓸 { name, poly:[[x,z]], waterY }
+// 수면 조각 { name, poly:[[x,z]], levels:[꼭짓점마다 수면 높이], shore:[변마다 물가인지] | null(전부 물가), wide } — raw 단위
+let waterZoneInfo = [];
+let riverBankInfo = []; // 고수부지(둔치) 조각 { name, poly } — 다리 진입로·교각 판정용
+let waterLevelShapes = [], riverAreaShapes = []; // raw 단위 빠른 조회용(terrain_shapes 격자 색인 재사용)
+// 자동 하천(river_data.js — tools/make_rivers.py가 네이버 지도·지형 높이로 만든다): 한강·중랑천·청계천 등 지도에 나오는
+// 하천 전부를 물·고수부지 조각으로 나눠 둔 것. 꼭짓점마다 수면 높이(L)가 있어 하류로 갈수록 낮아진다.
+// 물 조각 = 강바닥(L - RIVER_BED_BELOW) 구역 + 그 위 수면, 고수부지 조각 = L + RIVER_BANK_ABOVE(1m) 평지.
+// 우리집에서 먼 조각일수록 지형을 덜 잘게 다듬는다(meta.dist) — 화면에는 2km 안쪽만 그려진다.
 function synthesizeWaterShapes() {
-  const out = [];
+  const out = [], riverOut = [];
   waterZoneInfo = [];
+  riverBankInfo = [];
   (WATERS || []).forEach((w) => {
     // pts는 "수면 영역" 그 자체인 닫힌 폴리곤이다. 꼭짓점마다 pt[2]로 그 자리 고수부지(둔치) 폭을
     // 따로 줄 수 있다 — 한강처럼 구간마다 둔치가 넓어졌다 좁아졌다 하는 걸 그대로 표현한다
@@ -1290,18 +1299,49 @@ function synthesizeWaterShapes() {
       // 바깥 링 → 안쪽 구멍(역순)을 한 점에서 이어 붙여 하나의 다각형으로 만든다.
       const ring = [...outer, outer[0], poly[0], ...poly.slice().reverse()];
       out.push({ name: `${name}_고수부지`, pts: ring.map(([x, z]) => [x, z, floodY]), walls: true });
+      riverBankInfo.push({ name, poly: outerRing });
     }
     out.push({ name: `${name}_강바닥`, pts: poly.map(([x, z]) => [x, z, bedY]), walls: true });
-    waterZoneInfo.push({ name, poly, waterY, outer: outerRing }); // outer = 고수부지 바깥 테두리(강이 파 놓은 영역 전체)
+    waterZoneInfo.push({ name, poly, levels: poly.map(() => waterY), shore: null, wide: true });
   });
-  return out;
+  (RIVERS || []).forEach((r) => {
+    const a = r.p || [], n = Math.floor(a.length / 3);
+    if (n < 3) return;
+    const poly = [], levels = [];
+    let cx = 0, cz = 0;
+    for (let i = 0; i < n; i++) { poly.push([a[i * 3], a[i * 3 + 1]]); levels.push(a[i * 3 + 2]); cx += a[i * 3]; cz += a[i * 3 + 1]; }
+    const isWater = r.k === "w";
+    const dist = Math.hypot(cx / n, cz / n); // 우리집(0, 0)에서 조각 가운데까지(raw m)
+    riverOut.push({
+      name: `${r.n}_${isWater ? "강바닥" : "고수부지"}`,
+      pts: poly.map(([x, z], i) => [x, z, isWater ? levels[i] - RIVER_BED_BELOW : levels[i] + RIVER_BANK_ABOVE]),
+      walls: true,
+      coarse: true,
+      edgeWalls: r.ew,
+      meta: { river: true, water: isWater, wide: !!r.wide, dist },
+    });
+    if (isWater) waterZoneInfo.push({ name: r.n, poly, levels, shore: Array.from(r.ew || "", (c) => c === "1"), wide: !!r.wide, dist });
+    else riverBankInfo.push({ name: r.n, poly });
+  });
+  const lvl = waterZoneInfo.map((wz) => ({ name: wz.name, pts: wz.poly.map(([x, z], i) => [x, z, wz.levels[i]]) }));
+  waterLevelShapes = TS.prepareTerrainShapes(lvl, { THREE, scale: 1, baseY: () => 0 });
+  riverAreaShapes = TS.prepareTerrainShapes([...lvl, ...riverBankInfo.map((b) => ({ name: b.name, pts: b.poly.map(([x, z]) => [x, z, 0]) }))], { THREE, scale: 1, baseY: () => 0 });
+  return { legacy: out, rivers: riverOut };
 }
+// 자동 하천 조각의 세밀도 — 0: 우리집 2.5km 안(촘촘히), 1: 6km 안, 2: 그 밖(거칠게). 화면엔 카메라 2km 안쪽만 그려진다
+function riverLod(dist) { return dist < 2500 ? 0 : dist < 6000 ? 1 : 2; }
+// (x, z) raw 자리의 수면 높이(raw) — 물 위가 아니면 null
+function waterLevelAt(x, z) { return waterLevelShapes.length ? TS.shapeHeightAt(waterLevelShapes, x, z, -1) : null; }
+// (x, z) raw 자리가 강(물 또는 고수부지) 안인지
+function inRiverArea(x, z) { return riverAreaShapes.length ? !!TS.shapeHitAt(riverAreaShapes, x, z, -1) : false; }
 let terrainShapes = []; // { name, poly: [[x,z]], hs: [y], tris: [[i,j,k]], box, flat, walls } — 계산은 terrain_shapes.js(에디터 3D 미리보기와 공용)
 function prepareTerrainShapes() {
-  terrainShapes = TS.prepareTerrainShapes([...TERRAIN_SHAPES, ...synthesizeWaterShapes()], { THREE, scale: WORLD_SCALE, baseY: rawTerrainY });
+  // 우선순위(뒤가 이김): 자동 하천 < 손으로 그린 평지·경사 구역(TERRAIN_SHAPES) < 에디터로 그린 강(WATERS)
+  const { legacy, rivers } = synthesizeWaterShapes();
+  terrainShapes = TS.prepareTerrainShapes([...rivers, ...TERRAIN_SHAPES, ...legacy], { THREE, scale: WORLD_SCALE, baseY: rawTerrainY });
 }
 // (x, z)가 들어 있는 구역 번호와 그 안 삼각형 번호 — 없으면 null. skip번 구역은 건너뛴다
-function shapeHitAt(x, z, skip) { return TS.shapeHitAt(terrainShapes, x, z, skip); }
+function shapeHitAt(x, z, skip, noTriForCoarse = false) { return TS.shapeHitAt(terrainShapes, x, z, skip, noTriForCoarse); }
 function shapeHeightAt(x, z, skip) { return TS.shapeHeightAt(terrainShapes, x, z, skip); }
 // 땅이 한 평면으로 이어지는 "영역" 번호 — 도로를 지형에 붙일 때 서로 다른 영역을 걸치는 삼각형만 잘게 나눈다
 function terrainRegionAt(x, z) {
@@ -1310,8 +1350,8 @@ function terrainRegionAt(x, z) {
     if (phY !== null) return 2e7 + Math.round(phY / (1.5 * WORLD_SCALE));
   }
   if (terrainShapes.length) {
-    const hit = shapeHitAt(x, z, -1);
-    if (hit) return 1e7 + hit.si * 1000 + (terrainShapes[hit.si].flat ? 0 : hit.ti);
+    const hit = shapeHitAt(x, z, -1, true);
+    if (hit) { const S = terrainShapes[hit.si]; return 1e7 + hit.si * 1000 + (S.flat || S.coarse ? 0 : hit.ti); }
   }
   const epY = parkHillsEastPortalApproachHeightAt(x, z);
   if (epY !== null) return 2.5e7 + Math.round(epY / (0.3 * WORLD_SCALE));
@@ -1329,14 +1369,149 @@ const SHAPE_WALL_MIN_RAW = TS.SHAPE_WALL_MIN_RAW;
 //    3D 모델링된 회색 콘크리트 옹벽이 그대로 드러나도록 한다.
 // 3) 동측 주차장 입구(출입구 2)·후문·정문 진입 구간만 대로에서 경사로/문주까지 매끄럽게 이어 준다.
 // 원래 지형 높이 조회(terrainTriIndex)는 그대로 두고 그림만 바꾼다.
+// 넓은 구역(coarse) 다각형이 실제로 걸친 칸 격자 — 칸마다 그 칸에 걸친 구역 중 가장 촘촘한 나눔 크기(번호)를 담는다.
+// 변을 따라 칸을 찍고(가는 하천도 안 빠지게) 안쪽은 가로줄마다 채운다. terrainShapes가 바뀔 때만 다시 만든다.
+let coarseCovCache = null;
+function coarseCoverage(shapes, isCoarse, lodOf) {
+  if (coarseCovCache && coarseCovCache.shapes === shapes) return coarseCovCache;
+  const W = WORLD_SCALE, CELL = 24 * W;
+  const list = shapes.filter(isCoarse);
+  const params = [];
+  const codeOf = (l) => {
+    let i = params.findIndex((p) => p.big === l.big * W && p.small === l.small * W);
+    if (i < 0) { params.push({ big: l.big * W, small: l.small * W }); i = params.length - 1; }
+    return i;
+  };
+  let gx0 = Infinity, gz0 = Infinity, gx1 = -Infinity, gz1 = -Infinity;
+  list.forEach((S) => { gx0 = Math.min(gx0, S.box[0]); gz0 = Math.min(gz0, S.box[1]); gx1 = Math.max(gx1, S.box[2]); gz1 = Math.max(gz1, S.box[3]); });
+  if (!list.length) { gx0 = gz0 = 0; gx1 = gz1 = 1; }
+  const ox = gx0 - CELL * 2, oz = gz0 - CELL * 2;
+  const nx = Math.ceil((gx1 - ox) / CELL) + 3, nz = Math.ceil((gz1 - oz) / CELL) + 3;
+  const grid = new Int16Array(nx * nz).fill(-1); // -1 = 없음, 그 밖 = params 번호
+  const pending = list.map((S) => ({ S, code: codeOf(lodOf(S)) }));
+  // 더 촘촘한 것(작은 small, 작은 big)이 이기게 — 덮어쓸 때 비교한다
+  const finer = (a, b) => (b < 0 ? true : params[a].small < params[b].small || (params[a].small === params[b].small && params[a].big < params[b].big));
+  const mark = (i, j, code) => {
+    if (i < 0 || j < 0 || i >= nx || j >= nz) return;
+    const k = j * nx + i;
+    if (finer(code, grid[k])) grid[k] = code;
+  };
+  pending.forEach(({ S, code }) => {
+    const P = S.poly, n = P.length;
+    for (let e = 0; e < n; e++) {
+      const a = P[e], b = P[(e + 1) % n];
+      const steps = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / (CELL * 0.5)));
+      for (let t = 0; t <= steps; t++) {
+        const x = a[0] + ((b[0] - a[0]) * t) / steps, z = a[1] + ((b[1] - a[1]) * t) / steps;
+        mark(Math.floor((x - ox) / CELL), Math.floor((z - oz) / CELL), code);
+      }
+    }
+    const j0 = Math.max(0, Math.floor((S.box[1] - oz) / CELL)), j1 = Math.min(nz - 1, Math.floor((S.box[3] - oz) / CELL));
+    const xs = [];
+    for (let j = j0; j <= j1; j++) {
+      const zc = oz + (j + 0.5) * CELL;
+      xs.length = 0;
+      for (let e = 0, f = n - 1; e < n; f = e++) {
+        const a = P[e], b = P[f];
+        if ((a[1] > zc) !== (b[1] > zc)) xs.push(a[0] + ((zc - a[1]) * (b[0] - a[0])) / (b[1] - a[1]));
+      }
+      xs.sort((p, q) => p - q);
+      for (let q = 0; q + 1 < xs.length; q += 2) {
+        const i0 = Math.floor((xs[q] - ox) / CELL), i1 = Math.floor((xs[q + 1] - ox) / CELL);
+        for (let i = i0; i <= i1; i++) mark(i, j, code);
+      }
+    }
+  });
+  coarseCovCache = {
+    shapes,
+    lookup(x0, z0, x1, z1) {
+      const i0 = Math.max(0, Math.floor((x0 - ox) / CELL)), i1 = Math.min(nx - 1, Math.floor((x1 - ox) / CELL));
+      const j0 = Math.max(0, Math.floor((z0 - oz) / CELL)), j1 = Math.min(nz - 1, Math.floor((z1 - oz) / CELL));
+      let best = -1;
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+        const c = grid[j * nx + i];
+        if (c >= 0 && finer(c, best)) best = c;
+      }
+      return best < 0 ? 0 : params[best];
+    },
+  };
+  return coarseCovCache;
+}
+// (x, z) 꼭짓점별 값 캐시 — 좌표를 1/4096 단위 정수로 묶어 열린 주소 해시에 담는다. get(x, z, fn)은 없으면 fn(x, z)로 채운다.
+function makeVertexCache(bits = 18) {
+  let cap = 1 << bits, mask = cap - 1, n = 0;
+  let kx = new Int32Array(cap), kz = new Int32Array(cap), val = new Float64Array(cap), used = new Uint8Array(cap);
+  // 좌표가 2의 거듭제곱으로 쪼개진 중점이라 아래쪽 비트가 0으로 몰린다 — 섞은 뒤(murmur 마무리) 자른다
+  const slot = (ix, iz) => {
+    let h = Math.imul(ix, 0x9e3779b1) ^ Math.imul(iz ^ (iz >>> 16), 0x85ebca77);
+    h ^= h >>> 15; h = Math.imul(h, 0x2c1b3c6d); h ^= h >>> 12; h = Math.imul(h, 0x297a2d39); h ^= h >>> 15;
+    return (h >>> 0) & mask;
+  };
+  const grow = () => {
+    const okx = kx, okz = kz, oval = val, oused = used;
+    cap <<= 1; mask = cap - 1;
+    kx = new Int32Array(cap); kz = new Int32Array(cap); val = new Float64Array(cap); used = new Uint8Array(cap);
+    for (let i = 0; i < oused.length; i++) {
+      if (!oused[i]) continue;
+      let h = slot(okx[i], okz[i]);
+      while (used[h]) h = (h + 1) & mask;
+      used[h] = 1; kx[h] = okx[i]; kz[h] = okz[i]; val[h] = oval[i];
+    }
+  };
+  return {
+    get(x, z, fn) {
+      const ix = Math.round(x * 4096), iz = Math.round(z * 4096);
+      let h = slot(ix, iz);
+      while (used[h]) {
+        if (kx[h] === ix && kz[h] === iz) return val[h];
+        h = (h + 1) & mask;
+      }
+      const v = fn(x, z);
+      if (n * 2 > cap) { grow(); h = slot(ix, iz); while (used[h]) h = (h + 1) & mask; }
+      used[h] = 1; kx[h] = ix; kz[h] = iz; val[h] = v; n++;
+      return v;
+    },
+    // 채우지 않고 들여다보기만 한다 — 없으면 undefined
+    peek(x, z) {
+      const ix = Math.round(x * 4096), iz = Math.round(z * 4096);
+      let h = slot(ix, iz);
+      while (used[h]) {
+        if (kx[h] === ix && kz[h] === iz) return val[h];
+        h = (h + 1) & mask;
+      }
+      return undefined;
+    },
+  };
+}
 function refineTerrainMeshForShapes(mesh, opts = {}) {
+  const tRefine0 = performance.now();
   const W = WORLD_SCALE;
   // 넓고 평평한 구역(강 고수부지·강바닥 등, 한 변 300m 넘는 평지)은 경계만 잘게 나누면 된다 — 안쪽까지 6m로 다 쪼개면
   // 가운데 지형 조각 하나가 삼각형 266만 개가 돼서 불러오기 16초 + 매 프레임 부담이 됐다(2026-12-06 측정).
   const W0 = WORLD_SCALE;
-  const isCoarse = (S) => S.flat && (S.box[2] - S.box[0] > 300 * W0 || S.box[3] - S.box[1] > 300 * W0);
+  const isCoarse = (S) => S.coarse || (S.flat && (S.box[2] - S.box[0] > 300 * W0 || S.box[3] - S.box[1] > 300 * W0));
   const boxes = terrainShapes.filter((S) => !isCoarse(S)).map((S) => S.box);
-  const coarseBoxes = terrainShapes.filter(isCoarse).map((S) => S.box);
+  // 넓은 구역은 안쪽을 big 크기로만, 경계는 small 크기까지 나눈다(raw m). 자동 하천은 우리집에서 멀수록 거칠게 —
+  // 화면엔 2km 안쪽만 그려지니 먼 곳은 불러오는 시간만 잡아먹는다(지도 전체 하천 경계가 수백 km다).
+  const coarseLod = (S) => {
+    const m = S.meta;
+    if (!m || !m.river) return { big: 40, small: 2 };
+    const lod = riverLod(m.dist);
+    return { big: m.wide ? (lod < 2 ? 40 : 80) : (lod < 2 ? 16 : 40), small: [2, 6, 16][lod] };
+  };
+  // 넓은 구역은 상자(bbox)로 고르면 대각선으로 흐르는 하천 조각 하나가 1.5km 네모를 통째로 잘게 만든다 —
+  // 다각형이 실제로 지나가는 칸만 표시한 격자(coverage)로 "근처"를 판단한다(2026-12-07)
+  const cov = coarseCoverage(terrainShapes, isCoarse, coarseLod);
+  // 구역이 천 개가 넘는다(자동 하천) — 삼각형마다 전부 훑지 않게 상자를 격자에 담아 둔다
+  const BOXCELL = 300 * W0;
+  const boxGrid = new Map();
+  const putBox = (grid, b, i) => {
+    for (let gx = Math.floor(b[0] / BOXCELL); gx <= Math.floor(b[2] / BOXCELL); gx++)
+      for (let gz = Math.floor(b[1] / BOXCELL); gz <= Math.floor(b[3] / BOXCELL); gz++) {
+        const k = gx * 100003 + gz;
+        let l = grid.get(k); if (!l) { l = []; grid.set(k, l); } l.push(i);
+      }
+  };
   if (parkHillsTerrainMask) {
     boxes.push([parkHillsTerrainMask.minX, parkHillsTerrainMask.minZ, parkHillsTerrainMask.maxX, parkHillsTerrainMask.maxZ]);
   } else {
@@ -1354,23 +1529,24 @@ function refineTerrainMeshForShapes(mesh, opts = {}) {
     boxes.push(parkHillsFrontGate.box);
   }
   const pad = 2 * W;
-  // 0 = 구역과 멀다, 1 = 넓은 평지 구역 근처만(경계만 잘게), 2 = 경사로·작은 구역·금파힐 근처(촘촘하게)
+  boxes.forEach((b, i) => putBox(boxGrid, b, i));
+  // 0 = 구역과 멀다, { big, small } = 넓은 구역 근처만(경계만 잘게), 2 = 경사로·작은 구역·금파힐 근처(촘촘하게)
   const nearShape = (a, b, c) => {
     const x0 = Math.min(a[0], b[0], c[0]) - pad, x1 = Math.max(a[0], b[0], c[0]) + pad;
     const z0 = Math.min(a[2], b[2], c[2]) - pad, z1 = Math.max(a[2], b[2], c[2]) + pad;
     const hitBox = ([bx0, bz0, bx1, bz1]) => x1 >= bx0 && x0 <= bx1 && z1 >= bz0 && z0 <= bz1;
-    if (boxes.some(hitBox)) return 2;
-    return coarseBoxes.some(hitBox) ? 1 : 0;
+    const gx0 = Math.floor(x0 / BOXCELL), gx1 = Math.floor(x1 / BOXCELL), gz0 = Math.floor(z0 / BOXCELL), gz1 = Math.floor(z1 / BOXCELL);
+    for (let gx = gx0; gx <= gx1; gx++) for (let gz = gz0; gz <= gz1; gz++) {
+      const l = boxGrid.get(gx * 100003 + gz);
+      if (l) for (const i of l) if (hitBox(boxes[i])) return 2;
+    }
+    return cov.lookup(x0, z0, x1, z1);
   };
-  // 같은 꼭짓점을 이웃 삼각형들이 여러 번 묻는다 — 구역 번호·높이를 꼭짓점마다 한 번만 계산해 둔다(2026-12-06)
-  const regionCache = new Map(), yCache = new Map();
-  const vkey = (x, z) => Math.round(x * 4096) * 67108864 + Math.round(z * 4096);
-  const region = (P) => {
-    const k = vkey(P[0], P[2]);
-    let r = regionCache.get(k);
-    if (r === undefined) { r = regionRaw(P); regionCache.set(k, r); }
-    return r;
-  };
+  // 같은 꼭짓점을 이웃 삼각형들이 여러 번 묻는다 — 구역 번호·높이를 꼭짓점마다 한 번만 계산해 둔다(2026-12-06).
+  // 지도 전체 하천이 들어오며 꼭짓점이 수백만 개가 돼 Map(실수 키)이 느리고 GC가 크게 돌았다 — 정수 좌표 해시로(2026-12-07)
+  const regionCache = makeVertexCache(), yCache = makeVertexCache();
+  const region = (P) => regionCache.get(P[0], P[2], regionRawXZ);
+  const regionRawXZ = (x, z) => regionRaw([x, 0, z]);
   const regionRaw = (P) => {
     const sm = parkHillsTerrainMaskSample(P[0], P[2]);
     if (sm) return -2;
@@ -1379,15 +1555,12 @@ function refineTerrainMeshForShapes(mesh, opts = {}) {
       parkHillsBackGateApproachHeightAt(P[0], P[2]) !== null ||
       parkHillsFrontGateApproachHeightAt(P[0], P[2]) !== null
     ) return -4;
-    const h = shapeHitAt(P[0], P[2], -1);
-    return h ? h.si * 1000 + (terrainShapes[h.si].flat ? 0 : h.ti) : -1;
+    const h = shapeHitAt(P[0], P[2], -1, true);
+    if (!h) return -1;
+    const S = terrainShapes[h.si];
+    return h.si * 1000 + (S.flat || S.coarse ? 0 : h.ti);
   };
-  const meshYAt = (x, z) => {
-    const k = vkey(x, z);
-    let y = yCache.get(k);
-    if (y === undefined) { y = meshYAtRaw(x, z); yCache.set(k, y); }
-    return y;
-  };
+  const meshYAt = (x, z) => yCache.get(x, z, meshYAtRaw);
   const meshYAtRaw = (x, z) => {
     const sm = parkHillsTerrainMaskSample(x, z);
     if (sm) return sm.y;
@@ -1410,29 +1583,31 @@ function refineTerrainMeshForShapes(mesh, opts = {}) {
     P.push([v.x, v.y, v.z]);
     UV.push(uv ? [uv.getX(i), uv.getY(i)] : [0, 0]);
   }
-  const outP = [], outUV = [];
+  const outP = [], outUV = [], outLow = [];
   const BIG = (opts.bigRaw ?? 6) * W, SMALL = (opts.smallRaw ?? 0.6) * W, PH_STEP_EDGE = 2.0 * W, WALL_MIN = SHAPE_WALL_MIN_RAW * W;
   const len2 = (A, B) => (A[0] - B[0]) ** 2 + (A[2] - B[2]) ** 2;
   const mid = (A, B) => [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2, (A[2] + B[2]) / 2];
   const midUV = (A, B) => [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2];
-  const COARSE_BIG = Math.max(BIG, 40 * W), COARSE_SMALL = Math.max(SMALL, 2 * W);
   const emit = (A, B, C, ua, ub, uc, depth, touched) => {
     const ab = len2(A, B), bc = len2(B, C), ca = len2(C, A), m = Math.max(ab, bc, ca);
     const lvl = touched || nearShape(A, B, C);
-    const near = lvl > 0;
-    const big = lvl === 2 ? BIG : COARSE_BIG, small = lvl === 2 ? SMALL : COARSE_SMALL;
+    const near = lvl !== 0;
+    const big = lvl === 2 ? BIG : lvl.big, small = lvl === 2 ? SMALL : lvl.small;
     let split = false;
-    if (near && depth < 18) {
+    if (near && depth < 20) {
       if (m > big * big) split = true;
       else if (m > small * small) {
         const ra = region(A), rb = region(B), rc = region(C);
         const hasShape = ra >= 0 || rb >= 0 || rc >= 0;
-        const limit2 = hasShape ? small * small : PH_STEP_EDGE * PH_STEP_EDGE;
+        const limit2 = hasShape || lvl !== 2 ? small * small : PH_STEP_EDGE * PH_STEP_EDGE;
         if (m > limit2) {
           if (ra !== rb || ra !== rc) split = true;
           else if (ra === -2 || ra === -4) {
             const ya = meshYAt(A[0], A[2]), yb = meshYAt(B[0], B[2]), yc = meshYAt(C[0], C[2]);
             if (Math.max(ya, yb, yc) - Math.min(ya, yb, yc) > 0.8 * W) split = true;
+          } else if (lvl !== 2) {
+            // 넓은 구역 근처: 세 꼭짓점이 같은 영역이어도 변 가운데가 다른 영역이면(좁은 하천을 삼각형이 건너뛴 경우) 나눈다
+            if (region(mid(A, B)) !== ra || region(mid(B, C)) !== ra || region(mid(C, A)) !== ra) split = true;
           }
         }
       }
@@ -1450,11 +1625,13 @@ function refineTerrainMeshForShapes(mesh, opts = {}) {
       const hasWalledShape = (ra >= 0 && terrainShapes[Math.floor(ra / 1000)]?.walls)
         || (rb >= 0 && terrainShapes[Math.floor(rb / 1000)]?.walls)
         || (rc >= 0 && terrainShapes[Math.floor(rc / 1000)]?.walls);
-      const wallStraddle = near && hasWalledShape && !touchesMask && maxY - minY >= WALL_MIN && (ra !== rb || ra !== rc);
-      [[A, ua], [B, ub], [C, uc]].forEach(([V, U], k) => {
-        outP.push(V[0], wallStraddle ? minY : ys[k], V[2]);
-        outUV.push(U[0], U[1]);
-      });
+      // 단, 경계 삼각형이 큰 곳(먼 하천: 6~16m)은 누르면 옆 삼각형과 몇 m짜리 틈이 벌어져 하늘이 하얀 톱니로
+      // 비친다(2026-12-07) — 거기선 꼭짓점 높이 그대로 비탈로 잇는다(멀리서 보면 자연스러운 둑으로 보인다)
+      const fineEdge = lvl === 2 || lvl.small <= 2 * W + 1e-9; // small은 월드 단위(raw×W)
+      const wallStraddle = near && fineEdge && hasWalledShape && !touchesMask && maxY - minY >= WALL_MIN && (ra !== rb || ra !== rc);
+      outP.push(A[0], wallStraddle ? minY : ys[0], A[2], B[0], wallStraddle ? minY : ys[1], B[2], C[0], wallStraddle ? minY : ys[2], C[2]);
+      outUV.push(ua[0], ua[1], ub[0], ub[1], uc[0], uc[1]);
+      outLow.push(wallStraddle ? 1 : 0);
       return;
     }
     if (m === ab) { const M = mid(A, B), MU = midUV(ua, ub); emit(A, M, C, ua, MU, uc, depth + 1, lvl); emit(M, B, C, MU, ub, uc, depth + 1, lvl); }
@@ -1462,6 +1639,7 @@ function refineTerrainMeshForShapes(mesh, opts = {}) {
     else { const M = mid(C, A), MU = midUV(uc, ua); emit(A, B, M, ua, ub, MU, depth + 1, lvl); emit(M, B, C, MU, ub, uc, depth + 1, lvl); }
   };
   for (let i = 0; i < P.length; i += 3) emit(P[i], P[i + 1], P[i + 2], UV[i], UV[i + 1], UV[i + 2], 0, 0);
+  const nHang = fixTerrainTJunctions(outP, outUV, outLow, yCache);
   const inv = mesh.matrixWorld.clone().invert();
   for (let i = 0; i < outP.length; i += 3) {
     v.set(outP[i], outP[i + 1], outP[i + 2]).applyMatrix4(inv);
@@ -1484,7 +1662,77 @@ function refineTerrainMeshForShapes(mesh, opts = {}) {
       prevGrass.geometry?.dispose();
     }
   }
-  console.info(`[지형] 평지·경사 구역 ${terrainShapes.length}곳 + 금파힐 GLB ${parkHillsWalkIndices.size}곳 반영: 지형 ${outP.length / 9}삼각형`);
+  console.info(`[지형] 평지·경사 구역 ${terrainShapes.length}곳 + 금파힐 GLB ${parkHillsWalkIndices.size}곳 반영: 지형 ${P.length / 3} → ${outP.length / 9}삼각형, T자 이음매 ${nHang}곳 메움 (${Math.round(performance.now() - tRefine0)}ms)`);
+}
+// 적응형 분할은 이웃 삼각형을 다르게 쪼갠다 — 한쪽만 변 가운데에 꼭짓점이 생기면(T자 이음매) 그 점은 제 구역 높이
+// (예: 강바닥)를 갖지만 옆 삼각형의 변은 양 끝을 곧게 이어 수 m 틈이 벌어지고 하늘이 하얀 톱니로 비친다
+// (2026-12-07, 먼 하천 경계 삼각형이 6~16m라 특히 컸다). 변 가운데(재귀로 1/4·1/8 …)에 다른 삼각형의 꼭짓점이
+// 있으면 그 점들을 넣어 삼각형을 다시 쪼갠다. 꼭짓점 높이 캐시(yCache)에 있는 좌표 = 잎 삼각형의 꼭짓점이라
+// 따로 집합을 만들 필요가 없다. 옹벽 경계에서 일부러 낮춘 삼각형(outLow)은 끼운 점도 같은 낮은 높이로 둔다.
+function fixTerrainTJunctions(outP, outUV, outLow, yCache) {
+  const T = outP.length / 9;
+  let fixed = 0;
+  const V = [[0, 0, 0], [0, 0, 0], [0, 0, 0]], U = [[0, 0], [0, 0], [0, 0]];
+  const hang = (P, Q, Pu, Qu, lowY, pts, uvs, depth) => {
+    const mx = (P[0] + Q[0]) / 2, mz = (P[2] + Q[2]) / 2;
+    const y = yCache.peek(mx, mz);
+    if (y === undefined) return;
+    const M = [mx, lowY !== null ? lowY : y, mz], Mu = [(Pu[0] + Qu[0]) / 2, (Pu[1] + Qu[1]) / 2];
+    if (depth < 10) hang(P, M, Pu, Mu, lowY, pts, uvs, depth + 1);
+    pts.push(M); uvs.push(Mu);
+    if (depth < 10) hang(M, Q, Mu, Qu, lowY, pts, uvs, depth + 1);
+  };
+  const put = (slot, a, b, c, ua, ub, uc) => {
+    if (slot >= 0) {
+      const o = slot * 9, u = slot * 6;
+      outP[o] = a[0]; outP[o + 1] = a[1]; outP[o + 2] = a[2]; outP[o + 3] = b[0]; outP[o + 4] = b[1]; outP[o + 5] = b[2];
+      outP[o + 6] = c[0]; outP[o + 7] = c[1]; outP[o + 8] = c[2];
+      outUV[u] = ua[0]; outUV[u + 1] = ua[1]; outUV[u + 2] = ub[0]; outUV[u + 3] = ub[1]; outUV[u + 4] = uc[0]; outUV[u + 5] = uc[1];
+    } else {
+      outP.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
+      outUV.push(ua[0], ua[1], ub[0], ub[1], uc[0], uc[1]);
+    }
+  };
+  for (let t = 0; t < T; t++) {
+    const o = t * 9, u = t * 6;
+    // 대부분은 변 가운데 세 점이 다 비어 있다 — 배열을 만들기 전에 먼저 거른다
+    if (yCache.peek((outP[o] + outP[o + 3]) / 2, (outP[o + 2] + outP[o + 5]) / 2) === undefined
+      && yCache.peek((outP[o + 3] + outP[o + 6]) / 2, (outP[o + 5] + outP[o + 8]) / 2) === undefined
+      && yCache.peek((outP[o + 6] + outP[o]) / 2, (outP[o + 8] + outP[o + 2]) / 2) === undefined) continue;
+    for (let k = 0; k < 3; k++) {
+      V[k] = [outP[o + k * 3], outP[o + k * 3 + 1], outP[o + k * 3 + 2]];
+      U[k] = [outUV[u + k * 2], outUV[u + k * 2 + 1]];
+    }
+    const lowY = outLow[t] ? V[0][1] : null;
+    const edgePts = [], edgeUvs = [];
+    let nonEmpty = 0, which = -1;
+    for (let k = 0; k < 3; k++) {
+      const pts = [], uvs = [];
+      hang(V[k], V[(k + 1) % 3], U[k], U[(k + 1) % 3], lowY, pts, uvs, 0);
+      edgePts.push(pts); edgeUvs.push(uvs);
+      if (pts.length) { nonEmpty++; which = k; }
+    }
+    if (!nonEmpty) continue;
+    fixed++;
+    let slot = t;
+    if (nonEmpty === 1) {
+      // 한 변에만 끼인 점: 맞은편 꼭짓점에서 부채꼴로(감기 방향 유지)
+      const X = which, Y = (which + 1) % 3, Z = (which + 2) % 3;
+      const ring = [V[X], ...edgePts[X], V[Y]], ringU = [U[X], ...edgeUvs[X], U[Y]];
+      for (let i = 0; i + 1 < ring.length; i++) { put(slot, ring[i], ring[i + 1], V[Z], ringU[i], ringU[i + 1], U[Z]); slot = -1; }
+    } else {
+      // 여러 변: 무게중심에서 부채꼴로
+      const ring = [], ringU = [];
+      for (let k = 0; k < 3; k++) { ring.push(V[k], ...edgePts[k]); ringU.push(U[k], ...edgeUvs[k]); }
+      const G = [(V[0][0] + V[1][0] + V[2][0]) / 3, (V[0][1] + V[1][1] + V[2][1]) / 3, (V[0][2] + V[1][2] + V[2][2]) / 3];
+      const Gu = [(U[0][0] + U[1][0] + U[2][0]) / 3, (U[0][1] + U[1][1] + U[2][1]) / 3];
+      for (let i = 0; i < ring.length; i++) {
+        const j = (i + 1) % ring.length;
+        put(slot, G, ring[i], ring[j], Gu, ringU[i], ringU[j]); slot = -1;
+      }
+    }
+  }
+  return fixed;
 }
 // 금북초 옹벽 벽화 공통: 거친 사각 돌블록 음영 바탕을 캔버스 위에 얹는다
 function overlayRetainingStoneRelief(ctx, W, H, cols, rows, alpha) {
@@ -1957,8 +2205,21 @@ function buildTerrainShapeWalls() {
       : 8.27 + (98.09 - rz) * 1.04;
     return s / 36.0;
   };
+  // 자동 하천 옹벽은 지도 전체에 수백 km라, 칸(1500m)마다 따로 메시를 만들어 화면 밖 칸은 그리지 않게 한다
+  const RIVER_WALL_CELL = 1500 * W;
+  const riverCells = new Map();
+  const riverCell = (x, z) => {
+    const k = Math.floor(x / RIVER_WALL_CELL) * 100003 + Math.floor(z / RIVER_WALL_CELL);
+    let c = riverCells.get(k);
+    if (!c) { c = { wall: { pos: [], uv: [], idx: [] }, wallFar: { pos: [], uv: [], idx: [] }, cap: { pos: [], idx: [] } }; riverCells.set(k, c); }
+    return c;
+  };
   terrainShapes.forEach((S, si) => {
     if (!S.walls) return;
+    const isRiver = !!S.meta?.river;
+    const step = isRiver ? [1.5, 5, 14][riverLod(S.meta.dist)] * W : STEP;
+    // 먼 하천(2.5km 밖)은 두겁석을 생략한다 — 지그재그 물가에서 흰 띠가 톱니처럼 겹쳐 보이고 삼각형만 늘린다
+    const withCap = !isRiver || riverLod(S.meta.dist) === 0;
     const isGeumbukCampus = S.name.includes("금북초 교정");
     const isGeumbukRamp = S.name.includes("금북초 교문 진입로");
     const isParkHillsEastRamp = S.name.includes("금파힐 동측 지하주차장");
@@ -1969,11 +2230,13 @@ function buildTerrainShapeWalls() {
       const a = P[i], b = P[(i + 1) % P.length];
       const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
       if (L < 1e-5) continue;
+      if (S.edgeWalls && !S.edgeWalls[i]) { along += L; continue; } // 같은 높이로 이어지는 조각끼리 맞닿은 변
       const ux = (b[0] - a[0]) / L, uz = (b[1] - a[1]) / L;
       let nx = uz, nz = -ux; // 바깥쪽
       const mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2;
       if (pointInPoly2(mx + nx * EPS, mz + nz * EPS, P)) { nx = -nx; nz = -nz; }
-      const n = Math.max(1, Math.ceil(L / STEP));
+      const n = Math.max(1, Math.ceil(L / step));
+      const rc = isRiver ? riverCell(mx, mz) : null;
       const sample = (t) => {
         const x = a[0] + (b[0] - a[0]) * t, z = a[1] + (b[1] - a[1]) * t;
         const hin = shapeHeightAt(x - nx * EPS, z - nz * EPS, -1);
@@ -2027,12 +2290,13 @@ function buildTerrainShapeWalls() {
           quad(eastMural, [pA[0], bA, pA[1]], [pB[0], bB, pB[1]], [pB[0], tB, pB[1]], [pA[0], tA, pA[1]],
             [[uA, 0], [uB, 0], [uB, vTB], [uA, vTA]]);
         } else {
-          quad(wall, [pA[0], bA, pA[1]], [pB[0], bB, pB[1]], [pB[0], tB, pB[1]], [pA[0], tA, pA[1]],
+          quad(rc ? (withCap ? rc.wall : rc.wallFar) : wall, [pA[0], bA, pA[1]], [pB[0], bB, pB[1]], [pB[0], tB, pB[1]], [pA[0], tA, pA[1]],
             [[dA / (2 * W), bA / (1.9 * W)], [dB / (2 * W), bB / (1.9 * W)], [dB / (2 * W), tB / (1.9 * W)], [dA / (2 * W), tA / (1.9 * W)]]);
         }
+        if (!withCap) continue;
         const cA = [pA[0] + nx * CAPW * 0.5, pA[1] + nz * CAPW * 0.5], cB = [pB[0] + nx * CAPW * 0.5, pB[1] + nz * CAPW * 0.5];
         const iA = [pA[0] - nx * CAPW * 0.5, pA[1] - nz * CAPW * 0.5], iB = [pB[0] - nx * CAPW * 0.5, pB[1] - nz * CAPW * 0.5];
-        quad(cap, [iA[0], tA + 0.004, iA[1]], [iB[0], tB + 0.004, iB[1]], [cB[0], tB + 0.004, cB[1]], [cA[0], tA + 0.004, cA[1]]);
+        quad(rc ? rc.cap : cap, [iA[0], tA + 0.004, iA[1]], [iB[0], tB + 0.004, iB[1]], [cB[0], tB + 0.004, cB[1]], [cA[0], tA + 0.004, cA[1]]);
       }
       along += L;
     }
@@ -2054,7 +2318,13 @@ function buildTerrainShapeWalls() {
   const tex = fenceTexture("stone").clone();
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
   tex.needsUpdate = true;
-  mk(wall, new THREE.MeshStandardMaterial({ map: tex, color: 0xe8e2d6, roughness: 0.9, side: THREE.DoubleSide }), true);
+  const wallMat = new THREE.MeshStandardMaterial({ map: tex, color: 0xe8e2d6, roughness: 0.9, side: THREE.DoubleSide });
+  const capMat = new THREE.MeshStandardMaterial({ color: 0xc9c3b6, roughness: 0.85, side: THREE.DoubleSide });
+  mk(wall, wallMat, true);
+  // 먼 하천 옹벽은 지형 삼각형이 굵어(6~16m) 벽이 비탈에 반쯤 묻혀 삼각형 톱니로 드러난다 — 밝은 돌색이면
+  // 햇빛에 하얗게 떠 보이니 둔치 흙빛에 가까운 어두운 회색으로 칠해 눈에 덜 띄게 한다
+  const farWallMat = new THREE.MeshStandardMaterial({ map: tex, color: 0x7d7a70, roughness: 0.95, side: THREE.DoubleSide });
+  for (const c of riverCells.values()) { mk(c.wall, wallMat, true); mk(c.wallFar, farWallMat, true); mk(c.cap, capMat, false); }
   if (parkHillsWall.idx.length) {
     mk(parkHillsWall, getParkHillsSkirtMaterial(), true);
   }
@@ -2064,7 +2334,7 @@ function buildTerrainShapeWalls() {
   if (eastMural.idx.length) {
     mk(eastMural, new THREE.MeshStandardMaterial({ map: createGeumbukEastMuralTexture(), roughness: 0.88, side: THREE.DoubleSide }), true);
   }
-  mk(cap, new THREE.MeshStandardMaterial({ color: 0xc9c3b6, roughness: 0.85, side: THREE.DoubleSide }), false);
+  mk(cap, capMat, false);
 }
 
 // 113~114동 동측 지하주차장 진입로 좌·우측 보도 마감:
@@ -2613,29 +2883,60 @@ function makeWaterMaterial() {
   };
   return mat;
 }
-// 수면 폴리곤을 잘게 나눈 삼각망으로 만든다 — 큰 물결(정점 변위)이 보이려면 정점이 충분해야 한다.
-// 폴리곤을 그대로 삼각분할한 뒤 각 삼각형을 변 중점으로 4등분하는 식으로 재귀 세분한다
-// (격자를 깔고 폴리곤 밖을 버리는 방식과 달리 물가 경계선이 정확히 그대로 남는다).
-const WATER_TESS_EDGE_RAW = 6; // 삼각형 변이 이보다 길면 더 쪼갠다(raw m)
-const WATER_MAX_TRIS = 40000; // 아주 큰 강이면 이 선에서 세분을 멈춘다
-function waterPointToEdgeDist(x, z, poly) {
-  let best = Infinity;
-  for (let i = 0, n = poly.length; i < n; i++) {
-    const [ax, az] = poly[i], [bx, bz] = poly[(i + 1) % n];
-    const dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz;
-    const t = l2 > 1e-9 ? Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / l2)) : 0;
-    best = Math.min(best, Math.hypot(x - (ax + dx * t), z - (az + dz * t)));
-  }
-  return best;
+// ── 수면 메시 ──
+const WATER_TESS_EDGE_RAW = 12; // 삼각형 변이 이보다 길면 더 쪼갠다(raw m) — 우리집 근처 기준, 멀수록 크게
+const WATER_MAX_TRIS = 20000; // 한 조각이 이 선을 넘으면 세분을 멈춘다
+const WATER_FADE_RAW = 28; // 물가에서 이 거리(raw m) 안쪽까지만 얕은 물색
+// 물가(수면이 땅·고수부지와 맞닿은 변)만 모은 격자 색인 — 하천 조각끼리 맞닿은 자른 선은 물가가 아니다.
+// 조각마다 따로 재면 자른 선 양쪽 색이 달라지니, 모든 조각의 물가를 한데 모아 거리를 잰다.
+function buildShoreIndex() {
+  const CELL = 64, R = WATER_FADE_RAW;
+  const cells = new Map();
+  const segs = [];
+  waterZoneInfo.forEach((wz) => {
+    const P = wz.poly;
+    for (let i = 0; i < P.length; i++) {
+      if (wz.shore && !wz.shore[i]) continue;
+      const a = P[i], b = P[(i + 1) % P.length];
+      const si = segs.length;
+      segs.push(a[0], a[1], b[0], b[1]);
+      const x0 = Math.floor((Math.min(a[0], b[0]) - R) / CELL), x1 = Math.floor((Math.max(a[0], b[0]) + R) / CELL);
+      const z0 = Math.floor((Math.min(a[1], b[1]) - R) / CELL), z1 = Math.floor((Math.max(a[1], b[1]) + R) / CELL);
+      for (let gx = x0; gx <= x1; gx++) for (let gz = z0; gz <= z1; gz++) {
+        const k = gx * 100003 + gz;
+        let l = cells.get(k); if (!l) { l = []; cells.set(k, l); } l.push(si);
+      }
+    }
+  });
+  return (x, z) => {
+    const l = cells.get(Math.floor(x / CELL) * 100003 + Math.floor(z / CELL));
+    if (!l) return R;
+    let best = R * R;
+    for (const si of l) {
+      const ax = segs[si], az = segs[si + 1], dx = segs[si + 2] - ax, dz = segs[si + 3] - az, l2 = dx * dx + dz * dz;
+      const t = l2 > 1e-9 ? Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / l2)) : 0;
+      const ex = x - (ax + dx * t), ez = z - (az + dz * t), d2 = ex * ex + ez * ez;
+      if (d2 < best) best = d2;
+    }
+    return Math.sqrt(best);
+  };
 }
-function buildWaterGeometry(poly, waterY) {
-  if (!poly || poly.length < 3) return null;
+// 수면 조각 하나를 잘게 나눈 삼각망으로 만들어 out(칸 저장소)에 덧붙인다 — 큰 물결(정점 변위)이 보이려면 정점이 충분해야 한다.
+// 폴리곤을 그대로 삼각분할한 뒤 각 삼각형을 변 중점으로 4등분하는 식으로 재귀 세분한다(물가 경계선이 정확히 그대로 남는다).
+// 꼭짓점마다 수면 높이가 다르다(하천은 하류로 갈수록 낮다) — 중점은 양 끝 높이의 평균이라 삼각형 안에서 평면으로 이어지고,
+// 이웃 조각과 공유한 변 위의 점도 같은 높이가 돼 틈이 없다.
+function appendWaterGeometry(wz, shoreDist, out) {
+  const poly = wz.poly;
+  if (!poly || poly.length < 3) return;
   const contour = poly.map(([x, z]) => new THREE.Vector2(x, z));
-  const ring = poly.map(([x, z]) => [x, z]);
+  const ring = poly.map(([x, z], i) => [x, z, wz.levels[i]]);
   if (THREE.ShapeUtils.isClockWise(contour)) { contour.reverse(); ring.reverse(); }
   let tris = THREE.ShapeUtils.triangulateShape(contour, []).map(([a, b, c]) => [ring[a], ring[b], ring[c]]);
-  if (!tris.length) return null;
-  // 가장 긴 변이 기준보다 길면 4등분을 반복한다
+  if (!tris.length) return;
+  const lod = riverLod(wz.dist ?? 0);
+  // 물결 파장이 70m쯤이라 우리집 근처도 12m 삼각형이면 매끈하다(예전 6m는 한강 조각마다 4만 개였다)
+  const edge = [WATER_TESS_EDGE_RAW, 40, Infinity][lod];
+  const maxTris = [WATER_MAX_TRIS, 2000, 0][lod];
   for (let pass = 0; pass < 7; pass++) {
     const longest = tris.reduce((m, t) => {
       for (let i = 0; i < 3; i++) {
@@ -2644,68 +2945,73 @@ function buildWaterGeometry(poly, waterY) {
       }
       return m;
     }, 0);
-    if (longest <= WATER_TESS_EDGE_RAW || tris.length * 4 > WATER_MAX_TRIS) break;
+    if (longest <= edge || tris.length * 4 > maxTris) break;
     const next = [];
+    const md = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
     for (const [a, b, c] of tris) {
-      const ab = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-      const bc = [(b[0] + c[0]) / 2, (b[1] + c[1]) / 2];
-      const ca = [(c[0] + a[0]) / 2, (c[1] + a[1]) / 2];
+      const ab = md(a, b), bc = md(b, c), ca = md(c, a);
       next.push([a, ab, ca], [ab, b, bc], [ca, bc, c], [ab, bc, ca]);
     }
     tris = next;
   }
-  // 물가에 가까울수록 얕아 보이게 — 경계까지의 거리로 색을 섞는다(가운데 짙은 강물색)
   // 물빛: 가운데는 또렷한 강물 파랑, 물가는 얕아 보이는 밝은 청록. 너무 어둡게 잡으면 아침·흐린 날에
   // 수면이 잿빛으로 죽어 "강처럼 안 보인다" — 눈에 바로 파랗게 읽히는 밝기로 잡는다(2026-12-07).
-  const deep = new THREE.Color(0x2f86cc), shallow = new THREE.Color(0x6fd3dd), tmp = new THREE.Color();
-  let maxD = 1;
-  const triD = tris.map((t) => t.map(([x, z]) => { const d = waterPointToEdgeDist(x, z, ring); maxD = Math.max(maxD, d); return d; }));
-  const fade = Math.min(maxD, 28); // 물가에서 이 거리(raw m) 안쪽까지만 얕은 색
-  const pos = new Float32Array(tris.length * 9);
-  const col = new Float32Array(tris.length * 9);
-  const uv = new Float32Array(tris.length * 6);
-  const y = waterY * WORLD_SCALE;
-  tris.forEach((t, ti) => {
+  // 좁은 하천은 가운데까지 금방 닿으니 짙어지는 거리를 짧게 잡는다.
+  const deep = WATER_DEEP_COLOR, shallow = WATER_SHALLOW_COLOR, tmp = new THREE.Color();
+  const fade = wz.wide ? WATER_FADE_RAW : 7;
+  const cache = new Map();
+  const colAt = (x, z) => {
+    const k = `${x},${z}`;
+    let c = cache.get(k);
+    if (!c) { tmp.copy(shallow).lerp(deep, Math.min(1, shoreDist(x, z) / fade)); c = [tmp.r, tmp.g, tmp.b]; cache.set(k, c); }
+    return c;
+  };
+  const CELL = 1500;
+  for (const t of tris) {
+    const cx = (t[0][0] + t[1][0] + t[2][0]) / 3, cz = (t[0][1] + t[1][1] + t[2][1]) / 3;
+    const key = Math.floor(cx / CELL) * 100003 + Math.floor(cz / CELL);
+    let st = out.get(key);
+    if (!st) { st = { pos: [], col: [], uv: [] }; out.set(key, st); }
     for (let k = 0; k < 3; k++) {
-      const [x, z] = t[k];
-      const o = ti * 9 + k * 3;
-      pos[o] = x * WORLD_SCALE; pos[o + 1] = y; pos[o + 2] = z * WORLD_SCALE;
-      tmp.copy(shallow).lerp(deep, Math.min(1, triD[ti][k] / fade));
-      col[o] = tmp.r; col[o + 1] = tmp.g; col[o + 2] = tmp.b;
-      uv[ti * 6 + k * 2] = x / 10; uv[ti * 6 + k * 2 + 1] = z / 10;
+      const [x, z, y] = t[k];
+      st.pos.push(x * WORLD_SCALE, y * WORLD_SCALE, z * WORLD_SCALE);
+      const c = colAt(x, z);
+      st.col.push(c[0], c[1], c[2]);
+      st.uv.push(x / 10, z / 10);
     }
-  });
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-  geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
-  geo.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
-  // 수면은 평평하니 법선은 전부 똑바로 위다. computeVertexNormals()에 맡기면 안 되는데,
-  // 삼각분할은 (x, y) 평면에서 하고 우리는 그 y를 z에 꽂아 쓰므로 감기 방향이 뒤집혀 법선이
-  // 아래를 향한다 — 그러면 빛을 뒤에서 받아 수면이 시커멓게 죽는다(2026-12-07 이 버그로 물이
-  // 회녹색으로만 보였다). 파도 음영은 프래그먼트 셰이더가 법선을 흔들어 따로 만든다.
-  const nrm = new Float32Array(tris.length * 9);
-  for (let i = 1; i < nrm.length; i += 3) nrm[i] = 1;
-  geo.setAttribute("normal", new THREE.BufferAttribute(nrm, 3));
-  return geo;
+  }
 }
+const WATER_DEEP_COLOR = new THREE.Color(0x2f86cc), WATER_SHALLOW_COLOR = new THREE.Color(0x6fd3dd);
 let waterMeshes = [];
 function buildWaterSurfaces() {
   waterMeshes = [];
   WATER_WAVE_UNIFORMS.length = 0;
   if (!waterZoneInfo.length) return;
-  waterZoneInfo.forEach((wz) => {
-    const geo = buildWaterGeometry(wz.poly, wz.waterY);
-    if (!geo) return;
-    const mesh = new THREE.Mesh(geo, makeWaterMaterial());
+  const shoreDist = buildShoreIndex();
+  const cells = new Map();
+  waterZoneInfo.forEach((wz) => appendWaterGeometry(wz, shoreDist, cells));
+  const mat = makeWaterMaterial(); // 모든 칸이 같은 재질(물결 시계 하나)
+  for (const st of cells.values()) {
+    if (!st.pos.length) continue;
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.Float32BufferAttribute(st.pos, 3));
+    geo.setAttribute("color", new THREE.Float32BufferAttribute(st.col, 3));
+    geo.setAttribute("uv", new THREE.Float32BufferAttribute(st.uv, 2));
+    // 수면은 거의 평평하니 법선은 전부 똑바로 위다. computeVertexNormals()에 맡기면 안 되는데,
+    // 삼각분할은 (x, y) 평면에서 하고 우리는 그 y를 z에 꽂아 쓰므로 감기 방향이 뒤집혀 법선이
+    // 아래를 향한다 — 그러면 빛을 뒤에서 받아 수면이 시커멓게 죽는다(2026-12-07 이 버그로 물이
+    // 회녹색으로만 보였다). 파도 음영은 프래그먼트 셰이더가 법선을 흔들어 따로 만든다.
+    const nrm = new Float32Array(st.pos.length);
+    for (let i = 1; i < nrm.length; i += 3) nrm[i] = 1;
+    geo.setAttribute("normal", new THREE.BufferAttribute(nrm, 3));
+    geo.computeBoundingSphere();
+    const mesh = new THREE.Mesh(geo, mat);
     mesh.userData.noConform = true; // 수면 높이를 이미 직접 구워 넣었다 — 일반 지형 추종 대상이 아니다
-    // 강은 한 덩어리가 수 km에 걸쳐 있어서 바운딩 구가 지나치게 크다 — 프러스텀 컬링이
-    // 통째로 걸러 버려 수면이 아예 안 그려지던 문제가 있었다(2026-12-07). 어차피 몇 개뿐이라
-    // 컬링을 꺼 두는 편이 안전하다.
-    mesh.frustumCulled = false;
+    // 칸(1.5km)마다 따로 메시라 바운딩 구가 작다 — 화면 밖 칸은 그리지 않는다(예전엔 강 한 덩어리가 수 km라 컬링을 껐었다)
     mesh.receiveShadow = true;
     scene.add(mesh);
     waterMeshes.push(mesh);
-  });
+  }
 }
 // 다리가 강(수면) 위를 지나는 구간에 일정 간격으로 교각(기둥)을 세운다 — 다리 상판(바닥 bakeBridgeDeckHeight와
 // 같은 보간) 밑에서 강바닥(수면보다 조금 아래)까지.
@@ -2744,10 +3050,9 @@ function buildBridgePiers() {
       const capTop = deck(d) / WORLD_SCALE - bottomOff;
       let botY = null;
       if (seg.bridge) {
-        for (const wz of waterZoneInfo) {
-          if (pointInPoly2(x, z, wz.poly)) { botY = wz.waterY - FOOTING_DROP; break; } // 수면 위
-          if (wz.outer && pointInPoly2(x, z, wz.outer)) { botY = getTerrainY(x * WORLD_SCALE, z * WORLD_SCALE) / WORLD_SCALE - 0.5; break; } // 고수부지 위
-        }
+        const lv = waterLevelAt(x, z);
+        if (lv !== null) botY = lv - FOOTING_DROP; // 수면 위
+        else if (inRiverArea(x, z)) botY = getTerrainY(x * WORLD_SCALE, z * WORLD_SCALE) / WORLD_SCALE - 0.5; // 고수부지 위
         if (botY === null) continue;
       } else {
         botY = getTerrainY(x * WORLD_SCALE, z * WORLD_SCALE) / WORLD_SCALE - 0.5;
@@ -3177,7 +3482,7 @@ function isDeckRoad(seg) {
 function markBridgeApproaches() {
   ROAD_SEGMENTS.forEach((sg) => { delete sg.bridgeApproach; delete sg._deckFn; });
   if (!waterZoneInfo.length) return;
-  const inBank = (p) => waterZoneInfo.some((wz) => pointInPoly2(p[0], p[1], wz.outer || wz.poly));
+  const inBank = (p) => inRiverArea(p[0], p[1]);
   ROAD_SEGMENTS.forEach((br) => {
     if (!br.bridge) return;
     ["a", "b"].forEach((bw) => {
