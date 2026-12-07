@@ -378,8 +378,6 @@ export const PLACES = [
   { id: 477, name: "", floors: 1, type: "버스정류장", x: 273.7, z: 8582.3, model: "models/asset_버스정류장.glb", rotationDeg: 20.6, stopId: "23121" },
   { id: 478, name: "", floors: 1, type: "버스정류장", x: -51.4, z: 8367.9, model: "models/asset_버스정류장.glb", rotationDeg: -69.5, stopId: "22014" },
   { id: 479, name: "", floors: 15, type: "아파트", x: 1301.1, z: -720.7, model: "models/place_금돈옥.glb", scaleRatio: 1.5 },
-  // 극동미라주~신당역 길가 아파트(2026-12-07) — 위성사진으로 동 배치·모양을 따고 층수는 어림값으로 만든 간이 모델(tools/make_apartments).
-  // 이름표는 단지마다 한 동만 띄운다(noLabel). 초록 지붕 판상형 단지는 지도에서 이름을 확인 못 해 이름을 비워 뒀다.
   { id: 480, name: "래미안신당하이베르", floors: 15, type: "아파트", x: -340, z: -1248, noLabel: true, model: "models/place_신당하이베르_01.glb", rotationDeg: 8 },
   { id: 481, name: "래미안신당하이베르", floors: 15, type: "아파트", x: -235, z: -1240, noLabel: true, model: "models/place_신당하이베르_02.glb" },
   { id: 482, name: "래미안신당하이베르", floors: 15, type: "아파트", x: -350, z: -1155, noLabel: true, model: "models/place_신당하이베르_03.glb" },
@@ -1055,6 +1053,9 @@ export const INTERSECTION_ZONES = [
 // 구역 내부에서 기존 건물·도로·공원·울타리를 피해 주차선·주차 차량·조경수·화단·보안등·벤치를 InstancedMesh로 자동 생성한다.
 export const APT_COMPLEXES = [
   { name: "구축아파트 단지 1", style: "oldapt", pts: [[1166.1, -1438.5], [947.1, -1550.7], [1010, -1651.8], [1293, -1496.7], [1235.4, -1390.1]] },
+  { name: "구축아파트 단지 2", style: "oldapt", seed: 2, pts: [[2021.7, -1979.3], [2331.7, -1932.8], [2387.1, -2015.8], [2108.4, -2162.5]] },
+  { name: "구축아파트 단지 3", style: "oldapt", seed: 3, pts: [[1904.7, -2072], [2020.7, -2041.8], [2077.4, -2161.5], [2018.4, -2187], [1964.6, -2262.7], [1925.9, -2193.9], [1903.4, -2138.4]] },
+  { name: "구축아파트 단지 4", style: "villa", seed: 4, pts: [[2006.3, -1928.6], [1976.7, -1859.3], [1975.7, -1865.8], [2157.1, -1865.3], [2164.2, -1901.1]] },
 ];
 
 // 강(물) — map_editor.html의 "💧 강 추가"로 다룬다. 고도 구역처럼 수면이 차지할 영역을
