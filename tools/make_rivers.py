@@ -538,6 +538,91 @@ def polygonize(piece):
     return out
 
 
+# ─────────────────────── 4b) 벡터 조각(계단 없는 매끈한 물가) ───────────────────────
+# 픽셀 경계를 그대로 다각형으로 만들면 거의 곧은 물가가 계단 모양이 된다(사용자 지적, 2026-12-07). 그래서
+# ① 물·하천 영역(물+고수부지) 전체 윤곽을 먼저 다각형으로 만들고 Chaikin으로 둥글게 다듬은 뒤
+# ② 고수부지 = 영역 − 물(차집합이라 물과 고수부지 경계가 정확히 같은 선)
+# ③ 일정한 칸(TILE_VEC px)의 곧은 선으로 잘라 조각을 만든다. 구멍(섬)이 있는 조각은 구멍을 지나는 선으로 가른다.
+TILE_VEC = 400
+CHAIKIN_ITERS = 3
+SMOOTH_SIGMA = 2.6   # 경계를 흐리는 정도(px) — 클수록 둥글다
+SIMPLIFY_VEC = 0.35  # 꼭짓점 줄이기 허용 오차(px≈1.6m)
+
+
+def _chaikin(coords, iters):
+    P = np.asarray(coords, float)
+    if len(P) > 1 and np.allclose(P[0], P[-1]):
+        P = P[:-1]
+    for _ in range(iters):
+        Q = np.roll(P, -1, axis=0)
+        P = np.stack([0.75 * P + 0.25 * Q, 0.25 * P + 0.75 * Q], 1).reshape(-1, 2)
+    return P
+
+
+def _smooth_geom(mask, min_area):
+    """마스크 → 매끈한 다각형: 살짝 흐린 값의 0.5 등고선(서브픽셀)을 따고, 고리들을 홀짝(XOR)으로 합쳐 구멍까지 살린다"""
+    from skimage.measure import find_contours
+    f = ndi.gaussian_filter(mask.astype(np.float32), SMOOTH_SIGMA)
+    f = np.pad(f, 1)
+    rings = [c[:, ::-1] - 1 for c in find_contours(f, 0.5) if len(c) >= 8]
+    polys = []
+    for r in rings:
+        q = shapely.make_valid(shapely.Polygon(r))
+        if q.area >= min_area:
+            polys.append(q)
+    polys.sort(key=lambda q: -q.area)
+    g = shapely.GeometryCollection()
+    for q in polys:
+        g = shapely.symmetric_difference(g, q)
+    g = shapely.make_valid(g)
+    return shapely.simplify(g, SIMPLIFY_VEC, preserve_topology=True)
+
+
+def _explode(g):
+    if g.is_empty:
+        return []
+    if g.geom_type == "Polygon":
+        return [g]
+    return [q for part in getattr(g, "geoms", []) for q in _explode(part)]
+
+
+def _split_holes(p, depth=0):
+    if not len(p.interiors) or depth > 12:
+        return [shapely.Polygon(p.exterior)] if len(p.interiors) else [p]
+    hx, hy = shapely.Polygon(p.interiors[0]).representative_point().coords[0]
+    x0, y0, x1, y1 = p.bounds
+    blade = shapely.LineString([(hx, y0 - 1), (hx, y1 + 1)]) if (x1 - x0) >= (y1 - y0) or True else None
+    from shapely.ops import split
+    out = []
+    for q in _explode(split(p, blade)):
+        out += _split_holes(q, depth + 1)
+    return out
+
+
+def vector_pieces(kind, wide_all):
+    water = kind == 1
+    area = kind > 0
+    Ws = _smooth_geom(water, 4.0)
+    As = shapely.union(_smooth_geom(area, 8.0), Ws)
+    Bs = shapely.difference(As, Ws)
+    shapely.prepare(Ws); shapely.prepare(Bs)
+    H, W = kind.shape
+    pieces = []
+    for k, G in ((1, Ws), (2, Bs)):
+        for ty in range(0, H, TILE_VEC):
+            for tx in range(0, W, TILE_VEC):
+                box = shapely.box(tx, ty, tx + TILE_VEC, ty + TILE_VEC)
+                part = shapely.intersection(G, box)
+                for q in _explode(part):
+                    for r in _split_holes(q):
+                        r = shapely.simplify(r, 0.05)
+                        if r.is_empty or r.area < 1.0 or r.geom_type != "Polygon":
+                            continue
+                        pieces.append((k, r))
+    log("vector pieces", len(pieces))
+    return pieces, Ws, Bs
+
+
 # ─────────────────────────────── 5) 내보내기 ───────────────────────────────
 def name_pieces(piece, info, wide, kind):
     seeds, names = [], []
@@ -585,41 +670,47 @@ def main():
         Image.fromarray(vis).resize((W_PX // 4, H_PX // 4), Image.BOX).save(os.path.join(DEBUG_DIR, "kind_small.png"))
         np.save(os.path.join(DEBUG_DIR, "kind.npy"), kind)
     Lf, st, D = water_levels(wk, wide_all)
-    piece, info = make_pieces(kind, wide_all)
-    polys = polygonize(piece)
-    names = name_pieces(piece, info, wide_all, kind)
-
-    # 꼭짓점 공유: 같은 좌표(px)는 같은 높이·같은 raw 좌표가 되도록 한 번만 계산한다
-    edge_owner = {}
-    rings = {}
-    for pid, p in polys.items():
-        ring = list(p.exterior.coords)[:-1]
-        if not shapely.Polygon(ring).exterior.is_ccw:  # px→raw는 두 축 모두 양의 배율이라 방향이 그대로 간다 — three.js가 뒤집지 않게 반시계로
-            ring = ring[::-1]
-        rings[pid] = ring
-        for a, b in zip(ring, ring[1:] + ring[:1]):
-            key = (a, b) if a < b else (b, a)
-            edge_owner.setdefault(key, []).append(pid)
+    vp, Ws, Bs = vector_pieces(kind, wide_all)
+    seeds, snames = [], []
+    for nm, pts in NAMED.items():
+        for q in pts:
+            seeds.append(q)
+            snames.append(nm)
+    stree = cKDTree(np.array(seeds, float))
     pieces_out = []
     nv = 0
-    for pid in sorted(rings):
-        ring = rings[pid]
-        k = info[pid][0]
+    for k, poly in vp:
+        ring = list(poly.exterior.coords)[:-1]
+        if not poly.exterior.is_ccw:  # px→raw는 두 축 모두 양의 배율이라 방향이 그대로 간다 — three.js가 뒤집지 않게 반시계로
+            ring = ring[::-1]
         arr = np.array(ring)
+        rp = poly.representative_point().coords[0]
+        ry, rx = int(min(H_PX - 1, max(0, rp[1]))), int(min(W_PX - 1, max(0, rp[0])))
+        wd = bool(wide_all[ry, rx])
+        if wd:
+            name = "한강"
+        else:
+            d, jj = stree.query(rp)
+            name = snames[jj] if d < 900 else "하천"
         L = sample_grid(Lf, st, arr[:, 0], arr[:, 1])
         xs, zs = px_to_raw(arr[:, 0], arr[:, 1])
-        # 변마다: 0 = 같은 종류 조각과 맞닿음(옹벽 없음), 1 = 다른 종류·바깥과 맞닿음
-        ew = []
-        for a, b in zip(ring, ring[1:] + ring[:1]):
-            key = (a, b) if a < b else (b, a)
-            own = edge_owner.get(key, [])
-            other = [o for o in own if o != pid]
-            same = any(info[o][0] == k for o in other)
-            ew.append(0 if same else 1)
+        # 변마다: 변 가운데에서 바깥쪽으로 살짝 나간 점이 같은 종류 영역 안이면 0(옹벽 없음), 아니면 1
+        same = Ws if k == 1 else Bs
+        a = arr; b = np.roll(arr, -1, axis=0)
+        mid = (a + b) / 2
+        dv = b - a
+        ln = np.hypot(dv[:, 0], dv[:, 1]) + 1e-9
+        out_n = np.stack([dv[:, 1], -dv[:, 0]], 1) / ln[:, None]  # 반시계 링의 바깥쪽 법선(y 아래 방향 좌표)
+        probe = mid + out_n * 0.15
+        probe2 = mid - out_n * 0.15
+        inside = shapely.contains_xy(same, probe[:, 0], probe[:, 1])
+        inside2 = shapely.contains_xy(same, probe2[:, 0], probe2[:, 1])
+        # 법선 방향을 몰라도 되게: 양쪽 다 같은 종류면 이웃 조각과 맞닿은 변
+        ew = [0 if (i1 and i2) else 1 for i1, i2 in zip(inside, inside2)]
         flat = []
         for x, z, l in zip(xs, zs, L):
-            flat += [int(round(float(x))), int(round(float(z))), round(float(l), 1)]
-        pieces_out.append({"n": names[pid], "k": "w" if k == 1 else "b", "wide": 1 if info[pid][1] else 0, "p": flat, "ew": "".join(map(str, ew))})
+            flat += [round(float(x), 1), round(float(z), 1), round(float(l), 1)]
+        pieces_out.append({"n": name, "k": "w" if k == 1 else "b", "wide": 1 if wd else 0, "p": flat, "ew": "".join(map(str, ew))})
         nv += len(ring)
     log("vertices", nv)
 
