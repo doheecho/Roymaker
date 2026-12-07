@@ -38,7 +38,7 @@ const APT_COMPLEXES = Array.isArray(MAP_DATA.APT_COMPLEXES) ? MAP_DATA.APT_COMPL
 // 강(맵 에디터 "💧 물(강) 추가"): 중심선(pts)+width(폭)+depth(주변 지형보다 몇 m 아래)+bankWidth(고수부지 폭)
 const WATERS = Array.isArray(MAP_DATA.WATERS) ? MAP_DATA.WATERS : [];
 
-const ASSET_VERSION = "20261203d";
+const ASSET_VERSION = "20261207a";
 
 // 모든 .glb를 이 하나의 로더로 불러온다 — 로더를 호출마다 새로 만들면 매번 파서·확장 설정을
 // 다시 구성하는 비용이 들고, meshopt로 압축한 모델(용량 줄이려고 지오메트리를 압축해 둔 것)을
@@ -8546,7 +8546,9 @@ function loadPlaceModelInto(entry) {
     `${modelPath}?v=${ASSET_VERSION}`,
     (gltf) => {
       if (isShared && !sharedPlaceModelCache[modelPath]) sharedPlaceModelCache[modelPath] = gltf.scene.clone(true);
-      onPlaceModelReady(entry, gltf);
+      // 다 받은 모델은 바로 붙이지 않고 줄을 세워 한 프레임에 하나씩 붙인다(동시에 여러 개 받아도 화면이 덜 끊기게)
+      entry.queued = true;
+      modelReadyQueue.push([entry, gltf]);
     },
     undefined,
     (err) => {
@@ -8730,14 +8732,20 @@ function preloadParkHillsBaseModel() {
   });
 }
 
+const modelReadyQueue = []; // [entry, gltf] — 다운로드·해석이 끝나 장면에 붙일 차례를 기다리는 모델
 function updateModelStreaming(dt) {
   if (!character || !modelStreamEntries.length) return;
+  if (modelReadyQueue.length) {
+    const [entry, gltf] = modelReadyQueue.shift();
+    entry.queued = false;
+    try { onPlaceModelReady(entry, gltf); } catch (err) { entry.loading = false; entry.failed = true; console.warn(`${entry.place.name} 모델 배치 실패`, err); }
+  }
   modelStreamTimer += dt;
   if (modelStreamTimer < MODEL_STREAM_CHECK_INTERVAL) return;
   modelStreamTimer = 0;
   const cp = character.position;
-  // 한꺼번에 여러 모델을 받기 시작하면 다운로드·해석이 몰려 화면이 끊긴다 — 가까운 것부터 동시에 최대 2개씩
-  let loadingNow = modelStreamEntries.filter((e) => e.loading).length;
+  // 다운로드는 가까운 것부터 동시에 여러 개(MAX_CONCURRENT_MODEL_LOADS) — 붙이는 일은 위 줄(modelReadyQueue)에서 한 프레임에 하나씩
+  let loadingNow = modelStreamEntries.filter((e) => e.loading && !e.queued).length;
   const want = [];
   modelStreamEntries.forEach((entry) => {
     const dist = Math.hypot(cp.x - entry.px, cp.z - entry.pz);
@@ -8760,7 +8768,9 @@ function updateModelStreaming(dt) {
     loadingNow++;
   }
 }
-const MAX_CONCURRENT_MODEL_LOADS = 1; // 2026-11-28: 2→1, 밀집 구역(금파힐·금호역 등)에서 여러 glb가 한꺼번에 몰려 순간 버벅이는 것을 줄인다
+// 2026-11-28엔 버벅임 때문에 1개로 줄였지만, 휴대폰에서 건물이 하나씩 늦게 나타나는 게 더 답답해서(2026-12-07 사용자 요청)
+// 다운로드만 동시에 4개로 늘리고, 장면에 붙이는 일은 modelReadyQueue로 한 프레임에 하나씩 나눠 끊김을 막는다.
+const MAX_CONCURRENT_MODEL_LOADS = 4;
 
 function buildPlaces(preloadedParkHills = null) {
   PLACES.forEach((place) => {
