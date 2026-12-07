@@ -879,11 +879,6 @@ export const ROAD_SEGMENTS = [
   { a: [837.4, -845], b: [870.5, -812.3], width: 10, sidewalk: 5, lanes: 1, houses: true, houseRows: 2 },
   { a: [870.5, -812.3], b: [901.5, -751], width: 10, sidewalk: 5, lanes: 1, houses: true, houseRows: 2 },
   { a: [919, -590.2], b: [901.5, -751], width: 10, curve: [846.9, -663.6], sidewalk: 5, lanes: 1, houses: true, houseRows: 2 },
-  { a: [-7554.3, -8523.3], b: [-7031.5, -9023.2], width: 50, curve: [-7333.3, -8847], sidewalk: 10, kind: "expressway" },
-  { a: [-7031.5, -9023.2], b: [-6133.6, -9319.8], width: 50, curve: [-6760.1, -9180], kind: "expressway" },
-  { a: [-6133.6, -9319.8], b: [-4289.1, -9586.7], width: 50, curve: [-5288.3, -9499.7], kind: "expressway" },
-  { a: [-4289.1, -9586.7], b: [-3681.1, -9474], width: 50, curve: [-3974.9, -9601.9], sidewalk: 10, kind: "expressway" },
-  { a: [-3681.1, -9474], b: [-3052.1, -9214.2], width: 50, kind: "expressway", elevA: 30, elevB: 30 },
 ];
 
 // ── 가로수(TREES) ──

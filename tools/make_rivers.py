@@ -45,18 +45,15 @@ BANK_ABOVE = 1.0      # 고수부지 = 수면 + 1m
 BED_BELOW = 1.6       # 강바닥 = 수면 - 1.6m (게임의 WATER_BED_DROP_RAW와 같음)
 STREAM_DROP = 3.0     # 좁은 하천 수면은 주변 낮은 땅(하위 10%)보다 이만큼 아래(지형 DEM이 하천 골을 못 담는다)
 TILE_WIDE, TILE_NARROW = 512, 320
-SIMPLIFY_PX = 1.6
+SIMPLIFY_PX = 2.5
 
 # 이름 붙이기용 기준점(지도 px) — 가까운 기준점의 이름을 쓴다. 넓은 물(한강)은 따로 판정
 NAMED = {
     "중랑천": [(2440, 400), (2560, 1400), (3040, 2400), (3040, 3200), (3240, 3800), (2900, 4700)],
     "청계천": [(400, 4080), (1100, 4060), (1700, 4000), (2200, 4040), (2420, 4500)],
-    "정릉천": [(1620, 3720), (1740, 3960)],
     "우이천": [(1360, 1000), (1700, 1200), (2100, 1800), (2600, 2280)],
     "당현천": [(2800, 1200), (2980, 900), (3040, 760)],
     "탄천": [(2940, 6100), (2960, 6500), (3200, 6700)],
-    "성내천": [(4000, 5760), (4440, 5760), (4400, 5960)],
-    "왕숙천": [(4680, 600), (4720, 1000), (4500, 1500)],
 }
 
 
@@ -269,6 +266,140 @@ def find_banks(wk, wide, park, road):
     return bank, wide_all
 
 
+# ─────────────────────────── 2b) 남길 하천만, 부드럽게 ───────────────────────────
+# 사용자 요청(2026-12-07): 한강·탄천·중랑천·청계천·당현천·우이천만 남기고, 지도를 꼼꼼히 따라가기보다 물길이
+# 비뚤거리지 않게 매끈하게. 한강(넓은 강)은 지도 모양을 쓰되 가장자리를 둥글게 다듬고, 나머지 지류는
+# 「중심선 + 폭」으로 다시 그린다 — 지도 물길을 따라 중심선을 찾고(경유점 사이 최소 비용 경로), 중심선과
+# 물 폭·고수부지 폭을 길이 방향으로 크게 평균 내 원을 이어 칠한다.
+# 경유점(지도 px)은 상류 → 하류 순서. 마지막은 합류하는 강(None이면 끝점 그대로)
+KEEP_STREAMS = {
+    "중랑천": {"via": [(2420, 10), (2440, 400), (2560, 1400), (3040, 2400), (3040, 3200), (3240, 3800), (2900, 4700)], "into": "한강"},
+    "우이천": {"via": [(1360, 690), (1360, 1000), (1700, 1200), (2100, 1800), (2600, 2280)], "into": "중랑천"},
+    "당현천": {"via": [(3045, 760), (2980, 900), (2800, 1200)], "into": "중랑천"},
+    "청계천": {"via": [(345, 4088), (1100, 4060), (1700, 4000), (2200, 4040), (2420, 4500)], "into": "중랑천"},
+    "탄천": {"via": [(2960, 6500), (2940, 6100)], "into": "한강", "head": [(3760, 6760), (3200, 6700)]},
+}
+STREAM_SMOOTH_PX = 31   # 중심선 이동 평균 창(≈145m)
+WIDTH_SMOOTH_PX = 81    # 폭 이동 평균 창(≈380m)
+
+
+def _route(cost, a, b=None, ends_mask=None, margin=900):
+    """a에서 b까지(또는 ends_mask 중 가장 싸게 닿는 점까지) 최소 비용 경로 — 물길이 크게 돌아가도 되게 넉넉한 창에서"""
+    from skimage.graph import MCP_Geometric
+    if b is None:
+        margin = max(margin, 1600)  # 끝점을 모르면(가장 가까운 큰 강까지) 창을 더 넓게
+    bx = [a[0]] + ([b[0]] if b else []); by = [a[1]] + ([b[1]] if b else [])
+    y0 = max(0, min(by) - margin); y1 = min(cost.shape[0], max(by) + margin)
+    x0 = max(0, min(bx) - margin); x1 = min(cost.shape[1], max(bx) + margin)
+    sub = cost[y0:y1, x0:x1]
+    m = MCP_Geometric(sub, fully_connected=True)
+    if b is not None:
+        ends = [(b[1] - y0, b[0] - x0)]
+    else:
+        ys, xs = np.nonzero(ends_mask[y0:y1, x0:x1])
+        if not len(ys):
+            return [a]
+        ends = list(zip(ys[::7], xs[::7]))
+    costs, _ = m.find_costs([(a[1] - y0, a[0] - x0)], ends, find_all_ends=False)
+    e = min(ends, key=lambda q: costs[q])
+    path = m.traceback(e)
+    return [(x + x0, y + y0) for y, x in path]
+
+
+def _snap(mask, p, r=120):
+    x, y = p
+    y0, x0 = max(0, y - r), max(0, x - r)
+    sub = mask[y0:y + r, x0:x + r]
+    ys, xs = np.nonzero(sub)
+    if not len(ys):
+        return p
+    k = np.argmin((xs + x0 - x) ** 2 + (ys + y0 - y) ** 2)
+    return (int(xs[k] + x0), int(ys[k] + y0))
+
+
+def _movavg(v, win):
+    if len(v) < 3:
+        return v
+    win = max(3, min(win, (len(v) // 2) * 2 - 1))
+    k = np.ones(win) / win
+    pad = win // 2
+    return np.convolve(np.pad(v, pad, mode="edge"), k, "valid")
+
+
+def simplify_rivers(wk, bank, wide_all):
+    H, W = wk.shape
+    area = wk | bank
+    # ① 한강: 지도 모양을 둥글게 — 물·고수부지 각각 가우시안으로 흐리게 한 뒤 큰 쪽을 고른다
+    big = ndi.binary_dilation(wide_all, iterations=6)
+    wsm = ndi.gaussian_filter((wk & big).astype(np.float32), 5) > 0.5
+    asm = ndi.gaussian_filter((area & big).astype(np.float32), 11) > 0.5
+    han_w = wsm & big
+    # 둔치가 끊기지 않게 물가를 따라 최소 6px(≈28m) 띠는 둔다
+    han_a = (asm | ndi.binary_dilation(han_w, structure=disk(6)) | han_w) & ndi.binary_dilation(big, iterations=6)
+    # 작은 부스러기 지우기
+    lab, n = ndi.label(han_a)
+    if n:
+        sz = ndi.sum(han_a, lab, range(1, n + 1))
+        han_a &= np.isin(lab, 1 + np.nonzero(sz >= 3000)[0])
+        han_w &= han_a
+    # ② 지류: 중심선 + 폭
+    edt_w = ndi.distance_transform_edt(wk)
+    # 물 한가운데일수록 싸게 — 최단 경로가 물가에 붙지 않고 물길 가운데를 따라가게
+    cost = np.where(wk, 0.3 + 1.0 / np.maximum(edt_w, 1.0), np.where(bank, 6.0, 80.0)).astype(np.float64)
+    edt_a = ndi.distance_transform_edt(area)
+    out_w = np.zeros((H, W), bool)
+    out_a = np.zeros((H, W), bool)
+    centre = {}
+    img_w = Image.new("1", (W, H), 0)
+    img_a = Image.new("1", (W, H), 0)
+    dw, da = ImageDraw.Draw(img_w), ImageDraw.Draw(img_a)
+    for name in ["중랑천", "우이천", "당현천", "청계천", "탄천"]:
+        cfg = KEEP_STREAMS[name]
+        via = [_snap(wk, v) for v in cfg.get("head", []) + cfg["via"]]
+        pts = []
+        for a, b in zip(via[:-1], via[1:]):
+            seg = _route(cost, a, b)
+            pts += seg if not pts else seg[1:]
+        # 하구: 합류하는 강의 가장 가까운 물(중심선) 점까지
+        if cfg["into"] == "한강":
+            pts += _route(cost, pts[-1], ends_mask=ndi.binary_erosion(han_w, iterations=12))[1:]
+        else:
+            em = np.zeros((H, W), bool)
+            c = centre[cfg["into"]]
+            em[c[:, 1].clip(0, H - 1), c[:, 0].clip(0, W - 1)] = True
+            pts += _route(cost, pts[-1], ends_mask=em)[1:]
+        P = np.array(pts, float)
+        # 2px 간격으로 다시 찍고 이동 평균
+        d = np.r_[0, np.cumsum(np.hypot(*np.diff(P, axis=0).T))]
+        t = np.arange(0, d[-1], 2.0)
+        P = np.stack([np.interp(t, d, P[:, 0]), np.interp(t, d, P[:, 1])], 1)
+        ix = np.clip(P[:, 0].round().astype(int), 0, W - 1); iy = np.clip(P[:, 1].round().astype(int), 0, H - 1)
+        hw = edt_w[iy, ix]
+        ha = edt_a[iy, ix]
+        Ps = np.stack([_movavg(P[:, 0], STREAM_SMOOTH_PX), _movavg(P[:, 1], STREAM_SMOOTH_PX)], 1)
+        Ps[0], Ps[-1] = P[0], P[-1]
+        # 폭: 물이 끊긴(다리·복개) 자리는 0이라 큰 쪽 위주로 — 이동 최대 후 평균
+        hw = _movavg(ndi.maximum_filter1d(hw, 15), WIDTH_SMOOTH_PX)
+        ha = _movavg(ndi.maximum_filter1d(ha, 15), WIDTH_SMOOTH_PX)
+        hw = np.clip(hw, 2.5, None)
+        hb = np.clip(ha - hw, np.maximum(3.0, 0.7 * hw), 25.0)  # 고수부지 폭(px): 14~115m — 물 폭에 비례해 최소 둔치
+        hb = _movavg(hb, WIDTH_SMOOTH_PX)
+        for (x, y), r1, r2 in zip(Ps, hw, hw + hb):
+            dw.ellipse([x - r1, y - r1, x + r1, y + r1], fill=1)
+            da.ellipse([x - r2, y - r2, x + r2, y + r2], fill=1)
+        centre[name] = Ps.round().astype(int)
+        log("stream", name, "length px", int(d[-1]), "half width", round(float(np.median(hw)), 1))
+    out_w = np.array(img_w, bool)
+    out_a = np.array(img_a, bool)
+    water = han_w | out_w
+    allarea = han_a | out_a | water
+    bank2 = allarea & ~water
+    wide2 = (han_a & ~out_a) | (han_w & ~out_w)
+    wide2 |= bank2 & ndi.binary_dilation(han_w, iterations=40) & ~out_a
+    log("kept water px", int(water.sum()), "bank px", int(bank2.sum()))
+    return water, bank2, wide2
+
+
 # ─────────────────────────────── 3) 수면 높이 ───────────────────────────────
 def water_levels(wk, wide):
     meta = json.load(open(DEM.replace(".f32", ".json")))
@@ -442,6 +573,7 @@ def main():
     log("river components", int(keep.sum()))
     wk, wide = fill_bridge_notches(wk, park, road)
     bank, wide_all = find_banks(wk, wide, park, road)
+    wk, bank, wide_all = simplify_rivers(wk, bank, wide_all)
     kind = np.zeros(wk.shape, np.uint8)
     kind[bank] = 2
     kind[wk] = 1
@@ -493,7 +625,7 @@ def main():
 
     lines = [
         "// 자동 생성 파일 — tools/make_rivers.py가 네이버 지도(img/editor_naver/map_wide.webp)와 게임 지형 높이로 만든다.",
-        "// 손으로 고치지 말고 생성기를 다시 돌린다. 한강·중랑천·청계천 등 지도에 나오는 하천의 물·고수부지 구역.",
+        "// 손으로 고치지 말고 생성기를 다시 돌린다. 한강·탄천·중랑천·청계천·당현천·우이천의 물·고수부지 구역(지류는 매끈한 중심선+폭으로).",
         "// p: [x, z, L, x, z, L, ...] (raw m) — L = 그 꼭짓점 자리 수면 높이(우리집 = 0). k: \"w\" 물(강바닥은 L - RIVER_BED_BELOW) / \"b\" 고수부지(땅 = L + RIVER_BANK_ABOVE)",
         "// ew: 변마다 한 글자 — i번째 변(꼭짓점 i → i+1)이 다른 종류 구역이나 바깥과 맞닿으면 1(옹벽 후보), 같은 종류 조각끼리면 0",
         "// wide: 1이면 한강(넓은 물)과 그 고수부지",
