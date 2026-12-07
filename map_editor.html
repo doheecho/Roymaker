@@ -593,11 +593,11 @@
   const DATA_URL = "map_data.js";
   const statusText = document.getElementById("statusText");
   const toastEl = document.getElementById("toast");
-  function toast(msg) {
+  function toast(msg, ms = 1800) {
     toastEl.textContent = msg;
     toastEl.classList.add("show");
     clearTimeout(toast._t);
-    toast._t = setTimeout(() => toastEl.classList.remove("show"), 1800);
+    toast._t = setTimeout(() => toastEl.classList.remove("show"), ms);
   }
 
   // ── 상단 툴바 가로 스크롤 보조 (◀/▶ 버튼, 마우스 휠, 마우스/펜 드래그) — 데이터 로딩 전에도 즉시 동작 ──
@@ -803,6 +803,14 @@
       if (ebm && parseFloat(ebm[1]) > 0) seg.elevB = parseFloat(ebm[1]);
       const lm = line.match(/\blanes:\s*(\d+)/);
       if (lm) seg.lanes = parseInt(lm[1], 10);
+      // 진출입로(램프): interchange.js가 만든 값 — ramp, 본선 노드 점(nodeA/nodeB), 뺀 방호벽 쪽(noWall)
+      if (/\bramp:\s*true/.test(line)) seg.ramp = true;
+      for (const key of ["nodeA", "nodeB"]) {
+        const nm = line.match(new RegExp(`\\b${key}:\\s*\\[([^\\]]+)\\]`));
+        if (nm) seg[key] = nm[1].split(",").map((v) => parseFloat(v));
+      }
+      const nwm = line.match(/\bnoWall:\s*"(L|R|LR)"/);
+      if (nwm) seg.noWall = nwm[1];
       const ssm = line.match(/\bswStyle:\s*"(gray|red|beige|twotone)"/);
       if (ssm && ssm[1] !== "gray") seg.swStyle = ssm[1];
       const hm = line.match(/\bhouses:\s*(true|"both"|"left"|"right")/);
@@ -4155,6 +4163,13 @@
         eNote.style.marginTop = "-4px";
         eNote.textContent = "0보다 크면 그만큼 땅 위로 떠서(고가도로) 아래에 기둥이 생기고, 밑으로 다른 길·사람이 지나갈 수 있어요. 진입 경사로는 땅에 닿는 끝 0, 고가에 붙는 끝은 고가와 같은 높이(보통 7~9m)로 두세요. 다른 고가와 이어지는 끝은 높이를 똑같이 맞춰야 매끈해요.";
         panelBody.appendChild(eNote);
+        if (kind === "expressway" && !node.seg.ramp) panelBody.appendChild(interchangeSection(node));
+        if (node.seg.ramp) {
+          const rn = document.createElement("p");
+          rn.className = "note";
+          rn.textContent = "🛣 진출입로(램프) 구간이에요. 본선과 붙는 끝은 교통망에서 본선 노드(초록 점)에 이어져요 — 끝을 옮기면 노드는 그대로라 차가 엉뚱하게 갈 수 있으니, 고치려면 램프를 지우고 다시 만드는 게 좋아요.";
+          panelBody.appendChild(rn);
+        }
       }
       if (kind !== "walk") {
         const st = roadStyleOf(node.seg);
@@ -6070,9 +6085,12 @@
       : (r.houses === "left" || r.houses === "right" ? `, houses: "${r.houses}"` : "");
     const houseRowsPart = r.houses && r.houseRows === 2 ? ", houseRows: 2" : "";
     const bridgePart = r.bridge ? ", bridge: true" : "";
+    const rampPart = (r.ramp ? ", ramp: true" : "")
+      + ["nodeA", "nodeB"].filter((k) => Array.isArray(r[k])).map((k) => `, ${k}: [${fmtNum(r[k][0])}, ${fmtNum(r[k][1])}]`).join("")
+      + (r.noWall === "L" || r.noWall === "R" || r.noWall === "LR" ? `, noWall: "${r.noWall}"` : "");
     const endParts = ["crosswalkA", "crosswalkB", "signalA", "signalB"].filter((k) => typeof r[k] === "boolean").map((k) => `, ${k}: ${r[k]}`).join("") +
       ["joinA", "joinB"].filter((k) => r[k] === false).map((k) => `, ${k}: false`).join("");
-    return `  { a: [${fmtNum(r.a[0])}, ${fmtNum(r.a[1])}], b: [${fmtNum(r.b[0])}, ${fmtNum(r.b[1])}], width: ${fmtNum(r.width)}${curvePart}${sidewalkPart}${railingPart}${kindPart}${onewayPart}${lanesPart}${swPart}${housesPart}${houseRowsPart}${bridgePart}${elevPart}${endParts} },`;
+    return `  { a: [${fmtNum(r.a[0])}, ${fmtNum(r.a[1])}], b: [${fmtNum(r.b[0])}, ${fmtNum(r.b[1])}], width: ${fmtNum(r.width)}${curvePart}${sidewalkPart}${railingPart}${kindPart}${onewayPart}${lanesPart}${swPart}${housesPart}${houseRowsPart}${bridgePart}${elevPart}${rampPart}${endParts} },`;
   }
   function serializeWater(w) {
     const parts = [`name: ${JSON.stringify(w.name || "강")}`];
@@ -6378,6 +6396,56 @@
   // ── 🌊 자동 하천 보기(읽기 전용) ──
   const riverToggleBtn = document.getElementById("riverToggleBtn");
   let riverDrawn = false;
+  // ── 🛣 진출입로 자동 만들기(interchange.js) — 고속화도로 구간을 고르면 패널에 유형 버튼이 나온다 ──
+  let IC = null;
+  function interchangeSection(node) {
+    const wrap = document.createElement("div");
+    wrap.className = "field";
+    const lab = document.createElement("label");
+    lab.textContent = "🛣 진출입로 만들기";
+    wrap.appendChild(lab);
+    const note = document.createElement("div");
+    note.className = "note";
+    note.textContent = "이 고속화도로 근처에 나들목 램프를 자동으로 그려요. 방향(차로 쪽)은 이 구간 A→B로 갈 때 기준 — 오른쪽 = A→B 방향 차로, 왼쪽 = B→A 방향 차로. 실행 취소(Ctrl+Z)로 되돌릴 수 있어요.";
+    const grp = document.createElement("div");
+    grp.className = "btn-group";
+    grp.style.flexWrap = "wrap";
+    const run = async (type, side) => {
+      try { IC = IC || await import("./interchange.js?v=20261207a"); } catch (err) { toast("interchange.js를 못 불러왔어요."); return; }
+      const idx = ROADS.indexOf(node.seg);
+      if (idx < 0) return;
+      checkpoint();
+      const work = JSON.parse(JSON.stringify(ROADS));
+      const res = IC.buildInterchange(work, type, { segIndex: idx, side });
+      if (!res.ok) { toast(res.reason + (res.log.length ? " · " + res.log.join(" ") : ""), 6000); return; }
+      replaceAll(ROADS, work);
+      rebuildView();
+      toast(`램프 구간 ${res.added}개를 만들었어요.` + (res.log.length ? " " + res.log.join(" ") : ""), 7000);
+    };
+    const mk = (text, title, fnc) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.textContent = text; b.title = title;
+      b.addEventListener("click", fnc);
+      grp.appendChild(b);
+    };
+    const T = {
+      diamond: "다이아몬드형 IC — 엇갈리는 일반도로에 방향마다 진출·진입(램프 4개). 고속화도로가 땅 위면 일반도로를 고가로 띄워요.",
+      half: "한쪽 진출입 — 고른 방향 차로만 진출 1 + 진입 1",
+      off: "진출로 1개", on: "진입로 1개",
+      tjct: "T형 분기점 — 이 고속화도로 끝이 다른 고속화도로에 닿는 곳(또는 다른 고속화도로 끝이 이 길에 닿는 곳)에 좌·우회전 직결 램프 4개",
+    };
+    mk("◇ 다이아몬드형", T.diamond, () => run("diamond"));
+    mk("T 분기점", T.tjct, () => run("tjct"));
+    mk("↱ 한쪽(오른쪽)", T.half + " · A→B 방향", () => run("half", "R"));
+    mk("↰ 한쪽(왼쪽)", T.half + " · B→A 방향", () => run("half", "L"));
+    mk("진출(오른쪽)", T.off + " · A→B 방향", () => run("off", "R"));
+    mk("진출(왼쪽)", T.off + " · B→A 방향", () => run("off", "L"));
+    mk("진입(오른쪽)", T.on + " · A→B 방향", () => run("on", "R"));
+    mk("진입(왼쪽)", T.on + " · B→A 방향", () => run("on", "L"));
+    wrap.appendChild(grp);
+    wrap.appendChild(note);
+    return wrap;
+  }
   async function drawRivers() {
     const { RIVERS } = await import("./river_data.js?v=20261207a");
     const d = { w: [], b: [] };

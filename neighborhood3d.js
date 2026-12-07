@@ -3664,7 +3664,10 @@ function buildDeckStructure(seg, rawPts, rawLen, deckY, look, surfaceY) {
     if (seg.railing) [-1, 1].forEach((side) => buildRailing(rawPts, side * (half + 0.12), baseY, DECK_CURB_RAW, DECK_CURB_RAW + 0.85, 2.5));
   }
   // ② 바깥 가장자리: 콘크리트 기초 + 난간(사람 다니는 다리) / 높은 콘크리트 방호벽(자동차 전용)
+  // noWall: "L"/"R"/"LR" — 그쪽(a→b 진행 기준) 방호벽을 빼서 진출입로가 본선 옆에 붙어 갈라지는 구간을 터 준다
+  const noWall = typeof seg.noWall === "string" ? seg.noWall : "";
   [-1, 1].forEach((side) => {
+    if (noWall.includes(side > 0 ? "R" : "L")) return;
     const o = side * (hw + 0.18);
     if (people) {
       buildWallStrip(rawPts, o, 0.36, -0.05, 0.55, baseY, expresswayWallMat);
@@ -4896,8 +4899,8 @@ function convexHull2D(points) {
 function buildJunctionFillers() {
   const endpoints = [];
   ROAD_SEGMENTS.forEach((seg) => {
-    endpoints.push({ x: seg.a[0], z: seg.a[1], seg, which: "a" });
-    endpoints.push({ x: seg.b[0], z: seg.b[1], seg, which: "b" });
+    if (!seg.nodeA) endpoints.push({ x: seg.a[0], z: seg.a[1], seg, which: "a" });
+    if (!seg.nodeB) endpoints.push({ x: seg.b[0], z: seg.b[1], seg, which: "b" });
   });
   const THRESH = 14; // raw 단위(이미지 추출 과정에서 생기는 좌표 오차를 흡수 — 전보다 넉넉하게)
   const used = new Array(endpoints.length).fill(false);
@@ -11690,8 +11693,10 @@ function buildCarNetwork() {
   const ends = [];
   carRoads.forEach((r) => {
     if (!r.drivable) return;
-    const xa = r.pts[0][0], za = r.pts[0][1];
-    const xb = r.pts[r.pts.length - 1][0], zb = r.pts[r.pts.length - 1][1];
+    // 진출입로(ramp) 끝에 nodeA·nodeB가 있으면 그 끝은 실제 끝점이 아니라 본선 위 그 점(본선 구간이 끝나는 자리)에 붙는다
+    const sg = ROAD_SEGMENTS[r.i];
+    const [xa, za] = rampNodePoint(sg, "a") || r.pts[0];
+    const [xb, zb] = rampNodePoint(sg, "b") || r.pts[r.pts.length - 1];
     ends.push({ i: r.i, which: "a", x: xa, z: za, zone: intersectionZoneIndexRaw(xa, za) });
     ends.push({ i: r.i, which: "b", x: xb, z: zb, zone: intersectionZoneIndexRaw(xb, zb) });
   });
@@ -11843,6 +11848,30 @@ function carDirAllowed(segIdx, dir) {
   const r = carRoads && carRoads[segIdx];
   return !r || !r.oneway || r.oneway === dir;
 }
+// ── 진출입로(램프) ──
+// 램프 끝의 nodeA·nodeB: 그 끝이 교통망에서 붙는 본선 위 점(raw). 램프는 본선 옆으로 비켜서(본선 가장자리 바깥)
+// 시작·끝나므로 실제 끝점은 본선 노드에서 몇십 m 떨어져 있다.
+function rampNodePoint(seg, which) {
+  const n = which === "a" ? seg.nodeA : seg.nodeB;
+  return Array.isArray(n) && n.length === 2 && Number.isFinite(+n[0]) && Number.isFinite(+n[1]) ? [+n[0], +n[1]] : null;
+}
+// 우측 통행: 본선에서 램프로 빠지는 차는 램프가 진행 방향 오른쪽에 있을 때만, 램프에서 본선으로 들어가는 차는
+// 램프가 들어간 뒤 진행 방향 오른쪽에 있을 때만 갈 수 있다(반대 방향 차가 중앙분리대를 넘어 램프로 가지 않게).
+function carTransitionAllowed(fromSeg, fromDir, m) {
+  const A = ROAD_SEGMENTS[fromSeg], B = ROAD_SEGMENTS[m.i];
+  const endA = fromDir > 0 ? "b" : "a";
+  const nA = rampNodePoint(A, endA), nB = rampNodePoint(B, m.which);
+  if (!nA && !nB) return true;
+  const ra = carRoads[fromSeg], rb = carRoads[m.i];
+  const qa = fromDir > 0 ? polyPointAt(ra.pts, ra.cum, ra.L) : polyPointAt(ra.pts, ra.cum, 0);
+  const hin = fromDir > 0 ? [qa.dx, qa.dz] : [-qa.dx, -qa.dz];
+  const qb = m.which === "a" ? polyPointAt(rb.pts, rb.cum, 0) : polyPointAt(rb.pts, rb.cum, rb.L);
+  const hout = m.which === "a" ? [qb.dx, qb.dz] : [-qb.dx, -qb.dz];
+  const rightOf = (h, node, p) => (p[0] - node[0]) * -h[1] + (p[1] - node[1]) * h[0] > 0; // 오른쪽 법선 = (-hz, hx)
+  if (nB && !rightOf(hin, nB, [qb.x, qb.z])) return false; // 램프로 빠지기: 램프 시작이 오른쪽
+  if (nA && !rightOf(hout, nA, [qa.x, qa.z])) return false; // 램프에서 합류: 램프 끝이 오른쪽
+  return true;
+}
 function findBusRoadPath(fromSeg, fromDir, fromS, target) {
   if (!carRoads || !carNodes || !target) return null;
   if (fromSeg === target.seg && fromDir === target.dir && (target.s - fromS) * fromDir > 2) return [];
@@ -11874,7 +11903,7 @@ function findBusRoadPath(fromSeg, fromDir, fromS, target) {
       for (const m of node.members) {
         if (m.i === cur.seg) continue;
         const nd = m.which === "a" ? 1 : -1;
-        if (!carDirAllowed(m.i, nd)) continue;
+        if (!carDirAllowed(m.i, nd) || !carTransitionAllowed(cur.seg, cur.dir, m)) continue;
         nextStates.push({ seg: m.i, dir: nd, penalty: 0 });
       }
     }
@@ -12225,7 +12254,7 @@ function buildCars() {
 function chooseNextRoad(car) {
   const endWhich = car.dir > 0 ? "b" : "a";
   const node = carNodes.get(`${car.seg}:${endWhich}`);
-  const options = node ? node.members.filter((m) => m.i !== car.seg && carDirAllowed(m.i, m.which === "a" ? 1 : -1)) : [];
+  const options = node ? node.members.filter((m) => m.i !== car.seg && carDirAllowed(m.i, m.which === "a" ? 1 : -1) && carTransitionAllowed(car.seg, car.dir, m)) : [];
   // 노선 버스는 busline.csv 정류장 순서에 맞춰 계산된 routePath를 따라 정확히 분기한다
   if (car.type === "bus" && car.routeStops && car.routeStops.length >= 2) {
     for (let attempt = 0; attempt < 2; attempt++) {

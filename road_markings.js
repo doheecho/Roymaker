@@ -59,6 +59,10 @@ const MID_SNAP_EXTRA = 3; // 길 중간 횡단보도: 도로 가장자리에서 
 //         모든 차로가 한 방향 — 차로 사이 흰 점선.
 // elevA·elevB: 고가(다리처럼 떠 있는 도로) — 양 끝이 그 자리 땅보다 몇 m 높은지(raw m). 사이는 직선으로 잇고
 //         땅에서 2m 넘게 뜬 곳엔 교각을 세운다. 진입로는 한쪽 끝 0, 다른 쪽 끝 고가 높이로 두면 경사로가 된다.
+// ramp: true = 진출입로(램프). nodeA·nodeB: [x, z] — 그 끝이 차량 교통망에서 붙는 본선 위 점(본선 구간이 끝나는 자리).
+//         램프는 본선 가장자리 바깥에서 갈라지고 합쳐지므로 실제 끝점은 노드에서 떨어져 있다. 우측 통행이라 차는
+//         램프가 진행 방향 오른쪽에 있을 때만 빠지고 들어간다. (interchange.js가 유형별로 만들어 준다)
+// noWall: "L" | "R" | "LR" — 그쪽(a→b 진행 기준 왼쪽/오른쪽) 가장자리 방호벽을 뺀다(램프가 본선에 붙어 갈라지는 구간).
 export const SIDEWALK_STYLES = ["gray", "red", "beige", "twotone"];
 export const EXPRESSWAY_LANE_W = 3.6;
 export function roadKind(seg) {
@@ -216,8 +220,9 @@ export function computeRoadMarkings(segs, midList = [], zones = []) {
     const n = r.pts.length;
     const da = pointAt(r.pts, r.cum, 0);
     const db = pointAt(r.pts, r.cum, r.L);
-    ends.push({ i, which: "a", x: r.pts[0][0], z: r.pts[0][1], dx: da.dx, dz: da.dz });
-    ends.push({ i, which: "b", x: r.pts[n - 1][0], z: r.pts[n - 1][1], dx: -db.dx, dz: -db.dz });
+    // 진출입로(램프) 끝 중 본선에 붙는 끝(nodeA·nodeB)은 교차로가 아니다 — 횡단보도·정지선·차선 끊김 없음
+    if (!r.seg.nodeA) ends.push({ i, which: "a", x: r.pts[0][0], z: r.pts[0][1], dx: da.dx, dz: da.dz });
+    if (!r.seg.nodeB) ends.push({ i, which: "b", x: r.pts[n - 1][0], z: r.pts[n - 1][1], dx: -db.dx, dz: -db.dz });
   });
 
   // 끝점들을 교차로 단위로 묶는다
