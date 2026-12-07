@@ -668,7 +668,7 @@ async function buildStaticScene() {
     }
   }
   if (terrainRes.terrainMesh && (terrainShapes.length || parkHillsWalkIndices.size)) {
-    refineTerrainMeshForShapes(terrainRes.terrainMesh);
+    const jobs = [[terrainRes.terrainMesh, {}]];
     // 다른 지형 조각도 평지·경사 구역(강 고수부지·강바닥 포함)에 걸치면 똑같이 다듬는다 — 예전엔 가운데 조각만 해서
     // 다른 조각 위에 그린 강(한남대교 쪽 강 1)은 땅이 안 파여 수면을 덮었다(2026-12-06)
     const bb = new THREE.Box3();
@@ -677,8 +677,17 @@ async function buildStaticScene() {
       bb.setFromObject(m);
       const hit = terrainShapes.some((S) => S.box && bb.max.x >= S.box[0] && bb.min.x <= S.box[2] && bb.max.z >= S.box[1] && bb.min.z <= S.box[3]);
       // 바깥 조각은 대부분 강처럼 넓고 평평한 구역이라 경계만 잘게(3m), 안쪽은 크게(40m) 나눠 불러오는 시간을 아낀다
-      if (hit) refineTerrainMeshForShapes(m, { bigRaw: 40, smallRaw: 3 });
+      if (hit) jobs.push([m, { bigRaw: 40, smallRaw: 3 }]);
     });
+    // 지난번에 다듬어 브라우저에 저장해 둔 결과가 있으면 그걸 쓴다(입력이 하나라도 다르면 열쇠가 달라 새로 계산)
+    let keys = null, hits = new Map();
+    try { keys = terrainRefineKeys(jobs); hits = await terrainCacheGet(keys); } catch (err) { keys = null; }
+    const fresh = new Map();
+    jobs.forEach(([m, o], i) => {
+      const out = refineTerrainMeshForShapes(m, o, keys ? hits.get(keys[i]) : null);
+      if (out && keys) fresh.set(keys[i], out);
+    });
+    if (keys) terrainCacheSave(keys, fresh);
   }
   const bg = needsFlatGround ? buildFlatGround(scene) : null;
 
@@ -701,7 +710,7 @@ async function buildStaticScene() {
   buildParkHillsGreenGround(); // 금호파크힐스 단지·주변 녹지 빈 땅에 구글 위성사진 대신 공원 수풀/잔디 텍스처 적용
   buildRoads();
   buildRoadsideProps();
-  conformToTerrain(scene.children.filter((o) => !before.has(o))); // 평평하게 만든 도로·보도·공원 등을 실제 지형에 붙인다
+  await conformToTerrain(scene.children.filter((o) => !before.has(o))); // 평평하게 만든 도로·보도·공원 등을 실제 지형에 붙인다
   buildFences();
   buildTerrainWalls();
   buildTerrainShapeWalls(); // 평지·경사 구역 가장자리 옹벽(강 고수부지·수면 포함 — synthesizeWaterShapes로 끼워 넣음)
@@ -1034,18 +1043,51 @@ function terrainTriAt(x, z) {
 // 지형 삼각형에 있는 삼각형만 반씩 잘게(raw 약 1.2m까지) 나눈 뒤 높이를 다시 매긴다. 오차는 몇 cm 안쪽이 된다.
 const CONFORM_MIN_EDGE_RAW = 2.0; // (예전 1.2 — 불러오기 시간·삼각형 수 절약, 2026-12-06)
 const CONFORM_TOLERANCE = 0.01; // 월드 단위(raw 약 7cm, 예전 2.7cm — 도로는 땅보다 약 37cm 떠 있어서 충분) — 이보다 덜 어긋나면 더 나누지 않는다(삼각형 수 절약)
-function conformToTerrain(objects) {
+async function conformToTerrain(objects) {
   if (!terrainTriIndex) return;
+  const tConform0 = performance.now();
   const minEdge = CONFORM_MIN_EDGE_RAW * WORLD_SCALE;
   const inv = new THREE.Matrix4(), v = new THREE.Vector3();
   let triIn = 0, triOut = 0;
   // 이웃 삼각형들이 같은 꼭짓점의 지형 높이·영역을 여러 번 묻는다 — 좌표마다 한 번만 계산해 둔다(2026-12-07)
   const yCache = makeVertexCache(), regCache = makeVertexCache();
   const groundY = (x, z) => yCache.get(x, z, getTerrainY);
+  const meshes = [];
   objects.forEach((obj) => obj.traverse((o) => {
     if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || o === glbTerrain || o.userData.noConform) return;
     const src = o.geometry;
     if (!src || !src.attributes.position || src.groups.length > 1 || Object.keys(src.morphAttributes || {}).length) return;
+    meshes.push(o);
+  }));
+  // 지난번 결과가 브라우저에 저장돼 있으면(입력 메시·지형이 그대로일 때만 맞는 열쇠) 계산 없이 그대로 쓴다
+  let keys = null, hits = new Map();
+  try {
+    const sig = terrainRefineSceneSig() + ":conform";
+    keys = meshes.map((o) => {
+      o.updateMatrixWorld(true);
+      const g = o.geometry, H = makeValueHasher();
+      H.val([sig, o.matrixWorld.elements, Object.keys(g.attributes).sort().map((n) => [n, g.attributes[n].itemSize, g.attributes[n].array]), g.index?.array || null]);
+      return "c" + H.hex();
+    });
+    hits = await terrainCacheGet(keys);
+  } catch (err) { keys = null; }
+  const fresh = new Map();
+  meshes.forEach((o, mi) => {
+    const src = o.geometry;
+    const hit = keys && hits.get(keys[mi]);
+    if (hit && hit.names) {
+      const arrs = unpackVertexAttrs(hit);
+      const geo = new THREE.BufferGeometry();
+      hit.names.forEach((n, k) => geo.setAttribute(n, new THREE.BufferAttribute(arrs[k], hit.sizes[k])));
+      if (hit.hadNormal) geo.computeVertexNormals();
+      geo.computeBoundingSphere();
+      geo.computeBoundingBox();
+      triIn += (src.index ? src.index.count : src.attributes.position.count) / 3;
+      triOut += geo.attributes.position.count / 3;
+      o.geometry = geo;
+      src.dispose();
+      return;
+    }
     o.updateMatrixWorld(true);
     const g = src.index ? src.toNonIndexed() : src.clone();
     const names = Object.keys(g.attributes);
@@ -1116,8 +1158,14 @@ function conformToTerrain(objects) {
     o.geometry = geo;
     src.dispose();
     g.dispose();
-  }));
-  console.info(`[지형] 도로·보도 등 지형에 붙임: 삼각형 ${Math.round(triIn)} → ${Math.round(triOut)}`);
+    if (keys) {
+      // 법선은 꺼낼 때 다시 계산하니 빼고 저장한다
+      const keepN = names.filter((n) => n !== "normal");
+      fresh.set(keys[mi], { names: keepN, sizes: keepN.map((n) => geo.attributes[n].itemSize), arrays: keepN.map((n) => geo.attributes[n].array), hadNormal: !!geo.attributes.normal });
+    }
+  });
+  if (keys) terrainCacheSave(keys, fresh);
+  console.info(`[지형] 도로·보도 등 지형에 붙임: 삼각형 ${Math.round(triIn)} → ${Math.round(triOut)}${hits.size ? ` (저장해 둔 결과 ${hits.size}/${meshes.length}개 사용)` : ""} (${Math.round(performance.now() - tConform0)}ms)`);
 }
 // 2026-12-03: 지형이 여러 조각(타일, 조각마다 위성사진 한 장)으로 나뉘어서 메시 여러 개를 한 색인에 합쳐 담는다
 function buildTerrainTriIndex(meshOrList) {
@@ -1482,8 +1530,15 @@ function makeVertexCache(bits = 18) {
     },
   };
 }
-function refineTerrainMeshForShapes(mesh, opts = {}) {
+function refineTerrainMeshForShapes(mesh, opts = {}, cached = null) {
   const tRefine0 = performance.now();
+  if (cached) {
+    // 브라우저에 저장해 둔 지난번 결과(지도·코드·모델이 그대로일 때만 맞는 열쇠로 찾는다)를 그대로 쓴다
+    const { pos, uv } = unpackTerrainGeometry(cached);
+    setRefinedTerrainGeometry(mesh, pos, uv);
+    console.info(`[지형] 저장해 둔 다듬은 지형 사용: ${pos.length / 9}삼각형 (${Math.round(performance.now() - tRefine0)}ms)`);
+    return null;
+  }
   const W = WORLD_SCALE;
   // 넓고 평평한 구역(강 고수부지·강바닥 등, 한 변 300m 넘는 평지)은 경계만 잘게 나누면 된다 — 안쪽까지 6m로 다 쪼개면
   // 가운데 지형 조각 하나가 삼각형 266만 개가 돼서 불러오기 16초 + 매 프레임 부담이 됐다(2026-12-06 측정).
@@ -1655,16 +1710,22 @@ function refineTerrainMeshForShapes(mesh, opts = {}) {
     v.set(outP[i], outP[i + 1], outP[i + 2]).applyMatrix4(inv);
     outP[i] = v.x; outP[i + 1] = v.y; outP[i + 2] = v.z;
   }
+  const outPos = new Float32Array(outP), outUv = new Float32Array(outUV);
+  g.dispose();
+  setRefinedTerrainGeometry(mesh, outPos, outUv);
+  console.info(`[지형] 평지·경사 구역 ${terrainShapes.length}곳 + 금파힐 GLB ${parkHillsWalkIndices.size}곳 반영: 지형 ${P.length / 3} → ${outP.length / 9}삼각형, T자 이음매 ${nHang}곳 메움 (${Math.round(performance.now() - tRefine0)}ms)`);
+  return { pos: outPos, uv: outUv };
+}
+function setRefinedTerrainGeometry(mesh, pos, uv) {
   const geo = new THREE.BufferGeometry();
-  geo.setAttribute("position", new THREE.Float32BufferAttribute(outP, 3));
-  geo.setAttribute("uv", new THREE.Float32BufferAttribute(outUV, 2));
+  geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
   geo.computeVertexNormals();
   geo.computeBoundingSphere();
   geo.computeBoundingBox();
+  const old = mesh.geometry;
   mesh.geometry = geo;
-  src.dispose();
-  g.dispose();
-
+  old?.dispose();
   if (mesh.parent) {
     const prevGrass = mesh.parent.getObjectByName("ParkHills_OuterGrassSeam");
     if (prevGrass) {
@@ -1672,7 +1733,160 @@ function refineTerrainMeshForShapes(mesh, opts = {}) {
       prevGrass.geometry?.dispose();
     }
   }
-  console.info(`[지형] 평지·경사 구역 ${terrainShapes.length}곳 + 금파힐 GLB ${parkHillsWalkIndices.size}곳 반영: 지형 ${P.length / 3} → ${outP.length / 9}삼각형, T자 이음매 ${nHang}곳 메움 (${Math.round(performance.now() - tRefine0)}ms)`);
+}
+
+// ── 다듬은 지형 저장(브라우저 IndexedDB) ──
+// 지형 다듬기는 불러올 때마다 똑같은 계산을 몇 초씩 다시 했다. 결과(꼭짓점·UV)를 브라우저에 저장해 두고, 다음 접속 때
+// 입력이 전부 같으면(코드 버전·모델 버전·지형 조각·평지/경사 구역·하천·금파힐 바닥) 그대로 꺼내 쓴다. 하나라도 바뀌면
+// 열쇠가 달라져 새로 계산하고, 안 쓰는 옛 결과는 지운다. 저장소를 못 쓰는 브라우저(사생활 보호 모드 등)는 그냥 계산한다.
+const TERRAIN_CACHE_DB = "roymaker-terrain", TERRAIN_CACHE_STORE = "refine";
+let terrainCacheDbPromise = null;
+function terrainCacheDb() {
+  if (terrainCacheDbPromise) return terrainCacheDbPromise;
+  terrainCacheDbPromise = new Promise((resolve) => {
+    const timer = setTimeout(() => resolve(null), 2000); // 저장소가 응답하지 않으면 기다리지 않는다
+    const done = (db) => { clearTimeout(timer); resolve(db); };
+    try {
+      if (!globalThis.indexedDB) return done(null);
+      const req = indexedDB.open(TERRAIN_CACHE_DB, 1);
+      req.onupgradeneeded = () => req.result.createObjectStore(TERRAIN_CACHE_STORE);
+      req.onsuccess = () => done(req.result);
+      req.onerror = req.onblocked = () => done(null);
+    } catch (err) { done(null); }
+  });
+  return terrainCacheDbPromise;
+}
+// 값(숫자·문자열·배열·형식 배열·일반 객체)을 64비트 해시로 — 열쇠 만들기용
+function makeValueHasher() {
+  let h1 = 0x811c9dc5 | 0, h2 = 0x9747b28c | 0;
+  const f64 = new Float64Array(1), f64u = new Uint32Array(f64.buffer);
+  const u32 = (x) => { h1 = Math.imul(h1 ^ x, 0x01000193); h2 = Math.imul(h2 ^ x, 0x5bd1e995); h2 ^= h2 >>> 13; };
+  const str = (t) => { u32(t.length); for (let i = 0; i < t.length; i++) u32(t.charCodeAt(i)); };
+  const seen = new WeakSet(); // 같은 객체를 두 번 따라가지 않는다(서로 가리키는 객체 그물에서 끝없이 불어나지 않게)
+  const val = (v, depth = 0) => {
+    if (v == null) return u32(0x9e37);
+    const t = typeof v;
+    if (t === "number") { f64[0] = v; u32(f64u[0]); u32(f64u[1]); return; }
+    if (t === "boolean") return u32(v ? 0x51 : 0x52);
+    if (t === "string") return str(v);
+    if (t === "function") return;
+    if (ArrayBuffer.isView(v)) {
+      const n4 = v.byteLength >> 2;
+      u32(v.byteLength);
+      if (v.byteOffset % 4 === 0) { const w = new Uint32Array(v.buffer, v.byteOffset, n4); for (let i = 0; i < n4; i++) u32(w[i]); }
+      const b = new Uint8Array(v.buffer, v.byteOffset, v.byteLength);
+      for (let i = v.byteOffset % 4 === 0 ? n4 * 4 : 0; i < b.length; i++) u32(b[i]);
+      return;
+    }
+    if (depth > 6) return;
+    if (seen.has(v)) return u32(0x5ee7);
+    seen.add(v);
+    if (Array.isArray(v)) { u32(v.length); for (const x of v) val(x, depth + 1); return; }
+    if (v instanceof Map || v instanceof Set || v.isObject3D || v.isBufferGeometry || v.isMaterial) return;
+    for (const k of Object.keys(v).sort()) { str(k); val(v[k], depth + 1); }
+  };
+  return { val, hex: () => (h1 >>> 0).toString(16).padStart(8, "0") + (h2 >>> 0).toString(16).padStart(8, "0") };
+}
+// 지형 다듬기 결과를 바꿀 수 있는 입력 전부의 해시(조각마다 다른 부분은 terrainRefineKeys에서 더한다)
+function terrainRefineSceneSig() {
+  const H = makeValueHasher();
+  H.val([
+    new URL(import.meta.url).pathname + new URL(import.meta.url).search, ASSET_VERSION, WORLD_SCALE, GLB_TERRAIN_FILE, TERRAIN_ALIGN,
+    terrainShapes, parkHillsTerrainMask, parkHillsEastPortal, parkHillsBackGate, parkHillsFrontGate,
+    [...parkHillsWalkIndices.values()].map((i) => [i.tris, i.minX, i.maxX, i.minZ, i.maxZ, i.cellSize]),
+  ]);
+  return H.hex();
+}
+function terrainRefineKeys(jobs) {
+  const sig = terrainRefineSceneSig();
+  return jobs.map(([mesh, opts]) => {
+    mesh.updateMatrixWorld(true);
+    const g = mesh.geometry, H = makeValueHasher();
+    H.val([sig, opts, mesh.matrixWorld.elements, g.attributes.position.array, g.attributes.uv?.array || null, g.index?.array || null]);
+    return H.hex();
+  });
+}
+// 같은 꼭짓점(속성 값이 전부 같은 것)을 한 번만 담아 크기를 줄인다 — 삼각형마다 꼭짓점 3개를 따로 담으면 수십 MB가 된다
+function packVertexAttrs(arrays, sizes) {
+  const n = arrays[0].length / sizes[0], K = sizes.reduce((a, b) => a + b, 0);
+  const us = arrays.map((a) => new Uint32Array(a.buffer, a.byteOffset, a.length));
+  let cap = 1; while (cap < n * 2) cap <<= 1;
+  const mask = cap - 1, table = new Int32Array(cap).fill(-1);
+  const verts = new Float32Array(n * K), vu = new Uint32Array(verts.buffer), idx = new Uint32Array(n), tmp = new Uint32Array(K);
+  let m = 0;
+  for (let i = 0; i < n; i++) {
+    let t = 0, h = 0x811c9dc5 | 0;
+    for (let a = 0; a < us.length; a++) { const sz = sizes[a], u = us[a], o = i * sz; for (let c = 0; c < sz; c++) { const x = u[o + c]; tmp[t++] = x; h = Math.imul(h ^ x, 0x01000193); } }
+    h ^= h >>> 15; h = Math.imul(h, 0x2c1b3c6d); h ^= h >>> 12;
+    let sl = h & mask;
+    for (;;) {
+      const j = table[sl];
+      if (j < 0) { table[sl] = m; vu.set(tmp, m * K); idx[i] = m++; break; }
+      let same = true; const o = j * K;
+      for (let c = 0; c < K; c++) if (vu[o + c] !== tmp[c]) { same = false; break; }
+      if (same) { idx[i] = j; break; }
+      sl = (sl + 1) & mask;
+    }
+  }
+  return { v: verts.slice(0, m * K), idx: m <= 65536 ? new Uint16Array(idx) : idx, sizes: sizes.slice() };
+}
+function unpackVertexAttrs({ v, idx, sizes }) {
+  const n = idx.length, K = sizes.reduce((a, b) => a + b, 0);
+  const out = sizes.map((sz) => new Float32Array(n * sz));
+  for (let i = 0; i < n; i++) {
+    let o = idx[i] * K;
+    for (let a = 0; a < sizes.length; a++) { const sz = sizes[a], arr = out[a], d = i * sz; for (let c = 0; c < sz; c++) arr[d + c] = v[o++]; }
+  }
+  return out;
+}
+function unpackTerrainGeometry(e) { const [pos, uv] = unpackVertexAttrs(e); return { pos, uv }; }
+async function terrainCacheGet(keys) {
+  const hits = new Map();
+  const db = await terrainCacheDb();
+  if (!db) return hits;
+  await new Promise((resolve) => {
+    try {
+      const tx = db.transaction(TERRAIN_CACHE_STORE, "readonly"), st = tx.objectStore(TERRAIN_CACHE_STORE);
+      keys.forEach((k) => {
+        const r = st.get(k);
+        r.onsuccess = () => { const e = r.result; if (e && e.v instanceof Float32Array && e.idx && Array.isArray(e.sizes) && e.idx.length % 3 === 0) hits.set(k, e); };
+      });
+      tx.oncomplete = tx.onerror = tx.onabort = () => resolve();
+    } catch (err) { resolve(); }
+  });
+  return hits;
+}
+// 새로 계산한 결과를 저장하고, 이번 불러오기에서 쓰지 않은 옛 결과는 지운다 — 지형 다듬기·지형 붙이기 결과를 모아 두었다가
+// 불러오기가 끝난 뒤 한가할 때 한 번에 쓴다
+const terrainCacheSession = { keys: new Set(), fresh: new Map(), timer: 0 };
+function terrainCacheSave(keys, fresh) {
+  keys.forEach((k) => terrainCacheSession.keys.add(k));
+  fresh.forEach((r, k) => terrainCacheSession.fresh.set(k, r));
+  clearTimeout(terrainCacheSession.timer);
+  terrainCacheSession.timer = setTimeout(async () => {
+    const { keys: keep, fresh: todo } = terrainCacheSession;
+    if (!todo.size) return;
+    terrainCacheSession.fresh = new Map();
+    const db = await terrainCacheDb();
+    if (!db) return;
+    try {
+      // 한 번에 다 묶으면 게임 중에 잠깐 멈칫한다 — 조금씩 나눠 묶는다
+      const packed = [];
+      let t0 = performance.now();
+      for (const [k, r] of todo) {
+        const e = r.names ? packVertexAttrs(r.arrays, r.sizes) : packVertexAttrs([r.pos, r.uv], [3, 2]);
+        if (r.names) { e.names = r.names; e.hadNormal = r.hadNormal; }
+        packed.push([k, e]);
+        if (performance.now() - t0 > 12) { await new Promise((res) => setTimeout(res, 30)); t0 = performance.now(); }
+      }
+      const tx = db.transaction(TERRAIN_CACHE_STORE, "readwrite"), st = tx.objectStore(TERRAIN_CACHE_STORE);
+      const kr = st.getAllKeys();
+      kr.onsuccess = () => kr.result.forEach((k) => { if (!keep.has(k)) st.delete(k); });
+      packed.forEach(([k, e]) => st.put(e, k));
+      tx.oncomplete = () => console.info(`[지형] 지형 계산 결과 ${packed.length}개 저장(다음 접속부터 바로 씀)`);
+      tx.onabort = () => console.warn("[지형] 지형 계산 결과 저장 못 함(브라우저 저장 공간 부족 등) — 다음에도 새로 계산한다", tx.error);
+    } catch (err) { console.warn("[지형] 지형 계산 결과 저장 실패", err); }
+  }, 5000);
 }
 // 적응형 분할은 이웃 삼각형을 다르게 쪼갠다 — 한쪽만 변 가운데에 꼭짓점이 생기면(T자 이음매) 그 점은 제 구역 높이
 // (예: 강바닥)를 갖지만 옆 삼각형의 변은 양 끝을 곧게 이어 수 m 틈이 벌어지고 하늘이 하얀 톱니로 비친다
