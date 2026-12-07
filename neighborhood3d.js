@@ -39,7 +39,7 @@ const APT_COMPLEXES = Array.isArray(MAP_DATA.APT_COMPLEXES) ? MAP_DATA.APT_COMPL
 // 강(맵 에디터 "💧 물(강) 추가"): 중심선(pts)+width(폭)+depth(주변 지형보다 몇 m 아래)+bankWidth(고수부지 폭)
 const WATERS = Array.isArray(MAP_DATA.WATERS) ? MAP_DATA.WATERS : [];
 
-const ASSET_VERSION = "20261207a";
+const ASSET_VERSION = "20261207b";
 
 // 모든 .glb를 이 하나의 로더로 불러온다 — 로더를 호출마다 새로 만들면 매번 파서·확장 설정을
 // 다시 구성하는 비용이 들고, meshopt로 압축한 모델(용량 줄이려고 지오메트리를 압축해 둔 것)을
@@ -1039,6 +1039,9 @@ function conformToTerrain(objects) {
   const minEdge = CONFORM_MIN_EDGE_RAW * WORLD_SCALE;
   const inv = new THREE.Matrix4(), v = new THREE.Vector3();
   let triIn = 0, triOut = 0;
+  // 이웃 삼각형들이 같은 꼭짓점의 지형 높이·영역을 여러 번 묻는다 — 좌표마다 한 번만 계산해 둔다(2026-12-07)
+  const yCache = makeVertexCache(), regCache = makeVertexCache();
+  const groundY = (x, z) => yCache.get(x, z, getTerrainY);
   objects.forEach((obj) => obj.traverse((o) => {
     if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || o === glbTerrain || o.userData.noConform) return;
     const src = o.geometry;
@@ -1058,12 +1061,12 @@ function conformToTerrain(objects) {
     const vert = (i) => attrs.map((at) => { const r = []; for (let c = 0; c < at.itemSize; c++) r.push(at.array[i * at.itemSize + c]); return r; });
     const mid = (A, B) => A.map((va, k) => va.map((x, c) => (x + B[k][c]) / 2));
     const xzLen2 = (A, B) => { const p = A[pi], q = B[pi]; return (p[0] - q[0]) ** 2 + (p[2] - q[2]) ** 2; };
-    const triOf = (V) => terrainRegionAt(V[pi][0], V[pi][2]);
-    const tY = (V) => getTerrainY(V[pi][0], V[pi][2]);
+    const triOf = (V) => regCache.get(V[pi][0], V[pi][2], terrainRegionAt);
+    const tY = (V) => groundY(V[pi][0], V[pi][2]);
     // 이 삼각형을 일직선(평면)으로 이었을 때 실제 지형과 가장 많이 어긋나는 정도 — 변 가운데 3곳과 무게중심을 본다
     const chordErr = (A, B, C) => {
       const ha = tY(A), hb = tY(B), hc = tY(C);
-      const at = (x, z) => getTerrainY(x, z);
+      const at = groundY;
       const P = (V) => V[pi];
       return Math.max(
         Math.abs(at((P(A)[0] + P(B)[0]) / 2, (P(A)[2] + P(B)[2]) / 2) - (ha + hb) / 2),
@@ -1605,8 +1608,13 @@ function refineTerrainMeshForShapes(mesh, opts = {}) {
         const hasShape = ra >= 0 || rb >= 0 || rc >= 0;
         const limit2 = hasShape || lvl !== 2 ? small * small : PH_STEP_EDGE * PH_STEP_EDGE;
         if (m > limit2) {
-          if (ra !== rb || ra !== rc) split = true;
-          else if (ra === -2 || ra === -4) {
+          if (ra !== rb || ra !== rc) {
+            // 같은 경사 구역 안의 삼각형끼리(면이 꺾이는 접힘선)는 높이가 이어져 있다 — 옹벽 경계처럼 0.6m까지
+            // 쪼갤 필요 없이 2m면 충분하다(접힘선마다 잘게 쪼개던 게 우리집 지형 삼각형의 큰 몫이었다, 2026-12-07)
+            const sameShape = ra >= 0 && rb >= 0 && rc >= 0 && ra < 999000 && rb < 999000 && rc < 999000
+              && Math.floor(ra / 1000) === Math.floor(rb / 1000) && Math.floor(ra / 1000) === Math.floor(rc / 1000);
+            split = !sameShape || m > PH_STEP_EDGE * PH_STEP_EDGE;
+          } else if (ra === -2 || ra === -4) {
             const ya = meshYAt(A[0], A[2]), yb = meshYAt(B[0], B[2]), yc = meshYAt(C[0], C[2]);
             if (Math.max(ya, yb, yc) - Math.min(ya, yb, yc) > 0.8 * W) split = true;
           } else if (lvl !== 2) {
@@ -10014,10 +10022,15 @@ function updateErrandHighlights() {
   });
 }
 
+// 캐릭터 모델은 지형·도로를 짓는 동안 미리 받아 둔다(예전엔 다 지은 뒤에야 받기 시작해서 그만큼 더 기다렸다)
+let characterGltfPromise = null;
+function preloadCharacter() {
+  if (!characterGltfPromise) characterGltfPromise = gltfLoader.loadAsync(`models/walk.glb?v=${ASSET_VERSION}`);
+  return characterGltfPromise;
+}
 function loadCharacter() {
   return new Promise((resolve, reject) => {
-    gltfLoader.load(
-      `models/walk.glb?v=${ASSET_VERSION}`,
+    preloadCharacter().then(
       (gltf) => {
         character = gltf.scene;
         character.scale.setScalar(CHAR_SCALE);
@@ -10031,7 +10044,6 @@ function loadCharacter() {
         });
         resolve();
       },
-      undefined,
       reject
     );
   });
@@ -14639,6 +14651,7 @@ async function initNeighborhood3D() {
     initPerformanceHelpers();
     renderer.shadowMap.enabled = true;
     clock = new THREE.Clock();
+    preloadCharacter().catch(() => {}); // 실패는 loadCharacter에서 다시 드러난다
     await buildStaticScene();
     // [임시 디버그 — GLB 지형 실험 끝나면 지울 것] 브라우저 콘솔에서 바로 scene·camera를 들여다보려고
     window.__nbDebug = {
