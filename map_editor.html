@@ -770,6 +770,7 @@
       if (/\bhome:\s*true/.test(line)) p.home = true;
       if (/\bdiagonal:\s*true/.test(line)) p.diagonal = true;
       if (/\bchurch:\s*true/.test(line)) p.church = true;
+      if (/\bnoLabel:\s*true/.test(line)) p.noLabel = true;
       places.push(p);
     }
     return places;
@@ -6064,6 +6065,7 @@
     if (p.home) parts.push("home: true");
     if (p.diagonal) parts.push("diagonal: true");
     if (p.church) parts.push("church: true");
+    if (p.noLabel) parts.push("noLabel: true");
     if (p.model) parts.push(`model: ${JSON.stringify(p.model)}`);
     if (p.rotationDeg != null) parts.push(`rotationDeg: ${fmtNum(p.rotationDeg)}`);
     if (p.scaleRatio != null && p.scaleRatio !== 1) parts.push(`scaleRatio: ${fmtNum(p.scaleRatio)}`);

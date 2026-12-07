@@ -7,7 +7,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import * as MAP_DATA from "./map_data.js?v=20261207a";
+import * as MAP_DATA from "./map_data.js?v=20261207b";
 import { RIVERS, RIVER_BANK_ABOVE, RIVER_BED_BELOW } from "./river_data.js?v=20261207c";
 import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D, isElevatedRoad, roadOneway } from "./road_markings.js?v=20261206a";
 import { FENCE_TYPES, DEFAULT_FENCE_TYPE } from "./fence_types.js?v=20261125b";
@@ -9421,6 +9421,7 @@ function buildPlaces(preloadedParkHills = null) {
     }
 
     if (isCommBase) return; // 단지 통합 바닥면 모델은 공중 라벨을 띄우지 않는다
+    if (place.noLabel) return; // 같은 단지의 다른 동 — 이름표는 단지마다 한 동만 띄운다(map_data.js noLabel)
 
     const labelText = place.home ? "🏠 우리집" : place.name;
     const label = makeLabelSprite(labelText, place.home ? 0.065 : 0.045);
