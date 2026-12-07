@@ -27,14 +27,22 @@ export function prepareTerrainShapes(list, { THREE, scale = 1, baseY }) {
       const hh = h != null ? h : sh.h;
       return hh != null && Number.isFinite(+hh) ? +hh * scale : baseY(poly[i][0], poly[i][1]);
     });
+    // edgeWalls: 변마다 옹벽을 세울 수 있는지(1/0) — i번째 변 = 꼭짓점 i → i+1. 같은 높이로 이어지는 조각끼리 맞닿은 변(하천
+    // 조각 사이 자른 선)은 0이라 높이를 재 보지도 않는다. 문자열("0110…")이나 배열로 받는다.
+    let ew = null;
+    if (sh.edgeWalls != null && sh.edgeWalls.length === raw.length) ew = Array.from(sh.edgeWalls, (c) => (+c ? 1 : 0));
     const contour = poly.map(([x, z]) => new THREE.Vector2(x, z));
-    if (THREE.ShapeUtils.isClockWise(contour)) { contour.reverse(); poly.reverse(); hs.reverse(); }
+    if (THREE.ShapeUtils.isClockWise(contour)) {
+      contour.reverse(); poly.reverse(); hs.reverse();
+      if (ew) { const n = ew.length; ew = ew.map((_, j) => ew[(((n - 2 - j) % n) + n) % n]); } // 뒤집힌 j번째 변 = 원래 n-2-j번째 변
+    }
     const tris = THREE.ShapeUtils.triangulateShape(contour, []);
     if (!tris.length) return;
     let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
     poly.forEach(([x, z]) => { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); });
     const flat = hs.every((h) => Math.abs(h - hs[0]) < 1e-6);
-    out.push({ name: sh.name || "", poly, hs, tris, box: [x0, z0, x1, z1], flat, walls: sh.walls !== false, src: srcIndex });
+    // coarse: 넓고 완만한 구역(하천 물·고수부지) — 지형 메시를 안쪽까지 잘게 나누지 않고, 높이 영역도 삼각형마다 따로 보지 않는다
+    out.push({ name: sh.name || "", poly, hs, tris, box: [x0, z0, x1, z1], flat, walls: sh.walls !== false, src: srcIndex, coarse: !!sh.coarse, edgeWalls: ew, meta: sh.meta || null });
   });
   return out;
 }
@@ -88,9 +96,52 @@ function pointInShapePoly(x, z, S) {
   return c;
 }
 
+// 꼭짓점이 많은 경사 구역(하천 조각은 삼각형 수백 개)용 삼각형 격자 — 점마다 삼각형을 전부 훑지 않게 한다(2026-12-07)
+function triGrid(S) {
+  if (S.__tg) return S.__tg;
+  const T = S.tris, P = S.poly;
+  const G = Math.max(4, Math.min(24, Math.round(Math.sqrt(T.length) * 0.8)));
+  const [x0, z0, x1, z1] = S.box;
+  const cw = Math.max((x1 - x0) / G, 1e-9), ch = Math.max((z1 - z0) / G, 1e-9);
+  const cells = Array.from({ length: G * G }, () => []);
+  for (let ti = 0; ti < T.length; ti++) {
+    const [a, b, c] = T[ti];
+    const tx0 = Math.min(P[a][0], P[b][0], P[c][0]), tx1 = Math.max(P[a][0], P[b][0], P[c][0]);
+    const tz0 = Math.min(P[a][1], P[b][1], P[c][1]), tz1 = Math.max(P[a][1], P[b][1], P[c][1]);
+    const i0 = Math.max(0, Math.floor((tx0 - x0) / cw)), i1 = Math.min(G - 1, Math.floor((tx1 - x0) / cw));
+    const j0 = Math.max(0, Math.floor((tz0 - z0) / ch)), j1 = Math.min(G - 1, Math.floor((tz1 - z0) / ch));
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) cells[j * G + i].push(ti);
+  }
+  const tg = { G, x0, z0, cw, ch, cells };
+  Object.defineProperty(S, "__tg", { value: tg, writable: true, configurable: true, enumerable: false });
+  return tg;
+}
+function baryHit(S, si, list, x, z) {
+  let best = null, bestOut = Infinity;
+  for (let li = 0; li < list.length; li++) {
+    const ti = list[li];
+    const [ia, ib, ic] = S.tris[ti];
+    const [ax, az] = S.poly[ia], [bx, bz] = S.poly[ib], [cx, cz] = S.poly[ic];
+    const v0x = bx - ax, v0z = bz - az, v1x = cx - ax, v1z = cz - az, v2x = x - ax, v2z = z - az;
+    const den = v0x * v1z - v1x * v0z;
+    if (Math.abs(den) < 1e-12) continue;
+    const v = (v2x * v1z - v1x * v2z) / den, w = (v0x * v2z - v2x * v0z) / den, u = 1 - v - w;
+    const o = Math.max(0, -u, -v, -w);
+    if (o < bestOut) { bestOut = o; best = { si, ti, u, v, w }; }
+    if (o === 0) break;
+  }
+  return best;
+}
+let ALL_TRIS = new Int32Array(0);
+function allTris(n) {
+  if (ALL_TRIS.length < n) { ALL_TRIS = new Int32Array(n * 2); for (let i = 0; i < ALL_TRIS.length; i++) ALL_TRIS[i] = i; }
+  return ALL_TRIS.subarray(0, n);
+}
+
 // (x, z)가 들어 있는 구역 번호와 그 안 삼각형 번호 — 없으면 null. skip번 구역은 건너뛴다
 // 평평한 구역은 어느 삼각형이든 높이가 같으니 삼각형을 찾지 않는다(ti = 0).
-export function shapeHitAt(shapes, x, z, skip) {
+// noTriForCoarse: 넓은 완만한 구역(coarse)은 "어느 구역인지"만 필요할 때 삼각형을 찾지 않는다(영역 번호 계산용).
+export function shapeHitAt(shapes, x, z, skip, noTriForCoarse = false) {
   if (!shapes.length) return null;
   const G = shapeGrid(shapes);
   const ci = Math.floor((x - G.x0) / G.cw), cj = Math.floor((z - G.z0) / G.ch);
@@ -102,19 +153,15 @@ export function shapeHitAt(shapes, x, z, skip) {
     const [x0, z0, x1, z1] = S.box;
     if (x < x0 || x > x1 || z < z0 || z > z1) continue;
     if (!pointInShapePoly(x, z, S)) continue;
-    if (S.flat) return { si, ti: 0, u: 1, v: 0, w: 0 };
-    let best = null, bestOut = Infinity;
-    for (let ti = 0; ti < S.tris.length; ti++) {
-      const [ia, ib, ic] = S.tris[ti];
-      const [ax, az] = S.poly[ia], [bx, bz] = S.poly[ib], [cx, cz] = S.poly[ic];
-      const v0x = bx - ax, v0z = bz - az, v1x = cx - ax, v1z = cz - az, v2x = x - ax, v2z = z - az;
-      const den = v0x * v1z - v1x * v0z;
-      if (Math.abs(den) < 1e-12) continue;
-      const v = (v2x * v1z - v1x * v2z) / den, w = (v0x * v2z - v2x * v0z) / den, u = 1 - v - w;
-      const o = Math.max(0, -u, -v, -w);
-      if (o < bestOut) { bestOut = o; best = { si, ti, u, v, w }; }
-      if (o === 0) break;
-    }
+    if (S.flat || (noTriForCoarse && S.coarse)) return { si, ti: 0, u: 1, v: 0, w: 0 };
+    let best = null;
+    if (S.tris.length > 12) {
+      const tg = triGrid(S);
+      const i = Math.min(tg.G - 1, Math.max(0, Math.floor((x - tg.x0) / tg.cw)));
+      const j = Math.min(tg.G - 1, Math.max(0, Math.floor((z - tg.z0) / tg.ch)));
+      best = baryHit(S, si, tg.cells[j * tg.G + i], x, z);
+      if (!best || Math.max(0, -best.u, -best.v, -best.w) > 1e-6) best = baryHit(S, si, allTris(S.tris.length), x, z) || best;
+    } else best = baryHit(S, si, allTris(S.tris.length), x, z);
     if (best) return best;
   }
   return null;
@@ -144,6 +191,7 @@ export function shapeWallSegments(shapes, baseY, { scale = 1, onlyShape = -1 } =
     if (onlyShape >= 0 && si !== onlyShape) return;
     const P = S.poly;
     for (let i = 0; i < P.length; i++) {
+      if (S.edgeWalls && !S.edgeWalls[i]) continue;
       const a = P[i], b = P[(i + 1) % P.length];
       const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
       if (L < 1e-5) continue;
