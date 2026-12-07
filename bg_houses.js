@@ -18,28 +18,38 @@ export const BG_HOUSE_TYPES = [
   { id: 3, name: "박공지붕 단독주택", w: 9.0, d: 8.0, h: 7.5 },
   { id: 4, name: "옥탑방+파란 물탱크 다가구", w: 10.0, d: 9.0, h: 11.0 },
   { id: 5, name: "좁고 긴 골목 연립주택", w: 14.0, d: 7.0, h: 9.5 },
+  { id: 6, name: "5층 다세대 필로티 빌라(우측 엘베홀)", w: 13.0, d: 9.6, h: 15.0 },
+  { id: 7, name: "5층 다세대 필로티 빌라(좌측 엘베홀)", w: 11.6, d: 9.2, h: 15.0 },
+  { id: 8, name: "5층 다세대 필로티 빌라(중앙 엘베홀)", w: 14.4, d: 9.6, h: 15.0 },
 ];
 
-// ── 1) 공용 1024×1024 텍스처 아틀라스 + 야간 발광 아틀라스 (4×4 타일, 타일당 256×256) ──
-// 타일 배치(col, row):
+const ATLAS_COLS = 8;
+const ATLAS_ROWS = 4;
+
+// ── 1) 공용 2048×1024 텍스처 아틀라스 + 야간 발광 아틀라스 (8×4 타일, 타일당 256×256) ──
+// 기존 주택 타일 (col 0~3, row 0~3):
 // (0,0) 붉은 벽돌 빌라 창문 파사드   (1,0) 베이지 석재 신축 빌라 창문   (2,0) 연회색 스투코 연립/다가구 창문  (3,0) 벽돌 2~3층 주거 창문
 // (0,1) 1층 동네 상가 유리·간판·셔터 (1,1) 1층 필로티 주차장 어두운 벽  (2,1) 붉은 벽돌 측면/난간/계단실   (3,1) 밝은 석재/크림 측면/옥탑벽
 // (0,2) 옥상 초록 우레탄 방수 바닥   (1,2) 지하 회색 콘크리트 기단      (2,2) 박공 적갈색 기와/슁글 지붕   (3,2) 상가 어닝 줄무늬/캐노피
 // (0,3) 파란 플라스틱 물탱크         (1,3) 콘크리트 난간 두겁/옥상바닥  (2,3) 어두운 스투코 측벽+배관      (3,3) 단독주택 따뜻한 벽돌+창문
+// 5층 다세대 필로티 빌라 전용 타일 (col 4~7, row 0~1):
+// (4,0) 2~5층 정면(우측 계단실 유리띠) (5,0) 2~5층 정면(좌측 계단실 유리띠) (6,0) 1층 유리 엘베홀 전면(야간 로비등) (7,0) 1층 필로티 주차장 벽(주차선+LED)
+// (4,1) 1층 주차장 전면 캐노피 지붕   (5,1) 2~5층 중립 석재 측벽+배관     (6,1) 1층 어두운 화강석 기둥·코어     (7,1) 옥탑 엘리베이터 기계실 외벽
 function createBgHouseAtlases() {
-  const SIZE = 1024;
   const T = 256;
+  const W_PX = ATLAS_COLS * T; // 2048
+  const H_PX = ATLAS_ROWS * T; // 1024
   const colCanvas = document.createElement("canvas");
-  colCanvas.width = SIZE;
-  colCanvas.height = SIZE;
+  colCanvas.width = W_PX;
+  colCanvas.height = H_PX;
   const g = colCanvas.getContext("2d");
 
   const emCanvas = document.createElement("canvas");
-  emCanvas.width = SIZE;
-  emCanvas.height = SIZE;
+  emCanvas.width = W_PX;
+  emCanvas.height = H_PX;
   const eg = emCanvas.getContext("2d");
   eg.fillStyle = "#000000";
-  eg.fillRect(0, 0, SIZE, SIZE);
+  eg.fillRect(0, 0, W_PX, H_PX);
 
   let seed = 918273;
   const rnd = () => {
@@ -412,6 +422,172 @@ function createBgHouseAtlases() {
     drawWindows(ox, oy, 2, 2, { padTop: 18, padBot: 54, winRatioW: 0.56, winRatioH: 0.54, acUnits: false, litChance: 0.55 });
   }
 
+  // ── 5층 한국형 다세대 필로티 빌라 전용 타일 (col 4~7, row 0~1) ──
+  // 2~5층 중립 석재 외벽 + 계단실 수직 유리띠 헬퍼 (instanceColor 틴트로 동마다 자연스럽게 색상 변형)
+  function drawPilotiVillaFacade(ox, oy, stairCol) {
+    fillStone(ox, oy, "#eeece7", "rgba(95,92,88,0.22)", 16, 6);
+    const padX = 12, floors = 4, cols = 4;
+    const cellH = T / floors, cellW = (T - padX * 2) / cols;
+    for (let f = 0; f < floors; f++) {
+      const fy = oy + f * cellH;
+      if (f > 0) {
+        g.fillStyle = "rgba(110,108,104,0.34)";
+        g.fillRect(ox, fy - 1.5, T, 3.5);
+      }
+      for (let c = 0; c < cols; c++) {
+        const cx = ox + padX + c * cellW;
+        if (c === stairCol) {
+          const sx = cx + cellW * 0.24, sw = cellW * 0.52;
+          g.fillStyle = "#262b32";
+          g.fillRect(sx, fy + 2, sw, cellH - 3);
+          g.fillStyle = "#485d72";
+          g.fillRect(sx + 2.5, fy + 4, sw - 5, cellH - 7);
+          g.fillStyle = "#262b32";
+          g.fillRect(sx + 2, fy + cellH * 0.5, sw - 4, 2);
+          eg.fillStyle = "#e6effa";
+          eg.fillRect(sx + 3.5, fy + 6, sw - 7, cellH - 12);
+          continue;
+        }
+        const winW = cellW * 0.72, winH = cellH * 0.58;
+        const wx = cx + (cellW - winW) * 0.5, wy = fy + (cellH - winH) * 0.44;
+        g.fillStyle = "rgba(0,0,0,0.22)";
+        g.fillRect(wx - 2, wy - 2, winW + 4, winH + 4);
+        g.fillStyle = "#292e35";
+        g.fillRect(wx, wy, winW, winH);
+        const gl = g.createLinearGradient(wx, wy, wx, wy + winH);
+        gl.addColorStop(0, "#3f5368");
+        gl.addColorStop(0.55, "#283645");
+        gl.addColorStop(1, "#46596d");
+        g.fillStyle = gl;
+        g.fillRect(wx + 2.5, wy + 2.5, winW - 5, winH - 5);
+        if (rnd() < 0.55) {
+          g.fillStyle = "rgba(238,236,228,0.22)";
+          g.fillRect(wx + 3, wy + 3, (winW - 6) * 0.36, winH - 6);
+        }
+        g.fillStyle = "#292e35";
+        g.fillRect(wx + winW * 0.5 - 1, wy + 2, 2, winH - 4);
+        g.fillStyle = "rgba(45,52,60,0.78)";
+        g.fillRect(wx - 1, wy + winH * 0.66, winW + 2, 2.2);
+        for (let rx = wx + 2; rx < wx + winW - 2; rx += 7) g.fillRect(rx, wy + winH * 0.66, 1.2, winH * 0.34);
+        g.fillStyle = "#cbc8c0";
+        g.fillRect(wx - 2, wy + winH, winW + 4, 3);
+        if (rnd() < 0.3 && wx + winW + 10 < ox + T - 4) {
+          g.fillStyle = "#d9d7d0";
+          g.fillRect(wx + winW + 3, wy + winH - 11, 8, 10);
+        }
+        if (rnd() < 0.52) {
+          const warmPal = ["#ffd27d", "#ffe39f", "#ffca66", "#fff0c8"];
+          eg.fillStyle = warmPal[Math.floor(rnd() * warmPal.length)];
+          eg.fillRect(wx + 3, wy + 3, winW - 6, winH - 6);
+          eg.fillStyle = "#1a140c";
+          eg.fillRect(wx + winW * 0.5 - 1, wy + 2, 2, winH - 4);
+        }
+      }
+    }
+  }
+  // (4,0) 2~5층 정면 (우측 수직 계단실 유리띠)
+  { const [ox, oy] = tileOrigin(4, 0); drawPilotiVillaFacade(ox, oy, 3); }
+  // (5,0) 2~5층 정면 (좌측 수직 계단실 유리띠)
+  { const [ox, oy] = tileOrigin(5, 0); drawPilotiVillaFacade(ox, oy, 0); }
+  // (6,0) 1층 유리 엘베홀 전면 (자동 유리문 + 다크 프레임 + 인터폰/우편함 + 야간 로비 조명)
+  {
+    const [ox, oy] = tileOrigin(6, 0);
+    g.fillStyle = "#2c3138";
+    g.fillRect(ox, oy, T, T);
+    g.fillStyle = "#1e2228";
+    g.fillRect(ox + 8, oy + 8, T - 16, 36);
+    g.fillStyle = "#cfd5dd";
+    g.fillRect(ox + 56, oy + 20, T - 112, 10);
+    const gx = ox + 16, gy = oy + 52, gw = T - 32, gh = T - 62;
+    const lobbyGrad = g.createLinearGradient(gx, gy, gx, gy + gh);
+    lobbyGrad.addColorStop(0, "#6c849c");
+    lobbyGrad.addColorStop(0.45, "#465b70");
+    lobbyGrad.addColorStop(1, "#2a3542");
+    g.fillStyle = lobbyGrad;
+    g.fillRect(gx, gy, gw, gh);
+    g.strokeStyle = "#1f242b";
+    g.lineWidth = 6;
+    g.strokeRect(gx + 34, gy + 12, gw - 68, gh - 14);
+    g.fillStyle = "#1f242b";
+    g.fillRect(ox + T * 0.5 - 2, gy + 12, 4, gh - 14);
+    g.fillStyle = "rgba(235,242,250,0.45)";
+    g.fillRect(gx + 36, gy + gh * 0.52, gw - 72, 12);
+    g.fillStyle = "#48505a";
+    g.fillRect(gx + gw - 28, gy + 44, 22, 68);
+    g.fillStyle = "#9fb4c8";
+    g.fillRect(gx + gw - 24, gy + 50, 14, 16);
+    eg.fillStyle = "#ffe5a8";
+    eg.fillRect(gx + 6, gy + 6, gw - 12, gh - 12);
+    eg.fillStyle = "#221a10";
+    eg.fillRect(ox + T * 0.5 - 2.5, gy + 10, 5, gh - 12);
+    eg.fillRect(gx + 32, gy + 10, 5, gh - 12);
+    eg.fillRect(gx + gw - 37, gy + 10, 5, gh - 12);
+  }
+  // (7,0) 1층 필로티 주차장 내부 벽 (어두운 콘크리트 + 주차선 + 안전띠 + 천장 LED 센서등)
+  {
+    const [ox, oy] = tileOrigin(7, 0);
+    g.fillStyle = "#2b2f35";
+    g.fillRect(ox, oy, T, T);
+    g.fillStyle = "#3c4149";
+    g.fillRect(ox, oy, T, 26);
+    g.fillStyle = "#e6eef8";
+    g.fillRect(ox + 42, oy + 14, 56, 7);
+    g.fillRect(ox + 158, oy + 14, 56, 7);
+    eg.fillStyle = "#dceaff";
+    eg.fillRect(ox + 42, oy + 14, 56, 7);
+    eg.fillRect(ox + 158, oy + 14, 56, 7);
+    g.fillStyle = "#1f2328";
+    g.fillRect(ox + 14, oy + 36, T - 28, T - 58);
+    g.fillStyle = "#c99b2e";
+    g.fillRect(ox, oy + T - 38, T, 8);
+    g.fillStyle = "rgba(235,238,242,0.75)";
+    g.fillRect(ox + T * 0.34, oy + T - 26, 4, 24);
+    g.fillRect(ox + T * 0.67, oy + T - 26, 4, 24);
+  }
+  // (4,1) 1층 주차장 전면 캐노피 (다크 차콜 알루미늄 프레임 + 반투명 유리 리브)
+  {
+    const [ox, oy] = tileOrigin(4, 1);
+    g.fillStyle = "#262b33";
+    g.fillRect(ox, oy, T, T);
+    const panes = 6, pw = (T - 20) / panes;
+    for (let i = 0; i < panes; i++) {
+      const px = ox + 10 + i * pw;
+      const cg = g.createLinearGradient(px, oy + 14, px, oy + T - 14);
+      cg.addColorStop(0, "#4c5d6e");
+      cg.addColorStop(0.5, "#364454");
+      cg.addColorStop(1, "#2a3542");
+      g.fillStyle = cg;
+      g.fillRect(px + 3, oy + 14, pw - 6, T - 28);
+    }
+    g.fillStyle = "#5b6470";
+    g.fillRect(ox, oy + T - 12, T, 12);
+  }
+  // (5,1) 2~5층 중립 석재 측벽 + 수직 배수관
+  {
+    const [ox, oy] = tileOrigin(5, 1);
+    fillStone(ox, oy, "#e8e6e0", "rgba(95,92,88,0.22)", 14, 4);
+    g.fillStyle = "#6c727a";
+    g.fillRect(ox + T - 30, oy, 7, T);
+    g.fillStyle = "rgba(0,0,0,0.2)";
+    g.fillRect(ox + T - 23, oy, 3, T);
+  }
+  // (6,1) 1층 어두운 화강석 필로티 기둥·코어 외벽
+  {
+    const [ox, oy] = tileOrigin(6, 1);
+    fillStone(ox, oy, "#474c54", "rgba(32,35,40,0.32)", 10, 4);
+  }
+  // (7,1) 옥탑 엘리베이터 기계실 외벽 (환기 루버 포함)
+  {
+    const [ox, oy] = tileOrigin(7, 1);
+    fillStone(ox, oy, "#dfddd7", "rgba(95,92,88,0.22)", 8, 4);
+    g.fillStyle = "#3c434d";
+    g.fillRect(ox + 48, oy + 52, T - 96, 48);
+    for (let y = oy + 58; y < oy + 94; y += 8) {
+      g.fillStyle = "#5f6874";
+      g.fillRect(ox + 52, y, T - 104, 3);
+    }
+  }
+
   const map = new THREE.CanvasTexture(colCanvas);
   map.colorSpace = THREE.SRGBColorSpace;
   map.anisotropy = 4;
@@ -426,14 +602,17 @@ function createBgHouseAtlases() {
 }
 
 // ── 2) UV 매핑된 저폴리 지오메트리 조립 유틸 ──
-const UV_PAD = 3 / 1024;
+const UV_PAD_U = 3 / (ATLAS_COLS * 256);
+const UV_PAD_V = 3 / (ATLAS_ROWS * 256);
 function tileUVRect(tile) {
   const [col, row] = tile;
+  const su = 1 / ATLAS_COLS;
+  const sv = 1 / ATLAS_ROWS;
   return {
-    u0: col * 0.25 + UV_PAD,
-    u1: (col + 1) * 0.25 - UV_PAD,
-    v0: 1 - (row + 1) * 0.25 + UV_PAD,
-    v1: 1 - row * 0.25 - UV_PAD,
+    u0: col * su + UV_PAD_U,
+    u1: (col + 1) * su - UV_PAD_U,
+    v0: 1 - (row + 1) * sv + UV_PAD_V,
+    v1: 1 - row * sv - UV_PAD_V,
   };
 }
 
@@ -546,6 +725,15 @@ const T_WATER_TANK = [0, 3];
 const T_CAP = [1, 3];
 const T_SIDE_DARK = [2, 3];
 const T_HOUSE_WIN = [3, 3];
+// 5층 다세대 필로티 빌라 전용 타일 (col 4~7)
+const T_VILLA_WIN_R = [4, 0];
+const T_VILLA_WIN_L = [5, 0];
+const T_VILLA_LOBBY = [6, 0];
+const T_VILLA_PARK = [7, 0];
+const T_VILLA_CANOPY = [4, 1];
+const T_VILLA_SIDE = [5, 1];
+const T_VILLA_DARK = [6, 1];
+const T_VILLA_PENT = [7, 1];
 
 function buildProceduralHouseGeometries() {
   const geos = [];
@@ -639,6 +827,67 @@ function buildProceduralHouseGeometries() {
     geos.push(mergeGeometries(p, false));
     p.forEach((g) => g.dispose());
   }
+
+  // Types 6~8: 한국형 5층 다세대 필로티 빌라 3종 (1층 개방형 필로티 주차장 + 전면 주차 캐노피 + 유리 엘베홀 + 2~5층 + 옥탑 엘베실)
+  function addPilotiVillaType(w, d, lobbyMode, frontTile) {
+    const p = [];
+    const h1 = 3.2;   // 1층 필로티 주차장·엘베홀
+    const h25 = 11.8; // 2~5층 주거부 (총 15.0m)
+    const topY = h1 + h25;
+
+    // 지하 콘크리트 기단 (-6m)
+    p.push(makeBoxPart(w - 0.12, SKIRT_DEPTH, d - 0.12, 0, -SKIRT_DEPTH * 0.5, 0, T_CONCRETE));
+
+    // 1층 필로티 주차장 뒤쪽 코어벽 (주차 베이 공간 확보)
+    const coreD = d * 0.48;
+    const coreZ = -d * 0.5 + coreD * 0.5;
+    p.push(makeBoxPart(w - 0.4, h1, coreD, 0, h1 * 0.5, coreZ, [T_VILLA_DARK, T_VILLA_DARK, T_CAP, T_CONCRETE, T_VILLA_PARK, T_VILLA_DARK]));
+
+    // 1층 유리 엘베홀 코어 (우측 / 좌측 / 중앙)
+    const lobbyW = 3.3, lobbyD = d * 0.46;
+    const lobbyX = lobbyMode === "right" ? (w * 0.5 - lobbyW * 0.5 - 0.35)
+                 : lobbyMode === "left"  ? (-w * 0.5 + lobbyW * 0.5 + 0.35)
+                 : 0;
+    const lobbyZ = d * 0.5 - lobbyD * 0.5 - 0.55;
+    p.push(makeBoxPart(lobbyW, h1, lobbyD, lobbyX, h1 * 0.5, lobbyZ, [T_VILLA_DARK, T_VILLA_DARK, T_CAP, T_CONCRETE, T_VILLA_LOBBY, T_VILLA_DARK]));
+
+    // 1층 전면 필로티 기둥 (주차 공간 앞쪽 개방 + 어두운 화강석 기둥)
+    const colZ = d * 0.5 - 0.55;
+    const colXs = lobbyMode === "center"
+      ? [-w * 0.5 + 0.45, -w * 0.26, w * 0.26, w * 0.5 - 0.45]
+      : [-w * 0.5 + 0.45, -w * 0.16, w * 0.16, w * 0.5 - 0.45];
+    for (const cx of colXs) {
+      if (Math.abs(cx - lobbyX) < lobbyW * 0.5 + 0.25) continue;
+      p.push(makeBoxPart(0.56, h1, 0.56, cx, h1 * 0.5, colZ, T_VILLA_DARK));
+    }
+
+    // 1층 주차장 + 엘베홀 전면 돌출 캐노피 (다크 프레임 + 반투명 유리 리브 지붕 + 슬림 지지 기둥)
+    const canD = 1.45;
+    const canZ = d * 0.5 + canD * 0.5 - 0.05;
+    p.push(makeBoxPart(w - 0.2, 0.22, canD, 0, h1 - 0.12, canZ, [T_VILLA_DARK, T_VILLA_DARK, T_VILLA_CANOPY, T_VILLA_DARK, T_VILLA_DARK, T_VILLA_DARK]));
+    p.push(makeBoxPart(w - 0.14, 0.26, 0.14, 0, h1 - 0.14, d * 0.5 + canD - 0.08, T_VILLA_DARK));
+    for (const sx of [-w * 0.5 + 0.45, lobbyX - lobbyW * 0.46, lobbyX + lobbyW * 0.46, w * 0.5 - 0.45]) {
+      p.push(makeBoxPart(0.16, h1 - 0.22, 0.16, sx, (h1 - 0.22) * 0.5, d * 0.5 + canD - 0.16, T_VILLA_DARK));
+    }
+
+    // 2~5층 주거부 본체 (instanceColor 틴트로 동마다 은은하게 색상 변형)
+    p.push(makeBoxPart(w, h25, d, 0, h1 + h25 * 0.5, 0, [T_VILLA_SIDE, T_VILLA_SIDE, T_GREEN_ROOF, T_VILLA_DARK, frontTile, T_STONE_WIN]));
+    // 2층 하부·5층 상부 수평 석재 몰딩 띠
+    p.push(makeBoxPart(w + 0.18, 0.22, d + 0.18, 0, h1 + 0.11, 0, T_CAP));
+    p.push(makeBoxPart(w + 0.22, 0.24, d + 0.22, 0, topY - 0.12, 0, T_CAP));
+
+    addParapet(p, w, d, topY, 0.85, 0.34, T_VILLA_SIDE, T_CAP);
+
+    // 옥탑 엘리베이터 기계실 (1층 엘베홀 바로 위 수직 정렬)
+    p.push(makeBoxPart(3.2, 2.5, 3.1, lobbyX, topY + 1.25, Math.min(0, lobbyZ - 1.2), [T_VILLA_PENT, T_VILLA_PENT, T_CAP, T_CAP, T_VILLA_PENT, T_VILLA_PENT]));
+    p.push(makeBoxPart(3.5, 0.22, 3.4, lobbyX, topY + 2.61, Math.min(0, lobbyZ - 1.2), T_CAP));
+
+    geos.push(mergeGeometries(p, false));
+    p.forEach((g) => g.dispose());
+  }
+  addPilotiVillaType(13.0, 9.6, "right",  T_VILLA_WIN_R); // Type 6: 우측 엘베홀 5층 다세대 빌라
+  addPilotiVillaType(11.6, 9.2, "left",   T_VILLA_WIN_L); // Type 7: 좌측 엘베홀 5층 다세대 빌라
+  addPilotiVillaType(14.4, 9.6, "center", T_VILLA_WIN_R); // Type 8: 중앙 엘베홀 5층 다세대 빌라
 
   return geos;
 }
@@ -912,11 +1161,12 @@ export function generateBgHousesFromRoads({
     const w = r.width || 10;
     const sw = r.sidewalk || 0;
     const isMain = w >= 20;
+    const isVillaOnly = r.houseStyle === "villa";
     const sides = r.houses === "left" ? [-1] : r.houses === "right" ? [1] : [-1, 1];
     const maxTier = r.houseRows === 2 ? 2 : 1;
 
     for (let tier = 1; tier <= maxTier; tier++) {
-      const stepBase = isMain ? 16.0 : 13.5;
+      const stepBase = isVillaOnly ? 15.2 : (isMain ? 16.0 : 13.5);
       let carry = randRange(3.0, 7.0);
       for (let i = 0; i < pts.length - 1; i++) {
         const [ax, az] = pts[i], [bx, bz] = pts[i + 1];
@@ -933,18 +1183,23 @@ export function generateBgHousesFromRoads({
 
           for (const side of sides) {
             if (tier === 2 && rnd() > 0.72) continue;
-            const typeIdx = isMain
-              ? pickWeighted(rnd, [[2, 0.45], [1, 0.35], [0, 0.15], [5, 0.05]])
-              : pickWeighted(rnd, [[0, 0.24], [1, 0.16], [2, 0.14], [3, 0.16], [4, 0.18], [5, 0.12]]);
+            const typeIdx = isVillaOnly
+              ? pickWeighted(rnd, [[6, 0.42], [7, 0.36], [8, 0.22]])
+              : isMain
+                ? pickWeighted(rnd, [[2, 0.36], [6, 0.20], [7, 0.14], [1, 0.14], [0, 0.11], [5, 0.05]])
+                : pickWeighted(rnd, [[0, 0.20], [1, 0.11], [2, 0.12], [3, 0.14], [4, 0.15], [5, 0.10], [6, 0.10], [7, 0.08]]);
             const T = BG_HOUSE_TYPES[typeIdx];
-            const sx = Number(randRange(0.86, 1.14).toFixed(2));
-            const sy = Number(randRange(0.88, 1.16).toFixed(2));
-            const sz = Number(randRange(0.88, 1.12).toFixed(2));
+            const isPilotiVilla = typeIdx >= 6;
+            const sx = Number(randRange(isPilotiVilla ? 0.92 : 0.86, isPilotiVilla ? 1.08 : 1.14).toFixed(2));
+            // 5층 다세대 필로티 빌라는 1층 주차장+2~5층 비례가 망가지지 않도록 높이를 5층 규격 근처로 유지
+            const sy = Number(randRange(isPilotiVilla ? 0.97 : 0.88, isPilotiVilla ? 1.03 : 1.16).toFixed(2));
+            const sz = Number(randRange(isPilotiVilla ? 0.92 : 0.88, isPilotiVilla ? 1.06 : 1.12).toFixed(2));
             const hw = (T.w * sx) * 0.5;
             const hd = (T.d * sz) * 0.5;
 
-            const baseOff = w * 0.5 + Math.max(sw, isMain ? 3.0 : 1.0) + hd + randRange(1.8, 3.4);
-            const off = tier === 1 ? baseOff : baseOff + randRange(12.0, 15.5);
+            const canopyPad = isPilotiVilla ? 1.0 : 0;
+            const baseOff = w * 0.5 + Math.max(sw, isMain ? 3.0 : 1.0) + hd + canopyPad + randRange(1.8, 3.4);
+            const off = tier === 1 ? baseOff : baseOff + randRange(isVillaOnly ? 13.5 : 12.0, isVillaOnly ? 16.5 : 15.5);
             const cx = rx + nx * side * off;
             const cz = rz + nz * side * off;
             // 앞면(+Z)이 도로를 바라보도록 회전
