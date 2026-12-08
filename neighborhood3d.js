@@ -3059,23 +3059,12 @@ function makeWaterMaterial() {
       .replace(
         "#include <common>",
         `#include <common>
-         uniform float uTime;
-         varying vec3 vWaterWP;
-         // 큰 물결 — 서로 다른 방향·속도로 겹쳐 흘러서 같은 모양이 반복돼 보이지 않게 한다
-         float waterWave(vec2 p, float t) {
-           float h = 0.0;
-           h += sin(p.x * 0.55 + t * 0.85) * 0.055;
-           h += sin(p.y * 0.47 - t * 0.70) * 0.048;
-           h += sin((p.x + p.y) * 0.31 + t * 1.15) * 0.032;
-           return h;
-         }`
+         varying vec3 vWaterWP;`
       )
       .replace(
         "#include <begin_vertex>",
         `#include <begin_vertex>
-         vec4 _wWP = modelMatrix * vec4(transformed, 1.0);
-         vWaterWP = _wWP.xyz;
-         transformed.y += waterWave(_wWP.xz, uTime);`
+         vWaterWP = (modelMatrix * vec4(transformed, 1.0)).xyz;`
       );
     shader.fragmentShader = shader.fragmentShader
       .replace(
@@ -3088,18 +3077,18 @@ function makeWaterMaterial() {
         "#include <normal_fragment_begin>",
         `#include <normal_fragment_begin>
          {
+           // 물결은 정점을 흔들지 않고 여기서 법선만 기울여 만든다 — 사인 여섯 번이라 비용이
+           // 사실상 없고, 정점을 흔들 때처럼 수면을 촘촘히 쪼갤 필요도 없다(2026-12-08).
+           // 서로 다른 방향·속도의 물결 세 겹이 겹쳐 흘러 같은 무늬가 반복돼 보이지 않는다.
            vec2 p = vWaterWP.xz;
            float t = uTime;
-           // 큰 물결의 기울기(위 waterWave의 미분) + 잔물결 — 월드 기준으로 만든 뒤 뷰 좌표로 옮긴다
            float sx = 0.0, sz = 0.0;
-           sx += cos(p.x * 0.55 + t * 0.85) * 0.55 * 0.055;
-           sz += cos(p.y * 0.47 - t * 0.70) * 0.47 * 0.048;
-           sx += cos((p.x + p.y) * 0.31 + t * 1.15) * 0.31 * 0.032;
-           sz += cos((p.x + p.y) * 0.31 + t * 1.15) * 0.31 * 0.032;
-           sx += cos(p.x * 3.10 + t * 2.30) * 0.055;
-           sz += cos(p.y * 2.70 - t * 1.95) * 0.050;
-           sx += cos(p.x * 1.70 + p.y * 1.10 + t * 1.45) * 0.035;
-           sz += cos(p.y * 1.90 - p.x * 1.30 - t * 1.70) * 0.033;
+           sx += cos(p.x * 0.9 + t * 1.10) * 0.085;          // 넓게 넘실대는 물결
+           sz += cos(p.y * 0.8 - t * 0.95) * 0.080;
+           sx += cos((p.x + p.y) * 1.7 + t * 1.70) * 0.055;  // 중간 물결
+           sz += cos((p.y - p.x) * 1.5 - t * 1.45) * 0.050;
+           sx += cos(p.x * 3.6 + t * 2.60) * 0.030;          // 잔물결(윤슬)
+           sz += cos(p.y * 3.9 - t * 2.35) * 0.028;
            vec3 wn = normalize(vec3(-sx, 1.0, -sz));
            normal = normalize((viewMatrix * vec4(wn, 0.0)).xyz);
          }`
@@ -3108,8 +3097,10 @@ function makeWaterMaterial() {
   return mat;
 }
 // ── 수면 메시 ──
-const WATER_TESS_EDGE_RAW = 12; // 삼각형 변이 이보다 길면 더 쪼갠다(raw m) — 우리집 근처 기준, 멀수록 크게
-const WATER_MAX_TRIS = 20000; // 한 조각이 이 선을 넘으면 세분을 멈춘다
+// 물결을 셰이더(법선)로만 만들게 바꾼 뒤로는 정점이 촘촘할 이유가 없다 — 물가 쪽 색
+// 그라데이션이 뭉개지지 않을 만큼만 쪼갠다(2026-12-08, 예전 12m·2만 삼각형에서 완화).
+const WATER_TESS_EDGE_RAW = 28; // 삼각형 변이 이보다 길면 더 쪼갠다(raw m) — 우리집 근처 기준, 멀수록 크게
+const WATER_MAX_TRIS = 6000; // 한 조각이 이 선을 넘으면 세분을 멈춘다
 const WATER_FADE_RAW = 28; // 물가에서 이 거리(raw m) 안쪽까지만 얕은 물색
 // 물가(수면이 땅·고수부지와 맞닿은 변)만 모은 격자 색인 — 하천 조각끼리 맞닿은 자른 선은 물가가 아니다.
 // 조각마다 따로 재면 자른 선 양쪽 색이 달라지니, 모든 조각의 물가를 한데 모아 거리를 잰다.
