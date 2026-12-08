@@ -727,7 +727,6 @@ async function buildStaticScene() {
   // 아래 셋은 정적 메시 합치기(mergeStaticSceneMeshes)가 끝난 뒤에 만든다 — 특히 먼 도시는
   // 카메라를 따라다녀야 해서 다른 메시와 합쳐지면 안 된다.
   buildContactShadows(); // 건물·나무 밑 접지 그림자(물체가 땅에 가라앉아 보이게)
-  buildNightWindows(); // 아파트 창문 불빛(밤에만 — 실제 조명이 아니라 발광 판이라 공짜다)
   buildDistantSkyline(); // 안개 너머 먼 도시 실루엣
   bgHouseSystem = buildBgHouses({
     scene,
@@ -3392,103 +3391,6 @@ function buildContactShadows() {
   inst.renderOrder = 1; // 도로·보도 위에 얹힌다
   inst.userData.noConform = true;
   scene.add(inst);
-}
-
-// 밤이 되면 아파트 창문에 불이 들어온다 — 광원이 아니라 "스스로 밝은 작은 판"이라 공짜다.
-// 어느 창에 불이 켜지는지는 건물·층·칸 번호로 정해진 난수라 매번 같고, 밤새 깜빡이지 않는다.
-let nightWindowMesh = null;
-function buildNightWindows() {
-  const FLOOR_H = 3 * WORLD_SCALE; // 한 층 높이(raw 3m)
-  const WIN_W = 1.1 * WORLD_SCALE, WIN_H = 1.3 * WORLD_SCALE;
-  const MAX = 4000;
-  const quads = [];
-  const hash = (a, b, c) => {
-    let h = (a * 374761393 + b * 668265263 + c * 2246822519) >>> 0;
-    h = (h ^ (h >>> 13)) * 1274126177 >>> 0;
-    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
-  };
-  PLACES.forEach((place) => {
-    const floors = place.floors || 0;
-    if (floors < 3) return; // 낮은 상가는 건물 모양이 제각각이라 건너뛴다(탑처럼 생긴 것만)
-    const style = TYPE_STYLE[place.type] || TYPE_STYLE["기타"];
-    const fo = BUILDING_FOOTPRINT_OVERRIDE[place.id];
-    const w = (fo ? fo[0] : style.w) * WORLD_SCALE;
-    const d = (fo ? fo[1] : style.d) * WORLD_SCALE;
-    const rot = place.rotationDeg != null ? THREE.MathUtils.degToRad(place.rotationDeg) : place.diagonal ? Math.PI / 4 : 0;
-    const cos = Math.cos(rot), sin = Math.sin(rot);
-    const bx = place.x * WORLD_SCALE, bz = place.z * WORLD_SCALE;
-    const baseY = getTerrainY(bx, bz);
-    const nf = Math.min(floors, 25);
-    // 네 면 각각: 면 방향(법선)과 면을 따라가는 방향
-    const faces = [
-      { nx: 0, nz: 1, tx: 1, tz: 0, half: d / 2, span: w },
-      { nx: 0, nz: -1, tx: 1, tz: 0, half: d / 2, span: w },
-      { nx: 1, nz: 0, tx: 0, tz: 1, half: w / 2, span: d },
-      { nx: -1, nz: 0, tx: 0, tz: 1, half: w / 2, span: d },
-    ];
-    faces.forEach((f, fi) => {
-      const cols = Math.max(1, Math.floor(f.span / (2.6 * WORLD_SCALE)));
-      for (let fl = 0; fl < nf; fl++) {
-        for (let cI = 0; cI < cols; cI++) {
-          if (hash(place.id * 7 + fi, fl, cI) > 0.42) continue; // 절반쯤만 불이 켜진다
-          if (quads.length >= MAX) return;
-          const u = ((cI + 0.5) / cols - 0.5) * f.span * 0.86; // 면을 따라가는 자리
-          // 건물 안쪽으로 살짝 들여 붙인다(실제 glb 외벽과 겹쳐 번쩍이지 않게)
-          const ox = f.nx * f.half * 0.985, oz = f.nz * f.half * 0.985;
-          const lx = ox + f.tx * u, lz = oz + f.tz * u;
-          quads.push({
-            x: bx + lx * cos - lz * sin,
-            z: bz + lx * sin + lz * cos,
-            y: baseY + FLOOR_H * (fl + 0.62),
-            rot: rot + Math.atan2(f.nx, f.nz),
-            warm: hash(place.id, fl * 31 + cI, fi) < 0.75, // 대부분 따뜻한 백열색, 가끔 하얀 형광
-          });
-        }
-      }
-    });
-  });
-  if (!quads.length) return;
-  const geo = new THREE.PlaneGeometry(WIN_W, WIN_H);
-  // 칸마다 색을 달리하는 건 instanceColor로 한다 — vertexColors를 켜면 three가 geometry의
-  // color 속성을 찾는데 PlaneGeometry엔 그게 없어서 창문이 까맣게 나온다(2026-12-08에 겪음).
-  const mat = new THREE.MeshBasicMaterial({
-    color: 0xffffff,
-    transparent: true,
-    opacity: 0,
-    depthWrite: false,
-    side: THREE.DoubleSide,
-    toneMapped: false, // 불빛은 톤매핑에 눌리지 않고 또렷하게
-  });
-  const inst = new THREE.InstancedMesh(geo, mat, quads.length);
-  const dummy = new THREE.Object3D();
-  const warm = new THREE.Color(0xffd9a0), cool = new THREE.Color(0xdfeaff);
-  const colors = new Float32Array(quads.length * 3);
-  quads.forEach((q, i) => {
-    dummy.position.set(q.x, q.y, q.z);
-    dummy.rotation.set(0, q.rot, 0);
-    dummy.scale.set(1, 1, 1);
-    dummy.updateMatrix();
-    inst.setMatrixAt(i, dummy.matrix);
-    const c = q.warm ? warm : cool;
-    colors[i * 3] = c.r; colors[i * 3 + 1] = c.g; colors[i * 3 + 2] = c.b;
-  });
-  inst.instanceMatrix.needsUpdate = true;
-  inst.instanceColor = new THREE.InstancedBufferAttribute(colors, 3);
-  inst.instanceColor.needsUpdate = true;
-  inst.userData.noConform = true;
-  inst.frustumCulled = false; // 창문 전체가 한 덩어리라 경계 구가 너무 커서 통째로 걸러지는 걸 막는다
-  inst.visible = false;
-  scene.add(inst);
-  nightWindowMesh = inst;
-  // 밤이 깊을수록 또렷해진다 — 시간이 바뀔 때만 손대고 매 프레임 계산은 없다
-  const applyNight = (h, night) => {
-    if (!nightWindowMesh) return;
-    const a = Math.max(0, Math.min(1, (night - 0.12) / 0.5));
-    nightWindowMesh.visible = a > 0.02;
-    nightWindowMesh.material.opacity = a * 0.95;
-  };
-  timeListeners.push(applyNight);
-  applyNight(worldHour, nightLevel); // 지금 시간에 맞춰 한 번 적용(씬을 밤에 들어와도 맞게)
 }
 
 // 안개 너머 먼 도시 실루엣 — 세상이 안개로 그냥 끝나 버리지 않게 지평선에 낮은 스카이라인을 두른다.
@@ -11564,8 +11466,13 @@ function timeLabel(h) {
   const name = h >= 5 && h < 9 ? ["🌅", "아침"] : h >= 9 && h < 17 ? ["☀️", "낮"] : h >= 17 && h < 20 ? ["🌇", "저녁"] : h >= 20 || h < 1 ? ["🌙", "밤"] : ["🌌", "새벽"];
   return `${name[0]} ${name[1]} ${String(hh).padStart(2, "0")}:${String(mm).padStart(2, "0")}`;
 }
+// 시간대에 따라 하늘·햇빛·안개가 바뀌는 연출을 통째로 끄는 스위치(2026-12-08 사용자 요청).
+// false면 시계는 그대로 돌지만 조명은 늘 아래 FIXED_HOUR(한낮)로 고정된다. 되돌리려면 true로만
+// 바꾸면 된다 — 코드는 그대로 남겨 뒀다.
+const TIME_OF_DAY_LIGHTING = false;
+const FIXED_LIGHT_HOUR = 13; // 조명을 고정할 시각
 function applyTimeOfDay() {
-  const h = ((worldHour % 24) + 24) % 24;
+  const h = TIME_OF_DAY_LIGHTING ? ((worldHour % 24) + 24) % 24 : FIXED_LIGHT_HOUR;
   let i = 0;
   while (i < TIME_KEYS.length - 2 && TIME_KEYS[i + 1].h <= h) i++;
   const A = TIME_KEYS[i], B = TIME_KEYS[i + 1];
@@ -11599,7 +11506,10 @@ function applyTimeOfDay() {
     mixHex(A.hg, B.hg, t, hemiLight.groundColor);
     hemiLight.intensity = A.hI + (B.hI - A.hI) * t;
   }
-  timeListeners.forEach((fn) => fn(h, nightLevel));
+  // 조명은 고정하더라도 가게 영업시간·배경집 같은 "시간에 따라 바뀌는 것들"에는 진짜 시각을
+  // 넘겨야 한다 — 여기에 고정 시각을 넘기면 가게가 영영 열려 있게 된다.
+  const realH = ((worldHour % 24) + 24) % 24;
+  timeListeners.forEach((fn) => fn(realH, nightLevel));
 }
 function setWorldHour(h, save = true) {
   worldHour = ((h % 24) + 24) % 24;
@@ -14703,7 +14613,6 @@ function runAlleyEvent(dt) {
 let audioCtx = null, audioMaster = null, soundOn = true;
 let trafficGain = null, trafficFilter = null, motoOsc = null, motoGain = null, motoFilter = null;
 let ambientTimer = 1.5, bellTimer = 4, signalBeepTimer = 0, soundUpdateTimer = 0;
-let stepNoiseBuf = null, stepPhase = 0; // 발소리용 소음 조각과 걸음 주기
 let soundBtnEl = null, soundWired = false;
 const SCHOOL_BELL_NOTES = [659.25, 523.25, 587.33, 392.0, 392.0, 587.33, 659.25, 523.25]; // 미도레솔 솔레미도(딩동댕동)
 
@@ -14760,36 +14669,7 @@ function ensureAudio() {
   motoOsc.connect(motoFilter).connect(motoGain).connect(audioMaster);
   motoOsc.start();
   lfo.start();
-  // 발소리에 쓸 짧은 흰 소음 한 조각 — 걸음마다 새로 만들지 않고 이걸 돌려 쓴다
-  const sLen = Math.floor(ac.sampleRate * 0.25);
-  stepNoiseBuf = ac.createBuffer(1, sLen, ac.sampleRate);
-  const sd = stepNoiseBuf.getChannelData(0);
-  for (let i = 0; i < sLen; i++) sd[i] = Math.random() * 2 - 1;
   return audioCtx;
-}
-// ── 발소리 ──
-// 짧은 소음을 밴드패스로 걸러 "탁" 소리를 만든다. 포장된 길(도로·보도)은 높고 또렷하게,
-// 흙·풀 위는 낮고 둔하게 — 같은 걸음이라도 바닥이 바뀌면 소리가 달라져 거리감이 산다.
-function playFootstep({ hard = true, vol = 1 } = {}) {
-  if (!audioReady() || !stepNoiseBuf) return;
-  const ac = audioCtx;
-  const t0 = ac.currentTime;
-  const src = ac.createBufferSource();
-  src.buffer = stepNoiseBuf;
-  src.playbackRate.value = 0.85 + Math.random() * 0.3;
-  const bp = ac.createBiquadFilter();
-  bp.type = "bandpass";
-  bp.frequency.value = (hard ? 1500 : 620) * (0.9 + Math.random() * 0.2);
-  bp.Q.value = hard ? 1.1 : 0.8;
-  const g = ac.createGain();
-  const peak = (hard ? 0.05 : 0.038) * vol;
-  const dur = hard ? 0.075 : 0.1;
-  g.gain.setValueAtTime(0.0001, t0);
-  g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), t0 + 0.006);
-  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-  src.connect(bp).connect(g).connect(audioMaster);
-  src.start(t0);
-  src.stop(t0 + dur + 0.03);
 }
 // 짧은 소리 하나: 주파수(끝 주파수로 미끄러짐), 파형, 시작 지연, 길이, 크기
 function playTone({ freq, freqEnd = 0, type = "sine", start = 0, dur = 0.2, sustain = 0, gain = 0.2, attack = 0.005, filter = 0 }) {
@@ -14816,12 +14696,13 @@ function playTone({ freq, freqEnd = 0, type = "sine", start = 0, dur = 0.2, sust
   osc.start(t0);
   osc.stop(t0 + dur + 0.05);
 }
+// 새소리는 "가끔 멀리서 들리는" 정도여야 한다 — 자주·크게 울면 금방 거슬린다(2026-12-08 사용자 지적).
 function playBird(vol) {
   const base = 2300 + Math.random() * 1500;
-  const n = 2 + Math.floor(Math.random() * 3);
+  const n = 2 + Math.floor(Math.random() * 2);
   for (let k = 0; k < n; k++) {
     const f = base * (0.92 + Math.random() * 0.16);
-    playTone({ freq: f, freqEnd: f * (1.25 + Math.random() * 0.3), start: k * (0.12 + Math.random() * 0.05), dur: 0.07 + Math.random() * 0.04, gain: 0.045 * vol, attack: 0.01 });
+    playTone({ freq: f, freqEnd: f * (1.25 + Math.random() * 0.3), start: k * (0.12 + Math.random() * 0.05), dur: 0.07 + Math.random() * 0.04, gain: 0.018 * vol, attack: 0.01 });
   }
 }
 function playCricket(vol) {
@@ -14909,21 +14790,9 @@ function updateSound(dt) {
     motoGain.gain.setTargetAtTime(0.09 * mk, t, 0.15);
     motoOsc.frequency.setTargetAtTime(62 + 50 * Math.min(1, motoSpeed / MOTO_MAX_SPEED), t, 0.2);
   }
-  // 걸음에 맞춰 발소리 — 뛰면 더 빠르고 세게. 버스·차에 타고 있거나 날고 있으면 당연히 안 난다.
-  if (characterMoving && !flyMode && busFlowState?.phase !== "riding") {
-    const running = moveMode === "run";
-    stepPhase += dt * (running ? 3.1 : 1.9); // 초당 걸음 수
-    if (stepPhase >= 1) {
-      stepPhase -= Math.floor(stepPhase);
-      // 도로·보도는 지형 위에 얹혀 있어서 그만큼 높다 — 그걸로 포장/흙을 가른다
-      const paved = groundHeightAt(cp.x, cp.z) - getTerrainY(cp.x, cp.z) > 0.006;
-      playFootstep({ hard: paved, vol: running ? 1.15 : 0.85 });
-    }
-  } else stepPhase = 0.6; // 멈췄다 다시 걸으면 곧바로 한 걸음 나게
-
   if (ambientTimer <= 0) {
     const h = worldHour;
-    if (h >= 5.5 && h < 18.5) { playBird(nightLevel > 0.5 ? 0.5 : 1); ambientTimer = 1.6 + Math.random() * 4.5; }
+    if (h >= 5.5 && h < 18.5) { playBird(nightLevel > 0.5 ? 0.5 : 1); ambientTimer = 11 + Math.random() * 20; }
     else if (h >= 19.5 || h < 4.5) { playCricket(1); ambientTimer = 0.8 + Math.random() * 2.4; }
     else ambientTimer = 3;
   }
