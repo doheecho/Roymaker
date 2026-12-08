@@ -378,6 +378,44 @@ export const PLACES = [
   { id: 477, name: "", floors: 1, type: "버스정류장", x: 273.7, z: 8582.3, model: "models/asset_버스정류장.glb", rotationDeg: 20.6, stopId: "23121" },
   { id: 478, name: "", floors: 1, type: "버스정류장", x: -51.4, z: 8367.9, model: "models/asset_버스정류장.glb", rotationDeg: -69.5, stopId: "22014" },
   { id: 479, name: "", floors: 15, type: "아파트", x: 1301.1, z: -720.7, model: "models/place_금돈옥.glb", scaleRatio: 1.5 },
+  { id: 480, name: "래미안신당하이베르", floors: 15, type: "아파트", x: -340, z: -1248, noLabel: true, model: "models/place_신당하이베르_01.glb", rotationDeg: 8 },
+  { id: 481, name: "래미안신당하이베르", floors: 15, type: "아파트", x: -235, z: -1240, noLabel: true, model: "models/place_신당하이베르_02.glb" },
+  { id: 482, name: "래미안신당하이베르", floors: 15, type: "아파트", x: -350, z: -1155, noLabel: true, model: "models/place_신당하이베르_03.glb" },
+  { id: 483, name: "래미안신당하이베르", floors: 15, type: "아파트", x: -273, z: -1136, noLabel: true, model: "models/place_신당하이베르_04.glb" },
+  { id: 484, name: "래미안신당하이베르", floors: 15, type: "아파트", x: -224, z: -1138, noLabel: true, model: "models/place_신당하이베르_05.glb" },
+  { id: 485, name: "래미안신당하이베르", floors: 15, type: "아파트", x: -283, z: -1215, noLabel: true, model: "models/place_신당하이베르_06.glb", rotationDeg: -90 },
+  { id: 486, name: "래미안신당하이베르", floors: 20, type: "아파트", x: -420, z: -1222, noLabel: true, model: "models/place_신당하이베르_07.glb" },
+  { id: 487, name: "래미안신당하이베르", floors: 20, type: "아파트", x: -425, z: -1127, noLabel: true, model: "models/place_신당하이베르_08.glb" },
+  { id: 488, name: "래미안신당하이베르", floors: 20, type: "아파트", x: -69, z: -1402, noLabel: true, model: "models/place_신당하이베르_09.glb" },
+  { id: 489, name: "래미안신당하이베르", floors: 20, type: "아파트", x: -60, z: -1344, noLabel: true, model: "models/place_신당하이베르_10.glb" },
+  { id: 490, name: "래미안신당하이베르", floors: 20, type: "아파트", x: -55, z: -1271, noLabel: true, model: "models/place_신당하이베르_11.glb" },
+  { id: 491, name: "래미안신당하이베르", floors: 20, type: "아파트", x: -65, z: -1211, noLabel: true, model: "models/place_신당하이베르_12.glb" },
+  { id: 492, name: "래미안신당하이베르", floors: 20, type: "아파트", x: -108, z: -1274, noLabel: true, model: "models/place_신당하이베르_13.glb" },
+  { id: 493, name: "래미안신당하이베르", floors: 20, type: "아파트", x: -136, z: -1219, model: "models/place_신당하이베르_14.glb" },
+  { id: 494, name: "래미안신당하이베르", floors: 20, type: "아파트", x: -158, z: -1133, noLabel: true, model: "models/place_신당하이베르_15.glb" },
+  { id: 495, name: "", floors: 15, type: "아파트", x: -349, z: -1036, noLabel: true, model: "models/place_신당판상_01.glb" },
+  { id: 496, name: "", floors: 15, type: "아파트", x: -230, z: -1035, noLabel: true, model: "models/place_신당판상_02.glb" },
+  { id: 497, name: "", floors: 15, type: "아파트", x: -163, z: -966, noLabel: true, model: "models/place_신당판상_03.glb", rotationDeg: -90 },
+  { id: 498, name: "", floors: 15, type: "아파트", x: -431, z: -969, noLabel: true, model: "models/place_신당판상_04.glb" },
+  { id: 499, name: "", floors: 15, type: "아파트", x: -375, z: -931, noLabel: true, model: "models/place_신당판상_05.glb", rotationDeg: -90 },
+  { id: 500, name: "", floors: 15, type: "아파트", x: -288, z: -970, noLabel: true, model: "models/place_신당판상_06.glb", rotationDeg: -90 },
+  { id: 501, name: "", floors: 15, type: "아파트", x: -219, z: -934, noLabel: true, model: "models/place_신당판상_07.glb" },
+  { id: 502, name: "", floors: 15, type: "아파트", x: -338, z: -895, noLabel: true, model: "models/place_신당판상_08.glb" },
+  { id: 503, name: "", floors: 15, type: "아파트", x: -280, z: -877, noLabel: true, model: "models/place_신당판상_09.glb", rotationDeg: -90 },
+  { id: 504, name: "", floors: 15, type: "아파트", x: -498, z: -915, noLabel: true, model: "models/place_신당판상_10.glb", rotationDeg: -90 },
+  { id: 505, name: "", floors: 15, type: "아파트", x: -560, z: -970, noLabel: true, model: "models/place_신당판상_11.glb", rotationDeg: -90 },
+  { id: 506, name: "", floors: 15, type: "아파트", x: -430, z: -864, noLabel: true, model: "models/place_신당판상_12.glb" },
+  { id: 507, name: "왕십리자이", floors: 20, type: "아파트", x: 61, z: -1206, noLabel: true, model: "models/place_왕십리자이_01.glb", rotationDeg: 40 },
+  { id: 508, name: "왕십리자이", floors: 20, type: "아파트", x: 42, z: -1115, model: "models/place_왕십리자이_02.glb", rotationDeg: 33 },
+  { id: 509, name: "왕십리자이", floors: 20, type: "아파트", x: 42, z: -1027, noLabel: true, model: "models/place_왕십리자이_03.glb", rotationDeg: 24 },
+  { id: 510, name: "왕십리자이", floors: 20, type: "아파트", x: 119, z: -981, noLabel: true, model: "models/place_왕십리자이_04.glb", rotationDeg: -30 },
+  { id: 511, name: "왕십리자이", floors: 20, type: "아파트", x: 187, z: -950, noLabel: true, model: "models/place_왕십리자이_05.glb", rotationDeg: 20 },
+  { id: 512, name: "왕십리자이", floors: 20, type: "아파트", x: 30, z: -897, noLabel: true, model: "models/place_왕십리자이_06.glb", rotationDeg: -30 },
+  { id: 513, name: "왕십리자이", floors: 20, type: "아파트", x: 120, z: -882, noLabel: true, model: "models/place_왕십리자이_07.glb", rotationDeg: 20 },
+  { id: 514, name: "신당파인힐하나유보라", floors: 23, type: "아파트", x: -45, z: -1935, noLabel: true, model: "models/place_신당유보라_01.glb" },
+  { id: 515, name: "신당파인힐하나유보라", floors: 23, type: "아파트", x: -16, z: -1935, noLabel: true, model: "models/place_신당유보라_02.glb" },
+  { id: 516, name: "신당파인힐하나유보라", floors: 23, type: "아파트", x: 38, z: -1915, model: "models/place_신당유보라_03.glb" },
+  { id: 517, name: "신당파인힐하나유보라", floors: 23, type: "아파트", x: 70, z: -1915, noLabel: true, model: "models/place_신당유보라_04.glb" },
 ];
 
 // 2026-11-21 갱신: 금호파크힐스 단지 주변(위 네 상수로 폭을 정하던 구간 중 old raw 기준
@@ -658,7 +696,7 @@ export const ROAD_SEGMENTS = [
   { a: [251.4, -1826.7], b: [-82.7, -1846.1], width: 25, sidewalk: 15 },
   { a: [251.4, -1826.7], b: [434.2, -1800], width: 25, curve: [346, -1828.7], sidewalk: 15 },
   { a: [434.2, -1800], b: [804.3, -1668], width: 25, curve: [631.3, -1750.5], sidewalk: 15 },
-  { a: [1003.6, -1557.3], b: [1544.8, -1147.2], width: 25, curve: [1425.4, -1324], sidewalk: 15 },
+  { a: [1003.6, -1557.3], b: [1267.3, -1397.1], width: 25, curve: [1155, -1473.6], sidewalk: 15 },
   { a: [807.9, -2132.4], b: [804.3, -1668], width: 20, sidewalk: 10 },
   { a: [804.3, -1668], b: [1003.6, -1557.3], width: 25, curve: [908.3, -1618.6], sidewalk: 15 },
   { a: [807.9, -2132.4], b: [827.8, -2441.3], width: 20, sidewalk: 10, lanes: 6 },
@@ -702,10 +740,10 @@ export const ROAD_SEGMENTS = [
   { a: [-1932.6, -1858.2], b: [-1637.4, -1798.4], width: 20, curve: [-1798.8, -1794.3], sidewalk: 10 },
   { a: [-2347.6, -1668.1], b: [-1637.4, -1798.4], width: 20, curve: [-1871.2, -1771.3], sidewalk: 10 },
   { a: [-2267.5, -1985.2], b: [-2347.6, -1668.1], width: 25, sidewalk: 10 },
-  { a: [807.9, -2132.4], b: [1695.2, -2007.1], width: 25, sidewalk: 10, lanes: 6, houses: true, houseRows: 2 },
+  { a: [807.9, -2132.4], b: [1441.4, -2042.9], width: 25, sidewalk: 10, lanes: 6, houses: true, houseRows: 2 },
   { a: [219.7, -2252.6], b: [221.4, -2409.9], width: 15, sidewalk: 10 },
   { a: [219.7, -2252.6], b: [-98.5, -2317.7], width: 25, sidewalk: 10, lanes: 6 },
-  { a: [221.4, -2409.9], b: [259.4, -2595.1], width: 15, curve: [217, -2504.9], sidewalk: 10 },
+  { a: [221.4, -2409.9], b: [259.4, -2595.1], width: 15, sidewalk: 10 },
   { a: [259.4, -2595.1], b: [299.1, -2722.9], width: 15, sidewalk: 10 },
   { a: [299.1, -2722.9], b: [310.7, -2783.5], width: 15, sidewalk: 10 },
   { a: [310.7, -2783.5], b: [-119.1, -2935.7], width: 15, sidewalk: 10 },
@@ -721,7 +759,7 @@ export const ROAD_SEGMENTS = [
   { a: [2190.2, -1931.3], b: [2414.3, -1897], width: 25, sidewalk: 10, lanes: 6 },
   { a: [2414.3, -1897], b: [2974.8, -2342.1], width: 20, curve: [2410.3, -1870.2], sidewalk: 10, lanes: 6 },
   { a: [2974.8, -2342.1], b: [2692.6, -2690.6], width: 25, curve: [2913.8, -2589.8], sidewalk: 10 },
-  { a: [2974.8, -2342.1], b: [3379.3, -2682.5], width: 20, curve: [3149.5, -2488.1], sidewalk: 10, lanes: 6 },
+  { a: [2974.8, -2342.1], b: [3274.4, -2592.5], width: 20, curve: [3128.7, -2477.5], sidewalk: 10, railing: true, lanes: 6, bridge: true },
   { a: [2692.6, -2690.6], b: [2483.1, -2825.7], width: 25, sidewalk: 10 },
   { a: [1897, -2993.9], b: [2250.1, -2969.6], width: 15, sidewalk: 10 },
   { a: [1897, -2993.9], b: [1972.7, -4714.4], width: 25, sidewalk: 15, lanes: 6 },
@@ -809,7 +847,7 @@ export const ROAD_SEGMENTS = [
   { a: [-869.5, 1076], b: [-1212.5, 969.7], width: 20, curve: [-1060.4, 1078.6], sidewalk: 10 },
   { a: [-1212.5, 969.7], b: [-1037.7, 1651.4], width: 50, curve: [-1051.3, 1280.3], sidewalk: 20 },
   { a: [-1037.7, 1651.4], b: [-1038.1, 1666.8], width: 50, sidewalk: 20 },
-  { a: [-804.2, 2497.1], b: [50.8, 4033.8], width: 50, sidewalk: 20, railing: true, bridge: true },
+  { a: [-913.6, 2290.2], b: [50.8, 4033.8], width: 50, railing: true, bridge: true },
   { a: [50.8, 4033.8], b: [418.7, 4522.2], width: 50, curve: [200, 4313.5], sidewalk: 20 },
   { a: [418.7, 4522.2], b: [572.7, 4755.7], width: 50, curve: [531.6, 4595.8], sidewalk: 20 },
   { a: [586, 5143], b: [583.3, 5272.8], width: 50, sidewalk: 20 },
@@ -827,7 +865,7 @@ export const ROAD_SEGMENTS = [
   { a: [-344.9, 1092.7], b: [-708.4, 1354.1], width: 25, sidewalk: 10 },
   { a: [-708.4, 1354.1], b: [-918.8, 1565.3], width: 25, curve: [-813.1, 1424.6], sidewalk: 10 },
   { a: [-918.8, 1565.3], b: [-1038.1, 1666.8], width: 25, sidewalk: 10 },
-  { a: [-1038.1, 1666.8], b: [-804.2, 2497.1], width: 50, curve: [-1052.4, 2130.4], sidewalk: 20 },
+  { a: [-1038.1, 1666.8], b: [-913.6, 2290.2], width: 50, curve: [-1052.4, 2130.4], sidewalk: 20 },
   { a: [-1038.1, 1666.8], b: [-1211, 1814], width: 25, sidewalk: 10 },
   { a: [-1211, 1814], b: [-1473.9, 1940.3], width: 25, curve: [-1343.3, 1901.5], sidewalk: 10 },
   { a: [-1473.9, 1940.3], b: [-1683.8, 2111.6], width: 25, curve: [-1585.9, 1988.9], sidewalk: 10 },
@@ -843,9 +881,9 @@ export const ROAD_SEGMENTS = [
   { a: [-886.2, 5680.9], b: [572.7, 4755.7], width: 25, sidewalk: 10 },
   { a: [572.7, 4755.7], b: [586, 5143], width: 50, curve: [612.6, 4909.4], sidewalk: 20 },
   { a: [572.7, 4755.7], b: [861.6, 4565.3], width: 25, sidewalk: 10 },
-  { a: [861.6, 4565.3], b: [1324.9, 4405.3], width: 25, curve: [1103.6, 4404.6], sidewalk: 10 },
-  { a: [-1115.7, 5329.6], b: [-1921.8, 4250], width: 30, sidewalk: 5, railing: true, swStyle: "red", bridge: true },
-  { a: [-1921.8, 4250], b: [-2278, 3668.5], width: 35, sidewalk: 15 },
+  { a: [861.6, 4565.3], b: [1324.9, 4405.3], width: 25, curve: [974.1, 4441], sidewalk: 10 },
+  { a: [-1115.7, 5329.6], b: [-1921.8, 4250], width: 30, sidewalk: 5, railing: true, swStyle: "red", bridge: true, elevA: 12, elevB: 12 },
+  { a: [-1921.8, 4250], b: [-2278, 3668.5], width: 35, sidewalk: 15, railing: true },
   { a: [-1700.5, 3129.1], b: [-1776.6, 3297.3], width: 25, curve: [-1772.8, 3203.4], sidewalk: 10 },
   { a: [-1776.6, 3297.3], b: [-1954.6, 3484.4], width: 25, curve: [-1823.7, 3431.4], sidewalk: 10 },
   { a: [-1954.6, 3484.4], b: [-2278, 3668.5], width: 25, sidewalk: 10 },
@@ -879,6 +917,12 @@ export const ROAD_SEGMENTS = [
   { a: [837.4, -845], b: [870.5, -812.3], width: 10, sidewalk: 5, lanes: 1, houses: true, houseRows: 2 },
   { a: [870.5, -812.3], b: [901.5, -751], width: 10, sidewalk: 5, lanes: 1, houses: true, houseRows: 2 },
   { a: [919, -590.2], b: [901.5, -751], width: 10, curve: [846.9, -663.6], sidewalk: 5, lanes: 1, houses: true, houseRows: 2 },
+  { a: [1441.4, -2042.9], b: [1373.1, -1551.9], width: 10, sidewalk: 5, houses: true, houseStyle: "villa" },
+  { a: [1441.4, -2042.9], b: [1695.2, -2007.1], width: 25, sidewalk: 10, lanes: 6, houses: true, houseRows: 2 },
+  { a: [1373.1, -1551.9], b: [1331.1, -1484.7], width: 10, curve: [1358.6, -1512.4], sidewalk: 5, houses: true, houseStyle: "villa" },
+  { a: [1331.1, -1484.7], b: [1267.3, -1397.1], width: 10, sidewalk: 5, houses: true, houseStyle: "villa" },
+  { a: [1267.3, -1397.1], b: [1544.8, -1147.2], width: 25, curve: [1468.3, -1260.5], sidewalk: 15 },
+  { a: [3274.4, -2592.5], b: [3395.1, -2673.9], width: 20, sidewalk: 10, lanes: 4 },
 ];
 
 // ── 가로수(TREES) ──
@@ -1009,6 +1053,10 @@ export const INTERSECTION_ZONES = [
 // 아파트 단지(지상) 구역 — map_editor.html의 "🅿️ 아파트 단지"로 다룬다.
 // 구역 내부에서 기존 건물·도로·공원·울타리를 피해 주차선·주차 차량·조경수·화단·보안등·벤치를 InstancedMesh로 자동 생성한다.
 export const APT_COMPLEXES = [
+  { name: "구축아파트 단지 1", style: "oldapt", pts: [[1166.1, -1438.5], [947.1, -1550.7], [1010, -1651.8], [1293, -1496.7], [1235.4, -1390.1]] },
+  { name: "구축아파트 단지 2", style: "oldapt", seed: 2, pts: [[2021.7, -1979.3], [2331.7, -1932.8], [2387.1, -2015.8], [2108.4, -2162.5]] },
+  { name: "구축아파트 단지 3", style: "oldapt", seed: 3, pts: [[1904.7, -2072], [2020.7, -2041.8], [2077.4, -2161.5], [2018.4, -2187], [1964.6, -2262.7], [1925.9, -2193.9], [1903.4, -2138.4]] },
+  { name: "구축아파트 단지 4", style: "villa", seed: 4, pts: [[2006.3, -1928.6], [1976.7, -1859.3], [1975.7, -1865.8], [2157.1, -1865.3], [2164.2, -1901.1]] },
 ];
 
 // 강(물) — map_editor.html의 "💧 강 추가"로 다룬다. 고도 구역처럼 수면이 차지할 영역을
@@ -1017,9 +1065,8 @@ export const APT_COMPLEXES = [
 // 게임이 이 다각형에서 강바닥·고수부지(옹벽으로 도시 지면과 분리)·수면을 자동으로 만든다.
 // ROAD_SEGMENTS에 bridge: true를 주면 그 도로는 이 강을 가로지르는 다리로 다룬다
 // (교각 자동 생성, 도로·차선 높이가 강 쪽으로 안 꺼짐).
+// 한강·중랑천·청계천 등 지도에 나오는 하천은 river_data.js(tools/make_rivers.py 자동 생성)가 따로 깔아 준다 —
+// 여기 WATERS는 그 위에 손으로 더 그리고 싶은 물만 넣는다(2026-12-07 손으로 그린 강 1~3은 자동 하천으로 바꿈).
 export const WATERS = [
-  { name: "강 1", pts: [[-2575.2, 4794.5], [-2264.5, 4584.4], [-1941.1, 4365.3], [-1588.8, 3929.7], [-515.8, 4661.7], [-1292.1, 5178.8], [-1615.5, 5397.3], [-1936.2, 5620.4]], depth: 3, bankWidth: 80, waterDrop: 1 },
-  { name: "강 2", pts: [[-1446.1, 3993.5], [-954.3, 3213.1], [-299.2, 2249.7], [1273.4, 2434.6], [2762.8, 2866.4], [4094.2, 3494.3], [4904.1, 3763.6], [6139.5, 4663.2], [7641.8, 4925], [9070.4, 4723], [10120.1, 3902], [10544.1, 4885.4], [9372, 5801.4], [7751, 6021.4], [6076.1, 5679.8], [4751.9, 4714.8], [3951.9, 4448.8], [2476.4, 3841.6], [1112.2, 3446.4], [105.8, 3327.9], [-186.2, 3758.7], [-646.1, 4487.3]], depth: 3, bankWidth: 80, waterDrop: 1 },
-  { name: "강 3", pts: [[-2410.7, 4812.7], [-2810, 5170.4], [-2846.6, 5381.6], [-2845, 5296.5], [-2957.4, 5403.6], [-2959, 5488.7], [-2920.8, 5277.4], [-2521.5, 4919.7]], depth: 6, bankWidth: 30, waterDrop: 1.2 },
 ];
 

@@ -230,6 +230,12 @@
   .parkpoly-vtx { fill: #9cf77a; stroke: #1f4a16; stroke-width: 2; cursor: grab; pointer-events: all; transform-box: fill-box; transform-origin: center; transform: scale(var(--icon-k, 1)); }
   .parkpoly-mid { fill: #fff; fill-opacity: 0.85; stroke: #2f7a2a; stroke-width: 1.5; cursor: pointer; pointer-events: all; transform-box: fill-box; transform-origin: center; transform: scale(var(--icon-k, 1)); }
   /* 강(물) — 고도 구역처럼 수면 영역을 다각형으로 직접 그린다. 바깥 연초록 윤곽이 고수부지(둔치) */
+  /* 🌊 자동 하천(river_data.js) — 읽기 전용, 버튼으로만 켠다 */
+  #riverLayer { pointer-events: none; }
+  #riverLayer .rv-water { fill: rgba(30, 120, 220, 0.55); stroke: none; }
+  #riverLayer .rv-bank { fill: rgba(120, 200, 90, 0.45); stroke: none; }
+  #riverLayer .rv-txt { fill: #0b3f73; font-size: 22px; font-weight: 700; paint-order: stroke; stroke: rgba(255,255,255,0.85); stroke-width: 4px; }
+  #riverToggleBtn.active { background: #1f6fb8 !important; border-color: #4aa0e8 !important; }
   .water-bank { fill: none; stroke: rgba(126, 196, 128, 0.5); stroke-width: 2; stroke-dasharray: 7 5; vector-effect: non-scaling-stroke; pointer-events: none; }
   .water-poly { fill: rgba(46, 134, 206, 0.38); stroke: #1d6fb8; stroke-width: 2.4; vector-effect: non-scaling-stroke; stroke-dasharray: 8 4; cursor: grab; pointer-events: all; }
   .water-poly.selected { fill: rgba(70, 170, 235, 0.45); stroke: #6fd0ff; stroke-width: 3.4; stroke-dasharray: none; }
@@ -237,9 +243,16 @@
   .water-vtx { fill: #6fd0ff; stroke: #0b3a5c; stroke-width: 2; cursor: grab; pointer-events: all; transform-box: fill-box; transform-origin: center; transform: scale(var(--icon-k, 1)); }
   .water-mid { fill: #fff; fill-opacity: 0.85; stroke: #1d6fb8; stroke-width: 1.5; cursor: pointer; pointer-events: all; transform-box: fill-box; transform-origin: center; transform: scale(var(--icon-k, 1)); }
   /* 다리로 지정된 도로는 중심선에 굵은 흰 점선을 덧그려 한눈에 보이게 한다 */
+  .elev-mark { fill: none; stroke: #7fd3ff; stroke-width: 2.5; stroke-dasharray: 5 4; vector-effect: non-scaling-stroke; pointer-events: none; }
   .bridge-mark { fill: none; stroke: #ffe9a8; stroke-width: 3.5; stroke-dasharray: 2 7; stroke-linecap: round; vector-effect: non-scaling-stroke; pointer-events: none; }
   .apt-poly { fill: rgba(45, 168, 184, 0.22); stroke: #2fb8cc; stroke-width: 2.4; vector-effect: non-scaling-stroke; stroke-dasharray: 8 4; cursor: grab; pointer-events: all; }
   .apt-poly.selected { fill: rgba(58, 206, 186, 0.34); stroke: #6ff7e2; stroke-width: 3.4; stroke-dasharray: none; }
+  .apt-poly.villa { fill: rgba(218, 142, 68, 0.20); stroke: #e89b48; }
+  .apt-poly.villa.selected { fill: rgba(235, 162, 82, 0.32); stroke: #ffd089; }
+  .apt-bldg-fp { fill: rgba(226, 250, 255, 0.42); stroke: #114c59; stroke-width: 1.2; vector-effect: non-scaling-stroke; pointer-events: none; }
+  .apt-villa-fp { fill: rgba(255, 224, 178, 0.46); stroke: #7a4212; stroke-width: 1.1; vector-effect: non-scaling-stroke; pointer-events: none; }
+  .house-zone-line.villa { stroke: rgba(114, 198, 255, 0.72); }
+  .house-zone-line-outer.villa { stroke: rgba(114, 198, 255, 0.42); }
   .apt-hatch { stroke: rgba(111, 247, 226, 0.45); stroke-width: 1.4; vector-effect: non-scaling-stroke; pointer-events: none; }
   .apt-txt { font: 700 13px sans-serif; fill: #e9ffff; paint-order: stroke; stroke: #0f3a44; stroke-width: 4px; text-anchor: middle; pointer-events: none; transform-box: fill-box; transform-origin: center; transform: scale(var(--icon-k, 1)); }
   .apt-vtx { fill: #6ff7e2; stroke: #0b2d35; stroke-width: 2; cursor: grab; pointer-events: all; transform-box: fill-box; transform-origin: center; transform: scale(var(--icon-k, 1)); }
@@ -466,6 +479,7 @@
     <div id="viewModeSeg" role="group" aria-label="2D/3D 전환" title="2D 지도 편집 ↔ 3D로 보기(게임과 같은 단차 계산) — 단축키 Tab">
       <button type="button" data-view="2d" class="active">🗺 2D</button><button type="button" data-view="3d">🧊 3D</button>
     </div>
+    <button id="riverToggleBtn" type="button" title="자동으로 만든 하천(river_data.js) — 파랑 = 물, 연두 = 고수부지. 보기만 하는 그림이라 클릭·편집에 끼어들지 않고, 다른 보기 설정과 따로 켜고 끕니다. 다시 만들려면 python3 tools/make_rivers.py">🌊 하천</button>
     <button id="viewPopBtn" type="button" title="배경 지도·라벨·스카이뷰·차선·지형 그림·레이어 보기 설정">👁 보기 ▾</button>
     <span class="hint" id="statusText">neighborhood3d.js 불러오는 중…</span>
     <button id="undoBtn" title="되돌리기 (Ctrl+Z)" disabled>↶ 되돌리기</button>
@@ -508,7 +522,7 @@
   <div id="dockSub" hidden>
     <div class="dock-sub" data-cat="road"><button id="addRoadBtn">🛣️ 도로 추가</button> <label id="roadHousesDefaultWrap" title="체크한 상태로 '도로 추가'로 새 도로를 그리면 그 도로 양옆에 한국형 주택이 자동 생성됩니다"><input id="roadHousesDefault" type="checkbox" /> 🏘️ 주택자동</label> <button id="addSignalBtn" title="도로 위를 누르면 그 자리에 횡단보도+신호등을 놓습니다(교차로 끝 근처를 누르면 그 끝의 횡단보도·신호등을 켭니다)">🚦 신호등 추가</button> <button id="addJunctionBtn" title="누른 뒤 지도에서 길끼리 닿거나 가로지르는 자리를 누르면 그 자리만 교차로로 이어 줍니다(이어지지 않은 곳은 주황 점선 원으로 보여요)">🔗 교차로 추가</button> <button id="addZoneBtn" title="누른 뒤 지도를 클릭하면 원형(8각형) 교차로 구역이 생깁니다 — 신금호역처럼 복잡한 다지 교차로 전체를 하나로 묶고 꼭짓점을 끌어 모양을 자유롭게 바꿀 수 있어요">⭕ 교차로 구역</button> <button id="deleteModeBtn" title="누른 뒤 지도에서 교차로(빨간 점선 원)나 신호등(빨간 원)을 누르면 지웁니다">🗑 교차로·신호등 삭제</button></div>
     <div class="dock-sub" data-cat="terrain"><button id="addShapeBtn" title="실제 지형 위에 평지(운동장 등)·경사로(진입로 등) 구역을 그립니다 — 지도를 차례로 눌러 꼭짓점을 찍고, 첫 점을 다시 누르거나 Enter로 끝. 높이가 다른 구역 가장자리엔 게임이 옹벽을 세웁니다">⛰ 평지·경사 구역</button> <button id="pickElevationBtn" title="누른 뒤 지도를 누르면 그 자리의 raw 좌표(x,z)와 실제 지형 고도를 클립보드에 복사합니다 — 제미나이에 새 건물 3D 모델링을 요청할 때 붙여넣으면 됩니다">📍 위치+고도 뽑기</button> <button id="addTerrainBtn" title="(지금 꺼 둔 예전 기능) 금호파크힐스 단지 높이 점 — 노란 점선 = 높이가 있는 구역">⛰ 단지 높이(꺼둠)</button></div>
-    <div class="dock-sub" data-cat="place"><button id="addPlaceBtn">🏢 건물 추가</button> <button id="dupPlaceBtn" title="선택한 건물을 일정 거리 옆에 그대로 복사합니다 (Ctrl+D)" disabled>📋 건물 복사</button> <button id="addBusStopBtn" title="누른 뒤 도로를 클릭하면 같은 자리에서 우측 → 좌측 → 양쪽 순으로 버스정류장이 자동 배치됩니다 (도로 가장자리 2.5m · 1층 · asset_버스정류장.glb)">🚏 버스정류장 추가</button> <button id="addAptBtn" title="지도를 차례로 눌러 아파트 단지(지상) 구역을 그리세요(첫 점 클릭·Enter로 완료) — 건물을 피해 주차선·차량·조경수·화단·보안등·벤치가 자동 생성됩니다">🅿️ 아파트 단지</button></div>
+    <div class="dock-sub" data-cat="place"><button id="addPlaceBtn">🏢 건물 추가</button> <button id="dupPlaceBtn" title="선택한 건물을 일정 거리 옆에 그대로 복사합니다 (Ctrl+D)" disabled>📋 건물 복사</button> <button id="addBusStopBtn" title="누른 뒤 도로를 클릭하면 같은 자리에서 우측 → 좌측 → 양쪽 순으로 버스정류장이 자동 배치됩니다 (도로 가장자리 2.5m · 1층 · asset_버스정류장.glb)">🚏 버스정류장 추가</button> <button id="addAptBtn" title="지도를 차례로 눌러 대형 구역을 그리세요(첫 점 클릭·Enter로 완료) — 15층 구축아파트 대단지, 5층 다세대 필로티 빌라 단지, 지상 주차·조경을 과부하 없는 InstancedMesh로 자동 생성합니다">🏢 아파트·빌라 단지</button></div>
     <div class="dock-sub" data-cat="nature"><button id="addParkBtn">🌳 공원 추가</button> <button id="addParkPolyBtn" title="지도를 차례로 눌러 공원 구역 꼭짓점을 찍습니다 — 가로세로 네모가 아니라 원하는 모양대로 그릴 수 있어요. 첫 점(큰 원) 클릭·Enter로 완료">🌳 공원 구역(다각형)</button> <button id="addTreeBtn">🌲 나무 추가</button></div>
     <div class="dock-sub" data-cat="fence"><button id="addFenceBtn" title="누른 뒤 지도를 차례로 누르면 그 점들을 따라 울타리가 이어집니다(Esc나 버튼을 다시 누르면 끝)">🧱 울타리 추가</button></div>
     <div class="dock-sub" data-cat="water"><button id="addWaterBtn" title="지도를 차례로 눌러 물가(강이 차지할 영역)를 빙 둘러 그립니다 — 고도 구역처럼 점을 이어서 그려요. 첫 점을 다시 누르거나 Enter로 완료. 깊이·고수부지 폭은 오른쪽 패널에서(꼭짓점마다 따로도 가능). 강을 건너는 다리는 그 도로를 고른 뒤 패널의 '🌉 다리'를 켜세요.">💧 강 추가</button></div>
@@ -585,11 +599,11 @@
   const DATA_URL = "map_data.js";
   const statusText = document.getElementById("statusText");
   const toastEl = document.getElementById("toast");
-  function toast(msg) {
+  function toast(msg, ms = 1800) {
     toastEl.textContent = msg;
     toastEl.classList.add("show");
     clearTimeout(toast._t);
-    toast._t = setTimeout(() => toastEl.classList.remove("show"), 1800);
+    toast._t = setTimeout(() => toastEl.classList.remove("show"), ms);
   }
 
   // ── 상단 툴바 가로 스크롤 보조 (◀/▶ 버튼, 마우스 휠, 마우스/펜 드래그) — 데이터 로딩 전에도 즉시 동작 ──
@@ -762,6 +776,7 @@
       if (/\bhome:\s*true/.test(line)) p.home = true;
       if (/\bdiagonal:\s*true/.test(line)) p.diagonal = true;
       if (/\bchurch:\s*true/.test(line)) p.church = true;
+      if (/\bnoLabel:\s*true/.test(line)) p.noLabel = true;
       places.push(p);
     }
     return places;
@@ -785,16 +800,33 @@
       const sm = line.match(/sidewalk:\s*([\d.]+)/);
       if (sm) seg.sidewalk = parseFloat(sm[1]);
       if (/\brailing:\s*true/.test(line)) seg.railing = true;
-      const km = line.match(/\bkind:\s*"(walk|school)"/);
+      if (/\bbridge:\s*true/.test(line)) seg.bridge = true;
+      const km = line.match(/\bkind:\s*"(walk|school|expressway)"/);
       if (km) seg.kind = km[1];
+      const owm = line.match(/\boneway:\s*(-?1)\b/);
+      if (owm) seg.oneway = parseInt(owm[1], 10);
+      const eam = line.match(/\belevA:\s*([\d.]+)/);
+      if (eam && parseFloat(eam[1]) > 0) seg.elevA = parseFloat(eam[1]);
+      const ebm = line.match(/\belevB:\s*([\d.]+)/);
+      if (ebm && parseFloat(ebm[1]) > 0) seg.elevB = parseFloat(ebm[1]);
       const lm = line.match(/\blanes:\s*(\d+)/);
       if (lm) seg.lanes = parseInt(lm[1], 10);
+      // 진출입로(램프): interchange.js가 만든 값 — ramp, 본선 노드 점(nodeA/nodeB), 뺀 방호벽 쪽(noWall)
+      if (/\bramp:\s*true/.test(line)) seg.ramp = true;
+      for (const key of ["nodeA", "nodeB"]) {
+        const nm = line.match(new RegExp(`\\b${key}:\\s*\\[([^\\]]+)\\]`));
+        if (nm) seg[key] = nm[1].split(",").map((v) => parseFloat(v));
+      }
+      const nwm = line.match(/\bnoWall:\s*"(L|R|LR)"/);
+      if (nwm) seg.noWall = nwm[1];
       const ssm = line.match(/\bswStyle:\s*"(gray|red|beige|twotone)"/);
       if (ssm && ssm[1] !== "gray") seg.swStyle = ssm[1];
       const hm = line.match(/\bhouses:\s*(true|"both"|"left"|"right")/);
       if (hm) seg.houses = (hm[1] === "true" || hm[1] === '"both"') ? true : hm[1].slice(1, -1);
       const hrm = line.match(/\bhouseRows:\s*([12])/);
       if (hrm && hrm[1] === "2") seg.houseRows = 2;
+      const hsm = line.match(/\bhouseStyle:\s*"(villa|mixed)"/);
+      if (hsm && hsm[1] === "villa") seg.houseStyle = "villa";
       // 교차로 끝 설정(없으면 자동): 횡단보도·신호등을 끝(A/B)별로 켜고 끈 값
       for (const key of ["crosswalkA", "crosswalkB", "signalA", "signalB", "joinA", "joinB"]) {
         const km = line.match(new RegExp(`\\b${key}:\\s*(true|false)`));
@@ -819,8 +851,22 @@
     for (const raw of lines) {
       const line = raw.trim();
       if (!line.startsWith("{")) continue;
+      const id = grab(line, /id:\s*(-?\d+)/, Number);
+      const pm = line.match(/pts:\s*(\[\[[\s\S]*\]\])/);
+      if (pm) {
+        try {
+          const pts = JSON.parse(pm[1]).filter((p) => Array.isArray(p) && p.length >= 2).map(([x, z]) => [+x, +z]);
+          if (pts.length >= 3) {
+            const pk = { id, pts };
+            const name = grab(line, /name:\s*"([^"]*)"/, String);
+            if (name) pk.name = name;
+            parks.push(pk);
+          }
+        } catch (err) { /* 깨진 줄은 건너뜀 */ }
+        continue;
+      }
       parks.push({
-        id: grab(line, /id:\s*(-?\d+)/, Number),
+        id,
         x: grab(line, /\bx:\s*(-?[\d.]+)/, Number),
         z: grab(line, /\bz:\s*(-?[\d.]+)/, Number),
         w: grab(line, /\bw:\s*(-?[\d.]+)/, Number),
@@ -930,7 +976,7 @@
     return out;
   }
 
-  // 아파트 단지(지상): { name, pts, style?, paving?, angle?, parking?, carFill?, trees?, shrubs?, lamps?, benches?, playground?, seed? }
+  // 아파트·빌라 단지: { name, pts, style?, buildings?, bldgType?, floors?, bldgDensity?, bldgPalette?, paving?, angle?, parking?, carFill?, trees?, shrubs?, lamps?, benches?, playground?, seed? }
   function parseAptComplexes(src) {
     const out = [];
     for (const raw of arrayBlock(src, "APT_COMPLEXES").split("\n")) {
@@ -944,6 +990,16 @@
           const c = { name: grab(line, /name:\s*"([^"]*)"/, String) || "", pts };
           const style = grab(line, /\bstyle:\s*"([^"]*)"/, String);
           if (style) c.style = style;
+          const blBool = line.match(/\bbuildings:\s*(true|false)/);
+          if (blBool) c.buildings = blBool[1] === "true";
+          const bt = grab(line, /\bbldgType:\s*"([^"]*)"/, String);
+          if (bt) c.bldgType = bt;
+          const fl = grab(line, /\bfloors:\s*(\d+)/, Number);
+          if (Number.isFinite(fl)) c.floors = fl;
+          const bd = grab(line, /\bbldgDensity:\s*"([^"]*)"/, String);
+          if (bd) c.bldgDensity = bd;
+          const bp = grab(line, /\bbldgPalette:\s*"([^"]*)"/, String);
+          if (bp) c.bldgPalette = bp;
           const paving = grab(line, /\bpaving:\s*"([^"]*)"/, String);
           if (paving) c.paving = paving;
           const ang = grab(line, /\bangle:\s*(-?[\d.]+)/, Number);
@@ -1013,6 +1069,8 @@
   const INTERSECTION_ZONES = parseIntersectionZones(dataText);
   const APT_COMPLEXES = parseAptComplexes(dataText);
   const WATERS = parseWaters(dataText);
+  let autoRiverCount = null; // river_data.js(자동 하천) 개수 — null=불러오는 중, 0=없음, >0=있음
+  let autoRiversPromise = null;
   statusText.textContent = `건물 ${PLACES.length}개 · 도로 ${ROADS.length}개 · 나무 ${TREES.length}그루 · 공원 ${PARKS.length}개${CROSSWALKS.length ? ` · 길 중간 신호등 ${CROSSWALKS.length}곳` : ""}${FENCES.length ? ` · 울타리 ${FENCES.length}토막` : ""}${INTERSECTION_ZONES.length ? ` · 교차로 구역 ${INTERSECTION_ZONES.length}곳` : ""}${APT_COMPLEXES.length ? ` · 아파트 단지 ${APT_COMPLEXES.length}곳` : ""}${WATERS.length ? ` · 강 ${WATERS.length}개` : ""} 불러옴`;
 
   const SCALE = mapImage.scale;
@@ -1392,7 +1450,7 @@
   const roadLayer = el("g", { class: "editor-layer layer-road" });
   // 도로 표면은 게임처럼 "급"(rank)이 높은 길이 위에 오게 급별 그룹에 나눠 담고, 차선은 그 위 한 그룹에
   const roadSurfaceLayer = el("g", { opacity: 0.85 });
-  const roadRankGroups = [0, 1, 2, 3, 4].map(() => el("g", {}));
+  const roadRankGroups = [0, 1, 2, 3, 4, 5].map(() => el("g", {})); // 5 = 고속화도로
   roadRankGroups.forEach((g) => roadSurfaceLayer.appendChild(g));
   const laneLayer = el("g", { class: "lane-layer" });
   roadSurfaceLayer.appendChild(laneLayer);
@@ -1409,6 +1467,10 @@
   const handleLayer = el("g", {});
   svg.appendChild(parkLayer);
   svg.appendChild(waterLayer);
+  // 자동 하천 — 보기 필터(editor-layer)와 무관한 별도 레이어. 도로 아래라 다리가 그대로 보인다.
+  const riverLayer = el("g", { id: "riverLayer" });
+  riverLayer.style.display = "none";
+  svg.appendChild(riverLayer);
   svg.appendChild(aptLayer);
   svg.appendChild(sidewalkLayer);
   svg.appendChild(roadLayer);
@@ -1547,12 +1609,13 @@
   //   4차로 이상은 노란 겹실선 + 차로 사이 흰 점선, 8m 미만(자동)은 선 없는 골목 / 보행용 도로: 베이지, 선 없음 /
   //   어린이 보호구역: 붉은색
   const SURFACE_COLOR = { asphalt: "#4a4a4e", alley: "#7a7a7e", walk: "#d8c9a3", school: "#b8473d" };
+  const EXPRESSWAY_COLOR = "#2f3542"; // 고속화도로는 조금 더 짙은 아스팔트
   const SIDEWALK_COLOR = { gray: "#c7c2b4", red: "#b5574a", beige: "#d8c7a0", twotone: "#c4a49b" };
   function roadStyleOf(seg) {
     const look = RM && RM.roadLook
       ? RM.roadLook(seg)
       : { kind: "car", surface: seg.width < 8 ? "alley" : "asphalt", center: seg.width < 8 ? null : "dashed", lanes: 2, perDir: seg.width < 8 ? 0 : 1, laneW: seg.width / 2, rank: 2 };
-    return { ...look, color: SURFACE_COLOR[look.surface] || SURFACE_COLOR.asphalt };
+    return { ...look, color: look.kind === "expressway" ? EXPRESSWAY_COLOR : SURFACE_COLOR[look.surface] || SURFACE_COLOR.asphalt };
   }
   const ROAD_CURVE_STEPS = 20;
   function roadPolylinePx(seg) {
@@ -1579,7 +1642,7 @@
   // 교차로 노면표시(교차로 안 차선 비우기·정지선·횡단보도)는 게임과 같은 road_markings.js로 계산한다
   let RM = null;
   try {
-    RM = await import("./road_markings.js?v=20261128a");
+    RM = await import("./road_markings.js?v=20261206a");
   } catch (err) {
     console.warn("road_markings.js를 못 불러와서 교차로 표시 없이 그려요", err);
   }
@@ -1619,6 +1682,30 @@
     node.line.setAttribute("stroke", style.color);
     if (node.line.parentNode !== roadRankGroups[style.rank]) roadRankGroups[style.rank].appendChild(node.line);
     node.lanes.innerHTML = "";
+    // 일방통행: 진행 방향 화살표(길 가운데, 20m마다)
+    if (style.oneway) {
+      const ptsPx = roadPolylinePx(seg);
+      const total = ptsPx.reduce((acc, p, i) => (i ? acc + Math.hypot(p[0] - ptsPx[i - 1][0], p[1] - ptsPx[i - 1][1]) : 0), 0);
+      const stepPx = 20 / SCALE, sz = Math.max(3, Math.min(seg.width / SCALE * 0.45, 9));
+      for (let d = stepPx / 2; d < total; d += stepPx) {
+        let acc = 0;
+        for (let i = 1; i < ptsPx.length; i++) {
+          const l = Math.hypot(ptsPx[i][0] - ptsPx[i - 1][0], ptsPx[i][1] - ptsPx[i - 1][1]);
+          if (acc + l >= d) {
+            const t = (d - acc) / (l || 1);
+            const x = ptsPx[i - 1][0] + (ptsPx[i][0] - ptsPx[i - 1][0]) * t, y = ptsPx[i - 1][1] + (ptsPx[i][1] - ptsPx[i - 1][1]) * t;
+            const ang = Math.atan2(ptsPx[i][1] - ptsPx[i - 1][1], ptsPx[i][0] - ptsPx[i - 1][0]) * 180 / Math.PI + (style.oneway < 0 ? 180 : 0);
+            node.lanes.appendChild(el("path", {
+              d: `M ${sz} 0 L ${-sz * 0.6} ${-sz * 0.6} L ${-sz * 0.25} 0 L ${-sz * 0.6} ${sz * 0.6} Z`,
+              transform: `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${ang.toFixed(1)})`,
+              fill: "#ffffff", "fill-opacity": 0.85, "pointer-events": "none",
+            }));
+            break;
+          }
+          acc += l;
+        }
+      }
+    }
     if (!style.center && style.perDir < 2) return;
     const rawPts = RM ? RM.roadPolylineRaw(seg) : null;
     let pieces;
@@ -1639,6 +1726,17 @@
         [-off, off].forEach((o) => node.lanes.appendChild(el("path", { d: offsetPolylineD(pts, o), class: "lane lane-yellow", style: `--w: ${lw}` })));
       } else if (style.center === "dashed") {
         node.lanes.appendChild(el("path", { d: offsetPolylineD(pts, 0), class: "lane lane-yellow", style: `--w: ${(0.18 / SCALE).toFixed(3)}`, ...dashAttrs }));
+      } else if (style.center === "barrier") {
+        // 고속화도로 중앙분리대(콘크리트 — 회백색 굵은 실선)
+        node.lanes.appendChild(el("path", { d: offsetPolylineD(pts, 0), fill: "none", stroke: "#cfcac0", "stroke-width": (0.6 / SCALE).toFixed(3), "pointer-events": "none" }));
+      }
+      if (style.oneway) {
+        // 일방통행: 길 전체를 차로로 나눈 경계마다 흰 점선
+        for (let k = 1; k < style.perDir; k++) {
+          const o = (-seg.width / 2 + k * style.laneW) / SCALE;
+          node.lanes.appendChild(el("path", { d: offsetPolylineD(pts, o), class: "lane lane-white", style: `--w: ${(0.18 / SCALE).toFixed(3)}`, ...dashAttrs }));
+        }
+        continue;
       }
       // 방향별 차로 사이 흰 점선
       for (let k = 1; k < style.perDir; k++) {
@@ -1662,7 +1760,12 @@
     const seg = node.seg;
     // 다리로 지정된 도로는 중심선에 굵은 점선을 덧그려 한눈에 보이게 한다
     if (seg.bridge) node.sidewalk.appendChild(el("path", { d: roadPathD(seg), class: "bridge-mark" }));
-    if (!seg.sidewalk && !seg.houses) return;
+    // 고가도로(elevA/elevB)는 양 가장자리에 하늘색 점선 — 땅 위 길과 겹쳐도 위로 지나가는 길인 걸 알아보게
+    else if (RM && RM.isElevatedRoad && RM.isElevatedRoad(seg)) {
+      const ptsE = roadPolylinePx(seg), offE = seg.width / 2 / SCALE;
+      [-offE, offE].forEach((o) => node.sidewalk.appendChild(el("path", { d: offsetPolylineD(ptsE, o), class: "elev-mark" })));
+    }
+    if (!seg.sidewalk && !seg.railing && !seg.houses) return;
     const pts = roadPolylinePx(seg);
     if (seg.sidewalk) {
       const sw = seg.sidewalk / SCALE;
@@ -1670,25 +1773,26 @@
       [-off, off].forEach((o) => {
         node.sidewalk.appendChild(el("path", { d: offsetPolylineD(pts, o), class: "sidewalk-line", fill: "none", "stroke-width": sw, style: `stroke: ${SIDEWALK_COLOR[seg.swStyle] || SIDEWALK_COLOR.gray}` }));
       });
-      if (seg.railing) {
-        // 울타리 미리보기: 보도 도로 쪽 가장자리를 따라 짙은 점선
-        const ro = (seg.width / 2 + 0.25) / SCALE;
-        [-ro, ro].forEach((o) => {
-          node.sidewalk.appendChild(el("path", { d: offsetPolylineD(pts, o), class: "railing-line", fill: "none" }));
-        });
-      }
+    }
+    if (seg.railing) {
+      // 울타리 미리보기: 보도 도로 쪽 가장자리를 따라 짙은 점선
+      const ro = (seg.width / 2 + 0.25) / SCALE;
+      [-ro, ro].forEach((o) => {
+        node.sidewalk.appendChild(el("path", { d: offsetPolylineD(pts, o), class: "railing-line", fill: "none" }));
+      });
     }
     if (seg.houses) {
-      // 주변 주택 자동생성 미리보기: A→B 기준 왼쪽(-1), 오른쪽(+1) 방향에 주황 점선 주택대 표시
+      // 주변 주택 자동생성 미리보기: A→B 기준 왼쪽(-1), 오른쪽(+1) 방향에 점선 주택대 표시 (빌라 전용은 하늘색)
       const sides = seg.houses === "left" ? [-1] : seg.houses === "right" ? [1] : [-1, 1];
       const swClear = Math.max(seg.sidewalk || 0, seg.width >= 20 ? 3 : 1);
       const bandW = 8.5 / SCALE;
       const off1 = (seg.width / 2 + swClear + 6.5) / SCALE;
       const off2 = (seg.width / 2 + swClear + 19.5) / SCALE;
+      const villaCls = seg.houseStyle === "villa" ? " villa" : "";
       sides.forEach((s) => {
-        node.sidewalk.appendChild(el("path", { d: offsetPolylineD(pts, s * off1), class: "house-zone-line", fill: "none", "stroke-width": bandW }));
+        node.sidewalk.appendChild(el("path", { d: offsetPolylineD(pts, s * off1), class: "house-zone-line" + villaCls, fill: "none", "stroke-width": bandW }));
         if (seg.houseRows === 2) {
-          node.sidewalk.appendChild(el("path", { d: offsetPolylineD(pts, s * off2), class: "house-zone-line-outer", fill: "none", "stroke-width": bandW }));
+          node.sidewalk.appendChild(el("path", { d: offsetPolylineD(pts, s * off2), class: "house-zone-line-outer" + villaCls, fill: "none", "stroke-width": bandW }));
         }
       });
     }
@@ -1720,11 +1824,14 @@
     curveHit.addEventListener("pointerdown", (ev) => startRoadCurveDrag(ev, node));
     wireHoverTip(hit, () => {
       const st = roadStyleOf(node.seg);
-      const kindText = st.kind === "walk" ? " · 보행용 도로" : st.kind === "school" ? ` · 어린이 보호구역 · ${st.lanes}차로` : ` · ${st.lanes}차로`;
+      const kindText = (st.kind === "walk" ? " · 보행용 도로" : st.kind === "school" ? ` · 어린이 보호구역 · ${st.lanes}차로` : st.kind === "expressway" ? ` · 🛣 고속화도로 · ${st.lanes}차로` : ` · ${st.lanes}차로`)
+        + (st.oneway ? " · 일방통행" : "")
+        + (node.seg.bridge ? " · 🌉 다리" : "")
+        + (node.seg.elevA > 0 || node.seg.elevB > 0 ? ` · 고가 ${node.seg.elevA || 0}→${node.seg.elevB || 0}m` : "");
       const houseText = node.seg.houses
-        ? ` · 🏘️ 주택자동(${node.seg.houses === "left" ? "왼쪽" : node.seg.houses === "right" ? "오른쪽" : "양쪽"}${node.seg.houseRows === 2 ? "·2열" : ""})`
+        ? ` · 🏘️ ${node.seg.houseStyle === "villa" ? "5층 다세대빌라" : "주택자동"}(${node.seg.houses === "left" ? "왼쪽" : node.seg.houses === "right" ? "오른쪽" : "양쪽"}${node.seg.houseRows === 2 ? "·2열" : ""})`
         : "";
-      return `도로 #${node.index} · 폭 ${node.seg.width}m${kindText}${node.seg.curve ? " · 곡선" : ""}${node.seg.sidewalk ? ` · 보도 ${node.seg.sidewalk}m` : ""}${houseText}`;
+      return `도로 #${node.index} · 폭 ${node.seg.width}m${kindText}${node.seg.curve ? " · 곡선" : ""}${node.seg.sidewalk ? ` · 보도 ${node.seg.sidewalk}m` : ""}${node.seg.railing ? " · 🚧 울타리" : ""}${houseText}`;
     });
     updateRoadVisual(node);
     return node;
@@ -3042,7 +3149,7 @@
       if (!preview3d) {
         preview3dLoading = true;
         try {
-          const mod = await import("./editor_preview3d.js?v=20261205q");
+          const mod = await import("./editor_preview3d.js?v=20261207b");
           preview3d = mod.createShapePreview({
             host: document.getElementById("main"),
             before: sidePanelEl,
@@ -3271,15 +3378,120 @@
   }
   INTERSECTION_ZONES.forEach(addZoneNode);
 
-  // ── 아파트 단지(지상, APT_COMPLEXES): 자유 다각형으로 구역을 그리면 건물을 피해 주차선·차량·조경 자동 생성 ──
+  // ── 아파트·빌라 단지(APT_COMPLEXES): 대형 다각형으로 구역을 그리면 15층 구축아파트·5층 다세대 빌라·주차·조경 자동 생성 ──
   const APT_STYLE_DEFAULTS = {
-    classic: { label: "구축 지상주차형", paving: "asphalt", parking: true, carFill: 0.65, trees: "medium", shrubs: true, lamps: true, benches: true, playground: false },
-    dense:   { label: "주차 밀집형",    paving: "asphalt", parking: true, carFill: 0.82, trees: "low",    shrubs: false, lamps: true, benches: false, playground: false },
-    park:    { label: "공원형 조경 단지", paving: "block",   parking: false, carFill: 0,   trees: "high",   shrubs: true, lamps: true, benches: true, playground: true },
-    modern:  { label: "신축 복합형",    paving: "grayblock", parking: true, carFill: 0.45, trees: "high", shrubs: true, lamps: true, benches: true, playground: false },
+    oldapt:  { label: "구축 15층 대단지", buildings: true,  bldgType: "oldapt", floors: 15, bldgDensity: "medium", bldgPalette: "classic", paving: "asphalt",   parking: true,  carFill: 0.6,  trees: "medium", shrubs: true,  lamps: true, benches: true,  playground: true },
+    villa:   { label: "다세대 빌라 단지", buildings: true,  bldgType: "villa",  floors: 5,  bldgDensity: "medium", bldgPalette: "classic", paving: "asphalt",   parking: false, carFill: 0,    trees: "low",    shrubs: false, lamps: true, benches: false, playground: false },
+    classic: { label: "구축 지상주차형",  buildings: false, bldgType: "oldapt", floors: 15, bldgDensity: "medium", bldgPalette: "classic", paving: "asphalt",   parking: true,  carFill: 0.65, trees: "medium", shrubs: true,  lamps: true, benches: true,  playground: false },
+    dense:   { label: "주차 밀집형",     buildings: false, bldgType: "oldapt", floors: 15, bldgDensity: "medium", bldgPalette: "classic", paving: "asphalt",   parking: true,  carFill: 0.82, trees: "low",    shrubs: false, lamps: true, benches: false, playground: false },
+    park:    { label: "공원형 조경 단지", buildings: false, bldgType: "oldapt", floors: 15, bldgDensity: "medium", bldgPalette: "classic", paving: "block",     parking: false, carFill: 0,    trees: "high",   shrubs: true,  lamps: true, benches: true,  playground: true },
+    modern:  { label: "신축 복합형",     buildings: false, bldgType: "oldapt", floors: 15, bldgDensity: "medium", bldgPalette: "cool",    paving: "grayblock", parking: true,  carFill: 0.45, trees: "high",   shrubs: true,  lamps: true, benches: true,  playground: false },
   };
   const aptNodes = [];
   let pendingApt = null; // add-apt 모드에서 찍고 있는 꼭짓점들 [[x, z], ...]
+
+  function ptInPoly2D(x, z, poly) {
+    let inside = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const xi = poly[i][0], zi = poly[i][1], xj = poly[j][0], zj = poly[j][1];
+      if ((zi > z) !== (zj > z) && x < ((xj - xi) * (z - zi)) / (zj - zi + 1e-12) + xi) inside = !inside;
+    }
+    return inside;
+  }
+
+  // 2D 지도 위에 예상 건물 배치(15층 구축아파트 또는 5층 다세대 필로티 빌라)를 가볍게 미리보기 렌더링
+  function renderAptPreviewFootprints(node, st) {
+    node.preview.innerHTML = "";
+    const c = node.complex;
+    const bOn = c.buildings !== undefined ? !!c.buildings : !!st.buildings;
+    if (!bOn || !c.pts || c.pts.length < 3) return 0;
+
+    const poly = c.pts;
+    const bType = c.bldgType || st.bldgType || "oldapt";
+    const dens = c.bldgDensity || st.bldgDensity || "medium";
+    const isVilla = bType === "villa";
+
+    let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+    for (const [x, z] of poly) {
+      if (x < minX) minX = x; if (x > maxX) maxX = x;
+      if (z < minZ) minZ = z; if (z > maxZ) maxZ = z;
+    }
+    let thetaRad = 0;
+    if (Number.isFinite(c.angle)) {
+      thetaRad = (c.angle * Math.PI) / 180;
+    } else {
+      let bestLen = -1;
+      for (let i = 0; i < poly.length; i++) {
+        const a = poly[i], b = poly[(i + 1) % poly.length];
+        const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        if (L > bestLen) { bestLen = L; thetaRad = Math.atan2(b[1] - a[1], b[0] - a[0]); }
+      }
+    }
+    const cosT = Math.cos(thetaRad), sinT = Math.sin(thetaRad);
+    const cx0 = (minX + maxX) * 0.5, cz0 = (minZ + maxZ) * 0.5;
+    const toWorld = (u, v) => [cx0 + u * cosT - v * sinT, cz0 + u * sinT + v * cosT];
+    const toLocal = (x, z) => { const dx = x - cx0, dz = z - cz0; return [dx * cosT + dz * sinT, -dx * sinT + dz * cosT]; };
+
+    let minU = Infinity, maxU = -Infinity, minV = Infinity, maxV = -Infinity;
+    for (const [x, z] of poly) {
+      const [u, v] = toLocal(x, z);
+      if (u < minU) minU = u; if (u > maxU) maxU = u;
+      if (v < minV) minV = v; if (v > maxV) maxV = v;
+    }
+
+    const rowPitch = isVilla
+      ? (dens === "sparse" ? 22.5 : dens === "dense" ? 15.8 : 18.8)
+      : (dens === "sparse" ? 54.0 : dens === "dense" ? 35.0 : 43.0);
+    const sideGap = isVilla
+      ? (dens === "sparse" ? 4.8 : dens === "dense" ? 2.4 : 3.4)
+      : (dens === "sparse" ? 12.0 : dens === "dense" ? 7.0 : 9.0);
+    const sizes = isVilla ? [[13.0, 9.6], [11.6, 9.2]] : [[52.0, 13.2], [42.0, 12.2], [30.0, 12.8]];
+    const cls = isVilla ? "apt-villa-fp" : "apt-bldg-fp";
+    const marginV = isVilla ? 7.0 : 10.5;
+    const marginU = isVilla ? 7.5 : 12.0;
+    const shiftStep = isVilla ? 3.5 : 11.0;
+    const fallbackStep = isVilla ? 5.5 : 10.0;
+    const MAX_DRAW = 260;
+
+    let count = 0;
+    let rowIdx = 0;
+    for (let v = minV + marginV; v <= maxV - marginV; v += rowPitch, rowIdx++) {
+      let u = minU + marginU + (rowIdx % 2) * shiftStep;
+      while (u <= maxU - marginU) {
+        let placed = false;
+        for (const [bw, bd] of sizes) {
+          const cu = u + bw * 0.5;
+          const hw = bw * 0.5 + (isVilla ? 0.8 : 1.8);
+          const hd = bd * 0.5 + (isVilla ? 1.2 : 2.5);
+          const testCorners = [
+            toWorld(cu, v),
+            toWorld(cu - hw, v - hd), toWorld(cu + hw, v - hd),
+            toWorld(cu + hw, v + hd), toWorld(cu - hw, v + hd),
+          ];
+          if (testCorners.every(([px, pz]) => ptInPoly2D(px, pz, poly))) {
+            count++;
+            if (count <= MAX_DRAW) {
+              const corners = [
+                toWorld(cu - bw * 0.5, v - bd * 0.5),
+                toWorld(cu + bw * 0.5, v - bd * 0.5),
+                toWorld(cu + bw * 0.5, v + bd * 0.5),
+                toWorld(cu - bw * 0.5, v + bd * 0.5),
+              ].map(([rx, rz]) => rawToPx(rx, rz));
+              node.preview.appendChild(el("polygon", {
+                class: cls,
+                points: corners.map(([a, b]) => `${a.toFixed(1)},${b.toFixed(1)}`).join(" "),
+              }));
+            }
+            u += bw + sideGap;
+            placed = true;
+            break;
+          }
+        }
+        if (!placed) u += fallbackStep;
+      }
+    }
+    return count;
+  }
 
   function updateAptVisual(node) {
     const c = node.complex;
@@ -3287,18 +3499,27 @@
     const ptsAttr = pxs.map(([a, b]) => `${a.toFixed(1)},${b.toFixed(1)}`).join(" ");
     node.poly.setAttribute("points", ptsAttr);
     const isSel = selected && selected.kind === "apt" && selected.ref === node;
+    const st = APT_STYLE_DEFAULTS[c.style] || APT_STYLE_DEFAULTS.classic;
+    const bOn = c.buildings !== undefined ? !!c.buildings : !!st.buildings;
+    const bType = c.bldgType || st.bldgType || "oldapt";
+    const isVilla = bOn && bType === "villa";
     node.poly.classList.toggle("selected", !!isSel);
+    node.poly.classList.toggle("villa", isVilla);
+
+    const estCount = renderAptPreviewFootprints(node, st);
+
     let cx = 0, cy = 0;
     pxs.forEach(([a, b]) => { cx += a; cy += b; });
     cx /= pxs.length; cy /= pxs.length;
     node.label.setAttribute("x", cx.toFixed(1));
     node.label.setAttribute("y", (cy + 4).toFixed(1));
-    const st = APT_STYLE_DEFAULTS[c.style] || APT_STYLE_DEFAULTS.classic;
     const pOn = c.parking !== undefined ? c.parking : st.parking;
     const tr = c.trees ?? st.trees;
     const pgOn = c.playground !== undefined ? c.playground : st.playground;
-    const tag = `${pOn ? "🅿️" : ""}${tr !== "none" ? "🌳" : ""}${pgOn ? "🛝" : ""}`;
-    node.label.textContent = `${tag ? tag + " " : ""}${c.name || "아파트 단지"}`;
+    const fl = Number.isFinite(c.floors) ? c.floors : (st.floors ?? (isVilla ? 5 : 15));
+    const bTag = bOn ? `${isVilla ? "🏘️" : "🏢"}${fl}F${estCount ? `(~${estCount}동)` : ""}` : "";
+    const tag = `${bTag}${pOn ? "🅿️" : ""}${tr !== "none" ? "🌳" : ""}${pgOn ? "🛝" : ""}`;
+    node.label.textContent = `${tag ? tag + " " : ""}${c.name || (isVilla ? "빌라 단지" : "아파트 단지")}`;
     node.handles.innerHTML = "";
     if (!isSel) return;
     // 변 중점 점: 클릭 시 꼭짓점 추가
@@ -3353,18 +3574,20 @@
     node.handles.remove();
     selected = null;
     renderPanel();
-    toast("아파트 단지 구역을 지웠어요.");
+    toast("아파트·빌라 단지 구역을 지웠어요.");
   }
   function addAptNode(complex) {
     const g = el("g", {});
     const poly = el("polygon", { class: "apt-poly" });
+    const preview = el("g", {});
     const label = el("text", { class: "apt-txt" });
     const handles = el("g", {});
     g.appendChild(poly);
+    g.appendChild(preview);
     g.appendChild(label);
     aptLayer.appendChild(g);
     handleLayer.appendChild(handles);
-    const node = { complex, g, poly, label, handles };
+    const node = { complex, g, poly, preview, label, handles };
     aptNodes.push(node);
     poly.addEventListener("pointerdown", (ev) => {
       if (mode !== "select") return;
@@ -3415,14 +3638,14 @@
   }
   function finishPendingApt() {
     if (!pendingApt || pendingApt.length < 3) {
-      toast("꼭짓점을 3개 이상 찍어야 아파트 단지가 만들어져요.");
+      toast("꼭짓점을 3개 이상 찍어야 단지가 만들어져요.");
       return;
     }
     checkpoint();
     const pts = pendingApt.map(([x, z]) => [Math.round(x * 10) / 10, Math.round(z * 10) / 10]);
     const complex = {
-      name: `아파트 단지 ${APT_COMPLEXES.length + 1}`,
-      style: "classic",
+      name: `구축아파트 단지 ${APT_COMPLEXES.length + 1}`,
+      style: "oldapt",
       seed: APT_COMPLEXES.length + 1,
       pts,
     };
@@ -3432,7 +3655,7 @@
     pendingLayer.innerHTML = "";
     setMode("add-apt"); // 끄고 select 모드로
     selectAptNode(node);
-    toast("🅿️ 아파트 단지 구역을 만들었어요 — 오른쪽 패널에서 스타일·주차·조경을 세부 설정하세요!");
+    toast("🏢 구축 15층 대단지 구역을 만들었어요 — 오른쪽 패널에서 15층 아파트·5층 다세대 빌라·방향·밀도를 설정하세요!");
   }
   APT_COMPLEXES.forEach(addAptNode);
   function setTerrainVisible() {
@@ -3994,6 +4217,7 @@
       railBox.checked = !!node.seg.railing;
       railBox.style.cssText = "width:18px; height:18px;";
       railBox.addEventListener("change", () => {
+        checkpoint();
         if (railBox.checked) node.seg.railing = true; else delete node.seg.railing;
         updateRoadVisual(node);
       });
@@ -4017,7 +4241,7 @@
         renderPanel();
       });
       const bridgeText = document.createElement("span");
-      bridgeText.textContent = "🌉 다리 (강 위를 평평하게 건너고 교각이 자동으로 생겨요)";
+      bridgeText.textContent = "🌉 다리 (한강 다리 모양 — 상판·거더·교각·바깥 난간이 자동, 보도가 있으면 보도도 다리 위로 올라가요)";
       bridgeWrap.appendChild(bridgeBox);
       bridgeWrap.appendChild(bridgeText);
       panelBody.appendChild(bridgeWrap);
@@ -4025,10 +4249,11 @@
         const bNote = document.createElement("p");
         bNote.className = "note";
         bNote.style.marginTop = "-4px";
-        bNote.textContent = WATERS.length
-          ? "다리 상판 높이는 양 끝 지형 높이를 이어서 정해요 — 강을 완전히 가로지르도록 양 끝을 강 바깥 땅에 두세요."
+        const hasRiver = WATERS.length > 0 || autoRiverCount !== 0;
+        bNote.textContent = hasRiver
+          ? "다리 상판 높이는 양 끝 지형 높이를 이어서 정해요 — 강(자동 하천·직접 그린 강)을 완전히 가로지르도록 양 끝을 강 바깥 땅에 두세요. 위 '🌊 하천' 버튼으로 하천 위치를 볼 수 있어요."
           : "⚠️ 아직 강이 하나도 없어요 — 💧 강을 먼저 그려야 교각이 생깁니다.";
-        if (!WATERS.length) bNote.style.color = "#ff8a80";
+        if (!hasRiver) bNote.style.color = "#ff8a80";
         panelBody.appendChild(bNote);
       }
       // ── 도로 종류 · 차선(왕복 차로 수) · 보도블록 무늬 ──
@@ -4058,15 +4283,50 @@
         return wrap;
       };
       const kind = node.seg.kind || "car";
-      panelBody.appendChild(choice("도로 종류", [["car", "🚗 일반 도로"], ["walk", "🚶 보행용 도로"], ["school", "🏫 어린이 보호구역"]], kind, (v) => {
+      panelBody.appendChild(choice("도로 종류", [["car", "🚗 일반 도로"], ["walk", "🚶 보행용 도로"], ["school", "🏫 어린이 보호구역"], ["expressway", "🛣 고속화도로"]], kind, (v) => {
+        checkpoint();
         if (v === "car") delete node.seg.kind; else node.seg.kind = v;
+        if (v === "expressway") { delete node.seg.sidewalk; delete node.seg.houses; delete node.seg.houseRows; delete node.seg.houseStyle; }
+        if (v === "walk") delete node.seg.oneway;
         updateRoadVisual(node);
         renderPanel();
       }, kind === "walk"
         ? "아파트 단지 안 길처럼 사람이 다니는 길 — 베이지 블록 포장, 차선·차 없음(보도와는 다른 포장이에요)."
         : kind === "school"
           ? "붉은 포장에 '어린이 보호구역'·'30' 글씨, 차가 천천히 다녀요. 교차로 끝에 횡단보도가 기본으로 생겨요."
-          : "아스팔트 + 차선, 차가 다녀요."));
+          : kind === "expressway"
+            ? "강변북로·올림픽대로 같은 자동차 전용도로 — 차로 하나 3.6m, 양옆 방호벽, 왕복이면 가운데 중앙분리대. 횡단보도·정지선·신호등이 없고 가로지르는 길과 평면으로 잇지 않아요(진입로·진출로 끝만 이어요). 차가 조금 빨리 달려요."
+            : "아스팔트 + 차선, 차가 다녀요."));
+      if (kind !== "walk") {
+        const ow = node.seg.oneway === 1 || node.seg.oneway === -1 ? node.seg.oneway : 0;
+        panelBody.appendChild(choice("방향", [[0, "↔ 양방향"], [1, "A → B 일방통행"], [-1, "B → A 일방통행"]], ow, (v) => {
+          checkpoint();
+          if (v) node.seg.oneway = v; else delete node.seg.oneway;
+          updateRoadVisual(node);
+          renderPanel();
+        }, ow
+          ? "지도에 흰 화살표 방향으로만 차가 다녀요(유턴 없음). 진입로·진출로(램프)는 폭 5~7m 일방통행 1차로로 그리면 돼요."
+          : "일방통행으로 바꾸면 노란 중앙선 없이 모든 차로가 한 방향이 돼요."));
+        // 고가(떠 있는 도로) 높이 — 양 끝이 그 자리 땅보다 몇 m 위인지
+        const elevField = (label, key) => fieldNum(label, node.seg[key] || 0, (v) => {
+          if (v > 0) node.seg[key] = Math.round(v * 10) / 10; else delete node.seg[key];
+          updateRoadVisual(node);
+        }, { step: "0.5" });
+        panelBody.appendChild(elevField("고가 높이 A 끝 (m · 0=땅)", "elevA"));
+        panelBody.appendChild(elevField("고가 높이 B 끝 (m · 0=땅)", "elevB"));
+        const eNote = document.createElement("p");
+        eNote.className = "note";
+        eNote.style.marginTop = "-4px";
+        eNote.textContent = "0보다 크면 그만큼 땅 위로 떠서(고가도로) 아래에 기둥이 생기고, 밑으로 다른 길·사람이 지나갈 수 있어요. 진입 경사로는 땅에 닿는 끝 0, 고가에 붙는 끝은 고가와 같은 높이(보통 7~9m)로 두세요. 다른 고가와 이어지는 끝은 높이를 똑같이 맞춰야 매끈해요.";
+        panelBody.appendChild(eNote);
+        if (kind === "expressway" && !node.seg.ramp) panelBody.appendChild(interchangeSection(node));
+        if (node.seg.ramp) {
+          const rn = document.createElement("p");
+          rn.className = "note";
+          rn.textContent = "🛣 진출입로(램프) 구간이에요. 본선과 붙는 끝은 교통망에서 본선 노드(초록 점)에 이어져요 — 끝을 옮기면 노드는 그대로라 차가 엉뚱하게 갈 수 있으니, 고치려면 램프를 지우고 다시 만드는 게 좋아요.";
+          panelBody.appendChild(rn);
+        }
+      }
       if (kind !== "walk") {
         const st = roadStyleOf(node.seg);
         const auto = RM && RM.autoLaneCount ? RM.autoLaneCount(node.seg.width) : 2;
@@ -4075,7 +4335,8 @@
         if (st.lanes >= 2 && lw < 2.75) laneNote += " ⚠️ 너무 좁아요 — 차로를 줄이거나 폭을 넓혀 주세요.";
         else if (st.lanes >= 2 && node.seg.width >= 8 && lw > 4.5) laneNote += " 넓은 편이에요 — 차로를 늘리거나 폭을 줄이면 실제와 비슷해요.";
         if (node.seg.width < 8 && node.seg.lanes == null) laneNote += " 8m 미만은 자동이면 선 없는 골목길로 그려요.";
-        panelBody.appendChild(choice("차선 (왕복 차로 수)", [["auto", `자동(${auto})`], [1, "1"], [2, "2"], [4, "4"], [6, "6"], [8, "8"]],
+        const laneOpts = node.seg.oneway ? [1, 2, 3, 4, 5] : [1, 2, 4, 6, 8];
+        panelBody.appendChild(choice(node.seg.oneway ? "차선 (한 방향 차로 수)" : "차선 (왕복 차로 수)", [["auto", `자동(${RM && RM.roadLaneCount ? RM.roadLaneCount({ ...node.seg, lanes: undefined }) : auto})`], ...laneOpts.map((n) => [n, String(n)])],
           Number.isFinite(node.seg.lanes) ? node.seg.lanes : "auto", (v) => {
             if (v === "auto") delete node.seg.lanes; else node.seg.lanes = v;
             updateRoadVisual(node);
@@ -4103,22 +4364,28 @@
         } else {
           delete node.seg.houses;
           delete node.seg.houseRows;
+          delete node.seg.houseStyle;
         }
         updateRoadVisual(node);
         renderPanel();
       });
       const houseText = document.createElement("span");
-      houseText.textContent = "🏘️ 주변 주택 자동생성 (이 도로 빈 땅에 한국형 빌라·단독주택 자동 배치)";
+      houseText.textContent = "🏘️ 주변 주택·빌라 자동생성 (이 도로 빈 땅에 한국형 주택·다세대 빌라 자동 배치)";
       houseWrap.appendChild(houseBox);
       houseWrap.appendChild(houseText);
       panelBody.appendChild(houseWrap);
       if (node.seg.houses) {
+        panelBody.appendChild(choice("주택 종류", [["mixed", "혼합 주택 (기존)"], ["villa", "5층 다세대 빌라 (1F 주차·엘베홀)"]], node.seg.houseStyle === "villa" ? "villa" : "mixed", (v) => {
+          if (v === "villa") node.seg.houseStyle = "villa"; else delete node.seg.houseStyle;
+          updateRoadVisual(node);
+          renderPanel();
+        }, "5층 다세대 빌라를 고르면 1층 필로티 주차장·전면 캐노피·유리 엘베홀 + 2~5층 미세 색상 변형 빌라만 가볍게 배치돼요(지도에서 하늘색 점선)."));
         const curSide = node.seg.houses === "left" || node.seg.houses === "right" ? node.seg.houses : "both";
         panelBody.appendChild(choice("주택 생성 방향 (지도의 A → B 기준)", [["both", "양쪽"], ["left", "왼쪽만"], ["right", "오른쪽만"]], curSide, (v) => {
           node.seg.houses = v === "both" ? true : v;
           updateRoadVisual(node);
           renderPanel();
-        }, "주황 점선으로 표시된 쪽에 주택이 생겨요. 기존 건물·다른 도로·공원·금파힐 단지·급경사는 자동으로 피해요."));
+        }, "점선으로 표시된 쪽에 주택/빌라가 생겨요. 기존 건물·다른 도로·공원·금파힐 단지·급경사는 자동으로 피해요."));
         panelBody.appendChild(choice("주택 깊이", [[1, "1열 (도로변)"], [2, "2열 (안쪽 골목까지)"]], node.seg.houseRows === 2 ? 2 : 1, (v) => {
           if (v === 2) node.seg.houseRows = 2; else delete node.seg.houseRows;
           updateRoadVisual(node);
@@ -4642,6 +4909,11 @@
       const node = selected.ref;
       const c = node.complex;
       const st = APT_STYLE_DEFAULTS[c.style] || APT_STYLE_DEFAULTS.classic;
+      const curBuildings = c.buildings !== undefined ? !!c.buildings : !!st.buildings;
+      const curBldgType = c.bldgType || st.bldgType || "oldapt";
+      const curFloors = Number.isFinite(c.floors) ? c.floors : (st.floors ?? (curBldgType === "villa" ? 5 : 15));
+      const curBldgDensity = c.bldgDensity || st.bldgDensity || "medium";
+      const curBldgPalette = c.bldgPalette || st.bldgPalette || "classic";
       const curPaving = c.paving ?? st.paving;
       const curParking = c.parking !== undefined ? !!c.parking : st.parking;
       const curCarFill = Number.isFinite(c.carFill) ? c.carFill : st.carFill;
@@ -4652,11 +4924,11 @@
       const curPlayground = c.playground !== undefined ? !!c.playground : st.playground;
 
       const h2 = document.createElement("h2");
-      h2.textContent = c.name || "아파트 단지(지상)";
+      h2.textContent = c.name || "아파트·빌라 단지";
       panelBody.appendChild(h2);
       panelBody.appendChild(fieldText("단지 이름", c.name || "", (v) => {
         c.name = v;
-        h2.textContent = v || "아파트 단지(지상)";
+        h2.textContent = v || "아파트·빌라 단지";
         updateAptVisual(node);
       }));
 
@@ -4701,20 +4973,118 @@
         return lab;
       };
 
-      // 1) 단지 스타일 프리셋 (원클릭으로 세부 설정 일괄 적용)
+      // 1) 단지 스타일 프리셋 (원클릭으로 건물·바닥·주차·조경 일괄 적용)
       panelBody.appendChild(makeBtnGroup(
         "🏢 단지 스타일 프리셋",
-        [["classic", "구축 지상주차"], ["dense", "주차 밀집"], ["park", "공원형 조경"], ["modern", "신축 복합"]],
+        [
+          ["oldapt", "🏢 구축 15층 대단지"],
+          ["villa", "🏘️ 5층 다세대 빌라"],
+          ["classic", "🅿️ 구축 지상주차"],
+          ["dense", "주차 밀집"],
+          ["park", "공원형 조경"],
+          ["modern", "신축 복합"],
+        ],
         c.style || "classic",
         (val) => {
           c.style = val;
+          delete c.buildings; delete c.bldgType; delete c.floors; delete c.bldgDensity; delete c.bldgPalette;
           delete c.paving; delete c.parking; delete c.carFill;
           delete c.trees; delete c.shrubs; delete c.lamps; delete c.benches; delete c.playground;
           updateAptVisual(node);
           renderPanel();
         },
-        "프리셋을 누르면 아래 바닥·주차·조경 세부값이 한 번에 맞춰지며, 개별 항목도 자유롭게 바꿀 수 있어요."
+        "프리셋을 누르면 건물 자동배치·주차·조경이 한 번에 맞춰지며, 아래 개별 항목도 자유롭게 조합할 수 있어요."
       ));
+
+      // 1-B) 구역 내 대형 건물 자동 생성 (15층 한국형 구축아파트 / 5층 다세대 필로티 빌라)
+      panelBody.appendChild(makeCheck("🏗️ 구역 내 건물 자동 배치 (과부하 없는 InstancedMesh)", curBuildings, (on) => {
+        if (on === !!st.buildings) delete c.buildings; else c.buildings = on;
+        updateAptVisual(node);
+        renderPanel();
+      }));
+
+      if (curBuildings) {
+        panelBody.appendChild(makeBtnGroup(
+          "🏠 건물 유형",
+          [
+            ["oldapt", "🏢 15층 구축아파트 (판상형·복도식)"],
+            ["villa", "🏘️ 5층 다세대 빌라 (1F 주차캐노피·엘베홀)"],
+          ],
+          curBldgType,
+          (val) => {
+            if (val === st.bldgType) delete c.bldgType; else c.bldgType = val;
+            // 유형 전환 시 층수도 자연스럽게 맞춤 (구축아파트 15층 / 다세대 빌라 5층)
+            const defF = val === "villa" ? 5 : 15;
+            if (defF === st.floors) delete c.floors; else c.floors = defF;
+            updateAptVisual(node);
+            renderPanel();
+          },
+          curBldgType === "villa"
+            ? "1층 개방형 필로티 주차장·전면 캐노피·유리 엘베홀 + 2~5층 미세 색상 변형 + 옥탑 엘베실을 단일 아틀라스 InstancedMesh로 가볍게 생성해요."
+            : "한국형 구축 판상형(52m·30m)·복도식(42m) 아파트를 구역 크기에 맞춰 여러 동 자동 배치하며, 야간 세대·복도·현관 점등과 원거리 청크 컬링을 지원해요."
+        ));
+
+        const floorOpts = curBldgType === "villa"
+          ? [[4, "4층"], [5, "5층 (표준)"], [6, "6층"]]
+          : [[10, "10층"], [12, "12층"], [15, "15층 (구축표준)"], [18, "18층"], [20, "20층"]];
+        panelBody.appendChild(makeBtnGroup(
+          "📏 기본 층수",
+          floorOpts,
+          curFloors,
+          (val) => {
+            if (val === st.floors) delete c.floors; else c.floors = val;
+            updateAptVisual(node);
+            renderPanel();
+          }
+        ));
+
+        panelBody.appendChild(makeBtnGroup(
+          "📐 동 간격·밀도",
+          [["sparse", "여유롭게"], ["medium", "보통 (권장)"], ["dense", "빽빽하게"]],
+          curBldgDensity,
+          (val) => {
+            if (val === st.bldgDensity) delete c.bldgDensity; else c.bldgDensity = val;
+            updateAptVisual(node);
+            renderPanel();
+          }
+        ));
+
+        panelBody.appendChild(makeBtnGroup(
+          "🎨 외벽 색감 (동별 미세 변형)",
+          [
+            ["classic", curBldgType === "villa" ? "다채색 석재(10톤)" : "구축 미색·베이지"],
+            ["warm", "따뜻한 크림·살구"],
+            ["cool", "모던 연회색"],
+            ["mint", "90년대 연민트"],
+          ],
+          curBldgPalette,
+          (val) => {
+            if (val === st.bldgPalette) delete c.bldgPalette; else c.bldgPalette = val;
+            renderPanel();
+          }
+        ));
+      }
+
+      // 건물·주차 정렬 방향 (건물 배치 또는 주차가 켜져 있을 때 항상 노출)
+      if (curBuildings || curParking) {
+        const angMode = Number.isFinite(c.angle) ? "manual" : "auto";
+        panelBody.appendChild(makeBtnGroup(
+          "🧭 건물·주차 정렬 방향",
+          [["auto", "자동(구역 최장변·주변 맞춤)"], ["manual", "각도 직접 지정"]],
+          angMode,
+          (val) => {
+            if (val === "auto") delete c.angle; else c.angle = 0;
+            updateAptVisual(node);
+            renderPanel();
+          }
+        ));
+        if (Number.isFinite(c.angle)) {
+          panelBody.appendChild(fieldNum("정렬 각도 (° · -180~180)", c.angle, (v) => {
+            c.angle = Math.round(v * 10) / 10;
+            updateAptVisual(node);
+          }, { step: "5" }));
+        }
+      }
 
       // 2) 단지 바닥 포장
       panelBody.appendChild(makeBtnGroup(
@@ -4728,7 +5098,7 @@
         }
       ));
 
-      // 3) 지상 주차 구획선 + 차량 채움률 + 주차 정렬 각도
+      // 3) 지상 주차 구획선 + 차량 채움률
       panelBody.appendChild(makeCheck("🅿️ 지상 주차선·주차 차량 자동 생성", curParking, (on) => {
         if (on === st.parking) delete c.parking; else c.parking = on;
         updateAptVisual(node);
@@ -4754,23 +5124,6 @@
         });
         cfWrap.appendChild(cfRange);
         panelBody.appendChild(cfWrap);
-
-        // 주차 정렬 각도 (자동 / 직접 지정)
-        const angMode = Number.isFinite(c.angle) ? "manual" : "auto";
-        panelBody.appendChild(makeBtnGroup(
-          "🧭 주차 구획 방향",
-          [["auto", "자동(단지 건물·변 맞춤)"], ["manual", "각도 직접 지정"]],
-          angMode,
-          (val) => {
-            if (val === "auto") delete c.angle; else c.angle = 0;
-            renderPanel();
-          }
-        ));
-        if (Number.isFinite(c.angle)) {
-          panelBody.appendChild(fieldNum("정렬 각도 (° · -180~180)", c.angle, (v) => {
-            c.angle = Math.round(v * 10) / 10;
-          }, { step: "5" }));
-        }
       }
 
       // 4) 조경수 밀도 + 화단·보안등·벤치
@@ -4861,9 +5214,9 @@
       const note = document.createElement("p");
       note.className = "note";
       note.style.marginBottom = "10px";
-      note.textContent = "민트색 꼭짓점을 끌어 모양을 조절하고, 변 가운데 흰 점을 누르면 꼭짓점이 추가돼요. 게임에서는 구역 안 기존 건물·도로·공원·울타리를 자동으로 피해 InstancedMesh로 가볍게 생성돼요.";
+      note.textContent = "꼭짓점을 끌어 모양을 조절하고 변 가운데 흰 점을 누르면 꼭짓점이 추가돼요. 지도 위 사각형은 대략적인 건물 위치 미리보기이며, 게임에서는 기존 건물·도로·공원·울타리·절벽을 자동으로 피해 과부하 없는 InstancedMesh로 생성돼요.";
       panelBody.appendChild(note);
-      panelBody.appendChild(deleteButton(() => deleteApt(node), "🗑 이 아파트 단지 삭제"));
+      panelBody.appendChild(deleteButton(() => deleteApt(node), "🗑 이 단지 구역 삭제"));
     } else if (selected.kind === "terrain") {
       const node = selected.ref;
       const h2 = document.createElement("h2");
@@ -5172,6 +5525,39 @@
   addButtons["add-shape"].addEventListener("click", () => setMode("add-shape"));
   addButtons["delete"].addEventListener("click", () => setMode("delete"));
   addButtons["pick-elevation"].addEventListener("click", () => setMode("pick-elevation"));
+  // ── 다각형 그리기 "완료" 버튼(모바일엔 Enter가 없어서) — 강·평지경사·공원 구역·아파트 단지 그리는 중에 지도 아래에 뜬다.
+  //    누르면 Enter와 똑같이 지금까지 찍은 꼭짓점으로 구역을 만든다.
+  const POLY_FINISH = {
+    "add-water": { label: "💧 강 만들기 완료", pending: () => pendingWater, finish: () => finishPendingWater() },
+    "add-shape": { label: "⛰ 구역 만들기 완료", pending: () => pendingShape, finish: () => finishPendingShape() },
+    "add-park-poly": { label: "🌳 공원 구역 완료", pending: () => pendingParkPoly, finish: () => finishPendingParkPoly() },
+    "add-apt": { label: "🅿️ 단지 만들기 완료", pending: () => pendingApt, finish: () => finishPendingApt() },
+  };
+  const polyFinishBtn = document.createElement("button");
+  polyFinishBtn.type = "button";
+  polyFinishBtn.id = "polyFinishBtn";
+  polyFinishBtn.style.cssText = "position:fixed; left:50%; transform:translateX(-50%); z-index:60; display:none; padding:12px 22px; font-size:16px; font-weight:700; border:none; border-radius:24px; background:#2e9d5b; color:#fff; box-shadow:0 4px 14px rgba(0,0,0,.45); touch-action:manipulation;";
+  document.body.appendChild(polyFinishBtn);
+  function updatePolyFinishBtn() {
+    const cfg = POLY_FINISH[mode];
+    if (!cfg) { polyFinishBtn.style.display = "none"; return; }
+    const n = (cfg.pending() || []).length;
+    const dock = document.getElementById("dock");
+    polyFinishBtn.style.bottom = ((dock ? dock.offsetHeight : 0) + 14) + "px";
+    polyFinishBtn.textContent = n >= 3 ? `✅ ${cfg.label} (꼭짓점 ${n}개)` : `${cfg.label} — 꼭짓점 ${n}/3`;
+    polyFinishBtn.style.opacity = n >= 3 ? "1" : "0.55";
+    polyFinishBtn.style.display = "block";
+  }
+  polyFinishBtn.addEventListener("click", (ev) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+    polyFinishBtn.blur();
+    const cfg = POLY_FINISH[mode];
+    if (cfg) cfg.finish(); // 3개 미만이면 각 finish 함수가 안내 토스트를 띄운다
+    updatePolyFinishBtn();
+  });
+  polyFinishBtn.addEventListener("pointerdown", (ev) => ev.stopPropagation()); // 지도에 점이 찍히지 않게
+  setInterval(updatePolyFinishBtn, 250); // 점을 찍거나 모드가 바뀌면 바로 따라간다(가벼운 확인)
   window.addEventListener("keydown", (ev) => {
     if (ev.key === "Enter" && mode === "add-shape" && pendingShape && document.activeElement?.tagName !== "INPUT") {
       ev.preventDefault(); // 눌려 있던(포커스된) 버튼이 Enter로 다시 눌리지 않게
@@ -5926,6 +6312,7 @@
     if (p.home) parts.push("home: true");
     if (p.diagonal) parts.push("diagonal: true");
     if (p.church) parts.push("church: true");
+    if (p.noLabel) parts.push("noLabel: true");
     if (p.model) parts.push(`model: ${JSON.stringify(p.model)}`);
     if (p.rotationDeg != null) parts.push(`rotationDeg: ${fmtNum(p.rotationDeg)}`);
     if (p.scaleRatio != null && p.scaleRatio !== 1) parts.push(`scaleRatio: ${fmtNum(p.scaleRatio)}`);
@@ -5936,18 +6323,24 @@
   function serializeRoad(r) {
     const curvePart = r.curve ? `, curve: [${fmtNum(r.curve[0])}, ${fmtNum(r.curve[1])}]` : "";
     const sidewalkPart = r.sidewalk ? `, sidewalk: ${fmtNum(r.sidewalk)}` : "";
-    const railingPart = r.sidewalk && r.railing ? ", railing: true" : "";
-    const kindPart = r.kind === "walk" || r.kind === "school" ? `, kind: "${r.kind}"` : "";
+    const railingPart = r.railing ? ", railing: true" : "";
+    const kindPart = r.kind === "walk" || r.kind === "school" || r.kind === "expressway" ? `, kind: "${r.kind}"` : "";
+    const onewayPart = r.oneway === 1 || r.oneway === -1 ? `, oneway: ${r.oneway}` : "";
+    const elevPart = (r.elevA > 0 ? `, elevA: ${fmtNum(r.elevA)}` : "") + (r.elevB > 0 ? `, elevB: ${fmtNum(r.elevB)}` : "");
     const lanesPart = Number.isFinite(r.lanes) ? `, lanes: ${r.lanes}` : "";
     const swPart = r.sidewalk && r.swStyle && r.swStyle !== "gray" ? `, swStyle: "${r.swStyle}"` : "";
     const housesPart = r.houses === true || r.houses === "both"
       ? ", houses: true"
       : (r.houses === "left" || r.houses === "right" ? `, houses: "${r.houses}"` : "");
     const houseRowsPart = r.houses && r.houseRows === 2 ? ", houseRows: 2" : "";
+    const houseStylePart = r.houses && r.houseStyle === "villa" ? ', houseStyle: "villa"' : "";
     const bridgePart = r.bridge ? ", bridge: true" : "";
+    const rampPart = (r.ramp ? ", ramp: true" : "")
+      + ["nodeA", "nodeB"].filter((k) => Array.isArray(r[k])).map((k) => `, ${k}: [${fmtNum(r[k][0])}, ${fmtNum(r[k][1])}]`).join("")
+      + (r.noWall === "L" || r.noWall === "R" || r.noWall === "LR" ? `, noWall: "${r.noWall}"` : "");
     const endParts = ["crosswalkA", "crosswalkB", "signalA", "signalB"].filter((k) => typeof r[k] === "boolean").map((k) => `, ${k}: ${r[k]}`).join("") +
       ["joinA", "joinB"].filter((k) => r[k] === false).map((k) => `, ${k}: false`).join("");
-    return `  { a: [${fmtNum(r.a[0])}, ${fmtNum(r.a[1])}], b: [${fmtNum(r.b[0])}, ${fmtNum(r.b[1])}], width: ${fmtNum(r.width)}${curvePart}${sidewalkPart}${railingPart}${kindPart}${lanesPart}${swPart}${housesPart}${houseRowsPart}${bridgePart}${endParts} },`;
+    return `  { a: [${fmtNum(r.a[0])}, ${fmtNum(r.a[1])}], b: [${fmtNum(r.b[0])}, ${fmtNum(r.b[1])}], width: ${fmtNum(r.width)}${curvePart}${sidewalkPart}${railingPart}${kindPart}${onewayPart}${lanesPart}${swPart}${housesPart}${houseRowsPart}${houseStylePart}${bridgePart}${elevPart}${rampPart}${endParts} },`;
   }
   function serializeWater(w) {
     const parts = [`name: ${JSON.stringify(w.name || "강")}`];
@@ -5986,6 +6379,11 @@
   function serializeAptComplex(c) {
     const parts = [`name: ${JSON.stringify(c.name || "")}`];
     if (c.style && c.style !== "classic") parts.push(`style: ${JSON.stringify(c.style)}`);
+    if (typeof c.buildings === "boolean") parts.push(`buildings: ${c.buildings}`);
+    if (c.bldgType) parts.push(`bldgType: ${JSON.stringify(c.bldgType)}`);
+    if (Number.isFinite(c.floors)) parts.push(`floors: ${Math.round(c.floors)}`);
+    if (c.bldgDensity) parts.push(`bldgDensity: ${JSON.stringify(c.bldgDensity)}`);
+    if (c.bldgPalette) parts.push(`bldgPalette: ${JSON.stringify(c.bldgPalette)}`);
     if (c.paving) parts.push(`paving: ${JSON.stringify(c.paving)}`);
     if (Number.isFinite(c.angle)) parts.push(`angle: ${fmtNum(c.angle)}`);
     if (typeof c.parking === "boolean") parts.push(`parking: ${c.parking}`);
@@ -6249,6 +6647,117 @@
     if (mode !== "select" && MODE_TO_CAT[mode] && dockCat !== MODE_TO_CAT[mode]) setDockCat(MODE_TO_CAT[mode]);
   };
   setDockCat(null);
+
+  // ── 🌊 자동 하천 보기(읽기 전용) ──
+  const riverToggleBtn = document.getElementById("riverToggleBtn");
+  let riverDrawn = false;
+  // ── 🛣 진출입로 자동 만들기(interchange.js) — 고속화도로 구간을 고르면 패널에 유형 버튼이 나온다 ──
+  let IC = null;
+  function interchangeSection(node) {
+    const wrap = document.createElement("div");
+    wrap.className = "field";
+    const lab = document.createElement("label");
+    lab.textContent = "🛣 진출입로 만들기";
+    wrap.appendChild(lab);
+    const note = document.createElement("div");
+    note.className = "note";
+    note.textContent = "이 고속화도로 근처에 나들목 램프를 자동으로 그려요. 방향(차로 쪽)은 이 구간 A→B로 갈 때 기준 — 오른쪽 = A→B 방향 차로, 왼쪽 = B→A 방향 차로. 실행 취소(Ctrl+Z)로 되돌릴 수 있어요.";
+    const grp = document.createElement("div");
+    grp.className = "btn-group";
+    grp.style.flexWrap = "wrap";
+    const run = async (type, side) => {
+      try { IC = IC || await import("./interchange.js?v=20261207a"); } catch (err) { toast("interchange.js를 못 불러왔어요."); return; }
+      const idx = ROADS.indexOf(node.seg);
+      if (idx < 0) return;
+      checkpoint();
+      const work = JSON.parse(JSON.stringify(ROADS));
+      const res = IC.buildInterchange(work, type, { segIndex: idx, side });
+      if (!res.ok) { toast(res.reason + (res.log.length ? " · " + res.log.join(" ") : ""), 6000); return; }
+      replaceAll(ROADS, work);
+      rebuildView();
+      toast(`램프 구간 ${res.added}개를 만들었어요.` + (res.log.length ? " " + res.log.join(" ") : ""), 7000);
+    };
+    const mk = (text, title, fnc) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.textContent = text; b.title = title;
+      b.addEventListener("click", fnc);
+      grp.appendChild(b);
+    };
+    const T = {
+      diamond: "다이아몬드형 IC — 엇갈리는 일반도로에 방향마다 진출·진입(램프 4개). 고속화도로가 땅 위면 일반도로를 고가로 띄워요.",
+      half: "한쪽 진출입 — 고른 방향 차로만 진출 1 + 진입 1",
+      off: "진출로 1개", on: "진입로 1개",
+      tjct: "T형 분기점 — 이 고속화도로 끝이 다른 고속화도로에 닿는 곳(또는 다른 고속화도로 끝이 이 길에 닿는 곳)에 좌·우회전 직결 램프 4개",
+    };
+    mk("◇ 다이아몬드형", T.diamond, () => run("diamond"));
+    mk("T 분기점", T.tjct, () => run("tjct"));
+    mk("↱ 한쪽(오른쪽)", T.half + " · A→B 방향", () => run("half", "R"));
+    mk("↰ 한쪽(왼쪽)", T.half + " · B→A 방향", () => run("half", "L"));
+    mk("진출(오른쪽)", T.off + " · A→B 방향", () => run("off", "R"));
+    mk("진출(왼쪽)", T.off + " · B→A 방향", () => run("off", "L"));
+    mk("진입(오른쪽)", T.on + " · A→B 방향", () => run("on", "R"));
+    mk("진입(왼쪽)", T.on + " · B→A 방향", () => run("on", "L"));
+    wrap.appendChild(grp);
+    wrap.appendChild(note);
+    return wrap;
+  }
+  function loadAutoRivers() {
+    if (!autoRiversPromise) {
+      autoRiversPromise = import("./river_data.js?v=20261207c").then((mod) => {
+        const list = Array.isArray(mod.RIVERS) ? mod.RIVERS : [];
+        autoRiverCount = list.length;
+        return list;
+      }).catch((err) => {
+        autoRiverCount = 0;
+        autoRiversPromise = null;
+        throw err;
+      });
+    }
+    return autoRiversPromise;
+  }
+  async function drawRivers() {
+    const RIVERS = await loadAutoRivers();
+    const d = { w: [], b: [] };
+    const labels = new Map(); // 이름별 가장 큰 물 조각에 이름 하나
+    for (const r of RIVERS) {
+      const p = r.p;
+      let s = "";
+      let area = 0, cx = 0, cz = 0;
+      for (let i = 0; i < p.length; i += 3) {
+        const [px, py] = rawToPx(p[i], p[i + 1]);
+        s += (i ? "L" : "M") + px.toFixed(1) + " " + py.toFixed(1);
+        const j = (i + 3) % p.length;
+        const cr = p[i] * p[j + 1] - p[j] * p[i + 1];
+        area += cr; cx += (p[i] + p[j]) * cr; cz += (p[i + 1] + p[j + 1]) * cr;
+      }
+      d[r.k === "w" ? "w" : "b"].push(s + "Z");
+      if (r.k === "w" && r.n !== "하천" && Math.abs(area) > 1e-6) {
+        const prev = labels.get(r.n);
+        if (!prev || Math.abs(area) > prev.a) labels.set(r.n, { a: Math.abs(area), x: cx / (3 * area), z: cz / (3 * area) });
+      }
+    }
+    riverLayer.appendChild(el("path", { class: "rv-bank", d: d.b.join("") }));
+    riverLayer.appendChild(el("path", { class: "rv-water", d: d.w.join("") }));
+    for (const [name, L] of labels) {
+      const [px, py] = rawToPx(L.x, L.z);
+      const t = el("text", { class: "rv-txt", x: px, y: py, "text-anchor": "middle" });
+      t.textContent = name;
+      riverLayer.appendChild(t);
+    }
+    riverDrawn = true;
+  }
+  async function setRiverVisible(on) {
+    riverToggleBtn.classList.toggle("active", on);
+    try { localStorage.setItem("editorShowRivers", on ? "1" : "0"); } catch (err) { /* 무시 */ }
+    if (on && !riverDrawn) {
+      try { await drawRivers(); } catch (err) { console.warn("river_data.js를 못 불러왔다", err); riverToggleBtn.classList.remove("active"); return; }
+    }
+    riverLayer.style.display = on ? "" : "none";
+  }
+  riverToggleBtn.addEventListener("click", () => setRiverVisible(riverLayer.style.display === "none"));
+  try { if (localStorage.getItem("editorShowRivers") === "1") setRiverVisible(true); } catch (err) { /* 무시 */ }
+  // 자동 하천(river_data.js) 유무만 백그라운드로 확인해 다리 설정 안내 문구가 오작동하지 않게 한다
+  loadAutoRivers().catch(() => {});
 
   // ── 👁 보기 설정 팝업 ──
   const viewPop = document.getElementById("viewPop");
@@ -6520,7 +7029,7 @@
   undoBtn.addEventListener("click", undo);
   redoBtn.addEventListener("click", redo);
   // 바꾸기 직전에 기록: 지도(마커·손잡이·빈 곳 누르기), 오른쪽 패널(입력칸·버튼), 툴바의 추가/삭제 버튼
-  const NO_CHECKPOINT = "#undoBtn, #redoBtn, #zoomInBtn, #zoomOutBtn, #searchInput, #labelToggleWrap, #skyToggleWrap, #laneToggleWrap, #terrainToggleWrap, #roadHousesDefaultWrap, #layerFilterGroup, #tbScrollLeft, #tbScrollRight, #panelHeader, #exportBtn, #ghSaveBtn";
+  const NO_CHECKPOINT = "#undoBtn, #redoBtn, #zoomInBtn, #zoomOutBtn, #searchInput, #labelToggleWrap, #skyToggleWrap, #laneToggleWrap, #terrainToggleWrap, #roadHousesDefaultWrap, #layerFilterGroup, #riverToggleBtn, #tbScrollLeft, #tbScrollRight, #panelHeader, #exportBtn, #ghSaveBtn";
   document.addEventListener("pointerdown", (ev) => {
     const t = ev.target;
     if (!t || !t.closest || t.closest(NO_CHECKPOINT)) return;

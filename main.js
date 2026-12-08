@@ -813,20 +813,6 @@ function registerMapMarker(el, position, type, name) {
   state.mapMarkers ??= [];
   state.mapMarkers.push({ el, pos: { lat: position.lat, lng: position.lng }, type, name });
 }
-const DEST_GLOW_RADIUS_M = 60;
-function setDestinationGlow(pos, name = null) {
-  (state.mapMarkers ?? []).forEach((m) => m.el.classList.remove("dest-glow"));
-  if (!pos) return;
-  let best = null;
-  (state.mapMarkers ?? []).forEach((m) => {
-    const d = distanceMeters(pos, m.pos);
-    // 버스정류장·지하철역보다는 집·학교·학원·장소 아이콘을 우선
-    // 좌표가 같은 아이콘이 여럿이면(예: 같은 건물의 학원들) 이름이 같은 아이콘을 우선
-    const score = d + (m.type === "B" || m.type === "S" ? 40 : 0) - (name && m.name === name ? 1000 : 0);
-    if (d <= DEST_GLOW_RADIUS_M && (!best || score < best.score)) best = { m, score };
-  });
-  if (best) best.m.el.classList.add("dest-glow");
-}
 
 function createStationOverlay(map, position, type, name, address) {
   const el = document.createElement("div");
@@ -2259,11 +2245,6 @@ async function rideTransit(target, startClock, label) {
   return endClock;
 }
 
-function travelTo(target, startClock, placeName) {
-  state.walkPurpose = `${josa(placeName, "에/에")} 가야`;
-  const allowEarlyHome = target !== state.positions.home;
-  return walkTo(target, startClock, `${placeName}(으)로 이동 중`, { allowEarlyHome });
-}
 
 // CSV의 P 장소를 이름으로 찾는다 (학원·활동은 `place` 필드 또는 이름이 같으면 연결)
 function csvAcademy(...names) {
@@ -4171,18 +4152,11 @@ function lateThresholdFor(block) {
 
 // ── 계획을 어기고 일찍 집에 온 날 저녁, 엄마와의 대화 ──
 const LOGIC_LOOKBACK_DAYS = 7;
-const LOGIC_GAIN_FOR_EXCUSE = 2;
 const DILIGENCE_LOOKBACK_DAYS = 7;
 const DILIGENCE_GAIN_FOR_PARTY = 1;
 const INSA_LOOKBACK_DAYS = 7;
 const INSA_GAIN_FOR_BUSY_EXCUSE = 1;
 
-// 최근 7일 사이 논리가 얼마나 올랐나
-function recentLogicGain() {
-  const hist = state.logicHistory ?? [];
-  const oldest = hist.length ? Math.min(...hist.map((h) => h.logic)) : state.character.stats.logic ?? 0;
-  return (state.character.stats.logic ?? 0) - oldest;
-}
 
 // 최근 7일 사이 성실성이 얼마나 올랐나 — 금/토 밤 파티 허락 여부 판정(§10-5)
 function recentDiligenceGain() {
@@ -4198,51 +4172,7 @@ function recentInsaGain() {
   return (state.character.stats.insa ?? 0) - oldest;
 }
 
-// 차비가 없어서 일정을 못 갔다고 인정해 주는 용돈 기준 — 이 미만이면 논리 능력치 변명 대신 차비 부족 사유로 처리
-const NO_FARE_WALLET_THRESHOLD = 1000;
 
-async function eveningTalkWithMom(clock, skipped) {
-  const names = [...new Set(skipped.map((b) => blockDisplay(b).label.replace(/ \((등록 수업|수업|자율학습)\)$/, "")))];
-  const what = names.length ? names.join(", ") : "오늘 일정";
-  const noFare = state.character.wallet < NO_FARE_WALLET_THRESHOLD;
-  const good = !noFare && recentLogicGain() >= LOGIC_GAIN_FOR_EXCUSE;
-  await presentChoice("event-panel", "🏠 엄마와 대화", [{ label: "▶", value: true }], {
-    body: `"로이야, 오늘 ${josa(what, "을/를")} 안 가고 집에 왔다며? 무슨 일 있었어?"`,
-    speaker: "mom",
-  });
-  await presentChoice("event-panel", "🏠 엄마와 대화", [{ label: "▶", value: true }], {
-    body: noFare
-      ? "\"엄마… 그게… 학원에 갈 차비가 없어서 못 갔어요… 죄송해요ㅠ\""
-      : good
-      ? "\"엄마, 그게… 오늘 너무 피곤하고 머리도 아파서 무리하면 내일 더 힘들 것 같았어. 그래서 오늘은 쉬고 내일 더 열심히 하려고 집에 왔어.\""
-      : "\"엄마… 그냥… 가기 싫어서… 집에 왔어…\"",
-    speaker: "iroi",
-  });
-  const effect = noFare ? { stress: -10, selfEsteem: 1, wallet: WEEKLY_ALLOWANCE } : good ? { stress: -10, staminaNow: 10 } : { stress: 10, delinquency: 2 };
-  const applied = applyEffect(effect);
-  renderStats(state.character);
-  const reply = noFare
-    ? "\"뭐? 차비가 없어서 못 갔다고?! 세상에… 엄마가 그것도 모르고 있었네, 정말 미안해ㅠ 앞으로는 용돈을 꼭 넉넉히 챙겨줄게. 오늘은 로이 잘못이 아니니까 속상해하지 마.\""
-    : good
-    ? "\"그랬구나… 많이 힘들었지? 엄마한테 차근차근 이유를 설명해 줘서 고마워. 몸이 안 좋을 땐 쉬는 게 맞아. 잘했어, 오늘은 푹 쉬자.\""
-    : "\"로이야, 정해진 약속을 이유 없이 안 지키면 안 돼. 선생님도 기다리셨을 거야. 다음부터는 꼭 계획대로 하자, 알았지?\"";
-  logLine(
-    `🌇 엄마와 대화 — ${noFare ? "차비가 없어서 못 갔다고 하자 엄마가 미안해하며 용돈을 바로 줬다" : good ? "이유를 잘 설명해서 엄마가 걱정하며 잘했다고 했다" : "이유 없이 계획을 어겨서 꾸중을 들었다"} (${appliedText(applied)})`
-  );
-  diary(
-    noFare
-      ? `차비가 없어서 ${josa(what, "을/를")} 못 갔다고 하자, 엄마가 미안해하면서 용돈을 바로 챙겨 주셨다.`
-      : good
-      ? `${josa(what, "을/를")} 안 가고 집에 온 이유를 엄마한테 잘 설명했더니, 엄마가 걱정하면서 잘했다고 해 주셨다.`
-      : `이유 없이 ${josa(what, "을/를")} 빼먹어서 엄마한테 혼났다. 다음부터는 계획을 꼭 지켜야지.`
-  );
-  await presentChoice("event-panel", "🏠 엄마와 대화", [{ label: noFare ? "엄마… 고마워요ㅠ" : good ? "고마워 엄마!" : "죄송해요…", value: true }], {
-    body: `${reply}\n(${appliedText(applied)})`,
-    tone: noFare || good ? "event" : "danger",
-    speaker: "mom",
-  });
-  return clock;
-}
 
 // ── 일정이 다 끝난 뒤의 자유 시간 ──
 const BEDTIME_MIN = 22 * 60;
@@ -4387,104 +4317,6 @@ async function askForParty(clock) {
   return end;
 }
 
-async function eveningFreeTime(clock, pendingTalk = null, needsDinner = false) {
-  state.gameMinutesToday = 0;
-  state.homeworkMinutesToday = 0;
-  state.homeworkPraiseDone = false;
-  state.readingCountToday = 0;
-  state.readingPraiseDone = false;
-  state.errandDoneToday = false;
-  const talkIfDue = async (force) => {
-    if (pendingTalk && (force || clock >= pendingTalk.at)) {
-      const talk = pendingTalk;
-      pendingTalk = null;
-      clock = await eveningTalkWithMom(clock, talk.skipped);
-    }
-  };
-  const dinnerIfDue = async (force) => {
-    if (needsDinner && !state.dinnerDone && (force || clock >= DINNER_MIN)) {
-      state.dinnerDone = true;
-      await serveDinner();
-    }
-  };
-  const momDateIfDue = async (force) => {
-    if (state.momEarlyHomeToday && !state.momDateDone && (force || clock >= MOM_DATE_CLOCK)) {
-      state.momDateDone = true;
-      clock = await momDateEvent(clock);
-    }
-  };
-  const unclePartyIfDue = async (force) => {
-    if (state.unclePartyPending && (force || clock >= UNCLE_PARTY_CLOCK)) {
-      state.unclePartyPending = false;
-      clock = await unclePartyEvent(clock);
-    }
-  };
-  const libraryPraiseIfDue = async () => {
-    if ((state.libraryHoursToday ?? 0) > 0 && !state.libraryPraiseChecked && isAtHome()) {
-      state.libraryPraiseChecked = true;
-      if (Math.random() < LIBRARY_PRAISE_CHANCE) await libraryPraise();
-    }
-  };
-  for (;;) {
-    await libraryPraiseIfDue();
-    await talkIfDue(false);
-    await dinnerIfDue(false);
-    await momDateIfDue(false);
-    await unclePartyIfDue(false);
-    if (clock >= BEDTIME_MIN) {
-      await talkIfDue(true);
-      await dinnerIfDue(true);
-      await momDateIfDue(true);
-      await unclePartyIfDue(true);
-      await presentChoice("event-panel", "🌙 밤", [{ label: "😴 잠자러 가기", value: true }], {
-        body: `벌써 ${minutesToClock(clock)}이야! 이제 자야겠다.`,
-        speaker: "iroi",
-      });
-      return clock;
-    }
-    const canParty = PARTY_WEEKDAYS.includes(weekdayOf(state.day)) && clock >= PARTY_MIN && !state.partyDone;
-    const options = [
-      { label: "🏃 밖에 나가서 논다", value: "out" },
-      { label: "📚 집에서 숙제를 한다", value: "homework" },
-      { label: "📖 집에서 독서를 한다", value: "reading" },
-      { label: "🎮 집에서 게임을 한다", value: "game" },
-      { label: "📱 휴대전화를 연다", value: "phone" },
-      { label: "🛋️ 그냥 1시간 시간을 보낸다", value: "idle" },
-    ];
-    if (canParty) options.push({ label: "🎉 엄마한테 파티하자고 말한다", value: "party" });
-    options.push({ label: "😴 그냥 잔다", value: "sleep" });
-    const pick = await presentChoice("event-panel", "🏠 집", options, {
-      body: `${minutesToClock(clock)} · 특별히 해야할 일은 없는 것 같네? 이제 뭘 할까?`,
-      speaker: "iroi",
-    });
-    if (pick === "sleep") {
-      // 일찍 자려고 해도, 빼먹은 일정 얘기나 저녁밥은 자기 전에 꼭 하신다
-      await talkIfDue(true);
-      await dinnerIfDue(true);
-      await momDateIfDue(true);
-      await unclePartyIfDue(true);
-      logLine(`${minutesToClock(clock)} 잠자리에 들었다`);
-      return clock;
-    }
-    if (pick === "out") {
-      clock = await playOutside(clock);
-      await maybeTriggerMomErrand(false); // 밖에 나가 놀다 돌아온 참이라 "전화로" 심부름을 받는다
-    } else if (pick === "homework") {
-      clock = await doHomework(clock);
-      await maybeTriggerMomErrand(true);
-    } else if (pick === "reading") {
-      clock = await readAtHome(clock);
-      await maybeTriggerMomErrand(true);
-    } else if (pick === "game") {
-      clock = await playGame(clock);
-      await maybeTriggerMomErrand(true);
-    } else if (pick === "phone") clock += await openPhone(clock);
-    else if (pick === "idle") {
-      clock = await spendIdleTime(clock);
-      await maybeTriggerMomErrand(true);
-    } else if (pick === "party") clock = await askForParty(clock);
-  }
-}
 
 // 딱히 뭘 하지는 않고 그냥 1시간을 흘려보낸다 — 능력치 변화는 없지만, 숙제·독서·게임처럼
 // 이 시간 중에도 엄마 심부름 같은 랜덤 이벤트가 생길 수 있다
@@ -4497,14 +4329,6 @@ async function spendIdleTime(clock) {
   return end;
 }
 
-async function playOutside(clock) {
-  logLine(`${minutesToClock(clock)} 밖에 놀러 나갔다 (집으로 돌아오면 끝)`);
-  state.walkPurpose = "동네 구경을 해야";
-  const endClock = await walkTo(state.positions.home, clock, "밖에서 노는 중 — 집으로 돌아오면 끝", { roam: true });
-  logLine(`${minutesToClock(endClock)} 실컷 놀고 집에 돌아왔다`);
-  diary("일정이 끝나고 밖에 나가서 동네를 돌아다니며 놀았다.");
-  return endClock;
-}
 
 async function doHomework(clock) {
   const subjects = Object.values(state.subjectMap);
@@ -4894,18 +4718,6 @@ window.onBusStopDisembarkChoice = async function onBusStopDisembarkChoice(stopId
   });
 };
 
-function blockPlace(block) {
-  if (block.kind === "school" || block.kind === "afterschool" || block.kind === "care") {
-    return { pos: state.positions.school, name: "학교" };
-  }
-  if (block.kind === "activity") {
-    const activity = state.activities.find((a) => a.id === block.activityId);
-    const pos = activity.location === "home" ? state.positions.home : state.positions.activities[activity.id];
-    return { pos, name: activity.location === "home" ? "집" : activity.name, activity };
-  }
-  const academy = state.academies.find((a) => a.id === block.academyId);
-  return { pos: state.positions.academies[block.academyId], name: academy.name, academy };
-}
 
 // ── 여행(2026-11 추가) — 한 주(또는 두 주)를 통째로 건너뛰고 날짜 단위로 진행된다 ──
 const TRAVEL_FAMILY_LINES = [
@@ -4995,29 +4807,6 @@ async function runTravel(destination) {
   });
 }
 
-// 일과 진행 중 지도 좌상단의 "다음 일정" 표시 — block이면 그 일정, "home"이면 귀가, null이면 숨김
-function setNextSchedule(next) {
-  const el = document.getElementById("next-schedule");
-  if (!el) return;
-  if (!next) {
-    el.hidden = true;
-    state.nextDest = null;
-    setDestinationGlow(null);
-    hideDestConfirm();
-    return;
-  }
-  if (next === "home") {
-    el.textContent = "다음 일정: 🏠 집으로 귀가";
-    state.nextDest = { pos: state.positions.home, name: "집" };
-  } else {
-    const { icon, label } = blockDisplay(next);
-    el.textContent = `다음 일정: ${minutesToClock(next.startMin)} ${icon ?? ""} ${label}`.replace(/\s+/g, " ");
-    const place = blockPlace(next);
-    state.nextDest = place?.pos ? { pos: place.pos, name: place.name } : null;
-  }
-  el.hidden = false;
-  setDestinationGlow(state.nextDest?.pos ?? null, state.nextDest?.name === "집" ? null : state.nextDest?.name);
-}
 
 // 상단 "다음 일정"을 누르면: "다음 일정 목적지를 확인할까요?" → 예: 지도를 목적지로 옮김 / 아니오: 닫기
 function showDestConfirm() {
@@ -5043,225 +4832,6 @@ function wireDestConfirm() {
   document.getElementById("dest-no")?.addEventListener("click", hideDestConfirm);
 }
 
-async function runDay(blocks) {
-  document.getElementById("day-run").hidden = false;
-  document.getElementById("day-summary").hidden = true;
-  document.getElementById("day-log").innerHTML = "";
-
-  state.charPos = { ...state.positions.home };
-  state.charOverlay.setPosition(new kakao.maps.LatLng(state.charPos.lat, state.charPos.lng));
-  setSpriteFacing("down", false);
-  state.eventsToday = 0;
-  state.recentStranger = null;
-  state.logicHistory = [...(state.logicHistory ?? []).filter((h) => h.day >= state.day - LOGIC_LOOKBACK_DAYS), { day: state.day, logic: state.character.stats.logic ?? 0 }];
-  state.diligenceHistory = [...(state.diligenceHistory ?? []).filter((h) => h.day >= state.day - DILIGENCE_LOOKBACK_DAYS), { day: state.day, diligence: state.character.stats.diligence ?? 0 }];
-  state.insaHistory = [...(state.insaHistory ?? []).filter((h) => h.day >= state.day - INSA_LOOKBACK_DAYS), { day: state.day, insa: state.character.stats.insa ?? 0 }];
-  state.lastEventClock = -Infinity;
-  state.calledToday = new Set();
-  state.companyVisitedToday = false;
-  state.dinnerDone = false;
-  state.partyDone = false;
-  state.momEarlyHomeToday = false;
-  state.momDateDone = false;
-  state.libraryHoursToday = 0;
-  state.libraryPraiseChecked = false;
-  state.unclePartyPending = false;
-  state.friendMeetup = null;
-  state.placeEvents.forEach((pe) => {
-    pe.doneToday = false;
-    pe.dwell = 0;
-    pe.callsToday = new Set();
-  });
-  state.diaryEntries = [];
-
-  const statsAtStart = { ...state.character.stats };
-  const dow = weekdayOf(state.day);
-  let clock = DAY_TIMELINE_START_MIN;
-  let hadSchool = false;
-  let schoolWasLate = false;
-  let gotSick = false;
-  let cancelledEarly = false;
-  let doneBlocks = 0;
-  let skippedBlocks = [];
-
-  if (blocks.length === 0) {
-    logLine("오늘은 아무 일정도 없다 — 집에서 하루를 보냈다");
-    diary("오늘은 아무 일정 없이 집에서 푹 쉬었다.");
-  }
-
-  await serveBreakfast();
-
-  try {
-    for (const [blockIndex, block] of blocks.entries()) {
-      const place = blockPlace(block);
-      const { label: blockLabel } = blockDisplay(block);
-      const alreadyThere = distanceMeters(state.charPos, place.pos) <= ARRIVAL_RADIUS_M;
-      setNextSchedule(block); // 가는 중엔 지금 가는 일정이 '다음 일정'
-
-      if (alreadyThere) {
-        logLine(`${minutesToClock(clock)} ${place.name}에서 이어서 ${blockLabel}`);
-        if (block.kind === "school") hadSchool = true;
-      } else {
-        logLine(`${minutesToClock(clock)} ${place.name}(으)로 이동 시작 (${blockLabel})`);
-        clock = await travelTo(place.pos, clock, place.name);
-        const late = clock > lateThresholdFor(block);
-        if (block.kind === "school") {
-          hadSchool = true;
-          schoolWasLate = late;
-        }
-        logLine(`${minutesToClock(clock)} ${place.name} 도착${late ? " — 지각" : ""}`);
-        if (late && block.kind === "school") {
-          applyEffect({ diligence: -LATE_DILIGENCE_PENALTY });
-          renderStats(state.character);
-          logLine(`지각해서 선생님께 주의를 받았다 (성실성 -${LATE_DILIGENCE_PENALTY})`);
-          diary("학교에 늦어서 선생님께 주의를 받았다. 내일은 일찍 일어나야지.");
-        } else if (block.kind === "school" && clock >= SCHOOL_START_MIN) {
-          diary("학교에 늦지 않게 도착했다.");
-        }
-      }
-
-      setNextSchedule(blocks[blockIndex + 1] ?? "home"); // 도착했으면 그다음 일정을 보여준다
-
-      if (block.kind === "school") {
-        clock = await runSchoolBlock(block, clock, dow, !alreadyThere && schoolWasLate);
-      } else if (block.kind === "afterschool") {
-        clock = await runAfterschoolBlock(block, clock);
-      } else if (block.kind === "care") {
-        clock = await runCareBlock(block, clock);
-      } else {
-        clock = Math.max(clock, block.startMin);
-        let registered = block.kind === "academy" && academyClassOpen(place.academy, dow, block.startMin, block.endMin);
-        if (block.kind === "academy") {
-          const cat = state.categoryMap[place.academy.categoryId];
-          await maybeShowIntro(cat?.introId);
-          if (cat?.id === "martial_arts" && !state.taekwondoDobokGiven) {
-            state.taekwondoDobokGiven = true;
-            const wardrobe = ensureWardrobeState();
-            if (!wardrobe.owned.includes("set_15")) wardrobe.owned.push("set_15");
-            await teacherSays(
-              cat?.teacher ?? "taekwondo_master",
-              `${cat?.icon ?? "🥋"} ${place.name}`,
-              `"로이는 태권도 학원에 처음 오는구나? 자 이 태권도 도복을 받으렴! 앞으로 도장에 올 때는 이 도복을 입고 와야 해!"`,
-              "네!"
-            );
-            logLine(`${minutesToClock(clock)} 태권도 사범님께 태권도복을 선물 받았다`);
-            diary("태권도 학원에 처음 가서 사범님께 태권도복을 선물로 받았다!");
-          }
-          if (registered) {
-            await teacherSays(
-              cat?.teacher ?? "teacher",
-              `${cat?.icon ?? "🏫"} ${place.name}`,
-              `"${cat?.greeting ?? "로이야, 어서 와! 오늘도 열심히 해 보자~"}"`,
-              "네!"
-            );
-          } else {
-            const hours = place.academy.hours;
-            await teacherSays(
-              cat?.teacher ?? "teacher",
-              `${cat?.icon ?? "🏫"} ${place.name}`,
-              `"어? 로이야, 지금은 수업 시간이 아니야${hours ? `(수업은 ${hours.open}~${hours.close})` : ""}. 오늘은 자율학습 하고 가렴~"`,
-              "네!"
-            );
-          }
-        }
-        const waitLabel =
-          block.kind === "activity" ? `${place.activity.name} 중` : registered ? `${place.name} 수업` : `${place.name} 자율학습`;
-        const scene =
-          block.kind === "activity"
-            ? sceneForActivity(place.activity.id)
-            : sceneForAcademy(place.academy.categoryId, registered);
-        await waitUntil(clock, block.endMin, waitLabel, WAIT_PHASE_MS, scene);
-        clock = block.endMin;
-        if (block.kind === "activity") applyActivityEffects(place.activity);
-        else if (registered) applyAcademyEffects(place.academy);
-        else applyAutonomousStudy(place.academy);
-      }
-
-      doneBlocks += 1;
-      if (state.character.condition.stress >= STRESS_ILLNESS_THRESHOLD) {
-        triggerIllness();
-        gotSick = true;
-        break;
-      }
-
-      // 학원 수업이 끝나면 하원버스 or 개별 이동
-      if (block.kind === "academy") {
-        const how = await presentChoice(
-          "event-panel",
-          `${place.name} 끝`,
-          [
-            { label: "🚌 하원버스 타고 집으로", value: "shuttle" },
-            { label: "🚶 하원버스 안 타고 개별 이동", value: "walk" },
-          ],
-          { body: "\"오늘 수업 끝! 수고했어. 로이는 하원버스 타고 갈 거니?\"", speaker: state.categoryMap[place.academy.categoryId]?.teacher ?? "teacher" }
-        );
-        if (how === "shuttle") {
-          logLine(`${minutesToClock(clock)} 하원버스 탑승`);
-          clock = await rideTransit(state.positions.home, clock, "하원버스로 집까지 이동");
-          logLine(`${minutesToClock(clock)} 하원버스로 집 도착`);
-          diary("수업이 끝나고 하원버스를 타고 집에 왔다.");
-        } else {
-          logLine(`${minutesToClock(clock)} 하원버스를 타지 않고 개별적으로 이동한다`);
-        }
-      }
-    }
-  } catch (err) {
-    if (!(err instanceof DayCancelledEarly)) throw err;
-    cancelledEarly = true;
-    skippedBlocks = blocks.slice(doneBlocks);
-    clock = err.clock;
-    logLine(`${minutesToClock(clock)} 일정을 취소하고 집으로 돌아왔다`);
-    diary("가던 길에 마음이 바뀌어서 남은 일정을 취소하고 집으로 돌아왔다.");
-  }
-
-  setNextSchedule("home");
-  if (!isAtHome()) {
-    logLine(`${minutesToClock(clock)} 집으로 귀가 이동`);
-    clock = await travelTo(state.positions.home, clock, "집");
-    logLine(`${minutesToClock(clock)} 집 도착`);
-  }
-
-  setNextSchedule(null); // 집에 오면 오늘 일정은 끝
-  if (gotSick) {
-    await presentChoice("event-panel", "🏠 집", [{ label: "😴 잠자러 가기", value: true }], {
-      body: "몸이 너무 안 좋아… 오늘은 일찍 자야겠다.",
-      speaker: "iroi",
-    });
-  } else {
-    // 7시까지 집에 왔으면 저녁밥은 자유 시간 중 자동으로 먹는다(needsDinner).
-    // 7시가 지나서야 집에 들어온 거면 지금 바로 "밥은 먹었니" 대화가 뜬다.
-    let needsDinner = false;
-    if (clock > DINNER_MIN) {
-      state.dinnerDone = true;
-      await lateDinnerTalk();
-    } else {
-      needsDinner = true;
-    }
-    // 빼먹은 일정이 끝날 시각이 지난 뒤, 집에 있을 때 엄마와의 대화가 열린다
-    const pendingTalk =
-      cancelledEarly && skippedBlocks.length
-        ? { at: Math.max(...skippedBlocks.map((b) => b.endMin)), skipped: skippedBlocks }
-        : null;
-    clock = await eveningFreeTime(clock, pendingTalk, needsDinner);
-  }
-
-  const stressRecovery = blocks.length === 0 ? NO_SCHEDULE_STRESS_RECOVERY : DAILY_STRESS_RECOVERY;
-  applyEndOfDay(stressRecovery);
-
-  const summaryEl = document.getElementById("day-summary");
-  summaryEl.hidden = false;
-  const schoolPart = hadSchool ? (schoolWasLate ? "학교에 지각했다." : "학교에 정시 등교했다.") : "오늘은 학교를 가지 않았다.";
-  const sickPart = gotSick ? " 너무 무리해서 몸살이 났다." : "";
-  const cancelPart = cancelledEarly ? " 도중에 일정을 취소하고 집에 돌아왔다." : "";
-  const delta = statDelta(statsAtStart, state.character.stats);
-  state.lastDay = { day: state.day, delta };
-  const deltaText = Object.keys(delta).length ? ` 오늘의 변화: ${signedEffectText(delta)}.` : " 오늘은 능력치 변화가 없었다.";
-  summaryEl.textContent = `Day ${state.day} 완료 — ${schoolPart}${sickPart}${cancelPart}${deltaText} 허기 ${state.character.condition.hunger} · 기력 ${state.character.condition.staminaNow} · 스트레스 ${state.character.condition.stress}`;
-
-  setStatus(`Day ${state.day} 끝 — 오늘의 일기를 쓰고 잠자리에 들어요`);
-  if (typeof hideScene === "function") hideScene();
-  showDiary({ delta, gotSick });
-}
 
 // ════════════════════════════════════════════════════════════════════════════
 // ── 내 방 허브 ↔ 3D 자유 외출 루프 (1단계 코어) ──
@@ -5618,6 +5188,17 @@ async function goOutTo3D() {
   }
 }
 
+// 학원 하원버스(3D): 학원 앞에서 타고 우리집 앞까지 — 버스를 못 띄우면(길이 없음 등) 바로 넘어간다
+async function rideAcademyShuttle3D() {
+  if (typeof window.startAcademyShuttleRide !== "function") return;
+  const name = state.lastAcademyName || "학원";
+  try {
+    await window.startAcademyShuttleRide({ academyName: name });
+  } catch (err) {
+    console.warn("하원버스를 띄우지 못했다", err);
+  }
+}
+
 async function returnHomeFrom3D({ forcedBedtime = false, gotSick = false } = {}) {
   if (state.worldBusy) return;
   state.worldBusy = true;
@@ -5897,6 +5478,7 @@ async function runAcademySession(academy, { block = null, clock = state.dayClock
 
   let nextClock = endMin;
   let takeShuttleHome = false;
+  state.lastAcademyName = academy.name;
   if (allowShuttle && state.character.condition.stress < STRESS_ILLNESS_THRESHOLD && nextClock < BEDTIME_MIN) {
     const how = await presentChoice(
       "event-panel",
@@ -5909,7 +5491,7 @@ async function runAcademySession(academy, { block = null, clock = state.dayClock
     );
     if (how === "shuttle") {
       nextClock = Math.min(BEDTIME_MIN, nextClock + 10);
-      logLine(`${minutesToClock(nextClock)} 하원버스를 타고 집으로 돌아왔다`);
+      logLine(`${minutesToClock(nextClock)} 하원버스에 탔다`);
       diary("수업이 끝나고 하원버스를 타고 집에 왔다.");
       takeShuttleHome = true;
     } else {
@@ -6109,6 +5691,8 @@ window.on3DPlaceTrigger = async function on3DPlaceTrigger(triggers) {
   }
 
   if (takeShuttleHome) {
+    // 바로 집으로 옮기지 않고 3D에서 학원 하원버스를 타고 집 앞까지 간 다음 집에 들어간다
+    await rideAcademyShuttle3D();
     await returnHomeFrom3D({ forcedBedtime: false });
   } else if (state.character.condition.stress >= STRESS_ILLNESS_THRESHOLD) {
     await returnHomeFrom3D({ gotSick: true });
@@ -6320,6 +5904,8 @@ window.on3DRemoteGate = async function on3DRemoteGate() {
   }
 
   if (takeShuttleHome) {
+    // 바로 집으로 옮기지 않고 3D에서 학원 하원버스를 타고 집 앞까지 간 다음 집에 들어간다
+    await rideAcademyShuttle3D();
     await returnHomeFrom3D({ forcedBedtime: false });
   } else if (state.character.condition.stress >= STRESS_ILLNESS_THRESHOLD) {
     await returnHomeFrom3D({ gotSick: true });
