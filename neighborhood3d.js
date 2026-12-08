@@ -2206,6 +2206,7 @@ function buildGlbTerrain(scene) {
         // 평지·경사 구역을 준비한다(메시 세분화·금파힐 바닥 눌림 처리는 buildStaticScene에서 통합 GLB 로드 직후 실행)
         prepareTerrainShapes();
         prepareBridgeSpans();
+        carveTerrainMeshesForWater(terrainMeshes);
         scene.add(terrain);
         resolve({ needsFlatGround: false, terrainMesh });
       },
@@ -2499,18 +2500,20 @@ function getParkFoliageTexture() {
 // 예전엔 범프맵 텍스처를 천천히 흘리기만 해서 물이 "정지 화면에 무늬만 지나가는" 느낌이었다(2026-12-06 교체).
 const WATER_WAVE_UNIFORMS = []; // { value } — updateWater(dt)가 시간을 밀어 준다
 function makeWaterMaterial() {
+  // 수면은 "평평한 파란 판 + 움직이는 물결 음영"으로 만든다. 정점을 실제로 흔들지 않고
+  // 프래그먼트에서 법선만 흔드는데, 이게 비용이 거의 없으면서도 눈에는 물이 찰랑이는 것으로
+  // 보인다. 정점을 흔들려면 삼각형이 수만 개 필요해 무거웠다(2026-12-08 사용자 요청으로 교체).
   const mat = new THREE.MeshStandardMaterial({
-    color: 0xffffff, // 실제 색은 정점 색(가운데 짙은 파랑 ↔ 가장자리 옅은 청록)이 정한다
+    color: 0xffffff, // 실제 색은 정점 색(가운데 짙은 파랑 ↔ 물가 옅은 청록)이 정한다
     vertexColors: true,
-    roughness: 0.12, // 매끈 — 해 반사가 또렷하게 맺혀 물비늘이 생긴다
+    roughness: 0.22,
     metalness: 0.0, // 금속기가 있으면 하늘빛만 받아 거무죽죽해진다 — 물은 비금속
-    // 물빛을 스스로도 조금 내게 해 둔다. 아침·흐린 날처럼 빛이 약할 때 수면이 시커멓게
-    // 죽어 버려 "강처럼 안 보이던" 문제를 막는다(2026-12-07 사용자 보고).
-    emissive: new THREE.Color(0x1b6fae),
-    emissiveIntensity: 0.5,
+    // 빛이 약한 시간대에도 수면이 잿빛으로 죽지 않게 스스로 물빛을 조금 낸다
+    emissive: new THREE.Color(0x2b7fc0),
+    emissiveIntensity: 0.45,
     transparent: true,
-    opacity: 0.92,
-    side: THREE.DoubleSide, // 둔치에서 수면을 비스듬히 볼 때 뒷면이 뚫려 보이지 않게
+    opacity: 0.9,
+    side: THREE.DoubleSide, // 둔치에서 비스듬히 볼 때 뒷면이 뚫려 보이지 않게
   });
   const uTime = { value: 0 };
   WATER_WAVE_UNIFORMS.push(uTime);
@@ -2518,30 +2521,15 @@ function makeWaterMaterial() {
     shader.uniforms.uTime = uTime;
     // 끼워 넣을 자리를 three 버전이 바꾸면 조용히 아무 일도 안 일어나니(물결이 사라진다) 기록해 둔다
     mat.userData.waveHook = {
-      vs: shader.vertexShader.includes("#include <begin_vertex>"),
+      vs: shader.vertexShader.includes("#include <worldpos_vertex>"),
       fs: shader.fragmentShader.includes("#include <normal_fragment_begin>"),
     };
+    // 월드 좌표를 프래그먼트로 넘긴다 — 물결이 메시가 아니라 "그 자리"를 기준으로 흐르게
     shader.vertexShader = shader.vertexShader
-      .replace(
-        "#include <common>",
-        `#include <common>
-         uniform float uTime;
-         varying vec3 vWaterWP;
-         // 큰 물결 — 서로 다른 방향·속도로 겹쳐 흘러서 같은 모양이 반복돼 보이지 않게 한다
-         float waterWave(vec2 p, float t) {
-           float h = 0.0;
-           h += sin(p.x * 0.55 + t * 0.85) * 0.055;
-           h += sin(p.y * 0.47 - t * 0.70) * 0.048;
-           h += sin((p.x + p.y) * 0.31 + t * 1.15) * 0.032;
-           return h;
-         }`
-      )
+      .replace("#include <common>", "#include <common>\n varying vec3 vWaterWP;")
       .replace(
         "#include <begin_vertex>",
-        `#include <begin_vertex>
-         vec4 _wWP = modelMatrix * vec4(transformed, 1.0);
-         vWaterWP = _wWP.xyz;
-         transformed.y += waterWave(_wWP.xz, uTime);`
+        "#include <begin_vertex>\n vWaterWP = (modelMatrix * vec4(transformed, 1.0)).xyz;"
       );
     shader.fragmentShader = shader.fragmentShader
       .replace(
@@ -2554,18 +2542,17 @@ function makeWaterMaterial() {
         "#include <normal_fragment_begin>",
         `#include <normal_fragment_begin>
          {
+           // 서로 다른 방향·속도의 물결 네 겹을 겹쳐 같은 무늬가 반복돼 보이지 않게 한다.
+           // 법선만 기울이므로 비용은 사인 몇 번뿐이다.
            vec2 p = vWaterWP.xz;
            float t = uTime;
-           // 큰 물결의 기울기(위 waterWave의 미분) + 잔물결 — 월드 기준으로 만든 뒤 뷰 좌표로 옮긴다
            float sx = 0.0, sz = 0.0;
-           sx += cos(p.x * 0.55 + t * 0.85) * 0.55 * 0.055;
-           sz += cos(p.y * 0.47 - t * 0.70) * 0.47 * 0.048;
-           sx += cos((p.x + p.y) * 0.31 + t * 1.15) * 0.31 * 0.032;
-           sz += cos((p.x + p.y) * 0.31 + t * 1.15) * 0.31 * 0.032;
-           sx += cos(p.x * 3.10 + t * 2.30) * 0.055;
-           sz += cos(p.y * 2.70 - t * 1.95) * 0.050;
-           sx += cos(p.x * 1.70 + p.y * 1.10 + t * 1.45) * 0.035;
-           sz += cos(p.y * 1.90 - p.x * 1.30 - t * 1.70) * 0.033;
+           sx += cos(p.x * 0.9 + t * 1.10) * 0.085;           // 넓게 넘실대는 물결
+           sz += cos(p.y * 0.8 - t * 0.95) * 0.080;
+           sx += cos((p.x + p.y) * 1.7 + t * 1.70) * 0.055;   // 중간 물결
+           sz += cos((p.y - p.x) * 1.5 - t * 1.45) * 0.050;
+           sx += cos(p.x * 3.6 + t * 2.60) * 0.030;           // 잔물결(윤슬)
+           sz += cos(p.y * 3.9 - t * 2.35) * 0.028;
            vec3 wn = normalize(vec3(-sx, 1.0, -sz));
            normal = normalize((viewMatrix * vec4(wn, 0.0)).xyz);
          }`
@@ -2576,8 +2563,10 @@ function makeWaterMaterial() {
 // 수면 폴리곤을 잘게 나눈 삼각망으로 만든다 — 큰 물결(정점 변위)이 보이려면 정점이 충분해야 한다.
 // 폴리곤을 그대로 삼각분할한 뒤 각 삼각형을 변 중점으로 4등분하는 식으로 재귀 세분한다
 // (격자를 깔고 폴리곤 밖을 버리는 방식과 달리 물가 경계선이 정확히 그대로 남는다).
-const WATER_TESS_EDGE_RAW = 6; // 삼각형 변이 이보다 길면 더 쪼갠다(raw m)
-const WATER_MAX_TRIS = 40000; // 아주 큰 강이면 이 선에서 세분을 멈춘다
+// 물결은 셰이더가 만드니 정점은 많이 필요 없다 — 물가 쪽 색 그라데이션이 뭉개지지 않을 만큼만
+// 쪼갠다. 예전엔 정점을 직접 흔드느라 6m까지 잘게 나눠 삼각형이 수만 개였다(2026-12-08 완화).
+const WATER_TESS_EDGE_RAW = 35; // 삼각형 변이 이보다 길면 더 쪼갠다(raw m)
+const WATER_MAX_TRIS = 4000; // 아주 큰 강이어도 이 선에서 세분을 멈춘다
 function waterPointToEdgeDist(x, z, poly) {
   let best = Infinity;
   for (let i = 0, n = poly.length; i < n; i++) {
@@ -2647,6 +2636,51 @@ function buildWaterGeometry(poly, waterY) {
   for (let i = 1; i < nrm.length; i += 3) nrm[i] = 1;
   geo.setAttribute("normal", new THREE.BufferAttribute(nrm, 3));
   return geo;
+}
+// ── 강 자리 지형 파내기 ──
+// 지형 GLB는 여러 조각(메시)으로 나뉘어 있는데, 평지·경사 구역을 정교하게 다듬는
+// refineTerrainMeshForShapes()는 우리집이 있는 가운데 조각 하나에만 돈다(너무 무거워서).
+// 그래서 도심 밖 조각 위에 그린 강은 땅이 전혀 안 파여 지형이 수면을 덮어 버렸다
+// (2026-12-08: 강이 회녹색으로만 보이던 진짜 원인).
+// 여기서는 세분 없이 "이미 있는 정점만 끌어내리는" 가벼운 한 번의 패스로 강바닥·고수부지를
+// 파낸다. 새 정점을 만들지 않으니 비용이 거의 없고(정점당 사각형 판정 몇 번), 물가 경계가
+// 정점 간격만큼 들쭉날쭉해지지만 강은 넓어서 눈에 띄지 않는다.
+function carveTerrainMeshesForWater(meshes) {
+  const zones = terrainShapes.filter((S) => /_강바닥$|_고수부지$/.test(S.name));
+  if (!zones.length || !meshes?.length) return;
+  const v = new THREE.Vector3();
+  const inv = new THREE.Matrix4();
+  zones.forEach((S) => { S._y = S.hs[0]; }); // 강바닥·고수부지는 전부 수평이라 높이가 하나다
+  meshes.forEach((mesh) => {
+    const pos = mesh.geometry?.attributes?.position;
+    if (!pos) return;
+    mesh.updateMatrixWorld(true);
+    inv.copy(mesh.matrixWorld).invert();
+    let changed = 0;
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld);
+      let target = null;
+      for (const S of zones) {
+        const [x0, z0, x1, z1] = S.box;
+        if (v.x < x0 || v.x > x1 || v.z < z0 || v.z > z1) continue;
+        if (!pointInPoly2(v.x, v.z, S.poly)) continue;
+        // 겹치면 더 낮은 쪽(= 강바닥)으로 — 강끼리 둔치가 겹쳐도 물이 땅에 묻히지 않는다
+        if (target === null || S._y < target) target = S._y;
+      }
+      if (target === null || v.y <= target) continue;
+      v.y = target; // 끌어내리기만 한다(원래 낮은 땅을 괜히 올리지 않게)
+      v.applyMatrix4(inv);
+      pos.setXYZ(i, v.x, v.y, v.z);
+      changed++;
+    }
+    if (changed) {
+      pos.needsUpdate = true;
+      // 법선은 다시 계산하지 않는다 — 지형 GLB가 들고 온 법선을 computeVertexNormals()로
+      // 갈아엎었더니 땅 전체가 새카맣게 변했다(2026-12-08). 파낸 자리 음영이 조금 어긋날 뿐
+      // 눈에 띄지 않고, 어차피 그 자리는 물에 잠긴다.
+      mesh.geometry.computeBoundingSphere();
+    }
+  });
 }
 let waterMeshes = [];
 function buildWaterSurfaces() {
