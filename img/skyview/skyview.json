@@ -1239,6 +1239,14 @@
   "width": 31.417,
   "depth": 29
  },
+ "models/place_베스티안병원.glb": {
+  "file": "img/skyview/place_베스티안병원.webp",
+  "hash": "f7641f87f4",
+  "minX": -42.302,
+  "minZ": -24.31,
+  "width": 85.238,
+  "depth": 53.274
+ },
  "models/place_벽산하이마트.glb": {
   "file": "img/skyview/place_벽산하이마트.webp",
   "hash": "ae644eb245",
@@ -1246,6 +1254,14 @@
   "minZ": -21.864,
   "width": 24.75,
   "depth": 40.333
+ },
+ "models/place_블루라군.glb": {
+  "file": "img/skyview/place_블루라군.webp",
+  "hash": "891029969e",
+  "minX": -15.584,
+  "minZ": -16.519,
+  "width": 34.667,
+  "depth": 35.333
  },
  "models/place_산마을돈타운.glb": {
   "file": "img/skyview/place_산마을돈타운.webp",
@@ -1351,6 +1367,14 @@
   "width": 20.333,
   "depth": 32.667
  },
+ "models/place_센트라스101.glb": {
+  "file": "img/skyview/place_센트라스101.webp",
+  "hash": "2cd3668545",
+  "minX": -40.707,
+  "minZ": -83.215,
+  "width": 91.4,
+  "depth": 164.605
+ },
  "models/place_센트라스127.glb": {
   "file": "img/skyview/place_센트라스127.webp",
   "hash": "71a9fa1ae7",
@@ -1358,6 +1382,22 @@
   "minZ": -30.553,
   "width": 190.401,
   "depth": 62.475
+ },
+ "models/place_센트라스129.glb": {
+  "file": "img/skyview/place_센트라스129.webp",
+  "hash": "89333065b5",
+  "minX": -72.547,
+  "minZ": -34.926,
+  "width": 146.612,
+  "depth": 67.579
+ },
+ "models/place_센트라스153타워.glb": {
+  "file": "img/skyview/place_센트라스153타워.webp",
+  "hash": "9df4e983d3",
+  "minX": -68.201,
+  "minZ": -19.951,
+  "width": 133.089,
+  "depth": 41.417
  },
  "models/place_신금호두산위브101.glb": {
   "file": "img/skyview/place_신금호두산위브101.webp",
@@ -1727,6 +1767,22 @@
   "width": 16.25,
   "depth": 22.25
  },
+ "models/place_왕십리교회.glb": {
+  "file": "img/skyview/place_왕십리교회.webp",
+  "hash": "013eab22d5",
+  "minX": -39.8,
+  "minZ": -19.502,
+  "width": 81.481,
+  "depth": 39.204
+ },
+ "models/place_왕십리도선동주민센터.glb": {
+  "file": "img/skyview/place_왕십리도선동주민센터.webp",
+  "hash": "9db81c7cfa",
+  "minX": -17.261,
+  "minZ": -21.464,
+  "width": 37.917,
+  "depth": 44.833
+ },
  "models/place_왕십리민자역사.glb": {
   "file": "img/skyview/place_왕십리민자역사.webp",
   "hash": "4f48f9b078",
@@ -1926,6 +1982,14 @@
   "minZ": -15.497,
   "width": 54,
   "depth": 29
+ },
+ "models/place_청계천박물관.glb": {
+  "file": "img/skyview/place_청계천박물관.webp",
+  "hash": "5f602efe3f",
+  "minX": -58.673,
+  "minZ": -28.274,
+  "width": 104.699,
+  "depth": 75.798
  },
  "models/place_커뮤니티+102,106,107,108.glb": {
   "file": "img/skyview/place_커뮤니티+102,106,107,108.webp",
