@@ -9,7 +9,13 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
 const BG_HOUSE_CHUNK = 90; // 월드 단위(약 600m) 구역 청크 — 모바일 드로우콜 최소화 + 원거리 컬링 균형
 const BG_HOUSE_VIEW_RANGE = 58; // 월드 단위(약 387m) 가시 반경 (라벨 범위 300m 바깥·안개 구간)
-const SKIRT_DEPTH = 6.0; // 경사지 부유 방지용 지하 기단 깊이 (raw m)
+const SKIRT_DEPTH = 6.0;
+// 한국 필로티 빌라 GLB(models/villas_kr.glb, tools/make_villas로 생성): 메시 villa_<형태 0~2>_<외벽 0~3>
+const VILLA_TYPE_FIRST = 6; // 자동 배치의 5층 다세대 필로티 빌라 자리(6~8)
+const VILLA_GLB_FIRST = 9; // 수동 BG_HOUSES에서 변종을 직접 고를 때 9 + 형태×4 + 외벽
+const VILLA_GLB_COUNT = 12;
+const VILLA_GLB_W = 13.0, VILLA_GLB_D = 9.5; // GLB 바닥 크기(m)
+const WHITE = new THREE.Color(0xffffff); // 경사지 부유 방지용 지하 기단 깊이 (raw m)
 
 export const BG_HOUSE_TYPES = [
   { id: 0, name: "붉은 벽돌 구형 빌라", w: 10.0, d: 8.0, h: 12.0 },
@@ -1249,6 +1255,7 @@ export function buildBgHouses({
   tints = [0xffffff],
   gltfLoader = null,
   glbUrl = null,
+  villaGlbUrl = null,
 }) {
   const autoFromRoads = roads.length
     ? generateBgHousesFromRoads({
@@ -1300,9 +1307,18 @@ export function buildBgHouses({
   const tmpObj = new THREE.Object3D();
   const tintColors = tints.map((hex) => new THREE.Color(hex));
 
+  // 5층 다세대 필로티 빌라 자리(type 6~8)는 villas_kr.glb의 12종(지붕 형태 3 × 외벽 4) 중 하나로 채운다.
+  // 변종은 위치 해시로 정해 매번 같은 자리에 같은 빌라가 선다. 수동 BG_HOUSES에서 typeIdx 9~20을 쓰면 변종을 직접 고른다.
+  const villaEntries = [];
+  const useVillaGlb = !!(gltfLoader && villaGlbUrl);
+
   for (let i = 0; i < allHouses.length; i++) {
     const entry = allHouses[i];
     const typeIdx = entry[0] | 0;
+    if (useVillaGlb && typeIdx >= VILLA_TYPE_FIRST && typeIdx < VILLA_GLB_FIRST + VILLA_GLB_COUNT) {
+      villaEntries.push(entry);
+      continue;
+    }
     if (typeIdx < 0 || typeIdx >= geometries.length) continue;
     const rawX = entry[1];
     const rawZ = entry[2];
@@ -1335,8 +1351,8 @@ export function buildBgHouses({
   }
 
   const chunks = [];
-  buckets.forEach(({ typeIdx, items }) => {
-    const mesh = new THREE.InstancedMesh(geometries[typeIdx], sharedMat, items.length);
+  const addChunkMesh = (geo, mat, typeIdx, items) => {
+    const mesh = new THREE.InstancedMesh(geo, mat, items.length);
     for (let i = 0; i < items.length; i++) {
       mesh.setMatrixAt(i, items[i].matrix);
       mesh.setColorAt(i, items[i].color);
@@ -1357,7 +1373,67 @@ export function buildBgHouses({
       z: mesh.boundingSphere.center.z,
       r: mesh.boundingSphere.radius,
     });
-  });
+  };
+  buckets.forEach(({ typeIdx, items }) => addChunkMesh(geometries[typeIdx], sharedMat, typeIdx, items));
+
+  // ── 한국 필로티 빌라 GLB 12종: 파일 하나·재질 하나(아틀라스)라 변종×청크마다 드로우콜 1번 ──
+  let villaMat = null;
+  if (villaEntries.length) {
+    const placeVillas = (geos, mat) => {
+      const vb = new Map();
+      for (const entry of villaEntries) {
+        const typeIdx = entry[0] | 0;
+        const rawX = entry[1], rawZ = entry[2];
+        let variant;
+        if (typeIdx >= VILLA_GLB_FIRST) variant = typeIdx - VILLA_GLB_FIRST;
+        else {
+          let hsh = (Math.imul(Math.round(rawX * 10), 73856093) ^ Math.imul(Math.round(rawZ * 10), 19349663)) >>> 0;
+          hsh = Math.imul(hsh ^ (hsh >>> 15), 2246822519) >>> 0;
+          variant = ((hsh ^ (hsh >>> 13)) >>> 0) % VILLA_GLB_COUNT;
+        }
+        const geo = geos ? geos[variant] : null;
+        // GLB가 없으면(로드 실패) 원래 프로시저럴 6~8형으로 대신 세운다
+        const fbType = typeIdx >= VILLA_GLB_FIRST ? VILLA_TYPE_FIRST + (variant % 3) : typeIdx;
+        const T = BG_HOUSE_TYPES[typeIdx >= VILLA_GLB_FIRST ? VILLA_TYPE_FIRST : typeIdx];
+        const sx = entry[4] ?? 1, sy = entry[5] ?? 1, sz = entry[6] ?? 1;
+        const wx = rawX * W, wz = rawZ * W;
+        tmpObj.position.set(wx, getTerrainY(wx, wz) + 0.15 * W, wz);
+        tmpObj.rotation.set(0, THREE.MathUtils.degToRad(entry[3] || 0), 0);
+        if (geo) tmpObj.scale.set(((T.w * sx) / VILLA_GLB_W) * W, sy * W, ((T.d * sz) / VILLA_GLB_D) * W); // 배치 계획 때 잡은 땅 크기에 맞춤
+        else tmpObj.scale.set(sx * W, sy * W, sz * W);
+        tmpObj.updateMatrix();
+        const key = `${geo ? "v" + variant : "t" + fbType}:${Math.floor(wx / BG_HOUSE_CHUNK)},${Math.floor(wz / BG_HOUSE_CHUNK)}`;
+        let list = vb.get(key);
+        if (!list) vb.set(key, (list = { geo: geo || geometries[fbType], mat: geo ? mat : sharedMat, typeIdx: geo ? VILLA_GLB_FIRST + variant : fbType, items: [] }));
+        list.items.push({ matrix: tmpObj.matrix.clone(), color: WHITE });
+      }
+      vb.forEach((b) => addChunkMesh(b.geo, b.mat, b.typeIdx, b.items));
+      if (lastCharPos) updateVisibility(lastCharPos);
+    };
+    gltfLoader.load(
+      villaGlbUrl,
+      (gltf) => {
+        const geos = new Array(VILLA_GLB_COUNT).fill(null);
+        gltf.scene.traverse((obj) => {
+          const m = obj.isMesh && /^villa_(\d)_(\d)$/.exec(obj.name || "");
+          if (!m) return;
+          const v = Number(m[1]) * 4 + Number(m[2]);
+          if (v < VILLA_GLB_COUNT) {
+            geos[v] = obj.geometry;
+            if (!villaMat) villaMat = obj.material;
+          }
+        });
+        if (!villaMat || geos.some((g) => !g)) return placeVillas(null, null);
+        geos.forEach((g) => g.computeBoundingSphere());
+        villaMat.emissive = new THREE.Color(0xffcf7a);
+        villaMat.emissiveIntensity = sharedMat.emissiveIntensity;
+        villaMat.envMapIntensity = sharedMat.envMapIntensity;
+        placeVillas(geos, villaMat);
+      },
+      undefined,
+      () => placeVillas(null, null)
+    );
+  }
 
   // 방식 A 선택적 교체: 블렌더 원형 GLB(house_0~house_5)가 지정된 경우 비동기로 지오메트리·재질 스왑
   if (gltfLoader && glbUrl) {
@@ -1391,6 +1467,7 @@ export function buildBgHouses({
   const applyNight = (_h, nightLevel) => {
     const glow = nightLevel > 0.15 ? Math.min(1, (nightLevel - 0.15) / 0.75) * 1.15 : 0;
     sharedMat.emissiveIntensity = glow;
+    if (villaMat) villaMat.emissiveIntensity = glow;
   };
   if (Array.isArray(timeListeners)) {
     timeListeners.push(applyNight);
@@ -1400,7 +1477,9 @@ export function buildBgHouses({
   let lastVisibleMeshes = chunks.length;
   let lastVisibleHouses = allHouses.length;
 
+  let lastCharPos = null;
   function updateVisibility(charPos) {
+    if (charPos) lastCharPos = charPos;
     if (!enabled) {
       group.visible = false;
       lastVisibleMeshes = 0;

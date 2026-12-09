@@ -14,7 +14,7 @@ import { FENCE_TYPES, DEFAULT_FENCE_TYPE } from "./fence_types.js?v=20261125b";
 import { TERRAIN_ALIGN, TERRAIN_GLB_FILE } from "./terrain_align.js?v=20261205a";
 import * as TS from "./terrain_shapes.js?v=20261207b";
 import { BG_HOUSES, BG_HOUSE_TINTS } from "./bg_houses_data.js?v=20261207a";
-import { buildBgHouses } from "./bg_houses.js?v=20261207a";
+import { buildBgHouses } from "./bg_houses.js?v=20261209a";
 import { buildAptComplexes } from "./apt_complexes.js?v=20261207a";
 
 let bgHouseSystem = null;
@@ -741,6 +741,7 @@ async function buildStaticScene() {
     typeStyles: TYPE_STYLE,
     tints: BG_HOUSE_TINTS,
     gltfLoader,
+    villaGlbUrl: "models/villas_kr.glb?v=20261209a", // 필로티 빌라 12종(형태 3 × 외벽 4) — 빌라 자리에 무작위로
   });
   aptComplexSystem = buildAptComplexes({
     scene,
