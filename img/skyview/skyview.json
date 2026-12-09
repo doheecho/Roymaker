@@ -1215,6 +1215,14 @@
   "width": 35.667,
   "depth": 23.167
  },
+ "models/place_무학동체육관.glb": {
+  "file": "img/skyview/place_무학동체육관.webp",
+  "hash": "fd0d7308bf",
+  "minX": -12.761,
+  "minZ": -21.7,
+  "width": 25.167,
+  "depth": 39.75
+ },
  "models/place_미소김밥.glb": {
   "file": "img/skyview/place_미소김밥.webp",
   "hash": "1a6adc1bb0",
@@ -1294,6 +1302,14 @@
   "minZ": -27.889,
   "width": 68.176,
   "depth": 51.487
+ },
+ "models/place_성동고등학교.glb": {
+  "file": "img/skyview/place_성동고등학교.webp",
+  "hash": "ade20745c3",
+  "minX": -104.716,
+  "minZ": -79.352,
+  "width": 216.388,
+  "depth": 175.533
  },
  "models/place_성동공유센터.glb": {
   "file": "img/skyview/place_성동공유센터.webp",
@@ -1422,6 +1438,14 @@
   "minZ": -40.8,
   "width": 45.066,
   "depth": 83.6
+ },
+ "models/place_신당역하나은행.glb": {
+  "file": "img/skyview/place_신당역하나은행.webp",
+  "hash": "edd842d8ea",
+  "minX": -14.51,
+  "minZ": -13.893,
+  "width": 27.833,
+  "depth": 29.167
  },
  "models/place_신당유보라_01.glb": {
   "file": "img/skyview/place_신당유보라_01.webp",
@@ -1719,6 +1743,14 @@
   "width": 14.833,
   "depth": 6.417
  },
+ "models/place_왕십리자이103.glb": {
+  "file": "img/skyview/place_왕십리자이103.webp",
+  "hash": "af52f88195",
+  "minX": -25.21,
+  "minZ": -14.209,
+  "width": 50,
+  "depth": 29
+ },
  "models/place_왕십리자이105.glb": {
   "file": "img/skyview/place_왕십리자이105.webp",
   "hash": "f3d86e49f5",
@@ -1734,6 +1766,14 @@
   "minZ": -17.91,
   "width": 44,
   "depth": 34
+ },
+ "models/place_왕십리자이107.glb": {
+  "file": "img/skyview/place_왕십리자이107.webp",
+  "hash": "414253546d",
+  "minX": -20.962,
+  "minZ": -23.303,
+  "width": 53.25,
+  "depth": 31.667
  },
  "models/place_왕십리자이_01.glb": {
   "file": "img/skyview/place_왕십리자이_01.webp",
@@ -2302,6 +2342,14 @@
   "minZ": -10.666,
   "width": 13,
   "depth": 22.25
+ },
+ "models/place_황학아크로타워.glb": {
+  "file": "img/skyview/place_황학아크로타워.webp",
+  "hash": "02eb8de76e",
+  "minX": -53.177,
+  "minZ": -49.79,
+  "width": 110.076,
+  "depth": 98.18
  },
  "models/금파힐_남커뮤.glb": {
   "file": "img/skyview/금파힐_남커뮤.webp",
