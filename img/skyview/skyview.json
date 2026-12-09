@@ -1335,6 +1335,14 @@
   "width": 20.333,
   "depth": 32.667
  },
+ "models/place_센트라스127.glb": {
+  "file": "img/skyview/place_센트라스127.webp",
+  "hash": "71a9fa1ae7",
+  "minX": -76.627,
+  "minZ": -30.553,
+  "width": 190.401,
+  "depth": 62.475
+ },
  "models/place_신금호두산위브101.glb": {
   "file": "img/skyview/place_신금호두산위브101.webp",
   "hash": "5c53eb3582",
@@ -1687,6 +1695,14 @@
   "width": 16.417,
   "depth": 19.25
  },
+ "models/place_왕도교회.glb": {
+  "file": "img/skyview/place_왕도교회.webp",
+  "hash": "61a96f1182",
+  "minX": -8.4,
+  "minZ": -11.24,
+  "width": 16.25,
+  "depth": 22.25
+ },
  "models/place_왕십리민자역사.glb": {
   "file": "img/skyview/place_왕십리민자역사.webp",
   "hash": "4f48f9b078",
@@ -1702,6 +1718,14 @@
   "minZ": -3.077,
   "width": 14.833,
   "depth": 6.417
+ },
+ "models/place_왕십리자이106.glb": {
+  "file": "img/skyview/place_왕십리자이106.webp",
+  "hash": "61617b9576",
+  "minX": -21.96,
+  "minZ": -17.91,
+  "width": 44,
+  "depth": 34
  },
  "models/place_왕십리자이_01.glb": {
   "file": "img/skyview/place_왕십리자이_01.webp",
