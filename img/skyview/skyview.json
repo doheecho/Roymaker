@@ -1719,6 +1719,14 @@
   "width": 14.833,
   "depth": 6.417
  },
+ "models/place_왕십리자이105.glb": {
+  "file": "img/skyview/place_왕십리자이105.webp",
+  "hash": "f3d86e49f5",
+  "minX": -22.72,
+  "minZ": -18.02,
+  "width": 45.5,
+  "depth": 33.5
+ },
  "models/place_왕십리자이106.glb": {
   "file": "img/skyview/place_왕십리자이106.webp",
   "hash": "61617b9576",
