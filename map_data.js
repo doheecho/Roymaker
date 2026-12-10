@@ -405,15 +405,15 @@ export const PLACES = [
   { id: 504, name: "", floors: 15, type: "아파트", x: -498, z: -915, noLabel: true, model: "models/place_신당판상_10.glb", rotationDeg: -90 },
   { id: 505, name: "", floors: 15, type: "아파트", x: -560, z: -970, noLabel: true, model: "models/place_신당판상_11.glb", rotationDeg: -90 },
   { id: 506, name: "", floors: 15, type: "아파트", x: -430, z: -864, noLabel: true, model: "models/place_신당판상_12.glb" },
-  { id: 507, name: "왕십리자이", floors: 20, type: "아파트", x: 61, z: -1206, noLabel: true, model: "models/place_왕십리자이_01.glb", rotationDeg: 40 },
-  { id: 508, name: "왕십리자이", floors: 20, type: "아파트", x: 42, z: -1115, model: "models/place_왕십리자이_02.glb", rotationDeg: 33 },
-  { id: 509, name: "왕십리자이", floors: 20, type: "아파트", x: 42, z: -1027, noLabel: true, model: "models/place_왕십리자이_03.glb", rotationDeg: 24 },
-  { id: 510, name: "왕십리자이", floors: 20, type: "아파트", x: 119, z: -981, noLabel: true, model: "models/place_왕십리자이_04.glb", rotationDeg: -30 },
-  { id: 511, name: "왕십리자이", floors: 20, type: "아파트", x: 187, z: -950, noLabel: true, model: "models/place_왕십리자이_05.glb", rotationDeg: 20 },
-  { id: 512, name: "왕십리자이", floors: 20, type: "아파트", x: 30, z: -897, noLabel: true, model: "models/place_왕십리자이_06.glb", rotationDeg: -30 },
-  { id: 513, name: "왕십리자이", floors: 20, type: "아파트", x: 120, z: -882, noLabel: true, model: "models/place_왕십리자이_07.glb", rotationDeg: 20 },
   { id: 514, name: "새 건물", floors: 15, type: "아파트", x: 676.5, z: -1791.6, model: "models/place_센트라스129.glb", rotationDeg: -18.9, scaleRatio: 1.5 },
-  { id: 515, name: "새 건물", floors: 15, type: "아파트", x: 53.6, z: -1933.2, model: "models/place_센트라스101.glb", rotationDeg: -93, scaleRatio: 1.5 },
+  { id: 515, name: "새 건물", floors: 15, type: "아파트", x: -16.8, z: -2163, model: "models/place_센트라스101.glb", rotationDeg: -0.1, scaleRatio: 1.5 },
+  { id: 516, name: "새 건물", floors: 15, type: "아파트", x: 51.6, z: -1901.7, model: "models/place_센트라스127.glb", rotationDeg: -1.9, scaleRatio: 1.5 },
+  { id: 517, name: "새 건물", floors: 15, type: "아파트", x: 29.3, z: -1983.2, model: "models/place_왕십리교회.glb", rotationDeg: -17.7, scaleRatio: 1.5 },
+  { id: 518, name: "새 건물", floors: 15, type: "아파트", x: -338.4, z: -1996.6, model: "models/place_황학아크로타워.glb", rotationDeg: 11.2, scaleRatio: 1.5 },
+  { id: 519, name: "새 건물", floors: 15, type: "아파트", x: -363.9, z: -1863.9, model: "models/place_신당역하나은행.glb", rotationDeg: -11.9, scaleRatio: 1.5 },
+  { id: 520, name: "새 건물", floors: 15, type: "아파트", x: -175.9, z: -1673.3, model: "models/place_성동고등학교.glb", rotationDeg: 0.4, scaleRatio: 1.3 },
+  { id: 521, name: "새 건물", floors: 15, type: "아파트", x: 47.3, z: -1325.2, model: "models/place_무학동체육관.glb", rotationDeg: 0.4, scaleRatio: 1.5 },
+  { id: 522, name: "새 건물", floors: 15, type: "아파트", x: -12.4, z: -911.9, model: "models/place_왕도교회.glb", rotationDeg: 0.4, scaleRatio: 1.5 },
 ];
 
 // 2026-11-21 갱신: 금호파크힐스 단지 주변(위 네 상수로 폭을 정하던 구간 중 old raw 기준
