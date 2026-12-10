@@ -412,10 +412,8 @@ export const PLACES = [
   { id: 511, name: "왕십리자이", floors: 20, type: "아파트", x: 187, z: -950, noLabel: true, model: "models/place_왕십리자이_05.glb", rotationDeg: 20 },
   { id: 512, name: "왕십리자이", floors: 20, type: "아파트", x: 30, z: -897, noLabel: true, model: "models/place_왕십리자이_06.glb", rotationDeg: -30 },
   { id: 513, name: "왕십리자이", floors: 20, type: "아파트", x: 120, z: -882, noLabel: true, model: "models/place_왕십리자이_07.glb", rotationDeg: 20 },
-  { id: 514, name: "신당파인힐하나유보라", floors: 23, type: "아파트", x: -45, z: -1935, noLabel: true, model: "models/place_신당유보라_01.glb" },
-  { id: 515, name: "신당파인힐하나유보라", floors: 23, type: "아파트", x: -16, z: -1935, noLabel: true, model: "models/place_신당유보라_02.glb" },
-  { id: 516, name: "신당파인힐하나유보라", floors: 23, type: "아파트", x: 38, z: -1915, model: "models/place_신당유보라_03.glb" },
-  { id: 517, name: "신당파인힐하나유보라", floors: 23, type: "아파트", x: 70, z: -1915, noLabel: true, model: "models/place_신당유보라_04.glb" },
+  { id: 514, name: "새 건물", floors: 15, type: "아파트", x: 676.5, z: -1791.6, model: "models/place_센트라스129.glb", rotationDeg: -18.9, scaleRatio: 1.5 },
+  { id: 515, name: "새 건물", floors: 15, type: "아파트", x: 53.6, z: -1933.2, model: "models/place_센트라스101.glb", rotationDeg: -93, scaleRatio: 1.5 },
 ];
 
 // 2026-11-21 갱신: 금호파크힐스 단지 주변(위 네 상수로 폭을 정하던 구간 중 old raw 기준
