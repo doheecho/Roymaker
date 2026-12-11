@@ -15,7 +15,7 @@ import { TERRAIN_ALIGN, TERRAIN_GLB_FILE } from "./terrain_align.js?v=20261205a"
 import * as TS from "./terrain_shapes.js?v=20261207b";
 import { BG_HOUSES, BG_HOUSE_TINTS } from "./bg_houses_data.js?v=20261207a";
 import { buildBgHouses } from "./bg_houses.js?v=20261211b";
-import { createCityFill } from "./city_fill.js?v=20261211e";
+import { createCityFill } from "./city_fill.js?v=20261211f";
 import { buildAptComplexes, getLowAptKit } from "./apt_complexes.js?v=20261211a";
 
 let bgHouseSystem = null;
@@ -795,6 +795,8 @@ async function buildStaticScene() {
     noFillZones: NO_FILL_ZONES,
     fillZones: FILL_ZONES,
     getAptKit: () => getLowAptKit(timeListeners), // 5층 소규모 아파트(구축아파트 아틀라스 같이 씀)
+    timeListeners, // 거리 디테일: 밤에 가게 셔터 내리기
+    getHour: () => ((worldHour % 24) + 24) % 24,
   }).then((cf) => { cityFill = cf; }).catch((e) => console.warn("[cityFill]", e));
   aptComplexSystem = buildAptComplexes({
     scene,

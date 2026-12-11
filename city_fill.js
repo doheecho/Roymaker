@@ -12,8 +12,11 @@
 //   0) 골목길: 큰길에서 주택가 안으로 뻗는 골목과 거기서 갈라지는 옆 골목(콘크리트 포장). 집은 골목을 바라보고
 //      늘어서고, 골목 한쪽엔 전봇대·전선, 넓은 골목엔 주차 차. 처음 한 번 맵 전체를 계산한다(수십 ms, 쉬어 가며).
 //   6) 주택가 바닥: 위성사진의 옥상·마당 무늬 대신 저층 주택가 칸에 콘크리트 바닥(가장자리는 흐리게).
+//   7) 골목 바닥 표시: 노란 실선·정지선·"천천히"·맨홀·빗물받이·과속방지턱·땜질 자국, 학교 앞 골목은 빨간 포장.
+//   8) 거리 디테일(street_detail.js): 캐릭터 둘레 110m 집에만 실외기·가스 배관·물탱크·쓰레기봉투·화분·오토바이·셔터.
 // 집은 bg_houses.js(placeHouses)에 넘겨 같은 재질·인스턴싱·빌라 정밀/간이 모델 전환을 그대로 쓴다.
 import * as THREE from "three";
+import { createStreetDetail } from "./street_detail.js?v=20261211e";
 
 const CH = 300; // raw m — 채움 칸 크기
 const SUB = 60; // raw m — 집 줄 방향을 정하는 작은 칸
@@ -247,6 +250,68 @@ function makeAlleyTexture() {
   tex.anisotropy = 4;
   return tex;
 }
+// 골목 바닥 표시 그림 한 장(512²) — 칸마다 노면 표시를 메시 하나로 모아 이 그림의 조각을 붙인다
+//  [0,0,64,64] 노란 실선 · [64,0,128,64] 흰 선 · [128,0,192,64] 맨홀 · [192,0,256,64] 빗물받이
+//  [256,0,384,64] 과속방지턱(노랑·검정 빗금) · [384,0,512,64] 빨간 보호구역 포장
+//  [0,64,256,128] 아스팔트 땜질 · [0,128,256,384] "어린이 보호구역" · [256,128,512,256] "천천히"
+const MARK_RECT = {
+  yellow: [8, 8, 56, 56], white: [72, 8, 120, 56], manhole: [130, 2, 190, 62], grate: [194, 6, 254, 58],
+  bump: [258, 4, 382, 60], red: [392, 8, 504, 56], patch: [2, 66, 254, 126], school: [4, 132, 252, 380], slow: [260, 132, 508, 252],
+};
+function makeMarkAtlas() {
+  const c = document.createElement("canvas");
+  c.width = c.height = 512;
+  const g = c.getContext("2d");
+  let seed = 4421;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const speck = (x0, y0, w, h, n, a) => {
+    for (let i = 0; i < n; i++) {
+      g.fillStyle = `rgba(0,0,0,${a * rnd()})`;
+      g.fillRect(x0 + rnd() * w, y0 + rnd() * h, 1 + rnd() * 2, 1 + rnd() * 2);
+    }
+  };
+  // 노란 실선·흰 선(살짝 닳은)
+  g.fillStyle = "#e2b326"; g.fillRect(0, 0, 64, 64); speck(0, 0, 64, 64, 120, 0.35);
+  g.fillStyle = "#eeeeea"; g.fillRect(64, 0, 64, 64); speck(64, 0, 64, 64, 120, 0.3);
+  // 맨홀: 무쇠 뚜껑 + 동심원·격자 무늬
+  {
+    const cx = 160, cy = 32;
+    g.fillStyle = "#3b3a38"; g.beginPath(); g.arc(cx, cy, 30, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = "#5c5a55"; g.lineWidth = 3; g.beginPath(); g.arc(cx, cy, 27, 0, Math.PI * 2); g.stroke();
+    g.lineWidth = 1.5;
+    for (const r of [8, 15, 21]) { g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.stroke(); }
+    for (let k = 0; k < 12; k++) { const a = (k / 12) * Math.PI * 2; g.beginPath(); g.moveTo(cx + Math.cos(a) * 8, cy + Math.sin(a) * 8); g.lineTo(cx + Math.cos(a) * 25, cy + Math.sin(a) * 25); g.stroke(); }
+    g.fillStyle = "#6d6a63"; g.beginPath(); g.arc(cx, cy, 4, 0, Math.PI * 2); g.fill();
+  }
+  // 빗물받이: 철 격자
+  g.fillStyle = "#2c2b29"; g.fillRect(194, 6, 60, 52);
+  g.fillStyle = "#57544e";
+  for (let k = 0; k < 9; k++) g.fillRect(198 + k * 6.3, 10, 2.6, 44);
+  g.fillRect(194, 6, 60, 4); g.fillRect(194, 54, 60, 4);
+  // 과속방지턱: 노랑·검정 빗금
+  g.fillStyle = "#1e1e1e"; g.fillRect(256, 0, 128, 64);
+  g.fillStyle = "#e6b417";
+  for (let k = -4; k < 12; k++) { g.beginPath(); g.moveTo(256 + k * 16, 64); g.lineTo(256 + k * 16 + 8, 64); g.lineTo(256 + k * 16 + 8 + 32, 0); g.lineTo(256 + k * 16 + 32, 0); g.closePath(); g.fill(); }
+  speck(256, 0, 128, 64, 160, 0.4);
+  // 빨간 보호구역 포장(미끄럼 방지 알갱이)
+  g.fillStyle = "#a9413a"; g.fillRect(384, 0, 128, 64);
+  for (let i = 0; i < 500; i++) { const v = rnd(); g.fillStyle = v < 0.5 ? "rgba(60,15,12,0.35)" : "rgba(220,140,130,0.3)"; g.fillRect(384 + rnd() * 128, rnd() * 64, 1.5, 1.5); }
+  // 아스팔트 땜질: 가장자리가 흐린 짙은 회색
+  {
+    for (let k = 0; k < 6; k++) { g.fillStyle = `rgba(66,66,68,${0.05 + k * 0.05})`; g.fillRect(k * 3, 64 + k * 3, 256 - k * 6, 64 - k * 6); }
+    speck(0, 64, 256, 64, 300, 0.25);
+  }
+  // 글씨(흰색, 진행 방향으로 길쭉하게)
+  g.fillStyle = "#f2f2ee"; g.textAlign = "center"; g.textBaseline = "middle";
+  const tx = (text, x, y, size, sy) => { g.save(); g.translate(x, y); g.scale(1, sy); g.font = `bold ${size}px sans-serif`; g.fillText(text, 0, 0); g.restore(); };
+  tx("어린이", 128, 196, 74, 1.4);
+  tx("보호구역", 128, 318, 60, 1.4);
+  tx("천천히", 384, 192, 72, 1.35);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
 function makePoleGeos() {
   // 콘크리트 전주(높이 11m) + 완금(가로대) + 애자, A형은 변압기 둘
   const pole = new THREE.CylinderGeometry(0.15, 0.24, 11, 6, 1, true);
@@ -271,6 +336,7 @@ export async function createCityFill(opts) {
     roads = [], places = [], parks = [], intersectionZones = [], fences = [], aptComplexes = [],
     staticHouses = [], isForbidden = null, isShapeArea = null, buildingFootprints = {}, typeStyles = {},
     getCarModel = null, viewRange = 58, noFillZones = [], fillZones = [], getAptKit = null,
+    timeListeners = null, getHour = null,
   } = opts;
   let landuse;
   try {
@@ -1108,6 +1174,31 @@ export async function createCityFill(opts) {
   const root = new THREE.Group();
   root.name = "CityFill";
   scene.add(root);
+  const street = createStreetDetail({ root, worldScale: W, getTerrainY, timeListeners, getHour });
+  let streetDirty = true, streetT = 0;
+  // 캐릭터 둘레 R(raw) 안의 집과 큰길 쪽 골목 입구
+  const nearHouses = [], nearMouths = [], nmTmp = [];
+  function streetNear(px, pz, R) {
+    nearHouses.length = 0;
+    nearMouths.length = 0;
+    for (const ch of live.values()) {
+      if (!ch.houses) continue;
+      const dx = Math.max(ch.ci * CH - px, 0, px - (ch.ci + 1) * CH), dz = Math.max(ch.cj * CH - pz, 0, pz - (ch.cj + 1) * CH);
+      if (Math.hypot(dx, dz) > R) continue;
+      for (const h of ch.houses) nearHouses.push(h);
+    }
+    alleyGrid.query(px, pz, R, nmTmp);
+    const seen = new Set();
+    for (const sg of nmTmp) {
+      if (seen.has(sg.ai)) continue;
+      seen.add(sg.ai);
+      const a = alleys[sg.ai];
+      if (a.level !== 1 || !markInfo(a).mouth) continue;
+      const p = a.at(0);
+      nearMouths.push({ x: p.x, z: p.z, ux: p.ux, uz: p.uz, w: a.w });
+    }
+    return { houses: nearHouses, mouths: nearMouths };
+  }
   const tmpM = new THREE.Matrix4(), tmpQ = new THREE.Quaternion(), tmpV = new THREE.Vector3(), tmpS = new THREE.Vector3(), yAxis = new THREE.Vector3(0, 1, 0);
   const tmpC = new THREE.Color();
   function instanced(geo, mat, items, fill) {
@@ -1174,6 +1265,207 @@ export async function createCityFill(opts) {
     m.receiveShadow = true;
     m.matrixAutoUpdate = false;
     m.userData.ownGeo = true;
+    return m;
+  }
+
+  // ── 골목 바닥 표시: 가장자리 노란 실선(주정차 금지)·정지선·"천천히"·맨홀·빗물받이·과속방지턱·땜질 자국,
+  //    학교 앞 골목 입구는 빨간 보호구역 포장 + "어린이 보호구역". 칸마다 메시 하나(그림 한 장)로 모은다 ──
+  const markMat = new THREE.MeshStandardMaterial({
+    map: makeMarkAtlas(), vertexColors: true, transparent: true, depthWrite: false, roughness: 0.9,
+    polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+  });
+  const MARK_LIFT = 0.045;
+  let markMs = 0; // 점검용: 바닥 표시를 만드는 데 쓴 시간 합
+  const mTmp = [];
+  function onOtherAlley(x, z, selfId, pad) {
+    alleyGrid.query(x, z, 0, mTmp);
+    for (const s of mTmp) {
+      if (s.ai === selfId) continue;
+      const c = s.w * 0.5 + A_PAVE + pad;
+      if (segDist2(x, z, s.ax, s.az, s.bx, s.bz) < c * c) return true;
+    }
+    return false;
+  }
+  let schoolSegs = null;
+  const alleyMarkInfo = new Map(); // 골목 id → { school, mouth(큰길 입구) } — 칸이 바뀌어도 같게
+  function markInfo(a) {
+    let inf = alleyMarkInfo.get(a.id);
+    if (inf) return inf;
+    if (!schoolSegs) schoolSegs = roadSegs.filter((sg) => sg.kind === "school");
+    const p0 = a.at(0);
+    const mouth = a.level === 1 ? roadHit(p0.x - p0.ux * 0.5, p0.z - p0.uz * 0.5, -1, 0.6) : null;
+    let school = false;
+    if (a.level === 1) {
+      if (mouth && mouth.kind === "school") school = true;
+      else for (const sg of schoolSegs) if (segDist2(p0.x, p0.z, sg.ax, sg.az, sg.bx, sg.bz) < 120 * 120) { school = true; break; }
+    }
+    inf = { school, mouth: !!mouth };
+    alleyMarkInfo.set(a.id, inf);
+    return inf;
+  }
+  function markMesh(alist, x0, z0) {
+    const pos = [], uv = [], col = [], idx = [];
+    const own = (x, z) => x >= x0 && x < x0 + CH && z >= z0 && z < z0 + CH;
+    const R = (k) => { const r = MARK_RECT[k]; return [r[0] / 512, r[2] / 512, 1 - r[1] / 512, 1 - r[3] / 512]; }; // u0, u1, v앞, v뒤
+    // 가운데 (cx,cz), 앞 방향 (fx,fz), 반길이 hl·반폭 hw(raw). 그림 위쪽 = 앞, 왼쪽 = 앞을 볼 때 왼쪽
+    const quad = (cx, cz, fx, fz, hl, hw, k, tint = 1, hump = 0, lift = MARK_LIFT) => {
+      const [u0, u1, vF, vB] = R(k);
+      const rx = -fz, rz = fx;
+      const rows = hump ? [0, 0.5, 1] : [0, 1];
+      const base = pos.length / 3;
+      for (const t of rows) {
+        const al = -hl + 2 * hl * t, h = hump && t === 0.5 ? hump : 0;
+        for (const sg of [-1, 1]) {
+          const x = cx + fx * al + rx * hw * sg, z = cz + fz * al + rz * hw * sg;
+          pos.push(x * W, getTerrainY(x * W, z * W) + lift + h, z * W);
+          uv.push(sg < 0 ? u0 : u1, vB + (vF - vB) * t);
+          col.push(tint, tint, tint);
+        }
+      }
+      for (let q = 0; q < rows.length - 1; q++) {
+        const b = base + q * 2;
+        idx.push(b, b + 1, b + 3, b, b + 3, b + 2);
+      }
+    };
+    const tanAt = (a, d) => {
+      const p0 = a.at(Math.max(0, d - 0.8)), p1 = a.at(Math.min(a.len, d + 0.8));
+      const dx = p1.x - p0.x, dz = p1.z - p0.z, l = Math.hypot(dx, dz) || 1;
+      return [dx / l, dz / l];
+    };
+    // 골목을 따라가는 띠 한 토막(d0~d1, 가운데선에서 off만큼 옆, 반폭 hw)
+    const strip = (a, d0, d1, off, hw, k, tint = 1) => {
+      const [u0, u1, vF, vB] = R(k);
+      const base = pos.length / 3;
+      for (const [d, v] of [[d0, vB], [d1, vF]]) {
+        const p = a.at(d);
+        const [tx, tz] = tanAt(a, d);
+        const rx = -tz, rz = tx;
+        for (const sg of [-1, 1]) {
+          const o = off + hw * sg;
+          const x = p.x + rx * o, z = p.z + rz * o;
+          pos.push(x * W, getTerrainY(x * W, z * W) + MARK_LIFT, z * W);
+          uv.push(sg < 0 ? u0 : u1, v);
+          col.push(tint, tint, tint);
+        }
+      }
+      idx.push(base, base + 1, base + 3, base, base + 3, base + 2);
+    };
+    const sideOf = (a, d, off) => {
+      const p = a.at(d);
+      const [tx, tz] = tanAt(a, d);
+      return [p.x - tz * off, p.z + tx * off, tx, tz];
+    };
+    let n = 0;
+    for (const a of alist) {
+      const r = rngFrom(a.id, 7, 3131);
+      const inf = markInfo(a);
+      const pw = a.w * 0.5 + A_PAVE - 0.1;
+      // 빨간 보호구역 포장(입구~26m) + 글씨
+      if (inf.school) {
+        const L = Math.min(26, a.len - 2);
+        const m = Math.max(1, Math.ceil(L / 3));
+        for (let k = 0; k < m; k++) {
+          const d0 = 0.4 + ((L - 0.4) * k) / m, d1 = 0.4 + ((L - 0.4) * (k + 1)) / m;
+          const pm = a.at((d0 + d1) * 0.5);
+          if (own(pm.x, pm.z)) { strip(a, d0, d1, 0, pw, "red"); n++; }
+        }
+        const pt = a.at(Math.min(10, L * 0.45));
+        if (own(pt.x, pt.z)) {
+          const [tx, tz] = tanAt(a, Math.min(10, L * 0.45));
+          const hw = Math.min(a.w * 0.42, 1.8);
+          quad(pt.x, pt.z, tx, tz, hw * 1.35, hw, "school", 1, 0, MARK_LIFT + 0.002);
+          n++;
+        }
+      }
+      // 큰길 입구: 흰 정지선 + "천천히"(골목에서 큰길로 나가는 차가 보게)
+      if (inf.mouth && !inf.school) {
+        const p = a.at(1.6);
+        if (own(p.x, p.z)) {
+          const [tx, tz] = tanAt(a, 1.6);
+          quad(p.x, p.z, tx, tz, 0.2, a.w * 0.5 - 0.2, "white");
+          n++;
+        }
+        if (r() < 0.6 && a.len > 24) {
+          const q = a.at(6.5);
+          if (own(q.x, q.z)) {
+            const [tx, tz] = tanAt(a, 6.5);
+            const hw = Math.min(a.w * 0.4, 1.6);
+            quad(q.x, q.z, -tx, -tz, hw * 1.05, hw, "slow");
+            n++;
+          }
+        }
+      }
+      // 가장자리 노란 실선(주정차 금지) — 다른 골목·큰길과 만나는 곳은 끊는다
+      if ((a.level === 1 || r() < 0.45) && a.w >= 4.3) {
+        const off = a.w * 0.5 - 0.32;
+        const m = Math.max(1, Math.ceil(a.len / 1.5));
+        for (const sg of [-1, 1]) {
+          for (let k = 0; k < m; k++) {
+            const d0 = (a.len * k) / m, d1 = (a.len * (k + 1)) / m;
+            const dm = (d0 + d1) * 0.5;
+            if (dm < 2.2 || (a.joined && dm > a.len - 2)) continue;
+            const [x, z] = sideOf(a, dm, off * sg);
+            if (!own(x, z)) continue;
+            if (onOtherAlley(x, z, a.id, 0.3) || roadHit(x, z, -1, 0.3)) continue;
+            strip(a, d0, d1, off * sg, 0.075, "yellow", 0.9 + ((k * 7 + a.id) % 5) * 0.03);
+            n++;
+          }
+        }
+      }
+      // 과속방지턱(큰길에서 들어와 14~20m)
+      if (a.level === 1 && a.len > 45 && r() < 0.6) {
+        const d = 14 + r() * 6;
+        const p = a.at(d);
+        if (own(p.x, p.z) && !onOtherAlley(p.x, p.z, a.id, 1)) {
+          const [tx, tz] = tanAt(a, d);
+          quad(p.x, p.z, tx, tz, 0.8, a.w * 0.5 - 0.05, "bump", 1, 0.016);
+          n++;
+        }
+      }
+      // 맨홀(가운데 근처)
+      for (let d = 8 + r() * 14; d < a.len - 4; d += 22 + r() * 26) {
+        const [x, z, tx, tz] = sideOf(a, d, (r() - 0.5) * a.w * 0.35);
+        if (!own(x, z)) continue;
+        quad(x, z, tx, tz, 0.36, 0.36, "manhole", 0.9 + r() * 0.2);
+        n++;
+      }
+      // 빗물받이(가장자리)
+      for (let d = 5 + r() * 10, sg = r() < 0.5 ? 1 : -1; d < a.len - 3; d += 16 + r() * 20, sg = -sg) {
+        const [x, z, tx, tz] = sideOf(a, d, (a.w * 0.5 - 0.3) * sg);
+        if (!own(x, z) || onOtherAlley(x, z, a.id, 0.2)) continue;
+        quad(x, z, tx, tz, 0.45, 0.2, "grate");
+        n++;
+      }
+      // 아스팔트 땜질 자국 + 가끔 길게 판 배관 공사 자국
+      const np = Math.floor((a.len / 40) * (0.4 + r()));
+      for (let k = 0; k < np; k++) {
+        const d = 3 + r() * (a.len - 6);
+        const [x, z, tx, tz] = sideOf(a, d, (r() - 0.5) * a.w * 0.5);
+        if (!own(x, z)) continue;
+        const yaw = (r() - 0.5) * 0.25, c = Math.cos(yaw), s = Math.sin(yaw);
+        quad(x, z, tx * c - tz * s, tx * s + tz * c, 0.6 + r() * 1.2, 0.4 + r() * Math.min(0.7, a.w * 0.25), "patch", 0.8 + r() * 0.35);
+        n++;
+      }
+      if (r() < 0.35 && a.len > 20) {
+        const hl = 3 + r() * 4, d = hl + 1 + r() * Math.max(0, a.len - 2 * hl - 2);
+        const [x, z, tx, tz] = sideOf(a, d, (r() - 0.5) * a.w * 0.45);
+        if (own(x, z)) { quad(x, z, tx, tz, hl, 0.3 + r() * 0.15, "patch", 0.75 + r() * 0.2); n++; }
+      }
+    }
+    if (!idx.length) return null;
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+    g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    g.computeBoundingSphere();
+    const m = new THREE.Mesh(g, markMat);
+    m.receiveShadow = true;
+    m.renderOrder = 1;
+    m.matrixAutoUpdate = false;
+    m.userData.ownGeo = true;
+    m.userData.marks = n;
     return m;
   }
 
@@ -1304,6 +1596,7 @@ export async function createCityFill(opts) {
 
     // 집
     const houses = housesForChunk(ci, cj);
+    ch.houses = houses;
     if (houses.length) {
       ch.houseHandle = bgHouses.placeHouses(houses.map((h) => [h.t, h.x, h.z, (h.rot * 180) / Math.PI, h.sx, h.sy, h.sz, h.tint, h.wy]));
       // 필로티 빌라 1층 주차장에 차 1~2대
@@ -1381,6 +1674,10 @@ export async function createCityFill(opts) {
     }
     const am = alleyMesh(alleysInChunk, ci * CH, cj * CH);
     if (am) { ch.group.add(am); ch.meshes.push(am); }
+    const tMk = performance.now();
+    const mk = markMesh(alleysInChunk, ci * CH, cj * CH);
+    markMs += performance.now() - tMk;
+    if (mk) { ch.group.add(mk); ch.meshes.push(mk); }
     const gm = groundMesh(ci, cj);
     if (gm) { ch.group.add(gm); ch.meshes.push(gm); }
     polesForChunk(ci, cj, poles, wires, ch.carItems, segsInChunk, alleysInChunk);
@@ -1418,12 +1715,15 @@ export async function createCityFill(opts) {
     buildCars(ch);
     ch.group.matrixAutoUpdate = false;
     root.add(ch.group);
-    ch.counts = { houses: houses.length, apts: apts.length, trees: trees.length, poles: poles.length, cars: ch.carItems.length, alleys: alleysInChunk.length };
+    ch.counts = { houses: houses.length, apts: apts.length, trees: trees.length, poles: poles.length, cars: ch.carItems.length, alleys: alleysInChunk.length, marks: mk ? mk.userData.marks : 0 };
     // 점검용 표본(상가·전주·골목 차 위치 하나씩)
     const com = houses.find((h) => h.t >= 9 && h.t <= 11), pole = poles.find((p) => p.trans) || poles[0], car = ch.carItems.find((c) => c.y == null && !c.apt);
     const al = alleysInChunk.find((q) => q.level === 1 && q.len > 60);
     const ap = al && al.at(al.len * 0.35);
-    ch.sample = { apt: apts[0] && [apts[0].x, apts[0].z, apts[0].rot], com: com && [com.x, com.z, com.rot], pole: pole && [pole.x, pole.z, pole.rot], car: car && [car.x, car.z, car.rot], alley: ap && [ap.x, ap.z, Math.atan2(ap.ux, ap.uz)] };
+    const sa = alleysInChunk.find((q) => alleyMarkInfo.get(q.id)?.school), ma = alleysInChunk.find((q) => alleyMarkInfo.get(q.id)?.mouth && !alleyMarkInfo.get(q.id)?.school && q.len > 40);
+    const sp = sa && sa.at(Math.min(18, sa.len - 1)), mp = ma && ma.at(14);
+    const vl = houses.find((h) => h.t >= 100 && h.t < 104);
+    ch.sample = { apt: apts[0] && [apts[0].x, apts[0].z, apts[0].rot], com: com && [com.x, com.z, com.rot], pole: pole && [pole.x, pole.z, pole.rot], car: car && [car.x, car.z, car.rot], alley: ap && [ap.x, ap.z, Math.atan2(ap.ux, ap.uz)], school: sp && [sp.x, sp.z, Math.atan2(sp.ux, sp.uz)], mouth: mp && [mp.x, mp.z, Math.atan2(mp.ux, mp.uz)], villa: vl && [vl.x, vl.z, vl.rot] };
     return ch;
   }
 
@@ -1460,12 +1760,13 @@ export async function createCityFill(opts) {
       if (!enabled) break;
       const ch = buildChunk(i, j);
       live.set(ch.key, ch);
+      streetDirty = true;
       if (performance.now() - t0 > 6) break;
     }
     for (const [key, ch] of live) {
       const dx = Math.max(ch.ci * CH - px, 0, px - (ch.ci + 1) * CH), dz = Math.max(ch.cj * CH - pz, 0, pz - (ch.cj + 1) * CH);
       const d = Math.hypot(dx, dz);
-      if (d > dropR) { disposeChunk(ch); live.delete(key); continue; }
+      if (d > dropR) { disposeChunk(ch); live.delete(key); streetDirty = true; continue; }
       const vis = enabled && d * W < range;
       ch.group.visible = vis;
       if (vis) {
@@ -1477,6 +1778,13 @@ export async function createCityFill(opts) {
         if (!ch.carsBuilt) buildCars(ch);
       }
     }
+    // 거리 디테일: 15m 넘게 움직였거나, 칸이 바뀌고 0.5초 지났을 때만 다시 채운다
+    if (enabled) {
+      const now = performance.now();
+      const force = streetDirty && now - streetT > 500;
+      if (street.update(px, pz, force, (R) => streetNear(px, pz, R))) { streetDirty = false; streetT = now; }
+    }
+    street.setVisible(enabled);
   }
 
   const api = {
@@ -1485,14 +1793,17 @@ export async function createCityFill(opts) {
     setViewRange(r) { range = r; },
     setEnabled(v) { enabled = !!v; root.visible = enabled; },
     stats() {
-      let houses = 0, apts = 0, trees = 0, poles = 0, cars = 0, draws = 0;
+      let houses = 0, apts = 0, trees = 0, poles = 0, cars = 0, draws = 0, marks = 0;
       for (const ch of live.values()) {
+        marks += ch.counts.marks || 0;
         houses += ch.counts.houses; apts += ch.counts.apts; trees += ch.counts.trees; poles += ch.counts.poles; cars += ch.counts.cars;
         if (ch.group.visible) ch.group.traverse((o) => { if ((o.isMesh || o.isLineSegments) && o.visible) draws++; });
       }
-      return { chunks: live.size, houses, apts, aptSitesTotal: aptSites.length, townZones: townZones.length, trees, poles, cars, fillDraws: draws, alleysTotal: alleys.length };
+      return { street: street.stats(), chunks: live.size, houses, apts, aptSitesTotal: aptSites.length, townZones: townZones.length, trees, poles, cars, marks, markMs: Math.round(markMs), fillDraws: draws, alleysTotal: alleys.length };
     },
     samples() { return [...live.values()].map((ch) => ch.sample); },
+    nearHouses() { return nearHouses.map((h) => [h.t, +h.x.toFixed(1), +h.z.toFixed(1)]); }, // 점검용
+
   };
   if (typeof window !== "undefined") window.__cityFill = api;
   return api;
