@@ -15,7 +15,7 @@ import { TERRAIN_ALIGN, TERRAIN_GLB_FILE } from "./terrain_align.js?v=20261205a"
 import * as TS from "./terrain_shapes.js?v=20261207b";
 import { BG_HOUSES, BG_HOUSE_TINTS } from "./bg_houses_data.js?v=20261207a";
 import { buildBgHouses } from "./bg_houses.js?v=20261211a";
-import { createCityFill } from "./city_fill.js?v=20261211a";
+import { createCityFill } from "./city_fill.js?v=20261211b";
 import { buildAptComplexes } from "./apt_complexes.js?v=20261207a";
 
 let bgHouseSystem = null;
