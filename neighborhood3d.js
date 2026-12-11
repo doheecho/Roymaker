@@ -14,8 +14,8 @@ import { FENCE_TYPES, DEFAULT_FENCE_TYPE } from "./fence_types.js?v=20261125b";
 import { TERRAIN_ALIGN, TERRAIN_GLB_FILE } from "./terrain_align.js?v=20261205a";
 import * as TS from "./terrain_shapes.js?v=20261207b";
 import { BG_HOUSES, BG_HOUSE_TINTS } from "./bg_houses_data.js?v=20261207a";
-import { buildBgHouses } from "./bg_houses.js?v=20261211a";
-import { createCityFill } from "./city_fill.js?v=20261211b";
+import { buildBgHouses } from "./bg_houses.js?v=20261211b";
+import { createCityFill } from "./city_fill.js?v=20261211c";
 import { buildAptComplexes } from "./apt_complexes.js?v=20261207a";
 
 let bgHouseSystem = null;
@@ -40,6 +40,8 @@ const INTERSECTION_ZONES = Array.isArray(MAP_DATA.INTERSECTION_ZONES) ? MAP_DATA
 const APT_COMPLEXES = Array.isArray(MAP_DATA.APT_COMPLEXES) ? MAP_DATA.APT_COMPLEXES : [];
 // 강(맵 에디터 "💧 물(강) 추가"): 중심선(pts)+width(폭)+depth(주변 지형보다 몇 m 아래)+bankWidth(고수부지 폭)
 const WATERS = Array.isArray(MAP_DATA.WATERS) ? MAP_DATA.WATERS : [];
+// 맵 에디터 "🚫 자동건물 지우기" 구역 — 안에는 자동 주택(위성사진 채움·도로 자동 배치)이 안 생긴다(예전 map_data.js엔 없을 수 있음)
+const NO_FILL_ZONES = Array.isArray(MAP_DATA.NO_FILL_ZONES) ? MAP_DATA.NO_FILL_ZONES : [];
 
 const ASSET_VERSION = "20261207b";
 
@@ -748,6 +750,7 @@ async function buildStaticScene() {
     tints: BG_HOUSE_TINTS,
     gltfLoader,
     villaGlbUrl: "models/villas_kr.glb?v=20261211a", // 필로티 빌라 12종(형태 3 × 외벽 4) — 빌라 자리에 무작위로
+    noFillZones: NO_FILL_ZONES,
   });
   // 휴대폰처럼 터치 화면이면 배경 건물을 조금 덜 멀리까지 그린다(과부하 방지)
   const coarse = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
@@ -782,6 +785,7 @@ async function buildStaticScene() {
     typeStyles: TYPE_STYLE,
     getCarModel: (key) => carModelCache?.[key] || null,
     viewRange: fillRange,
+    noFillZones: NO_FILL_ZONES,
   }).then((cf) => { cityFill = cf; }).catch((e) => console.warn("[cityFill]", e));
   aptComplexSystem = buildAptComplexes({
     scene,

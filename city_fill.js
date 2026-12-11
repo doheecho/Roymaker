@@ -268,7 +268,7 @@ export async function createCityFill(opts) {
     scene, bgHouses, getTerrainY, worldScale: W, landuseUrl, landuseMetaUrl,
     roads = [], places = [], parks = [], intersectionZones = [], fences = [], aptComplexes = [],
     staticHouses = [], isForbidden = null, isShapeArea = null, buildingFootprints = {}, typeStyles = {},
-    getCarModel = null, viewRange = 58,
+    getCarModel = null, viewRange = 58, noFillZones = [],
   } = opts;
   let landuse;
   try {
@@ -345,6 +345,23 @@ export async function createCityFill(opts) {
     if (!f?.a || !f?.b) continue;
     const s = { ax: f.a[0], az: f.a[1], bx: f.b[0], bz: f.b[1] };
     fenceGrid.add(s, Math.min(s.ax, s.bx) - 4, Math.min(s.az, s.bz) - 4, Math.max(s.ax, s.bx) + 4, Math.max(s.az, s.bz) + 4);
+  }
+  // 맵 에디터 "🚫 자동건물 지우기" 구역: clear "houses" = 집만 안 세움, 그 밖(기본 "all") = 집·골목·전봇대·주택가 바닥까지 비움
+  const noFillGrid = new Grid(80);
+  for (const z of Array.isArray(noFillZones) ? noFillZones : []) {
+    if (!z || !Array.isArray(z.pts) || z.pts.length < 3) continue;
+    const poly = z.pts.map((p) => [+p[0], +p[1]]);
+    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+    for (const [x, zz] of poly) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, zz); z1 = Math.max(z1, zz); }
+    noFillGrid.add({ poly, level: z.clear === "houses" ? 1 : 2 }, x0, z0, x1, z1);
+  }
+  const nfTmp = [];
+  // 0 = 구역 밖, 1 = 집만 지우는 구역, 2 = 다 지우는 구역
+  function noFillAt(x, z) {
+    noFillGrid.query(x, z, 0, nfTmp);
+    let lv = 0;
+    for (const it of nfTmp) if (it.level > lv && pointInPoly(x, z, it.poly)) lv = it.level;
+    return lv;
   }
   const tmp = [];
   const fresh = () => ++stamp;
@@ -446,6 +463,7 @@ export async function createCityFill(opts) {
     return [x + dx * t, z + dz * t];
   }
   function corridorFree(x, z, dx, dz, hw) {
+    if (noFillAt(x, z) === 2) return false;
     if (!isFree(x, z) || !isFree(x - dz * hw, z + dx * hw) || !isFree(x + dz * hw, z - dx * hw)) return false;
     if (nearFence(x, z, hw + 0.5)) return false;
     return !obbBlocked(makeObb(x, z, hw + 0.4, A_STEP * 0.5, Math.atan2(dx, dz)));
@@ -677,7 +695,8 @@ export async function createCityFill(opts) {
   // 집 자리 정적 조건(땅·도로·골목·울타리·기존 건물·경사) — 통과하면 바닥 높이(월드), 아니면 null
   function houseFits(o) {
     const x = o.cx, z = o.cz;
-    if (!isFree(x, z) || nearRoad(x, z)) return null;
+    if (!isFree(x, z) || nearRoad(x, z) || noFillAt(x, z)) return null;
+    for (const [qx, qz] of o.corners) if (noFillAt(qx, qz)) return null;
     let lowCorners = 0;
     for (const [qx, qz] of o.corners) {
       if (!isFree(qx, qz) || nearRoad(qx, qz)) return null;
@@ -1080,7 +1099,7 @@ export async function createCityFill(opts) {
       for (let c = 0; c < NC; c++) {
         if (landuse.at(c0 + c, r0 + r) !== LOWRISE) continue;
         const [x, z] = landuse.toRaw(c0 + c + 0.5, r0 + r + 0.5);
-        if (!isFree(x, z) || inPlace(x, z)) continue;
+        if (!isFree(x, z) || inPlace(x, z) || noFillAt(x, z) === 2) continue;
         cov[r * NC + c] = 1;
         any = true;
       }

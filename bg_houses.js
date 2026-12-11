@@ -1500,8 +1500,9 @@ export function buildBgHouses({
   gltfLoader = null,
   glbUrl = null,
   villaGlbUrl = null,
+  noFillZones = [], // 맵 에디터 "🚫 자동건물 지우기" 구역 — 안에 든 자동 주택(도로 자동 배치)은 빼고 만든다
 }) {
-  const autoFromRoads = roads.length
+  const autoAll = roads.length
     ? generateBgHousesFromRoads({
         roads,
         places,
@@ -1517,6 +1518,8 @@ export function buildBgHouses({
         tintsCount: tints.length || 1,
       })
     : [];
+  const zonePolys = (Array.isArray(noFillZones) ? noFillZones : []).filter((z) => z && Array.isArray(z.pts) && z.pts.length >= 3).map((z) => z.pts);
+  const autoFromRoads = zonePolys.length ? autoAll.filter((e) => !zonePolys.some((poly) => pointInPoly2DLocal(e[1], e[2], poly))) : autoAll;
   const allHouses = [...autoFromRoads, ...(Array.isArray(bgHousesData) ? bgHousesData : [])];
 
   const W = worldScale;

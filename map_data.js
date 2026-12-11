@@ -1068,3 +1068,8 @@ export const APT_COMPLEXES = [
 export const WATERS = [
 ];
 
+// 자동건물 지우기 구역 — map_editor.html의 "🚫 자동건물 지우기"로 다룬다.
+// 게임이 위성사진으로 자동으로 채운 주택가(빌라·상가·골목·전봇대·주택가 바닥)와 도로 "주택자동" 집이 이 다각형 안에는
+// 생기지 않는다. clear: "houses"면 집만 빼고 골목·바닥은 남긴다(없으면 전부 비움).
+export const NO_FILL_ZONES = [
+];
