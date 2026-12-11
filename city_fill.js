@@ -1,9 +1,10 @@
 // ── 서울 성동구 느낌 "도시 자동 채움" ──
 // 맵을 하나하나 설정하지 않아도 실제 동네처럼 보이게, 캐릭터 주변 구역(300m 칸)만 그때그때 만들어 붙이고
 // 멀어지면 치운다(로딩 시간·메모리 그대로). 모든 배치는 위치 해시로 정해져서 다시 와도 똑같다.
-//   1) 저층 주택가: 위성사진으로 미리 분류한 토지 이용 마스크(img/landuse_core.png, tools/make_landuse)에서
-//      "저층 주택가" 칸만 빌라·다가구·단독·연립·근생으로 촘촘히 채운다. 큰길가 첫 줄은 간판 달린 상가 빌딩.
-//      아파트 단지·산·강·학교·공원·기존 건물·도로는 자동으로 피한다.
+//   1) 저층 주택가: 맵 에디터 "🏘️ 자동 주택가 구역"(map_data.js FILL_ZONES, style "town")으로 그린 다각형 안만
+//      필로티 빌라(4·5층 GLB 12종)·다가구·단독·연립으로 촘촘히 채운다. 구역마다 shops면 큰길가 첫 줄은 간판 단
+//      근생 상가 빌딩·1층 가게 주택, apts면 사이사이 5층 소규모 아파트(앞마당 주차). 위성사진 마스크의 저층 주택가는
+//      이제 쓰지 않는다(숲 칸만 쓴다). 아파트 단지·산·강·학교·공원·기존 건물·도로는 자동으로 피한다.
 //   2) 숲: 마스크의 "숲·녹지" 칸(응봉산·매봉산·서울숲·단지 녹지)에 활엽수·소나무.
 //   3) 가로수: 보도 있는 큰길 양옆에 은행나무·플라타너스.
 //   4) 전봇대 + 전깃줄: 주택가 골목·이면도로에 콘크리트 전주, 전선 늘어짐, 길 건너 집으로 들어가는 인입선.
@@ -151,6 +152,7 @@ async function loadLanduse(url, metaUrl) {
     return [(u * cv[1] - cu[1] * v) / det, (cu[0] * v - cv[0] * u) / det];
   };
   f.toCell = (x, z) => [(cu[0] * x + cu[1] * z + cu[2]) / cell, (cv[0] * x + cv[1] * z + cv[2]) / cell];
+  f.data = data; f.W = W; f.H = H;
   return f;
 }
 
@@ -268,7 +270,7 @@ export async function createCityFill(opts) {
     scene, bgHouses, getTerrainY, worldScale: W, landuseUrl, landuseMetaUrl,
     roads = [], places = [], parks = [], intersectionZones = [], fences = [], aptComplexes = [],
     staticHouses = [], isForbidden = null, isShapeArea = null, buildingFootprints = {}, typeStyles = {},
-    getCarModel = null, viewRange = 58, noFillZones = [],
+    getCarModel = null, viewRange = 58, noFillZones = [], fillZones = [], getAptKit = null,
   } = opts;
   let landuse;
   try {
@@ -278,6 +280,50 @@ export async function createCityFill(opts) {
     return null;
   }
   const TYPES = bgHouses.types;
+
+  // ── 주택가 구역(FILL_ZONES "town"): 위성사진의 저층 주택가 칸은 지우고, 그린 구역을 그 칸들에 칠한다(숲 칸은 그대로) ──
+  const townZones = (Array.isArray(fillZones) ? fillZones : [])
+    .filter((z) => z && Array.isArray(z.pts) && z.pts.length >= 3 && (!z.style || z.style === "town"))
+    .map((z, i) => ({ id: i + 1, name: z.name || "", pts: z.pts.map((p) => [+p[0], +p[1]]), shops: z.shops !== false, apts: !!z.apts }));
+  const zoneGrid = new Grid(80);
+  {
+    const d = landuse.data, GW = landuse.W, GH = landuse.H;
+    for (let i = 0; i < d.length; i++) if (d[i] === LOWRISE) d[i] = 0;
+    let cells = 0;
+    for (const zn of townZones) {
+      let c0 = Infinity, c1 = -Infinity, r0 = Infinity, r1 = -Infinity, x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+      for (const [x, z] of zn.pts) {
+        const [c, r] = landuse.toCell(x, z);
+        c0 = Math.min(c0, c); c1 = Math.max(c1, c); r0 = Math.min(r0, r); r1 = Math.max(r1, r);
+        x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z);
+      }
+      zn.box = [x0, z0, x1, z1];
+      zoneGrid.add(zn, x0, z0, x1, z1);
+      for (let r = Math.max(0, Math.floor(r0)); r <= Math.min(GH - 1, Math.ceil(r1)); r++) {
+        for (let c = Math.max(0, Math.floor(c0)); c <= Math.min(GW - 1, Math.ceil(c1)); c++) {
+          const [x, z] = landuse.toRaw(c + 0.5, r + 0.5);
+          if (!pointInPoly(x, z, zn.pts)) continue;
+          d[r * GW + c] = LOWRISE;
+          cells++;
+        }
+      }
+    }
+    if (townZones.length) console.log(`[cityFill] 자동 주택가 구역 ${townZones.length}곳 · ${cells}칸`);
+  }
+  const zTmp = [];
+  // 이 자리가 든 주택가 구역(없으면 null) — 다각형으로 정확히
+  function townZoneAt(x, z) {
+    zoneGrid.query(x, z, 0, zTmp);
+    for (const zn of zTmp) if (pointInPoly(x, z, zn.pts)) return zn;
+    return null;
+  }
+  // 집 종류 비율(빌라 "v" = 필로티 4·5층 GLB 12종 중 무작위). shops가 꺼진 구역은 상가·1층 가게 주택(2) 없이
+  const MIX_FRONT_SHOPS = [[9, 26], [10, 20], [11, 10], [2, 26], [1, 8], ["v", 10]];
+  const MIX_FRONT_HOMES = [[1, 14], [0, 10], [4, 12], [5, 8], ["v", 42]];
+  const MIX_INNER_SHOPS = [[0, 15], [1, 9], [2, 6], [3, 10], [4, 16], [5, 8], ["v", 36]];
+  const MIX_INNER_HOMES = [[0, 15], [1, 9], [3, 10], [4, 16], [5, 8], ["v", 40]];
+  const MIX_ALLEY_SHOPS = [[0, 13], [1, 9], [2, 5], [3, 10], [4, 16], [5, 9], ["v", 38]];
+  const MIX_ALLEY_HOMES = [[0, 13], [1, 9], [3, 10], [4, 16], [5, 9], ["v", 42]];
 
   // ── 정적 색인 ──
   const stampOf = new WeakMap();
@@ -656,13 +702,15 @@ export async function createCityFill(opts) {
         const x = s * ux + t * nx, z = s * uz + t * nz;
         if (x < x0 || x >= x1 || z < z0 || z >= z1) continue;
         if (landuse(x, z) !== LOWRISE) continue;
-        // 종류: 큰길(14m↑) 첫 줄은 근생 상가 빌딩 위주, 안쪽은 빌라·다가구·단독
+        const zn = townZoneAt(x, z);
+        if (!zn) continue;
+        // 종류: 큰길(14m↑) 첫 줄은 근생 상가 빌딩 위주(상가 섞는 구역), 안쪽은 빌라·다가구·단독
         const near = nearestRoad(x, z, 40);
         const wide = near && near.seg.w >= 14 && near.seg.kind !== "expressway" && !near.seg.deck && near.d - near.seg.w * 0.5 < 24;
         const tr = r();
         let ty;
-        if (wide) ty = pickW(tr, [[9, 26], [10, 20], [11, 10], [2, 26], [1, 8], ["v", 10]]);
-        else ty = pickW(tr, [[0, 15], [1, 9], [2, 6], [3, 10], [4, 16], [5, 8], ["v", 36]]);
+        if (wide) ty = pickW(tr, zn.shops ? MIX_FRONT_SHOPS : MIX_FRONT_HOMES);
+        else ty = pickW(tr, zn.shops ? MIX_INNER_SHOPS : MIX_INNER_HOMES);
         if (ty === "v") ty = 100 + Math.floor(r() * 12);
         const T = ty >= 100 ? { w: VILLA_W, d: VILLA_D } : TYPES[ty];
         const isCom = ty >= 9 && ty <= 11;
@@ -697,12 +745,14 @@ export async function createCityFill(opts) {
     const x = o.cx, z = o.cz;
     if (!isFree(x, z) || nearRoad(x, z) || noFillAt(x, z)) return null;
     for (const [qx, qz] of o.corners) if (noFillAt(qx, qz)) return null;
-    let lowCorners = 0;
+    const zn = townZoneAt(x, z);
+    if (!zn) return null;
+    let inCorners = 0; // 구역 밖으로 크게 삐져나가지 않게(모서리 3개 이상이 구역 안)
     for (const [qx, qz] of o.corners) {
       if (!isFree(qx, qz) || nearRoad(qx, qz)) return null;
-      if (landuse(qx, qz) === LOWRISE) lowCorners++;
+      if (pointInPoly(qx, qz, zn.pts) || townZoneAt(qx, qz)) inCorners++;
     }
-    if (lowCorners < 2) return null;
+    if (inCorners < 3) return null;
     const cs = o.corners;
     for (let k = 0; k < 4; k++) {
       const a = cs[k], b = cs[(k + 1) % 4];
@@ -728,7 +778,8 @@ export async function createCityFill(opts) {
       let s = 0.5 + r() * 2;
       while (s < a.len - 3) {
         const tr = r();
-        let ty = pickW(tr, [[0, 13], [1, 9], [2, 5], [3, 10], [4, 16], [5, 9], ["v", 38]]);
+        const az = townZoneAt(a.at(Math.min(s + 6, a.len - 1)).x, a.at(Math.min(s + 6, a.len - 1)).z);
+        let ty = pickW(tr, az && !az.shops ? MIX_ALLEY_HOMES : MIX_ALLEY_SHOPS);
         if (ty === "v") ty = 100 + Math.floor(r() * 12);
         const T = ty >= 100 ? { w: VILLA_W, d: VILLA_D } : TYPES[ty];
         const sx = 0.88 + r() * 0.2, sz = 0.88 + r() * 0.2;
@@ -952,6 +1003,63 @@ export async function createCityFill(opts) {
       const ux = (pts[i + 1][0] - pts[i][0]) / L, uz = (pts[i + 1][1] - pts[i][1]) / L;
       return { x: pts[i][0] + (pts[i + 1][0] - pts[i][0]) * t, z: pts[i][1] + (pts[i + 1][1] - pts[i][1]) * t, ux, uz };
     };
+  }
+
+  // ── 5층 소규모 아파트(apts 켠 주택가 구역) — 골목보다 먼저 자리를 잡아 두면 골목·집·나무가 알아서 피해 간다 ──
+  const aptSites = [];
+  const aptSiteGrid = new Grid(CH); // 칸 = 채움 칸(300m)과 같은 격자라 칸 하나만 물으면 된다
+  function aptSiteFits(o, zn) {
+    const cs = o.corners;
+    const pts = [[o.cx, o.cz], ...cs];
+    for (let k = 0; k < 4; k++) pts.push([(cs[k][0] + cs[(k + 1) % 4][0]) * 0.5, (cs[k][1] + cs[(k + 1) % 4][1]) * 0.5]);
+    for (const [x, z] of pts) {
+      if (!pointInPoly(x, z, zn.pts)) return false;
+      if (!isFree(x, z) || nearRoad(x, z) || noFillAt(x, z)) return false;
+    }
+    if (nearFence(o.cx, o.cz, o.r + 2)) return false;
+    if (obbBlocked(o)) return false; // 기존 건물·다른 아파트 자리
+    let lo = Infinity, hi = -Infinity;
+    for (const [x, z] of pts) { const y = getTerrainY(x * W, z * W); lo = Math.min(lo, y); hi = Math.max(hi, y); }
+    return (hi - lo) / W <= 7.0; // 지하 기단(9m) 안
+  }
+  {
+    const LOW_APT = [{ k: 2, w: 30.0, d: 12.8 }, { k: 1, w: 42.0, d: 12.2 }]; // apt_complexes 원형의 소형(2라인)·중형(복도식)
+    const STEP = 80, FRONT = 7.5, BACK = 2.0, SIDE = 2.5; // 앞마당(주차)·뒤·옆 여유
+    for (const zn of townZones) {
+      if (!zn.apts) continue;
+      const [bx0, bz0, bx1, bz1] = zn.box;
+      let axis = 0, best = -1; // 길이 멀면 구역의 가장 긴 변과 나란히
+      for (let i = 0; i < zn.pts.length; i++) {
+        const a = zn.pts[i], b = zn.pts[(i + 1) % zn.pts.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        if (L > best) { best = L; axis = Math.atan2(b[1] - a[1], b[0] - a[0]); }
+      }
+      for (let gi = Math.floor(bx0 / STEP); gi <= Math.floor(bx1 / STEP); gi++) {
+        for (let gj = Math.floor(bz0 / STEP); gj <= Math.floor(bz1 / STEP); gj++) {
+          const r = rngFrom(gi, gj, 9091 + zn.id * 31);
+          if (r() > 0.6) continue;
+          const proto = r() < 0.62 ? LOW_APT[0] : LOW_APT[1];
+          const col = r();
+          for (let tries = 0; tries < 6; tries++) {
+            const cx = (gi + 0.5) * STEP + (r() - 0.5) * STEP * 0.7, cz = (gj + 0.5) * STEP + (r() - 0.5) * STEP * 0.7;
+            if (!pointInPoly(cx, cz, zn.pts)) continue;
+            const nr = nearestRoad(cx, cz, 110);
+            const th = nr ? Math.atan2(nr.seg.uz, nr.seg.ux) : axis;
+            let nx = -Math.sin(th), nz = Math.cos(th);
+            if (nr && nr.tx * nx + nr.tz * nz < 0) { nx = -nx; nz = -nz; } // 앞면(현관·주차)은 길 쪽
+            const shift = (FRONT - BACK) * 0.5;
+            const rot = Math.atan2(nx, nz);
+            const o = makeObb(cx + nx * shift, cz + nz * shift, proto.w * 0.5 + SIDE, (proto.d + FRONT + BACK) * 0.5, rot);
+            if (!aptSiteFits(o, zn)) continue;
+            const site = { x: cx, z: cz, rot, k: proto.k, w: proto.w, d: proto.d, col, seed: (gi * 7919 + gj * 104729 + zn.id) | 0 };
+            aptSites.push(site);
+            aptSiteGrid.add(site, cx, cz, cx, cz);
+            addObb(o);
+            break;
+          }
+        }
+      }
+    }
+    if (aptSites.length) console.log(`[cityFill] 5층 소규모 아파트 ${aptSites.length}동`);
   }
 
   await buildAlleys();
@@ -1179,6 +1287,7 @@ export async function createCityFill(opts) {
     ch.carsBuilt = true;
   }
 
+  const aptTmp = [];
   function buildChunk(ci, cj) {
     const ch = { ci, cj, key: ci * 100003 + cj, group: new THREE.Group(), meshes: [], houseHandle: null, carItems: [], carsBuilt: false, trunks: null, carMeshes: [] };
     ch.cx = (ci + 0.5) * CH * W;
@@ -1203,6 +1312,34 @@ export async function createCityFill(opts) {
         for (let k = 0; k < n; k++) {
           const lx = (k === 0 ? 1.35 : 4.05) * h.sx, lz = 0.7 * h.sz;
           ch.carItems.push({ x: h.x + lx * c + lz * s, z: h.z - lx * s + lz * c, y: h.wy + 0.02 * W, rot: h.rot + (r() < 0.8 ? 0 : Math.PI), type: CAR_TYPES[Math.floor(r() * 4)], col: pickW(r(), CAR_COLORS) });
+        }
+      }
+    }
+    // 5층 소규모 아파트 + 앞마당 주차
+    const apts = [];
+    aptSiteGrid.query((ci + 0.5) * CH, (cj + 0.5) * CH, 0, aptTmp);
+    for (const st of aptTmp) apts.push(st);
+    const kit = apts.length && getAptKit ? getAptKit() : null;
+    if (kit) {
+      const pals = [kit.palettes.classic, kit.palettes.classic, kit.palettes.warm, kit.palettes.mint];
+      for (const k of [1, 2]) {
+        const list = apts.filter((a) => a.k === k);
+        const m = instanced(kit.geos[k], kit.mat, list, (a, i, mm) => {
+          const y = getTerrainY(a.x * W, a.z * W) + 0.25 * W;
+          setTRS(mm, i, a.x * W, y, a.z * W, a.rot, W, W, W);
+          const pal = pals[Math.floor(a.col * pals.length)];
+          mm.setColorAt(i, tmpC.setHex(pal[Math.floor(((a.col * 97) % 1) * pal.length)]));
+        });
+        if (m) { m.castShadow = true; m.receiveShadow = true; ch.group.add(m); ch.meshes.push(m); }
+      }
+      for (const a of apts) {
+        const r = rngFrom(a.seed, 3, 77);
+        const c = Math.cos(a.rot), s = Math.sin(a.rot);
+        const lz = a.d * 0.5 + 3.3; // 건물 앞 주차열(차 머리를 건물 쪽으로)
+        for (let lx = -a.w * 0.5 + 2.2; lx <= a.w * 0.5 - 2.2; lx += 2.7) {
+          const skip = r() < 0.35, flip = r() < 0.75 ? Math.PI : 0, type = CAR_TYPES[Math.floor(r() * 4)], col = pickW(r(), CAR_COLORS);
+          if (skip) continue;
+          ch.carItems.push({ x: a.x + lx * c + lz * s, z: a.z - lx * s + lz * c, rot: a.rot + flip, type, col, apt: true });
         }
       }
     }
@@ -1278,12 +1415,12 @@ export async function createCityFill(opts) {
     buildCars(ch);
     ch.group.matrixAutoUpdate = false;
     root.add(ch.group);
-    ch.counts = { houses: houses.length, trees: trees.length, poles: poles.length, cars: ch.carItems.length, alleys: alleysInChunk.length };
+    ch.counts = { houses: houses.length, apts: apts.length, trees: trees.length, poles: poles.length, cars: ch.carItems.length, alleys: alleysInChunk.length };
     // 점검용 표본(상가·전주·골목 차 위치 하나씩)
-    const com = houses.find((h) => h.t >= 9 && h.t <= 11), pole = poles.find((p) => p.trans) || poles[0], car = ch.carItems.find((c) => c.y == null);
+    const com = houses.find((h) => h.t >= 9 && h.t <= 11), pole = poles.find((p) => p.trans) || poles[0], car = ch.carItems.find((c) => c.y == null && !c.apt);
     const al = alleysInChunk.find((q) => q.level === 1 && q.len > 60);
     const ap = al && al.at(al.len * 0.35);
-    ch.sample = { com: com && [com.x, com.z, com.rot], pole: pole && [pole.x, pole.z, pole.rot], car: car && [car.x, car.z, car.rot], alley: ap && [ap.x, ap.z, Math.atan2(ap.ux, ap.uz)] };
+    ch.sample = { apt: apts[0] && [apts[0].x, apts[0].z, apts[0].rot], com: com && [com.x, com.z, com.rot], pole: pole && [pole.x, pole.z, pole.rot], car: car && [car.x, car.z, car.rot], alley: ap && [ap.x, ap.z, Math.atan2(ap.ux, ap.uz)] };
     return ch;
   }
 
@@ -1345,12 +1482,12 @@ export async function createCityFill(opts) {
     setViewRange(r) { range = r; },
     setEnabled(v) { enabled = !!v; root.visible = enabled; },
     stats() {
-      let houses = 0, trees = 0, poles = 0, cars = 0, draws = 0;
+      let houses = 0, apts = 0, trees = 0, poles = 0, cars = 0, draws = 0;
       for (const ch of live.values()) {
-        houses += ch.counts.houses; trees += ch.counts.trees; poles += ch.counts.poles; cars += ch.counts.cars;
+        houses += ch.counts.houses; apts += ch.counts.apts; trees += ch.counts.trees; poles += ch.counts.poles; cars += ch.counts.cars;
         if (ch.group.visible) ch.group.traverse((o) => { if ((o.isMesh || o.isLineSegments) && o.visible) draws++; });
       }
-      return { chunks: live.size, houses, trees, poles, cars, fillDraws: draws, alleysTotal: alleys.length };
+      return { chunks: live.size, houses, apts, aptSitesTotal: aptSites.length, townZones: townZones.length, trees, poles, cars, fillDraws: draws, alleysTotal: alleys.length };
     },
     samples() { return [...live.values()].map((ch) => ch.sample); },
   };

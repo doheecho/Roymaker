@@ -257,16 +257,20 @@
   .apt-txt { font: 700 13px sans-serif; fill: #e9ffff; paint-order: stroke; stroke: #0f3a44; stroke-width: 4px; text-anchor: middle; pointer-events: none; transform-box: fill-box; transform-origin: center; transform: scale(var(--icon-k, 1)); }
   .apt-vtx { fill: #6ff7e2; stroke: #0b2d35; stroke-width: 2; cursor: grab; pointer-events: all; transform-box: fill-box; transform-origin: center; transform: scale(var(--icon-k, 1)); }
   .apt-mid { fill: #fff; fill-opacity: 0.85; stroke: #2fb8cc; stroke-width: 1.5; cursor: pointer; pointer-events: all; transform-box: fill-box; transform-origin: center; transform: scale(var(--icon-k, 1)); }
-  /* 🚫 자동건물 지우기 구역(NO_FILL_ZONES) — 게임이 위성사진으로 자동으로 채우는 주택가를 이 안에서는 비운다 */
+  /* 🏘️ 자동 주택가 구역(FILL_ZONES) — 이 안에만 게임이 빌라·상가·골목·전봇대 등을 자동으로 채운다(주황=주택가, 파랑=15층 대단지, 빨강=비우기) */
   /* 스카이뷰 그림 위에 그려 잘 보이게 — 고르기 전에는 테두리·이름만 눌리고 안쪽은 아래 도로·건물로 그대로 통과 */
-  .nofill-poly { fill: rgba(225, 52, 52, 0.2); stroke: #e04848; stroke-width: 2.4; vector-effect: non-scaling-stroke; stroke-dasharray: 8 4; pointer-events: none; }
-  .nofill-hit { fill: none; stroke: transparent; stroke-width: calc(var(--edge-hit, 14) * 1px); pointer-events: stroke; cursor: pointer; touch-action: none; } /* 화면에서 ~14px 두께로 눌리게(확대 배율로 계산) */
-  .nofill-poly.houses { fill: rgba(236, 132, 40, 0.18); stroke: #e8892e; }
-  .nofill-poly.selected { fill: rgba(255, 96, 96, 0.32); stroke: #ff9a9a; stroke-width: 3.4; stroke-dasharray: none; pointer-events: all; cursor: grab; touch-action: none; }
-  .nofill-txt { font: 700 13px sans-serif; fill: #fff0f0; paint-order: stroke; stroke: #5a1010; stroke-width: 4px; text-anchor: middle; pointer-events: all; transform-box: fill-box; transform-origin: center; transform: scale(var(--icon-k, 1)); cursor: pointer; }
-  .nofill-vtx { fill: #ff9a9a; stroke: #5a1010; stroke-width: 2; cursor: grab; pointer-events: all; transform-box: fill-box; transform-origin: center; transform: scale(var(--icon-k, 1)); }
-  .nofill-mid { fill: #fff; fill-opacity: 0.85; stroke: #e04848; stroke-width: 1.5; cursor: pointer; pointer-events: all; transform-box: fill-box; transform-origin: center; transform: scale(var(--icon-k, 1)); }
-  /* 🏘️ 자동 주택가(img/landuse_core.png) — 읽기 전용, 버튼으로만 켠다 */
+  .fillzone-poly { fill: rgba(240, 140, 40, 0.18); stroke: #ec8a2e; stroke-width: 2.4; vector-effect: non-scaling-stroke; stroke-dasharray: 8 4; pointer-events: none; }
+  .fillzone-poly.oldapt { fill: rgba(70, 150, 230, 0.18); stroke: #4a9be8; }
+  .fillzone-poly.empty { fill: rgba(225, 52, 52, 0.16); stroke: #e04848; }
+  .fillzone-hit { fill: none; stroke: transparent; stroke-width: calc(var(--edge-hit, 14) * 1px); pointer-events: stroke; cursor: pointer; touch-action: none; } /* 화면에서 ~14px 두께로 눌리게(확대 배율로 계산) */
+
+  .fillzone-poly.selected { fill: rgba(255, 170, 80, 0.32); stroke: #ffc27a; stroke-width: 3.4; stroke-dasharray: none; pointer-events: all; cursor: grab; touch-action: none; }
+  .fillzone-poly.oldapt.selected { fill: rgba(110, 180, 255, 0.32); stroke: #9fd0ff; }
+  .fillzone-poly.empty.selected { fill: rgba(255, 96, 96, 0.3); stroke: #ff9a9a; }
+  .fillzone-txt { font: 700 13px sans-serif; fill: #fff6ea; paint-order: stroke; stroke: #4a2a08; stroke-width: 4px; text-anchor: middle; pointer-events: all; transform-box: fill-box; transform-origin: center; transform: scale(var(--icon-k, 1)); cursor: pointer; }
+  .fillzone-vtx { fill: #ffc27a; stroke: #4a2a08; stroke-width: 2; cursor: grab; pointer-events: all; transform-box: fill-box; transform-origin: center; transform: scale(var(--icon-k, 1)); }
+  .fillzone-mid { fill: #fff; fill-opacity: 0.85; stroke: #ec8a2e; stroke-width: 1.5; cursor: pointer; pointer-events: all; transform-box: fill-box; transform-origin: center; transform: scale(var(--icon-k, 1)); }
+  /* 🛰️ 위성 주택가(img/landuse_core.png) — 구역 그릴 때 참고용, 읽기 전용, 버튼으로만 켠다 */
   #landuseLayer { pointer-events: none; }
   #landuseLayer image { image-rendering: pixelated; }
   #fillToggleBtn.active { background: #b8641f !important; border-color: #e8a04a !important; }
@@ -493,7 +497,7 @@
       <button type="button" data-view="2d" class="active">🗺 2D</button><button type="button" data-view="3d">🧊 3D</button>
     </div>
     <button id="riverToggleBtn" type="button" title="자동으로 만든 하천(river_data.js) — 파랑 = 물, 연두 = 고수부지. 보기만 하는 그림이라 클릭·편집에 끼어들지 않고, 다른 보기 설정과 따로 켜고 끕니다. 다시 만들려면 python3 tools/make_rivers.py">🌊 하천</button>
-    <button id="fillToggleBtn" type="button" title="게임이 위성사진(img/landuse_core.png)을 보고 자동으로 건물을 채우는 곳 — 주황 = 저층 주택가(빌라·상가·골목·전봇대·콘크리트 바닥), 초록 = 숲(나무). 보기만 하는 그림이에요. 필요 없는 곳은 🏢 건물 → 🚫 자동건물 지우기로 구역을 그리면 비워집니다">🏘️ 자동 주택가</button>
+    <button id="fillToggleBtn" type="button" title="위성사진(img/landuse_core.png)에서 저층 주택가로 보이는 곳(주황)과 숲(초록)을 지도에 겹쳐 보여 줍니다 — 🏘️ 자동 주택가 구역을 그릴 때 참고하세요. 게임은 이제 직접 그린 구역 안에만 주택가를 만들어요(숲 나무는 초록 자리에 그대로).">🛰️ 위성 주택가</button>
     <button id="viewPopBtn" type="button" title="배경 지도·라벨·스카이뷰·차선·지형 그림·레이어 보기 설정">👁 보기 ▾</button>
     <span class="hint" id="statusText">neighborhood3d.js 불러오는 중…</span>
     <button id="undoBtn" title="되돌리기 (Ctrl+Z)" disabled>↶ 되돌리기</button>
@@ -536,7 +540,7 @@
   <div id="dockSub" hidden>
     <div class="dock-sub" data-cat="road"><button id="addRoadBtn">🛣️ 도로 추가</button> <label id="roadHousesDefaultWrap" title="체크한 상태로 '도로 추가'로 새 도로를 그리면 그 도로 양옆에 한국형 주택이 자동 생성됩니다"><input id="roadHousesDefault" type="checkbox" /> 🏘️ 주택자동</label> <button id="addSignalBtn" title="도로 위를 누르면 그 자리에 횡단보도+신호등을 놓습니다(교차로 끝 근처를 누르면 그 끝의 횡단보도·신호등을 켭니다)">🚦 신호등 추가</button> <button id="addJunctionBtn" title="누른 뒤 지도에서 길끼리 닿거나 가로지르는 자리를 누르면 그 자리만 교차로로 이어 줍니다(이어지지 않은 곳은 주황 점선 원으로 보여요)">🔗 교차로 추가</button> <button id="addZoneBtn" title="누른 뒤 지도를 클릭하면 원형(8각형) 교차로 구역이 생깁니다 — 신금호역처럼 복잡한 다지 교차로 전체를 하나로 묶고 꼭짓점을 끌어 모양을 자유롭게 바꿀 수 있어요">⭕ 교차로 구역</button> <button id="deleteModeBtn" title="누른 뒤 지도에서 교차로(빨간 점선 원)나 신호등(빨간 원)을 누르면 지웁니다">🗑 교차로·신호등 삭제</button></div>
     <div class="dock-sub" data-cat="terrain"><button id="addShapeBtn" title="실제 지형 위에 평지(운동장 등)·경사로(진입로 등) 구역을 그립니다 — 지도를 차례로 눌러 꼭짓점을 찍고, 첫 점을 다시 누르거나 Enter로 끝. 높이가 다른 구역 가장자리엔 게임이 옹벽을 세웁니다">⛰ 평지·경사 구역</button> <button id="pickElevationBtn" title="누른 뒤 지도를 누르면 그 자리의 raw 좌표(x,z)와 실제 지형 고도를 클립보드에 복사합니다 — 제미나이에 새 건물 3D 모델링을 요청할 때 붙여넣으면 됩니다">📍 위치+고도 뽑기</button> <button id="addTerrainBtn" title="(지금 꺼 둔 예전 기능) 금호파크힐스 단지 높이 점 — 노란 점선 = 높이가 있는 구역">⛰ 단지 높이(꺼둠)</button></div>
-    <div class="dock-sub" data-cat="place"><button id="addPlaceBtn">🏢 건물 추가</button> <button id="dupPlaceBtn" title="선택한 건물을 일정 거리 옆에 그대로 복사합니다 (Ctrl+D)" disabled>📋 건물 복사</button> <button id="addBusStopBtn" title="누른 뒤 도로를 클릭하면 같은 자리에서 우측 → 좌측 → 양쪽 순으로 버스정류장이 자동 배치됩니다 (도로 가장자리 2.5m · 1층 · asset_버스정류장.glb)">🚏 버스정류장 추가</button> <button id="addAptBtn" title="지도를 차례로 눌러 대형 구역을 그리세요(첫 점 클릭·Enter로 완료) — 15층 구축아파트 대단지, 5층 다세대 필로티 빌라 단지, 지상 주차·조경을 과부하 없는 InstancedMesh로 자동 생성합니다">🏢 아파트·빌라 단지</button> <button id="addNoFillBtn" title="게임이 위성사진으로 자동으로 채운 건물(빌라·상가·골목·전봇대·주택가 바닥, 도로 '주택자동' 집)을 지울 구역을 그립니다 — 지도를 차례로 눌러 꼭짓점을 찍고 첫 점·Enter로 완료. 위의 🏘️ 자동 주택가를 켜면 자동 건물이 생기는 곳이 주황색으로 보여요">🚫 자동건물 지우기</button></div>
+    <div class="dock-sub" data-cat="place"><button id="addPlaceBtn">🏢 건물 추가</button> <button id="dupPlaceBtn" title="선택한 건물을 일정 거리 옆에 그대로 복사합니다 (Ctrl+D)" disabled>📋 건물 복사</button> <button id="addBusStopBtn" title="누른 뒤 도로를 클릭하면 같은 자리에서 우측 → 좌측 → 양쪽 순으로 버스정류장이 자동 배치됩니다 (도로 가장자리 2.5m · 1층 · asset_버스정류장.glb)">🚏 버스정류장 추가</button> <button id="addAptBtn" title="지도를 차례로 눌러 대형 구역을 그리세요(첫 점 클릭·Enter로 완료) — 15층 구축아파트 대단지, 5층 다세대 필로티 빌라 단지, 지상 주차·조경을 과부하 없는 InstancedMesh로 자동 생성합니다">🏢 아파트·빌라 단지</button> <button id="addFillZoneBtn" title="구역을 그리면 그 안에만 게임이 실제 성동구 주택가처럼 필로티 빌라(4·5층)·다가구·단독·연립·골목길·전봇대·주차 차를 자동으로 채웁니다. 오른쪽 패널에서 주택만 / 상가 섞기 / 5층 소규모 아파트 섞기 / 15층 구축 대단지 / 비우기를 고르세요. 지도를 차례로 눌러 꼭짓점을 찍고 첫 점·Enter로 완료. 위의 🛰️ 위성 주택가를 켜면 위성사진상 주택가(주황)가 보여요">🏘️ 자동 주택가 구역</button></div>
     <div class="dock-sub" data-cat="nature"><button id="addParkBtn">🌳 공원 추가</button> <button id="addParkPolyBtn" title="지도를 차례로 눌러 공원 구역 꼭짓점을 찍습니다 — 가로세로 네모가 아니라 원하는 모양대로 그릴 수 있어요. 첫 점(큰 원) 클릭·Enter로 완료">🌳 공원 구역(다각형)</button> <button id="addTreeBtn">🌲 나무 추가</button></div>
     <div class="dock-sub" data-cat="fence"><button id="addFenceBtn" title="누른 뒤 지도를 차례로 누르면 그 점들을 따라 울타리가 이어집니다(Esc나 버튼을 다시 누르면 끝)">🧱 울타리 추가</button></div>
     <div class="dock-sub" data-cat="water"><button id="addWaterBtn" title="지도를 차례로 눌러 물가(강이 차지할 영역)를 빙 둘러 그립니다 — 고도 구역처럼 점을 이어서 그려요. 첫 점을 다시 누르거나 Enter로 완료. 깊이·고수부지 폭은 오른쪽 패널에서(꼭짓점마다 따로도 가능). 강을 건너는 다리는 그 도로를 고른 뒤 패널의 '🌉 다리'를 켜세요.">💧 강 추가</button></div>
@@ -1069,10 +1073,16 @@
     return out;
   }
 
-  // 자동건물 지우기 구역: { name, pts, clear? } — clear: "houses"면 집만 지운다(없으면 전부)
-  function parseNoFillZones(src) {
+  // 자동 주택가 구역: { name, style: "town"|"oldapt"|"empty", shops, apts, pts }
+  //   town = 주택가(shops: 큰길가 상가·1층 가게 섞기, apts: 5층 소규모 아파트 섞기), oldapt = 15층 구축 대단지, empty = 비우기
+  const FILL_STYLES = {
+    town: { icon: "🏘️", label: "주택가" },
+    oldapt: { icon: "🏙️", label: "구축 대단지(15층)" },
+    empty: { icon: "🚫", label: "비우기" },
+  };
+  function parseFillZones(src) {
     const out = [];
-    for (const raw of arrayBlock(src, "NO_FILL_ZONES").split("\n")) {
+    for (const raw of arrayBlock(src, "FILL_ZONES").split("\n")) {
       const line = raw.trim();
       if (!line.startsWith("{")) continue;
       const pm = line.match(/pts:\s*(\[\[[\s\S]*\]\])/);
@@ -1080,8 +1090,9 @@
       try {
         const pts = JSON.parse(pm[1]).filter((p) => Array.isArray(p) && p.length >= 2).map(([x, z]) => [+x, +z]);
         if (pts.length >= 3) {
-          const zn = { name: grab(line, /name:\s*"([^"]*)"/, String) || "", pts };
-          if (/\bclear:\s*"houses"/.test(line)) zn.clear = "houses";
+          const st = grab(line, /style:\s*"([^"]*)"/, String);
+          const zn = { name: grab(line, /name:\s*"([^"]*)"/, String) || "", style: FILL_STYLES[st] ? st : "town", pts };
+          if (zn.style === "town") { zn.shops = !/\bshops:\s*false/.test(line); zn.apts = /\bapts:\s*true/.test(line); }
           out.push(zn);
         }
       } catch (err) { /* 깨진 줄은 건너뜀 */ }
@@ -1103,10 +1114,10 @@
   const INTERSECTION_ZONES = parseIntersectionZones(dataText);
   const APT_COMPLEXES = parseAptComplexes(dataText);
   const WATERS = parseWaters(dataText);
-  const NO_FILL_ZONES = parseNoFillZones(dataText);
+  const FILL_ZONES = parseFillZones(dataText);
   let autoRiverCount = null; // river_data.js(자동 하천) 개수 — null=불러오는 중, 0=없음, >0=있음
   let autoRiversPromise = null;
-  statusText.textContent = `건물 ${PLACES.length}개 · 도로 ${ROADS.length}개 · 나무 ${TREES.length}그루 · 공원 ${PARKS.length}개${CROSSWALKS.length ? ` · 길 중간 신호등 ${CROSSWALKS.length}곳` : ""}${FENCES.length ? ` · 울타리 ${FENCES.length}토막` : ""}${INTERSECTION_ZONES.length ? ` · 교차로 구역 ${INTERSECTION_ZONES.length}곳` : ""}${APT_COMPLEXES.length ? ` · 아파트 단지 ${APT_COMPLEXES.length}곳` : ""}${WATERS.length ? ` · 강 ${WATERS.length}개` : ""}${NO_FILL_ZONES.length ? ` · 자동건물 지우기 ${NO_FILL_ZONES.length}곳` : ""} 불러옴`;
+  statusText.textContent = `건물 ${PLACES.length}개 · 도로 ${ROADS.length}개 · 나무 ${TREES.length}그루 · 공원 ${PARKS.length}개${CROSSWALKS.length ? ` · 길 중간 신호등 ${CROSSWALKS.length}곳` : ""}${FENCES.length ? ` · 울타리 ${FENCES.length}토막` : ""}${INTERSECTION_ZONES.length ? ` · 교차로 구역 ${INTERSECTION_ZONES.length}곳` : ""}${APT_COMPLEXES.length ? ` · 아파트 단지 ${APT_COMPLEXES.length}곳` : ""}${WATERS.length ? ` · 강 ${WATERS.length}개` : ""}${FILL_ZONES.length ? ` · 자동 주택가 구역 ${FILL_ZONES.length}곳` : ""} 불러옴`;
 
   const SCALE = mapImage.scale;
   // ── 네이버 배경(img/editor_naver/index.json) — 범위는 지형 모델 좌표라 terrain_align.js 값으로 raw로 바꾼다.
@@ -1507,7 +1518,7 @@
   riverLayer.style.display = "none";
   svg.appendChild(riverLayer);
   svg.appendChild(aptLayer);
-  // 자동 주택가 마스크 그림(읽기 전용) + 자동건물 지우기 구역
+  // 위성 주택가 마스크 그림(읽기 전용, 참고용)
   const landuseLayer = el("g", { id: "landuseLayer" });
   landuseLayer.style.display = "none";
   svg.appendChild(landuseLayer);
@@ -1516,9 +1527,9 @@
   const zoneLayer = el("g", { class: "editor-layer layer-road" }); // 교차로 구역 — 도로 위, 스카이뷰 아래
   svg.appendChild(zoneLayer);
   svg.appendChild(skyLayer);
-  // 🚫 자동건물 지우기 구역 — 스카이뷰 위(가려지지 않게). 고르기 전엔 테두리·이름만 눌려서 안쪽 도로·건물은 그대로 골라진다
-  const noFillLayer = el("g", { class: "editor-layer layer-apt" });
-  svg.appendChild(noFillLayer);
+  // 🏘️ 자동 주택가 구역 — 스카이뷰 위(가려지지 않게). 고르기 전엔 테두리·이름만 눌려서 안쪽 도로·건물은 그대로 골라진다
+  const fillZoneLayer = el("g", { class: "editor-layer layer-apt" });
+  svg.appendChild(fillZoneLayer);
   const shapeLayer = el("g", { class: "editor-layer layer-shape" }); // 평지·경사 구역 — 스카이뷰 위, 울타리 아래
   svg.appendChild(shapeLayer);
   const fenceLayer = el("g", { class: "editor-layer layer-fence" }); // 울타리 — 스카이뷰 위(단지 둘레가 잘 보이게), 나무·건물 마커 아래
@@ -3700,42 +3711,49 @@
     toast("🏢 구축 15층 대단지 구역을 만들었어요 — 오른쪽 패널에서 15층 아파트·5층 다세대 빌라·방향·밀도를 설정하세요!");
   }
   APT_COMPLEXES.forEach(addAptNode);
-  // ── 🚫 자동건물 지우기 구역(NO_FILL_ZONES): 게임이 위성사진으로 자동으로 채운 주택가(빌라·상가·골목·전봇대·
-  //    주택가 바닥)와 도로 "주택자동" 집을 이 다각형 안에서는 만들지 않는다. 아파트 단지처럼 점을 찍어 그린다 ──
-  const noFillNodes = [];
-  let pendingNoFill = null; // add-nofill 모드에서 찍고 있는 꼭짓점들 [[x, z], ...]
-  function updateNoFillVisual(node) {
+  // ── 🏘️ 자동 주택가 구역(FILL_ZONES): 게임은 이 다각형 안에만 실제 동네처럼 필로티 빌라·다가구·단독·연립·
+  //    (고르면) 상가·5층 소규모 아파트와 골목길·전봇대·주차 차·주택가 바닥을 자동으로 채운다.
+  //    style "oldapt"면 15층 구축 대단지(아파트 단지 생성기), "empty"면 그 안을 비운다. 아파트 단지처럼 점을 찍어 그린다 ──
+  const fillZoneNodes = [];
+  let pendingFillZone = null; // add-fillzone 모드에서 찍고 있는 꼭짓점들 [[x, z], ...]
+  function fillZoneLabel(zone) {
+    const st = FILL_STYLES[zone.style] || FILL_STYLES.town;
+    const mix = zone.style === "town" ? [zone.shops !== false ? "상가" : "", zone.apts ? "5층 아파트" : ""].filter(Boolean) : [];
+    return `${st.icon} ${zone.name || st.label}${zone.style === "town" ? (mix.length ? " · " + mix.join("·") : " · 주택만") : ""}`;
+  }
+  function updateFillZoneVisual(node) {
     const zone = node.zone;
     const pxs = zone.pts.map(([x, z]) => rawToPx(x, z));
     const ptsAttr = pxs.map(([a, b]) => `${a.toFixed(1)},${b.toFixed(1)}`).join(" ");
     node.poly.setAttribute("points", ptsAttr);
     node.hit.setAttribute("points", ptsAttr);
-    const isSel = selected && selected.kind === "nofill" && selected.ref === node;
+    const isSel = selected && selected.kind === "fillzone" && selected.ref === node;
     node.poly.classList.toggle("selected", !!isSel);
-    node.poly.classList.toggle("houses", zone.clear === "houses");
+    node.poly.classList.toggle("oldapt", zone.style === "oldapt");
+    node.poly.classList.toggle("empty", zone.style === "empty");
     let cx = 0, cy = 0;
     pxs.forEach(([a, b]) => { cx += a; cy += b; });
     cx /= pxs.length; cy /= pxs.length;
     node.label.setAttribute("x", cx.toFixed(1));
     node.label.setAttribute("y", (cy + 4).toFixed(1));
-    node.label.textContent = "🚫 " + (zone.name || "자동건물 지우기") + (zone.clear === "houses" ? " (집만)" : "");
+    node.label.textContent = fillZoneLabel(zone);
     node.handles.innerHTML = "";
     if (!isSel) return;
     for (let i = 0; i < pxs.length; i++) {
       const j = (i + 1) % pxs.length;
       const mx = (pxs[i][0] + pxs[j][0]) / 2, my = (pxs[i][1] + pxs[j][1]) / 2;
-      const midDot = el("circle", { cx: mx.toFixed(1), cy: my.toFixed(1), r: 5.5, class: "nofill-mid" });
+      const midDot = el("circle", { cx: mx.toFixed(1), cy: my.toFixed(1), r: 5.5, class: "fillzone-mid" });
       midDot.addEventListener("pointerdown", (ev) => {
         ev.stopPropagation();
         checkpoint();
         zone.pts.splice(i + 1, 0, [Math.round(((zone.pts[i][0] + zone.pts[j][0]) / 2) * 10) / 10, Math.round(((zone.pts[i][1] + zone.pts[j][1]) / 2) * 10) / 10]);
-        updateNoFillVisual(node);
+        updateFillZoneVisual(node);
         renderPanel();
       });
       node.handles.appendChild(midDot);
     }
     pxs.forEach(([px, py], i) => {
-      const dot = el("circle", { cx: px.toFixed(1), cy: py.toFixed(1), r: 7.5, class: "nofill-vtx" });
+      const dot = el("circle", { cx: px.toFixed(1), cy: py.toFixed(1), r: 7.5, class: "fillzone-vtx" });
       dot.addEventListener("pointerdown", (ev) => {
         if (mode !== "select") return;
         ev.stopPropagation();
@@ -3745,7 +3763,7 @@
           const [rx, rz] = pxToRaw(pt.x, pt.y);
           zone.pts[i][0] = Math.round(rx * 10) / 10;
           zone.pts[i][1] = Math.round(rz * 10) / 10;
-          updateNoFillVisual(node);
+          updateFillZoneVisual(node);
         };
         const up = () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); renderPanel(); };
         window.addEventListener("pointermove", move);
@@ -3754,41 +3772,41 @@
       node.handles.appendChild(dot);
     });
   }
-  function selectNoFillNode(node) {
+  function selectFillZoneNode(node) {
     clearSelectionVisual();
-    selected = { kind: "nofill", ref: node };
-    updateNoFillVisual(node);
+    selected = { kind: "fillzone", ref: node };
+    updateFillZoneVisual(node);
     renderPanel();
   }
-  function deleteNoFill(node) {
+  function deleteFillZone(node) {
     checkpoint();
-    const i = NO_FILL_ZONES.indexOf(node.zone);
-    if (i !== -1) NO_FILL_ZONES.splice(i, 1);
-    const ni = noFillNodes.indexOf(node);
-    if (ni !== -1) noFillNodes.splice(ni, 1);
+    const i = FILL_ZONES.indexOf(node.zone);
+    if (i !== -1) FILL_ZONES.splice(i, 1);
+    const ni = fillZoneNodes.indexOf(node);
+    if (ni !== -1) fillZoneNodes.splice(ni, 1);
     node.g.remove();
     node.handles.remove();
     selected = null;
     renderPanel();
-    toast("자동건물 지우기 구역을 없앴어요 — 그 자리에 자동 건물이 다시 생겨요.");
+    toast("자동 주택가 구역을 없앴어요 — 게임에서 그 자리의 자동 건물이 사라져요.");
   }
-  function addNoFillNode(zone) {
+  function addFillZoneNode(zone) {
     const g = el("g", {});
-    const poly = el("polygon", { class: "nofill-poly" });
-    const hit = el("polygon", { class: "nofill-hit" }); // 테두리를 넉넉히 눌리게
-    const label = el("text", { class: "nofill-txt" });
+    const poly = el("polygon", { class: "fillzone-poly" });
+    const hit = el("polygon", { class: "fillzone-hit" }); // 테두리를 넉넉히 눌리게
+    const label = el("text", { class: "fillzone-txt" });
     const handles = el("g", {});
     g.appendChild(poly);
     g.appendChild(hit);
     g.appendChild(label);
-    noFillLayer.appendChild(g);
+    fillZoneLayer.appendChild(g);
     handleLayer.appendChild(handles);
     const node = { zone, g, poly, hit, label, handles };
-    noFillNodes.push(node);
+    fillZoneNodes.push(node);
     const onDown = (ev) => {
       if (mode !== "select") return;
       ev.stopPropagation();
-      selectNoFillNode(node);
+      selectFillZoneNode(node);
       const startPt = svgPoint(ev);
       const [sx, sz] = pxToRaw(startPt.x, startPt.y);
       const orig = zone.pts.map(([x, z]) => [x, z]);
@@ -3803,7 +3821,7 @@
           p[0] = Math.round((orig[idx][0] + dx) * 10) / 10;
           p[1] = Math.round((orig[idx][1] + dz) * 10) / 10;
         });
-        updateNoFillVisual(node);
+        updateFillZoneVisual(node);
       };
       const up = () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); if (moved) renderPanel(); };
       window.addEventListener("pointermove", move);
@@ -3812,13 +3830,13 @@
     poly.addEventListener("pointerdown", onDown);
     hit.addEventListener("pointerdown", onDown);
     label.addEventListener("pointerdown", onDown);
-    updateNoFillVisual(node);
+    updateFillZoneVisual(node);
     return node;
   }
-  function drawPendingNoFill() {
+  function drawPendingFillZone() {
     pendingLayer.innerHTML = "";
-    if (!pendingNoFill || !pendingNoFill.length) return;
-    const pxs = pendingNoFill.map(([x, z]) => rawToPx(x, z));
+    if (!pendingFillZone || !pendingFillZone.length) return;
+    const pxs = pendingFillZone.map(([x, z]) => rawToPx(x, z));
     if (pxs.length >= 2) {
       pendingLayer.appendChild(el("polyline", {
         points: pxs.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" "),
@@ -3835,27 +3853,30 @@
       }));
     });
   }
-  function finishPendingNoFill() {
-    if (!pendingNoFill || pendingNoFill.length < 3) {
+  function finishPendingFillZone() {
+    if (!pendingFillZone || pendingFillZone.length < 3) {
       toast("꼭짓점을 3개 이상 찍어야 구역이 만들어져요.");
       return;
     }
     checkpoint();
     const zone = {
-      name: `자동건물 지우기 ${NO_FILL_ZONES.length + 1}`,
-      pts: pendingNoFill.map(([x, z]) => [Math.round(x * 10) / 10, Math.round(z * 10) / 10]),
+      name: `주택가 ${FILL_ZONES.length + 1}`,
+      style: "town",
+      shops: true,
+      apts: false,
+      pts: pendingFillZone.map(([x, z]) => [Math.round(x * 10) / 10, Math.round(z * 10) / 10]),
     };
-    NO_FILL_ZONES.push(zone);
-    const node = addNoFillNode(zone);
-    pendingNoFill = null;
+    FILL_ZONES.push(zone);
+    const node = addFillZoneNode(zone);
+    pendingFillZone = null;
     pendingLayer.innerHTML = "";
-    setMode("add-nofill"); // 끄고 select 모드로
-    selectNoFillNode(node);
-    toast("🚫 이 구역 안에는 게임이 자동 건물을 만들지 않아요 — GitHub에 저장하면 게임에 반영돼요.");
+    setMode("add-fillzone"); // 끄고 select 모드로
+    selectFillZoneNode(node);
+    toast("🏘️ 이 구역 안에 게임이 주택가를 자동으로 채워요 — 오른쪽 패널에서 종류를 고르고 GitHub에 저장하세요.");
   }
-  NO_FILL_ZONES.forEach(addNoFillNode);
+  FILL_ZONES.forEach(addFillZoneNode);
 
-  // 🏘️ 자동 주택가 보기: 게임이 쓰는 토지 이용 마스크(img/landuse_core.png)를 지도 위에 색으로 깐다
+  // 🛰️ 위성 주택가 보기: 위성사진으로 분류한 토지 이용 마스크(img/landuse_core.png)를 지도 위에 색으로 깐다(구역 그릴 때 참고)
   let landuseDrawn = false;
   async function drawLanduse() {
     const [meta, img] = await Promise.all([
@@ -3894,7 +3915,7 @@
       try { await drawLanduse(); } catch (err) { console.warn("img/landuse_core.png를 못 불러왔다", err); fillToggleBtn.classList.remove("active"); return; }
     }
     landuseLayer.style.display = on ? "" : "none";
-    if (on) toast("🏘️ 주황 = 게임이 자동으로 건물을 채우는 곳, 초록 = 자동 숲. 필요 없는 곳은 🏢 건물 → 🚫 자동건물 지우기로 구역을 그리세요.");
+    if (on) toast("🛰️ 주황 = 위성사진상 저층 주택가, 초록 = 숲(게임이 나무를 심는 곳). 주택가는 🏢 건물 → 🏘️ 자동 주택가 구역으로 그린 곳에만 생겨요.");
   }
   fillToggleBtn.addEventListener("click", () => setLanduseVisible(landuseLayer.style.display === "none"));
   try { if (localStorage.getItem("editorShowLanduse") === "1") setLanduseVisible(true); } catch (err) { /* 무시 */ }
@@ -4118,7 +4139,7 @@
     if (selected.kind === "shape") { const n = selected.ref; selected = null; updateShapeVisual(n); return; }
     if (selected.kind === "izone") { const n = selected.ref; selected = null; updateZoneVisual(n); return; }
     if (selected.kind === "apt") { const n = selected.ref; selected = null; updateAptVisual(n); return; }
-    if (selected.kind === "nofill") { const n = selected.ref; selected = null; updateNoFillVisual(n); return; }
+    if (selected.kind === "fillzone") { const n = selected.ref; selected = null; updateFillZoneVisual(n); return; }
     if (selected.kind === "parkpoly") { const n = selected.ref; selected = null; updateParkPolyVisual(n); return; }
     if (selected.kind === "water") { const n = selected.ref; selected = null; updateWaterVisual(n); return; }
     if (selected.kind === "fence") {
@@ -4274,7 +4295,7 @@
     const key = selected ? selected.kind + ":" + (selected.ref.id ?? selected.ref.index ?? selected.ref.uid ?? "") + ":" + (selected.ref.seg ? ROADS.indexOf(selected.ref.seg) : "") : null;
     if (key !== lastPanelKey) setPanelCollapsed(!selected);
     lastPanelKey = key;
-    panelTitle.textContent = !selected ? "편집 패널" : selected.kind === "place" ? `🏢 ${selected.ref.name}` : selected.kind === "road" ? "🛣️ 도로" : selected.kind === "park" ? "🌳 공원" : selected.kind === "parkpoly" ? "🌳 공원 구역(다각형)" : selected.kind === "crosswalk" ? "🚦 횡단보도·신호등" : selected.kind === "fence" ? "🧱 울타리" : selected.kind === "terrain" ? "⛰ 지형 높이" : selected.kind === "shape" ? "⛰ 평지·경사 구역" : selected.kind === "izone" ? "⭕ 교차로 구역" : selected.kind === "apt" ? "🅿️ 아파트 단지(지상)" : selected.kind === "nofill" ? "🚫 자동건물 지우기 구역" : selected.kind === "water" ? "💧 강(물)" : "🌲 나무";
+    panelTitle.textContent = !selected ? "편집 패널" : selected.kind === "place" ? `🏢 ${selected.ref.name}` : selected.kind === "road" ? "🛣️ 도로" : selected.kind === "park" ? "🌳 공원" : selected.kind === "parkpoly" ? "🌳 공원 구역(다각형)" : selected.kind === "crosswalk" ? "🚦 횡단보도·신호등" : selected.kind === "fence" ? "🧱 울타리" : selected.kind === "terrain" ? "⛰ 지형 높이" : selected.kind === "shape" ? "⛰ 평지·경사 구역" : selected.kind === "izone" ? "⭕ 교차로 구역" : selected.kind === "apt" ? "🅿️ 아파트 단지(지상)" : selected.kind === "fillzone" ? "🏘️ 자동 주택가 구역" : selected.kind === "water" ? "💧 강(물)" : "🌲 나무";
     panelBody.innerHTML = "";
     if (!selected) {
       panelBody.innerHTML = '<p class="empty">건물(원)·도로(선)·공원(초록 네모)·나무(초록 점)·신호등(파란 점)·울타리(하늘색 선)·구역을 클릭해서 선택하세요.<br><br><b>조작</b><br>· 휠 = 확대/축소 · 오른쪽(가운데) 버튼 끌기 = 지도 이동<br>· Esc = 도구 끄기 → 한 번 더 누르면 선택 해제<br>· 아래 도구 막대: 1 도로 · 2 지형 · 3 건물 · 4 자연 · 5 울타리<br>· Tab 또는 위의 🗺 2D / 🧊 3D = 3D로 보기(게임과 같은 단차·건물 모델)<br><br><b>구역 높이</b><br>· 구역을 고르면 가운데 초록 ↕ 손잡이 — 위아래로 끌면 높이가 바뀌어요(Shift = 미세)<br>· 꼭짓점 위에서 휠 = 그 꼭짓점 높이 ±0.1m(Shift ±1m)<br>· 3D 화면 오른쪽 아래 −1/−0.1/+0.1/+1 버튼으로도 바꿀 수 있어요</p>';
@@ -5146,41 +5167,66 @@
       note.textContent = "이 구역 안은 하나의 넓은 교차로(아스팔트)로 묶이고, 안쪽 차선·보도는 자동으로 비워지며 횡단보도·정지선이 구역 바깥 경계에 깔끔히 놓입니다. 하늘색 꼭짓점을 끌어 모양을 바꾸고, 변 가운데 작은 점을 누르면 꼭짓점이 추가돼요.";
       panelBody.appendChild(note);
       panelBody.appendChild(deleteButton(() => deleteZone(node), "🗑 이 교차로 구역 삭제"));
-    } else if (selected.kind === "nofill") {
+    } else if (selected.kind === "fillzone") {
       const node = selected.ref;
       const zone = node.zone;
+      const st0 = FILL_STYLES[zone.style] || FILL_STYLES.town;
       const h2 = document.createElement("h2");
-      h2.textContent = zone.name || "자동건물 지우기";
+      h2.textContent = zone.name || st0.label;
       panelBody.appendChild(h2);
-      panelBody.appendChild(fieldText("이름", zone.name, (v) => { zone.name = v; h2.textContent = v || "자동건물 지우기"; updateNoFillVisual(node); }));
-      const wrap = document.createElement("div");
-      wrap.className = "field";
-      const lab = document.createElement("label");
-      lab.textContent = "이 구역에서 지울 것";
-      wrap.appendChild(lab);
-      const grp = document.createElement("div");
-      grp.className = "btn-group";
-      [["all", "전부 (빈 땅으로)"], ["houses", "집만"]].forEach(([val, txt]) => {
-        const b = document.createElement("button");
-        b.type = "button";
-        b.textContent = txt;
-        if ((zone.clear === "houses" ? "houses" : "all") === val) b.classList.add("on");
-        b.addEventListener("click", () => {
-          checkpoint();
-          if (val === "houses") zone.clear = "houses"; else delete zone.clear;
-          updateNoFillVisual(node);
-          renderPanel();
+      panelBody.appendChild(fieldText("이름", zone.name, (v) => { zone.name = v; h2.textContent = v || st0.label; updateFillZoneVisual(node); }));
+      const mkGroup = (label, items, isOn, onPick) => {
+        const wrap = document.createElement("div");
+        wrap.className = "field";
+        const lab = document.createElement("label");
+        lab.textContent = label;
+        wrap.appendChild(lab);
+        const grp = document.createElement("div");
+        grp.className = "btn-group";
+        grp.style.flexWrap = "wrap";
+        items.forEach(([val, txt, tip]) => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.textContent = txt;
+          if (tip) b.title = tip;
+          if (isOn(val)) b.classList.add("on");
+          b.addEventListener("click", () => { checkpoint(); onPick(val); updateFillZoneVisual(node); renderPanel(); });
+          grp.appendChild(b);
         });
-        grp.appendChild(b);
+        wrap.appendChild(grp);
+        panelBody.appendChild(wrap);
+        return wrap;
+      };
+      mkGroup("종류", [
+        ["town", "🏘️ 주택가", "필로티 빌라(4·5층)·다가구·단독·연립 + 골목길·전봇대·주차 차·콘크리트 바닥"],
+        ["oldapt", "🏙️ 구축 대단지(15층)", "15층 판상형·복도식 아파트 + 지상 주차장·조경·놀이터(아파트 단지 생성기)"],
+        ["empty", "🚫 비우기", "다른 구역과 겹친 자리를 빈 땅으로 남겨요"],
+      ], (v) => (zone.style || "town") === v, (v) => {
+        zone.style = v;
+        if (v === "town") { if (zone.shops === undefined) zone.shops = true; if (zone.apts === undefined) zone.apts = false; }
+        else { delete zone.shops; delete zone.apts; }
+        if (/^(주택가|구축 대단지|비우기) \d+$/.test(zone.name || "")) zone.name = zone.name.replace(/^\S+( \S+)?(?= \d+$)/, FILL_STYLES[v].label.replace(/\(.*\)/, ""));
       });
-      wrap.appendChild(grp);
-      const nt = document.createElement("div");
-      nt.className = "note";
-      nt.textContent = zone.clear === "houses"
-        ? "자동으로 생기는 집(빌라·상가·도로 '주택자동' 집)만 빼요. 골목길·전봇대·콘크리트 바닥은 그대로 남아요."
-        : "자동으로 생기는 집·골목길·골목 전봇대와 주차 차·주택가 콘크리트 바닥을 모두 빼서 원래 땅(위성사진)이 보이게 해요. 숲 나무·가로수는 남아요.";
-      wrap.appendChild(nt);
-      panelBody.appendChild(wrap);
+      if ((zone.style || "town") === "town") {
+        const mix = mkGroup("섞을 것 (둘 다 끄면 주택만)", [
+          ["shops", "🏪 상가", "큰길가 첫 줄에 간판 단 근생 상가 빌딩(5~7층), 안쪽에 1층 가게 달린 주택"],
+          ["apts", "🏢 5층 소규모 아파트", "주택 사이사이에 5층짜리 작은 아파트 동(앞마당 주차 포함)"],
+        ], (v) => (v === "shops" ? zone.shops !== false : !!zone.apts), (v) => {
+          if (v === "shops") zone.shops = zone.shops === false; else zone.apts = !zone.apts;
+        });
+        const nt = document.createElement("div");
+        nt.className = "note";
+        nt.textContent = `지금: ${zone.shops !== false ? "상가 섞음" : "상가 없음"} · ${zone.apts ? "5층 소규모 아파트 섞음" : "아파트 없음"} — 빌라는 필로티 4·5층 빌라 12종(형태 3 × 외벽 4)이 다가구·단독·연립과 무작위로 섞여요.`;
+        mix.appendChild(nt);
+      } else {
+        const nt = document.createElement("div");
+        nt.className = "note";
+        nt.style.margin = "4px 0 8px";
+        nt.textContent = zone.style === "oldapt"
+          ? "구역 안을 15층 구축 아파트 단지로 채워요(동 배치·주차장·조경·놀이터 자동). 단지 바닥이 구역 전체에 깔리니 도로는 빼고 단지 땅만 그리세요. 더 자세히 바꾸려면 🏢 아파트·빌라 단지 도구를 쓰세요."
+          : "이 구역 안에는 자동 주택·골목·주택가 바닥이 생기지 않아요(다른 주택가 구역 안에 구멍 내기).";
+        panelBody.appendChild(nt);
+      }
       const tbl = document.createElement("div");
       tbl.style.cssText = "display:grid; grid-template-columns: 26px 1fr 1fr 28px; gap:4px; align-items:center; margin:10px 0 8px; font-size:12px;";
       ["#", "x", "z", ""].forEach((t) => { const d = document.createElement("b"); d.textContent = t; tbl.appendChild(d); });
@@ -5194,7 +5240,7 @@
           inp.addEventListener("change", () => {
             const n = parseFloat(inp.value);
             if (Number.isFinite(n)) { checkpoint(); pt[k] = Math.round(n * 10) / 10; }
-            updateNoFillVisual(node);
+            updateFillZoneVisual(node);
             renderPanel();
           });
           tbl.appendChild(inp);
@@ -5202,16 +5248,16 @@
         const del = document.createElement("button");
         del.textContent = "✕"; del.title = "이 꼭짓점 지우기"; del.style.cssText = "padding:2px 6px;";
         del.disabled = zone.pts.length <= 3;
-        del.addEventListener("click", () => { checkpoint(); zone.pts.splice(i, 1); updateNoFillVisual(node); renderPanel(); });
+        del.addEventListener("click", () => { checkpoint(); zone.pts.splice(i, 1); updateFillZoneVisual(node); renderPanel(); });
         tbl.appendChild(del);
       });
       panelBody.appendChild(tbl);
       const note = document.createElement("p");
       note.className = "note";
       note.style.marginBottom = "10px";
-      note.textContent = "게임이 위성사진을 보고 자동으로 채우는 건물만 지워져요 — 에디터로 직접 넣은 건물·아파트 단지는 그대로예요. 빨간 꼭짓점을 끌어 모양을 바꾸고, 변 가운데 작은 점을 누르면 꼭짓점이 추가돼요. 위쪽 🏘️ 자동 주택가 버튼을 켜면 자동 건물이 생기는 곳(주황)이 보여요.";
+      note.textContent = "에디터로 직접 넣은 건물·도로·공원·아파트 단지는 자동으로 피해서 채워요. 꼭짓점을 끌어 모양을 바꾸고, 변 가운데 작은 점을 누르면 꼭짓점이 추가돼요. 위쪽 🛰️ 위성 주택가를 켜면 위성사진상 주택가(주황)가 보여요.";
       panelBody.appendChild(note);
-      panelBody.appendChild(deleteButton(() => deleteNoFill(node), "🗑 이 구역 삭제 (자동 건물 다시 생김)"));
+      panelBody.appendChild(deleteButton(() => deleteFillZone(node), "🗑 이 구역 삭제"));
     } else if (selected.kind === "apt") {
       const node = selected.ref;
       const c = node.complex;
@@ -5709,7 +5755,7 @@
     "add-park": document.getElementById("addParkBtn"),
     "add-park-poly": document.getElementById("addParkPolyBtn"),
     "add-apt": document.getElementById("addAptBtn"),
-    "add-nofill": document.getElementById("addNoFillBtn"),
+    "add-fillzone": document.getElementById("addFillZoneBtn"),
     "add-water": document.getElementById("addWaterBtn"),
     "add-tree": document.getElementById("addTreeBtn"),
     "add-signal": document.getElementById("addSignalBtn"),
@@ -5729,7 +5775,7 @@
     "add-park": "지도를 클릭하면 그 자리에 20×20m 공원이 생깁니다 — 크기는 옆 칸에서 조절하세요(다시 누르면 꺼집니다).",
     "add-park-poly": "지도를 차례로 눌러 공원 구역 꼭짓점을 찍으세요 — 가로세로 네모가 아니라 원하는 모양대로 그릴 수 있어요. 첫 점(큰 원) 클릭·Enter로 완료, Esc로 취소.",
     "add-apt": "지도를 차례로 눌러 아파트 단지(지상) 외곽을 그리세요 — 첫 점(큰 원) 클릭·Enter로 완료, Esc로 취소.",
-    "add-nofill": "자동 건물을 지울 구역을 그리세요 — 지도를 차례로 눌러 꼭짓점을 찍고 첫 점(큰 원) 클릭·Enter로 완료, Esc로 취소. (🏘️ 자동 주택가를 켜면 자동 건물이 생기는 곳이 주황색으로 보여요)",
+    "add-fillzone": "자동 주택가를 채울 구역을 그리세요 — 지도를 차례로 눌러 꼭짓점을 찍고 첫 점(큰 원) 클릭·Enter로 완료, Esc로 취소. (🛰️ 위성 주택가를 켜면 위성사진상 주택가가 주황색으로 보여요)",
     "add-water": "지도를 차례로 눌러 물가(강이 차지할 영역)를 빙 둘러 그리세요 — 고도 구역처럼 점을 이어서 그립니다. 첫 점(큰 원) 클릭·Enter로 완료, Esc로 취소. 깊이·고수부지 폭은 오른쪽 패널에서(꼭짓점마다 따로도 가능).",
     "add-tree": "지도를 클릭할 때마다 나무가 하나씩 심어집니다(다시 누르면 꺼집니다).",
     "add-signal": "도로 위를 누르면 그 자리에 횡단보도+신호등이 생깁니다. 교차로 끝 근처를 누르면 그 끝의 횡단보도·신호등을 켭니다(다시 누르면 꺼집니다).",
@@ -5746,7 +5792,7 @@
     shape: "shape",
     road: "road", crosswalk: "road", izone: "road",
     fence: "fence",
-    place: "place", apt: "place", nofill: "place",
+    place: "place", apt: "place", fillzone: "place",
     park: "nature", parkpoly: "nature", tree: "nature", water: "nature",
   };
   const MODE_TO_FILTER = {
@@ -5795,7 +5841,7 @@
     pendingShapeSnaps = null;
     pendingShapeHover = null;
     pendingApt = null;
-    pendingNoFill = null;
+    pendingFillZone = null;
     pendingParkPoly = null;
     pendingWater = null;
     busStopCycle = null;
@@ -5807,7 +5853,7 @@
       clearSelectionVisual();
       selected = null;
       renderPanel();
-      if ((mode === "add-busstop" || mode === "add-apt" || mode === "add-nofill") && activeLayerFilter !== "all") {
+      if ((mode === "add-busstop" || mode === "add-apt" || mode === "add-fillzone") && activeLayerFilter !== "all") {
         setLayerFilter("all", { force: true, silent: true });
       }
       const needed = MODE_TO_FILTER[mode];
@@ -5825,7 +5871,7 @@
   addButtons["add-park"].addEventListener("click", () => setMode("add-park"));
   addButtons["add-park-poly"].addEventListener("click", () => setMode("add-park-poly"));
   addButtons["add-apt"].addEventListener("click", () => setMode("add-apt"));
-  addButtons["add-nofill"].addEventListener("click", () => setMode("add-nofill"));
+  addButtons["add-fillzone"].addEventListener("click", () => setMode("add-fillzone"));
   addButtons["add-water"].addEventListener("click", () => setMode("add-water"));
   addButtons["add-tree"].addEventListener("click", () => setMode("add-tree"));
   addButtons["add-signal"].addEventListener("click", () => setMode("add-signal"));
@@ -5843,7 +5889,7 @@
     "add-shape": { label: "⛰ 구역 만들기 완료", pending: () => pendingShape, finish: () => finishPendingShape() },
     "add-park-poly": { label: "🌳 공원 구역 완료", pending: () => pendingParkPoly, finish: () => finishPendingParkPoly() },
     "add-apt": { label: "🅿️ 단지 만들기 완료", pending: () => pendingApt, finish: () => finishPendingApt() },
-    "add-nofill": { label: "🚫 지우기 구역 완료", pending: () => pendingNoFill, finish: () => finishPendingNoFill() },
+    "add-fillzone": { label: "🏘️ 주택가 구역 완료", pending: () => pendingFillZone, finish: () => finishPendingFillZone() },
   };
   const polyFinishBtn = document.createElement("button");
   polyFinishBtn.type = "button";
@@ -5883,10 +5929,10 @@
       finishPendingApt();
       return;
     }
-    if (ev.key === "Enter" && mode === "add-nofill" && pendingNoFill && document.activeElement?.tagName !== "INPUT") {
+    if (ev.key === "Enter" && mode === "add-fillzone" && pendingFillZone && document.activeElement?.tagName !== "INPUT") {
       ev.preventDefault();
       document.activeElement?.blur?.();
-      finishPendingNoFill();
+      finishPendingFillZone();
       return;
     }
     if (ev.key === "Enter" && mode === "add-park-poly" && pendingParkPoly && document.activeElement?.tagName !== "INPUT") {
@@ -6307,20 +6353,20 @@
       statusText.textContent = `꼭짓점 ${pendingShape.length}개${snapMsg} — 첫 점(큰 원)을 누르거나 Enter로 끝, Esc로 취소`;
       return;
     }
-    if (mode === "add-nofill") {
-      if (!pendingNoFill) pendingNoFill = [];
-      if (pendingNoFill.length >= 3) {
-        const [fx, fy] = rawToPx(pendingNoFill[0][0], pendingNoFill[0][1]);
-        if (Math.hypot(fx - pt.x, fy - pt.y) * zoom < (COARSE ? 26 : 16)) { finishPendingNoFill(); return; }
+    if (mode === "add-fillzone") {
+      if (!pendingFillZone) pendingFillZone = [];
+      if (pendingFillZone.length >= 3) {
+        const [fx, fy] = rawToPx(pendingFillZone[0][0], pendingFillZone[0][1]);
+        if (Math.hypot(fx - pt.x, fy - pt.y) * zoom < (COARSE ? 26 : 16)) { finishPendingFillZone(); return; }
       }
       const p = [Math.round(rx * 10) / 10, Math.round(rz * 10) / 10];
-      if (pendingNoFill.length >= 1) {
-        const prev = pendingNoFill[pendingNoFill.length - 1];
+      if (pendingFillZone.length >= 1) {
+        const prev = pendingFillZone[pendingFillZone.length - 1];
         if (Math.hypot(p[0] - prev[0], p[1] - prev[1]) < 0.5) return;
       }
-      pendingNoFill.push(p);
-      drawPendingNoFill();
-      statusText.textContent = `자동건물 지우기 꼭짓점 ${pendingNoFill.length}개 — 첫 점(큰 원) 클릭·Enter로 완료, Esc로 취소`;
+      pendingFillZone.push(p);
+      drawPendingFillZone();
+      statusText.textContent = `자동 주택가 구역 꼭짓점 ${pendingFillZone.length}개 — 첫 점(큰 원) 클릭·Enter로 완료, Esc로 취소`;
       return;
     }
     if (mode === "add-apt") {
@@ -6710,10 +6756,11 @@
     const pts = z.pts.map(([x, zz]) => `[${fmtNum(x)}, ${fmtNum(zz)}]`).join(", ");
     return `  { name: ${JSON.stringify(z.name || "")}${swPart}${stylePart}, pts: [${pts}] },`;
   }
-  function serializeNoFillZone(z) {
-    const clearPart = z.clear === "houses" ? ', clear: "houses"' : "";
+  function serializeFillZone(z) {
+    const style = FILL_STYLES[z.style] ? z.style : "town";
+    const mixPart = style === "town" ? `, shops: ${z.shops !== false}, apts: ${!!z.apts}` : "";
     const pts = z.pts.map(([x, zz]) => `[${fmtNum(x)}, ${fmtNum(zz)}]`).join(", ");
-    return `  { name: ${JSON.stringify(z.name || "")}${clearPart}, pts: [${pts}] },`;
+    return `  { name: ${JSON.stringify(z.name || "")}, style: ${JSON.stringify(style)}${mixPart}, pts: [${pts}] },`;
   }
   function serializeAptComplex(c) {
     const parts = [`name: ${JSON.stringify(c.name || "")}`];
@@ -6758,7 +6805,7 @@
   }
   function buildMapDataFile() {
     // 파일에 있는 목록만 그 자리에서 바꿔치기한다(CROSSWALKS는 예전 파일엔 없을 수 있어서 없으면 맨 뒤에 붙인다)
-    const sections = ["PLACES", "ROAD_SEGMENTS", "TREES", "PARKS", "CROSSWALKS", "FENCES", "TERRAIN_ZONES", "TERRAIN_POINTS", "TERRAIN_SHAPES", "INTERSECTION_ZONES", "APT_COMPLEXES", "WATERS", "NO_FILL_ZONES"]
+    const sections = ["PLACES", "ROAD_SEGMENTS", "TREES", "PARKS", "CROSSWALKS", "FENCES", "TERRAIN_ZONES", "TERRAIN_POINTS", "TERRAIN_SHAPES", "INTERSECTION_ZONES", "APT_COMPLEXES", "WATERS", "FILL_ZONES"]
       .map((name) => ({ name, ...sliceArraySection(name) }))
       .filter((sec) => sec.start >= 0)
       .sort((p, q) => p.start - q.start);
@@ -6776,7 +6823,7 @@
       INTERSECTION_ZONES: "export const INTERSECTION_ZONES = [\n" + INTERSECTION_ZONES.map(serializeIntersectionZone).join("\n") + (INTERSECTION_ZONES.length ? "\n" : "") + "];",
       APT_COMPLEXES: "export const APT_COMPLEXES = [\n" + APT_COMPLEXES.map(serializeAptComplex).join("\n") + (APT_COMPLEXES.length ? "\n" : "") + "];",
       WATERS: "export const WATERS = [\n" + WATERS.map(serializeWater).join("\n") + (WATERS.length ? "\n" : "") + "];",
-      NO_FILL_ZONES: "export const NO_FILL_ZONES = [\n" + NO_FILL_ZONES.map(serializeNoFillZone).join("\n") + (NO_FILL_ZONES.length ? "\n" : "") + "];",
+      FILL_ZONES: "export const FILL_ZONES = [\n" + FILL_ZONES.map(serializeFillZone).join("\n") + (FILL_ZONES.length ? "\n" : "") + "];",
     };
     for (let i = 0; i < sections.length; i++) {
       out += blocks[sections[i].name];
@@ -6794,8 +6841,8 @@
     if (!sections.some((sec) => sec.name === "INTERSECTION_ZONES") && INTERSECTION_ZONES.length) {
       out = out.replace(/\s*$/, "\n\n") + "// 교차로 구역 — map_editor.html의 \"⭕ 교차로 구역\"으로 다룬다.\n" + blocks.INTERSECTION_ZONES + "\n";
     }
-    if (!sections.some((sec) => sec.name === "NO_FILL_ZONES") && NO_FILL_ZONES.length) {
-      out = out.replace(/\s*$/, "\n\n") + "// 자동건물 지우기 구역 — map_editor.html의 \"🚫 자동건물 지우기\"로 다룬다. 안에는 게임이 위성사진으로 채우는\n// 자동 주택가(빌라·상가·골목·전봇대·주택가 바닥)와 도로 \"주택자동\" 집이 생기지 않는다. clear: \"houses\"면 집만 지운다.\n" + blocks.NO_FILL_ZONES + "\n";
+    if (!sections.some((sec) => sec.name === "FILL_ZONES") && FILL_ZONES.length) {
+      out = out.replace(/\s*$/, "\n\n") + "// 자동 주택가 구역 — map_editor.html의 \"🏘️ 자동 주택가 구역\"으로 다룬다. 게임은 이 다각형 안에만 주택가(필로티 빌라·다가구·단독·연립·골목길·\n// 전봇대·주차 차·주택가 바닥)를 자동으로 채운다. style: \"town\"(shops = 상가 섞기, apts = 5층 소규모 아파트 섞기) / \"oldapt\"(15층 구축 대단지) / \"empty\"(비우기).\n" + blocks.FILL_ZONES + "\n";
     }
     if (!sections.some((sec) => sec.name === "APT_COMPLEXES") && APT_COMPLEXES.length) {
       out = out.replace(/\s*$/, "\n\n") + "// 아파트 단지(지상) 구역 — map_editor.html의 \"🅿️ 아파트 단지\"로 다룬다.\n" + blocks.APT_COMPLEXES + "\n";
@@ -6964,7 +7011,7 @@
   const MODE_TO_CAT = {
     "add-road": "road", "add-signal": "road", "add-junction": "road", "add-zone": "road", "delete": "road",
     "add-shape": "terrain", "pick-elevation": "terrain", "add-terrain": "terrain",
-    "add-place": "place", "add-busstop": "place", "add-apt": "place", "add-nofill": "place",
+    "add-place": "place", "add-busstop": "place", "add-apt": "place", "add-fillzone": "place",
     "add-park": "nature", "add-park-poly": "nature", "add-tree": "nature", "add-fence": "fence",
     "add-water": "water",
   };
@@ -7269,7 +7316,7 @@
   const undoBtn = document.getElementById("undoBtn");
   const redoBtn = document.getElementById("redoBtn");
   function snapshotState() {
-    return JSON.stringify({ PLACES, ROADS, PARKS, TREES, CROSSWALKS, FENCES, TERRAIN_POINTS, TERRAIN_SHAPES, INTERSECTION_ZONES, APT_COMPLEXES, WATERS, NO_FILL_ZONES });
+    return JSON.stringify({ PLACES, ROADS, PARKS, TREES, CROSSWALKS, FENCES, TERRAIN_POINTS, TERRAIN_SHAPES, INTERSECTION_ZONES, APT_COMPLEXES, WATERS, FILL_ZONES });
   }
   function updateUndoButtons() {
     undoBtn.disabled = undoStack.length === 0;
@@ -7301,7 +7348,7 @@
     replaceAll(INTERSECTION_ZONES, st.INTERSECTION_ZONES || []);
     replaceAll(APT_COMPLEXES, st.APT_COMPLEXES || []);
     replaceAll(WATERS, st.WATERS || []);
-    replaceAll(NO_FILL_ZONES, st.NO_FILL_ZONES || []);
+    replaceAll(FILL_ZONES, st.FILL_ZONES || []);
     rebuildView();
   }
   function rebuildView() {
@@ -7312,9 +7359,9 @@
     pendingShapeSnaps = null;
     pendingShapeHover = null;
     pendingApt = null;
-    pendingNoFill = null;
+    pendingFillZone = null;
     pendingWater = null;
-    [parkLayer, waterLayer, aptLayer, noFillLayer, sidewalkLayer, laneLayer, roadMarkLayer, zoneLayer, skyLayer, shapeLayer, fenceLayer, terrainLayer, treeLayer, placeLayer, crossLayer, pendingLayer, handleLayer].forEach((l) => { l.innerHTML = ""; });
+    [parkLayer, waterLayer, aptLayer, fillZoneLayer, sidewalkLayer, laneLayer, roadMarkLayer, zoneLayer, skyLayer, shapeLayer, fenceLayer, terrainLayer, treeLayer, placeLayer, crossLayer, pendingLayer, handleLayer].forEach((l) => { l.innerHTML = ""; });
     // roadLayer 안에는 도로 표면 묶음(roadSurfaceLayer)도 들어 있어서 통째로 비우면 안 된다 — 클릭 영역(hit)만 지운다
     [...roadLayer.children].forEach((c) => { if (c !== roadSurfaceLayer) c.remove(); });
     roadRankGroups.forEach((g) => { g.innerHTML = ""; });
@@ -7332,7 +7379,7 @@
     shapeNodes.length = 0;
     izoneNodes.length = 0;
     aptNodes.length = 0;
-    noFillNodes.length = 0;
+    fillZoneNodes.length = 0;
     waterNodes.length = 0;
     PLACES.forEach(addPlaceNode);
     ROADS.forEach(addRoadNode);
@@ -7345,7 +7392,7 @@
     TERRAIN_SHAPES.forEach(addShapeNode);
     INTERSECTION_ZONES.forEach(addZoneNode);
     APT_COMPLEXES.forEach(addAptNode);
-    NO_FILL_ZONES.forEach(addNoFillNode);
+    FILL_ZONES.forEach(addFillZoneNode);
     WATERS.forEach(addWaterNode);
     setTerrainVisible();
     busStopCycle = null;

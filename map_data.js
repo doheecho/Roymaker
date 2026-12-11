@@ -704,8 +704,8 @@ export const ROAD_SEGMENTS = [
   { a: [1878.8, -1175.5], b: [1849.7, -1407.7], width: 15, sidewalk: 10 },
   { a: [1606.2, -1328.4], b: [1544.8, -1147.2], width: 30, sidewalk: 15, lanes: 6 },
   { a: [1606.2, -1328.4], b: [1653.2, -1630.1], width: 25, sidewalk: 15, lanes: 6 },
-  { a: [1653.2, -1630.1], b: [1695.2, -2007.1], width: 25, sidewalk: 15, lanes: 6, houses: true, houseRows: 2 },
-  { a: [1695.2, -2007.1], b: [1894.2, -2930], width: 25, sidewalk: 15, lanes: 6, houses: true, houseRows: 2 },
+  { a: [1653.2, -1630.1], b: [1695.2, -2007.1], width: 25, sidewalk: 15, lanes: 6 },
+  { a: [1695.2, -2007.1], b: [1894.2, -2930], width: 25, sidewalk: 15, lanes: 6 },
   { a: [1894.2, -2930], b: [1897, -2993.9], width: 25, sidewalk: 15, lanes: 6 },
   { a: [1271.4, -2765.8], b: [1423.4, -2904.9], width: 15, sidewalk: 10 },
   { a: [1423.4, -2904.9], b: [1633.7, -3010.9], width: 15, curve: [1501.1, -2974.9], sidewalk: 10 },
@@ -738,7 +738,7 @@ export const ROAD_SEGMENTS = [
   { a: [-1932.6, -1858.2], b: [-1637.4, -1798.4], width: 20, curve: [-1798.8, -1794.3], sidewalk: 10 },
   { a: [-2347.6, -1668.1], b: [-1637.4, -1798.4], width: 20, curve: [-1871.2, -1771.3], sidewalk: 10 },
   { a: [-2267.5, -1985.2], b: [-2347.6, -1668.1], width: 25, sidewalk: 10 },
-  { a: [807.9, -2132.4], b: [1441.4, -2042.9], width: 25, sidewalk: 10, lanes: 6, houses: true, houseRows: 2 },
+  { a: [807.9, -2132.4], b: [1441.4, -2042.9], width: 25, sidewalk: 10, lanes: 6 },
   { a: [219.7, -2252.6], b: [221.4, -2409.9], width: 15, sidewalk: 10 },
   { a: [219.7, -2252.6], b: [-98.5, -2317.7], width: 25, sidewalk: 10, lanes: 6 },
   { a: [221.4, -2409.9], b: [259.4, -2595.1], width: 15, sidewalk: 10 },
@@ -901,24 +901,24 @@ export const ROAD_SEGMENTS = [
   { a: [45.6, 8684.2], b: [1350.7, 8192.9], width: 25, sidewalk: 10 },
   { a: [1350.7, 8192.9], b: [2051.2, 10067.9], width: 25, sidewalk: 10 },
   { a: [1350.7, 8192.9], b: [4028.5, 7184.9], width: 25, sidewalk: 10 },
-  { a: [1046.5, -616.6], b: [1039.4, -720.2], width: 10, sidewalk: 5, lanes: 1, houses: true, houseRows: 2 },
+  { a: [1046.5, -616.6], b: [1039.4, -720.2], width: 10, sidewalk: 5, lanes: 1 },
   { a: [1046.5, -616.6], b: [1333.9, -676.2], width: 20, sidewalk: 10, lanes: 4 },
-  { a: [1039.4, -720.2], b: [1011.1, -792.1], width: 10, sidewalk: 5, lanes: 1, houses: true, houseRows: 2 },
-  { a: [837.4, -845], b: [954, -937], width: 10, curve: [882.8, -911.9], sidewalk: 5, lanes: 1, houses: true, houseRows: 2 },
-  { a: [1035.9, -968.1], b: [954, -937], width: 10, sidewalk: 5, lanes: 1, houses: true, houseRows: 2 },
-  { a: [1035.9, -968.1], b: [1164.6, -832.9], width: 10, sidewalk: 5, lanes: 1, houses: true, houseRows: 2 },
-  { a: [1035.9, -968.1], b: [1110.7, -1049.9], width: 10, sidewalk: 5, lanes: 1, houses: true, houseRows: 2 },
-  { a: [986.9, -853.5], b: [870.5, -812.3], width: 10, sidewalk: 5, lanes: 1, houses: true, houseRows: 2 },
-  { a: [986.9, -853.5], b: [954, -937], width: 10, sidewalk: 5, lanes: 1, houses: true, houseRows: 2 },
-  { a: [1011.1, -792.1], b: [901.5, -751], width: 10, sidewalk: 5, lanes: 1, houses: true, houseRows: 2 },
-  { a: [1011.1, -792.1], b: [986.9, -853.5], width: 10, sidewalk: 5, lanes: 1, houses: true, houseRows: 2 },
-  { a: [837.4, -845], b: [870.5, -812.3], width: 10, sidewalk: 5, lanes: 1, houses: true, houseRows: 2 },
-  { a: [870.5, -812.3], b: [901.5, -751], width: 10, sidewalk: 5, lanes: 1, houses: true, houseRows: 2 },
-  { a: [919, -590.2], b: [901.5, -751], width: 10, curve: [846.9, -663.6], sidewalk: 5, lanes: 1, houses: true, houseRows: 2 },
-  { a: [1441.4, -2042.9], b: [1373.1, -1551.9], width: 10, sidewalk: 5, houses: true, houseStyle: "villa" },
-  { a: [1441.4, -2042.9], b: [1695.2, -2007.1], width: 25, sidewalk: 10, lanes: 6, houses: true, houseRows: 2 },
-  { a: [1373.1, -1551.9], b: [1331.1, -1484.7], width: 10, curve: [1358.6, -1512.4], sidewalk: 5, houses: true, houseStyle: "villa" },
-  { a: [1331.1, -1484.7], b: [1267.3, -1397.1], width: 10, sidewalk: 5, houses: true, houseStyle: "villa" },
+  { a: [1039.4, -720.2], b: [1011.1, -792.1], width: 10, sidewalk: 5, lanes: 1 },
+  { a: [837.4, -845], b: [954, -937], width: 10, curve: [882.8, -911.9], sidewalk: 5, lanes: 1 },
+  { a: [1035.9, -968.1], b: [954, -937], width: 10, sidewalk: 5, lanes: 1 },
+  { a: [1035.9, -968.1], b: [1164.6, -832.9], width: 10, sidewalk: 5, lanes: 1 },
+  { a: [1035.9, -968.1], b: [1110.7, -1049.9], width: 10, sidewalk: 5, lanes: 1 },
+  { a: [986.9, -853.5], b: [870.5, -812.3], width: 10, sidewalk: 5, lanes: 1 },
+  { a: [986.9, -853.5], b: [954, -937], width: 10, sidewalk: 5, lanes: 1 },
+  { a: [1011.1, -792.1], b: [901.5, -751], width: 10, sidewalk: 5, lanes: 1 },
+  { a: [1011.1, -792.1], b: [986.9, -853.5], width: 10, sidewalk: 5, lanes: 1 },
+  { a: [837.4, -845], b: [870.5, -812.3], width: 10, sidewalk: 5, lanes: 1 },
+  { a: [870.5, -812.3], b: [901.5, -751], width: 10, sidewalk: 5, lanes: 1 },
+  { a: [919, -590.2], b: [901.5, -751], width: 10, curve: [846.9, -663.6], sidewalk: 5, lanes: 1 },
+  { a: [1441.4, -2042.9], b: [1373.1, -1551.9], width: 10, sidewalk: 5 },
+  { a: [1441.4, -2042.9], b: [1695.2, -2007.1], width: 25, sidewalk: 10, lanes: 6 },
+  { a: [1373.1, -1551.9], b: [1331.1, -1484.7], width: 10, curve: [1358.6, -1512.4], sidewalk: 5 },
+  { a: [1331.1, -1484.7], b: [1267.3, -1397.1], width: 10, sidewalk: 5 },
   { a: [1267.3, -1397.1], b: [1544.8, -1147.2], width: 25, curve: [1468.3, -1260.5], sidewalk: 15 },
   { a: [3274.4, -2592.5], b: [3395.1, -2673.9], width: 20, sidewalk: 10, lanes: 4 },
 ];
@@ -1068,8 +1068,9 @@ export const APT_COMPLEXES = [
 export const WATERS = [
 ];
 
-// 자동건물 지우기 구역 — map_editor.html의 "🚫 자동건물 지우기"로 다룬다.
-// 게임이 위성사진으로 자동으로 채운 주택가(빌라·상가·골목·전봇대·주택가 바닥)와 도로 "주택자동" 집이 이 다각형 안에는
-// 생기지 않는다. clear: "houses"면 집만 빼고 골목·바닥은 남긴다(없으면 전부 비움).
-export const NO_FILL_ZONES = [
+// 자동 주택가 구역 — map_editor.html의 "🏘️ 자동 주택가 구역"으로 다룬다. 게임은 이 다각형 안에만 실제 성동구 주택가처럼
+// 필로티 빌라(4·5층)·다가구·단독·연립·골목길·전봇대·주차 차·주택가 콘크리트 바닥을 자동으로 채운다(그 밖은 비워 둔다).
+// style: "town" = 주택가(shops: 큰길가 상가·1층 가게 섞기, apts: 5층 소규모 아파트 섞기)
+//        "oldapt" = 15층 구축 대단지(apt_complexes.js 단지 생성기) / "empty" = 비우기(다른 구역 안에 구멍)
+export const FILL_ZONES = [
 ];

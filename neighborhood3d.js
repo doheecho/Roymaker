@@ -15,8 +15,8 @@ import { TERRAIN_ALIGN, TERRAIN_GLB_FILE } from "./terrain_align.js?v=20261205a"
 import * as TS from "./terrain_shapes.js?v=20261207b";
 import { BG_HOUSES, BG_HOUSE_TINTS } from "./bg_houses_data.js?v=20261207a";
 import { buildBgHouses } from "./bg_houses.js?v=20261211b";
-import { createCityFill } from "./city_fill.js?v=20261211c";
-import { buildAptComplexes } from "./apt_complexes.js?v=20261207a";
+import { createCityFill } from "./city_fill.js?v=20261211d";
+import { buildAptComplexes, getLowAptKit } from "./apt_complexes.js?v=20261211a";
 
 let bgHouseSystem = null;
 let cityFill = null; // 캐릭터 주변을 실제 성동구처럼 자동으로 채우는 시스템(city_fill.js)
@@ -41,7 +41,14 @@ const APT_COMPLEXES = Array.isArray(MAP_DATA.APT_COMPLEXES) ? MAP_DATA.APT_COMPL
 // 강(맵 에디터 "💧 물(강) 추가"): 중심선(pts)+width(폭)+depth(주변 지형보다 몇 m 아래)+bankWidth(고수부지 폭)
 const WATERS = Array.isArray(MAP_DATA.WATERS) ? MAP_DATA.WATERS : [];
 // 맵 에디터 "🚫 자동건물 지우기" 구역 — 안에는 자동 주택(위성사진 채움·도로 자동 배치)이 안 생긴다(예전 map_data.js엔 없을 수 있음)
-const NO_FILL_ZONES = Array.isArray(MAP_DATA.NO_FILL_ZONES) ? MAP_DATA.NO_FILL_ZONES : [];
+// 맵 에디터 "🏘️ 자동 주택가 구역" — 자동 주택가(빌라·상가·골목·전봇대 등)는 이 구역 안에만 생긴다.
+// style "town" = 주택가(city_fill.js), "oldapt" = 15층 구축 대단지(apt_complexes.js 단지로 넘김), "empty" = 비우기
+const FILL_ZONES = (Array.isArray(MAP_DATA.FILL_ZONES) ? MAP_DATA.FILL_ZONES : []).filter((z) => z && Array.isArray(z.pts) && z.pts.length >= 3);
+const NO_FILL_ZONES = [...(Array.isArray(MAP_DATA.NO_FILL_ZONES) ? MAP_DATA.NO_FILL_ZONES : []), ...FILL_ZONES.filter((z) => z.style === "empty")];
+const ALL_APT_COMPLEXES = [
+  ...APT_COMPLEXES,
+  ...FILL_ZONES.filter((z) => z.style === "oldapt").map((z, i) => ({ name: z.name || `구축 대단지 ${i + 1}`, style: "oldapt", seed: Number.isFinite(z.seed) ? z.seed : 200 + i, pts: z.pts })),
+];
 
 const ASSET_VERSION = "20261207b";
 
@@ -777,7 +784,7 @@ async function buildStaticScene() {
     parks: PARKS,
     intersectionZones: INTERSECTION_ZONES,
     fences: FENCES,
-    aptComplexes: APT_COMPLEXES,
+    aptComplexes: ALL_APT_COMPLEXES,
     staticHouses: bgHouseSystem.staticEntries || [],
     isForbidden: (wx, wz) => parkHillsWalkHeightAt(wx, wz) !== null,
     isShapeArea: (x, z) => shapeHitAt(x, z, -1, true) != null,
@@ -786,13 +793,15 @@ async function buildStaticScene() {
     getCarModel: (key) => carModelCache?.[key] || null,
     viewRange: fillRange,
     noFillZones: NO_FILL_ZONES,
+    fillZones: FILL_ZONES,
+    getAptKit: () => getLowAptKit(timeListeners), // 5층 소규모 아파트(구축아파트 아틀라스 같이 씀)
   }).then((cf) => { cityFill = cf; }).catch((e) => console.warn("[cityFill]", e));
   aptComplexSystem = buildAptComplexes({
     scene,
     getTerrainY,
     worldScale: WORLD_SCALE,
     timeListeners,
-    complexes: APT_COMPLEXES,
+    complexes: ALL_APT_COMPLEXES,
     places: PLACES,
     roads: ROAD_SEGMENTS,
     parks: PARKS,
@@ -2783,6 +2792,7 @@ function buildGlbTerrain(scene) {
         for (let i = 0; i < terrainTriIndex.wy.length; i++) terrainTriIndex.wy[i] -= originY;
         // 평지·경사 구역을 준비한다(메시 세분화·금파힐 바닥 눌림 처리는 buildStaticScene에서 통합 GLB 로드 직후 실행)
         prepareTerrainShapes();
+        autoBridgeRiverCrossings();
         markBridgeApproaches();
         prepareBridgeSpans();
         scene.add(terrain);
@@ -3878,6 +3888,85 @@ function markBridgeApproaches() {
       });
     });
   });
+}
+// 강(물)을 건너는데 "다리"로 표시 안 된 도로(청계천을 가로지르는 큰길 등)는 지형(강바닥)을 따라 물 밑으로 지나간다.
+// 그런 도로는 물을 건너는 구간을 잘라 다리(bridge: true)로 만든다 — 물 앞뒤 고수부지까지 포함하고 AUTO_BRIDGE_MARGIN만큼
+// 더 늘려서, 다리 양 끝이 둑 너머 원래 땅 위에 오게 한다(상판 높이 = 양 끝 원래 땅 높이를 이은 값, 교각은 자동).
+// 잘린 나머지는 원래 도로 그대로(끝 신호등·횡단보도 표시는 원래 끝 쪽 조각에만 남긴다). 도로를 만들기 전에 한 번만.
+const AUTO_BRIDGE_MARGIN = 8; // raw m
+function autoBridgeRiverCrossings() {
+  if (!waterZoneInfo.length) return;
+  const out = [];
+  let made = 0, pieces = 0;
+  for (const seg of ROAD_SEGMENTS) {
+    if (seg.bridge || isElevatedRoad(seg) || roadLook(seg).kind === "walk") { out.push(seg); continue; }
+    const P = (t) => (seg.curve ? quadBezierPoint(seg.a, seg.curve, seg.b, t) : [seg.a[0] + (seg.b[0] - seg.a[0]) * t, seg.a[1] + (seg.b[1] - seg.a[1]) * t]);
+    const poly = roadPolyline(seg);
+    let L = 0;
+    for (let i = 1; i < poly.length; i++) L += Math.hypot(poly[i][0] - poly[i - 1][0], poly[i][1] - poly[i - 1][1]);
+    const N = Math.max(8, Math.ceil(L / 2));
+    const step = L / N;
+    const wet = [], area = [];
+    let anyWet = false;
+    for (let k = 0; k <= N; k++) {
+      const [x, z] = P(k / N);
+      wet.push(waterLevelAt(x, z) != null);
+      area.push(inRiverArea(x, z));
+      if (wet[k]) anyWet = true;
+    }
+    if (!anyWet) { out.push(seg); continue; }
+    // 물 구간 → 고수부지 끝까지 → 여유만큼 늘린 구간들(가까우면 하나로)
+    const m = Math.ceil(AUTO_BRIDGE_MARGIN / step), snap = Math.ceil(6 / step);
+    const spans = [];
+    for (let k = 0; k <= N; ) {
+      if (!wet[k]) { k++; continue; }
+      let s0 = k, e0 = k;
+      while (e0 < N && wet[e0 + 1]) e0++;
+      while (s0 > 0 && area[s0 - 1]) s0--;
+      while (e0 < N && area[e0 + 1]) e0++;
+      s0 = Math.max(0, s0 - m); e0 = Math.min(N, e0 + m);
+      if (s0 <= snap) s0 = 0;
+      if (e0 >= N - snap) e0 = N;
+      if (spans.length && s0 <= spans[spans.length - 1][1] + 2 * m) spans[spans.length - 1][1] = e0;
+      else spans.push([s0, e0]);
+      k = e0 + 1;
+    }
+    const cuts = []; // [k0, k1, 다리?]
+    let prev = 0;
+    for (const [s0, e0] of spans) {
+      if (s0 > prev) cuts.push([prev, s0, false]);
+      cuts.push([s0, e0, true]);
+      prev = e0;
+    }
+    if (prev < N) cuts.push([prev, N, false]);
+    if (cuts.length === 1) { seg.bridge = true; seg.autoBridge = true; out.push(seg); made++; continue; }
+    // 이음점은 한 번만 계산해 양쪽 조각이 똑같은 좌표를 쓰게(이어진 길로 인식)
+    const at = new Map();
+    const pointAt = (k) => {
+      if (k === 0) return seg.a;
+      if (k === N) return seg.b;
+      if (!at.has(k)) at.set(k, P(k / N).map((v) => Math.round(v * 10) / 10));
+      return at.get(k);
+    };
+    cuts.forEach(([k0, k1, br], idx) => {
+      const piece = { ...seg, a: pointAt(k0), b: pointAt(k1) };
+      if (seg.curve) {
+        // 2차 베지어 [t0, t1] 조각의 조절점 = blossom(t0, t1)
+        const t0 = k0 / N, t1 = k1 / N, w0 = (1 - t0) * (1 - t1), w1 = (1 - t0) * t1 + t0 * (1 - t1), w2 = t0 * t1;
+        piece.curve = [0, 1].map((d) => Math.round((w0 * seg.a[d] + w1 * seg.curve[d] + w2 * seg.b[d]) * 10) / 10);
+      }
+      if (idx > 0) { delete piece.signalA; delete piece.crosswalkA; }
+      if (idx < cuts.length - 1) { delete piece.signalB; delete piece.crosswalkB; }
+      if (br) { piece.bridge = true; piece.autoBridge = true; }
+      out.push(piece);
+      pieces++;
+    });
+    made++;
+  }
+  if (!made) return;
+  ROAD_SEGMENTS.length = 0;
+  ROAD_SEGMENTS.push(...out);
+  console.log(`[다리] 강을 건너는 도로 ${made}개를 다리로 바꿨다(조각 ${pieces}개)`);
 }
 const APPROACH_SLOPE = 0.05;
 function deckEndHeights(seg) {
