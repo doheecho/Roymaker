@@ -14,10 +14,12 @@ import { FENCE_TYPES, DEFAULT_FENCE_TYPE } from "./fence_types.js?v=20261125b";
 import { TERRAIN_ALIGN, TERRAIN_GLB_FILE } from "./terrain_align.js?v=20261205a";
 import * as TS from "./terrain_shapes.js?v=20261207b";
 import { BG_HOUSES, BG_HOUSE_TINTS } from "./bg_houses_data.js?v=20261207a";
-import { buildBgHouses } from "./bg_houses.js?v=20261209a";
+import { buildBgHouses } from "./bg_houses.js?v=20261211a";
+import { createCityFill } from "./city_fill.js?v=20261211a";
 import { buildAptComplexes } from "./apt_complexes.js?v=20261207a";
 
 let bgHouseSystem = null;
+let cityFill = null; // 캐릭터 주변을 실제 성동구처럼 자동으로 채우는 시스템(city_fill.js)
 let aptComplexSystem = null;
 
 const { PLACES, ROAD_SEGMENTS, TREES, PARKS } = MAP_DATA;
@@ -745,8 +747,42 @@ async function buildStaticScene() {
     typeStyles: TYPE_STYLE,
     tints: BG_HOUSE_TINTS,
     gltfLoader,
-    villaGlbUrl: "models/villas_kr.glb?v=20261209a", // 필로티 빌라 12종(형태 3 × 외벽 4) — 빌라 자리에 무작위로
+    villaGlbUrl: "models/villas_kr.glb?v=20261211a", // 필로티 빌라 12종(형태 3 × 외벽 4) — 빌라 자리에 무작위로
   });
+  // 휴대폰처럼 터치 화면이면 배경 건물을 조금 덜 멀리까지 그린다(과부하 방지)
+  const coarse = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
+  const fillRange = coarse ? 44 : 58;
+  bgHouseSystem.setViewRange(fillRange);
+  // 위성사진으로 분류한 토지 이용 마스크로 주변을 실제 동네처럼(저층 주택가·상가·숲·가로수·전봇대·주차 차량) 자동 채움
+  createCityFill({
+    scene,
+    bgHouses: bgHouseSystem,
+    getTerrainY,
+    worldScale: WORLD_SCALE,
+    landuseUrl: "img/landuse_core.png?v=20261211a",
+    landuseMetaUrl: "img/landuse_core.json?v=20261211a",
+    roads: ROAD_SEGMENTS.map((seg, i) => ({
+      pts: roadPolyline(seg),
+      w: seg.width,
+      sw: seg.sidewalk || 0,
+      deck: isDeckRoad(seg),
+      kind: roadLook(seg).kind,
+      gaps: roadMarkings.gaps[i] || [],
+      lightSide: hashSeed(seg.a[0], seg.a[1], seg.b[0], seg.b[1], "light") % 2 === 0 ? 1 : -1,
+    })),
+    places: PLACES,
+    parks: PARKS,
+    intersectionZones: INTERSECTION_ZONES,
+    fences: FENCES,
+    aptComplexes: APT_COMPLEXES,
+    staticHouses: bgHouseSystem.staticEntries || [],
+    isForbidden: (wx, wz) => parkHillsWalkHeightAt(wx, wz) !== null,
+    isShapeArea: (x, z) => shapeHitAt(x, z, -1, true) != null,
+    buildingFootprints: BUILDING_FOOTPRINT_OVERRIDE,
+    typeStyles: TYPE_STYLE,
+    getCarModel: (key) => carModelCache?.[key] || null,
+    viewRange: fillRange,
+  }).then((cf) => { cityFill = cf; }).catch((e) => console.warn("[cityFill]", e));
   aptComplexSystem = buildAptComplexes({
     scene,
     getTerrainY,
@@ -11222,6 +11258,7 @@ function animate() {
   updateSchoolZone(dt);
   updateSound(dt);
   updateLabelScales();
+  cityFill?.update(character?.position); // 주변 칸 자동 채움(프레임당 시간 예산 안에서 한 칸씩)
   // 라벨·건물 보이기/숨기기는 캐릭터가 움직여야만 바뀌니 0.2초마다만 확인한다
   visibilityTimer += dt;
   if (visibilityTimer >= 0.2) {

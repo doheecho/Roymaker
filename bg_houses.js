@@ -9,13 +9,15 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
 const BG_HOUSE_CHUNK = 90; // 월드 단위(약 600m) 구역 청크 — 모바일 드로우콜 최소화 + 원거리 컬링 균형
 const BG_HOUSE_VIEW_RANGE = 58; // 월드 단위(약 387m) 가시 반경 (라벨 범위 300m 바깥·안개 구간)
-const SKIRT_DEPTH = 6.0;
-// 한국 필로티 빌라 GLB(models/villas_kr.glb, tools/make_villas로 생성): 메시 villa_<형태 0~2>_<외벽 0~3>
-const VILLA_TYPE_FIRST = 6; // 자동 배치의 5층 다세대 필로티 빌라 자리(6~8)
-const VILLA_GLB_FIRST = 9; // 수동 BG_HOUSES에서 변종을 직접 고를 때 9 + 형태×4 + 외벽
-const VILLA_GLB_COUNT = 12;
-const VILLA_GLB_W = 13.0, VILLA_GLB_D = 9.5; // GLB 바닥 크기(m)
-const WHITE = new THREE.Color(0xffffff); // 경사지 부유 방지용 지하 기단 깊이 (raw m)
+const SKIRT_DEPTH = 6.0; // 경사지 부유 방지용 지하 기단 깊이 (raw m)
+// 한국 필로티 빌라 GLB(models/villas_kr.glb, tools/make_villas로 생성): 메시 villa_<형태 0~2>_<외벽 0~3>,
+// 먼 거리용 간이 모델 villa_lod_<형태>_<외벽>(같은 재질). 가까운 빌라만 정밀 모델로 바꿔 그린다(detail pool).
+const VILLA_TYPE_FIRST = 6; // 자동 배치의 5층 다세대 필로티 빌라 자리(6~8) — 12종 중 하나로 위치 해시에 따라
+export const VILLA_GLB_FIRST = 100; // 변종을 직접 고를 때: 100 + 형태×4 + 외벽 (100~111)
+export const VILLA_GLB_COUNT = 12;
+export const VILLA_GLB_W = 13.0, VILLA_GLB_D = 9.5; // GLB 바닥 크기(m)
+const VILLA_DETAIL_RANGE = 16; // 월드 단위(raw 약 107m) — 이 안의 빌라만 정밀 모델
+const WHITE = new THREE.Color(0xffffff);
 
 export const BG_HOUSE_TYPES = [
   { id: 0, name: "붉은 벽돌 구형 빌라", w: 10.0, d: 8.0, h: 12.0 },
@@ -27,6 +29,9 @@ export const BG_HOUSE_TYPES = [
   { id: 6, name: "5층 다세대 필로티 빌라(우측 엘베홀)", w: 13.0, d: 9.6, h: 15.0 },
   { id: 7, name: "5층 다세대 필로티 빌라(좌측 엘베홀)", w: 11.6, d: 9.2, h: 15.0 },
   { id: 8, name: "5층 다세대 필로티 빌라(중앙 엘베홀)", w: 14.4, d: 9.6, h: 15.0 },
+  { id: 9, name: "5층 근생 상가 빌딩(가로 간판·세로 돌출 간판)", w: 12.0, d: 11.0, h: 17.0 },
+  { id: 10, name: "6층 근생 상가 빌딩(옥상 광고판)", w: 14.0, d: 12.0, h: 20.3 },
+  { id: 11, name: "7층 유리 근생·사무 빌딩", w: 16.0, d: 13.0, h: 24.2 },
 ];
 
 const ATLAS_COLS = 8;
@@ -594,6 +599,187 @@ function createBgHouseAtlases() {
     }
   }
 
+  // ── 길가 근린생활시설(근생) 상가 빌딩 전용 타일 (col 4~7, row 2~3) ──
+  // 서울 큰길가 4~7층 상가 건물: 층마다 창 위 가로 간판, 창에 붙인 시트지 글씨, 모서리 세로 돌출 간판.
+  const SIGN_WORDS = ["수학", "영어", "치과", "내과", "한의원", "부동산", "미용실", "PC방", "노래방", "필라테스", "태권도", "피아노",
+    "안경", "약국", "세무", "법무사", "학원", "독서실", "네일", "당구", "헬스", "스터디카페", "소아과", "피부과", "정형외과", "보습학원"];
+  const SIGN_COLS = ["#1e5aa8", "#c43a2f", "#1f7a55", "#f2b51d", "#6b3fa0", "#e2632a", "#0f8a9e", "#d6286e", "#2b2f36", "#f4f1e8"];
+  const pick = (arr) => arr[Math.floor(rnd() * arr.length)];
+  const fitText = (txt, cx, cy, maxW, px, color, ctx = g) => {
+    ctx.font = `bold ${px}px "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif`;
+    const w = ctx.measureText(txt).width;
+    const sc = w > maxW ? maxW / w : 1;
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(sc, 1);
+    ctx.fillStyle = color;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(txt, 0, 0);
+    ctx.restore();
+  };
+  const signText = (bg) => (bg === "#f2b51d" || bg === "#f4f1e8" ? "#1d1f23" : "#ffffff");
+  // 층마다 [가로 간판 띠 + 넓은 창(일부 시트지 글씨)] — floors층을 타일 하나에
+  function drawCommercialFloors(ox, oy, floors, wallFill, opts = {}) {
+    wallFill(ox, oy);
+    const fh = T / floors;
+    for (let f = 0; f < floors; f++) {
+      const y = oy + f * fh;
+      // 가로 간판(층 위쪽 1/4)
+      const sh = fh * 0.26;
+      const nSign = rnd() < 0.5 ? 1 : 2;
+      const sw = (T - 16) / nSign;
+      for (let k = 0; k < nSign; k++) {
+        const bg = pick(SIGN_COLS);
+        const sx = ox + 8 + k * sw;
+        g.fillStyle = bg;
+        g.fillRect(sx + 2, y + 4, sw - 4, sh);
+        fitText(pick(SIGN_WORDS), sx + sw / 2, y + 4 + sh / 2 + 1, sw - 16, Math.floor(sh * 0.72), signText(bg));
+        eg.fillStyle = bg === "#2b2f36" ? "#a0a8b8" : bg;
+        eg.fillRect(sx + 4, y + 6, sw - 8, sh - 4);
+      }
+      // 창(가로로 긴 통창 2~3칸)
+      const wy = y + sh + 9, wh = fh - sh - 16;
+      const n = opts.winCols || 3;
+      const ww = (T - 20) / n;
+      for (let k = 0; k < n; k++) {
+        const wx = ox + 10 + k * ww;
+        g.fillStyle = "#2c3138";
+        g.fillRect(wx + 2, wy, ww - 4, wh);
+        const gl = g.createLinearGradient(wx, wy, wx, wy + wh);
+        gl.addColorStop(0, "#5d7286");
+        gl.addColorStop(0.6, "#3a4b5c");
+        gl.addColorStop(1, "#2c3946");
+        g.fillStyle = gl;
+        g.fillRect(wx + 4, wy + 2, ww - 8, wh - 4);
+        g.fillStyle = "#2c3138";
+        g.fillRect(wx + ww / 2 - 1, wy, 2, wh);
+        if (rnd() < 0.55) {
+          // 창 시트지 글씨(학원·병원 전화번호 느낌)
+          const tc = rnd() < 0.5 ? "#ffffff" : pick(["#ffd84a", "#ff8a7a", "#8fe0ff"]);
+          fitText(pick(SIGN_WORDS), wx + ww / 2, wy + wh * 0.42, ww - 14, Math.floor(wh * 0.34), tc);
+          g.fillStyle = tc;
+          g.fillRect(wx + 10, wy + wh * 0.72, ww - 20, Math.max(2, wh * 0.08));
+        }
+        if (rnd() < 0.7) {
+          eg.fillStyle = pick(["#fff4d8", "#e8f2ff", "#ffe6b0"]);
+          eg.fillRect(wx + 5, wy + 3, ww - 10, wh - 6);
+          eg.fillStyle = "#000";
+          eg.fillRect(wx + ww / 2 - 1, wy, 2, wh);
+        }
+      }
+      if (opts.band) {
+        g.fillStyle = opts.band;
+        g.fillRect(ox, y + fh - 4, T, 4);
+      }
+    }
+  }
+  // (4,2) 근생 상층 A: 밝은 회색 화강석 4개 층
+  { const [ox, oy] = tileOrigin(4, 2); drawCommercialFloors(ox, oy, 4, (x, y) => fillStone(x, y, "#c9c8c3", "rgba(80,80,80,0.22)", 12, 4), { band: "rgba(70,72,76,0.5)" }); }
+  // (5,2) 근생 상층 B: 적갈색 타일 5개 층
+  { const [ox, oy] = tileOrigin(5, 2); drawCommercialFloors(ox, oy, 5, (x, y) => fillBrick(x, y, "#8e5a45", "#5e4236", ["#93604a", "#86553f", "#9c6750", "#7d4c39"]), { winCols: 2 }); }
+  // (6,2) 세로 돌출 간판(위아래로 여러 가게) — 양면
+  {
+    const [ox, oy] = tileOrigin(6, 2);
+    g.fillStyle = "#e9e9e6";
+    g.fillRect(ox, oy, T, T);
+    const n = 5, h = T / n;
+    for (let k = 0; k < n; k++) {
+      const bg = pick(SIGN_COLS);
+      g.fillStyle = bg;
+      g.fillRect(ox + 6, oy + k * h + 3, T - 12, h - 6);
+      fitText(pick(SIGN_WORDS), ox + T / 2, oy + k * h + h / 2, T - 30, Math.floor(h * 0.5), signText(bg));
+      eg.fillStyle = bg === "#2b2f36" ? "#c8d0e0" : bg;
+      eg.fillRect(ox + 8, oy + k * h + 5, T - 16, h - 10);
+    }
+  }
+  // (7,2) 상가 빌딩 측벽·뒷벽(작은 창 + 배관 + 실외기)
+  {
+    const [ox, oy] = tileOrigin(7, 2);
+    fillStone(ox, oy, "#d4d1c8", "rgba(90,88,84,0.2)", 10, 3);
+    drawWindows(ox, oy, 4, 2, { winRatioW: 0.32, winRatioH: 0.42, acUnits: true, litChance: 0.35 });
+    g.fillStyle = "#7a7f86";
+    g.fillRect(ox + T - 26, oy, 6, T);
+  }
+  // (4,3) 1층 상가 B: 통유리 가게(편의점·카페·약국 느낌의 띠 간판)
+  {
+    const [ox, oy] = tileOrigin(4, 3);
+    g.fillStyle = "#3a3e44";
+    g.fillRect(ox, oy, T, T);
+    const shops = 2, sw = T / shops;
+    for (let k = 0; k < shops; k++) {
+      const sx = ox + k * sw;
+      const bg = pick(["#1f7a55", "#1e5aa8", "#c43a2f", "#f4f1e8", "#2b2f36", "#e2632a"]);
+      g.fillStyle = bg;
+      g.fillRect(sx + 3, oy + 10, sw - 6, 50);
+      fitText(pick(["편의점", "카페", "약국", "세탁소", "반찬가게", "꽃집", "분식", "치킨", "빵집", "정육점", "슈퍼", "김밥"]), sx + sw / 2, oy + 36, sw - 24, 30, signText(bg));
+      eg.fillStyle = bg === "#2b2f36" ? "#b8c0d0" : bg;
+      eg.fillRect(sx + 5, oy + 12, sw - 10, 46);
+      const gy = oy + 70, gh = T - 78;
+      const gl = g.createLinearGradient(sx, gy, sx, gy + gh);
+      gl.addColorStop(0, "#6a8094");
+      gl.addColorStop(1, "#2f3d4a");
+      g.fillStyle = gl;
+      g.fillRect(sx + 8, gy, sw - 16, gh);
+      g.fillStyle = "#c9ced4";
+      g.fillRect(sx + sw / 2 - 1, gy, 2, gh);
+      g.fillRect(sx + 8, gy + gh * 0.55, sw - 16, 2);
+      eg.fillStyle = "#fff0cc";
+      eg.fillRect(sx + 9, gy + 1, sw - 18, gh - 2);
+      // 진열대·사람 실루엣 느낌
+      g.fillStyle = "rgba(240,236,226,0.35)";
+      g.fillRect(sx + 14, gy + gh * 0.62, sw - 28, gh * 0.3);
+    }
+  }
+  // (5,3) 유리 커튼월 사무·근생 빌딩 상층(6개 층)
+  {
+    const [ox, oy] = tileOrigin(5, 3);
+    const gl = g.createLinearGradient(ox, oy, ox + T, oy + T);
+    gl.addColorStop(0, "#6f8fa6");
+    gl.addColorStop(0.5, "#46647b");
+    gl.addColorStop(1, "#5c7a90");
+    g.fillStyle = gl;
+    g.fillRect(ox, oy, T, T);
+    const floors = 6, fh = T / floors;
+    for (let f = 0; f < floors; f++) {
+      g.fillStyle = "#c7ccd2";
+      g.fillRect(ox, oy + f * fh, T, 5);
+      for (let c = 0; c < 6; c++) {
+        g.fillStyle = "#9aa4ae";
+        g.fillRect(ox + c * (T / 6), oy + f * fh, 2, fh);
+        if (rnd() < 0.6) {
+          eg.fillStyle = pick(["#e8f0ff", "#fff6e0"]);
+          eg.fillRect(ox + c * (T / 6) + 3, oy + f * fh + 7, T / 6 - 5, fh - 9);
+        }
+      }
+      if (f === 1 || f === 3) {
+        const bg = pick(SIGN_COLS);
+        g.fillStyle = bg;
+        g.fillRect(ox + 20, oy + f * fh + 8, T - 40, fh * 0.42);
+        fitText(pick(SIGN_WORDS), ox + T / 2, oy + f * fh + 8 + fh * 0.21, T - 60, Math.floor(fh * 0.32), signText(bg));
+        eg.fillStyle = bg;
+        eg.fillRect(ox + 22, oy + f * fh + 10, T - 44, fh * 0.42 - 4);
+      }
+    }
+  }
+  // (6,3) 옥상 광고 간판 프레임(철골 + 판)
+  {
+    const [ox, oy] = tileOrigin(6, 3);
+    g.fillStyle = "#3b3f45";
+    g.fillRect(ox, oy, T, T);
+    const bg = pick(["#c43a2f", "#1e5aa8", "#1f7a55"]);
+    g.fillStyle = bg;
+    g.fillRect(ox + 8, oy + 40, T - 16, T - 80);
+    fitText(pick(["병원", "학원", "웨딩홀", "치과", "한의원", "교회"]), ox + T / 2, oy + T / 2, T - 40, 70, "#ffffff");
+    eg.fillStyle = bg;
+    eg.fillRect(ox + 10, oy + 42, T - 20, T - 84);
+  }
+  // (7,3) 상가 빌딩 옥상 바닥(회색 방수 + 실외기 자국)
+  {
+    const [ox, oy] = tileOrigin(7, 3);
+    fillStone(ox, oy, "#9a9c9e", "rgba(60,60,60,0.25)", 6, 6);
+  }
+
   const map = new THREE.CanvasTexture(colCanvas);
   map.colorSpace = THREE.SRGBColorSpace;
   map.anisotropy = 4;
@@ -740,6 +926,15 @@ const T_VILLA_CANOPY = [4, 1];
 const T_VILLA_SIDE = [5, 1];
 const T_VILLA_DARK = [6, 1];
 const T_VILLA_PENT = [7, 1];
+// 근생 상가 빌딩 전용 타일 (col 4~7, row 2~3)
+const T_COM_A = [4, 2];
+const T_COM_B = [5, 2];
+const T_VSIGN = [6, 2];
+const T_COM_SIDE = [7, 2];
+const T_SHOP_B = [4, 3];
+const T_GLASS_OFFICE = [5, 3];
+const T_BILLBOARD = [6, 3];
+const T_COM_ROOF = [7, 3];
 
 function buildProceduralHouseGeometries() {
   const geos = [];
@@ -894,6 +1089,55 @@ function buildProceduralHouseGeometries() {
   addPilotiVillaType(13.0, 9.6, "right",  T_VILLA_WIN_R); // Type 6: 우측 엘베홀 5층 다세대 빌라
   addPilotiVillaType(11.6, 9.2, "left",   T_VILLA_WIN_L); // Type 7: 좌측 엘베홀 5층 다세대 빌라
   addPilotiVillaType(14.4, 9.6, "center", T_VILLA_WIN_R); // Type 8: 중앙 엘베홀 5층 다세대 빌라
+
+  // Types 9~11: 큰길가 근린생활시설(근생) 상가 빌딩 — 1층 가게 + 층마다 가로 간판 + 모서리 세로 돌출 간판
+  const addVSign = (p, x, y0, h, zFront) => {
+    p.push(makeBoxPart(0.5, h, 1.7, x, y0 + h * 0.5, zFront + 0.85, [T_VSIGN, T_VSIGN, T_CAP, T_CAP, T_SIDE_DARK, T_SIDE_DARK]));
+  };
+  // Type 9: 5층 근생 A (12 × 11 × 17m)
+  {
+    const p = [];
+    const w = 12.0, d = 11.0, h1 = 3.8, hu = 13.2, top = h1 + hu;
+    p.push(makeBoxPart(w - 0.08, SKIRT_DEPTH, d - 0.08, 0, -SKIRT_DEPTH * 0.5, 0, T_CONCRETE));
+    p.push(makeBoxPart(w, h1, d, 0, h1 * 0.5, 0, [T_SIDE_DARK, T_SIDE_DARK, T_CAP, T_CONCRETE, T_SHOP_1F, T_SIDE_DARK]));
+    p.push(makeBoxPart(w - 0.4, 0.4, 1.1, 0, h1 - 0.5, d * 0.5 + 0.55, [T_AWNING, T_AWNING, T_AWNING, T_CAP, T_AWNING, T_AWNING]));
+    p.push(makeBoxPart(w, hu, d, 0, h1 + hu * 0.5, 0, [T_COM_SIDE, T_COM_SIDE, T_COM_ROOF, T_CAP, T_COM_A, T_COM_SIDE]));
+    addParapet(p, w, d, top, 0.9, 0.32, T_COM_SIDE, T_CAP);
+    addVSign(p, w * 0.5 - 0.6, h1 + 0.8, 9.6, d * 0.5);
+    p.push(makeBoxPart(3.2, 2.6, 3.2, -3.4, top + 1.3, -3.0, [T_COM_SIDE, T_COM_SIDE, T_CAP, T_CAP, T_COM_SIDE, T_COM_SIDE]));
+    p.push(makeCylinderPart(0.7, 1.4, 8, 3.2, top + 0.7, -3.2, T_WATER_TANK));
+    geos.push(mergeGeometries(p, false));
+    p.forEach((g) => g.dispose());
+  }
+  // Type 10: 6층 근생 B (14 × 12 × 20.3m, 옥상 광고판)
+  {
+    const p = [];
+    const w = 14.0, d = 12.0, h1 = 3.8, hu = 16.5, top = h1 + hu;
+    p.push(makeBoxPart(w - 0.08, SKIRT_DEPTH, d - 0.08, 0, -SKIRT_DEPTH * 0.5, 0, T_CONCRETE));
+    p.push(makeBoxPart(w, h1, d, 0, h1 * 0.5, 0, [T_SIDE_DARK, T_SIDE_DARK, T_CAP, T_CONCRETE, T_SHOP_B, T_SIDE_DARK]));
+    p.push(makeBoxPart(w, hu, d, 0, h1 + hu * 0.5, 0, [T_COM_SIDE, T_COM_SIDE, T_COM_ROOF, T_CAP, T_COM_B, T_COM_SIDE]));
+    addParapet(p, w, d, top, 0.8, 0.3, T_COM_SIDE, T_CAP);
+    addVSign(p, w * 0.5 - 0.6, h1 + 0.6, 12.0, d * 0.5);
+    addVSign(p, -w * 0.5 + 0.6, h1 + 0.6, 12.0, d * 0.5);
+    p.push(makeBoxPart(8.0, 3.6, 0.3, 0, top + 1.0 + 1.8, -1.0, [T_SIDE_DARK, T_SIDE_DARK, T_SIDE_DARK, T_SIDE_DARK, T_BILLBOARD, T_BILLBOARD]));
+    p.push(makeBoxPart(0.25, 1.0, 0.25, -3.2, top + 0.5, -1.0, T_SIDE_DARK));
+    p.push(makeBoxPart(0.25, 1.0, 0.25, 3.2, top + 0.5, -1.0, T_SIDE_DARK));
+    geos.push(mergeGeometries(p, false));
+    p.forEach((g) => g.dispose());
+  }
+  // Type 11: 7층 유리 근생·사무 빌딩 (16 × 13 × 24.2m)
+  {
+    const p = [];
+    const w = 16.0, d = 13.0, h1 = 3.8, hu = 20.4, top = h1 + hu;
+    p.push(makeBoxPart(w - 0.08, SKIRT_DEPTH, d - 0.08, 0, -SKIRT_DEPTH * 0.5, 0, T_CONCRETE));
+    p.push(makeBoxPart(w, h1, d, 0, h1 * 0.5, 0, [T_SIDE_DARK, T_SIDE_DARK, T_CAP, T_CONCRETE, T_SHOP_1F, T_SIDE_DARK]));
+    p.push(makeBoxPart(w, hu, d, 0, h1 + hu * 0.5, 0, [T_GLASS_OFFICE, T_GLASS_OFFICE, T_COM_ROOF, T_CAP, T_GLASS_OFFICE, T_COM_SIDE]));
+    addParapet(p, w, d, top, 1.1, 0.3, T_CAP, T_CAP);
+    addVSign(p, w * 0.5 - 0.6, h1 + 0.6, 12.5, d * 0.5);
+    p.push(makeBoxPart(4.2, 3.0, 4.0, 3.5, top + 1.5, -2.6, [T_COM_SIDE, T_COM_SIDE, T_CAP, T_CAP, T_COM_SIDE, T_COM_SIDE]));
+    geos.push(mergeGeometries(p, false));
+    p.forEach((g) => g.dispose());
+  }
 
   return geos;
 }
@@ -1192,7 +1436,7 @@ export function generateBgHousesFromRoads({
             const typeIdx = isVillaOnly
               ? pickWeighted(rnd, [[6, 0.42], [7, 0.36], [8, 0.22]])
               : isMain
-                ? pickWeighted(rnd, [[2, 0.36], [6, 0.20], [7, 0.14], [1, 0.14], [0, 0.11], [5, 0.05]])
+                ? pickWeighted(rnd, [[2, 0.24], [9, 0.14], [10, 0.08], [6, 0.18], [7, 0.12], [1, 0.12], [0, 0.08], [5, 0.04]])
                 : pickWeighted(rnd, [[0, 0.20], [1, 0.11], [2, 0.12], [3, 0.14], [4, 0.15], [5, 0.10], [6, 0.10], [7, 0.08]]);
             const T = BG_HOUSE_TYPES[typeIdx];
             const isPilotiVilla = typeIdx >= 6;
@@ -1275,16 +1519,6 @@ export function buildBgHouses({
     : [];
   const allHouses = [...autoFromRoads, ...(Array.isArray(bgHousesData) ? bgHousesData : [])];
 
-  if (!scene || !allHouses.length) {
-    const emptyApi = {
-      updateVisibility() {},
-      setVisible() {},
-      getStats: () => ({ totalHouses: 0, autoFromRoads: 0, totalChunks: 0, visibleDrawCalls: 0, visibleHouses: 0 }),
-    };
-    if (typeof window !== "undefined") window.__bgHouses = emptyApi;
-    return emptyApi;
-  }
-
   const W = worldScale;
   const { map, emissiveMap } = createBgHouseAtlases();
   const sharedMat = new THREE.MeshStandardMaterial({
@@ -1300,62 +1534,56 @@ export function buildBgHouses({
   geometries.forEach((geo) => geo.computeBoundingSphere());
   const group = new THREE.Group();
   group.name = "BgHousesGroup";
-  scene.add(group);
-
-  // (typeIdx, chunkX, chunkZ) 단위로 묶음
-  const buckets = new Map();
+  if (scene) scene.add(group);
   const tmpObj = new THREE.Object3D();
   const tintColors = tints.map((hex) => new THREE.Color(hex));
-
-  // 5층 다세대 필로티 빌라 자리(type 6~8)는 villas_kr.glb의 12종(지붕 형태 3 × 외벽 4) 중 하나로 채운다.
-  // 변종은 위치 해시로 정해 매번 같은 자리에 같은 빌라가 선다. 수동 BG_HOUSES에서 typeIdx 9~20을 쓰면 변종을 직접 고른다.
-  const villaEntries = [];
   const useVillaGlb = !!(gltfLoader && villaGlbUrl);
 
-  for (let i = 0; i < allHouses.length; i++) {
-    const entry = allHouses[i];
+  // ── 빌라 GLB 자원(로드 전 null) ──
+  let villa = null; // { geos[12], lods[12], mat }
+  let villaFailed = !useVillaGlb;
+  const villaWaiters = [];
+
+  let enabled = true;
+  let lastCharPos = null;
+  let viewRange = BG_HOUSE_VIEW_RANGE;
+  const chunks = []; // { mesh, typeIdx, count, x, z, r, villa?: { variant, mats: Float32Array, pos: Float32Array }, handle }
+  let villaChunksDirty = true;
+
+  const villaVariantOf = (entry) => {
     const typeIdx = entry[0] | 0;
-    if (useVillaGlb && typeIdx >= VILLA_TYPE_FIRST && typeIdx < VILLA_GLB_FIRST + VILLA_GLB_COUNT) {
-      villaEntries.push(entry);
-      continue;
-    }
-    if (typeIdx < 0 || typeIdx >= geometries.length) continue;
-    const rawX = entry[1];
-    const rawZ = entry[2];
-    const rotDeg = entry[3] || 0;
-    const sx = entry[4] ?? 1;
-    const sy = entry[5] ?? 1;
-    const sz = entry[6] ?? 1;
-    const tintIdx = (entry[7] ?? 0) % tintColors.length;
+    if (typeIdx >= VILLA_GLB_FIRST) return typeIdx - VILLA_GLB_FIRST;
+    let hsh = (Math.imul(Math.round(entry[1] * 10), 73856093) ^ Math.imul(Math.round(entry[2] * 10), 19349663)) >>> 0;
+    hsh = Math.imul(hsh ^ (hsh >>> 15), 2246822519) >>> 0;
+    return ((hsh ^ (hsh >>> 13)) >>> 0) % VILLA_GLB_COUNT;
+  };
+  const isVillaEntry = (t) => (t >= VILLA_TYPE_FIRST && t <= VILLA_TYPE_FIRST + 2) || (t >= VILLA_GLB_FIRST && t < VILLA_GLB_FIRST + VILLA_GLB_COUNT);
 
-    const wx = rawX * W;
-    const wz = rawZ * W;
-    // 경사지에서는 중심 고도보다 아주 살짝(+0.15m) 올려 1층 현관이 언덕에 덜 파묻히고
-    // 아래쪽은 내장 -6m 콘크리트 기단이 자연스럽게 드러나도록 처리
-    const wy = getTerrainY(wx, wz) + 0.15 * W;
-
+  // 항목 [typeIdx, rawX, rawZ, rotDeg, sx, sy, sz, tintIdx, (worldY)] → 월드 행렬
+  function entryMatrix(entry, asVilla) {
+    const typeIdx = entry[0] | 0;
+    const sx = entry[4] ?? 1, sy = entry[5] ?? 1, sz = entry[6] ?? 1;
+    const wx = entry[1] * W, wz = entry[2] * W;
+    // 경사지에서는 중심 고도보다 아주 살짝 올려 1층 현관이 언덕에 덜 파묻히고, 아래쪽은 내장 콘크리트 기단이 드러난다
+    const wy = entry[8] != null ? entry[8] : getTerrainY(wx, wz) + 0.15 * W;
     tmpObj.position.set(wx, wy, wz);
-    tmpObj.rotation.set(0, THREE.MathUtils.degToRad(rotDeg), 0);
-    tmpObj.scale.set(sx * W, sy * W, sz * W);
+    tmpObj.rotation.set(0, THREE.MathUtils.degToRad(entry[3] || 0), 0);
+    if (asVilla) {
+      // 6~8 자리는 배치 계획 때 잡은 땅 크기에 맞추고, 100~111은 GLB 크기 × 배율
+      const T = typeIdx < VILLA_GLB_FIRST ? BG_HOUSE_TYPES[typeIdx] : null;
+      const fx = T ? T.w / VILLA_GLB_W : 1, fz = T ? T.d / VILLA_GLB_D : 1;
+      tmpObj.scale.set(fx * sx * W, sy * W, fz * sz * W);
+    } else tmpObj.scale.set(sx * W, sy * W, sz * W);
     tmpObj.updateMatrix();
-
-    const cx = Math.floor(wx / BG_HOUSE_CHUNK);
-    const cz = Math.floor(wz / BG_HOUSE_CHUNK);
-    const key = `${typeIdx}:${cx},${cz}`;
-    let list = buckets.get(key);
-    if (!list) {
-      list = { typeIdx, items: [] };
-      buckets.set(key, list);
-    }
-    list.items.push({ matrix: tmpObj.matrix.clone(), color: tintColors[tintIdx] });
+    return tmpObj.matrix.clone();
   }
 
-  const chunks = [];
-  const addChunkMesh = (geo, mat, typeIdx, items) => {
-    const mesh = new THREE.InstancedMesh(geo, mat, items.length);
-    for (let i = 0; i < items.length; i++) {
-      mesh.setMatrixAt(i, items[i].matrix);
-      mesh.setColorAt(i, items[i].color);
+  function addChunkMesh(geo, mat, typeIdx, matrices, colors, handle, villaVariant = null) {
+    const n = matrices.length;
+    const mesh = new THREE.InstancedMesh(geo, mat, n);
+    for (let i = 0; i < n; i++) {
+      mesh.setMatrixAt(i, matrices[i]);
+      mesh.setColorAt(i, colors ? colors[i] : WHITE);
     }
     mesh.instanceMatrix.needsUpdate = true;
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
@@ -1365,73 +1593,118 @@ export function buildBgHouses({
     mesh.matrixAutoUpdate = false;
     mesh.updateMatrix();
     group.add(mesh);
-    chunks.push({
-      mesh,
-      typeIdx,
-      count: items.length,
-      x: mesh.boundingSphere.center.x,
-      z: mesh.boundingSphere.center.z,
-      r: mesh.boundingSphere.radius,
-    });
-  };
-  buckets.forEach(({ typeIdx, items }) => addChunkMesh(geometries[typeIdx], sharedMat, typeIdx, items));
-
-  // ── 한국 필로티 빌라 GLB 12종: 파일 하나·재질 하나(아틀라스)라 변종×청크마다 드로우콜 1번 ──
-  let villaMat = null;
-  if (villaEntries.length) {
-    const placeVillas = (geos, mat) => {
-      const vb = new Map();
-      for (const entry of villaEntries) {
-        const typeIdx = entry[0] | 0;
-        const rawX = entry[1], rawZ = entry[2];
-        let variant;
-        if (typeIdx >= VILLA_GLB_FIRST) variant = typeIdx - VILLA_GLB_FIRST;
-        else {
-          let hsh = (Math.imul(Math.round(rawX * 10), 73856093) ^ Math.imul(Math.round(rawZ * 10), 19349663)) >>> 0;
-          hsh = Math.imul(hsh ^ (hsh >>> 15), 2246822519) >>> 0;
-          variant = ((hsh ^ (hsh >>> 13)) >>> 0) % VILLA_GLB_COUNT;
-        }
-        const geo = geos ? geos[variant] : null;
-        // GLB가 없으면(로드 실패) 원래 프로시저럴 6~8형으로 대신 세운다
-        const fbType = typeIdx >= VILLA_GLB_FIRST ? VILLA_TYPE_FIRST + (variant % 3) : typeIdx;
-        const T = BG_HOUSE_TYPES[typeIdx >= VILLA_GLB_FIRST ? VILLA_TYPE_FIRST : typeIdx];
-        const sx = entry[4] ?? 1, sy = entry[5] ?? 1, sz = entry[6] ?? 1;
-        const wx = rawX * W, wz = rawZ * W;
-        tmpObj.position.set(wx, getTerrainY(wx, wz) + 0.15 * W, wz);
-        tmpObj.rotation.set(0, THREE.MathUtils.degToRad(entry[3] || 0), 0);
-        if (geo) tmpObj.scale.set(((T.w * sx) / VILLA_GLB_W) * W, sy * W, ((T.d * sz) / VILLA_GLB_D) * W); // 배치 계획 때 잡은 땅 크기에 맞춤
-        else tmpObj.scale.set(sx * W, sy * W, sz * W);
-        tmpObj.updateMatrix();
-        const key = `${geo ? "v" + variant : "t" + fbType}:${Math.floor(wx / BG_HOUSE_CHUNK)},${Math.floor(wz / BG_HOUSE_CHUNK)}`;
-        let list = vb.get(key);
-        if (!list) vb.set(key, (list = { geo: geo || geometries[fbType], mat: geo ? mat : sharedMat, typeIdx: geo ? VILLA_GLB_FIRST + variant : fbType, items: [] }));
-        list.items.push({ matrix: tmpObj.matrix.clone(), color: WHITE });
+    const c = { mesh, typeIdx, count: n, x: mesh.boundingSphere.center.x, z: mesh.boundingSphere.center.z, r: mesh.boundingSphere.radius, handle };
+    if (villaVariant != null) {
+      const mats = new Float32Array(n * 16), pos = new Float32Array(n * 2);
+      for (let i = 0; i < n; i++) {
+        matrices[i].toArray(mats, i * 16);
+        pos[i * 2] = mats[i * 16 + 12];
+        pos[i * 2 + 1] = mats[i * 16 + 14];
       }
-      vb.forEach((b) => addChunkMesh(b.geo, b.mat, b.typeIdx, b.items));
-      if (lastCharPos) updateVisibility(lastCharPos);
-    };
+      c.villa = { variant: villaVariant, mats, pos, hidden: new Set() };
+      villaChunksDirty = true;
+    }
+    chunks.push(c);
+    handle.chunks.push(c);
+    return c;
+  }
+
+  // 빌라 항목들을 실제 메시로(GLB 준비 → 간이 모델 청크 / 실패 → 프로시저럴 6~8형)
+  function flushVillas(handle) {
+    const list = handle.pendingVillas;
+    handle.pendingVillas = null;
+    if (!list || !list.length || handle.removed) return;
+    const byKey = new Map();
+    for (const entry of list) {
+      const variant = villaVariantOf(entry);
+      const t = entry[0] | 0;
+      const key = villa ? "v" + variant : "t" + (t >= VILLA_GLB_FIRST ? VILLA_TYPE_FIRST + (variant % 3) : t);
+      let b = byKey.get(key);
+      if (!b) byKey.set(key, (b = { variant, fb: t >= VILLA_GLB_FIRST ? VILLA_TYPE_FIRST + (variant % 3) : t, mats: [] }));
+      b.mats.push(entryMatrix(entry, !!villa));
+    }
+    byKey.forEach((b) => {
+      if (villa) addChunkMesh(villa.lods[b.variant], villa.mat, VILLA_GLB_FIRST + b.variant, b.mats, null, handle, b.variant);
+      else addChunkMesh(geometries[b.fb], sharedMat, b.fb, b.mats, null, handle);
+    });
+    if (lastCharPos) updateVisibility(lastCharPos, true);
+  }
+
+  // 여러 집을 한꺼번에 놓는다. chunkSize(월드)를 주면 그 크기 칸마다 따로 묶고, 없으면 종류별 하나로 묶는다.
+  // 돌려받은 handle은 removeHouses(handle)로 통째로 치울 수 있다(도시 자동 채움 청크가 쓴다).
+  function placeHouses(entries, chunkSize = null) {
+    const handle = { chunks: [], pendingVillas: [], removed: false };
+    const buckets = new Map();
+    for (let i = 0; i < entries.length; i++) {
+      const entry = entries[i];
+      const typeIdx = entry[0] | 0;
+      if (isVillaEntry(typeIdx) && !villaFailed) { handle.pendingVillas.push(entry); continue; }
+      let t = typeIdx;
+      if (t >= VILLA_GLB_FIRST) t = VILLA_TYPE_FIRST + (villaVariantOf(entry) % 3);
+      if (t < 0 || t >= geometries.length) continue;
+      const key = chunkSize ? `${t}:${Math.floor((entry[1] * W) / chunkSize)},${Math.floor((entry[2] * W) / chunkSize)}` : String(t);
+      let b = buckets.get(key);
+      if (!b) buckets.set(key, (b = { t, mats: [], cols: [] }));
+      b.mats.push(entryMatrix(entry, false));
+      b.cols.push(tintColors[(entry[7] ?? 0) % tintColors.length]);
+    }
+    buckets.forEach((b) => addChunkMesh(geometries[b.t], sharedMat, b.t, b.mats, b.cols, handle));
+    if (handle.pendingVillas.length) {
+      if (villa || villaFailed) flushVillas(handle);
+      else villaWaiters.push(handle);
+    } else handle.pendingVillas = null;
+    return handle;
+  }
+
+  function removeHouses(handle) {
+    if (!handle || handle.removed) return;
+    handle.removed = true;
+    for (const c of handle.chunks) {
+      group.remove(c.mesh);
+      c.mesh.dispose(); // 지오메트리·재질은 공용이라 그대로 둔다
+      const i = chunks.indexOf(c);
+      if (i >= 0) chunks.splice(i, 1);
+      if (c.villa) villaChunksDirty = true;
+    }
+    handle.chunks.length = 0;
+  }
+
+  // 도로 자동 배치 + 수동 BG_HOUSES (600m 칸마다 묶음)
+  const staticHandle = placeHouses(allHouses, BG_HOUSE_CHUNK);
+
+  // ── 빌라 GLB 로드: 12종 정밀 모델 + 간이 모델, 재질 하나 ──
+  if (useVillaGlb) {
     gltfLoader.load(
       villaGlbUrl,
       (gltf) => {
-        const geos = new Array(VILLA_GLB_COUNT).fill(null);
+        const geos = new Array(VILLA_GLB_COUNT).fill(null), lods = new Array(VILLA_GLB_COUNT).fill(null);
+        let mat = null;
         gltf.scene.traverse((obj) => {
-          const m = obj.isMesh && /^villa_(\d)_(\d)$/.exec(obj.name || "");
+          const m = obj.isMesh && /^villa_(lod_)?(\d)_(\d)$/.exec(obj.name || "");
           if (!m) return;
-          const v = Number(m[1]) * 4 + Number(m[2]);
-          if (v < VILLA_GLB_COUNT) {
-            geos[v] = obj.geometry;
-            if (!villaMat) villaMat = obj.material;
-          }
+          const v = Number(m[2]) * 4 + Number(m[3]);
+          if (v >= VILLA_GLB_COUNT) return;
+          (m[1] ? lods : geos)[v] = obj.geometry;
+          if (!mat) mat = obj.material;
         });
-        if (!villaMat || geos.some((g) => !g)) return placeVillas(null, null);
-        geos.forEach((g) => g.computeBoundingSphere());
-        villaMat.emissive = new THREE.Color(0xffcf7a);
-        villaMat.emissiveIntensity = sharedMat.emissiveIntensity;
-        villaMat.envMapIntensity = sharedMat.envMapIntensity;
-        placeVillas(geos, villaMat);
+        if (!mat || geos.some((g) => !g)) { villaFailed = true; villaWaiters.splice(0).forEach(flushVillas); return; }
+        for (let v = 0; v < VILLA_GLB_COUNT; v++) { if (!lods[v]) lods[v] = geos[v]; geos[v].computeBoundingSphere(); lods[v].computeBoundingSphere(); }
+        mat.emissive = new THREE.Color(0xffcf7a);
+        mat.emissiveIntensity = sharedMat.emissiveIntensity;
+        villa = { geos, lods, mat };
+        // 가까운 빌라용 정밀 모델 풀(변종마다 InstancedMesh 하나, 필요하면 키운다)
+        villa.detail = geos.map((g) => {
+          const dm = new THREE.InstancedMesh(g, mat, 32);
+          dm.count = 0;
+          dm.frustumCulled = false;
+          dm.matrixAutoUpdate = false;
+          group.add(dm);
+          return dm;
+        });
+        villaWaiters.splice(0).forEach(flushVillas);
       },
       undefined,
-      () => placeVillas(null, null)
+      () => { villaFailed = true; villaWaiters.splice(0).forEach(flushVillas); }
     );
   }
 
@@ -1467,18 +1740,69 @@ export function buildBgHouses({
   const applyNight = (_h, nightLevel) => {
     const glow = nightLevel > 0.15 ? Math.min(1, (nightLevel - 0.15) / 0.75) * 1.15 : 0;
     sharedMat.emissiveIntensity = glow;
-    if (villaMat) villaMat.emissiveIntensity = glow;
+    if (villa) villa.mat.emissiveIntensity = glow;
   };
   if (Array.isArray(timeListeners)) {
     timeListeners.push(applyNight);
   }
 
-  let enabled = true;
+  // ── 가까운 빌라만 정밀 모델로: 간이 모델 인스턴스는 크기 0으로 숨기고 정밀 풀에 같은 행렬을 넣는다 ──
+  const ZERO = new Float32Array(16);
+  let lastDetailX = Infinity, lastDetailZ = Infinity;
+  function updateVillaDetail(px, pz, force) {
+    if (!villa) return;
+    if (!force && !villaChunksDirty && Math.hypot(px - lastDetailX, pz - lastDetailZ) < 0.8) return;
+    lastDetailX = px; lastDetailZ = pz; villaChunksDirty = false;
+    const R = VILLA_DETAIL_RANGE, R2 = R * R;
+    const want = new Map(); // chunk → Set(i)
+    for (const c of chunks) {
+      if (!c.villa || !c.mesh.visible) continue;
+      if (Math.hypot(c.x - px, c.z - pz) - c.r > R) continue;
+      const pos = c.villa.pos;
+      let set = null;
+      for (let i = 0; i < c.count; i++) {
+        const dx = pos[i * 2] - px, dz = pos[i * 2 + 1] - pz;
+        if (dx * dx + dz * dz < R2) (set ||= new Set()).add(i);
+      }
+      if (set) want.set(c, set);
+    }
+    // 숨김/복원 반영
+    const touched = new Set();
+    for (const c of chunks) {
+      if (!c.villa) continue;
+      const w = want.get(c);
+      const hidden = c.villa.hidden;
+      for (const i of [...hidden]) {
+        if (!w || !w.has(i)) { c.mesh.instanceMatrix.array.set(c.villa.mats.subarray(i * 16, i * 16 + 16), i * 16); hidden.delete(i); touched.add(c); }
+      }
+      if (w) for (const i of w) if (!hidden.has(i)) { c.mesh.instanceMatrix.array.set(ZERO, i * 16); hidden.add(i); touched.add(c); }
+    }
+    touched.forEach((c) => { c.mesh.instanceMatrix.needsUpdate = true; });
+    // 정밀 풀 채우기
+    const counts = new Array(VILLA_GLB_COUNT).fill(0);
+    want.forEach((set, c) => { counts[c.villa.variant] += set.size; });
+    for (let v = 0; v < VILLA_GLB_COUNT; v++) {
+      let dm = villa.detail[v];
+      if (counts[v] > dm.instanceMatrix.count) {
+        group.remove(dm); dm.dispose();
+        dm = new THREE.InstancedMesh(villa.geos[v], villa.mat, Math.ceil(counts[v] * 1.5));
+        dm.frustumCulled = false; dm.matrixAutoUpdate = false;
+        group.add(dm);
+        villa.detail[v] = dm;
+      }
+      dm.count = 0;
+    }
+    want.forEach((set, c) => {
+      const dm = villa.detail[c.villa.variant];
+      for (const i of set) dm.instanceMatrix.array.set(c.villa.mats.subarray(i * 16, i * 16 + 16), dm.count++ * 16);
+    });
+    villa.detail.forEach((dm) => { dm.instanceMatrix.needsUpdate = true; });
+  }
+
   let lastVisibleMeshes = chunks.length;
   let lastVisibleHouses = allHouses.length;
 
-  let lastCharPos = null;
-  function updateVisibility(charPos) {
+  function updateVisibility(charPos, force = false) {
     if (charPos) lastCharPos = charPos;
     if (!enabled) {
       group.visible = false;
@@ -1492,13 +1816,14 @@ export function buildBgHouses({
     let visHouses = 0;
     for (let i = 0; i < chunks.length; i++) {
       const c = chunks[i];
-      const vis = Math.hypot(c.x - charPos.x, c.z - charPos.z) - c.r < BG_HOUSE_VIEW_RANGE;
-      c.mesh.visible = vis;
+      const vis = Math.hypot(c.x - charPos.x, c.z - charPos.z) - c.r < viewRange;
+      if (c.mesh.visible !== vis) { c.mesh.visible = vis; if (c.villa) villaChunksDirty = true; }
       if (vis) {
         visMeshes++;
         visHouses += c.count;
       }
     }
+    updateVillaDetail(charPos.x, charPos.z, force);
     lastVisibleMeshes = visMeshes;
     lastVisibleHouses = visHouses;
   }
@@ -1507,17 +1832,29 @@ export function buildBgHouses({
     group,
     chunks,
     updateVisibility,
+    placeHouses,
+    removeHouses,
+    geometries,
+    sharedMat,
+    staticHandle,
+    types: BG_HOUSE_TYPES,
+    staticEntries: allHouses,
+    get villaReady() { return !!villa; },
+    setViewRange(r) { viewRange = r; },
     setVisible(v) {
       enabled = !!v;
       group.visible = enabled;
     },
     getStats() {
+      let detail = 0;
+      if (villa) villa.detail.forEach((dm) => { detail += dm.count; });
       return {
-        totalHouses: allHouses.length,
+        totalHouses: chunks.reduce((a, c) => a + c.count, 0),
         autoFromRoads: autoFromRoads.length,
         totalChunks: chunks.length,
         visibleDrawCalls: lastVisibleMeshes,
         visibleHouses: lastVisibleHouses,
+        villaDetail: detail,
       };
     },
   };

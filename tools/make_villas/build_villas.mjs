@@ -24,7 +24,7 @@ const SOLID = {
   parkingMark: swatch(3, 1, 0), led: swatch(3, 1, 1), concrete: swatch(3, 1, 2),
 };
 
-function buildVariant(floor, styleIdx) {
+function buildVariant(floor, styleIdx, lod = false) {
   const P = [], N = [], UV = [], IDX = [];
   const SOL = { ...SOLID, accent: swatch(0, 2, styleIdx), pilotiStone: swatch(1, 2, styleIdx) };
   const pushQuad = (v, n, uv) => { // v: 4개 꼭짓점(밖에서 보면 반시계)
@@ -54,6 +54,7 @@ function buildVariant(floor, styleIdx) {
       const lu = Math.hypot(...U), lv = Math.hypot(...V);
       let nu = 1, nv = 1;
       if (m === "wall") { nu = Math.max(1, Math.round(lu / WALL_CELL)); nv = Math.max(1, Math.round(lv / WALL_CELL)); }
+      if (m === "facade") { nu = Math.max(1, Math.round(lu / 6.5)); nv = Math.max(1, Math.round(lv / 2.85)); }
       const nn = tn(...n);
       for (let iu = 0; iu < nu; iu++) for (let iv = 0; iv < nv; iv++) {
         const corner = (a, b) => tf(o[0] + U[0] * a + V[0] * b, o[1] + U[1] * a + V[1] * b, o[2] + U[2] * a + V[2] * b);
@@ -64,6 +65,9 @@ function buildVariant(floor, styleIdx) {
         if (m === "wall") {
           const e = 0.004; // 이웃 타일 번짐 방지
           uv = [at(styleIdx, 0, e, 1 - e), at(styleIdx, 0, 1 - e, 1 - e), at(styleIdx, 0, 1 - e, e), at(styleIdx, 0, e, e)];
+        } else if (m === "facade") {
+          const e = 0.006;
+          uv = [at(styleIdx, 3, e, 1 - e), at(styleIdx, 3, 1 - e, 1 - e), at(styleIdx, 3, 1 - e, e), at(styleIdx, 3, e, e)];
         } else if (m === "window" || m === "ac" || m === "parkingFloor") {
           const [c, r] = m === "window" ? [0, 1] : m === "ac" ? [1, 1] : [2, 2];
           const e = 0.01;
@@ -80,6 +84,27 @@ function buildVariant(floor, styleIdx) {
   const backFace = (isZ, dir) => frontFace(isZ, -dir);
 
   const W = 13.0, D = 9.5, pilotiH = 3.1, flH = 2.85;
+  if (lod) {
+    // ── 먼 거리 간이 모델: 기단 + 어두운 필로티 + 창을 그려 넣은 몸통 + 지붕 (약 100 삼각형) ──
+    const fu = floor === "5f_full" ? 4 : 3, uh = fu * flH, top = pilotiH + uh;
+    box("pilotiStone", W + 0.16, SKIRT, D + 0.16, 0, -SKIRT / 2, 0, 0, { skip: ["py", "ny"] });
+    box("darkMetal", W - 0.9, pilotiH, D - 0.9, 0, pilotiH / 2, 0, 0, { skip: ["py", "ny"] });
+    for (const [cx, cz] of [[-6.15, 4.4], [6.15, 4.4], [-1.3, 4.4]]) box("pilotiStone", 0.55, pilotiH, 0.55, cx, pilotiH / 2, cz, 0, { skip: ["py", "ny", "nz"] });
+    box("facade", W, uh, D, 0, pilotiH + uh / 2, 0, 0, { face: { py: "roofGreen", ny: "pilotiStone" } });
+    box("accent", 1.45, uh + 0.1, 0.18, -2.9, pilotiH + uh / 2, D / 2 + 0.04, 0, { skip: ["nz", "ny", "py"] });
+    if (floor === "5f_terrace") {
+      box("facade", W - 1.2, 2.75, D - 2.0, -0.4, top + 1.375, -0.9, 0, { skip: ["ny", "py"] });
+      box("accent", W - 0.6, 0.28, D - 1.4, -0.4, top + 2.75 + 0.14, -0.9, 0.12, { skip: ["ny"] });
+    } else if (floor === "4f_gable") {
+      box("accent", W + 0.3, 0.26, D * 0.56, 0, top + 0.72, D * 0.24, 0.18, { skip: ["ny"] });
+      box("accent", W + 0.3, 0.26, D * 0.56, 0, top + 0.72, -D * 0.24, -0.18, { skip: ["ny"] });
+    } else {
+      box("wall", W, 0.95, D, 0, top + 0.47, 0, 0, { skip: ["ny", "py"] });
+      box("accent", 7.4, 0.38, 0.42, 0, top + 2.35, D / 2 - 0.5, 0, { skip: ["ny"] });
+    }
+    box("wall", 3.4, 2.2, 3.6, -4.1, top + (floor === "5f_terrace" ? 2.9 : 0.1) + 1.1, -2.2, 0, { skip: ["ny"], face: { py: "concrete" } });
+    return { P, N, UV, IDX };
+  }
   // ── 지하 기단(경사지 부유 방지) ──
   box("pilotiStone", W + 0.16, SKIRT, D + 0.16, 0, -SKIRT / 2, 0, 0, { skip: ["py", "ny"] });
   // ── A. 1층 필로티 주차장 + 공용 출입 코어 ──
@@ -225,6 +250,24 @@ FLOORS.forEach((floor, fi) => {
     // 미리보기용으로 나란히 늘어놓되, 게임은 노드 위치를 무시하고 지오메트리만 쓴다
     scene.addChild(doc.createNode(name).setMesh(mesh).setTranslation([si * 18 - 27, 0, fi * 16 - 16]).setExtras({ floor, style }));
     stats.push(`${name} ${floor}/${style}: ${g.IDX.length / 3} tris, ${vc} verts`);
+  });
+  // 먼 거리용 간이 모델(같은 재질) — 게임이 가까운 빌라만 정밀 모델로 바꿔 그린다
+  let lshared = null;
+  STYLES.forEach((style, si) => {
+    const g = buildVariant(floor, si, true);
+    const vc = g.P.length / 3;
+    if (!lshared) lshared = {
+      pos: doc.createAccessor().setType("VEC3").setArray(new Float32Array(g.P)).setBuffer(buf),
+      nor: doc.createAccessor().setType("VEC3").setArray(new Float32Array(g.N)).setBuffer(buf),
+      idx: doc.createAccessor().setType("SCALAR").setArray(new Uint16Array(g.IDX)).setBuffer(buf),
+    };
+    const prim = doc.createPrimitive().setMaterial(mat)
+      .setAttribute("POSITION", lshared.pos).setAttribute("NORMAL", lshared.nor)
+      .setAttribute("TEXCOORD_0", doc.createAccessor().setType("VEC2").setArray(new Float32Array(g.UV)).setBuffer(buf))
+      .setIndices(lshared.idx);
+    const name = `villa_lod_${fi}_${si}`;
+    scene.addChild(doc.createNode(name).setMesh(doc.createMesh(name).addPrimitive(prim)).setTranslation([si * 18 - 27, 0, fi * 16 + 34]).setExtras({ floor, style, lod: true }));
+    stats.push(`${name}: ${g.IDX.length / 3} tris`);
   });
 });
 fs.mkdirSync(OUT, { recursive: true });

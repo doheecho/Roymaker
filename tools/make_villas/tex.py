@@ -3,6 +3,7 @@
 #   행0: 외벽 4종(화이트 파벽돌 · 그레이 화강석 · 웜 베이지 벽돌 · 크림·차콜 투톤)
 #   행1: 창(조명 유리) · 실외기 · 단색 2×2(진철·유리·로비 스테인리스·옥상 녹색) · 단색 2×2(안전띠 노랑·LED·회색·여분)
 #   행2: 스타일별 포인트색 2×2 · 스타일별 필로티 석재색 2×2 · 필로티 주차장 바닥(주차선)
+#   행3: 먼 거리 간이 모델용 외벽 4종(한 층 × 창 2개를 그려 넣은 면)
 import random, sys
 from PIL import Image, ImageDraw
 OUT = sys.argv[1] if len(sys.argv) > 1 else "."
@@ -14,8 +15,8 @@ da, de = ImageDraw.Draw(A), ImageDraw.Draw(E)
 def tile(c, r): return c * T, r * T
 def clamp(v): return max(0, min(255, int(v)))
 
-def brick(c, white):
-    ox, oy = tile(c, 0)
+def brick(c, white, row=0):
+    ox, oy = tile(c, row)
     da.rectangle([ox, oy, ox + T - 1, oy + T - 1], fill=(203, 199, 190) if white else (138, 108, 88))
     rows, cols = 16, 8
     rh, cw = T // rows, T // cols
@@ -28,8 +29,8 @@ def brick(c, white):
             x0, x1 = max(0, x + 1), min(T - 1, x + cw - 2)
             if x1 > x0: da.rectangle([ox + x0, oy + y + 1, ox + x1, oy + y + rh - 2], fill=col)
 
-def stone(c, gray):
-    ox, oy = tile(c, 0)
+def stone(c, gray, row=0):
+    ox, oy = tile(c, row)
     da.rectangle([ox, oy, ox + T - 1, oy + T - 1], fill=(174, 179, 186) if gray else (229, 221, 200))
     rows, cols = 8, 4
     rh, cw = T // rows, T // cols
@@ -45,6 +46,29 @@ def stone(c, gray):
         A.putpixel((ox + x, oy + y), tuple(clamp(q + d) for q in p))
 
 brick(0, True); stone(1, True); brick(2, False); stone(3, False)
+brick(0, True, 3); stone(1, True, 3); brick(2, False, 3); stone(3, False, 3)
+# 행3: 간이 모델 외벽 — 한 층(2.85m) × 6.5m 면에 창 2개 + 난간 + 가끔 실외기
+for c in range(4):
+    ox, oy = tile(c, 3)
+    for k in range(2):
+        wx0, wx1 = ox + 22 + k * 124, ox + 22 + k * 124 + 90
+        wy0, wy1 = oy + 60, oy + 200
+        da.rectangle([wx0 - 6, wy0 - 6, wx1 + 6, wy1 + 6], fill=(34, 39, 46))
+        for y in range(wy0, wy1):
+            t = (y - wy0) / (wy1 - wy0)
+            col = (clamp(90 - 50 * t), clamp(126 - 64 * t), clamp(148 - 70 * t))
+            da.line([wx0, y, wx1, y], fill=col)
+        da.rectangle([(wx0 + wx1) // 2 - 3, wy0, (wx0 + wx1) // 2 + 3, wy1], fill=(30, 36, 44))
+        da.rectangle([wx0 - 8, wy1 - 50, wx1 + 8, wy1 - 44], fill=(34, 39, 46))
+        for x in range(wx0, wx1 + 1, 30):
+            da.rectangle([x - 2, wy1 - 50, x + 2, wy1 + 4], fill=(34, 39, 46))
+        if random.random() < 0.6:
+            de.rectangle([wx0 + 4, wy0 + 4, wx1 - 4, wy1 - 4], fill=random.choice([(255, 214, 140), (255, 232, 180), (240, 236, 220)]))
+            de.rectangle([(wx0 + wx1) // 2 - 4, wy0, (wx0 + wx1) // 2 + 4, wy1], fill=(0, 0, 0))
+        if random.random() < 0.4:
+            ax = wx1 - 40
+            da.rectangle([ax, wy1 - 40, ax + 36, wy1 - 8], fill=(216, 220, 224))
+            da.ellipse([ax + 4, wy1 - 36, ax + 26, wy1 - 12], fill=(60, 66, 74))
 
 # 창: 진철 테두리 + 반사 유리 그라데이션 + 커튼 줄 + 가운데 미서기 문틀
 ox, oy = tile(0, 1)
