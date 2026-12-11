@@ -540,7 +540,7 @@
   <div id="dockSub" hidden>
     <div class="dock-sub" data-cat="road"><button id="addRoadBtn">🛣️ 도로 추가</button> <label id="roadHousesDefaultWrap" title="체크한 상태로 '도로 추가'로 새 도로를 그리면 그 도로 양옆에 한국형 주택이 자동 생성됩니다"><input id="roadHousesDefault" type="checkbox" /> 🏘️ 주택자동</label> <button id="addSignalBtn" title="도로 위를 누르면 그 자리에 횡단보도+신호등을 놓습니다(교차로 끝 근처를 누르면 그 끝의 횡단보도·신호등을 켭니다)">🚦 신호등 추가</button> <button id="addJunctionBtn" title="누른 뒤 지도에서 길끼리 닿거나 가로지르는 자리를 누르면 그 자리만 교차로로 이어 줍니다(이어지지 않은 곳은 주황 점선 원으로 보여요)">🔗 교차로 추가</button> <button id="addZoneBtn" title="누른 뒤 지도를 클릭하면 원형(8각형) 교차로 구역이 생깁니다 — 신금호역처럼 복잡한 다지 교차로 전체를 하나로 묶고 꼭짓점을 끌어 모양을 자유롭게 바꿀 수 있어요">⭕ 교차로 구역</button> <button id="deleteModeBtn" title="누른 뒤 지도에서 교차로(빨간 점선 원)나 신호등(빨간 원)을 누르면 지웁니다">🗑 교차로·신호등 삭제</button></div>
     <div class="dock-sub" data-cat="terrain"><button id="addShapeBtn" title="실제 지형 위에 평지(운동장 등)·경사로(진입로 등) 구역을 그립니다 — 지도를 차례로 눌러 꼭짓점을 찍고, 첫 점을 다시 누르거나 Enter로 끝. 높이가 다른 구역 가장자리엔 게임이 옹벽을 세웁니다">⛰ 평지·경사 구역</button> <button id="pickElevationBtn" title="누른 뒤 지도를 누르면 그 자리의 raw 좌표(x,z)와 실제 지형 고도를 클립보드에 복사합니다 — 제미나이에 새 건물 3D 모델링을 요청할 때 붙여넣으면 됩니다">📍 위치+고도 뽑기</button> <button id="addTerrainBtn" title="(지금 꺼 둔 예전 기능) 금호파크힐스 단지 높이 점 — 노란 점선 = 높이가 있는 구역">⛰ 단지 높이(꺼둠)</button></div>
-    <div class="dock-sub" data-cat="place"><button id="addPlaceBtn">🏢 건물 추가</button> <button id="dupPlaceBtn" title="선택한 건물을 일정 거리 옆에 그대로 복사합니다 (Ctrl+D)" disabled>📋 건물 복사</button> <button id="addBusStopBtn" title="누른 뒤 도로를 클릭하면 같은 자리에서 우측 → 좌측 → 양쪽 순으로 버스정류장이 자동 배치됩니다 (도로 가장자리 2.5m · 1층 · asset_버스정류장.glb)">🚏 버스정류장 추가</button> <button id="addAptBtn" title="지도를 차례로 눌러 대형 구역을 그리세요(첫 점 클릭·Enter로 완료) — 15층 구축아파트 대단지, 5층 다세대 필로티 빌라 단지, 지상 주차·조경을 과부하 없는 InstancedMesh로 자동 생성합니다">🏢 아파트·빌라 단지</button> <button id="addFillZoneBtn" title="구역을 그리면 그 안에만 게임이 실제 성동구 주택가처럼 필로티 빌라(4·5층)·다가구·단독·연립·골목길·전봇대·주차 차를 자동으로 채웁니다. 오른쪽 패널에서 주택만 / 상가 섞기 / 5층 소규모 아파트 섞기 / 15층 구축 대단지 / 비우기를 고르세요. 지도를 차례로 눌러 꼭짓점을 찍고 첫 점·Enter로 완료. 위의 🛰️ 위성 주택가를 켜면 위성사진상 주택가(주황)가 보여요">🏘️ 자동 주택가 구역</button></div>
+    <div class="dock-sub" data-cat="place"><button id="addPlaceBtn">🏢 건물 추가</button> <button id="dupPlaceBtn" title="선택한 건물을 일정 거리 옆에 그대로 복사합니다 (Ctrl+D)" disabled>📋 건물 복사</button> <button id="addBusStopBtn" title="누른 뒤 도로를 클릭하면 같은 자리에서 우측 → 좌측 → 양쪽 순으로 버스정류장이 자동 배치됩니다 (도로 가장자리 2.5m · 1층 · asset_버스정류장.glb)">🚏 버스정류장 추가</button> <button id="addAptBtn" title="지도를 차례로 눌러 대형 구역을 그리세요(첫 점 클릭·Enter로 완료) — 15층 구축아파트 대단지, 5층 다세대 필로티 빌라 단지, 지상 주차·조경을 과부하 없는 InstancedMesh로 자동 생성합니다">🏢 아파트·빌라 단지</button> <button id="addFillZoneBtn" title="구역을 그리면 그 안에만 게임이 실제 성동구 주택가처럼 필로티 빌라(4·5층)·다가구·단독·연립·골목길·전봇대·주차 차를 자동으로 채웁니다. 오른쪽 패널에서 주택만 / 상가 섞기 / 5층 소규모 아파트 섞기 / 15층 구축 대단지 / 비우기를 고르세요. 지도를 차례로 눌러 꼭짓점을 찍고 첫 점·Enter로 완료. 위의 🛰️ 위성 주택가를 켜면 위성사진상 주택가(주황)가 보여요">🏘️ 자동 주택가 구역</button> <button id="satDraftBtn" title="위성사진에서 저층 주택가로 보이는 곳(🛰️ 위성 주택가의 주황)을 큰길로 나눠 자동 주택가 구역 초안을 한꺼번에 만듭니다 — 초안은 구역 안에서도 위성상 주택가 칸만 채워요. 필요 없는 구역은 골라서 지우세요">🛰️ 위성 초안 만들기</button> <button id="satDraftClearBtn" title="위성 초안 구역(이름이 '위성 초안 N'인 것)을 모두 지웁니다 — 직접 그린 구역·이름을 바꾼 구역은 남아요">🧹 위성 초안 지우기</button></div>
     <div class="dock-sub" data-cat="nature"><button id="addParkBtn">🌳 공원 추가</button> <button id="addParkPolyBtn" title="지도를 차례로 눌러 공원 구역 꼭짓점을 찍습니다 — 가로세로 네모가 아니라 원하는 모양대로 그릴 수 있어요. 첫 점(큰 원) 클릭·Enter로 완료">🌳 공원 구역(다각형)</button> <button id="addTreeBtn">🌲 나무 추가</button></div>
     <div class="dock-sub" data-cat="fence"><button id="addFenceBtn" title="누른 뒤 지도를 차례로 누르면 그 점들을 따라 울타리가 이어집니다(Esc나 버튼을 다시 누르면 끝)">🧱 울타리 추가</button></div>
     <div class="dock-sub" data-cat="water"><button id="addWaterBtn" title="지도를 차례로 눌러 물가(강이 차지할 영역)를 빙 둘러 그립니다 — 고도 구역처럼 점을 이어서 그려요. 첫 점을 다시 누르거나 Enter로 완료. 깊이·고수부지 폭은 오른쪽 패널에서(꼭짓점마다 따로도 가능). 강을 건너는 다리는 그 도로를 고른 뒤 패널의 '🌉 다리'를 켜세요.">💧 강 추가</button></div>
@@ -1092,7 +1092,7 @@
         if (pts.length >= 3) {
           const st = grab(line, /style:\s*"([^"]*)"/, String);
           const zn = { name: grab(line, /name:\s*"([^"]*)"/, String) || "", style: FILL_STYLES[st] ? st : "town", pts };
-          if (zn.style === "town") { zn.shops = !/\bshops:\s*false/.test(line); zn.apts = /\bapts:\s*true/.test(line); }
+          if (zn.style === "town") { zn.shops = !/\bshops:\s*false/.test(line); zn.apts = /\bapts:\s*true/.test(line); if (/\bsat:\s*true/.test(line)) zn.sat = true; }
           out.push(zn);
         }
       } catch (err) { /* 깨진 줄은 건너뜀 */ }
@@ -3719,7 +3719,7 @@
   function fillZoneLabel(zone) {
     const st = FILL_STYLES[zone.style] || FILL_STYLES.town;
     const mix = zone.style === "town" ? [zone.shops !== false ? "상가" : "", zone.apts ? "5층 아파트" : ""].filter(Boolean) : [];
-    return `${st.icon} ${zone.name || st.label}${zone.style === "town" ? (mix.length ? " · " + mix.join("·") : " · 주택만") : ""}`;
+    return `${st.icon} ${zone.name || st.label}${zone.style === "town" ? (mix.length ? " · " + mix.join("·") : " · 주택만") + (zone.sat && !/^위성 초안/.test(zone.name || "") ? " · 🛰️" : "") : ""}`;
   }
   function updateFillZoneVisual(node) {
     const zone = node.zone;
@@ -3875,6 +3875,213 @@
     toast("🏘️ 이 구역 안에 게임이 주택가를 자동으로 채워요 — 오른쪽 패널에서 종류를 고르고 GitHub에 저장하세요.");
   }
   FILL_ZONES.forEach(addFillZoneNode);
+
+  // ── 🛰️ 위성 초안: 위성사진의 저층 주택가 칸(img/landuse_core.png)을 큰길(폭 14m↑)로 나누고 약 490m 칸으로 다시 잘라
+  //    덩어리마다 "자동 주택가 구역" 하나(sat: true = 구역 안에서도 위성상 주택가 칸만 채움)를 만든다 ──
+  let landuseRawCache = null;
+  async function loadLanduseRaw() {
+    if (landuseRawCache) return landuseRawCache;
+    const [meta, img] = await Promise.all([
+      fetch("img/landuse_core.json", { cache: "no-cache" }).then((r) => r.json()),
+      new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = "img/landuse_core.png"; }),
+    ]);
+    const c = document.createElement("canvas");
+    c.width = img.width; c.height = img.height;
+    const g = c.getContext("2d", { willReadFrequently: true });
+    g.drawImage(img, 0, 0);
+    const d = g.getImageData(0, 0, c.width, c.height).data;
+    const cls = new Uint8Array(c.width * c.height);
+    for (let i = 0; i < cls.length; i++) { const v = d[i * 4]; cls[i] = v > 180 ? 2 : v > 60 ? 1 : 0; }
+    landuseRawCache = { cls, GW: c.width, GH: c.height, cu: meta.cu, cv: meta.cv, cell: meta.cell };
+    return landuseRawCache;
+  }
+  function satDraftZones(L) {
+    const { cls, GW, GH, cu, cv, cell } = L;
+    const toCell = (x, z) => [(cu[0] * x + cu[1] * z + cu[2]) / cell, (cv[0] * x + cv[1] * z + cv[2]) / cell];
+    const det = cu[0] * cv[1] - cu[1] * cv[0];
+    const toRaw = (c, r) => { const u = c * cell - cu[2], v = r * cell - cv[2]; return [(u * cv[1] - cu[1] * v) / det, (cu[0] * v - cv[0] * u) / det]; };
+    const o0 = toRaw(0, 0), o1 = toRaw(1, 0);
+    const cellRaw = Math.hypot(o1[0] - o0[0], o1[1] - o0[1]);
+    // 범위: 도로가 있는 곳 둘레 300m
+    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+    for (const r of ROADS) for (const p of [r.a, r.b]) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); z0 = Math.min(z0, p[1]); z1 = Math.max(z1, p[1]); }
+    const [ca, ra] = toCell(x0 - 300, z0 - 300), [cb, rb] = toCell(x1 + 300, z1 + 300);
+    const C0 = Math.max(1, Math.floor(Math.min(ca, cb))), C1 = Math.min(GW - 2, Math.ceil(Math.max(ca, cb)));
+    const R0 = Math.max(1, Math.floor(Math.min(ra, rb))), R1 = Math.min(GH - 2, Math.ceil(Math.max(ra, rb)));
+    const N = GW * GH;
+    let m = new Uint8Array(N);
+    for (let r = R0; r <= R1; r++) for (let c = C0; c <= C1; c++) if (cls[r * GW + c] === 1) m[r * GW + c] = 1;
+    // 큰길(폭 14m 이상) 자리 — 덩어리를 큰길에서 나눈다
+    const cut = new Uint8Array(N);
+    for (const r of ROADS) {
+      if (!(r.width >= 14)) continue;
+      const half = (r.width / 2 + (r.sidewalk || 0) + 2) / cellRaw;
+      const cp = roadControl(r), steps = r.curve ? 24 : 1;
+      let prev = null;
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps, u = 1 - t;
+        const p = [u * u * r.a[0] + 2 * u * t * cp[0] + t * t * r.b[0], u * u * r.a[1] + 2 * u * t * cp[1] + t * t * r.b[1]];
+        if (prev) {
+          const [pc, pr] = toCell(prev[0], prev[1]), [qc, qr] = toCell(p[0], p[1]);
+          const n = Math.max(1, Math.ceil(Math.hypot(qc - pc, qr - pr) * 2));
+          for (let k = 0; k <= n; k++) {
+            const sc = pc + (qc - pc) * (k / n), sr = pr + (qr - pr) * (k / n);
+            for (let rr = Math.floor(sr - half); rr <= Math.ceil(sr + half); rr++) for (let cc = Math.floor(sc - half); cc <= Math.ceil(sc + half); cc++) {
+              if (rr < 0 || cc < 0 || rr >= GH || cc >= GW) continue;
+              if ((cc + 0.5 - sc) ** 2 + (rr + 0.5 - sr) ** 2 <= half * half) cut[rr * GW + cc] = 1;
+            }
+          }
+        }
+        prev = p;
+      }
+    }
+    for (let i = 0; i < N; i++) if (cut[i]) m[i] = 0;
+    // 잡티 지우기(1칸 깎았다 붙이기) → 작은 틈 메우기(2칸 붙였다 깎기) → 큰길 다시 자르기
+    const morph = (src, grow) => {
+      const out = new Uint8Array(N);
+      for (let r = R0; r <= R1; r++) for (let c = C0; c <= C1; c++) {
+        let any = 0, all = 1;
+        for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) { const v = src[(r + dr) * GW + c + dc]; any |= v; all &= v; }
+        out[r * GW + c] = grow ? any : all;
+      }
+      return out;
+    };
+    m = morph(morph(m, false), true);
+    m = morph(morph(morph(morph(m, true), true), false), false);
+    for (let i = 0; i < N; i++) if (cut[i]) m[i] = 0;
+    // 덩어리(상하좌우로 이어진 칸, 같은 64칸 타일 안)
+    const T = 64;
+    const tileOf = (c, r) => Math.floor(c / T) * 1000 + Math.floor(r / T);
+    const lab = new Uint8Array(N);
+    const zones = [];
+    const stack = [];
+    for (let r = R0; r <= R1; r++) for (let c = C0; c <= C1; c++) {
+      const i0 = r * GW + c;
+      if (!m[i0] || lab[i0]) continue;
+      const tile = tileOf(c, r);
+      const cells = [];
+      lab[i0] = 1; stack.push(i0);
+      while (stack.length) {
+        const i = stack.pop();
+        cells.push(i);
+        const ic = i % GW, ir = (i - ic) / GW;
+        for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const nc = ic + dc, nr = ir + dr, j = nr * GW + nc;
+          if (nc < C0 || nc > C1 || nr < R0 || nr > R1 || !m[j] || lab[j]) continue;
+          if (tileOf(nc, nr) !== tile) continue;
+          lab[j] = 1; stack.push(j);
+        }
+      }
+      if (cells.length < 50) continue; // 약 2900㎡ 미만은 버린다
+      // 1칸 넓힌 모양의 바깥 테두리를 칸 모서리를 따라 한 바퀴(채움은 위성 칸만이라 넉넉해도 된다)
+      let bc0 = Infinity, bc1 = -Infinity, br0 = Infinity, br1 = -Infinity;
+      for (const i of cells) { const ic = i % GW, ir = (i - ic) / GW; bc0 = Math.min(bc0, ic); bc1 = Math.max(bc1, ic); br0 = Math.min(br0, ir); br1 = Math.max(br1, ir); }
+      const ox = bc0 - 2, oy = br0 - 2, w = bc1 - bc0 + 5, h = br1 - br0 + 5;
+      const b = new Uint8Array(w * h);
+      for (const i of cells) {
+        const ic = i % GW - ox, ir = Math.floor(i / GW) - oy;
+        for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) b[(ir + dr) * w + ic + dc] = 1;
+      }
+      const ring = traceOuter(b, w, h);
+      if (!ring || ring.length < 4) continue;
+      const simp = simplifyRing(ring, 1.2);
+      if (simp.length < 3) continue;
+      zones.push({
+        pts: simp.map(([vx, vy]) => toRaw(vx + ox, vy + oy).map((v) => Math.round(v))), // 칸이 7.6m라 1m 단위면 충분
+        cells: cells.length,
+      });
+    }
+    return zones;
+  }
+  // 칸 모서리를 따라 바깥 테두리 한 바퀴(채운 칸을 오른쪽에 두고 시계 방향, 갈림길에선 오른쪽으로 꺾기)
+  function traceOuter(b, w, h) {
+    const out = new Map(); // 꼭짓점 → 나가는 방향들(0 오른쪽, 1 아래, 2 왼쪽, 3 위)
+    const add = (vx, vy, d) => { const k = vy * (w + 1) + vx; const l = out.get(k); if (l) l.push(d); else out.set(k, [d]); };
+    let start = null;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      if (!b[y * w + x]) continue;
+      if (!start) start = [x, y];
+      if (y === 0 || !b[(y - 1) * w + x]) add(x, y, 0);
+      if (x === w - 1 || !b[y * w + x + 1]) add(x + 1, y, 1);
+      if (y === h - 1 || !b[(y + 1) * w + x]) add(x + 1, y + 1, 2);
+      if (x === 0 || !b[y * w + x - 1]) add(x, y + 1, 3);
+    }
+    if (!start) return null;
+    const DX = [1, 0, -1, 0], DY = [0, 1, 0, -1];
+    let vx = start[0], vy = start[1], dir = 0;
+    const ring = [[vx, vy]];
+    const used = new Set();
+    for (let guard = 0; guard < w * h * 4 + 8; guard++) {
+      const k = vy * (w + 1) + vx;
+      const l = out.get(k);
+      if (!l) break;
+      let pick = -1;
+      for (const d of [(dir + 1) % 4, dir, (dir + 3) % 4]) if (l.includes(d) && !used.has(k * 4 + d)) { pick = d; break; }
+      if (pick < 0) break;
+      used.add(k * 4 + pick);
+      vx += DX[pick]; vy += DY[pick]; dir = pick;
+      if (vx === start[0] && vy === start[1]) break;
+      ring.push([vx, vy]);
+    }
+    return ring;
+  }
+  // 닫힌 고리 단순화(Douglas–Peucker, 허용 오차 tol칸)
+  function simplifyRing(ring, tol) {
+    const dp = (pts) => {
+      if (pts.length < 3) return pts;
+      const [ax, ay] = pts[0], [bx, by] = pts[pts.length - 1];
+      const L = Math.hypot(bx - ax, by - ay) || 1e-9;
+      let best = -1, bi = -1;
+      for (let i = 1; i < pts.length - 1; i++) {
+        const d = Math.abs((bx - ax) * (ay - pts[i][1]) - (ax - pts[i][0]) * (by - ay)) / L;
+        if (d > best) { best = d; bi = i; }
+      }
+      if (best <= tol) return [pts[0], pts[pts.length - 1]];
+      const l = dp(pts.slice(0, bi + 1)), r = dp(pts.slice(bi));
+      return [...l.slice(0, -1), ...r];
+    };
+    let far = 0, fd = -1;
+    for (let i = 1; i < ring.length; i++) { const d = Math.hypot(ring[i][0] - ring[0][0], ring[i][1] - ring[0][1]); if (d > fd) { fd = d; far = i; } }
+    const a = dp(ring.slice(0, far + 1)), b = dp([...ring.slice(far), ring[0]]);
+    return [...a.slice(0, -1), ...b.slice(0, -1)];
+  }
+  const isSatDraft = (z) => !!z.sat && /^위성 초안 \d+$/.test(z.name || "");
+  function clearSatDrafts() {
+    for (const node of fillZoneNodes.filter((n) => isSatDraft(n.zone))) {
+      const i = FILL_ZONES.indexOf(node.zone);
+      if (i !== -1) FILL_ZONES.splice(i, 1);
+      fillZoneNodes.splice(fillZoneNodes.indexOf(node), 1);
+      node.g.remove();
+      node.handles.remove();
+    }
+    if (selected && selected.kind === "fillzone" && !fillZoneNodes.includes(selected.ref)) selected = null;
+  }
+  async function makeSatDraftsUI() {
+    let L;
+    try { L = await loadLanduseRaw(); } catch (err) { toast("위성 주택가 그림(img/landuse_core.png)을 못 불러왔어요."); return; }
+    const zones = satDraftZones(L);
+    const had = FILL_ZONES.filter(isSatDraft).length;
+    if (!window.confirm(`위성사진의 주택가를 큰길로 나눠 구역 초안 ${zones.length}개를 만들어요${had ? ` (지금 있는 위성 초안 ${had}개는 지우고 새로 만들어요)` : ""}.\n직접 그린 구역·이름을 바꾼 구역은 그대로예요. 만든 뒤 필요 없는 구역은 골라서 지우고, 위성 초안을 통째로 지우려면 🧹 버튼을 누르세요.`)) return;
+    checkpoint();
+    clearSatDrafts();
+    zones.forEach((z, i) => {
+      const zone = { name: `위성 초안 ${i + 1}`, style: "town", shops: true, apts: false, sat: true, pts: z.pts };
+      FILL_ZONES.push(zone);
+      addFillZoneNode(zone);
+    });
+    renderPanel();
+    toast(`🛰️ 위성 초안 ${zones.length}개를 만들었어요 — 필요 없는 곳은 지우고 ☁️ GitHub에 저장하세요.`, 3200);
+  }
+  document.getElementById("satDraftBtn").addEventListener("click", () => { makeSatDraftsUI(); });
+  document.getElementById("satDraftClearBtn").addEventListener("click", () => {
+    const n = FILL_ZONES.filter(isSatDraft).length;
+    if (!n) { toast("지울 위성 초안이 없어요."); return; }
+    if (!window.confirm(`위성 초안 구역 ${n}개를 모두 지울까요? (직접 그린 구역·이름을 바꾼 구역은 남아요)`)) return;
+    checkpoint();
+    clearSatDrafts();
+    renderPanel();
+    toast(`위성 초안 ${n}개를 지웠어요.`);
+  });
 
   // 🛰️ 위성 주택가 보기: 위성사진으로 분류한 토지 이용 마스크(img/landuse_core.png)를 지도 위에 색으로 깐다(구역 그릴 때 참고)
   let landuseDrawn = false;
@@ -5204,7 +5411,7 @@
       ], (v) => (zone.style || "town") === v, (v) => {
         zone.style = v;
         if (v === "town") { if (zone.shops === undefined) zone.shops = true; if (zone.apts === undefined) zone.apts = false; }
-        else { delete zone.shops; delete zone.apts; }
+        else { delete zone.shops; delete zone.apts; delete zone.sat; }
         if (/^(주택가|구축 대단지|비우기) \d+$/.test(zone.name || "")) zone.name = zone.name.replace(/^\S+( \S+)?(?= \d+$)/, FILL_STYLES[v].label.replace(/\(.*\)/, ""));
       });
       if ((zone.style || "town") === "town") {
@@ -5218,6 +5425,10 @@
         nt.className = "note";
         nt.textContent = `지금: ${zone.shops !== false ? "상가 섞음" : "상가 없음"} · ${zone.apts ? "5층 소규모 아파트 섞음" : "아파트 없음"} — 빌라는 필로티 4·5층 빌라 12종(형태 3 × 외벽 4)이 다가구·단독·연립과 무작위로 섞여요.`;
         mix.appendChild(nt);
+        mkGroup("채우는 곳", [
+          ["sat", "🛰️ 위성상 주택가 칸만", "구역 안에서도 위성사진에서 저층 주택가로 보이는 칸(🛰️ 위성 주택가의 주황)만 채워요 — 위성 초안의 기본값"],
+          ["all", "구역 전체", "구역 안을 빈틈없이 채워요(도로·건물·공원 자리는 피해서)"],
+        ], (v) => (v === "sat" ? !!zone.sat : !zone.sat), (v) => { if (v === "sat") zone.sat = true; else delete zone.sat; });
       } else {
         const nt = document.createElement("div");
         nt.className = "note";
@@ -6758,7 +6969,7 @@
   }
   function serializeFillZone(z) {
     const style = FILL_STYLES[z.style] ? z.style : "town";
-    const mixPart = style === "town" ? `, shops: ${z.shops !== false}, apts: ${!!z.apts}` : "";
+    const mixPart = style === "town" ? `, shops: ${z.shops !== false}, apts: ${!!z.apts}${z.sat ? ", sat: true" : ""}` : "";
     const pts = z.pts.map(([x, zz]) => `[${fmtNum(x)}, ${fmtNum(zz)}]`).join(", ");
     return `  { name: ${JSON.stringify(z.name || "")}, style: ${JSON.stringify(style)}${mixPart}, pts: [${pts}] },`;
   }

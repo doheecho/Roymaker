@@ -281,14 +281,16 @@ export async function createCityFill(opts) {
   }
   const TYPES = bgHouses.types;
 
-  // ── 주택가 구역(FILL_ZONES "town"): 위성사진의 저층 주택가 칸은 지우고, 그린 구역을 그 칸들에 칠한다(숲 칸은 그대로) ──
+  // ── 주택가 구역(FILL_ZONES "town"): 위성사진의 저층 주택가 칸은 지우고, 그린 구역을 그 칸들에 칠한다(숲 칸은 그대로).
+  //    sat: true(🛰️ 위성 초안)인 구역은 구역 안에서도 위성사진상 주택가였던 칸만 다시 칠한다 ──
   const townZones = (Array.isArray(fillZones) ? fillZones : [])
     .filter((z) => z && Array.isArray(z.pts) && z.pts.length >= 3 && (!z.style || z.style === "town"))
-    .map((z, i) => ({ id: i + 1, name: z.name || "", pts: z.pts.map((p) => [+p[0], +p[1]]), shops: z.shops !== false, apts: !!z.apts }));
+    .map((z, i) => ({ id: i + 1, name: z.name || "", pts: z.pts.map((p) => [+p[0], +p[1]]), shops: z.shops !== false, apts: !!z.apts, sat: !!z.sat }));
   const zoneGrid = new Grid(80);
   {
     const d = landuse.data, GW = landuse.W, GH = landuse.H;
-    for (let i = 0; i < d.length; i++) if (d[i] === LOWRISE) d[i] = 0;
+    const satLow = townZones.some((zn) => zn.sat) ? new Uint8Array(d.length) : null;
+    for (let i = 0; i < d.length; i++) if (d[i] === LOWRISE) { d[i] = 0; if (satLow) satLow[i] = 1; }
     let cells = 0;
     for (const zn of townZones) {
       let c0 = Infinity, c1 = -Infinity, r0 = Infinity, r1 = -Infinity, x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
@@ -303,6 +305,7 @@ export async function createCityFill(opts) {
         for (let c = Math.max(0, Math.floor(c0)); c <= Math.min(GW - 1, Math.ceil(c1)); c++) {
           const [x, z] = landuse.toRaw(c + 0.5, r + 0.5);
           if (!pointInPoly(x, z, zn.pts)) continue;
+          if (zn.sat && !satLow[r * GW + c]) continue;
           d[r * GW + c] = LOWRISE;
           cells++;
         }
