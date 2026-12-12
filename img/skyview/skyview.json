@@ -455,6 +455,14 @@
   "width": 22.583,
   "depth": 31.167
  },
+ "models/place_DDP.glb": {
+  "file": "img/skyview/place_DDP.webp",
+  "hash": "f472312550",
+  "minX": -186.4,
+  "minZ": -188.596,
+  "width": 389.4,
+  "depth": 339.711
+ },
  "models/place_GS25.glb": {
   "file": "img/skyview/place_GS25.webp",
   "hash": "2dd4c4b0fe",
@@ -758,6 +766,14 @@
   "minZ": -15.926,
   "width": 46.417,
   "depth": 31.75
+ },
+ "models/place_금남시장.glb": {
+  "file": "img/skyview/place_금남시장.webp",
+  "hash": "73779045ac",
+  "minX": -76,
+  "minZ": -41.5,
+  "width": 150,
+  "depth": 81.836
  },
  "models/place_금돈옥.glb": {
   "file": "img/skyview/place_금돈옥.webp",
@@ -1998,6 +2014,14 @@
   "minZ": -28.274,
   "width": 104.699,
   "depth": 75.798
+ },
+ "models/place_충무아트센터.glb": {
+  "file": "img/skyview/place_충무아트센터.webp",
+  "hash": "2b2ea33e22",
+  "minX": -34.393,
+  "minZ": -49.489,
+  "width": 75.282,
+  "depth": 105.505
  },
  "models/place_커뮤니티+102,106,107,108.glb": {
   "file": "img/skyview/place_커뮤니티+102,106,107,108.webp",
