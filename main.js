@@ -1852,7 +1852,22 @@ async function openPhone(clock) {
   );
   if (placeCall) return placeSpecialCall(placeCall, contact, clock);
 
-  if (contact.id === "friend_1" || contact.id === "friend_2") return inviteFriendCall(contact, clock);
+  // 동네 친구(friends.json에서 만든 연락처)에게 걸면 놀자고 부르는 흐름으로
+  if (contact.friendId) return inviteFriendCall(contact, clock);
+
+  // 밖에 있을 때 부모님께 걸면 "데리러 와 주세요"를 고를 수 있다
+  if ((contact.id === "mom" || contact.id === "dad") && state.outdoors && typeof window.startParentPickupRide === "function") {
+    const picked = await presentChoice("event-panel", `📞 ${contact.name}`, [
+      { label: "🚗 데리러 와 주세요", value: "pickup" },
+      { label: "그냥 안부만", value: "talk" },
+    ], {
+      body: `"여보세요? 우리 로이구나, 무슨 일이야?"`,
+      tone: "phone",
+      speaker: contact.portrait ?? contact.id,
+      speakerName: contact.name,
+    });
+    if (picked === "pickup") return parentPickupCall(contact, clock);
+  }
 
   if (contact.id === "mom" && isWeekdayWorkHours8to18(clock)) return callMomOptions(contact, clock);
 
@@ -1875,6 +1890,42 @@ async function openPhone(clock) {
     speakerName: contact.name,
   });
   return state.phone?.callMinutes ?? 2;
+}
+
+// 📞 "데리러 와 주세요" — 부모님 차(알티마)가 지금 있는 자리로 와서 집까지 태워다 준다.
+// 3D 거리에서 실제로 도로를 따라 달려오고, 집 앞에 서면 그대로 집으로 들어간다.
+async function parentPickupCall(contact, clock) {
+  logLine(`📱 ${contact.name}에게 전화해서 데리러 와 달라고 했다`);
+  await presentChoice("event-panel", `📞 ${contact.name}`, [{ label: "기다릴게요!", value: true }], {
+    body: `"그래, 금방 갈게. 거기 가만히 있어~"\n(차를 타고 오시는 중… 길에서 기다리자)`,
+    tone: "phone",
+    speaker: contact.portrait ?? contact.id,
+    speakerName: contact.name,
+  });
+  const arrived = await window.startParentPickupRide({ parent: contact.name });
+  if (!arrived) {
+    // 차가 들어올 길을 못 찾았을 때 — 그냥 걸어서 집으로 (게임이 멈추지 않게)
+    logLine("🚗 차가 들어올 수 있는 길이 없어서 걸어서 집으로 왔다");
+    await presentChoice("event-panel", `📞 ${contact.name}`, [{ label: "알겠어요", value: true }], {
+      body: `"여기는 차가 못 들어가는 곳이네… 큰길까지 걸어 나오렴!"`,
+      tone: "phone",
+      speaker: contact.portrait ?? contact.id,
+      speakerName: contact.name,
+    });
+    return state.phone?.callMinutes ?? 2;
+  }
+  const applied = applyEffect({ stress: -6, staminaNow: 8 });
+  renderStats(state.character);
+  recordMemory(`🚗 ${contact.name} 차를 타고 집에 왔다`, "event");
+  logLine(`🚗 ${contact.name} 차를 타고 집에 돌아왔다 — ${appliedText(applied)}`);
+  diary(`${contact.name}가 차로 데리러 와서 같이 집에 왔다. 편하고 좋았다.`);
+  await presentChoice("event-panel", `🚗 ${contact.name} 차`, [{ label: "집에 왔다!", value: true }], {
+    body: `"오늘 재밌었어? 집에 다 왔다~"\n(${appliedText(applied)})`,
+    tone: "event",
+    speaker: contact.portrait ?? contact.id,
+    speakerName: contact.name,
+  });
+  return 15; // 차로 오는 데 걸린 시간
 }
 
 async function runPlaceMemory(pe, clock) {

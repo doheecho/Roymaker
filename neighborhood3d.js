@@ -12302,7 +12302,7 @@ function loadBusModels() {
 }
 function ensureBusVisual(car) {
   if (car.model || car.type !== "bus") return;
-  const def = car.isShuttle ? SHUTTLE_DEF : busDefs[car.busType];
+  const def = car.isAltima ? ALTIMA_DEF : car.isShuttle ? SHUTTLE_DEF : busDefs[car.busType];
   if (!def) return;
   const base = busModelCache[def.model] || (busModelFailed.has(def.model) ? busModelCache[def.fallbackModel] : null);
   if (!base) return;
@@ -12521,6 +12521,9 @@ function buildBusRouteStops(busNo) {
 // 서고 → 자동으로 타서 → 도로를 따라(시내버스와 같은 최단 경로) 우리집 앞까지 달려가 → 내리면 집으로 들어간다.
 // 노선은 학원↔집 전용(중간 정류장 없음). 모델은 models/bus_academy.glb(없으면 성동01 마을버스 모양으로 대신).
 const SHUTTLE_DEF = { key: "academy_shuttle", label: "학원버스", model: "models/bus_academy.glb", fallbackModel: "models/bus_성동01.glb" };
+// 부모님 차(닛산 알티마) — 버스보다 작아서 길이·폭을 따로 준다
+const ALTIMA_DEF = { key: "altima", label: "부모님 차", model: "models/car_altima.glb", fallbackModel: "models/car_avante.glb" };
+const ALTIMA_LEN = 0.72, ALTIMA_WID = 0.3;
 let shuttleResolve = null;
 // (raw x, z) 가까운 찻길 위 임시 정류장 — 정류장이 진행 방향 오른쪽(인도 쪽)이 되는 방향으로
 function makeShuttleStop(rawX, rawZ, name) {
@@ -12584,6 +12587,59 @@ window.startAcademyShuttleRide = function startAcademyShuttleRide({ academyName 
     showBottomToast(`🚐 ${academyName} 하원버스를 탔어요 — 우리집 앞까지 태워 줘요`, 3200);
   });
 };
+// ── 부모님 차로 데리러 오기 (닛산 알티마) ──
+// 휴대전화로 엄마·아빠에게 "데리러 와 주세요"를 고르면(main.js), 지금 서 있는 자리에서 가장 가까운
+// 찻길에 알티마가 와서 선다 → 자동으로 타고 → 도로를 따라 우리집(금호파크힐스) 앞까지 달려가
+// → 내리면 집으로 들어간다. 길 찾기·주행은 학원 하원버스와 같은 구조를 그대로 쓴다.
+window.startParentPickupRide = function startParentPickupRide({ parent = "엄마" } = {}) {
+  return new Promise((resolve) => {
+    const car = cars.find((c) => c.isAltima);
+    const home = PLACES.find((p) => p.home);
+    if (!car || !home || !character || !carRoads) { window.__pickupWhy = "차/집/캐릭터 없음"; resolve(false); return; }
+    const W = WORLD_SCALE;
+    const pickup = makeShuttleStop(character.position.x / W, character.position.z / W, "지금 있는 곳");
+    const homeStop = makeShuttleStop(home.x, home.z, "우리집");
+    if (!pickup || !homeStop || (pickup.seg === homeStop.seg && Math.abs(pickup.s - homeStop.s) < 15)) { window.__pickupWhy = !pickup ? "근처 찻길 없음" : !homeStop ? "집앞 찻길 없음" : "이미 집 앞"; resolve(false); return; }
+    // 하원버스와 같은 규칙: 차를 세우기 좋은 방향이 먼저지만, 그쪽으로 가면 크게 돌아가야 하면 짧은 쪽으로
+    const pathLen = (st, hm) => {
+      if (!carDirAllowed(st.seg, st.dir) || !carDirAllowed(hm.seg, hm.dir)) return Infinity;
+      const path = findBusRoadPath(st.seg, st.dir, st.s, hm);
+      if (!path) return Infinity;
+      return path.reduce((acc, step) => acc + carRoads[step.seg].L, 0);
+    };
+    let best = null;
+    for (const sd of [pickup.dir, -pickup.dir]) {
+      for (const hd of [homeStop.dir, -homeStop.dir]) {
+        const st = { ...pickup, dir: sd }, hm = { ...homeStop, dir: hd };
+        const len = pathLen(st, hm) * (sd === pickup.dir ? 1 : 1.25) * (hd === homeStop.dir ? 1 : 1.25);
+        if (!best || len < best.len) best = { st, hm, len };
+      }
+    }
+    if (!best || !isFinite(best.len)) { window.__pickupWhy = "집까지 길 못 찾음"; resolve(false); return; }
+    pickup.dir = best.st.dir;
+    homeStop.dir = best.hm.dir;
+    const r = carRoads[pickup.seg];
+    const lane = r.lanes[r.lanes.length - 1];
+    const pose = carRoadPose(r, pickup.s, pickup.dir, lane);
+    Object.assign(car, {
+      active: true, mode: "road", seg: r.i, s: pickup.s, dir: pickup.dir, lane, turn: null,
+      x: pose.x, z: pose.z, fx: pose.fx, fz: pose.fz, dwell: 0, speed: 0, maxSpeed: CAR_MAX_SPEED,
+      routeStops: [pickup, homeStop], routeStopIdx: 1, lastStop: pickup, routePath: null, routePathIdx: 0,
+      shuttleHomeStop: homeStop, shuttleTitle: `${parent} 차`, busNo: `${parent} 차`,
+      awaitingBoard: false, playerRequestedStop: false,
+    });
+    if (!planBusToCurrentTarget(car) || !car.routePath) { car.active = false; car.routeStops = null; window.__pickupWhy = "경로계획 실패"; resolve(false); return; }
+    window.__pickupWhy = "출발";
+    shuttleResolve = resolve;
+    // 길이 막혀 못 오면 8분 뒤엔 그냥 집으로 보낸다(하원버스와 같은 안전장치)
+    setTimeout(() => { if (shuttleResolve === resolve) { window.__pickupWhy = "8분 초과"; finishAcademyShuttle(car, false); } }, 8 * 60 * 1000);
+    ensureBusVisual(car);
+    window.boardBusNow(car);
+    if (busStopBtnEl) busStopBtnEl.hidden = true; // 집 앞에서 자동으로 내린다
+    showBottomToast(`🚗 ${parent}가 데리러 왔어요 — 집까지 태워 줄게요`, 3200);
+  });
+};
+
 function finishAcademyShuttle(car, arrived) {
   if (busFlowState?.phase === "riding" && busFlowState.car === car) disembarkBus(car);
   car.active = false;
@@ -12990,6 +13046,12 @@ function buildCars() {
     len: BUS_LEN, wid: BUS_WID, model: null, routeStops: null, routeStopIdx: 0, routePath: null, routePathIdx: 0, awaitingBoard: false,
   });
   loadBusModelPath(SHUTTLE_DEF.model, () => loadBusModelPath(SHUTTLE_DEF.fallbackModel));
+  // 부모님 차(알티마) 한 대: 휴대전화로 "데리러 와 주세요"를 고르면 나타나 집까지 태워 준다
+  cars.push({
+    active: false, index: 0, type: "bus", busType: -2, busNo: "엄마 차", isShuttle: true, isAltima: true, scripted: true,
+    len: ALTIMA_LEN, wid: ALTIMA_WID, model: null, routeStops: null, routeStopIdx: 0, routePath: null, routePathIdx: 0, awaitingBoard: false,
+  });
+  loadBusModelPath(ALTIMA_DEF.model);
   for (let k = 0; k < MOTO_COUNT; k++) {
     cars.push({ active: false, index: k, type: "moto", len: MOTO_LEN, wid: MOTO_WID, lean: 0, latOff: 0.5 + Math.random() * 0.5 });
   }
