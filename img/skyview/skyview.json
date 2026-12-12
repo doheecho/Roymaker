@@ -735,6 +735,14 @@
   "width": 31.75,
   "depth": 28
  },
+ "models/place_굿모닝시티.glb": {
+  "file": "img/skyview/place_굿모닝시티.webp",
+  "hash": "9dbf5f1f37",
+  "minX": -55.099,
+  "minZ": -70.2,
+  "width": 117.69,
+  "depth": 139.7
+ },
  "models/place_극미101.glb": {
   "file": "img/skyview/place_극미101.webp",
   "hash": "6faa77c828",
@@ -2502,6 +2510,14 @@
   "minZ": -49.79,
   "width": 110.076,
   "depth": 98.18
+ },
+ "models/place_흥인지문.glb": {
+  "file": "img/skyview/place_흥인지문.webp",
+  "hash": "765c49c74e",
+  "minX": -17.89,
+  "minZ": -35.515,
+  "width": 61.242,
+  "depth": 67.48
  },
  "models/villas_kr.glb": {
   "file": "img/skyview/villas_kr.webp",
