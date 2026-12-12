@@ -43,6 +43,12 @@ elif mode == "keep" and keep:
         if not any(w in a.name.lower() for w in want):
             bpy.data.actions.remove(a)
 
+# Blender의 FBX 임포트는 동작 이름을 "Armature|Walking"처럼 만든다. 게임 코드는 "Walking"으로
+# 찾으므로 앞의 "리그이름|"을 떼어낸다(이름이 맞아야 다른 캐릭터와 동작을 공유할 수 있다).
+for a in bpy.data.actions:
+    if "|" in a.name:
+        a.name = a.name.split("|")[-1]
+
 print("ACTIONS_LEFT:", len(bpy.data.actions))
 for a in bpy.data.actions:
     print("  CLIP:", a.name)

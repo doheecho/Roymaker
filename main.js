@@ -6610,6 +6610,12 @@ function getAdventureStatContext() {
 }
 window.getAdventureStatContext = getAdventureStatContext;
 
+// 집에서 고른 옷(코디)이 밖에서 입고 다니는 3D 모델을 정한다 — 거리 모험(neighborhood3d.js)이 읽는다.
+// 코디를 안 입었거나 그 코디의 3D 모델이 아직 없으면 기본(RISE 유니폼)으로 나간다.
+window.getEquippedOutfit = function getEquippedOutfit() {
+  return state.wardrobe?.equipped?.set ?? null;
+};
+
 // 거리 모험에서 친구를 만나 놀았을 때 반영 — 스트레스가 풀리고 사회성·인싸력이 조금 오른다.
 // 사회성·인싸력은 다른 활동과 똑같이 기본 성장 배율(허기·기력에 따라 깎이는)을 그대로 적용한다.
 function grantFriendHangout() {

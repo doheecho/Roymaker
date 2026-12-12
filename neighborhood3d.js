@@ -1,8 +1,8 @@
 // ── 거리 모험 (프린세스메이커 무사수행 느낌의 아주 기본적인 버전) ──
 // 실제 동네를 그대로 옮기는 건 접고, 평범한 한국 거리를 흉내 낸 가상의 길을 만들어서
 // 그 위를 걸어 다니며 동전을 줍고 불량배를 처리해 용돈을 버는 걸로 바꿨다.
-// walk.glb(이로이 3D 모델 + Walking/Running/Idle/Regular_Jump 등 20개 동작),
-// dance.glb(춤 동작들)는 그대로 쓴다.
+// char_roy_rise1/2.glb(이로이 기본 RISE 유니폼 + 동작 40개 — 모든 캐릭터가 공유한다),
+// 옷·엄마·행인 모델에는 동작이 없고 위 두 묶음을 가져다 쓴다(뼈대가 같은 믹사모 리그).
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
@@ -116,39 +116,25 @@ function rawToLatLng(rx, rz) {
   return { lat, lng };
 }
 
-// "춤추기"를 누르면 이 중 하나를 무작위로 고른다(뛰기/걷기 자체 동작은 제외)
+// "춤추기"를 누르면 이 중 하나를 무작위로 고른다(걷기·달리기 같은 이동 동작은 제외).
+// 이름은 새 캐릭터 묶음(char_roy_rise1/2.glb)에 들어 있는 동작 그대로다.
 const DANCE_POOL = [
-  "Boom_Dance",
-  "Bubble_Dance",
-  "Cardio_Dance",
-  "Hip_Hop_Dance",
+  "Boom_Dance", // rise1
+  "Gangnam_Groove",
+  "Magic_Genie",
+  "Not_Your_Mom",
+  "ymca_dance",
+  "Cardio_Dance", // rise2
+  "Crystal_Beads",
   "Hip_Hop_Dance_1",
   "Hip_Hop_Dance_2",
   "Hip_Hop_Dance_3",
-  "Hip_Hop_Dance_4",
   "Indoor_Swing",
-  "Love_You_Pop_Dance",
-  "Shake_It_Off_Dance",
   "Superlove_Pop_Dance",
-  "ymca_dance",
+  "Victory_Cheer",
 ];
-// 엄마 모델(mom.glb)에 들어있는 춤 동작들 — 걷기/인사/Idle 같은 동작은 제외
-const MOM_DANCE_POOL = [
-  "Boom_Dance",
-  "Cardio_Dance",
-  "Crystal_Beads",
-  "Gangnam_Groove",
-  "Hip_Hop_Dance",
-  "Hip_Hop_Dance_2",
-  "Hip_Hop_Dance_3",
-  "Indoor_Swing",
-  "Love_You_Pop_Dance",
-  "OMG_Groove",
-  "Shake_It_Off_Dance",
-  "Superlove_Pop_Dance",
-  "jazz_danc",
-  "ymca_dance",
-];
+// 엄마도 로이와 같은 동작 묶음을 쓴다 — 같은 춤을 같은 포즈로 출 수 있다(사장님 요청).
+const MOM_DANCE_POOL = DANCE_POOL;
 
 // ── 동네 생김새: 건물(PLACES)·도로(ROAD_SEGMENTS)·가로수(TREES)·공원(PARKS)은 map_data.js에 있다 ──
 // map_editor.html에서 지도 위 건물/도로/나무/공원을 추가·삭제·드래그해 고친 뒤 "내보내기"를
@@ -10738,28 +10724,68 @@ function updateErrandHighlights() {
 
 // 캐릭터 모델은 지형·도로를 짓는 동안 미리 받아 둔다(예전엔 다 지은 뒤에야 받기 시작해서 그만큼 더 기다렸다)
 let characterGltfPromise = null;
+// ── 옷(코디)에 따라 밖에서 입고 다니는 3D 모델이 달라진다 ──
+// 캐릭터들은 전부 같은 믹사모 뼈대(28개)라서 동작은 한 벌만 있으면 모두가 나눠 쓴다.
+// 그래서 옷 모델·엄마·행인 glb에는 동작을 굽지 않고, 아래 ANIM_LIB에서 가져다 재생한다.
+// (덕분에 "엄마가 로이와 같은 포즈로 춤추기"도 같은 클립을 틀어 주기만 하면 된다.)
+const OUTFIT_MODELS = {
+  set_01: "char_roy_rise1.glb", // RISE 유니폼 = 기본
+  set_02: "char_roy_white.glb", // 흰 티에 청바지
+  set_03: "char_roy_mell.glb", // 멜빵에 반바지
+  set_06: "char_roy_gray.glb", // 회색 후디에 면바지
+  set_07: "char_roy_nike.glb", // Nike 맨투맨
+  set_08: "char_roy_newjeans1.glb", // Adidas 후드티
+  set_09: "char_roy_gentleman.glb", // 턱시도
+  set_10: "char_roy_secret1.glb", // 현빈 추리닝
+  set_11: "char_roy_brucelee.glb", // 이소룡 추리닝
+  set_12: "char_roy_police.glb", // 경찰 제복
+  set_14: "char_roy_soccer.glb", // 손흥민 유니폼
+  set_15: "char_roy_taekwon1.glb", // 태권도복
+};
+const DEFAULT_CHAR_MODEL = "char_roy_rise1.glb"; // 모델이 없는 코디는 전부 이걸로
+const ANIM_LIB_BASIC = "char_roy_rise1.glb"; // 걷기·달리기·대기·점프·인사·발차기 등 20개
+const ANIM_LIB_EXTRA = "char_roy_rise2.glb"; // 춤·수영·넘어지기 등 20개 (필요할 때만)
+// 예전 코드가 부르던 이름 → 새 모델의 동작 이름. 호출부를 전부 고치지 않으려고 별칭으로 둔다.
+const ACTION_ALIASES = { Idle_02: "Idle", Wave_for_Help_4: "Wave_for_Help_1" };
+
+let animLibPromise = null; // 기본 동작 묶음(모든 캐릭터가 공유)
+function loadAnimLibrary() {
+  if (!animLibPromise) {
+    animLibPromise = gltfLoader.loadAsync(`models/${ANIM_LIB_BASIC}?v=${ASSET_VERSION}`).then((g) => g.animations);
+  }
+  return animLibPromise;
+}
+// 믹서에 클립을 걸고, 옛 이름으로도 찾을 수 있게 별칭을 함께 등록한다
+function registerClips(targetMixer, store, clips) {
+  clips.forEach((clip) => {
+    if (!store[clip.name]) store[clip.name] = targetMixer.clipAction(clip);
+  });
+  Object.entries(ACTION_ALIASES).forEach(([oldName, newName]) => {
+    if (!store[oldName] && store[newName]) store[oldName] = store[newName];
+  });
+}
+function outfitModelFile() {
+  const set = typeof window.getEquippedOutfit === "function" ? window.getEquippedOutfit() : null;
+  return OUTFIT_MODELS[set] || DEFAULT_CHAR_MODEL;
+}
 function preloadCharacter() {
-  if (!characterGltfPromise) characterGltfPromise = gltfLoader.loadAsync(`models/walk.glb?v=${ASSET_VERSION}`);
+  if (!characterGltfPromise) {
+    characterGltfPromise = gltfLoader.loadAsync(`models/${outfitModelFile()}?v=${ASSET_VERSION}`);
+  }
   return characterGltfPromise;
 }
 function loadCharacter() {
-  return new Promise((resolve, reject) => {
-    preloadCharacter().then(
-      (gltf) => {
-        character = gltf.scene;
-        character.scale.setScalar(CHAR_SCALE);
-        character.traverse((o) => {
-          if (o.isMesh) o.castShadow = true;
-        });
-        scene.add(character);
-        mixer = new THREE.AnimationMixer(character);
-        gltf.animations.forEach((clip) => {
-          actions[clip.name] = mixer.clipAction(clip);
-        });
-        resolve();
-      },
-      reject
-    );
+  return Promise.all([preloadCharacter(), loadAnimLibrary()]).then(([gltf, libClips]) => {
+    character = gltf.scene;
+    character.scale.setScalar(CHAR_SCALE);
+    character.traverse((o) => {
+      if (o.isMesh) o.castShadow = true;
+    });
+    scene.add(character);
+    mixer = new THREE.AnimationMixer(character);
+    // 옷 모델이 자기 동작을 들고 있으면(=기본 RISE) 그것부터, 없으면 공용 동작 묶음에서
+    registerClips(mixer, actions, gltf.animations && gltf.animations.length ? gltf.animations : libClips);
+    if (!gltf.animations || !gltf.animations.length) registerClips(mixer, actions, libClips);
   });
 }
 
@@ -11025,17 +11051,14 @@ function onDanceClick() {
     return;
   }
   danceBtnEl.disabled = true;
-  gltfLoader.load(
-    `models/dance.glb?v=${ASSET_VERSION}`,
+  // 춤은 두 번째 동작 묶음에 들어 있다 — 춤 버튼을 누를 때 비로소 받는다(평소엔 안 받는다).
+  gltfLoader.loadAsync(`models/${ANIM_LIB_EXTRA}?v=${ASSET_VERSION}`).then(
     (gltf) => {
-      gltf.animations.forEach((clip) => {
-        if (!actions[clip.name]) actions[clip.name] = mixer.clipAction(clip);
-      });
+      registerClips(mixer, actions, gltf.animations);
       danceLoaded = true;
       danceBtnEl.disabled = false;
       startRandomDance();
     },
-    undefined,
     (err) => {
       console.warn("춤 동작을 못 불러왔다", err);
       danceBtnEl.disabled = false;
@@ -11120,9 +11143,14 @@ function ensureMomLoaded(onReady) {
     momBtnEl.textContent = "👩 부르는 중…";
   }
   showToast("엄마를 부르는 중… 👩", 4000);
-  gltfLoader.load(
-    `models/mom.glb?v=${ASSET_VERSION}`,
-    (gltf) => {
+  // 엄마 모델에는 동작이 없다 — 로이와 뼈대가 같아서 공용 동작 묶음을 그대로 재생한다.
+  // (그래서 로이와 같은 춤을 "같은 포즈"로 출 수 있다. 같은 클립이니까.)
+  Promise.all([
+    gltfLoader.loadAsync(`models/char_mom.glb?v=${ASSET_VERSION}`),
+    loadAnimLibrary(),
+    gltfLoader.loadAsync(`models/${ANIM_LIB_EXTRA}?v=${ASSET_VERSION}`).then((g) => g.animations).catch(() => []),
+  ]).then(
+    ([gltf, libClips, extraClips]) => {
       mom = gltf.scene;
       mom.scale.setScalar(CHAR_SCALE);
       mom.traverse((o) => {
@@ -11130,9 +11158,7 @@ function ensureMomLoaded(onReady) {
       });
       scene.add(mom);
       momMixer = new THREE.AnimationMixer(mom);
-      gltf.animations.forEach((clip) => {
-        momActions[clip.name] = momMixer.clipAction(clip);
-      });
+      registerClips(momMixer, momActions, [...(gltf.animations || []), ...libClips, ...extraClips]);
       momLoading = false;
       if (momBtnEl) {
         momBtnEl.disabled = false;
@@ -11142,7 +11168,6 @@ function ensureMomLoaded(onReady) {
       momPendingCallback = null;
       if (cb) cb();
     },
-    undefined,
     (err) => {
       console.warn("엄마 모델을 못 불러왔다", err);
       momLoading = false;
