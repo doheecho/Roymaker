@@ -414,6 +414,11 @@ export const PLACES = [
   { id: 520, name: "새 건물", floors: 15, type: "아파트", x: -175.9, z: -1673.3, model: "models/place_성동고등학교.glb", rotationDeg: 0.4, scaleRatio: 1.3 },
   { id: 521, name: "새 건물", floors: 15, type: "아파트", x: 47.3, z: -1325.2, model: "models/place_무학동체육관.glb", rotationDeg: 0.4, scaleRatio: 1.5 },
   { id: 522, name: "새 건물", floors: 15, type: "아파트", x: -12.4, z: -911.9, model: "models/place_왕도교회.glb", rotationDeg: 0.4, scaleRatio: 1.5 },
+  { id: 523, name: "DDP", floors: 15, type: "상가", x: -1925.7, z: -2153.2, model: "models/place_DDP.glb", rotationDeg: -2.1, scaleRatio: 1.5 },
+  { id: 524, name: "", floors: 15, type: "상가", x: -2129.1, z: -2425.5, model: "models/place_두타몰.glb", scaleRatio: 1.3 },
+  { id: 525, name: "", floors: 15, type: "상가", x: -2280.1, z: -2451.5, model: "models/place_동현아.glb", rotationDeg: -0.8, scaleRatio: 1.4 },
+  { id: 526, name: "", floors: 15, type: "상가", x: -2078.5, z: -2973.4, model: "models/place_흥인지문.glb", rotationDeg: -0.8, scaleRatio: 1.4 },
+  { id: 527, name: "충무아트센터", floors: 15, type: "아파트", x: -1307.9, z: -1969.8, model: "models/place_충무아트센터.glb", scaleRatio: 1.5 },
 ];
 
 // 2026-11-21 갱신: 금호파크힐스 단지 주변(위 네 상수로 폭을 정하던 구간 중 old raw 기준
