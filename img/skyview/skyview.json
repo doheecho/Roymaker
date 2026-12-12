@@ -1199,6 +1199,22 @@
   "width": 45.25,
   "depth": 33.333
  },
+ "models/place_동현아.glb": {
+  "file": "img/skyview/place_동현아.webp",
+  "hash": "8030e429cc",
+  "minX": -44.5,
+  "minZ": -67.564,
+  "width": 89.566,
+  "depth": 145.12
+ },
+ "models/place_두타몰.glb": {
+  "file": "img/skyview/place_두타몰.webp",
+  "hash": "b4a173c308",
+  "minX": -64.904,
+  "minZ": -100.8,
+  "width": 132.115,
+  "depth": 195.5
+ },
  "models/place_라쿵푸마라탕.glb": {
   "file": "img/skyview/place_라쿵푸마라탕.webp",
   "hash": "3ae50388f8",
