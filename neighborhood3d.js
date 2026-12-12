@@ -12306,7 +12306,22 @@ function ensureBusVisual(car) {
   if (!def) return;
   const base = busModelCache[def.model] || (busModelFailed.has(def.model) ? busModelCache[def.fallbackModel] : null);
   if (!base) return;
-  const model = base.clone(true);
+  let model = base.clone(true);
+  if (def.fit && base === busModelCache[def.model]) {
+    // 모델 자체 방향·크기가 다른 차와 달라서(알티마: 길이가 X축, 앞 = -X, 1.9m, 원점이 차체 가운데)
+    // 안쪽에서 앞 = +Z·길이 fit.len(m)·바퀴 밑 = y 0으로 맞춘 뒤 바깥 묶음에 넣는다(바깥은 주행 위치·방향만 받는다)
+    const inner = model;
+    inner.rotation.y = def.fit.rotY;
+    inner.updateMatrixWorld(true);
+    let bb = new THREE.Box3().setFromObject(inner);
+    const len = Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z) || 1;
+    inner.scale.multiplyScalar(def.fit.len / len);
+    inner.updateMatrixWorld(true);
+    bb = new THREE.Box3().setFromObject(inner);
+    inner.position.set(-(bb.min.x + bb.max.x) / 2, -bb.min.y, -(bb.min.z + bb.max.z) / 2);
+    model = new THREE.Group();
+    model.add(inner);
+  }
   model.scale.setScalar(WORLD_SCALE);
   model.visible = false;
   model.rotation.order = "YXZ";
@@ -12522,7 +12537,7 @@ function buildBusRouteStops(busNo) {
 // 노선은 학원↔집 전용(중간 정류장 없음). 모델은 models/bus_academy.glb(없으면 성동01 마을버스 모양으로 대신).
 const SHUTTLE_DEF = { key: "academy_shuttle", label: "학원버스", model: "models/bus_academy.glb", fallbackModel: "models/bus_성동01.glb" };
 // 부모님 차(닛산 알티마) — 버스보다 작아서 길이·폭을 따로 준다
-const ALTIMA_DEF = { key: "altima", label: "부모님 차", model: "models/car_altima.glb", fallbackModel: "models/car_avante.glb" };
+const ALTIMA_DEF = { key: "altima", label: "부모님 차", model: "models/car_altima.glb", fallbackModel: "models/car_avante.glb", fit: { rotY: Math.PI / 2, len: 4.8 } };
 const ALTIMA_LEN = 0.72, ALTIMA_WID = 0.3;
 let shuttleResolve = null;
 // (raw x, z) 가까운 찻길 위 임시 정류장 — 정류장이 진행 방향 오른쪽(인도 쪽)이 되는 방향으로
