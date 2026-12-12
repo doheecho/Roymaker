@@ -13872,20 +13872,34 @@ function buildPedestrianModels() {
   });
 }
 // 가까운 행인부터 모델을 입힌다. 모델을 입은 사람은 박스로는 안 그린다.
+// 칸(모델 종류·색)은 한 번 입힌 사람에게 계속 붙여 둔다 — 매 프레임 거리 순서대로 칸을 다시 나눠 주면
+// 두 사람의 거리 순서가 바뀔 때마다 모델이 서로 뒤바뀌어 걷는 사람이 수시로 다른 모습이 됐다.
+// 이미 모델을 입은 사람은 거리를 0.75배로 쳐서(조금 멀어져도 유지) 경계에서 박스↔모델이 깜빡이지 않게 한다.
+// 새로 입힐 땐 사람마다 정해진 칸(번호 기준)이 비어 있으면 그 칸을 써서 다시 가까워져도 같은 모습으로 보인다.
 function assignPedestrianModels(cp) {
   if (!pedModelPool.length) return;
+  const held = new Map();
+  pedModelPool.forEach((slot) => { if (slot.ped) held.set(slot.ped, slot); });
   const near = peds
     .filter((p) => p.active)
-    .map((p) => ({ p, d: Math.hypot(p.x - cp.x, p.z - cp.z) }))
+    .map((p) => { const d = Math.hypot(p.x - cp.x, p.z - cp.z); return { p, d: held.has(p) ? d * 0.75 : d }; })
     .filter((e) => e.d < PED_MODEL_RANGE)
     .sort((a, b) => a.d - b.d)
     .slice(0, pedModelPool.length);
   const chosen = new Set(near.map((e) => e.p));
-  peds.forEach((p) => { p.usingModel = chosen.has(p); });
-  pedModelPool.forEach((slot, i) => {
-    const ped = near[i] ? near[i].p : null;
-    slot.ped = ped;
-    slot.root.visible = !!ped;
+  // 빠진 사람의 칸을 비운다
+  pedModelPool.forEach((slot) => { if (slot.ped && !chosen.has(slot.ped)) slot.ped = null; });
+  // 새로 들어온 사람에게 빈 칸을 준다(자기 칸이 비었으면 그 칸 먼저)
+  near.forEach(({ p }) => {
+    if (held.has(p) && held.get(p).ped === p) return;
+    const pref = pedModelPool[(peds.indexOf(p) >>> 0) % pedModelPool.length];
+    const slot = !pref.ped ? pref : pedModelPool.find((s) => !s.ped);
+    if (slot) slot.ped = p;
+  });
+  peds.forEach((p) => { p.usingModel = false; });
+  pedModelPool.forEach((slot) => {
+    if (slot.ped) slot.ped.usingModel = true;
+    slot.root.visible = !!slot.ped;
   });
 }
 
