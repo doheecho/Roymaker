@@ -7,6 +7,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
 import * as MAP_DATA from "./map_data.js?v=20261211e";
 import { RIVERS, RIVER_BANK_ABOVE, RIVER_BED_BELOW } from "./river_data.js?v=20261207c";
 import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D, isElevatedRoad, roadOneway } from "./road_markings.js?v=20261206a";
@@ -826,6 +827,7 @@ async function buildStaticScene() {
   buildSky();
   buildCars();
   buildPedestrians();
+  buildPedestrianModels(); // 가까운 행인용 3D 모델(gf1~3) — 받는 즉시 박스 대신 쓰인다
   buildGeumbukCrowd();
   buildShopSigns();
   buildSchoolZoneBoards();
@@ -13744,6 +13746,72 @@ function spawnPed(ped) {
   return false;
 }
 
+// ── 길 가는 사람을 3D 모델로 ──
+// 행인 전부를 모델로 바꾸면 스킨드 메시가 24개라 폰에서 버겁다. 그래서 "가까운 몇 명만"
+// 진짜 모델로 덮어 그리고, 나머지는 지금까지 쓰던 가벼운 박스 그대로 둔다. 멀리 있는
+// 사람은 몇 픽셀이라 어차피 구분이 안 된다. 모델은 gf1~3을 돌려 쓰고(앞으로 더 추가),
+// 동작은 캐릭터 동작 묶음의 걷기를 공유한다(모두 같은 믹사모 뼈대).
+const PED_MODEL_FILES = [
+  "char_gf1.glb", "char_gf2.glb", "char_gf3.glb", // 여자 아이들
+  "char_bf1.glb", "char_bf2.glb", "char_bf3.glb", // 남자 아이들
+  "char_man1.glb", // 어른 남성
+];
+const PED_MODEL_NEAR = 6; // 이 인원까지만 모델로 그린다
+const PED_MODEL_RANGE = 16; // 이 거리(월드) 안쪽만
+// 같은 모델이 여럿 보여도 다른 사람처럼 보이게 살짝 색을 달리한다.
+// 텍스처가 한 장에 다 구워져 있어서 "옷만" 바꾸지는 못하고 전체 색조가 조금씩 달라진다.
+const PED_TINTS = [0xffffff, 0xffe9d6, 0xe2ecff, 0xffe2e8, 0xe6f7e2, 0xfff6cf, 0xe9e2ff, 0xd8f2f0];
+let pedModelPool = []; // { root, mixer, action, ped }
+let pedModelsReady = false;
+function buildPedestrianModels() {
+  if (pedModelsReady || !PED_COUNT) return;
+  pedModelsReady = true; // 두 번 받지 않게 먼저 세운다
+  Promise.all([
+    loadAnimLibrary(),
+    ...PED_MODEL_FILES.map((f) => gltfLoader.loadAsync(`models/${f}?v=${ASSET_VERSION}`).catch(() => null)),
+  ]).then(([libClips, ...gltfs]) => {
+    const walk = libClips.find((c) => c.name === "Walking") || libClips[0];
+    const bases = gltfs.filter(Boolean).map((g) => g.scene);
+    if (!bases.length || !walk) return;
+    for (let i = 0; i < PED_MODEL_NEAR; i++) {
+      const root = cloneSkinned(bases[i % bases.length]);
+      root.scale.setScalar(CHAR_SCALE);
+      root.visible = false;
+      const tint = PED_TINTS[i % PED_TINTS.length];
+      root.traverse((o) => {
+        if (!o.isMesh) return;
+        o.castShadow = true;
+        // 복제본끼리 재질을 공유하면 한 명 색을 바꿀 때 다 같이 바뀐다 - 칸마다 따로 쓴다
+        o.material = o.material.clone();
+        o.material.color.setHex(tint);
+      });
+      scene.add(root);
+      const mx = new THREE.AnimationMixer(root);
+      const act = mx.clipAction(walk);
+      act.play();
+      act.time = Math.random() * walk.duration; // 다 같이 발 맞춰 걷지 않게 시작을 흩는다
+      pedModelPool.push({ root, mixer: mx, action: act, ped: null });
+    }
+  });
+}
+// 가까운 행인부터 모델을 입힌다. 모델을 입은 사람은 박스로는 안 그린다.
+function assignPedestrianModels(cp) {
+  if (!pedModelPool.length) return;
+  const near = peds
+    .filter((p) => p.active)
+    .map((p) => ({ p, d: Math.hypot(p.x - cp.x, p.z - cp.z) }))
+    .filter((e) => e.d < PED_MODEL_RANGE)
+    .sort((a, b) => a.d - b.d)
+    .slice(0, pedModelPool.length);
+  const chosen = new Set(near.map((e) => e.p));
+  peds.forEach((p) => { p.usingModel = chosen.has(p); });
+  pedModelPool.forEach((slot, i) => {
+    const ped = near[i] ? near[i].p : null;
+    slot.ped = ped;
+    slot.root.visible = !!ped;
+  });
+}
+
 function updatePedestrians(dt) {
   if (!pedMeshes || !character) return;
   const cp = character.position;
@@ -13765,6 +13833,7 @@ function updatePedestrians(dt) {
       }
     });
   }
+  assignPedestrianModels(cp); // 가까운 몇 명은 진짜 모델로 그린다(나머지는 아래 박스 그대로)
   const { torso, head, legs, arms, hat, brim, coat, shades, shadow, pack } = pedMeshes;
   const m = new THREE.Matrix4(), base = new THREE.Matrix4(), part = new THREE.Matrix4(), rot = new THREE.Matrix4();
   const kidScale = new THREE.Matrix4().makeScale(KID_SCALE, KID_SCALE, KID_SCALE);
@@ -13792,7 +13861,20 @@ function updatePedestrians(dt) {
     if (!watching) ped.phase += ped.speed * dt * 11;
     const swing = watching ? 0 : Math.sin(ped.phase) * 0.5;
     const bob = watching ? 0 : Math.abs(Math.cos(ped.phase)) * 0.008;
-    base.makeRotationY(Math.atan2(fx, fz)).setPosition(ped.x, (q.y != null ? q.y : y0) + bob, ped.z);
+    const groundY = q.y != null ? q.y : y0;
+    // 모델을 입은 사람은 박스 대신 모델을 그 자리에 세운다
+    if (ped.usingModel) {
+      const slot = pedModelPool.find((s) => s.ped === ped);
+      if (slot) {
+        slot.root.position.set(ped.x, groundY, ped.z);
+        slot.root.rotation.y = Math.atan2(fx, fz);
+        slot.root.scale.setScalar(ped.kid ? CHAR_SCALE * KID_SCALE : CHAR_SCALE);
+        slot.action.paused = watching; // 멈춰 서서 쳐다볼 땐 걸음도 멈춘다
+        slot.mixer.update(dt);
+        return; // 박스로는 안 그린다
+      }
+    }
+    base.makeRotationY(Math.atan2(fx, fz)).setPosition(ped.x, groundY + bob, ped.z);
     if (ped.kid) base.multiply(kidScale);
     torso.setMatrixAt(n, m.multiplyMatrices(base, part.makeTranslation(0, 0.245, 0)));
     head.setMatrixAt(n, m.multiplyMatrices(base, part.makeTranslation(0, 0.37, 0)));

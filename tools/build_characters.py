@@ -46,10 +46,14 @@ CHARACTERS = [
     # 가족 — 동작 없음(로이 동작 공유)
     ("mom", "3d_mom", False, "char_mom.glb"),
     ("dad", "3d_dad", False, "char_dad.glb"),
-    # 길 가는 사람들 — 동작 없음(걷기만 쓰면 된다)
+    # 길 가는 사람들 / 친구들 — 동작 없음(걷기만 쓰면 된다)
     ("gf1", "3d_gf1", False, "char_gf1.glb"),
     ("gf2", "3d_gf2", False, "char_gf2.glb"),
     ("gf3", "3d_gf3", False, "char_gf3.glb"),
+    ("bf1", "3d_bf1", False, "char_bf1.glb"),
+    ("bf2", "3d_bf2", False, "char_bf2.glb"),
+    ("bf3", "3d_bf3", False, "char_bf3.glb"),
+    ("man1", "3d_man1", False, "char_man1.glb"), # 일반 어른 남성
 ]
 
 
