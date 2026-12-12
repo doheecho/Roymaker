@@ -411,6 +411,25 @@ function addAptParapet4(parts, w, d, roofY, h, t, wallTile, capTile) {
 // (2,1) 1층 저층부 + 공동현관 유리 로비            (3,1) 옥탑 엘리베이터 기계실·물탱크실
 // (0,2) 옥상 초록 우레탄 방수 바닥                 (1,2) 지하 회색 콘크리트 기단(-9m)
 // (2,2) 옥상 파라펫 두겁/장식 띠                   (3,2) 1층 현관 캐노피 금속 지붕
+let oldAptAtlasCache = null; // 구축아파트 아틀라스는 단지·자동 주택가(5층 소규모 아파트)가 같이 쓴다
+function oldAptAtlases() {
+  if (!oldAptAtlasCache) oldAptAtlasCache = makeOldAptAtlases();
+  return oldAptAtlasCache;
+}
+let lowAptKit = null;
+// city_fill.js(자동 주택가 "5층 소규모 아파트")용: 5층 판상형 3종(52·42·30m) 지오메트리 + 공용 재질(밤엔 창 불빛)
+export function getLowAptKit(timeListeners) {
+  if (lowAptKit) return lowAptKit;
+  const { map, emissiveMap } = oldAptAtlases();
+  const mat = new THREE.MeshStandardMaterial({ map, emissive: new THREE.Color(0xffd27f), emissiveMap, emissiveIntensity: 0, roughness: 0.88, metalness: 0.04 });
+  if (Array.isArray(timeListeners)) {
+    timeListeners.push((_h, nightLevel) => {
+      mat.emissiveIntensity = nightLevel > 0.15 ? Math.min(1, (nightLevel - 0.15) / 0.75) * 1.15 : 0;
+    });
+  }
+  lowAptKit = { geos: buildOldAptGeometries(true), mat, protos: OLD_APT_PROTOS, palettes: APT_BLDG_PALETTES, height: 14.5 };
+  return lowAptKit;
+}
 function makeOldAptAtlases() {
   const SIZE = 1024, T = 256;
   const colCanvas = document.createElement("canvas");
@@ -705,7 +724,8 @@ function makeOldAptAtlases() {
 }
 
 // 15층 한국형 구축아파트 원형 3종 지오메트리 (기본 15층 = 42.5m + 파라펫 + 옥탑 + 지하 -9m 기단)
-function buildOldAptGeometries() {
+// low = true면 같은 원형의 5층 소규모 아파트(1층 + 상단 4층 블록 = 14.5m) — 층이 눌려 보이지 않게 따로 쌓는다
+function buildOldAptGeometries(low = false) {
   const STAIR_F = [0, 0], CORR_F = [1, 0], CORR_B = [2, 0], STAIR_B = [3, 0];
   const SIDE_TOP = [0, 1], SIDE_LOW = [1, 1], BASE_1F = [2, 1], PENT = [3, 1];
   const ROOF = [0, 2], SKIRT = [1, 2], CAP = [2, 2], CANOPY = [3, 2];
@@ -728,21 +748,23 @@ function buildOldAptGeometries() {
     const backT = isCorridor ? CORR_B : STAIR_B;
     const h5 = 14.0;  // 5층 × 2.8m
     const h4 = 11.2;  // 4층 × 2.8m
-    // 2~6층
-    p.push(makeUvBox4(w, h5, d, 0, h1 + h5 * 0.5, 0, [SIDE_LOW, SIDE_LOW, CAP, CAP, frontT, backT]));
-    // 7~11층
-    p.push(makeUvBox4(w, h5, d, 0, h1 + h5 + h5 * 0.5, 0, [SIDE_LOW, SIDE_LOW, CAP, CAP, frontT, backT]));
-    // 12~15층 (상단 4층: sideVCrop [0.2, 1.0] + 측벽 상단 컬러 띠)
-    const topY = h1 + h5 * 2 + h4; // 42.5m
-    p.push(makeUvBox4(w, h4, d, 0, h1 + h5 * 2 + h4 * 0.5, 0, [SIDE_TOP, SIDE_TOP, ROOF, CAP, frontT, backT], [0.2, 1.0]));
+    const mid = low ? 0 : 2; // 가운데 5층 블록 개수(5층 소규모 아파트는 없음)
+    for (let k = 0; k < mid; k++) {
+      // 2~6층, 7~11층
+      p.push(makeUvBox4(w, h5, d, 0, h1 + h5 * k + h5 * 0.5, 0, [SIDE_LOW, SIDE_LOW, CAP, CAP, frontT, backT]));
+    }
+    // 맨 위 4층 (sideVCrop [0.2, 1.0] + 측벽 상단 컬러 띠) — 15층이면 12~15층, 5층 아파트면 2~5층
+    const topY = h1 + h5 * mid + h4; // 42.5m / 14.5m
+    p.push(makeUvBox4(w, h4, d, 0, h1 + h5 * mid + h4 * 0.5, 0, [SIDE_TOP, SIDE_TOP, ROOF, CAP, frontT, backT], [0.2, 1.0]));
 
     // 옥상 난간(파라펫)
     addAptParapet4(p, w, d, topY, 1.15, 0.45, SIDE_TOP, CAP);
 
-    // 옥탑 엘리베이터 기계실·물탱크실 (공동현관 라인 수직 정렬)
+    // 옥탑 엘리베이터 기계실·물탱크실 (공동현관 라인 수직 정렬) — 5층 아파트는 계단실 옥탑만 낮게
+    const ph = low ? 2.6 : 3.6;
     for (const ex of entrances) {
-      p.push(makeUvBox4(6.8, 3.6, 5.4, ex, topY + 1.8, -d * 0.16, [PENT, PENT, CAP, CAP, PENT, PENT]));
-      p.push(makeUvBox4(7.3, 0.28, 5.9, ex, topY + 3.74, -d * 0.16, CAP));
+      p.push(makeUvBox4(low ? 4.6 : 6.8, ph, low ? 4.2 : 5.4, ex, topY + ph * 0.5, -d * 0.16, [PENT, PENT, CAP, CAP, PENT, PENT]));
+      p.push(makeUvBox4(low ? 5.0 : 7.3, 0.28, low ? 4.6 : 5.9, ex, topY + ph + 0.14, -d * 0.16, CAP));
     }
     const geo = mergeGeometries(p, false);
     p.forEach((g) => g.dispose());
@@ -1709,7 +1731,8 @@ export function computeAptComplexLayout({
         const pal = APT_BLDG_PALETTES[bldgPalette] || APT_BLDG_PALETTES.classic;
         const rowPitch = bldgDensity === "sparse" ? 54.0 : bldgDensity === "dense" ? 35.0 : 43.0;
         const sideGap = bldgDensity === "sparse" ? 12.0 : bldgDensity === "dense" ? 7.0 : 9.0;
-        const sy = floors / OLD_APT_BASE_FLOORS;
+        const lowRise = floors <= 6; // 6층 이하는 5층 원형을 늘이고 줄여 쓴다(15층을 눌러 창이 납작해지지 않게)
+        const sy = lowRise ? floors / 5 : floors / OLD_APT_BASE_FLOORS;
         let rowIdx = 0;
 
         for (let v = minV + 10.5; v <= maxV - 10.5; v += rowPitch, rowIdx++) {
@@ -1739,7 +1762,7 @@ export function computeAptComplexLayout({
                 placeObbs.push(placeEntry);
 
                 buildings.push({
-                  typeIdx: pIdx,
+                  typeIdx: lowRise ? pIdx + 3 : pIdx,
                   x: bx, z: bz,
                   yaw: bldgYaw,
                   sx, sy, sz,
@@ -2044,7 +2067,7 @@ export function buildAptComplexes({
 
   // 1-A) 한국형 15층 구축아파트 (단일 공용 1024×1024 아틀라스 + 야간 발광 + 원형 3종 청크 InstancedMesh)
   if (layout.buildings.length) {
-    const { map, emissiveMap } = makeOldAptAtlases();
+    const { map, emissiveMap } = oldAptAtlases();
     const oldAptMat = new THREE.MeshStandardMaterial({
       map,
       emissive: new THREE.Color(0xffd27f),
@@ -2053,7 +2076,8 @@ export function buildAptComplexes({
       roughness: 0.88,
       metalness: 0.04,
     });
-    const oldAptGeos = buildOldAptGeometries();
+    // 0~2 = 15층 원형, 3~5 = 같은 원형의 5층(6층 이하로 고른 단지)
+    const oldAptGeos = layout.buildings.some((b) => b.typeIdx >= 3) ? [...buildOldAptGeometries(), ...buildOldAptGeometries(true)] : buildOldAptGeometries();
     const tmpObj = new THREE.Object3D();
     const colorCache = new Map();
     const getColor = (hex) => {
