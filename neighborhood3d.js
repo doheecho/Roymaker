@@ -14,8 +14,8 @@ import { FENCE_TYPES, DEFAULT_FENCE_TYPE } from "./fence_types.js?v=20261125b";
 import { TERRAIN_ALIGN, TERRAIN_GLB_FILE } from "./terrain_align.js?v=20261205a";
 import * as TS from "./terrain_shapes.js?v=20261207b";
 import { BG_HOUSES, BG_HOUSE_TINTS } from "./bg_houses_data.js?v=20261207a";
-import { buildBgHouses } from "./bg_houses.js?v=20261211b";
-import { createCityFill } from "./city_fill.js?v=20261211f";
+import { buildBgHouses } from "./bg_houses.js?v=20261212a";
+import { createCityFill } from "./city_fill.js?v=20261212a";
 import { buildAptComplexes, getLowAptKit } from "./apt_complexes.js?v=20261211a";
 
 let bgHouseSystem = null;

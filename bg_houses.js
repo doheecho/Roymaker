@@ -17,6 +17,36 @@ export const VILLA_GLB_FIRST = 100; // 변종을 직접 고를 때: 100 + 형태
 export const VILLA_GLB_COUNT = 12;
 export const VILLA_GLB_W = 13.0, VILLA_GLB_D = 9.5; // GLB 바닥 크기(m)
 const VILLA_DETAIL_RANGE = 16; // 월드 단위(raw 약 107m) — 이 안의 빌라만 정밀 모델
+
+// GLB 메시 하나를 "바닥 가운데가 원점인 실수 좌표 지오메트리"로 꺼낸다.
+// 저장소 GLB는 CI(glb-optimize)가 meshopt + KHR_mesh_quantization으로 다시 압축하는데, 그러면 꼭짓점이
+// -1~1 정수(int16)로 줄고 실제 크기·중심은 노드 변환(scale·translation)으로 옮겨 간다. 지오메트리만 떼어 쓰면
+// 건물이 1m 남짓으로 쪼그라들어 땅에 묻힌다(2026-12-12 신당역 근처 빌라가 투명하게 보이던 버그).
+// 그래서 노드 변환을 실수 좌표에 구워 넣고, 미리보기용으로 나란히 늘어놓은 노드 위치(x, z)는
+// 지하 기단 밑면(가장 낮은 꼭짓점들)의 가운데를 원점으로 옮겨 지운다(압축 전·후 GLB 모두 같은 결과).
+export function bakeGlbGeometry(obj) {
+  const src = obj.geometry, g = new THREE.BufferGeometry();
+  const get = ["getX", "getY", "getZ", "getW"];
+  for (const name of Object.keys(src.attributes)) {
+    const a = src.attributes[name], k = a.itemSize, arr = new Float32Array(a.count * k);
+    for (let i = 0; i < a.count; i++) for (let c = 0; c < k; c++) arr[i * k + c] = a[get[c]](i);
+    g.setAttribute(name, new THREE.BufferAttribute(arr, k));
+  }
+  if (src.index) g.setIndex(new THREE.BufferAttribute(Uint32Array.from(src.index.array), 1));
+  obj.updateWorldMatrix(true, false);
+  g.applyMatrix4(obj.matrixWorld);
+  const p = g.attributes.position;
+  let minY = Infinity;
+  for (let i = 0; i < p.count; i++) minY = Math.min(minY, p.getY(i));
+  let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+  for (let i = 0; i < p.count; i++) {
+    if (p.getY(i) > minY + 0.05) continue;
+    x0 = Math.min(x0, p.getX(i)); x1 = Math.max(x1, p.getX(i)); z0 = Math.min(z0, p.getZ(i)); z1 = Math.max(z1, p.getZ(i));
+  }
+  if (Number.isFinite(x0)) g.translate(-(x0 + x1) / 2, 0, -(z0 + z1) / 2);
+  g.computeBoundingSphere();
+  return g;
+}
 const WHITE = new THREE.Color(0xffffff);
 
 export const BG_HOUSE_TYPES = [
@@ -1682,12 +1712,13 @@ export function buildBgHouses({
       (gltf) => {
         const geos = new Array(VILLA_GLB_COUNT).fill(null), lods = new Array(VILLA_GLB_COUNT).fill(null);
         let mat = null;
+        gltf.scene.updateMatrixWorld(true);
         gltf.scene.traverse((obj) => {
           const m = obj.isMesh && /^villa_(lod_)?(\d)_(\d)$/.exec(obj.name || "");
           if (!m) return;
           const v = Number(m[2]) * 4 + Number(m[3]);
           if (v >= VILLA_GLB_COUNT) return;
-          (m[1] ? lods : geos)[v] = obj.geometry;
+          (m[1] ? lods : geos)[v] = bakeGlbGeometry(obj);
           if (!mat) mat = obj.material;
         });
         if (!mat || geos.some((g) => !g)) { villaFailed = true; villaWaiters.splice(0).forEach(flushVillas); return; }

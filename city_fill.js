@@ -1162,7 +1162,15 @@ export async function createCityFill(opts) {
     let found = null;
     model.traverse((o) => { if (!found && o.isMesh) found = o; });
     if (!found) { carGeo[type] = null; return null; }
-    const geo = found.geometry.clone();
+    // 차 GLB는 CI가 int16으로 압축(KHR_mesh_quantization)해 둔다 — 그대로 행렬을 곱하면 값이 넘쳐 모양이 깨지니 실수로 바꾼 뒤 곱한다
+    const geo = new THREE.BufferGeometry();
+    const get = ["getX", "getY", "getZ", "getW"];
+    for (const name of Object.keys(found.geometry.attributes)) {
+      const a = found.geometry.attributes[name], k = a.itemSize, arr = new Float32Array(a.count * k);
+      for (let i = 0; i < a.count; i++) for (let c = 0; c < k; c++) arr[i * k + c] = a[get[c]](i);
+      geo.setAttribute(name, new THREE.BufferAttribute(arr, k));
+    }
+    if (found.geometry.index) geo.setIndex(new THREE.BufferAttribute(Uint32Array.from(found.geometry.index.array), 1));
     geo.applyMatrix4(found.matrixWorld);
     geo.computeBoundingSphere();
     const mat = found.material.clone();
