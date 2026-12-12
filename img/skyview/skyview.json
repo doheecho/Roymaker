@@ -439,6 +439,14 @@
   "width": 64.25,
   "depth": 42.164
  },
+ "models/offices_kr.glb": {
+  "file": "img/skyview/offices_kr.webp",
+  "hash": "fb7f144d1d",
+  "minX": -103.173,
+  "minZ": -67.201,
+  "width": 207.348,
+  "depth": 140.122
+ },
  "models/place_BBQ.glb": {
   "file": "img/skyview/place_BBQ.webp",
   "hash": "12305889f9",
