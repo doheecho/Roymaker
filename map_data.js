@@ -419,6 +419,16 @@ export const PLACES = [
   { id: 525, name: "", floors: 15, type: "상가", x: -2280.1, z: -2451.5, model: "models/place_동현아.glb", rotationDeg: -0.8, scaleRatio: 1.4 },
   { id: 526, name: "", floors: 15, type: "상가", x: -2078.5, z: -2973.4, model: "models/place_흥인지문.glb", rotationDeg: -0.8, scaleRatio: 1.4 },
   { id: 527, name: "충무아트센터", floors: 15, type: "아파트", x: -1307.9, z: -1969.8, model: "models/place_충무아트센터.glb", scaleRatio: 1.5 },
+  { id: 528, name: "", floors: 15, type: "식당", x: 1662.9, z: -1116.8, model: "models/place_스시도쿠.glb" },
+  { id: 529, name: "", floors: 15, type: "식당", x: 1840.8, z: -1024.8, model: "models/place_서울숲삼부101.glb", scaleRatio: 1.4 },
+  { id: 530, name: "", floors: 15, type: "식당", x: 1843, z: -947.6, model: "models/place_서울숲삼부102.glb", rotationDeg: 5.2, scaleRatio: 1.4 },
+  { id: 531, name: "", floors: 15, type: "식당", x: 1914.5, z: -910.1, model: "models/place_서울숲삼부103.glb", rotationDeg: -83.9, scaleRatio: 1.4 },
+  { id: 532, name: "", floors: 15, type: "식당", x: 1857.5, z: -866.9, model: "models/place_서울숲삼부104.glb", rotationDeg: -1.8, scaleRatio: 1.4 },
+  { id: 533, name: "", floors: 15, type: "식당", x: 1925.4, z: -832.4, model: "models/place_서울숲삼부105.glb", rotationDeg: -1.8, scaleRatio: 1.4 },
+  { id: 534, name: "", floors: 15, type: "식당", x: 1726.4, z: -995.8, model: "models/place_서울숲삼부107.glb", rotationDeg: -1.8, scaleRatio: 1.4 },
+  { id: 535, name: "", floors: 15, type: "식당", x: 1748.9, z: -1064.2, model: "models/place_서울숲삼부106.glb", rotationDeg: -1.8, scaleRatio: 1.4 },
+  { id: 536, name: "", floors: 15, type: "식당", x: 1695.5, z: -1088.8, model: "models/place_블루라군.glb", rotationDeg: -1.8, scaleRatio: 1.4 },
+  { id: 537, name: "", floors: 15, type: "식당", x: 1883, z: -818.7, model: "models/place_서울숲삼부상가.glb" },
 ];
 
 // 2026-11-21 갱신: 금호파크힐스 단지 주변(위 네 상수로 폭을 정하던 구간 중 old raw 기준
