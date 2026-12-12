@@ -1639,6 +1639,42 @@ li:last-child { border-bottom: none; }
 }
 #exam-result.locked { background: #f2f2f2; border-style: solid; border-color: #ccc; }
 
+/* ── 앨범(연대기) ── 로이가 자라는 동안 있었던 일이 달마다 한 장씩 쌓인다 */
+.album-head {
+  padding: 12px 14px;
+  border: 2px dashed #d8c9a8;
+  border-radius: 14px;
+  background: #fffdf6;
+  margin-bottom: 14px;
+}
+.album-now { margin: 0 0 4px; font-weight: 700; }
+.album-dreamline { margin: 0 0 8px; color: #6b5a3a; font-style: italic; }
+.album-friends { display: flex; flex-wrap: wrap; gap: 6px; }
+.album-friend {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #f1efe7;
+  border: 1px solid #e0dccd;
+  font-size: 13px;
+}
+.album-friend.close { background: #e7f4ff; border-color: #bcdcf5; }
+.album-friend.best { background: #ffe9f0; border-color: #f7bdd0; font-weight: 700; }
+.album-pages { display: flex; flex-direction: column; gap: 12px; }
+.album-page {
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #fff;
+  border: 1px solid #e7e2d6;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+}
+.album-page h3 { margin: 0 0 4px; font-size: 16px; }
+.album-page-meta { margin: 0 0 8px; color: #7a6a52; }
+.album-tops { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.album-tops span { padding: 3px 9px; border-radius: 999px; background: #f6f3ea; font-size: 13px; }
+.album-page ul, .album-recent { margin: 0; padding-left: 18px; }
+.album-page li, .album-recent li { margin: 2px 0; }
+.album-recent-title { margin: 18px 0 6px; font-size: 15px; }
+
 /* ── 우리동네 3D ── */
 #neighborhood3d-wrap {
   position: relative;

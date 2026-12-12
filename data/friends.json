@@ -1,0 +1,280 @@
+[
+  {
+    "id": "minjun",
+    "name": "민준",
+    "icon": "⚽",
+    "type": "운동부",
+    "typeLine": "쉬는 시간마다 운동장으로 뛰어나가는 아이",
+    "portrait": {
+      "skin": "#f2c79b",
+      "hair": "#2d1e16",
+      "style": "spiky",
+      "mouth": "grin",
+      "cheeks": true,
+      "shirt": "#3f8ddb",
+      "bg": "#dbeeff"
+    },
+    "likes": [
+      "운동",
+      "놀이터",
+      "공원"
+    ],
+    "boost": {
+      "power": 1,
+      "agility": 1,
+      "stamina": 1
+    },
+    "greetings": [
+      "로이야! 축구 한 판 하고 갈래?",
+      "야 너 달리기 빨라졌더라! 나랑 시합하자!",
+      "오늘 운동장에서 피구 한대! 같이 가자~"
+    ],
+    "closeLines": [
+      "로이 너랑 뛰는 게 제일 재밌어. 우리 계속 같이 놀자!",
+      "내가 축구부 들어가면 너도 같이 들어올 거지?"
+    ],
+    "phoneLines": [
+      "어디야? 나 운동장에서 공 차는 중!",
+      "내일 체육 시간에 피구래! 기대된다~"
+    ]
+  },
+  {
+    "id": "seoa",
+    "name": "서아",
+    "icon": "📚",
+    "type": "책벌레",
+    "typeLine": "도서관 구석 자리를 제일 좋아하는 조용한 아이",
+    "portrait": {
+      "skin": "#fadcc4",
+      "hair": "#4a3326",
+      "style": "bob",
+      "mouth": "smile",
+      "lashes": true,
+      "shirt": "#9fd8c4",
+      "bg": "#e4f6ef"
+    },
+    "likes": [
+      "도서관",
+      "독서",
+      "공부"
+    ],
+    "boost": {
+      "language": 1,
+      "focus": 1,
+      "logic": 1
+    },
+    "greetings": [
+      "로이야… 이 책 진짜 재밌는데, 너도 읽어볼래?",
+      "도서관 같이 갈래? 오늘 새 책 들어왔대.",
+      "나 이거 다 읽었다! 뒷이야기 궁금하지 않아?"
+    ],
+    "closeLines": [
+      "로이랑 책 얘기하는 게 제일 좋아… 다음 권도 같이 읽자.",
+      "너한테만 알려주는 건데, 나 작가가 되고 싶어."
+    ],
+    "phoneLines": [
+      "나 지금 도서관이야. 조용히 말할게…",
+      "그 책 다 읽었어? 뒷부분 진짜 좋아."
+    ]
+  },
+  {
+    "id": "doyun",
+    "name": "도윤",
+    "icon": "😜",
+    "type": "장난꾸러기",
+    "typeLine": "재밌는 일이면 일단 저지르고 보는 아이",
+    "portrait": {
+      "skin": "#f7d1b0",
+      "hair": "#6b4325",
+      "style": "spiky",
+      "mouth": "grin",
+      "cheeks": true,
+      "shirt": "#ffd257",
+      "bg": "#fff1bf"
+    },
+    "likes": [
+      "장난",
+      "모험",
+      "군것질"
+    ],
+    "boost": {
+      "insa": 1,
+      "agility": 1
+    },
+    "risk": {
+      "delinquency": 1
+    },
+    "greetings": [
+      "로이야! 저기 가면 재밌는 거 있는데, 같이 갈래?",
+      "야야 비밀인데… 나 오늘 엄청난 거 발견했어!",
+      "선생님한테 비밀이다? 같이 놀자~"
+    ],
+    "closeLines": [
+      "너는 내가 뭘 해도 안 놀리더라. 그래서 좋아.",
+      "로이 너만 믿는다! 우리 영원한 단짝이다?"
+    ],
+    "phoneLines": [
+      "야야 로이! 나 지금 엄청 웃긴 거 봤어!",
+      "이따 놀이터 갈래? 비밀 장소 알려줄게."
+    ]
+  },
+  {
+    "id": "harin",
+    "name": "하린",
+    "icon": "🌸",
+    "type": "다정한 반장",
+    "typeLine": "힘든 친구를 제일 먼저 알아채는 아이",
+    "portrait": {
+      "skin": "#f9d6bb",
+      "hair": "#2a1d1a",
+      "style": "pigtails",
+      "mouth": "smile",
+      "cheeks": true,
+      "lashes": true,
+      "pin": "#ff7a9c",
+      "shirt": "#b48ae0",
+      "bg": "#eee0fb"
+    },
+    "likes": [
+      "친구",
+      "학교",
+      "돕기"
+    ],
+    "boost": {
+      "social": 1,
+      "selfEsteem": 1,
+      "diligence": 1
+    },
+    "greetings": [
+      "로이야, 오늘 기분 괜찮아? 안색이 좀…",
+      "같이 갈래? 혼자 가면 심심하잖아!",
+      "숙제 어려운 거 있으면 나한테 물어봐~"
+    ],
+    "closeLines": [
+      "로이는 내가 제일 믿는 친구야. 알지?",
+      "힘들면 언제든 말해. 내가 들어줄게."
+    ],
+    "phoneLines": [
+      "로이야, 오늘 숙제 뭐였는지 알아?",
+      "밥 잘 챙겨 먹었어? 걱정돼서 전화했어."
+    ]
+  },
+  {
+    "id": "jiho",
+    "name": "지호",
+    "icon": "🎮",
+    "type": "게임 박사",
+    "typeLine": "새로 나온 게임은 다 꿰고 있는 아이",
+    "portrait": {
+      "skin": "#f3cfa8",
+      "hair": "#1f1a17",
+      "style": "bob",
+      "mouth": "smile",
+      "glasses": true,
+      "shirt": "#6fc0d8",
+      "bg": "#ddf1f7"
+    },
+    "likes": [
+      "게임",
+      "디지털",
+      "만화"
+    ],
+    "boost": {
+      "digital": 1,
+      "logic": 1
+    },
+    "risk": {
+      "stamina": -1
+    },
+    "greetings": [
+      "로이야! 나 어제 그 판 깼다! 보여줄까?",
+      "이거 공략 알려줄게. 너도 금방 할 수 있어!",
+      "우리 집에서 같이 게임할래?"
+    ],
+    "closeLines": [
+      "로이랑 하면 더 재밌어. 혼자 하는 거랑 완전 달라.",
+      "나중에 우리 같이 게임 만들자! 진심이야."
+    ],
+    "phoneLines": [
+      "나 어제 그 판 깼다니까! 진짜야.",
+      "같이 할래? 내가 도와줄게!"
+    ]
+  },
+  {
+    "id": "sua",
+    "name": "수아",
+    "icon": "🎨",
+    "type": "예술가",
+    "typeLine": "공책 구석마다 그림이 가득한 아이",
+    "portrait": {
+      "skin": "#fadcc4",
+      "hair": "#7a4a2d",
+      "style": "pigtails",
+      "mouth": "smile",
+      "lashes": true,
+      "pin": "#7fd3a0",
+      "shirt": "#ff9f7a",
+      "bg": "#ffe9df"
+    },
+    "likes": [
+      "그림",
+      "만들기",
+      "음악"
+    ],
+    "boost": {
+      "expression": 1,
+      "dexterity": 1
+    },
+    "greetings": [
+      "로이야! 이거 내가 그린 건데… 어때?",
+      "같이 그림 그릴래? 색연필 나눠 줄게!",
+      "저 구름 모양 토끼 같지 않아?"
+    ],
+    "closeLines": [
+      "로이는 내 그림을 제일 잘 봐줘. 고마워.",
+      "다음엔 로이 얼굴 그려줄게! 가만히 있어봐~"
+    ],
+    "phoneLines": [
+      "나 지금 그림 그리는 중! 다 되면 보여줄게.",
+      "무슨 색이 더 예뻐? 골라줘~"
+    ]
+  },
+  {
+    "id": "eunwoo",
+    "name": "은우",
+    "icon": "🌱",
+    "type": "전학생",
+    "typeLine": "아직 동네가 낯설어 조심스러운 아이",
+    "portrait": {
+      "skin": "#f6d3b4",
+      "hair": "#3a2a20",
+      "style": "bob",
+      "brows": "sad",
+      "mouth": "smile",
+      "shirt": "#aab6e8",
+      "bg": "#e6eaff"
+    },
+    "likes": [
+      "산책",
+      "조용한 곳"
+    ],
+    "boost": {
+      "social": 1,
+      "perception": 1
+    },
+    "shy": true,
+    "greetings": [
+      "아… 안녕. 로이, 맞지?",
+      "여기 길 아직 잘 몰라서… 같이 가도 될까?",
+      "너랑 있으면 좀 덜 떨려."
+    ],
+    "closeLines": [
+      "전학 와서 제일 먼저 말 걸어준 게 너였어. 고마워.",
+      "이제 이 동네가 우리 동네 같아. 네 덕분이야."
+    ],
+    "phoneLines": [
+      "어… 혹시 바빠? 아니면 괜찮고…",
+      "오늘 같이 가줘서 고마웠어."
+    ]
+  }
+]

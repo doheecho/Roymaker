@@ -44,6 +44,7 @@
         <button type="button" class="nav-btn" data-view="map">🗺️ 지도</button>
         <button type="button" class="nav-btn" data-view="shop">🛍️ 상점</button>
         <button type="button" class="nav-btn" data-view="exam">📝 월말시험</button>
+        <button type="button" class="nav-btn" data-view="album">📖 앨범</button>
         <button type="button" class="nav-btn" data-view="neighborhood">⚔️ 거리 모험</button>
       </nav>
     </section>
@@ -223,6 +224,18 @@
           <button type="button" id="exam-finish-btn" class="exam-finish-btn">✅ 시험 끝내기</button>
         </div>
         <div id="exam-result" class="exam-result" hidden></div>
+      </div>
+
+      <div id="view-album" class="view" hidden>
+        <div class="view-head">
+          <h2>📖 앨범</h2>
+          <button type="button" class="help-btn" data-help="album" data-title="📖 앨범">❓ 설명보기</button>
+        </div>
+        <template id="help-album"><p>로이가 자라는 동안 있었던 일이 쌓이는 곳이다. <b>월말 시험</b>을 볼 때마다 그달의 모습(제일 높은 능력치 셋·장래희망·단짝·그때 입던 옷)이 한 장으로 묶여 남는다. 아래쪽 <b>요즘 있었던 일</b>에는 아직 묶이지 않은 최근 기록이 보인다.</p></template>
+        <div id="album-head" class="album-head"></div>
+        <div id="album-pages" class="album-pages"></div>
+        <h3 class="album-recent-title">요즘 있었던 일</h3>
+        <ul id="album-recent" class="album-recent"></ul>
       </div>
 
       <div id="view-neighborhood" class="view" hidden>

@@ -167,6 +167,11 @@ const state = {
   hotplaces: [],
   parks: [],
   parkFriends: [],
+  friendDefs: [], // data/friends.json — 동네 친구 유형들
+  friends: {}, // id → { affinity, met } 호감도
+  dreamDefs: [], // data/dreams.json
+  dream: null, // { id, since } — 아이가 스스로 갖게 된 장래희망
+  album: { memories: [], pages: [] }, // 연대기(앨범)
   travel: [],
   sprite: { dir: "down", frame: null, drawnDir: "down", cache: null, movingAt: 0, riding: null, canvas: null, bubble: null },
   places: {},
@@ -1401,7 +1406,20 @@ async function libraryPraise() {
 }
 
 async function visitPark(park, clock) {
-  const variant = pickWeighted(state.parkFriends);
+  const base = pickWeighted(state.parkFriends);
+  // 놀이 종류(술래잡기·그네…)는 park_friends.json 그대로 쓰되, 누구를 만나는지는 실제 동네 친구
+  // 중에서 고른다 — 친할수록 자주 만나고, 그 친구 성향만큼 능력치가 더 붙는다.
+  const who = pickFriend();
+  const variant = who
+    ? {
+        ...base,
+        friendName: who.name,
+        icon: who.icon ?? base.icon,
+        speaker: `friend_${who.id}`,
+        greeting: Math.random() < 0.45 ? friendGreeting(who) : base.greeting,
+        effect: { ...(base.effect ?? {}), ...mergeStatDelta(base.effect, who.boost, who.risk) },
+      }
+    : base;
   const accepted = await presentChoice(
     "event-panel",
     `${variant.icon ?? "🧒"} ${park.name}`,
@@ -1434,6 +1452,7 @@ async function visitPark(park, clock) {
   await waitUntil(clock, end, `${park.name}에서 ${variant.friendName ?? "친구"}랑 노는 중`, WAIT_PHASE_MS, { id: "play" });
   if (variant.cost) state.character.wallet = Math.max(0, state.character.wallet - variant.cost);
   const applied = applyEffect(variant.effect ?? {});
+  if (who) addFriendAffinity(who.id, 6 + Math.floor(Math.random() * 5)); // 같이 놀면 친해진다
   renderStats(state.character);
   logLine(`${park.name}에서 ${variant.friendName ?? "친구"}랑 놀았다${variant.cost ? ` (용돈 -${variant.cost}원)` : ""} — ${appliedText(applied)}`);
   diary(`${park.name}에서 친구를 만나서 같이 놀았다. ${variant.reaction ?? ""}`);
@@ -1844,6 +1863,7 @@ async function openPhone(clock) {
   state.calledToday.add(contact.id);
   const effect = firstCall ? contact.effect ?? {} : {};
   const applied = applyEffect(effect);
+  if (firstCall && contact.friendId) addFriendAffinity(contact.friendId, 3); // 전화도 챙기는 만큼 친해진다
   renderStats(state.character);
   const effectNote = Object.keys(applied).length ? ` (${appliedText(applied)})` : "";
   logLine(`📱 ${contact.name}에게 전화 — "${line}"${effectNote}`);
@@ -2460,6 +2480,7 @@ function renderStatusView() {
       <p class="status-cond">🍚 허기 ${character.condition.hunger} · 🔋 기력 ${character.condition.staminaNow} · 😵 스트레스 ${character.condition.stress}${state.safetyEducated ? " · 🦺 안전교육 이수" : ""}</p>
       <p class="status-comment">${conditionComment(character)}</p>
       <p class="muted">가장 자신 있는 능력: <strong>${STAT_ICONS[best]} ${STAT_LABELS[best]} ${character.stats[best]}</strong> · 더 키워야 할 능력: <strong>${STAT_ICONS[worst]} ${STAT_LABELS[worst]} ${character.stats[worst]}</strong></p>
+      <p class="muted">${dreamSummaryText()}${bestFriendSummaryText()}</p>
     </div>
   `;
 
@@ -2535,6 +2556,9 @@ function buildSaveData() {
     completedBlockIds: Array.isArray(state.completedBlockIds) ? state.completedBlockIds : [],
     statsAtStart: state.statsAtStart ?? null,
     dayInitializedDay: state.dayInitializedDay ?? 0,
+    friends: state.friends ?? {},
+    dream: state.dream ?? null,
+    album: state.album ?? { memories: [], pages: [] },
   };
 }
 
@@ -2565,6 +2589,10 @@ function applySaveData(data) {
   state.completedBlockIds = Array.isArray(data.completedBlockIds) ? data.completedBlockIds : [];
   state.statsAtStart = data.statsAtStart ? { ...data.statsAtStart } : { ...state.character.stats };
   state.dayInitializedDay = data.dayInitializedDay === state.day ? state.day : 0;
+  state.friends = data.friends && typeof data.friends === "object" ? data.friends : {};
+  state.dream = data.dream ?? null;
+  state.album = data.album && Array.isArray(data.album.pages) ? data.album : { memories: [], pages: [] };
+  if (!Array.isArray(state.album.memories)) state.album.memories = [];
   state.outdoors = false;
   state.worldBusy = false;
 }
@@ -3905,6 +3933,252 @@ function setStatus(text) {
   document.getElementById("day-status").textContent = text;
 }
 
+// ════════════════════════════════════════════════════════════════════════════
+// ── 동네 친구 · 진로(꿈) · 앨범 ──
+// 프린세스메이커식 육성에서 "숫자를 올린다"가 의미를 가지려면, 그 숫자가 아이의 사람 관계와
+// 장래희망으로 드러나고 나중에 돌아볼 기록으로 남아야 한다. 이 세 가지를 한 묶음으로 둔다.
+// ════════════════════════════════════════════════════════════════════════════
+
+// 친구 초상화를 공용 PORTRAIT_SPECS에 등록한다(data/friends.json의 portrait 그대로).
+function registerFriendPortraits() {
+  if (typeof PORTRAIT_SPECS === "undefined") return;
+  (state.friendDefs || []).forEach((f) => {
+    PORTRAIT_SPECS[`friend_${f.id}`] = { name: f.name, ...(f.portrait || {}) };
+  });
+  // 예전 데이터(park_friends.json 등)가 쓰던 friend_1·friend_2는 실제 친구 둘에 이어 붙인다
+  const list = state.friendDefs || [];
+  if (list[0]) PORTRAIT_SPECS.friend_1 = { name: list[0].name, ...(list[0].portrait || {}) };
+  if (list[3]) PORTRAIT_SPECS.friend_2 = { name: list[3].name, ...(list[3].portrait || {}) };
+}
+function friendById(id) {
+  return (state.friendDefs || []).find((f) => f.id === id) || null;
+}
+// 연락처의 "같은 반 친구 1·2"를 실제 동네 친구들로 갈아 끼운다 — 친구는 data/friends.json 한 곳에만
+// 적어 두고, 전화번호부는 거기서 만들어 쓴다(두 군데에 같은 이름을 적지 않게).
+function applyFriendContacts(phone) {
+  if (!phone || !Array.isArray(phone.contacts) || !(state.friendDefs || []).length) return;
+  phone.contacts = phone.contacts.filter((c) => c.id !== "friend_1" && c.id !== "friend_2");
+  const made = state.friendDefs.map((f) => ({
+    id: `friend_${f.id}`,
+    group: "친구",
+    name: f.name,
+    icon: f.icon ?? "🧒",
+    lines: (f.phoneLines && f.phoneLines.length ? f.phoneLines : f.greetings) || ["안녕! 뭐 해?"],
+    effect: { social: 1, stress: -2 },
+    friendId: f.id,
+  }));
+  // 가족 바로 뒤, 기타 앞에 끼워 넣는다
+  const firstOther = phone.contacts.findIndex((c) => c.group !== "가족");
+  const at = firstOther < 0 ? phone.contacts.length : firstOther;
+  phone.contacts.splice(at, 0, ...made);
+}
+// 호감도: 0~100. 60 이상이면 "친한 친구", 가장 높고 75 이상이면 단짝.
+function friendAffinity(id) {
+  return Math.max(0, Math.min(100, state.friends?.[id]?.affinity ?? 0));
+}
+const FRIEND_CLOSE_MIN = 60;
+const BEST_FRIEND_MIN = 75;
+function addFriendAffinity(id, amount) {
+  if (!friendById(id)) return 0;
+  if (!state.friends) state.friends = {};
+  if (!state.friends[id]) state.friends[id] = { affinity: 0, met: 0 };
+  const rec = state.friends[id];
+  const before = rec.affinity;
+  rec.affinity = Math.max(0, Math.min(100, before + amount));
+  rec.met = (rec.met || 0) + (amount > 0 ? 1 : 0);
+  const f = friendById(id);
+  // 단짝이 새로 생기면 기념으로 남긴다
+  if (before < BEST_FRIEND_MIN && rec.affinity >= BEST_FRIEND_MIN && bestFriendId() === id) {
+    recordMemory(`${f.icon} ${f.name}(와)과 단짝이 되었다`, "friend");
+    logLine(`💞 ${f.name}(와)과 단짝이 되었다!`);
+  }
+  return rec.affinity - before;
+}
+// 친구 성향(boost)·부작용(risk)을 기존 효과에 더한 증분만 돌려준다
+function mergeStatDelta(baseEffect, boost, risk) {
+  const out = {};
+  const add = (src) => {
+    Object.entries(src || {}).forEach(([k, v]) => {
+      out[k] = (out[k] ?? baseEffect?.[k] ?? 0) + v;
+    });
+  };
+  add(boost);
+  add(risk);
+  return out;
+}
+function bestFriendId() {
+  let best = null, top = -1;
+  Object.entries(state.friends || {}).forEach(([id, rec]) => {
+    if (!friendById(id)) return;
+    if ((rec.affinity ?? 0) > top) { top = rec.affinity ?? 0; best = id; }
+  });
+  return top >= BEST_FRIEND_MIN ? best : null;
+}
+// 그날 만날 친구를 고른다 — 아직 안 친한 아이도 가끔 나오도록 호감도에 바닥을 깔아 가중 추첨한다.
+// 전학생(shy)은 초반엔 잘 안 나오고, 친해질수록 자주 나온다.
+function pickFriend() {
+  const list = state.friendDefs || [];
+  if (!list.length) return null;
+  const weights = list.map((f) => {
+    const a = friendAffinity(f.id);
+    let w = 10 + a * 0.6; // 친할수록 자주 만난다
+    if (f.shy && a < 20) w *= 0.35; // 전학생은 처음엔 좀처럼 먼저 다가오지 않는다
+    return w;
+  });
+  const total = weights.reduce((s, w) => s + w, 0);
+  let r = Math.random() * total;
+  for (let i = 0; i < list.length; i++) {
+    r -= weights[i];
+    if (r <= 0) return list[i];
+  }
+  return list[list.length - 1];
+}
+function friendGreeting(f) {
+  const close = friendAffinity(f.id) >= FRIEND_CLOSE_MIN && (f.closeLines || []).length;
+  const pool = close && Math.random() < 0.5 ? f.closeLines : f.greetings;
+  return pool[Math.floor(Math.random() * pool.length)] ?? "안녕!";
+}
+
+// ── 진로(꿈) ──
+// 부모가 정해주는 게 아니라, 그동안 쌓인 능력치에서 아이가 "스스로" 갖게 된다.
+// 월말에 한 번씩 다시 재서, 키운 방향이 바뀌면 꿈도 바뀐다.
+const DREAM_MIN_SCORE = 36; // 이 아래면 아직 "모르겠어"
+function evaluateDream() {
+  const defs = (state.dreamDefs || []).filter((d) => (d.stats || []).length);
+  if (!defs.length) return null;
+  const stats = state.character?.stats || {};
+  let best = null, bestScore = -1;
+  defs.forEach((d) => {
+    const score = d.stats.reduce((s, k) => s + (stats[k] ?? 0), 0) / d.stats.length;
+    if (score > bestScore) { bestScore = score; best = d; }
+  });
+  if (!best || bestScore < DREAM_MIN_SCORE) return (state.dreamDefs || []).find((d) => d.id === "unknown") || null;
+  return best;
+}
+function currentDream() {
+  const id = state.dream?.id;
+  return (state.dreamDefs || []).find((d) => d.id === id) || null;
+}
+// 꿈이 바뀌면 로그·앨범에 남긴다. 월말시험 등 달이 넘어갈 때 부른다.
+function refreshDream(opts = {}) {
+  const next = evaluateDream();
+  if (!next) return;
+  const prevId = state.dream?.id ?? null;
+  if (prevId === next.id) return;
+  state.dream = { id: next.id, since: state.day };
+  if (prevId === null) {
+    if (next.id !== "unknown") {
+      logLine(`${next.icon} 로이가 꿈이 생겼다 — "${next.name}"`);
+      recordMemory(`${next.icon} 장래희망이 '${next.name}'(으)로 정해졌다`, "dream");
+    }
+  } else if (next.id !== "unknown") {
+    logLine(`${next.icon} 로이의 꿈이 바뀌었다 — "${next.name}"`);
+    recordMemory(`${next.icon} 장래희망이 '${next.name}'(으)로 바뀌었다`, "dream");
+  }
+  if (!opts.silent) saveGame();
+}
+
+function renderAlbumView() {
+  const head = document.getElementById("album-head");
+  const pagesEl = document.getElementById("album-pages");
+  const recentEl = document.getElementById("album-recent");
+  if (!head || !pagesEl || !recentEl) return;
+  const album = state.album || { memories: [], pages: [] };
+  const bfId = bestFriendId();
+  const bf = bfId ? friendById(bfId) : null;
+  const d = currentDream();
+
+  // 맨 위: 지금의 로이 한 줄 + 친구들 호감도
+  const friendChips = (state.friendDefs || [])
+    .map((f) => ({ f, a: friendAffinity(f.id) }))
+    .sort((x, y) => y.a - x.a)
+    .map(({ f, a }) => {
+      const cls = a >= BEST_FRIEND_MIN ? " best" : a >= FRIEND_CLOSE_MIN ? " close" : "";
+      return `<span class="album-friend${cls}" title="${f.type} · ${f.typeLine}">${f.icon} ${f.name} <b>${a}</b></span>`;
+    })
+    .join("");
+  head.innerHTML = `
+    <p class="album-now">Day ${state.day} · ${dreamSummaryText()}${bf ? ` · 단짝 <strong>${bf.icon} ${bf.name}</strong>` : ""}</p>
+    ${d && d.id !== "unknown" ? `<p class="album-dreamline">"${d.line}"</p>` : ""}
+    <div class="album-friends">${friendChips || '<span class="muted">아직 친해진 친구가 없어요</span>'}</div>
+  `;
+
+  // 달마다 한 장
+  if (!album.pages.length) {
+    pagesEl.innerHTML = '<p class="muted">아직 묶인 페이지가 없어요. 월말 시험을 보면 그달의 모습이 한 장으로 남아요.</p>';
+  } else {
+    pagesEl.innerHTML = album.pages
+      .slice()
+      .reverse()
+      .map((p) => {
+        const pd = (state.dreamDefs || []).find((x) => x.id === p.dream);
+        const pf = p.bestFriend ? friendById(p.bestFriend) : null;
+        const tops = (p.top || []).map((t) => `<span>${STAT_ICONS[t.key] ?? ""} ${t.label} <b>${t.value}</b></span>`).join("");
+        const mems = (p.memories || []).length
+          ? `<ul>${p.memories.map((m) => `<li><span class="muted">Day ${m.day}</span> ${m.text}</li>`).join("")}</ul>`
+          : '<p class="muted">특별한 일은 없었던 달</p>';
+        return `
+          <section class="album-page">
+            <h3>${p.monthKey} <span class="muted">· Day ${p.endDay}까지</span></h3>
+            <p class="album-page-meta">${pd ? `${pd.icon} ${pd.name}` : "🌈 아직 모르겠어"}${pf ? ` · 단짝 ${pf.icon} ${pf.name}` : ""}</p>
+            <div class="album-tops">${tops}</div>
+            ${mems}
+          </section>`;
+      })
+      .join("");
+  }
+
+  // 아직 페이지로 묶이지 않은 최근 기록
+  const lastEnd = album.pages.length ? album.pages[album.pages.length - 1].endDay : 0;
+  const recent = (album.memories || []).filter((m) => m.day > lastEnd).slice(-20).reverse();
+  recentEl.innerHTML = recent.length
+    ? recent.map((m) => `<li><span class="muted">Day ${m.day}</span> ${m.text}</li>`).join("")
+    : '<li class="muted">아직 기록이 없어요</li>';
+}
+
+function dreamSummaryText() {
+  const d = currentDream();
+  if (!d || d.id === "unknown") return "장래희망: <strong>아직 찾는 중</strong>";
+  return `장래희망: <strong>${d.icon} ${d.name}</strong>`;
+}
+function bestFriendSummaryText() {
+  const id = bestFriendId();
+  if (!id) return "";
+  const f = friendById(id);
+  return f ? ` · 단짝: <strong>${f.icon} ${f.name}</strong>` : "";
+}
+
+// ── 앨범(연대기) ──
+// 기억에 남을 일만 골라 쌓고, 달이 바뀔 때 그달의 모습을 한 장으로 묶는다.
+const MEMORY_MAX = 300;
+function recordMemory(text, kind = "event") {
+  if (!state.album) state.album = { memories: [], pages: [] };
+  state.album.memories.push({ day: state.day, text, kind });
+  if (state.album.memories.length > MEMORY_MAX) state.album.memories.splice(0, state.album.memories.length - MEMORY_MAX);
+}
+// 그달의 한 장 — 능력치 상위 3개, 꿈, 단짝, 그달에 쌓인 기억
+function closeAlbumPage(monthKey) {
+  if (!state.album) state.album = { memories: [], pages: [] };
+  if (state.album.pages.some((p) => p.monthKey === monthKey)) return;
+  const stats = state.character?.stats || {};
+  const top = Object.entries(stats)
+    .filter(([k]) => k !== "delinquency")
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 3)
+    .map(([k, v]) => ({ key: k, label: STAT_LABELS[k] || k, value: v }));
+  const startDay = state.album.pages.length ? (state.album.pages[state.album.pages.length - 1].endDay + 1) : 1;
+  const bf = bestFriendId();
+  state.album.pages.push({
+    monthKey,
+    endDay: state.day,
+    top,
+    dream: state.dream?.id ?? null,
+    bestFriend: bf,
+    outfit: { ...(state.wardrobe?.equipped || {}) },
+    memories: state.album.memories.filter((m) => m.day >= startDay).map((m) => ({ day: m.day, text: m.text, kind: m.kind })),
+  });
+}
+
 function addStress(amount) {
   state.character.condition.stress = Math.max(0, Math.min(100, state.character.condition.stress + amount));
 }
@@ -4740,6 +5014,7 @@ async function runTravel(destination) {
   document.getElementById("day-summary").hidden = true;
   document.getElementById("day-log").innerHTML = "";
   logLine(`✈️ ${destination.name}(으)로 ${totalDays}일간 가족여행을 떠났다!`);
+  recordMemory(`${destination.icon ?? "✈️"} ${destination.name}(으)로 가족여행을 다녀왔다`, "travel");
   diary(`${josa(destination.name, "을/를")} 가족과 함께 여행했다.`);
 
   // 날짜는 화면 전환 없이 한 번에 다 지나간다 — 중간에 월요일이 껴 있으면 등록 확정·주간 용돈만 조용히 처리
@@ -4853,6 +5128,7 @@ function ensureTodayInitialized() {
   state.dayInitializedDay = state.day;
   state.dayClock = FREE_DAY_START_MIN;
   state.statsAtStart = { ...state.character.stats };
+  refreshDream({ silent: true }); // 능력치가 자라면서 꿈이 생기거나 바뀐다(하루에 한 번만 본다)
   state.breakfastDone = false;
   state.dinnerDone = false;
   state.partyDone = false;
@@ -6010,6 +6286,7 @@ function showView(name) {
   }
 
   if (name === "exam" && typeof renderExamView === "function") renderExamView();
+  if (name === "album") renderAlbumView();
 
   if (name === "neighborhood" && typeof window.initNeighborhood3D === "function") {
     ensureTodayInitialized();
@@ -6148,6 +6425,13 @@ function roomTalkLines() {
   if (c.staminaNow <= 20) lines.push("너무 피곤해… 좀 쉬고 싶어.");
   if (state.character.wallet < 1000) lines.push("용돈이 다 떨어졌어… 엄마 용돈 주세요~");
   else if (state.character.wallet >= 30000) lines.push("용돈이 엄청 많아졌다! 뭐 살까?");
+  // 꿈이 생겼으면 그 얘기를 자주 한다 — 아이가 스스로 정한 거라 자랑하고 싶다
+  const dream = currentDream();
+  if (dream && dream.id !== "unknown") lines.push(dream.line, dream.line);
+  // 단짝이 생겼으면 그 친구 얘기
+  const bfId = bestFriendId();
+  const bf = bfId ? friendById(bfId) : null;
+  if (bf) lines.push(`${bf.name}(이)랑 또 놀고 싶다!`);
   Object.entries(ROOM_TALK_STAT_GAIN).forEach(([key, line]) => {
     if (recentStatGain(key) >= ROOM_TALK_GAIN_MIN) lines.push(line);
   });
@@ -6274,7 +6558,11 @@ function finishExam() {
   });
   renderStats(state.character);
   state.examLastFinishedAt = Date.now();
-  state.examMonthKey = currentGameMonthKey();
+  const monthKey = currentGameMonthKey();
+  state.examMonthKey = monthKey;
+  // 달이 넘어가는 이 시점에 꿈을 다시 재고, 그달의 모습을 앨범 한 장으로 묶는다
+  refreshDream({ silent: true });
+  closeAlbumPage(monthKey);
   saveGame();
 
   const result = document.getElementById("exam-result");
@@ -6514,6 +6802,8 @@ async function main() {
     parkFriends,
     travel,
     world3dTriggers,
+    friendDefs,
+    dreamDefs,
   ] = await Promise.all([
     loadJSON("data/character.json"),
     loadJSON("data/academies.json"),
@@ -6534,10 +6824,16 @@ async function main() {
     loadJSON("data/park_friends.json"),
     loadJSON("data/travel.json"),
     loadJSON("data/world3d_triggers.json").catch(() => null),
+    loadJSON("data/friends.json").catch(() => []),
+    loadJSON("data/dreams.json").catch(() => []),
   ]);
   state.parkFriends = parkFriends;
   state.travel = travel;
   state.world3dTriggers = world3dTriggers;
+  state.friendDefs = Array.isArray(friendDefs) ? friendDefs : [];
+  state.dreamDefs = Array.isArray(dreamDefs) ? dreamDefs : [];
+  registerFriendPortraits();
+  applyFriendContacts(phone);
 
   school.segments = school.segments.map((seg) => ({
     ...seg,
