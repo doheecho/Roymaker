@@ -1487,6 +1487,14 @@
   "width": 133.089,
   "depth": 41.417
  },
+ "models/place_스시도쿠.glb": {
+  "file": "img/skyview/place_스시도쿠.webp",
+  "hash": "9e6744268b",
+  "minX": -31.712,
+  "minZ": -9.131,
+  "width": 57.667,
+  "depth": 23
+ },
  "models/place_신금호두산위브101.glb": {
   "file": "img/skyview/place_신금호두산위브101.webp",
   "hash": "5c53eb3582",
