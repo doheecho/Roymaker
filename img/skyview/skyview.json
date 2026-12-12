@@ -391,6 +391,14 @@
   "width": 2.833,
   "depth": 7.75
  },
+ "models/car_altima.glb": {
+  "file": "img/skyview/car_altima.webp",
+  "hash": "88d7883d95",
+  "minX": -0.951,
+  "minZ": -0.391,
+  "width": 1.917,
+  "depth": 0.833
+ },
  "models/car_avante.glb": {
   "file": "img/skyview/car_avante.webp",
   "hash": "45150f7030",
@@ -430,6 +438,198 @@
   "minZ": -2.49,
   "width": 2.25,
   "depth": 5
+ },
+ "models/char_bf1.glb": {
+  "file": "img/skyview/char_bf1.webp",
+  "hash": "7e6960a348",
+  "minX": -0.655,
+  "minZ": -0.33,
+  "width": 1.333,
+  "depth": 0.667
+ },
+ "models/char_bf2.glb": {
+  "file": "img/skyview/char_bf2.webp",
+  "hash": "1f47d93863",
+  "minX": -0.671,
+  "minZ": -0.335,
+  "width": 1.417,
+  "depth": 0.75
+ },
+ "models/char_bf3.glb": {
+  "file": "img/skyview/char_bf3.webp",
+  "hash": "085374d8aa",
+  "minX": -0.641,
+  "minZ": -0.325,
+  "width": 1.333,
+  "depth": 0.667
+ },
+ "models/char_dad.glb": {
+  "file": "img/skyview/char_dad.webp",
+  "hash": "6d79b59076",
+  "minX": -0.688,
+  "minZ": -0.288,
+  "width": 1.417,
+  "depth": 0.583
+ },
+ "models/char_gf1.glb": {
+  "file": "img/skyview/char_gf1.webp",
+  "hash": "8326f56c3a",
+  "minX": -0.655,
+  "minZ": -0.339,
+  "width": 1.333,
+  "depth": 0.75
+ },
+ "models/char_gf2.glb": {
+  "file": "img/skyview/char_gf2.webp",
+  "hash": "da888daa98",
+  "minX": -0.643,
+  "minZ": -0.351,
+  "width": 1.333,
+  "depth": 0.75
+ },
+ "models/char_gf3.glb": {
+  "file": "img/skyview/char_gf3.webp",
+  "hash": "91f225ba9d",
+  "minX": -0.658,
+  "minZ": -0.32,
+  "width": 1.333,
+  "depth": 0.667
+ },
+ "models/char_man1.glb": {
+  "file": "img/skyview/char_man1.webp",
+  "hash": "cf4ec7271c",
+  "minX": -0.569,
+  "minZ": -0.233,
+  "width": 1.167,
+  "depth": 0.5
+ },
+ "models/char_mom.glb": {
+  "file": "img/skyview/char_mom.webp",
+  "hash": "ecbdcf95cd",
+  "minX": -0.628,
+  "minZ": -0.282,
+  "width": 1.333,
+  "depth": 0.583
+ },
+ "models/char_roy_brucelee.glb": {
+  "file": "img/skyview/char_roy_brucelee.webp",
+  "hash": "8dc4f3ad11",
+  "minX": -0.643,
+  "minZ": -0.269,
+  "width": 1.333,
+  "depth": 0.583
+ },
+ "models/char_roy_gentleman.glb": {
+  "file": "img/skyview/char_roy_gentleman.webp",
+  "hash": "ae946c8ce2",
+  "minX": -0.677,
+  "minZ": -0.273,
+  "width": 1.417,
+  "depth": 0.583
+ },
+ "models/char_roy_gray.glb": {
+  "file": "img/skyview/char_roy_gray.webp",
+  "hash": "315f074267",
+  "minX": -0.681,
+  "minZ": -0.268,
+  "width": 1.417,
+  "depth": 0.583
+ },
+ "models/char_roy_mell.glb": {
+  "file": "img/skyview/char_roy_mell.webp",
+  "hash": "316e978334",
+  "minX": -0.649,
+  "minZ": -0.246,
+  "width": 1.333,
+  "depth": 0.5
+ },
+ "models/char_roy_newjeans1.glb": {
+  "file": "img/skyview/char_roy_newjeans1.webp",
+  "hash": "b1f2b6cdbc",
+  "minX": -0.563,
+  "minZ": -0.23,
+  "width": 1.167,
+  "depth": 0.5
+ },
+ "models/char_roy_newjeans2.glb": {
+  "file": "img/skyview/char_roy_newjeans2.webp",
+  "hash": "b1f2b6cdbc",
+  "minX": -0.563,
+  "minZ": -0.23,
+  "width": 1.167,
+  "depth": 0.5
+ },
+ "models/char_roy_nike.glb": {
+  "file": "img/skyview/char_roy_nike.webp",
+  "hash": "0122844ed9",
+  "minX": -0.663,
+  "minZ": -0.282,
+  "width": 1.333,
+  "depth": 0.583
+ },
+ "models/char_roy_police.glb": {
+  "file": "img/skyview/char_roy_police.webp",
+  "hash": "91df1bd9cc",
+  "minX": -0.639,
+  "minZ": -0.302,
+  "width": 1.333,
+  "depth": 0.667
+ },
+ "models/char_roy_rise1.glb": {
+  "file": "img/skyview/char_roy_rise1.webp",
+  "hash": "7c44dd0943",
+  "minX": -0.607,
+  "minZ": -0.28,
+  "width": 1.25,
+  "depth": 0.583
+ },
+ "models/char_roy_rise2.glb": {
+  "file": "img/skyview/char_roy_rise2.webp",
+  "hash": "029583e68a",
+  "minX": -0.607,
+  "minZ": -0.28,
+  "width": 1.25,
+  "depth": 0.583
+ },
+ "models/char_roy_secret1.glb": {
+  "file": "img/skyview/char_roy_secret1.webp",
+  "hash": "7a4fb0caa9",
+  "minX": -0.673,
+  "minZ": -0.264,
+  "width": 1.417,
+  "depth": 0.583
+ },
+ "models/char_roy_soccer.glb": {
+  "file": "img/skyview/char_roy_soccer.webp",
+  "hash": "c8f9b466ab",
+  "minX": -0.639,
+  "minZ": -0.241,
+  "width": 1.333,
+  "depth": 0.5
+ },
+ "models/char_roy_taekwon1.glb": {
+  "file": "img/skyview/char_roy_taekwon1.webp",
+  "hash": "e64854df71",
+  "minX": -0.489,
+  "minZ": -0.227,
+  "width": 1,
+  "depth": 0.5
+ },
+ "models/char_roy_taekwon2.glb": {
+  "file": "img/skyview/char_roy_taekwon2.webp",
+  "hash": "e64854df71",
+  "minX": -0.489,
+  "minZ": -0.227,
+  "width": 1,
+  "depth": 0.5
+ },
+ "models/char_roy_white.glb": {
+  "file": "img/skyview/char_roy_white.webp",
+  "hash": "eb2945b904",
+  "minX": -0.632,
+  "minZ": -0.259,
+  "width": 1.333,
+  "depth": 0.583
  },
  "models/emart24+105.glb": {
   "file": "img/skyview/emart24+105.webp",
