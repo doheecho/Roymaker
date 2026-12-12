@@ -15,12 +15,14 @@
 //   7) 골목 바닥 표시: 노란 실선·정지선·"천천히"·맨홀·빗물받이·과속방지턱·땜질 자국, 학교 앞 골목은 빨간 포장.
 //   8) 거리 디테일(street_detail.js): 캐릭터 둘레 110m 집에만 실외기·가스 배관·물탱크·쓰레기봉투·화분·오토바이·셔터.
 //   9) 사무 구역(FILL_ZONES style "office"): 큰길을 따라 사무 건물(office_types.js 20종, models/offices_kr.glb)을 늘어세우고
-//      안쪽 빈자리도 채운다. tall("low"·"mix"·"high")로 낮은 근생 빌딩 / 섞기 / 10~20층 업무 빌딩 비율을 고른다.
+//      안쪽 빈자리도 채운다. floors: [최저, 최고](3~30층) 범위에서 큰길가는 높게, 안쪽은 낮게 고른다(예전 tall 값도 읽음).
+//      주택가 구역에 offices("few"·"some"·"many")를 켜면 폭 10m 넘는 큰길가·안쪽 빈자리에 사무 빌딩을 띄엄띄엄 섞는다.
+//      모델 층수와 다르면 가운데 기준층을 빼거나 끼워 넣어 층수를 맞춘다(officeVariant).
 //      칸마다 사무 건물 전부를 한 메시로 합쳐 그린다(그리기 호출 1번), 바닥은 주택가처럼 콘크리트.
 // 집은 bg_houses.js(placeHouses)에 넘겨 같은 재질·인스턴싱·빌라 정밀/간이 모델 전환을 그대로 쓴다.
 import * as THREE from "three";
 import { createStreetDetail } from "./street_detail.js?v=20261211e";
-import { OFFICE_TYPES } from "./office_types.js?v=20261212a";
+import { OFFICE_TYPES, officeFloorVariant, OFFICE_FLOORS_MIN, OFFICE_FLOORS_MAX, OFFICE_TALL_FLOORS } from "./office_types.js?v=20261212b";
 
 const CH = 300; // raw m — 채움 칸 크기
 const SUB = 60; // raw m — 집 줄 방향을 정하는 작은 칸
@@ -351,11 +353,26 @@ export async function createCityFill(opts) {
   }
   const TYPES = bgHouses.types;
 
+  // 사무 빌딩 층수 범위: floors: [최저, 최고](없으면 예전 tall 값 → 범위, 그것도 없으면 def)
+  function officeFloorRange(z, def) {
+    const f = Array.isArray(z.floors) && z.floors.length >= 2 ? z.floors : OFFICE_TALL_FLOORS[z.tall] || def;
+    let a = Math.round(+f[0]), b = Math.round(+f[1]);
+    if (!Number.isFinite(a) || !Number.isFinite(b)) [a, b] = def;
+    a = Math.min(OFFICE_FLOORS_MAX, Math.max(OFFICE_FLOORS_MIN, a));
+    b = Math.min(OFFICE_FLOORS_MAX, Math.max(OFFICE_FLOORS_MIN, b));
+    return a <= b ? [a, b] : [b, a];
+  }
+  // 주택가에 사무 빌딩 섞는 양: front = 큰길가(폭 10m 이상) 자리마다 세울 확률, inner = 안쪽 34m 칸마다 세울 확률
+  const OFFICE_MIX = { few: { front: 0.2, inner: 0.03 }, some: { front: 0.45, inner: 0.08 }, many: { front: 0.75, inner: 0.16 } };
   // ── 주택가 구역(FILL_ZONES "town"): 위성사진의 저층 주택가 칸은 지우고, 그린 구역을 그 칸들에 칠한다(숲 칸은 그대로).
   //    sat: true(🛰️ 위성 초안)인 구역은 구역 안에서도 위성사진상 주택가였던 칸만 다시 칠한다 ──
   const townZones = (Array.isArray(fillZones) ? fillZones : [])
     .filter((z) => z && Array.isArray(z.pts) && z.pts.length >= 3 && (!z.style || z.style === "town"))
-    .map((z, i) => ({ id: i + 1, name: z.name || "", pts: z.pts.map((p) => [+p[0], +p[1]]), shops: z.shops !== false, apts: !!z.apts, sat: !!z.sat }));
+    .map((z, i) => ({
+      id: i + 1, name: z.name || "", pts: z.pts.map((p) => [+p[0], +p[1]]), shops: z.shops !== false, apts: !!z.apts, sat: !!z.sat,
+      // offices: 주택 사이에 사무 빌딩 섞기("few"·"some"·"many", true = "some"), floors: 그 사무 빌딩 층수 범위
+      offices: z.offices === true ? "some" : OFFICE_MIX[z.offices] ? z.offices : null, floors: officeFloorRange(z, [5, 15]),
+    }));
   const zoneGrid = new Grid(80);
   {
     const d = landuse.data, GW = landuse.W, GH = landuse.H;
@@ -386,7 +403,7 @@ export async function createCityFill(opts) {
   // ── 사무 구역(FILL_ZONES "office"): 칸을 OFFICE로 칠한다(주택가 구역과 겹치면 사무 구역이 이긴다) ──
   const officeZones = (Array.isArray(fillZones) ? fillZones : [])
     .filter((z) => z && z.style === "office" && Array.isArray(z.pts) && z.pts.length >= 3)
-    .map((z, i) => ({ id: 5000 + i, name: z.name || "", pts: z.pts.map((p) => [+p[0], +p[1]]), tall: z.tall === "low" || z.tall === "high" ? z.tall : "mix" }));
+    .map((z, i) => ({ id: 5000 + i, name: z.name || "", pts: z.pts.map((p) => [+p[0], +p[1]]), floors: officeFloorRange(z, OFFICE_TALL_FLOORS.mix) }));
   for (const zn of officeZones) {
     const d = landuse.data, GW = landuse.W, GH = landuse.H;
     let c0 = Infinity, c1 = -Infinity, r0 = Infinity, r1 = -Infinity, x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
@@ -953,7 +970,8 @@ export async function createCityFill(opts) {
       const ginkgo = hash3(r.ri, 1, 77) < 0.55;
       const off = r.w * 0.5 + Math.min(r.sw * 0.45, 2.4);
       for (const side of [-1, 1]) {
-        for (let d = 7 + (side > 0 ? 7 : 0); d < r.len - 5; d += 14) {
+        // 42m마다(예전 14m의 1/3) — 양쪽은 엇갈리게
+        for (let d = 9 + (side > 0 ? 21 : 0); d < r.len - 5; d += 42) {
           if (r.gaps.some(([g0, g1]) => d > g0 - 4 && d < g1 + 4)) continue;
           if (side === r.lightSide) { const m = (d - 4) % 20; if (m < 1.6 || m > 18.4) continue; }
           const p = r.at(d);
@@ -1098,29 +1116,37 @@ export async function createCityFill(opts) {
     };
   }
 
-  // ── 사무 건물 자리(사무 구역) — 큰길가를 따라 먼저, 그다음 안쪽 빈자리. 아파트·골목·집보다 먼저 잡는다 ──
+  // ── 사무 건물 자리(사무 구역 + 사무 빌딩 섞은 주택가) — 큰길가를 따라 먼저, 그다음 안쪽 빈자리.
+  //    아파트·골목·집보다 먼저 잡아 두면 골목·집·나무가 알아서 피해 간다 ──
   const officeSites = [];
   const officeSiteGrid = new Grid(CH);
-  const OFFICE_LOW = OFFICE_TYPES.map((t, i) => (t.floors <= 9 ? i : -1)).filter((i) => i >= 0);
-  const OFFICE_HIGH = OFFICE_TYPES.map((t, i) => (t.floors >= 10 ? i : -1)).filter((i) => i >= 0);
-  // 구역 높이 성격(tall)과 자리(큰길가·안쪽)에 따라 종류를 고른다
-  function pickOffice(r, tall, wide, inner) {
-    let pHigh = tall === "low" ? 0.08 : tall === "high" ? 0.85 : wide ? 0.6 : 0.35;
-    if (inner) pHigh *= 0.5;
-    const list = r() < pHigh ? OFFICE_HIGH : OFFICE_LOW;
-    return list[Math.floor(r() * list.length)];
+  // 층수(구역 범위 안): 큰길가(넓은 길)는 범위 위쪽, 안쪽은 아래쪽이 많게 → 그 층수에 가까운 종류(모양·폭)를 고른다.
+  // 모델 층수와 다르면 그리기 직전에 가운데 기준층을 빼거나 끼워 넣어 맞춘다(officeVariant)
+  function pickOffice(r, floors, wide, inner) {
+    const [a, b] = floors;
+    const n = a + Math.round((b - a) * Math.pow(r(), inner ? 1.7 : wide ? 0.65 : 1.0));
+    // 층수 차이가 n의 1/4(최소 2층) 안이면 똑같이 후보 — 20층 넘게도 한 종류만 반복되지 않게
+    const tol = Math.max(2, n * 0.25);
+    let t = 0, best = Infinity;
+    for (let i = 0; i < OFFICE_TYPES.length; i++) {
+      const sc = Math.max(0, Math.abs(OFFICE_TYPES[i].floors - n) - tol) + r() * 3;
+      if (sc < best) { best = sc; t = i; }
+    }
+    return { t, n };
   }
-  // 자리가 맞으면 정면(길 쪽) 가운데 땅 높이 대신 true — 경사는 지하 기단(6m)·1층 파묻힘(3m) 안에서만
-  function officeFits(o, zn, fx, fz) {
+  // 자리가 맞으면 true — 경사는 지하 기단(6m)·1층 파묻힘(3m) 안에서만. 주택가에 섞는 건 주택가 칸 위, 골목 밖에만
+  function officeFits(o, zn, fx, fz, mix) {
     const cs = o.corners;
     const pts = [[o.cx, o.cz], ...cs];
     for (let k = 0; k < 4; k++) pts.push([(cs[k][0] + cs[(k + 1) % 4][0]) * 0.5, (cs[k][1] + cs[(k + 1) % 4][1]) * 0.5]);
     for (const [x, z] of pts) {
       if (!pointInPoly(x, z, zn.pts)) return false;
+      if (mix && landuse(x, z) !== LOWRISE) return false;
       if (!isFree(x, z) || nearRoad(x, z) || noFillAt(x, z)) return false;
     }
     if (nearFence(o.cx, o.cz, o.r + 1)) return false;
     if (obbBlocked(o)) return false;
+    if (mix && obbOnAlley(o, 1.0)) return false;
     const fy = getTerrainY(fx * W, fz * W) / W;
     for (const [x, z] of cs) {
       const y = getTerrainY(x * W, z * W) / W - fy;
@@ -1128,20 +1154,21 @@ export async function createCityFill(opts) {
     }
     return true;
   }
-  function addOfficeSite(zn, t, x, z, rot, sx, sz, fx, fz) {
+  function addOfficeSite(t, n, x, z, rot, sx, sz, fx, fz) {
     const T = OFFICE_TYPES[t];
-    const site = { t, x, z, rot, sx, sz, fx, fz, w: T.w * sx, d: T.d * sz };
+    const site = { t, n, x, z, rot, sx, sz, fx, fz, w: T.w * sx, d: T.d * sz };
     officeSites.push(site);
     officeSiteGrid.add(site, x, z, x, z);
     addObb(makeObb(x, z, site.w * 0.5 + 1.5, site.d * 0.5 + 1.5, rot));
   }
-  {
-    const t0 = performance.now();
-    for (const zn of officeZones) {
+  const officeMixZones = townZones.filter((zn) => zn.offices);
+  // 사무 구역은 여기서(아파트·골목보다 먼저), 주택가에 섞는 사무 빌딩은 골목을 다 낸 뒤에(골목 입구를 막지 않게) 놓는다
+  function placeOffices(areas) {
+    for (const { zn, mix } of areas) {
       const [bx0, bz0, bx1, bz1] = zn.box;
-      // 1) 큰길가: 구역에 걸친 도로 양옆을 따라 걸으며 정면을 길로 향해 늘어세운다
+      // 1) 큰길가: 구역에 걸친 도로 양옆을 따라 걸으며 정면을 길로 향해 늘어세운다(주택가에 섞을 땐 폭 10m 이상 길만, 띄엄띄엄)
       for (const s of roadSegs) {
-        if (s.deck || s.kind === "walk" || s.len < 14) continue;
+        if (s.deck || s.kind === "walk" || s.len < 14 || (mix && s.w < 10)) continue;
         if (Math.max(s.ax, s.bx) < bx0 - 60 || Math.min(s.ax, s.bx) > bx1 + 60 || Math.max(s.az, s.bz) < bz0 - 60 || Math.min(s.az, s.bz) > bz1 + 60) continue;
         for (const side of [1, -1]) {
           const nx = -s.uz * side, nz = s.ux * side; // 건물 쪽
@@ -1149,9 +1176,10 @@ export async function createCityFill(opts) {
           let along = 1.5, k = 0;
           while (along < s.len - 8) {
             const r = rngFrom(Math.round(s.ax * 3) + side, Math.round(s.az * 3), zn.id * 131 + k++);
+            if (mix && r() > mix.front) { along += 12 + r() * 16; continue; } // 이 자리는 상가·주택 몫
             let placed = false;
             for (let attempt = 0; attempt < 3 && !placed; attempt++) {
-              const t = pickOffice(r, zn.tall, s.w >= 20, attempt > 0);
+              const { t, n } = pickOffice(r, zn.floors, s.w >= 20, attempt > 0);
               const T = OFFICE_TYPES[t];
               const sx = 0.92 + r() * 0.14, sz = 0.92 + r() * 0.14;
               const w = T.w * sx, d = T.d * sz;
@@ -1160,8 +1188,8 @@ export async function createCityFill(opts) {
               const ax = s.ax + s.ux * (along + w * 0.5), az = s.az + s.uz * (along + w * 0.5);
               const x = ax + nx * off, z = az + nz * off;
               const fx = x - nx * d * 0.5, fz = z - nz * d * 0.5;
-              if (!officeFits(makeObb(x, z, w * 0.5 + 1.0, d * 0.5 + 1.0, rot), zn, fx, fz)) continue;
-              addOfficeSite(zn, t, x, z, rot, sx, sz, fx, fz);
+              if (!officeFits(makeObb(x, z, w * 0.5 + 1.0, d * 0.5 + 1.0, rot), zn, fx, fz, mix)) continue;
+              addOfficeSite(t, n, x, z, rot, sx, sz, fx, fz);
               along += w + 2.5 + r() * 4.5;
               placed = true;
             }
@@ -1169,11 +1197,12 @@ export async function createCityFill(opts) {
           }
         }
       }
-      // 2) 안쪽 빈자리: 격자 칸마다 몇 번 던져 보고, 가장 가까운 길을 바라보게
+      // 2) 안쪽 빈자리: 격자 칸마다 몇 번 던져 보고, 가장 가까운 길을 바라보게(주택가에 섞을 땐 일부 칸만)
       const STEP = 34;
       for (let gi = Math.floor(bx0 / STEP); gi <= Math.floor(bx1 / STEP); gi++) {
         for (let gj = Math.floor(bz0 / STEP); gj <= Math.floor(bz1 / STEP); gj++) {
           const r = rngFrom(gi, gj, 7177 + zn.id * 31);
+          if (mix && r() > mix.inner) continue;
           for (let tries = 0; tries < 4; tries++) {
             const x = (gi + 0.5) * STEP + (r() - 0.5) * STEP * 0.8, z = (gj + 0.5) * STEP + (r() - 0.5) * STEP * 0.8;
             if (!pointInPoly(x, z, zn.pts)) continue;
@@ -1181,20 +1210,22 @@ export async function createCityFill(opts) {
             let nx = 0, nz = 1;
             if (nr) { nx = -nr.tx; nz = -nr.tz; }
             const rot = Math.atan2(-nx, -nz);
-            const t = pickOffice(r, zn.tall, false, true);
+            const { t, n } = pickOffice(r, zn.floors, false, true);
             const T = OFFICE_TYPES[t];
             const sx = 0.92 + r() * 0.14, sz = 0.92 + r() * 0.14;
             const w = T.w * sx, d = T.d * sz;
             const fx = x - nx * d * 0.5, fz = z - nz * d * 0.5;
-            if (!officeFits(makeObb(x, z, w * 0.5 + 1.0, d * 0.5 + 1.0, rot), zn, fx, fz)) continue;
-            addOfficeSite(zn, t, x, z, rot, sx, sz, fx, fz);
+            if (!officeFits(makeObb(x, z, w * 0.5 + 1.0, d * 0.5 + 1.0, rot), zn, fx, fz, mix)) continue;
+            addOfficeSite(t, n, x, z, rot, sx, sz, fx, fz);
             break;
           }
         }
       }
     }
-    if (officeZones.length) console.log(`[cityFill] 사무 구역 ${officeZones.length}곳 · 사무 건물 ${officeSites.length}동 (${Math.round(performance.now() - t0)}ms)`);
   }
+  let officeMs = performance.now();
+  placeOffices(officeZones.map((zn) => ({ zn, mix: null })));
+  officeMs = performance.now() - officeMs;
   // 사무 건물 모델(GLB)은 따로 불러오니 준비되면 이미 만든 칸에도 붙인다
   let officeKit = null; // 아래 칸 관리(live)가 생긴 뒤에 기다리기 시작한다
 
@@ -1256,6 +1287,12 @@ export async function createCityFill(opts) {
   }
 
   await buildAlleys();
+  if (officeMixZones.length) {
+    const t0 = performance.now();
+    placeOffices(officeMixZones.map((zn) => ({ zn, mix: OFFICE_MIX[zn.offices] })));
+    officeMs += performance.now() - t0;
+  }
+  if (officeZones.length || officeMixZones.length) console.log(`[cityFill] 사무 구역 ${officeZones.length}곳 · 사무 빌딩 섞은 주택가 ${officeMixZones.length}곳 · 사무 건물 ${officeSites.length}동 (${Math.round(officeMs)}ms)`);
 
   // ── 메시 자원 ──
   const treeGeos = makeTreeGeos();
@@ -1862,6 +1899,18 @@ export async function createCityFill(opts) {
     return ch;
   }
 
+  // 층수 맞춘 모델(종류·층수마다 한 번 만들어 둔다 — office_types.js officeFloorVariant)
+  const offVar = new Map();
+  function officeVariant(t, n) {
+    const key = t * 100 + n;
+    let v = offVar.get(key);
+    if (!v) {
+      const g = officeKit.geos[t];
+      v = officeFloorVariant(OFFICE_TYPES[t], g.attributes.position.array, g.attributes.normal.array, g.attributes.uv.array, g.index.array, n);
+      offVar.set(key, v);
+    }
+    return v;
+  }
   // 칸 안 사무 건물을 한 지오메트리로 합친다(정면 가운데 땅 높이에 세움)
   const offTmp = [];
   function addOffices(ch) {
@@ -1873,12 +1922,11 @@ export async function createCityFill(opts) {
     ch.officeCount = list.length;
     if (!list.length) return;
     let nv = 0, ni = 0;
-    for (const s of list) { const g = officeKit.geos[s.t]; nv += g.attributes.position.count; ni += g.index.count; }
+    for (const s of list) { const v = officeVariant(s.t, s.n); nv += v.n; ni += v.I.length; }
     const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), uv = new Float32Array(nv * 2), idx = new Uint32Array(ni);
     let vo = 0, io = 0;
     for (const s of list) {
-      const g = officeKit.geos[s.t];
-      const P = g.attributes.position.array, N = g.attributes.normal.array, UVa = g.attributes.uv.array, I = g.index.array, n = g.attributes.position.count;
+      const { P, N, UV: UVa, I, n } = officeVariant(s.t, s.n);
       const c = Math.cos(s.rot), sn = Math.sin(s.rot);
       const y0 = getTerrainY(s.fx * W, s.fz * W);
       for (let i = 0; i < n; i++) {
@@ -1987,7 +2035,7 @@ export async function createCityFill(opts) {
       }
       let offices = 0;
       for (const ch of live.values()) offices += ch.officeCount || 0;
-      return { street: street.stats(), chunks: live.size, houses, apts, offices, officeSitesTotal: officeSites.length, officeZones: officeZones.length, aptSitesTotal: aptSites.length, townZones: townZones.length, trees, poles, cars, marks, markMs: Math.round(markMs), fillDraws: draws, alleysTotal: alleys.length };
+      return { street: street.stats(), chunks: live.size, houses, apts, offices, officeSitesTotal: officeSites.length, officeZones: officeZones.length, officeMixZones: officeMixZones.length, aptSitesTotal: aptSites.length, townZones: townZones.length, trees, poles, cars, marks, markMs: Math.round(markMs), fillDraws: draws, alleysTotal: alleys.length };
     },
     samples() { return [...live.values()].map((ch) => ch.sample); },
     nearHouses() { return nearHouses.map((h) => [h.t, +h.x.toFixed(1), +h.z.toFixed(1)]); }, // 점검용
