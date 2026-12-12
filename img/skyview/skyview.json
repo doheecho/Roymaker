@@ -1343,6 +1343,46 @@
   "width": 72.652,
   "depth": 69.814
  },
+ "models/place_서울숲삼부101.glb": {
+  "file": "img/skyview/place_서울숲삼부101.webp",
+  "hash": "eb3ee83be0",
+  "minX": -44.368,
+  "minZ": -14.651,
+  "width": 88.328,
+  "depth": 30.248
+ },
+ "models/place_서울숲삼부102.glb": {
+  "file": "img/skyview/place_서울숲삼부102.webp",
+  "hash": "3b6c5182c6",
+  "minX": -35.6,
+  "minZ": -9.779,
+  "width": 71.199,
+  "depth": 20.488
+ },
+ "models/place_서울숲삼부103.glb": {
+  "file": "img/skyview/place_서울숲삼부103.webp",
+  "hash": "6027bd7e86",
+  "minX": -25.2,
+  "minZ": -9.781,
+  "width": 49.917,
+  "depth": 20.5
+ },
+ "models/place_서울숲삼부104.glb": {
+  "file": "img/skyview/place_서울숲삼부104.webp",
+  "hash": "d95ff72431",
+  "minX": -32.425,
+  "minZ": -13.14,
+  "width": 62.917,
+  "depth": 27.917
+ },
+ "models/place_서울숲삼부상가.glb": {
+  "file": "img/skyview/place_서울숲삼부상가.webp",
+  "hash": "4f085a4304",
+  "minX": -20.886,
+  "minZ": -19.344,
+  "width": 40.833,
+  "depth": 38.667
+ },
  "models/place_설내옥.glb": {
   "file": "img/skyview/place_설내옥.webp",
   "hash": "7d5b042280",
