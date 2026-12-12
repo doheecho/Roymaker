@@ -14,8 +14,8 @@ import { FENCE_TYPES, DEFAULT_FENCE_TYPE } from "./fence_types.js?v=20261125b";
 import { TERRAIN_ALIGN, TERRAIN_GLB_FILE } from "./terrain_align.js?v=20261205a";
 import * as TS from "./terrain_shapes.js?v=20261207b";
 import { BG_HOUSES, BG_HOUSE_TINTS } from "./bg_houses_data.js?v=20261207a";
-import { buildBgHouses } from "./bg_houses.js?v=20261212a";
-import { createCityFill } from "./city_fill.js?v=20261212a";
+import { buildBgHouses, bakeGlbGeometry } from "./bg_houses.js?v=20261212b";
+import { createCityFill } from "./city_fill.js?v=20261212b";
 import { buildAptComplexes, getLowAptKit } from "./apt_complexes.js?v=20261211a";
 
 let bgHouseSystem = null;
@@ -45,7 +45,27 @@ const WATERS = Array.isArray(MAP_DATA.WATERS) ? MAP_DATA.WATERS : [];
 // style "town" = 주택가(city_fill.js), "oldapt" = 15층 구축 대단지(apt_complexes.js 단지로 넘김), "empty" = 비우기
 const FILL_ZONES = (Array.isArray(MAP_DATA.FILL_ZONES) ? MAP_DATA.FILL_ZONES : []).filter((z) => z && Array.isArray(z.pts) && z.pts.length >= 3);
 const NO_FILL_ZONES = [...(Array.isArray(MAP_DATA.NO_FILL_ZONES) ? MAP_DATA.NO_FILL_ZONES : []), ...FILL_ZONES.filter((z) => z.style === "empty")];
-const ALL_APT_COMPLEXES = [
+
+// 🏢 사무 구역(FILL_ZONES style "office")을 채우는 범용 사무 건물 20종(office_types.js, tools/make_offices) —
+// GLB는 CI가 압축(양자화)하니 노드 변환을 구워 넣은 실수 지오메트리로 꺼내고, 밤엔 창불을 켠다
+function loadOfficeKit() {
+  return gltfLoader.loadAsync("models/offices_kr.glb?v=20261212a").then((gltf) => {
+    const geos = [];
+    let mat = null;
+    gltf.scene.updateMatrixWorld(true);
+    gltf.scene.traverse((o) => {
+      const m = o.isMesh && /^office_(\d+)$/.exec(o.name || "");
+      if (!m) return;
+      geos[Number(m[1])] = bakeGlbGeometry(o);
+      if (!mat) mat = o.material;
+    });
+    if (!mat || !geos.length) return null;
+    mat.emissive = new THREE.Color(0xffffff);
+    mat.emissiveIntensity = 0;
+    timeListeners.push((_h, nightLevel) => { mat.emissiveIntensity = nightLevel > 0.15 ? Math.min(1, (nightLevel - 0.15) / 0.75) * 1.05 : 0; });
+    return { geos, mat };
+  }).catch((e) => { console.warn("[사무 구역] 건물 GLB를 못 불러왔어요", e); return null; });
+}const ALL_APT_COMPLEXES = [
   ...APT_COMPLEXES,
   ...FILL_ZONES.filter((z) => z.style === "oldapt").map((z, i) => ({ name: z.name || `구축 대단지 ${i + 1}`, style: "oldapt", seed: Number.isFinite(z.seed) ? z.seed : 200 + i, pts: z.pts })),
 ];
@@ -796,6 +816,7 @@ async function buildStaticScene() {
     noFillZones: NO_FILL_ZONES,
     fillZones: FILL_ZONES,
     getAptKit: () => getLowAptKit(timeListeners), // 5층 소규모 아파트(구축아파트 아틀라스 같이 씀)
+    officeKit: FILL_ZONES.some((z) => z.style === "office") ? loadOfficeKit() : null, // 🏢 사무 구역 건물 20종
     timeListeners, // 거리 디테일: 밤에 가게 셔터 내리기
     getHour: () => ((worldHour % 24) + 24) % 24,
   }).then((cf) => { cityFill = cf; }).catch((e) => console.warn("[cityFill]", e));

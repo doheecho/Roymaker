@@ -257,16 +257,18 @@
   .apt-txt { font: 700 13px sans-serif; fill: #e9ffff; paint-order: stroke; stroke: #0f3a44; stroke-width: 4px; text-anchor: middle; pointer-events: none; transform-box: fill-box; transform-origin: center; transform: scale(var(--icon-k, 1)); }
   .apt-vtx { fill: #6ff7e2; stroke: #0b2d35; stroke-width: 2; cursor: grab; pointer-events: all; transform-box: fill-box; transform-origin: center; transform: scale(var(--icon-k, 1)); }
   .apt-mid { fill: #fff; fill-opacity: 0.85; stroke: #2fb8cc; stroke-width: 1.5; cursor: pointer; pointer-events: all; transform-box: fill-box; transform-origin: center; transform: scale(var(--icon-k, 1)); }
-  /* 🏘️ 자동 주택가 구역(FILL_ZONES) — 이 안에만 게임이 빌라·상가·골목·전봇대 등을 자동으로 채운다(주황=주택가, 파랑=15층 대단지, 빨강=비우기) */
+  /* 🏘️ 자동 주택가 구역(FILL_ZONES) — 이 안에만 게임이 빌라·상가·골목·전봇대 등을 자동으로 채운다(주황=주택가, 파랑=15층 대단지, 보라=사무 구역, 빨강=비우기) */
   /* 스카이뷰 그림 위에 그려 잘 보이게 — 고르기 전에는 테두리·이름만 눌리고 안쪽은 아래 도로·건물로 그대로 통과 */
   .fillzone-poly { fill: rgba(240, 140, 40, 0.18); stroke: #ec8a2e; stroke-width: 2.4; vector-effect: non-scaling-stroke; stroke-dasharray: 8 4; pointer-events: none; }
   .fillzone-poly.oldapt { fill: rgba(70, 150, 230, 0.18); stroke: #4a9be8; }
   .fillzone-poly.empty { fill: rgba(225, 52, 52, 0.16); stroke: #e04848; }
+  .fillzone-poly.office { fill: rgba(150, 90, 230, 0.18); stroke: #a06be8; }
   .fillzone-hit { fill: none; stroke: transparent; stroke-width: calc(var(--edge-hit, 14) * 1px); pointer-events: stroke; cursor: pointer; touch-action: none; } /* 화면에서 ~14px 두께로 눌리게(확대 배율로 계산) */
 
   .fillzone-poly.selected { fill: rgba(255, 170, 80, 0.32); stroke: #ffc27a; stroke-width: 3.4; stroke-dasharray: none; pointer-events: all; cursor: grab; touch-action: none; }
   .fillzone-poly.oldapt.selected { fill: rgba(110, 180, 255, 0.32); stroke: #9fd0ff; }
   .fillzone-poly.empty.selected { fill: rgba(255, 96, 96, 0.3); stroke: #ff9a9a; }
+  .fillzone-poly.office.selected { fill: rgba(185, 140, 255, 0.32); stroke: #cfaaff; }
   .fillzone-txt { font: 700 13px sans-serif; fill: #fff6ea; paint-order: stroke; stroke: #4a2a08; stroke-width: 4px; text-anchor: middle; pointer-events: all; transform-box: fill-box; transform-origin: center; transform: scale(var(--icon-k, 1)); cursor: pointer; }
   .fillzone-vtx { fill: #ffc27a; stroke: #4a2a08; stroke-width: 2; cursor: grab; pointer-events: all; transform-box: fill-box; transform-origin: center; transform: scale(var(--icon-k, 1)); }
   .fillzone-mid { fill: #fff; fill-opacity: 0.85; stroke: #ec8a2e; stroke-width: 1.5; cursor: pointer; pointer-events: all; transform-box: fill-box; transform-origin: center; transform: scale(var(--icon-k, 1)); }
@@ -1073,13 +1075,15 @@
     return out;
   }
 
-  // 자동 주택가 구역: { name, style: "town"|"oldapt"|"empty", shops, apts, pts }
+  // 자동 주택가 구역: { name, style: "town"|"oldapt"|"office"|"empty", shops, apts, tall, pts }
   //   town = 주택가(shops: 큰길가 상가·1층 가게 섞기, apts: 5층 소규모 아파트 섞기), oldapt = 15층 구축 대단지, empty = 비우기
   const FILL_STYLES = {
     town: { icon: "🏘️", label: "주택가" },
     oldapt: { icon: "🏙️", label: "구축 대단지(15층)" },
+    office: { icon: "🏢", label: "사무 구역" },
     empty: { icon: "🚫", label: "비우기" },
   };
+  const OFFICE_TALL = { low: "낮게(5~9층)", mix: "섞어서", high: "높게(10~20층)" };
   function parseFillZones(src) {
     const out = [];
     for (const raw of arrayBlock(src, "FILL_ZONES").split("\n")) {
@@ -1093,6 +1097,7 @@
           const st = grab(line, /style:\s*"([^"]*)"/, String);
           const zn = { name: grab(line, /name:\s*"([^"]*)"/, String) || "", style: FILL_STYLES[st] ? st : "town", pts };
           if (zn.style === "town") { zn.shops = !/\bshops:\s*false/.test(line); zn.apts = /\bapts:\s*true/.test(line); if (/\bsat:\s*true/.test(line)) zn.sat = true; }
+          if (zn.style === "office") { const tl = grab(line, /tall:\s*"([^"]*)"/, String); zn.tall = OFFICE_TALL[tl] ? tl : "mix"; }
           out.push(zn);
         }
       } catch (err) { /* 깨진 줄은 건너뜀 */ }
@@ -3719,7 +3724,8 @@
   function fillZoneLabel(zone) {
     const st = FILL_STYLES[zone.style] || FILL_STYLES.town;
     const mix = zone.style === "town" ? [zone.shops !== false ? "상가" : "", zone.apts ? "5층 아파트" : ""].filter(Boolean) : [];
-    return `${st.icon} ${zone.name || st.label}${zone.style === "town" ? (mix.length ? " · " + mix.join("·") : " · 주택만") + (zone.sat && !/^위성 초안/.test(zone.name || "") ? " · 🛰️" : "") : ""}`;
+    const extra = zone.style === "office" ? " · " + (OFFICE_TALL[zone.tall] || OFFICE_TALL.mix) : "";
+    return `${st.icon} ${zone.name || st.label}${zone.style === "town" ? (mix.length ? " · " + mix.join("·") : " · 주택만") + (zone.sat && !/^위성 초안/.test(zone.name || "") ? " · 🛰️" : "") : ""}${extra}`;
   }
   function updateFillZoneVisual(node) {
     const zone = node.zone;
@@ -3731,6 +3737,7 @@
     node.poly.classList.toggle("selected", !!isSel);
     node.poly.classList.toggle("oldapt", zone.style === "oldapt");
     node.poly.classList.toggle("empty", zone.style === "empty");
+    node.poly.classList.toggle("office", zone.style === "office");
     let cx = 0, cy = 0;
     pxs.forEach(([a, b]) => { cx += a; cy += b; });
     cx /= pxs.length; cy /= pxs.length;
@@ -5407,12 +5414,14 @@
       mkGroup("종류", [
         ["town", "🏘️ 주택가", "필로티 빌라(4·5층)·다가구·단독·연립 + 골목길·전봇대·주차 차·콘크리트 바닥"],
         ["oldapt", "🏙️ 구축 대단지(15층)", "15층 판상형·복도식 아파트 + 지상 주차장·조경·놀이터(아파트 단지 생성기)"],
+        ["office", "🏢 사무 구역", "큰길을 따라 사무 빌딩(커튼월·화강석·리본창·브릭·루버·근생 6종 × 색 5종, 5~20층 20가지)을 늘어세우고 안쪽도 채워요"],
         ["empty", "🚫 비우기", "다른 구역과 겹친 자리를 빈 땅으로 남겨요"],
       ], (v) => (zone.style || "town") === v, (v) => {
         zone.style = v;
         if (v === "town") { if (zone.shops === undefined) zone.shops = true; if (zone.apts === undefined) zone.apts = false; }
         else { delete zone.shops; delete zone.apts; delete zone.sat; }
-        if (/^(주택가|구축 대단지|비우기) \d+$/.test(zone.name || "")) zone.name = zone.name.replace(/^\S+( \S+)?(?= \d+$)/, FILL_STYLES[v].label.replace(/\(.*\)/, ""));
+        if (v === "office") { if (!OFFICE_TALL[zone.tall]) zone.tall = "mix"; } else delete zone.tall;
+        if (/^(주택가|구축 대단지|사무 구역|비우기) \d+$/.test(zone.name || "")) zone.name = zone.name.replace(/^\S+( \S+)?(?= \d+$)/, FILL_STYLES[v].label.replace(/\(.*\)/, ""));
       });
       if ((zone.style || "town") === "town") {
         const mix = mkGroup("섞을 것 (둘 다 끄면 주택만)", [
@@ -5429,6 +5438,16 @@
           ["sat", "🛰️ 위성상 주택가 칸만", "구역 안에서도 위성사진에서 저층 주택가로 보이는 칸(🛰️ 위성 주택가의 주황)만 채워요 — 위성 초안의 기본값"],
           ["all", "구역 전체", "구역 안을 빈틈없이 채워요(도로·건물·공원 자리는 피해서)"],
         ], (v) => (v === "sat" ? !!zone.sat : !zone.sat), (v) => { if (v === "sat") zone.sat = true; else delete zone.sat; });
+      } else if (zone.style === "office") {
+        const g = mkGroup("높이", [
+          ["low", "🏪 낮게(5~9층)", "이면도로·역세권 근생 빌딩 위주(가끔 높은 빌딩)"],
+          ["mix", "🏢 섞어서", "큰길가는 높은 빌딩이 많고 안쪽은 낮은 빌딩이 많게"],
+          ["high", "🏙️ 높게(10~20층)", "업무지구처럼 10~20층 사옥 위주"],
+        ], (v) => (OFFICE_TALL[zone.tall] ? zone.tall : "mix") === v, (v) => { zone.tall = v; });
+        const nt = document.createElement("div");
+        nt.className = "note";
+        nt.textContent = "큰길 양옆을 따라 사무 빌딩이 길을 보고 늘어서고, 안쪽 빈자리는 가까운 길을 보게 채워져요. 건물 이름 간판은 없고 1층 근생 빌딩엔 CAFE·BANK 같은 업종 간판만 달려요. 바닥은 콘크리트, 주택가 구역과 겹치면 사무 구역이 이겨요.";
+        g.appendChild(nt);
       } else {
         const nt = document.createElement("div");
         nt.className = "note";
@@ -6969,7 +6988,7 @@
   }
   function serializeFillZone(z) {
     const style = FILL_STYLES[z.style] ? z.style : "town";
-    const mixPart = style === "town" ? `, shops: ${z.shops !== false}, apts: ${!!z.apts}${z.sat ? ", sat: true" : ""}` : "";
+    const mixPart = style === "town" ? `, shops: ${z.shops !== false}, apts: ${!!z.apts}${z.sat ? ", sat: true" : ""}` : style === "office" ? `, tall: ${JSON.stringify(OFFICE_TALL[z.tall] ? z.tall : "mix")}` : "";
     const pts = z.pts.map(([x, zz]) => `[${fmtNum(x)}, ${fmtNum(zz)}]`).join(", ");
     return `  { name: ${JSON.stringify(z.name || "")}, style: ${JSON.stringify(style)}${mixPart}, pts: [${pts}] },`;
   }
@@ -7053,7 +7072,7 @@
       out = out.replace(/\s*$/, "\n\n") + "// 교차로 구역 — map_editor.html의 \"⭕ 교차로 구역\"으로 다룬다.\n" + blocks.INTERSECTION_ZONES + "\n";
     }
     if (!sections.some((sec) => sec.name === "FILL_ZONES") && FILL_ZONES.length) {
-      out = out.replace(/\s*$/, "\n\n") + "// 자동 주택가 구역 — map_editor.html의 \"🏘️ 자동 주택가 구역\"으로 다룬다. 게임은 이 다각형 안에만 주택가(필로티 빌라·다가구·단독·연립·골목길·\n// 전봇대·주차 차·주택가 바닥)를 자동으로 채운다. style: \"town\"(shops = 상가 섞기, apts = 5층 소규모 아파트 섞기) / \"oldapt\"(15층 구축 대단지) / \"empty\"(비우기).\n" + blocks.FILL_ZONES + "\n";
+      out = out.replace(/\s*$/, "\n\n") + "// 자동 주택가 구역 — map_editor.html의 \"🏘️ 자동 주택가 구역\"으로 다룬다. 게임은 이 다각형 안에만 주택가(필로티 빌라·다가구·단독·연립·골목길·\n// 전봇대·주차 차·주택가 바닥)를 자동으로 채운다. style: \"town\"(shops = 상가 섞기, apts = 5층 소규모 아파트 섞기) / \"oldapt\"(15층 구축 대단지) / \"office\"(사무 구역, tall = low·mix·high) / \"empty\"(비우기).\n" + blocks.FILL_ZONES + "\n";
     }
     if (!sections.some((sec) => sec.name === "APT_COMPLEXES") && APT_COMPLEXES.length) {
       out = out.replace(/\s*$/, "\n\n") + "// 아파트 단지(지상) 구역 — map_editor.html의 \"🅿️ 아파트 단지\"로 다룬다.\n" + blocks.APT_COMPLEXES + "\n";

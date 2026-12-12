@@ -14,14 +14,18 @@
 //   6) 주택가 바닥: 위성사진의 옥상·마당 무늬 대신 저층 주택가 칸에 콘크리트 바닥(가장자리는 흐리게).
 //   7) 골목 바닥 표시: 노란 실선·정지선·"천천히"·맨홀·빗물받이·과속방지턱·땜질 자국, 학교 앞 골목은 빨간 포장.
 //   8) 거리 디테일(street_detail.js): 캐릭터 둘레 110m 집에만 실외기·가스 배관·물탱크·쓰레기봉투·화분·오토바이·셔터.
+//   9) 사무 구역(FILL_ZONES style "office"): 큰길을 따라 사무 건물(office_types.js 20종, models/offices_kr.glb)을 늘어세우고
+//      안쪽 빈자리도 채운다. tall("low"·"mix"·"high")로 낮은 근생 빌딩 / 섞기 / 10~20층 업무 빌딩 비율을 고른다.
+//      칸마다 사무 건물 전부를 한 메시로 합쳐 그린다(그리기 호출 1번), 바닥은 주택가처럼 콘크리트.
 // 집은 bg_houses.js(placeHouses)에 넘겨 같은 재질·인스턴싱·빌라 정밀/간이 모델 전환을 그대로 쓴다.
 import * as THREE from "three";
 import { createStreetDetail } from "./street_detail.js?v=20261211e";
+import { OFFICE_TYPES } from "./office_types.js?v=20261212a";
 
 const CH = 300; // raw m — 채움 칸 크기
 const SUB = 60; // raw m — 집 줄 방향을 정하는 작은 칸
 const PU = 15.5, PN = 14.0; // 집 배치 격자(길 방향 / 길과 수직)
-const LOWRISE = 120, FOREST = 240;
+const LOWRISE = 120, FOREST = 240, OFFICE = 160; // OFFICE = 사무 구역 칸(골목·주택은 안 들어가고 바닥만 깐다)
 const VILLA_W = 13.0, VILLA_D = 9.5; // bg_houses.js VILLA_GLB_W/D와 같은 값
 const CAR_TYPES = ["ray", "avante", "sorento", "granduer"];
 const CAR_COLORS = [
@@ -336,7 +340,7 @@ export async function createCityFill(opts) {
     roads = [], places = [], parks = [], intersectionZones = [], fences = [], aptComplexes = [],
     staticHouses = [], isForbidden = null, isShapeArea = null, buildingFootprints = {}, typeStyles = {},
     getCarModel = null, viewRange = 58, noFillZones = [], fillZones = [], getAptKit = null,
-    timeListeners = null, getHour = null,
+    timeListeners = null, getHour = null, officeKit: officeKitP = null,
   } = opts;
   let landuse;
   try {
@@ -378,6 +382,26 @@ export async function createCityFill(opts) {
       }
     }
     if (townZones.length) console.log(`[cityFill] 자동 주택가 구역 ${townZones.length}곳 · ${cells}칸`);
+  }
+  // ── 사무 구역(FILL_ZONES "office"): 칸을 OFFICE로 칠한다(주택가 구역과 겹치면 사무 구역이 이긴다) ──
+  const officeZones = (Array.isArray(fillZones) ? fillZones : [])
+    .filter((z) => z && z.style === "office" && Array.isArray(z.pts) && z.pts.length >= 3)
+    .map((z, i) => ({ id: 5000 + i, name: z.name || "", pts: z.pts.map((p) => [+p[0], +p[1]]), tall: z.tall === "low" || z.tall === "high" ? z.tall : "mix" }));
+  for (const zn of officeZones) {
+    const d = landuse.data, GW = landuse.W, GH = landuse.H;
+    let c0 = Infinity, c1 = -Infinity, r0 = Infinity, r1 = -Infinity, x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+    for (const [x, z] of zn.pts) {
+      const [c, r] = landuse.toCell(x, z);
+      c0 = Math.min(c0, c); c1 = Math.max(c1, c); r0 = Math.min(r0, r); r1 = Math.max(r1, r);
+      x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z);
+    }
+    zn.box = [x0, z0, x1, z1];
+    for (let r = Math.max(0, Math.floor(r0)); r <= Math.min(GH - 1, Math.ceil(r1)); r++) {
+      for (let c = Math.max(0, Math.floor(c0)); c <= Math.min(GW - 1, Math.ceil(c1)); c++) {
+        const [x, z] = landuse.toRaw(c + 0.5, r + 0.5);
+        if (pointInPoly(x, z, zn.pts)) d[r * GW + c] = OFFICE;
+      }
+    }
   }
   const zTmp = [];
   // 이 자리가 든 주택가 구역(없으면 null) — 다각형으로 정확히
@@ -1074,6 +1098,106 @@ export async function createCityFill(opts) {
     };
   }
 
+  // ── 사무 건물 자리(사무 구역) — 큰길가를 따라 먼저, 그다음 안쪽 빈자리. 아파트·골목·집보다 먼저 잡는다 ──
+  const officeSites = [];
+  const officeSiteGrid = new Grid(CH);
+  const OFFICE_LOW = OFFICE_TYPES.map((t, i) => (t.floors <= 9 ? i : -1)).filter((i) => i >= 0);
+  const OFFICE_HIGH = OFFICE_TYPES.map((t, i) => (t.floors >= 10 ? i : -1)).filter((i) => i >= 0);
+  // 구역 높이 성격(tall)과 자리(큰길가·안쪽)에 따라 종류를 고른다
+  function pickOffice(r, tall, wide, inner) {
+    let pHigh = tall === "low" ? 0.08 : tall === "high" ? 0.85 : wide ? 0.6 : 0.35;
+    if (inner) pHigh *= 0.5;
+    const list = r() < pHigh ? OFFICE_HIGH : OFFICE_LOW;
+    return list[Math.floor(r() * list.length)];
+  }
+  // 자리가 맞으면 정면(길 쪽) 가운데 땅 높이 대신 true — 경사는 지하 기단(6m)·1층 파묻힘(3m) 안에서만
+  function officeFits(o, zn, fx, fz) {
+    const cs = o.corners;
+    const pts = [[o.cx, o.cz], ...cs];
+    for (let k = 0; k < 4; k++) pts.push([(cs[k][0] + cs[(k + 1) % 4][0]) * 0.5, (cs[k][1] + cs[(k + 1) % 4][1]) * 0.5]);
+    for (const [x, z] of pts) {
+      if (!pointInPoly(x, z, zn.pts)) return false;
+      if (!isFree(x, z) || nearRoad(x, z) || noFillAt(x, z)) return false;
+    }
+    if (nearFence(o.cx, o.cz, o.r + 1)) return false;
+    if (obbBlocked(o)) return false;
+    const fy = getTerrainY(fx * W, fz * W) / W;
+    for (const [x, z] of cs) {
+      const y = getTerrainY(x * W, z * W) / W - fy;
+      if (y < -5.5 || y > 3.0) return false;
+    }
+    return true;
+  }
+  function addOfficeSite(zn, t, x, z, rot, sx, sz, fx, fz) {
+    const T = OFFICE_TYPES[t];
+    const site = { t, x, z, rot, sx, sz, fx, fz, w: T.w * sx, d: T.d * sz };
+    officeSites.push(site);
+    officeSiteGrid.add(site, x, z, x, z);
+    addObb(makeObb(x, z, site.w * 0.5 + 1.5, site.d * 0.5 + 1.5, rot));
+  }
+  {
+    const t0 = performance.now();
+    for (const zn of officeZones) {
+      const [bx0, bz0, bx1, bz1] = zn.box;
+      // 1) 큰길가: 구역에 걸친 도로 양옆을 따라 걸으며 정면을 길로 향해 늘어세운다
+      for (const s of roadSegs) {
+        if (s.deck || s.kind === "walk" || s.len < 14) continue;
+        if (Math.max(s.ax, s.bx) < bx0 - 60 || Math.min(s.ax, s.bx) > bx1 + 60 || Math.max(s.az, s.bz) < bz0 - 60 || Math.min(s.az, s.bz) > bz1 + 60) continue;
+        for (const side of [1, -1]) {
+          const nx = -s.uz * side, nz = s.ux * side; // 건물 쪽
+          const rot = Math.atan2(-nx, -nz); // 정면(+Z)이 길을 본다
+          let along = 1.5, k = 0;
+          while (along < s.len - 8) {
+            const r = rngFrom(Math.round(s.ax * 3) + side, Math.round(s.az * 3), zn.id * 131 + k++);
+            let placed = false;
+            for (let attempt = 0; attempt < 3 && !placed; attempt++) {
+              const t = pickOffice(r, zn.tall, s.w >= 20, attempt > 0);
+              const T = OFFICE_TYPES[t];
+              const sx = 0.92 + r() * 0.14, sz = 0.92 + r() * 0.14;
+              const w = T.w * sx, d = T.d * sz;
+              if (along + w > s.len + 3) continue;
+              const off = s.clear + 1.5 + r() * 3.5 + d * 0.5;
+              const ax = s.ax + s.ux * (along + w * 0.5), az = s.az + s.uz * (along + w * 0.5);
+              const x = ax + nx * off, z = az + nz * off;
+              const fx = x - nx * d * 0.5, fz = z - nz * d * 0.5;
+              if (!officeFits(makeObb(x, z, w * 0.5 + 1.0, d * 0.5 + 1.0, rot), zn, fx, fz)) continue;
+              addOfficeSite(zn, t, x, z, rot, sx, sz, fx, fz);
+              along += w + 2.5 + r() * 4.5;
+              placed = true;
+            }
+            if (!placed) along += 5;
+          }
+        }
+      }
+      // 2) 안쪽 빈자리: 격자 칸마다 몇 번 던져 보고, 가장 가까운 길을 바라보게
+      const STEP = 34;
+      for (let gi = Math.floor(bx0 / STEP); gi <= Math.floor(bx1 / STEP); gi++) {
+        for (let gj = Math.floor(bz0 / STEP); gj <= Math.floor(bz1 / STEP); gj++) {
+          const r = rngFrom(gi, gj, 7177 + zn.id * 31);
+          for (let tries = 0; tries < 4; tries++) {
+            const x = (gi + 0.5) * STEP + (r() - 0.5) * STEP * 0.8, z = (gj + 0.5) * STEP + (r() - 0.5) * STEP * 0.8;
+            if (!pointInPoly(x, z, zn.pts)) continue;
+            const nr = nearestRoad(x, z, 140);
+            let nx = 0, nz = 1;
+            if (nr) { nx = -nr.tx; nz = -nr.tz; }
+            const rot = Math.atan2(-nx, -nz);
+            const t = pickOffice(r, zn.tall, false, true);
+            const T = OFFICE_TYPES[t];
+            const sx = 0.92 + r() * 0.14, sz = 0.92 + r() * 0.14;
+            const w = T.w * sx, d = T.d * sz;
+            const fx = x - nx * d * 0.5, fz = z - nz * d * 0.5;
+            if (!officeFits(makeObb(x, z, w * 0.5 + 1.0, d * 0.5 + 1.0, rot), zn, fx, fz)) continue;
+            addOfficeSite(zn, t, x, z, rot, sx, sz, fx, fz);
+            break;
+          }
+        }
+      }
+    }
+    if (officeZones.length) console.log(`[cityFill] 사무 구역 ${officeZones.length}곳 · 사무 건물 ${officeSites.length}동 (${Math.round(performance.now() - t0)}ms)`);
+  }
+  // 사무 건물 모델(GLB)은 따로 불러오니 준비되면 이미 만든 칸에도 붙인다
+  let officeKit = null; // 아래 칸 관리(live)가 생긴 뒤에 기다리기 시작한다
+
   // ── 5층 소규모 아파트(apts 켠 주택가 구역) — 골목보다 먼저 자리를 잡아 두면 골목·집·나무가 알아서 피해 간다 ──
   const aptSites = [];
   const aptSiteGrid = new Grid(CH); // 칸 = 채움 칸(300m)과 같은 격자라 칸 하나만 물으면 된다
@@ -1508,7 +1632,8 @@ export async function createCityFill(opts) {
     let any = false;
     for (let r = 0; r < NR; r++) {
       for (let c = 0; c < NC; c++) {
-        if (landuse.at(c0 + c, r0 + r) !== LOWRISE) continue;
+        const lu = landuse.at(c0 + c, r0 + r);
+        if (lu !== LOWRISE && lu !== OFFICE) continue;
         const [x, z] = landuse.toRaw(c0 + c + 0.5, r0 + r + 0.5);
         if (!isFree(x, z) || inPlace(x, z) || noFillAt(x, z) === 2) continue;
         cov[r * NC + c] = 1;
@@ -1619,6 +1744,8 @@ export async function createCityFill(opts) {
         }
       }
     }
+    // 사무 건물(칸 안 전부를 한 메시로)
+    addOffices(ch);
     // 5층 소규모 아파트 + 앞마당 주차
     const apts = [];
     aptSiteGrid.query((ci + 0.5) * CH, (cj + 0.5) * CH, 0, aptTmp);
@@ -1735,6 +1862,50 @@ export async function createCityFill(opts) {
     return ch;
   }
 
+  // 칸 안 사무 건물을 한 지오메트리로 합친다(정면 가운데 땅 높이에 세움)
+  const offTmp = [];
+  function addOffices(ch) {
+    if (!officeKit || ch.officesDone) return;
+    ch.officesDone = true;
+    officeSiteGrid.query((ch.ci + 0.5) * CH, (ch.cj + 0.5) * CH, 0, offTmp);
+    const list = offTmp.filter((s) => officeKit.geos[s.t]);
+    ch.counts && (ch.counts.offices = list.length);
+    ch.officeCount = list.length;
+    if (!list.length) return;
+    let nv = 0, ni = 0;
+    for (const s of list) { const g = officeKit.geos[s.t]; nv += g.attributes.position.count; ni += g.index.count; }
+    const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), uv = new Float32Array(nv * 2), idx = new Uint32Array(ni);
+    let vo = 0, io = 0;
+    for (const s of list) {
+      const g = officeKit.geos[s.t];
+      const P = g.attributes.position.array, N = g.attributes.normal.array, UVa = g.attributes.uv.array, I = g.index.array, n = g.attributes.position.count;
+      const c = Math.cos(s.rot), sn = Math.sin(s.rot);
+      const y0 = getTerrainY(s.fx * W, s.fz * W);
+      for (let i = 0; i < n; i++) {
+        const lx = P[i * 3] * s.sx, ly = P[i * 3 + 1], lz = P[i * 3 + 2] * s.sz, o = (vo + i) * 3;
+        pos[o] = (s.x + lx * c + lz * sn) * W; pos[o + 1] = y0 + ly * W; pos[o + 2] = (s.z - lx * sn + lz * c) * W;
+        const ax = N[i * 3], az = N[i * 3 + 2];
+        nor[o] = ax * c + az * sn; nor[o + 1] = N[i * 3 + 1]; nor[o + 2] = -ax * sn + az * c;
+        uv[(vo + i) * 2] = UVa[i * 2]; uv[(vo + i) * 2 + 1] = UVa[i * 2 + 1];
+      }
+      for (let k = 0; k < I.length; k++) idx[io + k] = I[k] + vo;
+      vo += n; io += I.length;
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    geo.setAttribute("normal", new THREE.BufferAttribute(nor, 3));
+    geo.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+    geo.setIndex(new THREE.BufferAttribute(idx, 1));
+    geo.computeBoundingSphere();
+    const m = new THREE.Mesh(geo, officeKit.mat);
+    m.name = "offices";
+    m.castShadow = true;
+    m.receiveShadow = true;
+    m.userData.ownGeo = true;
+    ch.group.add(m);
+    ch.meshes.push(m);
+  }
+
   function disposeChunk(ch) {
     if (ch.houseHandle) bgHouses.removeHouses(ch.houseHandle);
     root.remove(ch.group);
@@ -1746,6 +1917,13 @@ export async function createCityFill(opts) {
 
   // ── 칸 관리: 캐릭터 둘레 칸을 하나씩(프레임당 시간 예산 안에서) 만든다 ──
   const live = new Map();
+  if (officeSites.length && officeKitP) {
+    Promise.resolve(officeKitP).then((kit) => {
+      if (!kit) return;
+      officeKit = kit;
+      for (const ch of live.values()) addOffices(ch);
+    });
+  }
   let range = viewRange; // 월드 단위
   let enabled = true;
   function update(pos) {
@@ -1807,7 +1985,9 @@ export async function createCityFill(opts) {
         houses += ch.counts.houses; apts += ch.counts.apts; trees += ch.counts.trees; poles += ch.counts.poles; cars += ch.counts.cars;
         if (ch.group.visible) ch.group.traverse((o) => { if ((o.isMesh || o.isLineSegments) && o.visible) draws++; });
       }
-      return { street: street.stats(), chunks: live.size, houses, apts, aptSitesTotal: aptSites.length, townZones: townZones.length, trees, poles, cars, marks, markMs: Math.round(markMs), fillDraws: draws, alleysTotal: alleys.length };
+      let offices = 0;
+      for (const ch of live.values()) offices += ch.officeCount || 0;
+      return { street: street.stats(), chunks: live.size, houses, apts, offices, officeSitesTotal: officeSites.length, officeZones: officeZones.length, aptSitesTotal: aptSites.length, townZones: townZones.length, trees, poles, cars, marks, markMs: Math.round(markMs), fillDraws: draws, alleysTotal: alleys.length };
     },
     samples() { return [...live.values()].map((ch) => ch.sample); },
     nearHouses() { return nearHouses.map((h) => [h.t, +h.x.toFixed(1), +h.z.toFixed(1)]); }, // 점검용
