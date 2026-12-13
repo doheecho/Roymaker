@@ -13666,7 +13666,7 @@ function updateCars(totalDt) {
 // 다시 보낸다. 그중 몇 명은 "수상한 사람"(검은 코트·모자·선글라스) — 캐릭터가 다가가면 멈춰 서서 쳐다본다
 // (안내·이벤트는 나중에 따로 만든다). 부담이 크면 PED_COUNT를 줄이거나 0으로 두면 된다.
 // ════════════════════════════════════════════════════════════════════════════
-const PED_COUNT = 24;
+const PED_COUNT = 30;
 const PED_SUSPICIOUS = 2; // 위 인원 중 수상한 사람 수
 const PED_SPAWN_MAX = 30;
 const PED_DESPAWN = 42;
@@ -13724,6 +13724,183 @@ let peds = [];
 let pedMeshes = null;
 let pedRespawnTimer = 0;
 
+// ── 동네 생활 행동 데이터(버스정류장 대기·승하차 / 신호등 횡단보도 / 상가 잠시 멈춤) ──
+// 시작 시 한 번만 사전 계산해 매 프레임 CPU·드로우콜 부담을 거의 0으로 유지한다.
+const SHOP_PAUSE_TYPES = new Set(["편의점", "카페", "음식점", "마트", "중형마트", "대형마트", "약국", "빵집", "분식", "상가"]);
+let busStopPedSpots = []; // { entry, wx, wz, roadFx, roadFz, oncomingFx, oncomingFz, waitSpots:[{x,z,y}], walkTarget }
+let pedCrossings = [];    // { cx, cz, rx, rz, hx, hz, halfW, depthW, arm, ends:{ pos, neg } }
+let shopPausePts = [];    // [{ x, z }] (월드 좌표)
+
+function findNearestPedPathPoint(wx, wz, maxDist = 4.0) {
+  let best = null;
+  const near = pedPathsNear(wx, wz, maxDist);
+  for (let pi = 0; pi < near.length; pi++) {
+    const path = near[pi];
+    const pts = path.pts, cum = path.cum;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const ax = pts[i][0], az = pts[i][1];
+      const dx = pts[i + 1][0] - ax, dz = pts[i + 1][1] - az;
+      const l2 = dx * dx + dz * dz;
+      if (l2 < 1e-9) continue;
+      const t = Math.max(0, Math.min(1, ((wx - ax) * dx + (wz - az) * dz) / l2));
+      const px = ax + dx * t, pz = az + dz * t;
+      const dist = Math.hypot(wx - px, wz - pz);
+      if (dist <= maxDist && (!best || dist < best.dist)) {
+        best = { path, d: cum[i] + Math.sqrt(l2) * t, dist };
+      }
+    }
+  }
+  return best;
+}
+
+function buildPedBehaviorSpots() {
+  busStopPedSpots = [];
+  pedCrossings = [];
+  shopPausePts = [];
+  pedPaths.forEach((p) => { p.crossings = []; });
+
+  const W = WORLD_SCALE;
+
+  // 1) 상가·편의점 구경/잠시 멈춤 포인트
+  for (const p of PLACES) {
+    if (p && SHOP_PAUSE_TYPES.has(p.type) && Number.isFinite(p.x) && Number.isFinite(p.z)) {
+      shopPausePts.push({ x: p.x * W, z: p.z * W });
+    }
+  }
+
+  // 2) 버스정류장 대기·승하차 스팟 (도로를 바라보고 서며, 가끔 버스 오는 방향을 살핀다)
+  for (const list of busStopsBySeg.values()) {
+    for (const entry of list) {
+      const r = carRoads[entry.seg];
+      if (!r || !entry.place) continue;
+      const q = nearestOnRawPolyline(r.pts, r.cum, entry.place.x, entry.place.z);
+      // 정류장 → 도로 중심 단위벡터
+      let toRoadX = q.x - entry.place.x, toRoadZ = q.z - entry.place.z;
+      const toRoadL = Math.hypot(toRoadX, toRoadZ);
+      if (toRoadL < 1e-3) {
+        // 정류장이 도로 중심과 겹치면 진행방향 왼쪽으로 도로 방향 보정
+        toRoadX = q.dz * entry.dir;
+        toRoadZ = -q.dx * entry.dir;
+      } else {
+        toRoadX /= toRoadL; toRoadZ /= toRoadL;
+      }
+      // 버스 진행 방향(along) 및 다가오는 버스 방향(oncoming = -along)
+      const alongX = q.dx * entry.dir, alongZ = q.dz * entry.dir;
+      const oncomingFx = -alongX, oncomingFz = -alongZ;
+
+      // 대기 기준점: 정류장 표지/쉘터 앞쪽(도로 방향 1.15m), 차도 경계(r.w/2 + 1.05m) 안쪽으로는 들어가지 않게 클램프
+      const minDistFromCenter = r.w * 0.5 + 1.05;
+      const baseDistFromCenter = Math.max(minDistFromCenter, Math.min(toRoadL - 1.15, r.w * 0.5 + 3.2));
+      const anchorRawX = q.x - toRoadX * baseDistFromCenter;
+      const anchorRawZ = q.z - toRoadZ * baseDistFromCenter;
+
+      const waitSpots = [-1.05, 0, 1.05].map((offRaw) => {
+        const wx = (anchorRawX + alongX * offRaw) * W;
+        const wz = (anchorRawZ + alongZ * offRaw) * W;
+        return { x: wx, z: wz, y: groundHeightAt(wx, wz) };
+      });
+      const wx = anchorRawX * W, wz = anchorRawZ * W;
+      busStopPedSpots.push({
+        entry,
+        wx, wz,
+        roadFx: toRoadX, roadFz: toRoadZ,
+        oncomingFx, oncomingFz,
+        waitSpots,
+        walkTarget: findNearestPedPathPoint(wx, wz, 4.5),
+      });
+    }
+  }
+
+  // 3) 횡단보도 대기·횡단 스팟 (신호 연동 + 무신호 차량 확인)
+  const rawCrossings = (roadMarkings?.crossings || []).filter((c) => c && c.pedSignals !== false);
+  for (const c of rawCrossings) {
+    const cx = c.x * W, cz = c.z * W;
+    const halfW = c.half * W;
+    const depthW = (c.depth || 4) * W;
+    const curbOff = (c.half + 1.05) * W;
+    const arm = c.signal ? (signalArms.get(armKey(c)) || null) : null;
+    const mkEnd = (side) => {
+      const ex = cx + c.rx * side * curbOff;
+      const ez = cz + c.rz * side * curbOff;
+      return { x: ex, z: ez, y: groundHeightAt(ex, ez), pathHit: findNearestPedPathPoint(ex, ez, 3.8) };
+    };
+    const crossing = {
+      cx, cz,
+      rx: c.rx, rz: c.rz,
+      hx: c.hx, hz: c.hz,
+      halfW, depthW,
+      arm,
+      ends: { pos: mkEnd(1), neg: mkEnd(-1) },
+    };
+    pedCrossings.push(crossing);
+
+    // 이 횡단보도 양끝에 닿는 보도(pedPaths)에 미리 연결해 O(1) 조회
+    for (const [side, end] of [[1, crossing.ends.pos], [-1, crossing.ends.neg]]) {
+      const near = pedPathsNear(end.x, end.z, 2.3);
+      for (const path of near) {
+        let bestDist = Infinity, bestD = 0;
+        const pts = path.pts, cum = path.cum;
+        for (let i = 0; i < pts.length - 1; i++) {
+          const ax = pts[i][0], az = pts[i][1];
+          const dx = pts[i + 1][0] - ax, dz = pts[i + 1][1] - az;
+          const l2 = dx * dx + dz * dz;
+          if (l2 < 1e-9) continue;
+          const t = Math.max(0, Math.min(1, ((end.x - ax) * dx + (end.z - az) * dz) / l2));
+          const dist = Math.hypot(end.x - (ax + dx * t), end.z - (az + dz * t));
+          if (dist < bestDist) { bestDist = dist; bestD = cum[i] + Math.sqrt(l2) * t; }
+        }
+        if (bestDist <= 2.2) {
+          path.crossings.push({ d: bestD, crossing, side });
+        }
+      }
+    }
+  }
+}
+
+// 신호등 보행 초록불이 충분히 남았는지 확인 (빨간불 직전 2.5초에는 새로 진입하지 않음)
+function canStartCrossing(crossing) {
+  if (crossing.arm) {
+    const arm = crossing.arm;
+    const j = arm.junctionRef;
+    const slot = SIGNAL_GREEN_S + SIGNAL_YELLOW_S + SIGNAL_ALLRED_S;
+    const t = (signalClock + j.offset) % j.cycle;
+    const p = Math.floor(t / slot);
+    const within = t - p * slot;
+    return arm.phase !== p && within < SIGNAL_GREEN_S - 2.5;
+  }
+  // 무신호 횡단보도: 가까이 다가오는 주행 차량이 없을 때만 안전하게 건넌다
+  for (let i = 0; i < cars.length; i++) {
+    const car = cars[i];
+    if (!car.active || car.speed < 0.15) continue;
+    const dx = crossing.cx - car.x, dz = crossing.cz - car.z;
+    const d2 = dx * dx + dz * dz;
+    if (d2 > 49) continue; // 7 월드 단위(~46m) 바깥은 통과
+    // 차가 횡단보도 쪽으로 다가오고 있는지 내적 확인
+    const dot = dx * car.fx + dz * car.fz;
+    if (d2 < 6.25 || dot > 0) return false;
+  }
+  return true;
+}
+
+// 버스정류장 시간대별 희망 대기 인원 (새벽 버스 미운행 0~5시는 0명)
+function desiredBusWaiters(h) {
+  if (h < 5 || h >= 23.5) return 0;
+  if ((h >= 7 && h < 9.5) || (h >= 17 && h < 20)) return 2; // 출퇴근·등교 피크
+  if (h >= 21.5) return 1;
+  return 1;
+}
+
+// 버스 앞문(승차)·뒷문(하차) 월드 좌표 계산
+function busDoorWorldPos(car, isBackDoor = false) {
+  const rx = -car.fz, rz = car.fx; // 진행 방향 오른쪽(보도 쪽)
+  const along = isBackDoor ? -car.len * 0.14 : car.len * 0.28;
+  const side = car.wid * (isBackDoor ? 0.58 : 0.52);
+  return {
+    x: car.x + car.fx * along + rx * side,
+    z: car.z + car.fz * along + rz * side,
+  };
+}
+
 function pedColors(ped) {
   const slot = ped.slot;
   const skin = new THREE.Color(PED_SKIN[(slot * 7) % PED_SKIN.length]);
@@ -13755,6 +13932,7 @@ function buildPedestrians() {
   pedMeshes = null;
   pedNearCache.clear();
   if (!PED_COUNT || !pedPaths.length) return;
+  buildPedBehaviorSpots();
   const nSus = Math.min(PED_SUSPICIOUS, PED_COUNT);
   const mk = (geo, color, count) => {
     const mesh = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ color, roughness: 0.8 }), Math.max(1, count));
@@ -13797,7 +13975,7 @@ function buildPedestrians() {
     })(),
   };
   for (let k = 0; k < PED_COUNT; k++) {
-    const ped = { active: false, slot: k, phase: Math.random() * 6, type: k >= PED_COUNT - nSus ? "suspicious" : "normal" };
+    const ped = { active: false, slot: k, phase: Math.random() * 6, type: k >= PED_COUNT - nSus ? "suspicious" : "normal", state: "walk" };
     const c = pedColors(ped);
     pedMeshes.torso.setColorAt(k, c.shirt);
     pedMeshes.head.setColorAt(k, c.skin);
@@ -13833,8 +14011,106 @@ function pedPathsNear(x, z, r) {
   return pedNearCache.get(key);
 }
 
+// 행인을 특정 횡단보도 대기 상태로 전환
+function enterCrosswalkWait(ped, crossing, side) {
+  const end = side > 0 ? crossing.ends.pos : crossing.ends.neg;
+  const spread = (Math.random() - 0.5) * Math.min(crossing.depthW * 0.72, 0.55);
+  const wx = end.x + crossing.hx * spread;
+  const wz = end.z + crossing.hz * spread;
+  const targetEnd = side > 0 ? crossing.ends.neg : crossing.ends.pos;
+  const tx = targetEnd.x + crossing.hx * spread;
+  const tz = targetEnd.z + crossing.hz * spread;
+  ped.state = "waitCrosswalk";
+  ped.crossing = crossing;
+  ped.crossSide = side;
+  ped.waitX = wx;
+  ped.waitZ = wz;
+  ped.crossToX = tx;
+  ped.crossToZ = tz;
+  ped.crossWaitTimer = 0;
+  ped.crossReactDelay = 0.15 + Math.random() * 0.55;
+  ped.crossGoReady = false;
+  ped.fx = -crossing.rx * side;
+  ped.fz = -crossing.rz * side;
+}
+
+// 행인을 근처 버스정류장 대기 상태로 배치
+function spawnPedAtBusStop(ped, spot, spotIdx) {
+  const ws = spot.waitSpots[spotIdx];
+  const h = worldHour;
+  const kid = (h >= 7 && h < 18) && Math.random() < 0.18;
+  Object.assign(ped, {
+    active: true,
+    state: "waitBus",
+    path: spot.walkTarget?.path || pedPaths[0],
+    d: spot.walkTarget?.d || 0,
+    dir: Math.random() < 0.5 ? 1 : -1,
+    x: ws.x, z: ws.z, y: ws.y,
+    fx: spot.roadFx, fz: spot.roadFz,
+    busStopSpot: spot,
+    busSpotIdx: spotIdx,
+    busLookTimer: 1.5 + Math.random() * 3.5,
+    busLookMode: 0, // 0=도로 정면, 1=버스 오는 방향 살피기
+    boardBusCar: null,
+    boardDelay: 0,
+    speed: kid ? 0.52 + Math.random() * 0.28 : 0.58 + Math.random() * 0.36,
+    lateral: (Math.random() - 0.5) * 0.22,
+    k: 0, kid, look: Math.floor(Math.random() * 60), colorSlot: -1, packSlot: -1,
+    crossCooldown: 6, idleCooldown: 10, chatCooldown: 15,
+  });
+}
+
 function spawnPed(ped) {
   const cp = character.position;
+  // 1) 일반 행인 일부는 근처 버스정류장에 서서 버스를 기다리게 배치 (전체 최대 6명)
+  if (ped.type !== "suspicious" && busStopPedSpots.length) {
+    const wantPerStop = desiredBusWaiters(worldHour);
+    if (wantPerStop > 0) {
+      const currentWaiters = peds.filter((q) => q.active && (q.state === "waitBus" || q.state === "boardBus")).length;
+      if (currentWaiters < 6) {
+        const nearStops = busStopPedSpots.filter((st) => Math.hypot(st.wx - cp.x, st.wz - cp.z) < PED_SPAWN_MAX * 1.05);
+        for (let i = 0; i < nearStops.length; i++) {
+          const st = nearStops[Math.floor(Math.random() * nearStops.length)];
+          const used = new Set(peds.filter((q) => q.active && q.state === "waitBus" && q.busStopSpot === st).map((q) => q.busSpotIdx));
+          if (used.size >= wantPerStop) continue;
+          const freeIdx = [1, 0, 2].find((idx) => !used.has(idx));
+          if (freeIdx !== undefined) {
+            spawnPedAtBusStop(ped, st, freeIdx);
+            return true;
+          }
+        }
+      }
+    }
+  }
+
+  // 2) 일반 행인 일부(약 18%)는 근처 횡단보도 앞에 바로 세워 신호 대기·횡단 장면을 자주 볼 수 있게 한다
+  if (ped.type !== "suspicious" && pedCrossings.length && Math.random() < 0.18) {
+    const nearCross = pedCrossings.filter((c) => Math.hypot(c.cx - cp.x, c.cz - cp.z) < PED_SPAWN_MAX);
+    if (nearCross.length) {
+      const c = nearCross[Math.floor(Math.random() * nearCross.length)];
+      const side = Math.random() < 0.5 ? 1 : -1;
+      const end = side > 0 ? c.ends.pos : c.ends.neg;
+      const kid = (worldHour >= 7.5 && worldHour < 18) && Math.random() < 0.15;
+      Object.assign(ped, {
+        active: true,
+        path: end.pathHit?.path || pedPaths[0],
+        d: end.pathHit?.d || 0,
+        dir: Math.random() < 0.5 ? 1 : -1,
+        x: end.x, z: end.z, y: end.y,
+        speed: kid ? 0.52 + Math.random() * 0.3 : 0.58 + Math.random() * 0.4,
+        lateral: (Math.random() - 0.5) * 0.22,
+        k: 0, kid, look: Math.floor(Math.random() * 60), colorSlot: -1, packSlot: -1,
+        busStopSpot: null, crossCooldown: 0, idleCooldown: 10 + Math.random() * 14, chatCooldown: 15,
+      });
+      enterCrosswalkWait(ped, c, side);
+      ped.x = ped.waitX;
+      ped.z = ped.waitZ;
+      ped.y = groundHeightAt(ped.x, ped.z);
+      return true;
+    }
+  }
+
+  // 3) 기본 보도 보행 스폰
   // 지금 시간에 사람이 몰리는 곳(학교·마트)이 가까이 있으면 절반 넘게는 그 근처 보도에 내보낸다
   const targets = ped.type === "suspicious" ? null : pedSpawnTargets(worldHour);
   const near = targets ? targets.pts.filter(([x, z]) => Math.hypot(x - cp.x, z - cp.z) < PED_SPAWN_MAX * 1.4) : [];
@@ -13851,9 +14127,13 @@ function spawnPed(ped) {
     const h = worldHour;
     const kid = ped.type !== "suspicious" && ((hot && targets.kids && Math.random() < 0.75) || (h >= 9 && h < 19 && Math.random() < 0.12));
     Object.assign(ped, {
-      active: true, path, d, dir: Math.random() < 0.5 ? 1 : -1, x: q.x, z: q.z,
+      active: true, state: "walk", path, d, dir: Math.random() < 0.5 ? 1 : -1, x: q.x, z: q.z,
       speed: ped.type === "suspicious" ? 0.4 + Math.random() * 0.2 : kid ? 0.5 + Math.random() * 0.35 : 0.55 + Math.random() * 0.45,
       lateral: (Math.random() - 0.5) * 0.24, k: 0, kid, look: Math.floor(Math.random() * 60), colorSlot: -1, packSlot: -1,
+      busStopSpot: null, crossing: null,
+      crossCooldown: 3 + Math.random() * 5,
+      idleCooldown: 12 + Math.random() * 20,
+      chatCooldown: 12 + Math.random() * 18,
     });
     return true;
   }
@@ -13864,7 +14144,7 @@ function spawnPed(ped) {
 // 행인 전부를 모델로 바꾸면 스킨드 메시가 24개라 폰에서 버겁다. 그래서 "가까운 몇 명만"
 // 진짜 모델로 덮어 그리고, 나머지는 지금까지 쓰던 가벼운 박스 그대로 둔다. 멀리 있는
 // 사람은 몇 픽셀이라 어차피 구분이 안 된다.
-// 동작은 캐릭터 동작 묶음의 걷기를 공유한다(모두 같은 믹사모 뼈대).
+// 동작은 캐릭터 동작 묶음의 걷기(Walking)·서기(Idle)를 공유한다(모두 같은 믹사모 뼈대).
 // 어떤 모델이 행인인지는 characters.csv의 "유형" 칸(행인·친구)으로 관리한다 —
 // 이벤트 캐릭터(재이)와 특별 캐릭터(산타카리나)는 따로 등장해야 하므로 여기 넣지 않는다.
 const PED_MODEL_FILES = [
@@ -13881,8 +14161,30 @@ const PED_MODEL_RANGE = 16; // 이 거리(월드) 안쪽만
 // 같은 모델이 여럿 보여도 다른 사람처럼 보이게 살짝 색을 달리한다.
 // 텍스처가 한 장에 다 구워져 있어서 "옷만" 바꾸지는 못하고 전체 색조가 조금씩 달라진다.
 const PED_TINTS = [0xffffff, 0xffe9d6, 0xe2ecff, 0xffe2e8, 0xe6f7e2, 0xfff6cf, 0xe9e2ff, 0xd8f2f0];
-let pedModelPool = []; // { root, mixer, action, ped, file }
+let pedModelPool = []; // { root, mixer, action, walkAct, idleAct, mode, ped, file }
 let pedModelsReady = false;
+function setPedSlotAnim(slot, wantIdle, instant = false) {
+  const nextMode = wantIdle ? "idle" : "walk";
+  if (!slot.idleAct || slot.idleAct === slot.walkAct) {
+    slot.walkAct.paused = wantIdle;
+    slot.mode = nextMode;
+    return;
+  }
+  if (slot.mode === nextMode && !instant) return;
+  const from = nextMode === "idle" ? slot.walkAct : slot.idleAct;
+  const to = nextMode === "idle" ? slot.idleAct : slot.walkAct;
+  to.paused = false;
+  to.enabled = true;
+  if (instant) {
+    from.stop();
+    to.reset().setEffectiveWeight(1).play();
+    to.time = Math.random() * (to.getClip().duration || 1);
+  } else {
+    to.reset().setEffectiveWeight(1).play();
+    to.crossFadeFrom(from, 0.22, false);
+  }
+  slot.mode = nextMode;
+}
 function buildPedestrianModels() {
   if (pedModelsReady || !PED_COUNT) return;
   pedModelsReady = true; // 두 번 받지 않게 먼저 세운다
@@ -13891,6 +14193,7 @@ function buildPedestrianModels() {
     ...PED_MODEL_FILES.map((f) => gltfLoader.loadAsync(`models/${f}?v=${ASSET_VERSION}`).catch(() => null)),
   ]).then(([libClips, ...gltfs]) => {
     const walk = libClips.find((c) => c.name === "Walking") || libClips[0];
+    const idle = libClips.find((c) => c.name === "Idle" || c.name === "Idle_02") || walk;
     // 어떤 파일의 모델인지 칸에 같이 적어 둔다(어린이 모델 gf·bf는 길에서 친구로 만날 수 있다)
     const bases = gltfs.map((g, i) => (g ? { scene: g.scene, file: PED_MODEL_FILES[i] } : null)).filter(Boolean);
     if (!bases.length || !walk) return;
@@ -13909,10 +14212,11 @@ function buildPedestrianModels() {
       });
       scene.add(root);
       const mx = new THREE.AnimationMixer(root);
-      const act = mx.clipAction(walk);
-      act.play();
-      act.time = Math.random() * walk.duration; // 다 같이 발 맞춰 걷지 않게 시작을 흩는다
-      pedModelPool.push({ root, mixer: mx, action: act, ped: null, file: base.file });
+      const walkAct = mx.clipAction(walk);
+      const idleAct = idle && idle !== walk ? mx.clipAction(idle) : walkAct;
+      walkAct.play();
+      walkAct.time = Math.random() * walk.duration; // 다 같이 발 맞춰 걷지 않게 시작을 흩는다
+      pedModelPool.push({ root, mixer: mx, action: walkAct, walkAct, idleAct, mode: "walk", ped: null, file: base.file });
     }
   });
 }
@@ -13939,13 +14243,83 @@ function assignPedestrianModels(cp) {
     if (held.has(p) && held.get(p).ped === p) return;
     const pref = pedModelPool[(peds.indexOf(p) >>> 0) % pedModelPool.length];
     const slot = !pref.ped ? pref : pedModelPool.find((s) => !s.ped);
-    if (slot) slot.ped = p;
+    if (slot) {
+      slot.ped = p;
+      slot.justAssigned = true;
+    }
   });
   peds.forEach((p) => { p.usingModel = false; });
   pedModelPool.forEach((slot) => {
     if (slot.ped) slot.ped.usingModel = true;
     slot.root.visible = !!slot.ped;
   });
+}
+
+// 정류장에 정차한 버스를 감지해 대기 승객 승차(앞문) & 하차 승객 생성(뒷문) 처리
+function updateBusStopPassengers(cp) {
+  if (!busStopPedSpots.length) return;
+  for (let i = 0; i < cars.length; i++) {
+    const car = cars[i];
+    if (!car.active || car.type !== "bus" || car.isShuttle) continue;
+    if (car.dwell <= 0 && car.speed > 0.5) {
+      if (car._pedAlightStop) car._pedAlightStop = null;
+      continue;
+    }
+    if (!car.lastStop || car.dwell <= 0 || car.speed >= 0.35) continue;
+    if (Math.hypot(car.x - cp.x, car.z - cp.z) > PED_SPAWN_MAX * 1.15) continue;
+    const spot = busStopPedSpots.find((s) => s.entry === car.lastStop);
+    if (!spot) continue;
+
+    // 1) 이 정류장에서 기다리던 승객들 → 앞문으로 차례대로 탑승 시작
+    let boardOrder = 0;
+    for (let k = 0; k < peds.length; k++) {
+      const p = peds[k];
+      if (!p.active || p.state !== "waitBus" || p.busStopSpot !== spot || p.talking) continue;
+      p.state = "boardBus";
+      p.boardBusCar = car;
+      p.boardDelay = 0.2 + boardOrder * 0.45 + Math.random() * 0.25;
+      boardOrder++;
+    }
+
+    // 2) 이 정차에서 아직 하차 연출을 안 했으면 1~2명이 뒷문에서 내려 보도로 걸어 나옴
+    if (car._pedAlightStop !== car.lastStop) {
+      car._pedAlightStop = car.lastStop;
+      const alightCount = worldHour >= 6 && worldHour < 22 ? (Math.random() < 0.45 ? 2 : 1) : 1;
+      const exitDoor = busDoorWorldPos(car, true);
+      let spawned = 0;
+      for (let k = 0; k < peds.length && spawned < alightCount; k++) {
+        const p = peds[k];
+        if (p.type === "suspicious" || p.talking) continue;
+        // 비활성 슬롯 우선, 없으면 아주 먼 행인 슬롯 재사용
+        const distFromChar = p.active ? Math.hypot(p.x - cp.x, p.z - cp.z) : Infinity;
+        if (p.active && distFromChar < PED_SPAWN_MAX * 0.85) continue;
+        const target = spot.waitSpots[spawned % spot.waitSpots.length];
+        const kid = (worldHour >= 7.5 && worldHour < 18) && Math.random() < 0.16;
+        const alightToX = target.x + (Math.random() - 0.5) * 0.25;
+        const alightToZ = target.z + (Math.random() - 0.5) * 0.25;
+        const adx = alightToX - exitDoor.x, adz = alightToZ - exitDoor.z;
+        const adl = Math.hypot(adx, adz) || 1;
+        Object.assign(p, {
+          active: true,
+          state: "alightBus",
+          path: spot.walkTarget?.path || pedPaths[0],
+          d: spot.walkTarget?.d || 0,
+          dir: Math.random() < 0.5 ? 1 : -1,
+          x: exitDoor.x, z: exitDoor.z, y: groundHeightAt(exitDoor.x, exitDoor.z),
+          fx: adx / adl, fz: adz / adl,
+          alightToX,
+          alightToZ,
+          alightDelay: 0.35 + spawned * 0.55,
+          busStopSpot: spot,
+          speed: kid ? 0.52 + Math.random() * 0.25 : 0.58 + Math.random() * 0.35,
+          lateral: (Math.random() - 0.5) * 0.22,
+          k: 0, kid, look: Math.floor(Math.random() * 60), colorSlot: -1, packSlot: -1,
+          crossCooldown: 6, idleCooldown: 12, chatCooldown: 14,
+        });
+        spawned++;
+      }
+    }
+  }
 }
 
 function updatePedestrians(dt) {
@@ -13969,36 +14343,273 @@ function updatePedestrians(dt) {
       }
     });
   }
+  updateBusStopPassengers(cp);
   assignPedestrianModels(cp); // 가까운 몇 명은 진짜 모델로 그린다(나머지는 아래 박스 그대로)
+
+  // 가끔 지나치던 일반 행인 2명이 마주 서서 잠깐 인사·대화(chat)
+  if (Math.random() < dt * 0.55) {
+    for (let i = 0; i < peds.length; i++) {
+      const a = peds[i];
+      if (!a.active || a.type === "suspicious" || a.talking || a.state !== "walk" || (a.chatCooldown || 0) > 0) continue;
+      if (Math.hypot(a.x - cp.x, a.z - cp.z) > PED_MODEL_RANGE * 1.1) continue;
+      for (let j = i + 1; j < peds.length; j++) {
+        const b = peds[j];
+        if (!b.active || b.type === "suspicious" || b.talking || b.state !== "walk" || (b.chatCooldown || 0) > 0) continue;
+        const d = Math.hypot(a.x - b.x, a.z - b.z);
+        if (d > 0.45 && d < 1.25) {
+          const dur = 3.0 + Math.random() * 2.5;
+          const dx = b.x - a.x, dz = b.z - a.z;
+          a.state = "chat"; a.idleTimer = dur; a.fx = dx / d; a.fz = dz / d; a.chatCooldown = 28 + Math.random() * 20;
+          b.state = "chat"; b.idleTimer = dur; b.fx = -dx / d; b.fz = -dz / d; b.chatCooldown = 28 + Math.random() * 20;
+          break;
+        }
+      }
+      if (a.state === "chat") break;
+    }
+  }
+
   const { torso, head, legs, arms, hat, brim, coat, shades, shadow, pack } = pedMeshes;
   const m = new THREE.Matrix4(), base = new THREE.Matrix4(), part = new THREE.Matrix4(), rot = new THREE.Matrix4();
   const kidScale = new THREE.Matrix4().makeScale(KID_SCALE, KID_SCALE, KID_SCALE);
   let nk = 0;
   const y0 = SIDEWALK_TOP_Y;
   let n = 0, ns = 0;
+
   peds.forEach((ped) => {
     if (!ped.active) return;
-    const path = ped.path;
+    if (ped.crossCooldown > 0) ped.crossCooldown = Math.max(0, ped.crossCooldown - dt);
+    if (ped.idleCooldown > 0) ped.idleCooldown = Math.max(0, ped.idleCooldown - dt);
+    if (ped.chatCooldown > 0) ped.chatCooldown = Math.max(0, ped.chatCooldown - dt);
+
     const toCharX = cp.x - ped.x, toCharZ = cp.z - ped.z;
     const charDist = Math.hypot(toCharX, toCharZ);
     // 수상한 사람: 캐릭터가 다가오면 멈춰 서서 쳐다본다
     // 길에서 만난 친구(updateStreetFriend)도 대화하는 동안은 멈춰 서서 로이를 본다
     const watching = (ped.type === "suspicious" && charDist < SUSPICIOUS_WATCH_RANGE && !currentErrand) || !!ped.talking;
-    if (!watching) {
+
+    let isStanding = watching;
+    let fx = ped.fx ?? 0, fz = ped.fz ?? 1;
+    let groundY = ped.y != null ? ped.y : y0;
+    let walkSpeedMult = 1;
+
+    if (watching) {
+      if (charDist > 1e-3) { fx = toCharX / charDist; fz = toCharZ / charDist; }
+    } else if (ped.state === "waitBus") {
+      // 버스정류장 앞에서 도로를 바라보며 대기 — 가끔 버스 오는 방향으로 고개·몸을 살짝 돌림
+      const spot = ped.busStopSpot;
+      if (!spot || desiredBusWaiters(worldHour) === 0) {
+        ped.state = "walk";
+      } else {
+        const ws = spot.waitSpots[ped.busSpotIdx] || spot.waitSpots[0];
+        const wdx = ws.x - ped.x, wdz = ws.z - ped.z, wdist = Math.hypot(wdx, wdz);
+        if (wdist > 0.16) {
+          // 버스가 먼저 떠나 탑승 취소된 경우 도로 위에 멈추지 않고 정류장 대기 자리로 복귀
+          const step = Math.min(wdist, ped.speed * dt);
+          fx = wdx / wdist; fz = wdz / wdist;
+          ped.x += fx * step;
+          ped.z += fz * step;
+          groundY = groundHeightAt(ped.x, ped.z);
+        } else {
+          isStanding = true;
+          ped.busLookTimer = (ped.busLookTimer ?? 2) - dt;
+          if (ped.busLookTimer <= 0) {
+            ped.busLookMode = ped.busLookMode === 0 ? 1 : 0;
+            ped.busLookTimer = ped.busLookMode === 1 ? (1.8 + Math.random() * 2.0) : (2.6 + Math.random() * 3.8);
+          }
+          const tx = ped.busLookMode === 1 ? (spot.roadFx * 0.45 + spot.oncomingFx * 0.89) : spot.roadFx;
+          const tz = ped.busLookMode === 1 ? (spot.roadFz * 0.45 + spot.oncomingFz * 0.89) : spot.roadFz;
+          const tl = Math.hypot(tx, tz) || 1;
+          // 부드럽게 고개/몸 방향 전환
+          const turnA = Math.min(1, dt * 3.5);
+          fx = fx + (tx / tl - fx) * turnA;
+          fz = fz + (tz / tl - fz) * turnA;
+          const fl = Math.hypot(fx, fz) || 1;
+          fx /= fl; fz /= fl;
+          groundY = ws.y ?? groundHeightAt(ped.x, ped.z);
+        }
+      }
+    } else if (ped.state === "boardBus") {
+      const car = ped.boardBusCar;
+      if (!car || !car.active || car.dwell <= 0 || car.speed > 0.5) {
+        // 버스가 먼저 출발해 버렸으면 다시 정류장 대기로 복귀
+        ped.state = ped.busStopSpot ? "waitBus" : "walk";
+        isStanding = true;
+      } else if ((ped.boardDelay || 0) > 0) {
+        ped.boardDelay -= dt;
+        isStanding = true;
+        const door = busDoorWorldPos(car, false);
+        const dx = door.x - ped.x, dz = door.z - ped.z, dist = Math.hypot(dx, dz) || 1;
+        fx = dx / dist; fz = dz / dist;
+        groundY = groundHeightAt(ped.x, ped.z);
+      } else {
+        const door = busDoorWorldPos(car, false);
+        const dx = door.x - ped.x, dz = door.z - ped.z, dist = Math.hypot(dx, dz);
+        if (dist < 0.42) {
+          // 탑승 완료! 슬롯을 비워 다음 주기에 자연스럽게 재활용
+          ped.active = false;
+          ped.state = "walk";
+          ped.boardBusCar = null;
+          return;
+        }
+        const step = Math.min(dist, ped.speed * 1.15 * dt);
+        fx = dx / dist; fz = dz / dist;
+        ped.x += fx * step;
+        ped.z += fz * step;
+        groundY = groundHeightAt(ped.x, ped.z);
+        walkSpeedMult = 1.15;
+      }
+    } else if (ped.state === "alightBus") {
+      if ((ped.alightDelay || 0) > 0) {
+        ped.alightDelay -= dt;
+        isStanding = true;
+        groundY = groundHeightAt(ped.x, ped.z);
+      } else {
+        const dx = ped.alightToX - ped.x, dz = ped.alightToZ - ped.z, dist = Math.hypot(dx, dz);
+        if (dist < 0.25) {
+          // 보도에 내려섰으면 자연스럽게 보도 보행으로 전환
+          const hit = ped.busStopSpot?.walkTarget || findNearestPedPathPoint(ped.x, ped.z, 5.0);
+          if (hit) { ped.path = hit.path; ped.d = hit.d; ped.k = 0; }
+          ped.state = "walk";
+          groundY = groundHeightAt(ped.x, ped.z);
+        } else {
+          const step = Math.min(dist, ped.speed * dt);
+          fx = dx / dist; fz = dz / dist;
+          ped.x += fx * step;
+          ped.z += fz * step;
+          groundY = groundHeightAt(ped.x, ped.z);
+        }
+      }
+    } else if (ped.state === "waitCrosswalk") {
+      const c = ped.crossing;
+      if (!c) {
+        ped.state = "walk";
+      } else {
+        ped.crossWaitTimer = (ped.crossWaitTimer || 0) + dt;
+        const dx = ped.waitX - ped.x, dz = ped.waitZ - ped.z, dist = Math.hypot(dx, dz);
+        if (dist > 0.16) {
+          // 연석 앞 대기 자리까지 걸어감
+          const step = Math.min(dist, ped.speed * dt);
+          fx = dx / dist; fz = dz / dist;
+          ped.x += fx * step;
+          ped.z += fz * step;
+          groundY = groundHeightAt(ped.x, ped.z);
+        } else {
+          // 연석 앞에서 건너편을 바라보며 신호 대기
+          isStanding = true;
+          fx = -c.rx * ped.crossSide;
+          fz = -c.rz * ped.crossSide;
+          groundY = groundHeightAt(ped.x, ped.z);
+          if (canStartCrossing(c)) {
+            ped.crossReactDelay = (ped.crossReactDelay ?? 0.25) - dt;
+            if (ped.crossReactDelay <= 0) {
+              ped.state = "crossRoad";
+              isStanding = false;
+            }
+          } else if (ped.crossWaitTimer > 42) {
+            // 혹시 신호가 꺼진 구역이면 오래 갇히지 않게 다시 보도로 복귀
+            ped.state = "walk";
+            ped.crossCooldown = 10;
+          }
+        }
+      }
+    } else if (ped.state === "crossRoad") {
+      const c = ped.crossing;
+      if (!c) {
+        ped.state = "walk";
+      } else {
+        const dx = ped.crossToX - ped.x, dz = ped.crossToZ - ped.z, dist = Math.hypot(dx, dz);
+        if (dist < 0.22) {
+          // 건너편 연석 도착 → 건너편 보도로 이어 걷기
+          const farEnd = ped.crossSide > 0 ? c.ends.neg : c.ends.pos;
+          const hit = farEnd.pathHit || findNearestPedPathPoint(ped.x, ped.z, 5.0);
+          if (hit) {
+            ped.path = hit.path;
+            ped.d = hit.d;
+            ped.k = 0;
+            // 보도 끝부분이면 안쪽 방향으로 걷기
+            if (ped.d < 1.2) ped.dir = 1;
+            else if (ped.d > ped.path.len - 1.2) ped.dir = -1;
+          }
+          ped.state = "walk";
+          ped.crossing = null;
+          ped.crossCooldown = 14 + Math.random() * 8;
+          groundY = groundHeightAt(ped.x, ped.z);
+        } else {
+          // 횡단 중 빨간불로 바뀌면 빠르게 뛰어/종종걸음으로 빠져나감
+          const hurry = c.arm && armPedState(c.arm) !== "G";
+          walkSpeedMult = hurry ? 1.42 : 1.12;
+          const step = Math.min(dist, ped.speed * walkSpeedMult * dt);
+          fx = dx / dist; fz = dz / dist;
+          ped.x += fx * step;
+          ped.z += fz * step;
+          groundY = groundHeightAt(ped.x, ped.z);
+        }
+      }
+    } else if (ped.state === "idleStop" || ped.state === "chat") {
+      isStanding = true;
+      ped.idleTimer = (ped.idleTimer || 0) - dt;
+      if (ped.idleTimer <= 0) {
+        ped.state = "walk";
+        ped.idleCooldown = 18 + Math.random() * 22;
+      }
+      groundY = ped.y != null ? ped.y : groundHeightAt(ped.x, ped.z);
+    } else {
+      // 기본 보도 보행 ("walk")
+      const path = ped.path;
       ped.d += ped.dir * ped.speed * dt;
-      if (ped.d >= path.len) { ped.d = path.len; ped.dir = -1; }
-      if (ped.d <= 0) { ped.d = 0; ped.dir = 1; }
+      let hitEnd = false;
+      if (ped.d >= path.len) { ped.d = path.len; ped.dir = -1; hitEnd = true; }
+      if (ped.d <= 0) { ped.d = 0; ped.dir = 1; hitEnd = true; }
+      const q = pathPose(path, ped.d, ped.k);
+      ped.k = q.k;
+      ped.x = q.x - q.tz * ped.lateral;
+      ped.z = q.z + q.tx * ped.lateral;
+      fx = q.tx * ped.dir; fz = q.tz * ped.dir;
+      groundY = q.y != null ? q.y : y0;
+
+      // 보도 위 횡단보도 도달 체크 (O(1): 이 보도에 붙은 0~3개만 확인)
+      if (ped.type !== "suspicious" && ped.crossCooldown <= 0 && path.crossings && path.crossings.length) {
+        for (let ci = 0; ci < path.crossings.length; ci++) {
+          const pc = path.crossings[ci];
+          if (Math.abs(ped.d - pc.d) < 0.75) {
+            ped.crossCooldown = 6; // 이번에 안 건너도 바로 매 프레임 재굴림 방지
+            if (Math.random() < (hitEnd ? 0.62 : 0.34)) {
+              enterCrosswalkWait(ped, pc.crossing, pc.side);
+              break;
+            }
+          }
+        }
+      }
+
+      // 가끔 상가·편의점 앞이나 보도에서 잠시 멈춰 서서 구경/휴식
+      if (ped.state === "walk" && ped.type !== "suspicious" && ped.idleCooldown <= 0 && Math.random() < dt * 0.28) {
+        let shopDir = null;
+        for (let si = 0; si < shopPausePts.length; si++) {
+          const sp = shopPausePts[si];
+          const dx = sp.x - ped.x, dz = sp.z - ped.z;
+          const d2 = dx * dx + dz * dz;
+          if (d2 > 0.25 && d2 < 9.0) { // 약 3~20m raw 안의 상가 쪽을 바라봄
+            const d = Math.sqrt(d2);
+            shopDir = [dx / d, dz / d];
+            break;
+          }
+        }
+        ped.state = "idleStop";
+        ped.idleTimer = 2.4 + Math.random() * 3.4;
+        ped.idleCooldown = 20 + Math.random() * 24;
+        if (shopDir) { fx = shopDir[0]; fz = shopDir[1]; }
+        isStanding = true;
+      }
     }
-    const q = pathPose(path, ped.d, ped.k);
-    ped.k = q.k;
-    ped.x = q.x - q.tz * ped.lateral;
-    ped.z = q.z + q.tx * ped.lateral;
-    let fx = q.tx * ped.dir, fz = q.tz * ped.dir;
-    if (watching && charDist > 1e-3) { fx = toCharX / charDist; fz = toCharZ / charDist; }
-    if (!watching) ped.phase += ped.speed * dt * 11;
-    const swing = watching ? 0 : Math.sin(ped.phase) * 0.5;
-    const bob = watching ? 0 : Math.abs(Math.cos(ped.phase)) * 0.008;
-    const groundY = q.y != null ? q.y : y0;
+
+    ped.fx = fx;
+    ped.fz = fz;
+    ped.y = groundY;
+
+    if (!isStanding) ped.phase += ped.speed * walkSpeedMult * dt * 11;
+    const swing = isStanding ? 0 : Math.sin(ped.phase) * 0.5;
+    const bob = isStanding ? 0 : Math.abs(Math.cos(ped.phase)) * 0.008;
+
     // 모델을 입은 사람은 박스 대신 모델을 그 자리에 세운다
     if (ped.usingModel) {
       const slot = pedModelPool.find((s) => s.ped === ped);
@@ -14006,8 +14617,9 @@ function updatePedestrians(dt) {
         slot.root.position.set(ped.x, groundY, ped.z);
         slot.root.rotation.y = Math.atan2(fx, fz);
         slot.root.scale.setScalar(ped.kid ? CHAR_SCALE * KID_SCALE : CHAR_SCALE);
-        slot.action.paused = watching; // 멈춰 서서 쳐다볼 땐 걸음도 멈춘다
-        slot.mixer.update(dt);
+        setPedSlotAnim(slot, isStanding, !!slot.justAssigned);
+        slot.justAssigned = false;
+        slot.mixer.update(dt * (isStanding ? 1 : walkSpeedMult));
         return; // 박스로는 안 그린다
       }
     }
@@ -14497,6 +15109,7 @@ function updateStreetFriend(dt) {
     for (const slot of pedModelPool) {
       const ped = slot.ped;
       if (!ped?.active || !friendGenderOfFile(slot.file)) continue;
+      if (ped.state === "crossRoad" || ped.state === "boardBus" || ped.state === "alightBus") continue;
       if (Math.hypot(ped.x - cp.x, ped.z - cp.z) > STREET_FRIEND_RADIUS) continue;
       if (ped.friendRollAt && now - ped.friendRollAt < STREET_FRIEND_REROLL_SEC) continue;
       ped.friendRollAt = now;
