@@ -12378,19 +12378,30 @@ function measureVehicleBox(model) {
     rearZ: bb.min.z,
   };
 }
-// 실제 차종 glb(순백 베이스 1개씩) — 차마다 매번 새로 불러오면 같은 텍스처·지오메트리가 메모리에
+// 실제 차종 glb(순백/페인트마스크 베이스 1개씩) — 차마다 매번 새로 불러오면 같은 텍스처·지오메트리가 메모리에
 // 중복 쌓이니, 차종당 딱 한 번만 불러와 carModelCache에 원본으로만 갖고 있고(scene에는 안 넣음)
-// 차 하나하나는 그 원본을 clone()해서 쓴다 — VRAM은 차 대수와 무관하게 차종 5개 분량으로 고정된다.
-const CAR_MODEL_TYPES = ["ray", "sorento", "avante", "granduer", "k3"]; // 일반 승용차 — 스폰 때 하나를 무작위로 고른다
+// 차 하나하나는 그 원본을 clone()해서 쓴다 — VRAM은 차 대수와 무관하게 차종 수만큼만 고정된다.
+const CAR_MODEL_TYPES = [
+  "ray", "sorento", "avante", "granduer", "k3",
+  "palisade", "benz_cclass", "gv80", "g90", "tesla_models", "bmw_530i", "bmw_m5",
+]; // 일반 승용차 — 중복 없이 골고루 배정해 모든 차종이 다양한 색으로 도로에 등장한다
 const CAR_MODEL_FILES = {
   ray: "models/car_ray.glb",
   sorento: "models/car_sorento.glb",
   avante: "models/car_avante.glb",
   granduer: "models/car_granduer.glb",
   k3: "models/car_k3.glb",
+  palisade: "models/car_palisade.glb",
+  benz_cclass: "models/car_benz_cclass.glb",
+  gv80: "models/car_gv80.glb",
+  g90: "models/car_g90.glb",
+  tesla_models: "models/car_tesla_models.glb",
+  bmw_530i: "models/car_bmw_530i.glb",
+  bmw_m5: "models/car_bmw_m5.glb",
+  police: "models/car_police.glb", // 경찰차는 원색 도장만 사용(색상 변경 제외)
   taxi: "models/car_taxi.glb",
 };
-const CAR_MODEL_VERSION = "20261213f"; // 차종 GLB만 갱신해 지형 캐시는 유지한다
+const CAR_MODEL_VERSION = "20261213g"; // 차종 GLB만 갱신해 지형 캐시는 유지한다
 const OPTIONAL_VEHICLE_GLBS = {
   truck: "models/car_truck.glb", // 사용자가 나중에 택배 탑차 GLB를 넣으면 자동으로 교체된다
 };
@@ -12525,8 +12536,8 @@ function ensureCarVisual(car) {
     model.traverse((o) => {
       if (o.isMesh) {
         o.material = o.material.clone();
-        o.material.color.setHex(car.color);
-        if (o.material.userData?.paintMaskAlpha) applyCarPaintMaskShader(o.material);
+        o.material.color.setHex(car.carKey === "police" ? 0xffffff : car.color);
+        if (car.carKey !== "police" && o.material.userData?.paintMaskAlpha) applyCarPaintMaskShader(o.material);
       }
     });
   }
@@ -13210,13 +13221,13 @@ function buildCars() {
   const brakeLights = new THREE.InstancedMesh(lampGeo, new THREE.MeshBasicMaterial({ color: 0xff2222 }), total * 2);
   const signalLights = new THREE.InstancedMesh(lampGeo, new THREE.MeshBasicMaterial({ color: 0xff9d0a }), total * 4);
   const headLights = new THREE.InstancedMesh(lampGeo, new THREE.MeshBasicMaterial({ color: 0xfff5d8 }), total * 2);
-  const taxiSign = new THREE.InstancedMesh(new THREE.BoxGeometry(0.11, 0.036, 0.046), new THREE.MeshBasicMaterial({ color: 0xffffff }), nCarSlots);
+  const taxiSign = new THREE.InstancedMesh(new THREE.BoxGeometry(0.11, 0.036, 0.046), new THREE.MeshBasicMaterial({ color: 0xffffff }), nCarSlots + 4);
   busModelCache = {};
   busModelRequested.clear();
   busModelFailed.clear();
   loadBusModels(); // busline.csv 1행 노선별 glb (없으면 유형별 기본 glb로 자동 대체)
   carModelCache = {};
-  loadCarModels(); // 차종별 glb(순백 베이스) — 차마다 clone()해서 쓴다(ensureCarVisual)
+  loadCarModels(); // 차종별 glb(순백/페인트마스크 베이스) — 차마다 clone()해서 쓴다(ensureCarVisual)
   const motoBody = new THREE.InstancedMesh(makeMotoBodyGeometry(), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4, metalness: 0.25 }), MOTO_COUNT);
   const rider = new THREE.InstancedMesh(makeRiderGeometry(), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85, vertexColors: true }), MOTO_COUNT);
   const helmetGeo = new THREE.SphereGeometry(0.05, 10, 8);
@@ -13226,10 +13237,34 @@ function buildCars() {
   const boxGeo = new THREE.BoxGeometry(0.12, 0.1, 0.11);
   boxGeo.translate(0, 0.225, -0.16);
   const deliveryBox = new THREE.InstancedMesh(boxGeo, new THREE.MeshStandardMaterial({ color: 0xffffff, map: makeDeliveryBoxTexture(), roughness: 0.65 }), MOTO_COUNT);
+  // 모든 승용차 모델(12종)이 빠짐없이 골고루 등장하도록 섞은 라운드로빈 풀 + 순찰차(원색) 1대 + 택시 3대 배정
+  const shuffledModels = CAR_MODEL_TYPES.slice();
+  for (let i = shuffledModels.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [shuffledModels[i], shuffledModels[j]] = [shuffledModels[j], shuffledModels[i]];
+  }
+  const shuffledColors = CAR_COLORS.slice();
+  for (let i = shuffledColors.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [shuffledColors[i], shuffledColors[j]] = [shuffledColors[j], shuffledColors[i]];
+  }
+  let normalCarSeq = 0;
+  const taxiSlots = new Set([2, 8, 14]);
   for (let k = 0; k < nCarSlots; k++) {
-    const isTaxi = k < CAR_COUNT && Math.random() < TAXI_CHANCE;
-    const carKey = isTaxi ? "taxi" : CAR_MODEL_TYPES[Math.floor(Math.random() * CAR_MODEL_TYPES.length)];
-    const color = isTaxi ? TAXI_COLORS[Math.floor(Math.random() * TAXI_COLORS.length)] : CAR_COLORS[Math.floor(Math.random() * CAR_COLORS.length)];
+    const isPolice = k === 1;
+    const isTaxi = !isPolice && k < CAR_COUNT && taxiSlots.has(k);
+    let carKey, color;
+    if (isPolice) {
+      carKey = "police";
+      color = 0xffffff; // 경찰차는 원색 도장 고정
+    } else if (isTaxi) {
+      carKey = "taxi";
+      color = TAXI_COLORS[Math.floor(Math.random() * TAXI_COLORS.length)];
+    } else {
+      carKey = shuffledModels[normalCarSeq % shuffledModels.length];
+      color = shuffledColors[normalCarSeq % shuffledColors.length];
+      normalCarSeq++;
+    }
     cars.push({
       active: false, index: k, type: "car", len: CAR_LEN, wid: CAR_WID,
       scripted: k === CAR_COUNT, carKey, color, model: null,
@@ -13466,6 +13501,8 @@ const TAXI_SIGN_COLORS = {
   reserved: new THREE.Color(0x22e864), // 예약 (초록 LED)
   busy: new THREE.Color(0x252a30),     // 승차중 (꺼짐)
 };
+const POLICE_STROBE_RED = new THREE.Color(0xff1e28);
+const POLICE_STROBE_BLUE = new THREE.Color(0x1b88ff);
 function updateCars(totalDt) {
   if (!carMeshes || !character) return;
   honkCooldown = Math.max(0, honkCooldown - totalDt);
@@ -13934,8 +13971,8 @@ function updateCars(totalDt) {
       const vb = car.type === "moto"
         ? { hw: 0.045, h: 0.24, frontZ: 0.145, rearZ: -0.21 }
         : (car.visBox || { hw: car.wid * 0.48, h: car.type === "bus" ? 0.42 : 0.24, frontZ: car.len * 0.48, rearZ: -car.len * 0.48 });
-      const rearY = car.type === "bus" ? vb.h * 0.28 : car.type === "truck" ? vb.h * 0.24 : car.type === "moto" ? 0.145 : vb.h * 0.42;
-      const frontY = car.type === "bus" ? vb.h * 0.25 : car.type === "truck" ? vb.h * 0.26 : car.type === "moto" ? 0.21 : vb.h * 0.38;
+      const rearY = car.type === "bus" ? vb.h * 0.28 : car.type === "truck" ? vb.h * 0.24 : car.type === "moto" ? 0.145 : car.carKey === "police" ? vb.h * 0.36 : vb.h * 0.42;
+      const frontY = car.type === "bus" ? vb.h * 0.25 : car.type === "truck" ? vb.h * 0.26 : car.type === "moto" ? 0.21 : car.carKey === "police" ? vb.h * 0.33 : vb.h * 0.38;
       const rearZ = vb.rearZ - 0.008;
       const frontZ = vb.frontZ + 0.008;
       const lampW = car.type === "moto" ? 0.036 : car.type === "bus" ? 0.068 : 0.055;
@@ -13978,6 +14015,17 @@ function updateCars(totalDt) {
         m.multiplyMatrices(base, part.makeTranslation(0, vb.h + 0.014, (vb.frontZ + vb.rearZ) * 0.5 + 0.02));
         taxiSign.setMatrixAt(nTaxiSign, m);
         taxiSign.setColorAt(nTaxiSign, TAXI_SIGN_COLORS[car.taxiState || "empty"] || TAXI_SIGN_COLORS.empty);
+        taxiSignColorDirty = true;
+        nTaxiSign++;
+      }
+      // 5) 경찰차 지붕 경광등(빨강·파랑 교대 점멸, taxiSign 인스턴스 공유 — 추가 드로우콜 0)
+      if (car.carKey === "police" && car.type === "car") {
+        const strobeRed = Math.floor(vehicleBlinkClock * 5.2) % 2 === 0;
+        const barY = vb.h - 0.008;
+        const barZ = (vb.frontZ + vb.rearZ) * 0.5 - 0.048;
+        m.multiplyMatrices(base, part.makeTranslation(strobeRed ? 0.046 : -0.046, barY, barZ)).multiply(sc.makeScale(0.62, 0.52, 0.95));
+        taxiSign.setMatrixAt(nTaxiSign, m);
+        taxiSign.setColorAt(nTaxiSign, strobeRed ? POLICE_STROBE_RED : POLICE_STROBE_BLUE);
         taxiSignColorDirty = true;
         nTaxiSign++;
       }
