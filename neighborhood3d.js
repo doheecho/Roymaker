@@ -10863,8 +10863,227 @@ function setFlySpeedMult(mult, { silent = false } = {}) {
   return flySpeedMult;
 }
 
+// ════════════════════════════════════════════════════════════════════════════
+// ── 동작 테스트(자유여행 점검용, 🪽 비행 버튼 왼쪽의 숨은 🎬 버튼) ──
+// · 부를 사람: characters.csv의 모든 캐릭터(중복 줄 제외). 누를 때마다 한 명씩 로이 옆에 세운다(인원 제한 없음).
+// · 동작: animations.csv의 모든 동작(번호·이름·클립명). 누르면 불러 둔 모두가 같은 동작을 같은 순간부터 한다.
+// · 동작 묶음은 animations.csv의 "묶음" 번호 n → models/char_roy_rise{n}.glb 로 읽는다 — rise3·4…를 올리고
+//   animations.csv에 줄만 더하면 여기 목록에 저절로 나온다.
+// ════════════════════════════════════════════════════════════════════════════
+let animTestBtnEl = null, animTestPanelEl = null;
+let animTestChars = []; // { root, mixer, actions, playing }
+let animTestPose = null; // 지금 모두가 하는 클립명
+let animTestCsvPromise = null;
+const animTestModelCache = new Map(); // glb → Promise<gltf>
+const animTestLibCache = new Map(); // 묶음 번호 → Promise<clips[]>
+
+function parseTsvCsv(text) {
+  const lines = text.split(/\r?\n/).filter((l) => l.trim() && !l.startsWith("#"));
+  const head = (lines.shift() || "").split("\t");
+  return lines.map((l) => {
+    const cols = l.split("\t");
+    const row = {};
+    head.forEach((h, i) => { row[h.trim()] = (cols[i] || "").trim(); });
+    return row;
+  });
+}
+function loadAnimTestCsv() {
+  if (!animTestCsvPromise) {
+    const get = (f) => fetch(`${f}?v=${ASSET_VERSION}`).then((r) => (r.ok ? r.text() : "")).then(parseTsvCsv).catch(() => []);
+    animTestCsvPromise = Promise.all([get("characters.csv"), get("animations.csv")]).then(([chars, anims]) => {
+      const seen = new Set();
+      const people = [];
+      chars.forEach((r) => {
+        if (!r.glb || ["중복", "변환대기", "동작용"].includes(r["상태"]) || seen.has(r.glb)) return;
+        seen.add(r.glb);
+        const name = r["캐릭터명"] && r["캐릭터명"] !== "(무작위)" ? r["캐릭터명"] : `${r["유형"] || "행인"}(${r["성별"] || ""}${r["연령"] ? " " + r["연령"] : ""})`;
+        const outfit = r["의상"] && r["의상"] !== "-" ? r["의상"] : "";
+        people.push({ glb: r.glb, label: outfit ? `${name} · ${outfit}` : name });
+      });
+      const seenClip = new Set();
+      const moves = [];
+      anims.forEach((r) => {
+        const clip = r["클립명"];
+        if (!clip || seenClip.has(clip)) return;
+        seenClip.add(clip);
+        moves.push({ no: r["번호"], pack: Number(r["묶음"]) || 1, kind: r["분류"], name: r["동작"], clip });
+      });
+      return { people, moves };
+    });
+  }
+  return animTestCsvPromise;
+}
+function loadAnimTestPack(n) {
+  if (!animTestLibCache.has(n)) {
+    let pr;
+    if (n === 1) pr = loadAnimLibrary();
+    else if (n === 2) pr = loadAnimLibraryExtra();
+    else pr = gltfLoader.loadAsync(`models/char_roy_rise${n}.glb?v=${ASSET_VERSION}`).then((g) => g.animations).catch(() => []);
+    animTestLibCache.set(n, pr);
+  }
+  return animTestLibCache.get(n);
+}
+// 동작 목록에 나오는 묶음을 전부 받아서 한 줄로 합친다(같은 이름은 앞 묶음 것)
+function loadAnimTestClips() {
+  return loadAnimTestCsv().then(({ moves }) => {
+    const packs = [...new Set([1, 2, ...moves.map((m) => m.pack)])].sort((a, b) => a - b);
+    return Promise.all(packs.map(loadAnimTestPack)).then((lists) => lists.flat());
+  });
+}
+
+function animTestSpot(i) {
+  // 로이 둘레에 해바라기 씨 배열로 겹치지 않게 늘어세운다
+  const cx = character.position.x, cz = character.position.z;
+  const a = i * 2.39996 + (character.rotation.y || 0) + Math.PI / 2;
+  const r = 0.5 + 0.2 * Math.sqrt(i);
+  const x = cx + Math.sin(a) * r;
+  const z = cz + Math.cos(a) * r;
+  return [x, groundHeightAt(x, z), z];
+}
+
+function playAnimTestOn(c, clip, syncTime = null) {
+  const next = c.actions[clip] || c.actions.Idle;
+  if (!next) return;
+  for (const act of Object.values(c.actions)) if (act !== next) act.stop();
+  next.enabled = true;
+  next.reset().setEffectiveWeight(1).setLoop(THREE.LoopRepeat, Infinity).play();
+  if (syncTime != null) next.time = syncTime;
+  c.playing = clip;
+}
+
+function summonAnimTestChar(person) {
+  if (!character) return;
+  if (!animTestModelCache.has(person.glb)) {
+    animTestModelCache.set(person.glb, gltfLoader.loadAsync(`models/${person.glb}?v=${ASSET_VERSION}`));
+  }
+  showToast(`${person.label} 부르는 중…`, 1500);
+  Promise.all([animTestModelCache.get(person.glb), loadAnimTestClips()]).then(([gltf, clips]) => {
+    if (!character) return;
+    const root = cloneSkinned(gltf.scene);
+    root.scale.setScalar(CHAR_SCALE);
+    root.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
+    const [x, y, z] = animTestSpot(animTestChars.length);
+    root.position.set(x, y, z);
+    root.rotation.y = Math.atan2(character.position.x - x, character.position.z - z); // 로이를 바라본다
+    scene.add(root);
+    const mixer = new THREE.AnimationMixer(root);
+    const actions = {};
+    registerClips(mixer, actions, clips);
+    const c = { root, mixer, actions, playing: null, label: person.label };
+    // 이미 다른 사람들이 동작 중이면 같은 박자로 끼어든다
+    const lead = animTestChars.find((o) => o.playing === animTestPose);
+    const t = lead ? lead.actions[animTestPose]?.time : null;
+    animTestChars.push(c);
+    playAnimTestOn(c, animTestPose || "Idle", t);
+    showToast(`${person.label} 등장 (지금 ${animTestChars.length}명)`, 1500);
+  }).catch((err) => {
+    console.warn("[동작 테스트] 모델을 못 불러왔어요", person.glb, err);
+    showToast(`${person.label} 모델을 못 불러왔어요`, 2000);
+  });
+}
+
+function setAnimTestPose(move) {
+  animTestPose = move.clip;
+  loadAnimTestPack(move.pack).then((clips) => {
+    // 새 묶음(rise3…)이면 이미 불러 둔 사람들에게도 클립을 걸어 준다
+    animTestChars.forEach((c) => registerClips(c.mixer, c.actions, clips));
+    if (!clips.some((cl) => cl.name === move.clip) && !animTestChars.some((c) => c.actions[move.clip])) {
+      showToast(`${move.clip} 동작이 묶음 ${move.pack}에 없어요`, 2200);
+      return;
+    }
+    animTestChars.forEach((c) => playAnimTestOn(c, move.clip, 0));
+    showToast(animTestChars.length ? `${move.name} (${move.clip}) — ${animTestChars.length}명` : "먼저 부를 사람을 골라 주세요", 1600);
+  });
+}
+
+function clearAnimTestChars() {
+  animTestChars.forEach((c) => {
+    c.mixer.stopAllAction();
+    scene.remove(c.root);
+  });
+  animTestChars = [];
+  animTestPose = null;
+}
+
+function updateAnimTestChars(dt) {
+  for (const c of animTestChars) c.mixer.update(dt);
+}
+
+function renderAnimTestPanel(view) {
+  if (!animTestPanelEl) return;
+  const p = animTestPanelEl;
+  p.innerHTML = "";
+  const head = document.createElement("div");
+  head.className = "nb-animtest-head";
+  const mk = (txt, cls, fn) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = cls;
+    b.textContent = txt;
+    b.addEventListener("click", (ev) => { ev.stopPropagation(); fn(); });
+    return b;
+  };
+  head.append(
+    mk("🧑 부를 사람 고르기", `nb-animtest-tab${view === "people" ? " active" : ""}`, () => renderAnimTestPanel("people")),
+    mk("💃 동작 고르기", `nb-animtest-tab${view === "moves" ? " active" : ""}`, () => renderAnimTestPanel("moves")),
+  );
+  p.append(head);
+  const info = document.createElement("div");
+  info.className = "nb-animtest-info";
+  info.textContent = `불러온 사람 ${animTestChars.length}명${animTestPose ? ` · 지금 동작 ${animTestPose}` : ""}`;
+  if (animTestChars.length) info.append(mk("모두 보내기", "nb-animtest-clear", () => { clearAnimTestChars(); renderAnimTestPanel(view); }));
+  p.append(info);
+  if (!view) return;
+  const list = document.createElement("div");
+  list.className = "nb-animtest-list";
+  list.textContent = "목록 읽는 중…";
+  p.append(list);
+  loadAnimTestCsv().then(({ people, moves }) => {
+    list.textContent = "";
+    if (view === "people") {
+      people.forEach((person) => list.append(mk(`${person.label}  (${person.glb.replace(/\.glb$/, "")})`, "nb-animtest-item", () => {
+        summonAnimTestChar(person);
+        setTimeout(() => { if (!animTestPanelEl.hidden) renderAnimTestPanel("people"); }, 1200);
+      })));
+    } else {
+      moves.forEach((m) => {
+        const b = mk("", `nb-animtest-item${animTestPose === m.clip ? " active" : ""}`, () => {
+          setAnimTestPose(m);
+          list.querySelectorAll(".nb-animtest-item").forEach((el) => el.classList.toggle("active", el === b));
+        });
+        b.innerHTML = `<span class="nb-animtest-no">${m.no}</span> ${m.name} <code>${m.clip}</code>`;
+        list.append(b);
+      });
+    }
+  });
+}
+
+function initAnimTestControls() {
+  animTestBtnEl = document.getElementById("neighborhood3d-animtest-btn");
+  animTestPanelEl = document.getElementById("neighborhood3d-animtest-panel");
+  if (!animTestBtnEl || !animTestPanelEl) return;
+  animTestBtnEl.addEventListener("click", (ev) => {
+    ev.stopPropagation();
+    animTestPanelEl.hidden = !animTestPanelEl.hidden;
+    animTestBtnEl.classList.toggle("active", !animTestPanelEl.hidden);
+    if (!animTestPanelEl.hidden) renderAnimTestPanel(null);
+    animTestBtnEl.blur();
+  });
+  // 패널을 누르는 동안 캐릭터 이동·카메라가 따라 움직이지 않게 한다
+  ["pointerdown", "touchstart", "wheel"].forEach((t) => animTestPanelEl.addEventListener(t, (ev) => ev.stopPropagation(), { passive: true }));
+}
+
+function syncAnimTestControls(allowed) {
+  if (animTestBtnEl) animTestBtnEl.hidden = !allowed;
+  if (!allowed && animTestPanelEl && !animTestPanelEl.hidden) {
+    animTestPanelEl.hidden = true;
+    animTestBtnEl?.classList.remove("active");
+  }
+}
+
 function syncFlyControls() {
   const allowed = canUseFlyMode();
+  syncAnimTestControls(allowed);
   if (flyGroupEl) flyGroupEl.hidden = !allowed;
   if (flyBtnEl) {
     flyBtnEl.classList.toggle("active", flyMode && allowed);
@@ -11821,6 +12040,7 @@ function animate() {
   const ridingNow = busFlowState?.phase === "riding";
   const rideDt = ridingNow ? dt * busSpeedMultiplier : dt;
   updateMovement(dt);
+  updateAnimTestChars(dt);
   updateFreeRoamClock(ridingNow ? dt * BUS_RIDE_CLOCK_SLOWDOWN * busSpeedMultiplier : dt);
   updateHomeReturnTrigger();
   updateLocalPlaceTriggers(dt);
@@ -18278,6 +18498,7 @@ async function initNeighborhood3D() {
   flyUpBtnEl = document.getElementById("neighborhood3d-fly-up");
   flyDownBtnEl = document.getElementById("neighborhood3d-fly-down");
   flyLandBtnEl = document.getElementById("neighborhood3d-fly-land");
+  initAnimTestControls();
   busStopBtnEl = document.getElementById("neighborhood3d-busstop-btn");
   ledEl = document.getElementById("neighborhood3d-led");
   ledRouteEl = document.getElementById("neighborhood3d-led-route");
