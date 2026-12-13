@@ -409,73 +409,73 @@
  },
  "models/car_benz_cclass.glb": {
   "file": "img/skyview/car_benz_cclass.webp",
-  "hash": "59aa6486b9",
-  "minX": -1.055,
-  "minZ": -2.35,
+  "hash": "1c27f761c9",
+  "minX": -1.053,
+  "minZ": -2.354,
   "width": 2.167,
   "depth": 4.75
  },
  "models/car_bmw_530i.glb": {
   "file": "img/skyview/car_bmw_530i.webp",
-  "hash": "ad5ac0a856",
-  "minX": -1.072,
-  "minZ": -2.49,
+  "hash": "877b3060ce",
+  "minX": -1.079,
+  "minZ": -2.489,
   "width": 2.167,
   "depth": 5
  },
  "models/car_bmw_m5.glb": {
   "file": "img/skyview/car_bmw_m5.webp",
-  "hash": "b548d6601c",
-  "minX": -1.049,
-  "minZ": -2.494,
+  "hash": "1364efc106",
+  "minX": -1.058,
+  "minZ": -2.491,
   "width": 2.167,
   "depth": 5
  },
  "models/car_g90.glb": {
   "file": "img/skyview/car_g90.webp",
-  "hash": "40c03151b0",
-  "minX": -1.104,
-  "minZ": -2.62,
+  "hash": "46c6a1f02f",
+  "minX": -1.106,
+  "minZ": -2.621,
   "width": 2.25,
   "depth": 5.25
  },
  "models/car_granduer.glb": {
   "file": "img/skyview/car_granduer.webp",
-  "hash": "18983773bc",
-  "minX": -1.044,
-  "minZ": -2.486,
-  "width": 2.083,
-  "depth": 5
+  "hash": "ebee1fa954",
+  "minX": -1.043,
+  "minZ": -2.51,
+  "width": 2.167,
+  "depth": 5.083
  },
  "models/car_gv80.glb": {
   "file": "img/skyview/car_gv80.webp",
-  "hash": "1ed2fb1e96",
-  "minX": -1.057,
-  "minZ": -2.47,
+  "hash": "7ad9c9509b",
+  "minX": -1.064,
+  "minZ": -2.472,
   "width": 2.167,
   "depth": 5
  },
  "models/car_k3.glb": {
   "file": "img/skyview/car_k3.webp",
-  "hash": "d9b2b9a669",
-  "minX": -0.946,
-  "minZ": -2.313,
+  "hash": "56b567a3b7",
+  "minX": -0.944,
+  "minZ": -2.322,
   "width": 1.917,
   "depth": 4.667
  },
  "models/car_palisade.glb": {
   "file": "img/skyview/car_palisade.webp",
-  "hash": "d3c2e6f474",
-  "minX": -1.16,
+  "hash": "14f80edd9d",
+  "minX": -1.141,
   "minZ": -2.492,
   "width": 2.333,
   "depth": 5
  },
  "models/car_police.glb": {
   "file": "img/skyview/car_police.webp",
-  "hash": "0cc12e8346",
-  "minX": -1.024,
-  "minZ": -2.433,
+  "hash": "7673ed54d6",
+  "minX": -0.997,
+  "minZ": -2.436,
   "width": 2.083,
   "depth": 4.917
  },
@@ -505,9 +505,9 @@
  },
  "models/car_tesla_models.glb": {
   "file": "img/skyview/car_tesla_models.webp",
-  "hash": "ef916302bf",
-  "minX": -1.1,
-  "minZ": -2.493,
+  "hash": "eb73098f1f",
+  "minX": -1.127,
+  "minZ": -2.49,
   "width": 2.25,
   "depth": 5
  },
