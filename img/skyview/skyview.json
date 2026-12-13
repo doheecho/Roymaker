@@ -439,6 +439,14 @@
   "width": 2.25,
   "depth": 5
  },
+ "models/char_babyman.glb": {
+  "file": "img/skyview/char_babyman.webp",
+  "hash": "4be3406e1a",
+  "minX": -0.595,
+  "minZ": -0.468,
+  "width": 1.25,
+  "depth": 1
+ },
  "models/char_bf1.glb": {
   "file": "img/skyview/char_bf1.webp",
   "hash": "7e6960a348",
@@ -463,6 +471,14 @@
   "width": 1.333,
   "depth": 0.667
  },
+ "models/char_bf4.glb": {
+  "file": "img/skyview/char_bf4.webp",
+  "hash": "fa72fcccf5",
+  "minX": -0.504,
+  "minZ": -0.324,
+  "width": 1.083,
+  "depth": 0.667
+ },
  "models/char_dad.glb": {
   "file": "img/skyview/char_dad.webp",
   "hash": "6d79b59076",
@@ -470,6 +486,14 @@
   "minZ": -0.288,
   "width": 1.417,
   "depth": 0.583
+ },
+ "models/char_gf0.glb": {
+  "file": "img/skyview/char_gf0.webp",
+  "hash": "2c2400491d",
+  "minX": -0.663,
+  "minZ": -0.362,
+  "width": 1.333,
+  "depth": 0.75
  },
  "models/char_gf1.glb": {
   "file": "img/skyview/char_gf1.webp",
@@ -495,12 +519,36 @@
   "width": 1.333,
   "depth": 0.667
  },
+ "models/char_karina.glb": {
+  "file": "img/skyview/char_karina.webp",
+  "hash": "360b6a19e7",
+  "minX": -0.502,
+  "minZ": -0.329,
+  "width": 1.083,
+  "depth": 0.667
+ },
+ "models/char_man.glb": {
+  "file": "img/skyview/char_man.webp",
+  "hash": "b2382cdb3e",
+  "minX": -0.639,
+  "minZ": -0.223,
+  "width": 1.333,
+  "depth": 0.5
+ },
  "models/char_man1.glb": {
   "file": "img/skyview/char_man1.webp",
   "hash": "cf4ec7271c",
   "minX": -0.569,
   "minZ": -0.233,
   "width": 1.167,
+  "depth": 0.5
+ },
+ "models/char_man2_gentleman.glb": {
+  "file": "img/skyview/char_man2_gentleman.webp",
+  "hash": "47b5db261e",
+  "minX": -0.586,
+  "minZ": -0.23,
+  "width": 1.25,
   "depth": 0.5
  },
  "models/char_mom.glb": {
@@ -630,6 +678,46 @@
   "minZ": -0.259,
   "width": 1.333,
   "depth": 0.583
+ },
+ "models/char_woman1_newjeans.glb": {
+  "file": "img/skyview/char_woman1_newjeans.webp",
+  "hash": "9e9d757de3",
+  "minX": -0.527,
+  "minZ": -0.319,
+  "width": 1.083,
+  "depth": 0.667
+ },
+ "models/char_woman2_50s.glb": {
+  "file": "img/skyview/char_woman2_50s.webp",
+  "hash": "8cdad168d4",
+  "minX": -0.616,
+  "minZ": -0.257,
+  "width": 1.25,
+  "depth": 0.583
+ },
+ "models/char_woman3_dongtan.glb": {
+  "file": "img/skyview/char_woman3_dongtan.webp",
+  "hash": "f18287b663",
+  "minX": -0.538,
+  "minZ": -0.34,
+  "width": 1.083,
+  "depth": 0.75
+ },
+ "models/char_woman5_glasses.glb": {
+  "file": "img/skyview/char_woman5_glasses.webp",
+  "hash": "a5157d5a24",
+  "minX": -0.6,
+  "minZ": -0.265,
+  "width": 1.25,
+  "depth": 0.583
+ },
+ "models/char_woman5_sh.glb": {
+  "file": "img/skyview/char_woman5_sh.webp",
+  "hash": "0826debdde",
+  "minX": -0.612,
+  "minZ": -0.188,
+  "width": 1.25,
+  "depth": 0.417
  },
  "models/emart24+105.glb": {
   "file": "img/skyview/emart24+105.webp",
