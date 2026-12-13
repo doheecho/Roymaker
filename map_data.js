@@ -417,7 +417,7 @@ export const PLACES = [
   { id: 523, name: "DDP", floors: 15, type: "상가", x: -1925.7, z: -2153.2, model: "models/place_DDP.glb", rotationDeg: -2.1, scaleRatio: 1.5 },
   { id: 524, name: "", floors: 15, type: "상가", x: -2129.1, z: -2425.5, model: "models/place_두타몰.glb", scaleRatio: 1.3 },
   { id: 525, name: "", floors: 15, type: "상가", x: -2280.1, z: -2451.5, model: "models/place_동현아.glb", rotationDeg: -0.8, scaleRatio: 1.4 },
-  { id: 526, name: "", floors: 15, type: "상가", x: -2078.5, z: -2973.4, model: "models/place_흥인지문.glb", rotationDeg: -0.8, scaleRatio: 1.4 },
+  { id: 526, name: "", floors: 15, type: "상가", x: -2095.6, z: -3014.2, model: "models/place_흥인지문.glb", rotationDeg: 20.4, scaleRatio: 1.5 },
   { id: 527, name: "충무아트센터", floors: 15, type: "아파트", x: -1307.9, z: -1969.8, model: "models/place_충무아트센터.glb", scaleRatio: 1.5 },
   { id: 528, name: "", floors: 15, type: "식당", x: 1662.9, z: -1116.8, model: "models/place_스시도쿠.glb" },
   { id: 529, name: "", floors: 15, type: "식당", x: 1840.8, z: -1024.8, model: "models/place_서울숲삼부101.glb", scaleRatio: 1.4 },
@@ -429,6 +429,7 @@ export const PLACES = [
   { id: 535, name: "", floors: 15, type: "식당", x: 1748.9, z: -1064.2, model: "models/place_서울숲삼부106.glb", rotationDeg: -1.8, scaleRatio: 1.4 },
   { id: 536, name: "", floors: 15, type: "식당", x: 1695.5, z: -1088.8, model: "models/place_블루라군.glb", rotationDeg: -1.8, scaleRatio: 1.4 },
   { id: 537, name: "", floors: 15, type: "식당", x: 1883, z: -818.7, model: "models/place_서울숲삼부상가.glb" },
+  { id: 538, name: "숭례문", floors: 15, type: "기타", x: -6748.9, z: -901.6, model: "models/place_숭례문.glb", rotationDeg: -111.5, scaleRatio: 1.5 },
 ];
 
 // 2026-11-21 갱신: 금호파크힐스 단지 주변(위 네 상수로 폭을 정하던 구간 중 old raw 기준
@@ -936,6 +937,11 @@ export const ROAD_SEGMENTS = [
   { a: [1331.1, -1484.7], b: [1267.3, -1397.1], width: 10, sidewalk: 5 },
   { a: [1267.3, -1397.1], b: [1544.8, -1147.2], width: 25, curve: [1468.3, -1260.5], sidewalk: 15 },
   { a: [3274.4, -2592.5], b: [3395.1, -2673.9], width: 20, sidewalk: 10, lanes: 4 },
+  { a: [-2267.5, -1985.2], b: [-2004.2, -2461.6], width: 30, sidewalk: 10 },
+  { a: [-2004.2, -2461.6], b: [-2011.9, -2670.5], width: 30, sidewalk: 10 },
+  { a: [-2011.9, -2670.5], b: [-2094.9, -2908.7], width: 30, curve: [-2022.7, -2804.9], sidewalk: 10 },
+  { a: [-2094.9, -2908.7], b: [-2584.8, -3569.2], width: 20, sidewalk: 10 },
+  { a: [-2347.6, -1668.1], b: [-4258.2, -1114.3], width: 30, sidewalk: 10 },
 ];
 
 // ── 가로수(TREES) ──
@@ -1088,5 +1094,5 @@ export const WATERS = [
 // style: "town" = 주택가(shops: 큰길가 상가·1층 가게 섞기, apts: 5층 소규모 아파트 섞기)
 //        "oldapt" = 15층 구축 대단지(apt_complexes.js 단지 생성기) / "empty" = 비우기(다른 구역 안에 구멍)
 export const FILL_ZONES = [
-  { name: "주택가 1", style: "town", shops: true, apts: true, pts: [[-1178.6, -1497.9], [-759.6, -1090.1], [-640.4, -1175.5], [-509.5, -1218.3], [-507.3, -1254.6], [-332.9, -1331.7], [-374.8, -1440.7], [-295, -1786.1], [-395.6, -1819.2], [-502.2, -1826], [-603.4, -1835], [-848.7, -1810.2], [-1013.2, -1775.7], [-1029.4, -1640.1], [-1080.3, -1517.6], [-1089.6, -1498.4], [-1160.5, -1541.5]] },
+  { name: "주택가 1", style: "town", shops: true, apts: true, pts: [[-1508.2, -1184.2], [-1089.2, -776.4], [-970, -861.8], [-839.1, -904.6], [-836.9, -940.9], [-662.5, -1018], [-704.4, -1127], [-624.6, -1472.4], [-725.2, -1505.5], [-831.8, -1512.3], [-933, -1521.3], [-1178.3, -1496.5], [-1342.8, -1462], [-1359, -1326.4], [-1409.9, -1203.9], [-1419.2, -1184.7], [-1490.1, -1227.8]] },
 ];
