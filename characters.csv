@@ -6,7 +6,9 @@
 # 코디ID: item.csv의 옷(set_NN)과 연결 — neighborhood3d.js의 OUTFIT_MODELS와 같아야 한다. "-"는 연결된 코디 없음
 # 동작: 묶음1 = char_roy_rise1.glb(걷기·대기·발차기 등 20개), 묶음2 = char_roy_rise2.glb(춤·수영 등 20개),
 #       공유 = 동작이 안 구워져 있고 위 두 묶음을 빌려 쓴다(캐릭터가 전부 같은 믹사모 뼈대 28개라서 가능). animations.csv 참고
-# 상태: 사용중 / 동작용 / 변환대기(glb를 아직 안 만들었다) / 중복(내용이 똑같은 파일)
+# 상태: 사용중 / 동작용 / 최적화대기(model_meshy/에 glb는 나왔지만 40MB짜리 원본 — optimize_glb.py를
+#       돌려 1MB 아래로 줄이고 models/로 옮겨야 한다) / 변환대기(glb를 아직 안 만들었다) / 중복(내용이 똑같은 파일)
+# ※ 상태가 "변환대기"인 줄의 glb 이름은 아직 정해진 게 아니라 제안이다 — 변환할 때 쓴 이름으로 고쳐 주세요
 # meshy원본명: Meshy가 지어 준 긴 이름 앞부분 — 모델을 다시 받거나 찾을 때 쓴다
 # ※ 3d_altima.zip은 캐릭터가 아니라 차(White Nissan Sedan, 동작 없음)라서 이 표에 없다 → models/car_altima.glb 로 따로 쓴다
 키	glb	캐릭터ID	캐릭터명	유형	의상	코디ID	성별	연령	동작	상태	meshy원본명	비고
@@ -36,13 +38,13 @@ bf3	char_bf3.glb	bf3	남자아이3	친구	-	-	남	어린이	공유	사용중	T_R
 man1_50s	char_man1.glb	man1	어른남성1	행인	-	-	남	50대	공유	사용중	Gentle_Explorer	zip 이름은 man1_50s인데 glb는 char_man1.glb다
 babyman	char_babyman.glb	babyman		행인	-	-			공유	변환대기	Little_Sunshine	캐릭터명·유형·나이를 채워 주세요
 bf4	char_bf4.glb	bf4	남자아이4	친구	-	-	남	어린이	공유	변환대기	Brave_Little_Explorer	
-gf0	char_gf0.glb	gf0	여자아이0	친구	-	-	여	어린이	공유	변환대기	Pink_Schoolgirl_Doll	번호가 0이라 gf1~3 앞인지 확인해 주세요
+gf0	char_gf0.glb	gf0	여자아이0	친구	-	-	여	어린이	공유	최적화대기	Pink_Schoolgirl_Doll	model_meshy/에 glb가 나와 있다(43MB) — 최적화 뒤 models/로 옮기면 된다
 karina	char_karina.glb	karina		행인	산타 복장	-	여	어른	공유	변환대기	Santa_Belle	캐릭터명을 채워 주세요(zip 이름은 karina)
 man	char_man.glb	man		행인	-	-	남	어른	공유	변환대기	City_Explorer	man3_univ와 Meshy 원본이 같다 — 둘 중 하나만 쓰면 된다
 man2_gentleman	char_man2.glb	man2	어른남성2	행인	신사 차림	-	남	어른	공유	변환대기	Milo_Parker	
 man3_univ	char_man3.glb	man3	어른남성3	행인	-	-	남	청년	공유	변환대기	City_Explorer	3d_man.zip과 Meshy 원본이 같다 — 둘 중 하나만 쓰면 된다
-woman2_40s	char_woman2.glb	woman2	어른여성2	행인	-	-	여	40대	공유	변환대기	Maya_in_Motion	엄마(Maya_in_Stripes)와 같은 Maya 계열 얼굴
-woman3_newjeans	char_woman3.glb	woman3	어른여성3	행인	후드티	-	여	어른	공유	변환대기	Hoodie_Harmony	
-woman4_dongtan	char_woman4.glb	woman4	어른여성4	행인	베이지 차림	-	여	어른	공유	변환대기	Sophia_in_Beige	
+woman2_40s	char_woman2_50s.glb	woman2	어른여성2	행인	-	-	여	50대	공유	최적화대기	Maya_in_Motion	glb가 나와 있다(39MB). zip 이름은 40s인데 glb 이름은 50s — 나이를 확인해 주세요
+woman3_newjeans	char_woman1_newjeans.glb	woman1	어른여성1	행인	후드티	-	여	어른	공유	최적화대기	Hoodie_Harmony	glb가 나와 있다(38MB). zip은 woman3인데 glb는 woman1 — 번호를 다시 매긴 듯합니다
+woman4_dongtan	char_woman3_dongtan.glb	woman3	어른여성3	행인	베이지 차림	-	여	어른	공유	최적화대기	Sophia_in_Beige	glb가 나와 있다(43MB). zip은 woman4인데 glb는 woman3
 woman5_glasses	char_woman5.glb	woman5	어른여성5	행인	안경	-	여	어른	공유	변환대기	Joyful_Everyday_Stroll	woman5_sh와 zip 번호가 겹친다 — 번호를 정리해 주세요
 woman5_sh	char_woman6.glb	woman6		행인	-	-	여	어른	공유	변환대기	Casual_Smile	zip 이름이 woman5로 겹쳐서 glb는 woman6으로 적어 뒀다 — 확인해 주세요
