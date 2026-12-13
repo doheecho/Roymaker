@@ -12381,14 +12381,16 @@ function measureVehicleBox(model) {
 // 실제 차종 glb(순백 베이스 1개씩) — 차마다 매번 새로 불러오면 같은 텍스처·지오메트리가 메모리에
 // 중복 쌓이니, 차종당 딱 한 번만 불러와 carModelCache에 원본으로만 갖고 있고(scene에는 안 넣음)
 // 차 하나하나는 그 원본을 clone()해서 쓴다 — VRAM은 차 대수와 무관하게 차종 5개 분량으로 고정된다.
-const CAR_MODEL_TYPES = ["ray", "sorento", "avante", "granduer"]; // 일반 승용차 — 스폰 때 하나를 무작위로 고른다
+const CAR_MODEL_TYPES = ["ray", "sorento", "avante", "granduer", "k3"]; // 일반 승용차 — 스폰 때 하나를 무작위로 고른다
 const CAR_MODEL_FILES = {
   ray: "models/car_ray.glb",
   sorento: "models/car_sorento.glb",
   avante: "models/car_avante.glb",
   granduer: "models/car_granduer.glb",
+  k3: "models/car_k3.glb",
   taxi: "models/car_taxi.glb",
 };
+const CAR_MODEL_VERSION = "20261213f"; // 차종 GLB만 갱신해 지형 캐시는 유지한다
 const OPTIONAL_VEHICLE_GLBS = {
   truck: "models/car_truck.glb", // 사용자가 나중에 택배 탑차 GLB를 넣으면 자동으로 교체된다
 };
@@ -12398,7 +12400,7 @@ let carModelCache = {}; // key -> 로드된 원본 Object3D(절대 scene에 안 
 function loadCarModels() {
   Object.entries(CAR_MODEL_FILES).forEach(([key, path]) => {
     gltfLoader.load(
-      `${path}?v=${ASSET_VERSION}`,
+      `${path}?v=${CAR_MODEL_VERSION}`,
       (gltf) => {
         const model = gltf.scene;
         model.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
@@ -12410,7 +12412,7 @@ function loadCarModels() {
   });
   Object.entries(OPTIONAL_VEHICLE_GLBS).forEach(([key, path]) => {
     gltfLoader.load(
-      `${path}?v=${ASSET_VERSION}`,
+      `${path}?v=${CAR_MODEL_VERSION}`,
       (gltf) => {
         const model = gltf.scene;
         model.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
@@ -12488,6 +12490,21 @@ function makeDeliveryTruckModel(cabHex, stripeHex) {
   }
   return grp;
 }
+// 페인트 마스크 알파(baseColorTexture.a)가 들어 있는 차종 GLB(그랜저·K3 등)는
+// 휠·유리·헤드라이트·테일라이트·번호판은 원래 색을 유지하고 도장면만 차 색으로 바꾼다(1드로우콜·셰이더 프로그램 공유).
+function applyCarPaintMaskShader(mat) {
+  mat.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <map_fragment>",
+      `#ifdef USE_MAP
+        vec4 sampledDiffuseColor = texture2D( map, vMapUv );
+        float paintMask = smoothstep( 0.05, 0.95, sampledDiffuseColor.a );
+        diffuseColor.rgb = sampledDiffuseColor.rgb * mix( vec3( 1.0 ), diffuseColor.rgb, paintMask );
+      #endif`
+    );
+  };
+  mat.customProgramCacheKey = () => "car-paint-mask-v1";
+}
 // 차 한 대가 처음 등장할 때 딱 한 번만 원본을 clone()해 자기 몸체(car.model)로 삼고, 재질도
 // clone()해서 색을 입힌다(원본 재질을 직접 바꾸면 같은 차종 전부가 같이 바뀐다). 한 번 만든
 // model은 재스폰 때도 그대로 재사용 — 매번 다시 만들지 않는다.
@@ -12509,6 +12526,7 @@ function ensureCarVisual(car) {
       if (o.isMesh) {
         o.material = o.material.clone();
         o.material.color.setHex(car.color);
+        if (o.material.userData?.paintMaskAlpha) applyCarPaintMaskShader(o.material);
       }
     });
   }
