@@ -1775,6 +1775,14 @@
   "width": 133.089,
   "depth": 41.417
  },
+ "models/place_숭례문.glb": {
+  "file": "img/skyview/place_숭례문.webp",
+  "hash": "7d4f082d5b",
+  "minX": -33.4,
+  "minZ": -12.772,
+  "width": 99.965,
+  "depth": 32.411
+ },
  "models/place_스시도쿠.glb": {
   "file": "img/skyview/place_스시도쿠.webp",
   "hash": "9e6744268b",
