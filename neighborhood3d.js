@@ -827,7 +827,8 @@ async function buildStaticScene() {
   buildSky();
   buildCars();
   buildPedestrians();
-  buildPedestrianModels(); // 가까운 행인용 3D 모델(gf1~3) — 받는 즉시 박스 대신 쓰인다
+  buildPedestrianModels(); // 가까운 행인용 3D 모델 — 받는 즉시 박스 대신 쓰인다
+  buildEventCharacters(); // 길 잃은 아이(재이)·산타카리나 — 일반 행인과 달리 따로 등장한다
   buildGeumbukCrowd();
   buildShopSigns();
   buildSchoolZoneBoards();
@@ -10376,6 +10377,13 @@ function updateHud() {
     updateGoalHud();
     return;
   }
+  // 재이를 집까지 데려가는 중이면 남은 시간·거리를 HUD에 보여 준다(명세서 §13-5)
+  const jaeiText = lostChildHudText();
+  if (jaeiText) {
+    hudEl.textContent = jaeiText;
+    updateGoalHud();
+    return;
+  }
   if (flyMode && character) {
     const rx = (character.position.x / WORLD_SCALE).toFixed(0);
     const rz = (character.position.z / WORLD_SCALE).toFixed(0);
@@ -11625,6 +11633,8 @@ function animate() {
   updateSky(dt);
   updateWater(dt);
   updatePedestrians(dt);
+  updateLostChild(dt); // 길 잃은 아이(재이) — 등장·따라오기·도착 판정
+  updateKarina(dt); // 산타카리나 — 보도를 혼자 걸어다닌다
   updateGeumbukCrowd(dt);
   updateSchoolZone(dt);
   updateSound(dt);
@@ -14021,6 +14031,286 @@ function updatePedestrians(dt) {
 }
 
 // ════════════════════════════════════════════════════════════════════════════
+// ── 길 잃은 아이(재이) 데려다주기 · 특별 캐릭터(산타카리나) ──
+// 설정은 명세서 §13-5(재이)·§13-6(산타카리나), 캐릭터 정보는 characters.csv에 있다.
+// 이 둘은 일반 행인(PED_MODEL_FILES)과 달리 따로 등장하는 캐릭터다.
+// 조정할 숫자는 전부 아래 상수에 모아 뒀다 — 값만 바꾸면 동작이 달라진다.
+// ════════════════════════════════════════════════════════════════════════════
+const JAEI_MODEL = "char_babyman.glb";
+const JAEI_SCALE_MULT = 0.85; // 로이보다 조금 작게(CHAR_SCALE에 곱한다)
+const JAEI_SPAWN_MIN = 10; // 로이에게서 이만큼(월드) 떨어진 보도에 세운다 — 너무 가까우면 바로 발견된다
+const JAEI_SPAWN_MAX = 26;
+const JAEI_HOME_MIN_RAW = 70; // 재이 집은 재이가 선 자리에서 raw 이만큼 ~ 이만큼 떨어진 아파트로 고른다
+const JAEI_HOME_MAX_RAW = 420;
+const JAEI_TALK_RADIUS = 1.4; // 이 거리 안으로 들어가면 재이가 말을 건다
+const JAEI_ARRIVE_RADIUS_RAW = 40; // 집 아파트까지 raw 이 거리 안에 들어가면 도착으로 본다
+const JAEI_TIME_LIMIT_SEC = 300; // "제때" — 이 시간 안에 데려다줘야 성공
+const JAEI_HURRY_WARN_SEC = 60; // 남은 시간이 이보다 적으면 HUD에 서두르라고 띄운다
+const JAEI_FOLLOW_GAP = 0.9; // 로이 뒤 이 거리를 지키며 따라온다
+// 보상(사장님 설정: 인싸력과 신뢰가 "크게" 상승, 용돈 10,000원).
+// 수치는 main.js의 grantLostChildReward에서 쓴다 — 여기 값을 바꾸면 그쪽도 같이 봐야 한다.
+const JAEI_REWARD_TEXT = "인싸력·사회성·자존감·신뢰 상승 + 용돈 10,000원";
+
+const KARINA_MODEL = "char_karina.glb";
+const KARINA_SPEED = 0.5; // 보도를 걷는 속도(일반 행인과 같은 단위)
+const KARINA_TALK_RADIUS = 1.6;
+const KARINA_GREET_COOLDOWN = 30; // 같은 인사를 이 초만큼은 다시 하지 않는다
+
+let jaei = null; // { root, mixer, actions, playing, state, home, timeLeft, lookPhase }
+let karina = null; // { root, mixer, actions, playing, path, d, dir, greetCd }
+let eventCharsLoading = false;
+let jaeiSpawnTimer = 0;
+let jaeiDoneDay = null; // 하루 한 번만 — 성공·실패로 끝난 날 번호
+
+// 동작은 캐릭터 동작 묶음(char_roy_rise1.glb)을 빌려 쓴다 — 모두 같은 믹사모 뼈대라서 된다.
+function loadEventCharacter(file) {
+  return Promise.all([
+    loadAnimLibrary(),
+    gltfLoader.loadAsync(`models/${file}?v=${ASSET_VERSION}`),
+  ]).then(([libClips, gltf]) => {
+    const root = gltf.scene;
+    root.visible = false;
+    root.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+    scene.add(root);
+    const mixer = new THREE.AnimationMixer(root);
+    const actions = {};
+    registerClips(mixer, actions, libClips);
+    return { root, mixer, actions, playing: null };
+  }).catch((err) => {
+    console.warn("[이벤트 캐릭터] 모델을 못 불러왔어요", file, err);
+    return null;
+  });
+}
+
+function buildEventCharacters() {
+  if (eventCharsLoading) return;
+  eventCharsLoading = true;
+  loadEventCharacter(JAEI_MODEL).then((c) => {
+    if (!c) return;
+    c.root.scale.setScalar(CHAR_SCALE * JAEI_SCALE_MULT);
+    c.state = "idle";
+    jaei = c;
+  });
+  loadEventCharacter(KARINA_MODEL).then((c) => {
+    if (!c) return;
+    c.root.scale.setScalar(CHAR_SCALE);
+    c.greetCd = 0;
+    karina = c;
+    spawnKarina();
+  });
+}
+
+// 동작을 부드럽게 바꿔 준다(같은 동작을 다시 걸면 아무 일도 안 한다)
+function playEventCharClip(c, name) {
+  if (!c || c.playing === name) return;
+  const next = c.actions[name];
+  if (!next) return;
+  const prev = c.playing ? c.actions[c.playing] : null;
+  if (prev && prev !== next) prev.fadeOut(0.2);
+  next.reset().setLoop(THREE.LoopRepeat, Infinity).fadeIn(0.2).play();
+  c.playing = name;
+}
+
+// 보도(pedPaths) 위에서 로이와 적당히 떨어진 자리를 찾는다
+function findSidewalkSpot(minD, maxD, tries = 60) {
+  if (!character || !pedPaths.length) return null;
+  const cp = character.position;
+  for (let i = 0; i < tries; i++) {
+    const path = pedPaths[Math.floor(Math.random() * pedPaths.length)];
+    if (!path?.len) continue;
+    const q = pointAlongPolyline(path.pts, Math.random() * path.len);
+    const d = Math.hypot(q.x - cp.x, q.z - cp.z);
+    if (d < minD || d > maxD) continue;
+    return { x: q.x, z: q.z, path, d: 0 };
+  }
+  return null;
+}
+
+// 재이 집 — map_data.js의 아파트 중 우리집이 아니고 "○○○동"으로 이름이 붙은 곳에서 고른다
+function pickJaeiHome(fromX, fromZ) {
+  const apts = PLACES.filter((p) => p.type === "아파트" && !p.home && typeof p.name === "string" && /\d+동/.test(p.name));
+  const ok = apts.filter((p) => {
+    const raw = Math.hypot(p.x * WORLD_SCALE - fromX, p.z * WORLD_SCALE - fromZ) / WORLD_SCALE;
+    return raw >= JAEI_HOME_MIN_RAW && raw <= JAEI_HOME_MAX_RAW;
+  });
+  const pool = ok.length ? ok : apts;
+  return pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
+}
+
+function spawnJaei() {
+  if (!jaei || jaei.state !== "idle") return false;
+  const spot = findSidewalkSpot(JAEI_SPAWN_MIN, JAEI_SPAWN_MAX);
+  if (!spot) return false;
+  const home = pickJaeiHome(spot.x, spot.z);
+  if (!home) return false;
+  jaei.home = home;
+  jaei.root.position.set(spot.x, groundHeightAt(spot.x, spot.z), spot.z);
+  jaei.root.visible = true;
+  jaei.state = "waiting";
+  jaei.lookPhase = Math.random() * 6;
+  jaei.timeLeft = JAEI_TIME_LIMIT_SEC;
+  playEventCharClip(jaei, "Idle_02");
+  return true;
+}
+
+function startJaeiEscort() {
+  if (!jaei || jaei.state !== "waiting") return;
+  jaei.state = "following";
+  jaei.timeLeft = JAEI_TIME_LIMIT_SEC;
+  showToast(`🧒 재이: "엄마를 잃어버렸어요… 우리 집은 ${jaei.home.name}이에요. 데려다줄 수 있어요?"`, 4200);
+  updateHud();
+}
+
+function finishJaei(success) {
+  if (!jaei || jaei.state !== "following") return;
+  jaei.state = success ? "done" : "failed";
+  jaeiDoneDay = window.getAdventureStatContext?.()?.day ?? jaeiDoneDay;
+  jaei.root.visible = false;
+  updateHud();
+  if (!success) {
+    showToast('🧒 재이가 지쳐서 그 자리에 앉았다 — 다음에 다시 도와주자', 3600);
+    return;
+  }
+  showToast(`👩 재이 엄마: "우리 재이를 집까지 데려다줘서 정말 고마워요!"`, 4000);
+  setTimeout(() => showToast("📱 재이 엄마가 엄마에게 연락했다 — 엄마가 로이를 아주 자랑스러워한다", 4000), 4200);
+  setTimeout(() => {
+    const text = window.grantLostChildReward?.();
+    showToast(`🎉 ${text || JAEI_REWARD_TEXT}`, 4600);
+  }, 8400);
+}
+
+function updateLostChild(dt) {
+  if (!jaei || !character) return;
+  jaei.mixer.update(dt);
+  // 심부름·비행 점검 중에는 끼어들지 않는다
+  if (currentErrand || flyMode) return;
+
+  // 오늘 이미 끝났으면 쉬고, 날이 바뀌면 다시 등장할 수 있게 되돌린다(하루 한 번)
+  if (jaei.state === "done" || jaei.state === "failed") {
+    const day = window.getAdventureStatContext?.()?.day ?? null;
+    if (day != null && jaeiDoneDay != null && day !== jaeiDoneDay) {
+      jaei.state = "idle";
+      jaeiDoneDay = null;
+    }
+    return;
+  }
+
+  if (jaei.state === "idle") {
+    jaeiSpawnTimer += dt;
+    if (jaeiSpawnTimer > 2) { jaeiSpawnTimer = 0; spawnJaei(); }
+    return;
+  }
+
+  const cp = character.position;
+  if (jaei.state === "waiting") {
+    // 너무 멀어졌으면 치우고 나중에 가까운 데 다시 세운다(맵 반대편에 영구히 서 있지 않게)
+    if (Math.hypot(cp.x - jaei.root.position.x, cp.z - jaei.root.position.z) > PED_DESPAWN) {
+      jaei.root.visible = false;
+      jaei.state = "idle";
+      return;
+    }
+    // 두리번거린다 — 천천히 좌우를 살핀다
+    jaei.lookPhase += dt;
+    jaei.root.rotation.y = Math.sin(jaei.lookPhase * 0.8) * 1.1;
+    playEventCharClip(jaei, "Idle_02");
+    if (Math.hypot(cp.x - jaei.root.position.x, cp.z - jaei.root.position.z) < JAEI_TALK_RADIUS) startJaeiEscort();
+    return;
+  }
+  if (jaei.state !== "following") return;
+
+  // 로이 뒤를 따라온다 — 뛰어도 안 뒤처지게 로이 최고 속도보다 조금 빠르게 둔다
+  const rotY = character.rotation.y;
+  const tx = cp.x - Math.sin(rotY) * JAEI_FOLLOW_GAP;
+  const tz = cp.z - Math.cos(rotY) * JAEI_FOLLOW_GAP;
+  const dx = tx - jaei.root.position.x;
+  const dz = tz - jaei.root.position.z;
+  const dist = Math.hypot(dx, dz);
+  const maxStep = RUN_SPEED * 1.05 * dt;
+  if (dist > 0.06) {
+    const step = Math.min(dist, maxStep);
+    const nx = jaei.root.position.x + (dx / dist) * step;
+    const nz = jaei.root.position.z + (dz / dist) * step;
+    jaei.root.position.set(nx, groundHeightAt(nx, nz), nz);
+    jaei.root.rotation.y = Math.atan2(dx, dz);
+    playEventCharClip(jaei, step > maxStep * 0.15 ? "Walking" : "Idle_02");
+  } else {
+    jaei.root.rotation.y = rotY;
+    playEventCharClip(jaei, "Idle_02");
+  }
+
+  // 도착 판정 — 집 아파트 가까이 가면 성공, 시간이 다 되면 실패
+  const hx = jaei.home.x * WORLD_SCALE;
+  const hz = jaei.home.z * WORLD_SCALE;
+  if (Math.hypot(cp.x - hx, cp.z - hz) < JAEI_ARRIVE_RADIUS_RAW * WORLD_SCALE) { finishJaei(true); return; }
+  jaei.timeLeft -= dt;
+  if (jaei.timeLeft <= 0) { finishJaei(false); return; }
+  // updateHud는 매 프레임 돌지 않으니 남은 시간이 멈춰 보이지 않게 0.5초마다 직접 갱신한다
+  jaei.hudTimer = (jaei.hudTimer ?? 0) + dt;
+  if (jaei.hudTimer >= 0.5) { jaei.hudTimer = 0; updateHud(); }
+}
+
+// HUD에 "재이를 ○○○까지" 줄을 만들어 준다(updateHud가 쓴다). 데려가는 중이 아니면 null.
+function lostChildHudText() {
+  if (!jaei || jaei.state !== "following" || !character) return null;
+  const hx = jaei.home.x * WORLD_SCALE;
+  const hz = jaei.home.z * WORLD_SCALE;
+  const dx = hx - character.position.x;
+  const dz = hz - character.position.z;
+  const rawM = Math.round(Math.hypot(dx, dz) / WORLD_SCALE);
+  const left = Math.max(0, Math.ceil(jaei.timeLeft));
+  const mm = Math.floor(left / 60);
+  const ss = String(left % 60).padStart(2, "0");
+  const hurry = left <= JAEI_HURRY_WARN_SEC ? " · 서둘러요!" : "";
+  return `🧒 재이를 ${jaei.home.name}까지 · ${rawM}m ${compassArrowFor(dx, dz)} · ${mm}:${ss}${hurry}`;
+}
+
+// ── 산타카리나 — 맵에 한 명만 돌아다니는 특별 캐릭터 ──
+function spawnKarina() {
+  if (!karina) return false;
+  const spot = findSidewalkSpot(14, 60, 80) || findSidewalkSpot(0, 1e9, 80);
+  if (!spot) return false;
+  karina.path = spot.path;
+  karina.d = Math.random() * spot.path.len;
+  karina.dir = Math.random() < 0.5 ? 1 : -1;
+  const q = pointAlongPolyline(karina.path.pts, karina.d);
+  karina.root.position.set(q.x, groundHeightAt(q.x, q.z), q.z);
+  karina.root.visible = true;
+  playEventCharClip(karina, "Walking");
+  return true;
+}
+
+function updateKarina(dt) {
+  if (!karina || !character) return;
+  karina.mixer.update(dt);
+  if (!karina.path) { spawnKarina(); return; }
+  if (currentErrand || flyMode) return;
+
+  // 보도를 따라 계속 걷는다 — 끝에 닿으면 돌아서 되돌아온다
+  karina.d += KARINA_SPEED * karina.dir * dt;
+  if (karina.d <= 0 || karina.d >= karina.path.len) {
+    karina.dir *= -1;
+    karina.d = Math.min(karina.path.len, Math.max(0, karina.d));
+  }
+  const q = pointAlongPolyline(karina.path.pts, karina.d);
+  const prevX = karina.root.position.x;
+  const prevZ = karina.root.position.z;
+  karina.root.position.set(q.x, groundHeightAt(q.x, q.z), q.z);
+  const mx = q.x - prevX;
+  const mz = q.z - prevZ;
+  if (Math.hypot(mx, mz) > 1e-4) karina.root.rotation.y = Math.atan2(mx, mz);
+  playEventCharClip(karina, "Walking");
+
+  // 가까이 가면 인사한다. 이벤트 내용은 아직 미정(명세서 §13-6) — 여기에 붙이면 된다.
+  karina.greetCd = Math.max(0, karina.greetCd - dt);
+  const near = Math.hypot(character.position.x - q.x, character.position.z - q.z) < KARINA_TALK_RADIUS;
+  if (near && !karina.greetCd) {
+    karina.greetCd = KARINA_GREET_COOLDOWN;
+    showToast('🎅 산타카리나: "메리 크리스마스! 오늘 착한 일 했니?"', 3600);
+    // TODO(§13-6): 산타카리나 이벤트를 정하면 여기서 시작한다.
+  }
+}
+
+// ════════════════════════════════════════════════════════════════════════════
 // ── 금북초등학교 등교~하교 시간(08:30~16:30) 교정·운동장 활동 군중 & 축구 경기 ──
 // 인조잔디 축구장 6대6 경기 + 굴러다니는 축구공, 육상 트랙 달리기, 남측 농구장 놀이,
 // 동측 광장·본관 앞·교문 보행로를 오가는 학생·선생님들을 InstancedMesh로 가볍게 그린다.
@@ -15601,6 +15891,34 @@ async function initNeighborhood3D() {
       rawToLatLng,
       toggleFly: () => setFlyMode(!flyMode),
       getGeumbukCrowd: () => gbCrowd,
+      // 길 잃은 아이(재이)·산타카리나 점검용 — 명세서 §13-5·§13-6
+      getLostChild: () => (jaei ? {
+        state: jaei.state, home: jaei.home?.name ?? null, timeLeft: Math.round(jaei.timeLeft ?? 0),
+        visible: jaei.root.visible, clip: jaei.playing, doneDay: jaeiDoneDay,
+        pos: [jaei.root.position.x, jaei.root.position.z],
+      } : null),
+      getKarina: () => (karina ? {
+        visible: karina.root.visible, clip: karina.playing, onPath: !!karina.path,
+        pos: [karina.root.position.x, karina.root.position.z],
+      } : null),
+      // 재이를 바로 눈앞에 세워 점검한다(실제 플레이에선 쓰지 않는다)
+      spawnLostChildHere: () => {
+        if (!jaei || !character) return false;
+        jaei.state = "idle";
+        jaeiDoneDay = null;
+        const cp = character.position;
+        const home = pickJaeiHome(cp.x, cp.z);
+        if (!home) return false;
+        jaei.home = home;
+        const x = cp.x + Math.sin(character.rotation.y) * 1.0;
+        const z = cp.z + Math.cos(character.rotation.y) * 1.0;
+        jaei.root.position.set(x, groundHeightAt(x, z), z);
+        jaei.root.visible = true;
+        jaei.state = "waiting";
+        jaei.lookPhase = 0;
+        jaei.timeLeft = JAEI_TIME_LIMIT_SEC;
+        return home.name;
+      },
       setHour: (h) => setWorldHour(h, false),
       getWorldHour: () => worldHour,
       getBusSpeedMultiplier: () => busSpeedMultiplier,

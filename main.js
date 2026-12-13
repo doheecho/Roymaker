@@ -2586,6 +2586,7 @@ function buildSaveData() {
     stats: state.character.stats,
     condition: state.character.condition,
     wallet: state.character.wallet,
+    trust: state.character.trust ?? 0, // 신뢰도 — 아직 능력치 16종에는 없는 값(§13-5 재이 이벤트에서 오른다)
     registrations: state.registrations,
     safetyEducated: state.safetyEducated,
     taekwondoDobokGiven: state.taekwondoDobokGiven,
@@ -2618,6 +2619,7 @@ function applySaveData(data) {
   Object.assign(state.character.stats, data.stats);
   Object.assign(state.character.condition, data.condition);
   state.character.wallet = data.wallet;
+  state.character.trust = data.trust ?? 0; // 옛 저장에는 없으니 0으로 시작한다
   state.registrations = data.registrations ?? { active: {}, pending: {} };
   state.safetyEducated = !!data.safetyEducated;
   state.taekwondoDobokGiven = !!data.taekwondoDobokGiven;
@@ -6676,6 +6678,26 @@ function grantFriendHangout() {
   return applied;
 }
 window.grantFriendHangout = grantFriendHangout;
+
+// 길 잃은 아이(재이)를 집까지 데려다줬을 때 — 명세서 §13-5.
+// 사장님 설정: 아이 엄마가 로이 엄마에게 연락해서 "인싸력과 신뢰가 크게" 오르고 용돈 10,000원.
+// 다른 활동과 달리 성장 배율을 적용하지 않는다(modifier: false) — 하루에 한 번뿐인 큰 선행이라
+// 배고프거나 지쳤다고 깎이면 "크게 상승"이 안 되기 때문이다.
+// ⚠️ 신뢰(신뢰도)는 아직 능력치 16종에 없는 값이다. 그래서 stats가 아니라 character.trust에
+//    따로 쌓아 둔다 — 화면에는 아직 안 나오니, 능력치로 만들려면 STAT_LABELS·STAT_ICONS와
+//    data/character.json 초기값에 같이 추가해야 한다.
+const LOST_CHILD_REWARD = { insa: 8, social: 4, selfEsteem: 4, wallet: 10000 };
+const LOST_CHILD_TRUST = 10;
+function grantLostChildReward() {
+  if (!state.character) return "";
+  const applied = applyEffect(LOST_CHILD_REWARD, { modifier: false });
+  state.character.trust = Math.min(100, (state.character.trust ?? 0) + LOST_CHILD_TRUST);
+  renderStats(state.character);
+  saveGame();
+  const text = appliedText(applied);
+  return `${text ? `${text} · ` : ""}신뢰 +${LOST_CHILD_TRUST}`;
+}
+window.grantLostChildReward = grantLostChildReward;
 
 // 화면 설명 팝업 — 각 화면 제목 옆 "설명보기" 버튼
 function wireHelp() {
