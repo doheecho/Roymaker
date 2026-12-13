@@ -2,3 +2,9 @@ node_modules/
 build/
 __pycache__/
 tools/.cache/
+
+# Meshy에서 받은 3D 캐릭터 원본(zip·fbx·텍스처 png) — 하나에 60~100MB라 git에 올리면
+# 저장소가 못 쓸 만큼 무거워진다(모델을 다시 뽑을 때마다 그만큼이 이력에 영구히 쌓인다).
+# 게임이 읽는 건 여기서 변환·압축한 models/char_*.glb 뿐이고(한 개 0.5~1MB),
+# 어떤 zip이 어떤 glb가 됐는지는 characters.csv에 적어 둔다. 원본은 각자 컴퓨터에만 둔다.
+model_meshy/

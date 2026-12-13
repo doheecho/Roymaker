@@ -1,0 +1,48 @@
+# 캐릭터 동작(애니메이션) 목록 — Meshy에서 받은 믹사모 60fps 동작 40개 (줄 맨 앞이 #이면 메모로 보고 건너뛴다)
+# 묶음: 1 = models/char_roy_rise1.glb, 2 = models/char_roy_rise2.glb (characters.csv의 "동작" 칸과 같은 번호)
+#   캐릭터들이 전부 같은 믹사모 뼈대(28개)라서 동작은 이 두 파일에만 구워 두고 엄마·행인까지 모두가 나눠 쓴다
+# 클립명: glb 안에 실제로 들어 있는 동작 이름 — 코드에서 playAction("Idle_02") 처럼 이 이름으로 부른다
+#   (neighborhood3d.js의 ACTION_ALIASES로 예전 이름도 받는다: Idle_02 → Idle, Wave_for_Help_4 → Wave_for_Help_1)
+# 기본: "기본"이면 두 묶음에 모두 들어 있는 기본 이동 동작(걷기1·달리기)
+# 춤목록: O = "춤추기"를 누르면 무작위로 나오는 동작(neighborhood3d.js DANCE_POOL 13개)
+번호	묶음	분류	동작	기본	클립명	춤목록
+1	1	걷기	걷기1	기본	Walking	
+2	1	달리기	달리기	기본	Running	
+3	1	걷기	다친걷기		Injured_Walk	
+4	1	걷기	불안정한걷기		Unsteady_Walk	
+5	1	걷기	앞으로 깡충 뛰기		Skip_Forward	
+6	1	수영	앞으로 헤엄치다		Swim_Forward	
+7	1	매일의 행동	대기		Idle	
+8	1	매일의 행동	도움 요청1		Wave_for_Help_1	
+9	1	매일의 행동	으쓱		Shrug	
+10	1	매일의 행동	크게 손 흔들며 인사		Big_Wave_Hello	
+11	1	공격	라운드하우스킥		Roundhouse_Kick	
+12	1	공격	스파르타차기		Spartan_Kick	
+13	1	공격	팔꿈치 공격		Elbow_Strike	
+14	1	공격	하이킥		High_Kick	
+15	1	몸의 움직임	일반 점프		Regular_Jump	
+16	1	춤추기	YMCA 댄스		ymca_dance	O
+17	1	춤추기	강남그루브		Gangnam_Groove	O
+18	1	춤추기	리듬댄스		Not_Your_Mom	O
+19	1	춤추기	매직 지니		Magic_Genie	O
+20	1	춤추기	붐 댄스		Boom_Dance	O
+21	2	걷기	걷기1	기본	Walking	
+22	2	달리기	달리기	기본	Running	
+23	2	춤추기	슈퍼러브 팝 댄스		Superlove_Pop_Dance	O
+24	2	춤추기	실내 스윙		Indoor_Swing	O
+25	2	춤추기	카디오 댄스		Cardio_Dance	O
+26	2	춤추기	크리스탈 비즈		Crystal_Beads	O
+27	2	춤추기	힙합 댄스1		Hip_Hop_Dance_1	O
+28	2	춤추기	힙합 댄스2		Hip_Hop_Dance_2	O
+29	2	춤추기	힙합 댄스3		Hip_Hop_Dance_3	O
+30	2	몸의 움직임	숨고르기		Catching_Breath	
+31	2	몸의 움직임	승리 응원		Victory_Cheer	O
+32	2	몸의 움직임	펭귄 걷기		penguin_walk	
+33	2	몸의 움직임	행복한 점프 여성		Happy_jump_f	
+34	2	몸의 움직임	급강하 후 착지		Dive_Down_and_Land	
+35	2	매일의 행동	남성이 앞으로 숙여 물건을 주웁니다		Male_Bend_Over_Pick_Up	
+36	2	몸의 움직임	평소처럼 자다		Sleep_Normally	
+37	2	몸의 움직임	일어서세요1		Stand_Up1	
+38	2	몸의 움직임	넘어지다		falling_down	
+39	2	수영	가장자리로 수영하기		swimming_to_edge	
+40	2	수영	수영 휴식		Swim_Idle	
