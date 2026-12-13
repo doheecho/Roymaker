@@ -12605,7 +12605,7 @@ const CAR_MODEL_FILES = {
   police: "models/car_police.glb", // 경찰차는 원색 도장만 사용(색상 변경 제외)
   taxi: "models/car_taxi.glb",
 };
-const CAR_MODEL_VERSION = "20261213h"; // 차종 GLB만 갱신해 지형 캐시는 유지한다
+const CAR_MODEL_VERSION = "20261213i"; // 차종 GLB만 갱신해 지형 캐시는 유지한다
 const OPTIONAL_VEHICLE_GLBS = {
   truck: "models/car_truck.glb", // 사용자가 나중에 택배 탑차 GLB를 넣으면 자동으로 교체된다
 };
