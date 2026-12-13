@@ -1,107 +1,112 @@
-# 캐릭터 동작(애니메이션) 목록 — Meshy에서 받은 믹사모 60fps 동작 40개 (줄 맨 앞이 #이면 메모로 보고 건너뛴다)
-# 묶음: 1 = models/char_roy_rise1.glb, 2 = models/char_roy_rise2.glb (characters.csv의 "동작" 칸과 같은 번호)
-#   캐릭터들이 전부 같은 믹사모 뼈대(28개)라서 동작은 이 두 파일에만 구워 두고 엄마·행인까지 모두가 나눠 쓴다
-# 클립명: glb 안에 실제로 들어 있는 동작 이름 — 코드에서 playAction("Idle_02") 처럼 이 이름으로 부른다
+# 캐릭터 동작(애니메이션) 목록 — Meshy에서 받은 믹사모 60fps 동작 (줄 맨 앞이 #이면 메모로 보고 건너뛴다)
+# 유형·세부·동작: Meshy(meshy.ai)에서 동작을 만들 때 쓰는 분류 그대로다. 사장님이 정리한 표를 옮겼다.
+# 묶음: n = models/char_roy_rise{n}.glb (characters.csv의 "동작" 칸과 같은 번호). 한 묶음에 20개씩.
+#   캐릭터들이 전부 같은 믹사모 뼈대(28개)라서 동작은 이 파일들에만 구워 두고 엄마·행인까지 모두가 나눠 쓴다.
+# 클립명: glb 안에 실제로 들어 있는 동작 이름 — 코드에서 playAction("Idle_02") 처럼 이 이름으로 부른다.
 #   (neighborhood3d.js의 ACTION_ALIASES로 예전 이름도 받는다: Idle_02 → Idle, Wave_for_Help_4 → Wave_for_Help_1)
-# 기본: "기본"이면 두 묶음에 모두 들어 있는 기본 이동 동작(걷기1·달리기)
-# 춤목록: O = "춤추기"를 누르면 무작위로 나오는 동작(neighborhood3d.js DANCE_POOL 13개)
-번호	묶음	분류	동작	기본	클립명	춤목록
-1	1	걷기	걷기1	기본	Walking	
-2	1	달리기	달리기	기본	Running	
-3	1	걷기	다친걷기		Injured_Walk	
-4	1	걷기	불안정한걷기		Unsteady_Walk	
-5	1	걷기	앞으로 깡충 뛰기		Skip_Forward	
-6	1	수영	앞으로 헤엄치다		Swim_Forward	
-7	1	매일의 행동	대기		Idle	
-8	1	매일의 행동	도움 요청1		Wave_for_Help_1	
-9	1	매일의 행동	으쓱		Shrug	
-10	1	매일의 행동	크게 손 흔들며 인사		Big_Wave_Hello	
-11	1	공격	라운드하우스킥		Roundhouse_Kick	
-12	1	공격	스파르타차기		Spartan_Kick	
-13	1	공격	팔꿈치 공격		Elbow_Strike	
-14	1	공격	하이킥		High_Kick	
-15	1	몸의 움직임	일반 점프		Regular_Jump	
-16	1	춤추기	YMCA 댄스		ymca_dance	O
-17	1	춤추기	강남그루브		Gangnam_Groove	O
-18	1	춤추기	리듬댄스		Not_Your_Mom	O
-19	1	춤추기	매직 지니		Magic_Genie	O
-20	1	춤추기	붐 댄스		Boom_Dance	O
-21	2	걷기	걷기1	기본	Walking	
-22	2	달리기	달리기	기본	Running	
-23	2	춤추기	슈퍼러브 팝 댄스		Superlove_Pop_Dance	O
-24	2	춤추기	실내 스윙		Indoor_Swing	O
-25	2	춤추기	카디오 댄스		Cardio_Dance	O
-26	2	춤추기	크리스탈 비즈		Crystal_Beads	O
-27	2	춤추기	힙합 댄스1		Hip_Hop_Dance_1	O
-28	2	춤추기	힙합 댄스2		Hip_Hop_Dance_2	O
-29	2	춤추기	힙합 댄스3		Hip_Hop_Dance_3	O
-30	2	몸의 움직임	숨고르기		Catching_Breath	
-31	2	몸의 움직임	승리 응원		Victory_Cheer	O
-32	2	몸의 움직임	펭귄 걷기		penguin_walk	
-33	2	몸의 움직임	행복한 점프 여성		Happy_jump_f	
-34	2	몸의 움직임	급강하 후 착지		Dive_Down_and_Land	
-35	2	매일의 행동	남성이 앞으로 숙여 물건을 주웁니다		Male_Bend_Over_Pick_Up	
-36	2	몸의 움직임	평소처럼 자다		Sleep_Normally	
-37	2	몸의 움직임	일어서세요1		Stand_Up1	
-38	2	몸의 움직임	넘어지다		falling_down	
-39	2	수영	가장자리로 수영하기		swimming_to_edge	
-40	2	수영	수영 휴식		Swim_Idle	
-41	3	걷기	걷기1	기본	Walking	
-42	3	달리기	달리기	기본	Running	
-43	3	매일의 행동	대기		Idle_02	
-44	3	매일의 행동	대기2		Idle_3	
-45	3	매일의 행동	대기3		Idle_6	
-46	3	걷기	빠른 걷기		Quick_Walk	
-47	3	걷기	멋내며 걷기		Stylish_Walk	
-48	3	걷기	뽐내며 걷기		Flirty_Strut	
-49	3	걷기	절뚝이며 걷기(제자리)		Limping_Walk_inplace	
-50	3	걷기	여성 걷기		Walking_Woman	
-51	3	걷기	전화하며 걷기		Walking_with_Phone	
-52	3	달리기	전력 질주		RunFast	
-53	3	달리기	달리다 급정지		Sprint_and_Sudden_Stop	
-54	3	매일의 행동	화나서 발 구르기		Angry_Ground_Stomp	
-55	3	몸의 움직임	일어나기		Arise	
-56	3	매일의 행동	신사 인사		Gentlemans_Bow	
-57	3	매일의 행동	어리둥절 두리번거리기		Look_Around_Dumbfounded	
-58	3	매일의 행동	개성 있는 몸짓		Personalized_Gesture	
-59	3	매일의 행동	전화 통화		Phone_Conversation	
-60	3	춤추기	스텝 힙합 댄스		Step_Hip_Hop_Dance	O
-61	4	걷기	걷기1	기본	Walking	
-62	4	달리기	달리기	기본	Running	
-63	4	운동	맨몸 스쿼트		air_squat	
-64	4	운동	팔굽혀펴기		push_up	
-65	4	운동	점프 팔굽혀펴기		jump_push_up	
-66	4	운동	엎드려 팔굽혀펴기 준비		idle_to_push_up	
-67	4	운동	팔굽혀펴기 끝내고 일어서기		push_up_to_idle	
-68	4	운동	팔벌려뛰기		jumping_jacks	
-69	4	매일의 행동	정중한 인사		Formal_Bow	
-70	4	매일의 행동	전화 거는 몸짓		Phone_Call_Gesture	
-71	4	매일의 행동	서서 마시기		Stand_and_Drink	
-72	4	매일의 행동	엎드려 손 내밀기		Prone_Reach_Help	
-73	4	매일의 행동	옆으로 누워 손 내밀기		SideLying_Reach_Help	
-74	4	몸의 움직임	맞고 뒤로 날아가기		Shot_and_Blown_Back	
-75	4	몸의 움직임	바닥에 양반다리로 앉기		Sit_Cross_Legged_on_Floor	
-76	4	몸의 움직임	서다가 옆으로 눕기		Stand_To_Side_Lying	
-77	4	몸의 움직임	일어서기3		Stand_Up3	
-78	4	몸의 움직임	일어서기4		Stand_Up4	
-79	4	몸의 움직임	일어서기5		Stand_Up5	
-80	4	몸의 움직임	일어서기6		Stand_Up6	
-81	5	걷기	걷기1	기본	Walking	
-82	5	달리기	달리기	기본	Running	
-83	5	춤추기	브레이크댄스 1990		Breakdance_1990	O
-84	5	춤추기	데님 팝 댄스		Denim_Pop_Dance	O
-85	5	춤추기	웃긴 춤1		FunnyDancing_01	O
-86	5	춤추기	웃긴 춤2		FunnyDancing_02	O
-87	5	춤추기	웃긴 춤3		FunnyDancing_03	O
-88	5	춤추기	OMG 그루브		OMG_Groove	O
-89	5	춤추기	쉐이크 잇 오프 댄스		Shake_It_Off_Dance	O
-90	5	공격	번개 연타		Fast_Lightning	
-91	5	공격	날아 주먹차기		Flying_Fist_Kick	
-92	5	공격	런지 회전차기		Lunge_Spin_Kick	
-93	5	공격	스텝 하이킥		Step_in_High_Kick	
-94	5	공격	가드에서 오른 잽		Right_Jab_from_Guard	
-95	5	공격	가드에서 오른 훅		Right_Upper_Hook_from_Guard	
-96	5	공격	가드에서 오른 어퍼컷		Right_Uppercut_from_Guard	
-97	5	몸의 움직임	구르며 피하기		Roll_Dodge	
-98	5	몸의 움직임	한 팔 물구나무		One_Arm_Handstand	
-99	5	매일의 행동	실내에서 놀기		Indoor_Play	
+#   비어 있으면 표에는 있는데 glb에는 없는 동작이다(비고 참고). 게임에서는 그냥 건너뛴다.
+# 기본: "기본"이면 묶음마다 공통으로 들어 있는 기본 이동 동작(걷기1·달리기).
+# 춤목록: O = 💃춤추기 버튼을 누르면 무작위로 나오는 동작(neighborhood3d.js DANCE_POOL과 같아야 한다).
+#   ※ 이건 게임에서 쓰는 목록이라 위의 "유형"과는 다른 축이다 — 유형이 춤추기가 아니어도 춤 버튼에 넣을 수 있고
+#     그 반대도 된다. 춤 버튼에서 빼고 싶으면 이 칸만 비우면 된다(DANCE_POOL도 같이 고칠 것).
+번호	묶음	유형	세부	동작	기본	클립명	춤목록	비고
+1	1	걷기 & 달리기	걷기	걷기1	기본	Walking		
+2	1	걷기 & 달리기	달리기	달리기	기본	Running		
+3	1	걷기 & 달리기	걷기	다친걷기		Injured_Walk		
+4	1	걷기 & 달리기	걷기	불안정한걷기		Unsteady_Walk		
+5	1	걷기 & 달리기	걷기	앞으로 깡충 뛰기		Skip_Forward		
+6	1	걷기 & 달리기	수영	앞으로 헤엄치다		Swim_Forward		
+7	1	매일의 행동	유휴 상태	대기		Idle		
+8	1	매일의 행동	상호 작용	도움 요청1		Wave_for_Help_1		
+9	1	매일의 행동	상호 작용	으쓱		Shrug		
+10	1	매일의 행동	상호 작용	크게 손 흔들며 인사		Big_Wave_Hello		
+11	1	싸우는	펀치 또는 킥하기	라운드하우스킥		Roundhouse_Kick		
+12	1	싸우는	펀치 또는 킥하기	스파르타차기		Spartan_Kick		
+13	1	싸우는	펀치 또는 킥하기	팔꿈치 공격		Elbow_Strike		
+14	1	싸우는	펀치 또는 킥하기	하이킥		High_Kick		
+15	1	몸의 움직임	뛰기	일반 점프		Regular_Jump		
+16	1	춤추기	춤추기	YMCA 댄스		ymca_dance	O	
+17	1	춤추기	춤추기	강남그루브		Gangnam_Groove	O	
+18	1	춤추기	춤추기	리듬댄스		Not_Your_Mom	O	
+19	1	춤추기	춤추기	매직 지니		Magic_Genie	O	
+20	1	춤추기	춤추기	붐 댄스		Boom_Dance	O	
+21	2	걷기 & 달리기	걷기	걷기1	기본	Walking		
+22	2	걷기 & 달리기	달리기	달리기	기본	Running		
+23	2	춤추기	춤추기	슈퍼러브 팝 댄스		Superlove_Pop_Dance	O	
+24	2	춤추기	춤추기	실내 스윙		Indoor_Swing	O	
+25	2	춤추기	춤추기	카디오 댄스		Cardio_Dance	O	
+26	2	춤추기	춤추기	크리스탈 비즈		Crystal_Beads	O	
+27	2	춤추기	춤추기	힙합 댄스1		Hip_Hop_Dance_1	O	
+28	2	춤추기	춤추기	힙합 댄스2		Hip_Hop_Dance_2	O	
+29	2	춤추기	춤추기	힙합 댄스3		Hip_Hop_Dance_3	O	
+30	2	몸의 움직임	연기하기	숨고르기		Catching_Breath		
+31	2	몸의 움직임	연기하기	승리 응원		Victory_Cheer	O	
+32	2	몸의 움직임	연기하기	펭귄 걷기		penguin_walk		
+33	2	몸의 움직임	연기하기	행복한 점프 여성		Happy_jump_f		
+34	2	몸의 움직임	자유 낙하	급강하 후 착지		Dive_Down_and_Land		
+35	2	매일의 행동	아이템 획득하기	남성이 앞으로 숙여 물건을 주웁니다.		Male_Bend_Over_Pick_Up		
+36	2	매일의 행동	잠자는	평소처럼 자다		Sleep_Normally		
+37	2	매일의 행동	전환 중	일어서세요1		Stand_Up1		
+38	2	매일의 행동	전환 중	넘어지다		falling_down		
+39	2	걷기 & 달리기	수영	가장자리로 수영하기		swimming_to_edge		
+40	2	걷기 & 달리기	수영	수영 휴식		Swim_Idle		
+41	3	걷기 & 달리기	걷기	걷기1	기본	Walking		
+42	3	걷기 & 달리기	달리기	달리기	기본	Running		
+43	3	걷기 & 달리기	걷기	빠른 걷기		Quick_Walk		
+44	3	걷기 & 달리기	걷기	세련된 걷기		Stylish_Walk		
+45	3	걷기 & 달리기	걷기	스텝 힙합 댄스		Step_Hip_Hop_Dance	O	
+46	3	걷기 & 달리기	걷기	여성의 걷기		Walking_Woman		
+47	3	걷기 & 달리기	걷기	요염한 걸음걸이		Flirty_Strut		
+48	3	걷기 & 달리기	걷기	절뚝거리는 걷기		Limping_Walk_inplace		
+49	3	걷기 & 달리기	걷기	폰을 가지고 걷기		Walking_with_Phone		
+50	3	걷기 & 달리기	달리기	빠르게 달리기		RunFast		
+51	3	걷기 & 달리기	달리기	짧은 달리기와 갑작스러운 정지		Sprint_and_Sudden_Stop		
+52	3	매일의 행동	유휴 상태	대기1		Idle_02		
+53	3	매일의 행동	유휴 상태	대기3		Idle_3		
+54	3	매일의 행동	유휴 상태	대기6		Idle_6		
+55	3	매일의 행동	유휴 상태	화가 난 땅 발구르기		Angry_Ground_Stomp		
+56	3	매일의 행동	둘러보기	주변을 멍하니 쳐다보다		Look_Around_Dumbfounded		
+57	3	매일의 행동	둘러보기	일어나기		Arise		
+58	3	매일의 행동	상호 작용	개인화된 제스처		Personalized_Gesture		
+59	3	매일의 행동	상호 작용	신사의 인사		Gentlemans_Bow		
+60	3	매일의 행동	상호 작용	전화대화		Phone_Conversation		
+61	4	걷기 & 달리기	걷기	걷기1	기본	Walking		
+62	4	걷기 & 달리기	달리기	달리기	기본	Running		
+63	4	매일의 행동	상호 작용	전화제스처		Phone_Call_Gesture		
+64	4	매일의 행동	상호 작용	정중한 인사		Formal_Bow		
+65	4	매일의 행동	전환 중	바닥에 다리를 꼬고 앉으세요		Sit_Cross_Legged_on_Floor		
+66	4	매일의 행동	전환 중	서 있다가 옆으로눕기		Stand_To_Side_Lying		
+67	4	매일의 행동	전환 중	엎드려 도움을 요청하세요		Prone_Reach_Help		
+68	4	매일의 행동	전환 중	옆으로 누워 도움 요청하기		SideLying_Reach_Help		
+69	4	매일의 행동	전환 중	일어서 3		Stand_Up3		
+70	4	매일의 행동	전환 중	일어서 5		Stand_Up5		
+71	4	매일의 행동	전환 중	일어서 6		Stand_Up6		
+72	4	매일의 행동	전환 중	일어서세요 4		Stand_Up4		
+73	4	매일의 행동	운동하기	점핑잭		jumping_jacks		
+74	4	매일의 행동	운동하기	대기에서 푸시업으로		idle_to_push_up		
+75	4	매일의 행동	운동하기	푸시 업		push_up		
+76	4	매일의 행동	운동하기	푸시 업에서 대기로		push_up_to_idle		
+77	4	매일의 행동	운동하기	에어 스쿼트		air_squat		
+78	4	매일의 행동	운동하기	점프 푸시업		jump_push_up		
+79	4	매일의 행동	음주	서 있고 마시다		Stand_and_Drink		
+80	4	싸우는	죽는 중	총에 맞아 날아가다		Shot_and_Blown_Back		
+81	5	걷기 & 달리기	걷기	걷기1	기본	Walking		
+82	5	걷기 & 달리기	달리기	달리기	기본	Running		
+83	5	싸우는	전환 중	구르며 피하기		Roll_Dodge		
+84	5	싸우는	전환 중	선 채로 피하기 1				Meshy 표에는 있는데 내려받은 glb에는 이 동작이 없다 — 다시 받아야 쓸 수 있다
+85	5	싸우는	펀치 또는 킥하기	가드로 부터 오른쪽 상단 후크		Right_Upper_Hook_from_Guard		
+86	5	싸우는	펀치 또는 킥하기	가드로부터의 오른쪽 업퍼컷		Right_Uppercut_from_Guard		
+87	5	싸우는	펀치 또는 킥하기	가드로부터의 오른쪽 잽		Right_Jab_from_Guard		
+88	5	싸우는	펀치 또는 킥하기	날아차기		Flying_Fist_Kick		
+89	5	싸우는	펀치 또는 킥하기	런지 스핀 킥		Lunge_Spin_Kick		
+90	5	싸우는	펀치 또는 킥하기	스탭인 하이킥		Step_in_High_Kick		
+91	5	몸의 움직임	연기하기	브레이크댄스 1990		Breakdance_1990	O	
+92	5	몸의 움직임	연기하기	실내 놀이		Indoor_Play		
+93	5	몸의 움직임	스턴트 연기	한 팔 물구나무 서기		One_Arm_Handstand		
+94	5	춤추기	춤추기	셰이크 잇 오프 댄스		Shake_It_Off_Dance	O	
+95	5	춤추기	춤추기	웃긴 춤 1		FunnyDancing_01	O	
+96	5	춤추기	춤추기	웃긴 춤 2		FunnyDancing_02	O	
+97	5	춤추기	춤추기	웃긴 춤 3		FunnyDancing_03	O	
+98	5	춤추기	춤추기	데님 팝 댄스		Denim_Pop_Dance	O	
+99	5	춤추기	춤추기	빠른 번개		Fast_Lightning	O	
+100	5	춤추기	춤추기	오마이갓 그루브		OMG_Groove	O	

@@ -143,6 +143,7 @@ const DANCE_POOL = [
   "FunnyDancing_03",
   "OMG_Groove",
   "Shake_It_Off_Dance",
+  "Fast_Lightning", // Meshy 표에서 "빠른 번개"를 춤추기로 분류했다
 ];
 // 엄마도 로이와 같은 동작 묶음을 쓴다 — 같은 춤을 같은 포즈로 출 수 있다(사장님 요청).
 const MOM_DANCE_POOL = DANCE_POOL;
@@ -10921,7 +10922,8 @@ function loadAnimTestCsv() {
         const clip = r["클립명"];
         if (!clip || seenClip.has(clip)) return;
         seenClip.add(clip);
-        moves.push({ no: r["번호"], pack: Number(r["묶음"]) || 1, kind: r["분류"], name: r["동작"], clip });
+        // 유형·세부는 Meshy 분류 그대로다(animations.csv) — 목록에서 묶어 보여 주는 데 쓴다
+        moves.push({ no: r["번호"], pack: Number(r["묶음"]) || 1, kind: r["유형"] || "", sub: r["세부"] || "", name: r["동작"], clip });
       });
       return { people, moves };
     });
@@ -11102,7 +11104,7 @@ function renderAnimTestPanel(view) {
           setAnimTestPose(m);
           list.querySelectorAll(".nb-animtest-item").forEach((el) => el.classList.toggle("active", el === b));
         });
-        b.innerHTML = `<span class="nb-animtest-no">${m.no}</span> ${m.name} <code>${m.clip}</code>`;
+        b.innerHTML = `<span class="nb-animtest-no">${m.no}</span> ${m.name} <small>${m.kind}${m.sub ? " · " + m.sub : ""}</small> <code>${m.clip}</code>`;
         list.append(b);
       });
     }
