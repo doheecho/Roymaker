@@ -118,7 +118,9 @@ function rawToLatLng(rx, rz) {
 }
 
 // "춤추기"를 누르면 이 중 하나를 무작위로 고른다(걷기·달리기 같은 이동 동작은 제외).
-// 이름은 새 캐릭터 묶음(char_roy_rise1/2.glb)에 들어 있는 동작 그대로다.
+// 이름은 동작 묶음(char_roy_rise1~5.glb)에 들어 있는 클립 이름 그대로다 —
+// animations.csv에서 "춤목록" 칸이 O인 줄과 같아야 한다(춤을 더하거나 뺄 때 둘 다 고칠 것).
+// rise2~5는 춤추기를 누를 때 비로소 받는다(loadAnimLibraryExtra).
 const DANCE_POOL = [
   "Boom_Dance", // rise1
   "Gangnam_Groove",
@@ -133,6 +135,14 @@ const DANCE_POOL = [
   "Indoor_Swing",
   "Superlove_Pop_Dance",
   "Victory_Cheer",
+  "Step_Hip_Hop_Dance", // rise3
+  "Breakdance_1990", // rise5
+  "Denim_Pop_Dance",
+  "FunnyDancing_01",
+  "FunnyDancing_02",
+  "FunnyDancing_03",
+  "OMG_Groove",
+  "Shake_It_Off_Dance",
 ];
 // 엄마도 로이와 같은 동작 묶음을 쓴다 — 같은 춤을 같은 포즈로 출 수 있다(사장님 요청).
 const MOM_DANCE_POOL = DANCE_POOL;
@@ -10768,6 +10778,10 @@ const OUTFIT_MODELS = {
 const DEFAULT_CHAR_MODEL = "char_roy_rise1.glb"; // 모델이 없는 코디는 전부 이걸로
 const ANIM_LIB_BASIC = "char_roy_rise1.glb"; // 걷기·달리기·대기·점프·인사·발차기 등 20개
 const ANIM_LIB_EXTRA = "char_roy_rise2.glb"; // 춤·수영·넘어지기 등 20개 (필요할 때만)
+// 기본 묶음(rise1) 말고 "필요할 때만" 받는 추가 동작 묶음들 — 춤추기·친구와 놀기에서 같이 쓴다.
+// 2026-12-13에 rise3~5(각 20개)를 더했다. 새 묶음을 올리면 여기 파일명만 추가하면 된다
+// (animations.csv의 "묶음" 번호 n = char_roy_rise{n}.glb).
+const ANIM_LIB_EXTRAS = ["char_roy_rise2.glb", "char_roy_rise3.glb", "char_roy_rise4.glb", "char_roy_rise5.glb"];
 // 예전 코드가 부르던 이름 → 새 모델의 동작 이름. 호출부를 전부 고치지 않으려고 별칭으로 둔다.
 const ACTION_ALIASES = { Idle_02: "Idle", Wave_for_Help_4: "Wave_for_Help_1" };
 
@@ -10873,6 +10887,7 @@ function setFlySpeedMult(mult, { silent = false } = {}) {
 let animTestBtnEl = null, animTestPanelEl = null;
 let animTestChars = []; // { root, mixer, actions, playing }
 let animTestPose = null; // 지금 모두가 하는 클립명
+let animTestRoyPose = null; // 로이도 같이 할 클립명(서 있는 동안만 — 움직이면 걷기·뛰기가 먼저다)
 let animTestCsvPromise = null;
 const animTestModelCache = new Map(); // glb → Promise<gltf>
 const animTestLibCache = new Map(); // 묶음 번호 → Promise<clips[]>
@@ -10918,7 +10933,7 @@ function loadAnimTestPack(n) {
     let pr;
     if (n === 1) pr = loadAnimLibrary();
     else if (n === 2) pr = loadAnimLibraryExtra();
-    else pr = gltfLoader.loadAsync(`models/char_roy_rise${n}.glb?v=${ASSET_VERSION}`).then((g) => g.animations).catch(() => []);
+    else pr = loadAnimPackClips(`char_roy_rise${n}.glb`); // 같은 파일을 두 번 받지 않게 공용 캐시를 쓴다
     animTestLibCache.set(n, pr);
   }
   return animTestLibCache.get(n);
@@ -10946,6 +10961,7 @@ function playAnimTestOn(c, clip, syncTime = null) {
   if (!next) return;
   for (const act of Object.values(c.actions)) if (act !== next) act.stop();
   next.enabled = true;
+  next.timeScale = 1; // 따라오며 걷던 속도 보정(followTarget이 건드린다)이 동작에 묻어오지 않게
   next.reset().setEffectiveWeight(1).setLoop(THREE.LoopRepeat, Infinity).play();
   if (syncTime != null) next.time = syncTime;
   c.playing = clip;
@@ -10987,12 +11003,17 @@ function setAnimTestPose(move) {
   loadAnimTestPack(move.pack).then((clips) => {
     // 새 묶음(rise3…)이면 이미 불러 둔 사람들에게도 클립을 걸어 준다
     animTestChars.forEach((c) => registerClips(c.mixer, c.actions, clips));
-    if (!clips.some((cl) => cl.name === move.clip) && !animTestChars.some((c) => c.actions[move.clip])) {
+    // 로이도 함께 해야 하니 로이 믹서에도 같은 클립을 등록한다(동작 묶음은 모두 같은 믹사모 뼈대다)
+    if (mixer) registerClips(mixer, actions, clips);
+    if (!clips.some((cl) => cl.name === move.clip) && !animTestChars.some((c) => c.actions[move.clip]) && !actions[move.clip]) {
       showToast(`${move.clip} 동작이 묶음 ${move.pack}에 없어요`, 2200);
       return;
     }
     animTestChars.forEach((c) => playAnimTestOn(c, move.clip, 0));
-    showToast(animTestChars.length ? `${move.name} (${move.clip}) — ${animTestChars.length}명` : "먼저 부를 사람을 골라 주세요", 1600);
+    // 로이는 서 있을 때만 같이 한다 — 걷거나 뛰는 중이면 걷기·뛰기가 먼저고, 멈추면 이 동작으로 돌아온다
+    animTestRoyPose = move.clip;
+    if (!characterMoving) playAction(move.clip);
+    showToast(`${move.name} (${move.clip}) — 로이 + ${animTestChars.length}명`, 1600);
   });
 }
 
@@ -11003,9 +11024,39 @@ function clearAnimTestChars() {
   });
   animTestChars = [];
   animTestPose = null;
+  animTestRoyPose = null; // 로이도 평소 모습으로 돌아간다
 }
 
+// 부른 사람들이 설 자리 — 로이 뒤로 한 줄에 3명씩 줄지어 따라온다(로이가 보는 방향 기준)
+function animTestFollowSpot(i) {
+  const cp = character.position;
+  const rotY = character.rotation.y;
+  const row = Math.floor(i / 3);
+  const col = (i % 3) - 1;
+  const back = 0.95 + row * 0.75;
+  const side = col * 0.75;
+  const fwdX = Math.sin(rotY), fwdZ = Math.cos(rotY);
+  const rightX = Math.cos(rotY), rightZ = -Math.sin(rotY);
+  return [cp.x - fwdX * back + rightX * side, cp.z - fwdZ * back + rightZ * side];
+}
+
+// 부른 사람들은 로이를 따라다닌다(로이가 걸으면 걷고, 뛰면 뛴다 — followTarget이 속도를 보고 고른다).
+// 로이가 멈춰 서면 고른 동작으로 돌아가고, 늦게 합류한 사람도 먼저 하던 사람과 박자를 맞춘다.
 function updateAnimTestChars(dt) {
+  if (!animTestChars.length) return;
+  if (!character) { for (const c of animTestChars) c.mixer.update(dt); return; }
+  const rotY = character.rotation.y;
+  animTestChars.forEach((c, i) => {
+    const [tx, tz] = animTestFollowSpot(i);
+    followTarget(c, tx, tz, rotY, dt);
+  });
+  if (!characterMoving && animTestPose) {
+    const lead = animTestChars.find((o) => o.playing === animTestPose);
+    const t = lead ? (lead.actions[animTestPose]?.time ?? 0) : 0;
+    animTestChars.forEach((c) => {
+      if (c.playing !== animTestPose && !c.follow?.moving) playAnimTestOn(c, animTestPose, t);
+    });
+  }
   for (const c of animTestChars) c.mixer.update(dt);
 }
 
@@ -11559,7 +11610,7 @@ function ensureMomLoaded(onReady) {
   Promise.all([
     gltfLoader.loadAsync(`models/char_mom.glb?v=${ASSET_VERSION}`),
     loadAnimLibrary(),
-    gltfLoader.loadAsync(`models/${ANIM_LIB_EXTRA}?v=${ASSET_VERSION}`).then((g) => g.animations).catch(() => []),
+    loadAnimLibraryExtra(), // rise2~5를 합친 추가 동작 — 엄마도 로이와 같은 춤을 출 수 있어야 한다
   ]).then(
     ([gltf, libClips, extraClips]) => {
       mom = gltf.scene;
@@ -11809,6 +11860,9 @@ function updateMovement(dt) {
   }
   if (moving) {
     playAction(moveMode === "run" ? "Running" : "Walking");
+  } else if (animTestRoyPose && actions[animTestRoyPose]) {
+    // 🎬 동작 테스트에서 고른 동작은 서 있는 동안 로이도 부른 사람들과 같이 한다
+    playAction(animTestRoyPose);
   } else {
     playAction("Idle_02");
   }
@@ -16094,10 +16148,25 @@ function josaIGa(word) {
   return `${word}${hasFinal ? "이" : "가"}`;
 }
 
-let animLibExtraPromise = null; // 춤 묶음(char_roy_rise2.glb) — 친구와 놀 때만 받는다
+// 동작 묶음 glb 하나에서 클립만 꺼내 온다 — 같은 파일을 여러 곳에서 찾아도 한 번만 받는다
+const animPackClipCache = new Map(); // glb 파일명 → Promise<clips[]>
+function loadAnimPackClips(file) {
+  if (!animPackClipCache.has(file)) {
+    animPackClipCache.set(file, gltfLoader.loadAsync(`models/${file}?v=${ASSET_VERSION}`).then((g) => g.animations).catch(() => []));
+  }
+  return animPackClipCache.get(file);
+}
+
+let animLibExtraPromise = null; // 추가 동작 묶음(rise2~5) — 춤추기·친구와 놀 때처럼 필요할 때만 받는다
 function loadAnimLibraryExtra() {
   if (!animLibExtraPromise) {
-    animLibExtraPromise = gltfLoader.loadAsync(`models/${ANIM_LIB_EXTRA}?v=${ASSET_VERSION}`).then((g) => g.animations).catch(() => []);
+    animLibExtraPromise = Promise.all(ANIM_LIB_EXTRAS.map(loadAnimPackClips)).then((lists) => {
+      // 묶음끼리 같은 이름(Walking·Running·Idle_02 등)이 겹치면 앞 묶음 것을 쓴다
+      const seen = new Set();
+      const out = [];
+      lists.flat().forEach((c) => { if (!seen.has(c.name)) { seen.add(c.name); out.push(c); } });
+      return out;
+    });
   }
   return animLibExtraPromise;
 }
@@ -18562,6 +18631,29 @@ async function initNeighborhood3D() {
       rawToLatLng,
       toggleFly: () => setFlyMode(!flyMode),
       getGeumbukCrowd: () => gbCrowd,
+      // 🎬 동작 테스트 점검용 — 부른 사람들이 따라오는지, 다 같이 같은 동작을 하는지 본다
+      getAnimTest: () => ({
+        count: animTestChars.length,
+        pose: animTestPose,
+        royPose: animTestRoyPose,
+        royClip: currentAction?.getClip?.()?.name ?? null,
+        royMoving: characterMoving,
+        chars: animTestChars.map((c) => ({
+          label: c.label, playing: c.playing, moving: !!c.follow?.moving, running: !!c.follow?.running,
+          pos: [+c.root.position.x.toFixed(2), +c.root.position.z.toFixed(2)],
+        })),
+      }),
+      callAnimTestPerson: (needle) => loadAnimTestCsv().then(({ people }) => {
+        const p = people.find((x) => x.glb === needle || x.label.includes(needle));
+        if (p) summonAnimTestChar(p);
+        return p ? p.label : null;
+      }),
+      setAnimTestMove: (needle) => loadAnimTestCsv().then(({ moves }) => {
+        const m = moves.find((x) => x.clip === needle || x.name === needle);
+        if (m) setAnimTestPose(m);
+        return m ? `${m.name}(${m.clip}) 묶음${m.pack}` : null;
+      }),
+      clearAnimTest: () => clearAnimTestChars(),
       // 길 잃은 아이(재이)·산타카리나 점검용 — 명세서 §13-5·§13-6
       getLostChild: () => (jaei ? {
         state: jaei.state, home: jaei.home?.name ?? null, skipDay: jaeiSkipDay,

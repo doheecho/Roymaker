@@ -29,6 +29,11 @@ CHARACTERS = [
     # 동작 표준 — 이 둘만 동작을 들고 있다
     ("roy1", "3d_roy1", True, "char_roy_rise1.glb"),
     ("roy2", "3d_roy2", True, "char_roy_rise2.glb"),
+    # 2026-12-13 추가 동작 묶음 — 모델은 roy1과 같은 RISE 유니폼이고 동작만 다르다.
+    # animations.csv의 "묶음" 번호 n이 char_roy_rise{n}.glb를 가리키므로 파일 이름을 지키는 게 중요하다.
+    ("roy3", "3d_roy_rise3", True, "char_roy_rise3.glb"),
+    ("roy4", "3d_roy_rise4", True, "char_roy_rise4.glb"),
+    ("roy5", "3d_roy_rise5", True, "char_roy_rise5.glb"),
     # 이로이 옷 변장 — 동작 없음
     ("white", "3d_roy_white", False, "char_roy_white.glb"),
     ("mell", "3d_roy_mell", False, "char_roy_mell.glb"),

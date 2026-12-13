@@ -16,6 +16,9 @@
 키	glb	캐릭터ID	캐릭터명	유형	의상	코디ID	성별	연령	동작	상태	meshy원본명	비고
 roy1	char_roy_rise1.glb	roy	이로이	주인공	RISE 유니폼	set_01	남	9살	묶음1	사용중	Rise_Boy_Character_Turnaround	기본 모델. 동작 묶음1(20개)을 모든 캐릭터가 빌려 쓴다
 roy2	char_roy_rise2.glb	roy	이로이	주인공	RISE 유니폼	-	남	9살	묶음2	동작용	Rise_Boy_Character_Turnaround	roy1과 같은 외형 — 동작 묶음2(20개)를 담는 용도
+roy_rise3	char_roy_rise3.glb	roy	이로이	주인공	RISE 유니폼	-	남	9살	묶음3	동작용	Rise_Boy_Character_Turnaround	roy1과 같은 외형 — 동작 묶음3(20개)를 담는 용도. 걷기 여러 종류·대기·전화·신사 인사 등
+roy_rise4	char_roy_rise4.glb	roy	이로이	주인공	RISE 유니폼	-	남	9살	묶음4	동작용	Rise_Boy_Character_Turnaround	roy1과 같은 외형 — 동작 묶음4(20개)를 담는 용도. 팔굽혀펴기·스쿼트 같은 운동과 일어서기 여러 종류
+roy_rise5	char_roy_rise5.glb	roy	이로이	주인공	RISE 유니폼	-	남	9살	묶음5	동작용	Rise_Boy_Character_Turnaround	roy1과 같은 외형 — 동작 묶음5(19개)를 담는 용도. 브레이크댄스 등 춤 7가지와 권투·발차기
 roy_white	char_roy_white.glb	roy	이로이	주인공	흰 티에 청바지	set_02	남	9살	공유	사용중	Little_Scholar	
 roy_mell	char_roy_mell.glb	roy	이로이	주인공	멜빵에 반바지	set_03	남	9살	공유	사용중	Little_Denim_Dreamer	
 roy_gray	char_roy_gray.glb	roy	이로이	주인공	회색 후디에 면바지	set_06	남	9살	공유	사용중	Gray_Hoodie_Boy	

@@ -46,3 +46,62 @@
 38	2	몸의 움직임	넘어지다		falling_down	
 39	2	수영	가장자리로 수영하기		swimming_to_edge	
 40	2	수영	수영 휴식		Swim_Idle	
+41	3	걷기	걷기1	기본	Walking	
+42	3	달리기	달리기	기본	Running	
+43	3	매일의 행동	대기		Idle_02	
+44	3	매일의 행동	대기2		Idle_3	
+45	3	매일의 행동	대기3		Idle_6	
+46	3	걷기	빠른 걷기		Quick_Walk	
+47	3	걷기	멋내며 걷기		Stylish_Walk	
+48	3	걷기	뽐내며 걷기		Flirty_Strut	
+49	3	걷기	절뚝이며 걷기(제자리)		Limping_Walk_inplace	
+50	3	걷기	여성 걷기		Walking_Woman	
+51	3	걷기	전화하며 걷기		Walking_with_Phone	
+52	3	달리기	전력 질주		RunFast	
+53	3	달리기	달리다 급정지		Sprint_and_Sudden_Stop	
+54	3	매일의 행동	화나서 발 구르기		Angry_Ground_Stomp	
+55	3	몸의 움직임	일어나기		Arise	
+56	3	매일의 행동	신사 인사		Gentlemans_Bow	
+57	3	매일의 행동	어리둥절 두리번거리기		Look_Around_Dumbfounded	
+58	3	매일의 행동	개성 있는 몸짓		Personalized_Gesture	
+59	3	매일의 행동	전화 통화		Phone_Conversation	
+60	3	춤추기	스텝 힙합 댄스		Step_Hip_Hop_Dance	O
+61	4	걷기	걷기1	기본	Walking	
+62	4	달리기	달리기	기본	Running	
+63	4	운동	맨몸 스쿼트		air_squat	
+64	4	운동	팔굽혀펴기		push_up	
+65	4	운동	점프 팔굽혀펴기		jump_push_up	
+66	4	운동	엎드려 팔굽혀펴기 준비		idle_to_push_up	
+67	4	운동	팔굽혀펴기 끝내고 일어서기		push_up_to_idle	
+68	4	운동	팔벌려뛰기		jumping_jacks	
+69	4	매일의 행동	정중한 인사		Formal_Bow	
+70	4	매일의 행동	전화 거는 몸짓		Phone_Call_Gesture	
+71	4	매일의 행동	서서 마시기		Stand_and_Drink	
+72	4	매일의 행동	엎드려 손 내밀기		Prone_Reach_Help	
+73	4	매일의 행동	옆으로 누워 손 내밀기		SideLying_Reach_Help	
+74	4	몸의 움직임	맞고 뒤로 날아가기		Shot_and_Blown_Back	
+75	4	몸의 움직임	바닥에 양반다리로 앉기		Sit_Cross_Legged_on_Floor	
+76	4	몸의 움직임	서다가 옆으로 눕기		Stand_To_Side_Lying	
+77	4	몸의 움직임	일어서기3		Stand_Up3	
+78	4	몸의 움직임	일어서기4		Stand_Up4	
+79	4	몸의 움직임	일어서기5		Stand_Up5	
+80	4	몸의 움직임	일어서기6		Stand_Up6	
+81	5	걷기	걷기1	기본	Walking	
+82	5	달리기	달리기	기본	Running	
+83	5	춤추기	브레이크댄스 1990		Breakdance_1990	O
+84	5	춤추기	데님 팝 댄스		Denim_Pop_Dance	O
+85	5	춤추기	웃긴 춤1		FunnyDancing_01	O
+86	5	춤추기	웃긴 춤2		FunnyDancing_02	O
+87	5	춤추기	웃긴 춤3		FunnyDancing_03	O
+88	5	춤추기	OMG 그루브		OMG_Groove	O
+89	5	춤추기	쉐이크 잇 오프 댄스		Shake_It_Off_Dance	O
+90	5	공격	번개 연타		Fast_Lightning	
+91	5	공격	날아 주먹차기		Flying_Fist_Kick	
+92	5	공격	런지 회전차기		Lunge_Spin_Kick	
+93	5	공격	스텝 하이킥		Step_in_High_Kick	
+94	5	공격	가드에서 오른 잽		Right_Jab_from_Guard	
+95	5	공격	가드에서 오른 훅		Right_Upper_Hook_from_Guard	
+96	5	공격	가드에서 오른 어퍼컷		Right_Uppercut_from_Guard	
+97	5	몸의 움직임	구르며 피하기		Roll_Dodge	
+98	5	몸의 움직임	한 팔 물구나무		One_Arm_Handstand	
+99	5	매일의 행동	실내에서 놀기		Indoor_Play	
