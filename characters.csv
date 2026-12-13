@@ -38,7 +38,7 @@ bf1	char_bf1.glb	bf1	남자아이1	친구	-	-	남	어린이	공유	사용중	Bac
 bf2	char_bf2.glb	bf2	남자아이2	친구	-	-	남	어린이	공유	사용중	Bright_Little_Explorer	행인 모델 풀에도 들어간다
 bf3	char_bf3.glb	bf3	남자아이3	친구	-	-	남	어린이	공유	사용중	T_Rex_Explorer	행인 모델 풀에도 들어간다
 man1_50s	char_man1.glb	man1	어른남성1	행인	-	-	남	50대	공유	사용중	Gentle_Explorer	zip 이름은 man1_50s인데 glb는 char_man1.glb다
-babyman	char_babyman.glb	babyman	재이	이벤트	-	-	남	어린이	공유	사용중	Little_Sunshine	길 잃은 아이 데려다주기 이벤트(명세서 §13-5) — 등장·따라오기·보상까지 구현됨. 행인 풀에는 넣지 않는다
+babyman	char_babyman.glb	babyman	재이	이벤트	-	-	남	어린이	공유	사용중	Little_Sunshine	길 잃은 아이 데려다주기 이벤트(명세서 §13-5) — 무작위 등장·대화 선택·따라오기·엄마 차까지 구현됨. 행인 풀에는 넣지 않는다
 bf4	char_bf4.glb	bf4	남자아이4	친구	-	-	남	어린이	공유	준비됨	Brave_Little_Explorer	행인 모델 풀(PED_MODEL_FILES)에 들어간다
 gf0	char_gf0.glb	gf0	여자아이0	친구	-	-	여	어린이	공유	준비됨	Pink_Schoolgirl_Doll	번호가 0이라 gf1~3 앞인지 확인해 주세요. 행인 모델 풀(PED_MODEL_FILES)에 들어간다
 karina	char_karina.glb	karina	산타카리나	특별	산타 복장	-	여	어른	공유	사용중	Santa_Belle	맵에 한 명만 돌아다니며 인사한다(명세서 §13-6) — 등장은 구현됨, 이벤트 내용은 미정. 행인 풀에는 넣지 않는다
@@ -47,6 +47,6 @@ man2_gentleman	char_man2_gentleman.glb	man2	어른남성2	행인	신사 차림	-
 man3_univ	char_man.glb	man	어른남성	행인	-	-	남	어른	공유	중복	City_Explorer	3d_man.zip과 zip 속 fbx가 바이트까지 같다(md5 동일) — 따로 굽지 않고 char_man.glb 하나를 같이 쓴다
 woman2_40s	char_woman2_50s.glb	woman2	(무작위)	행인	-	-	여	50대	공유	준비됨	Maya_in_Motion	길에 걸어다니는 일반 행인, 아주머니. zip 이름은 40s인데 glb는 50s. 행인 모델 풀(PED_MODEL_FILES)에 들어간다
 woman3_newjeans	char_woman1_newjeans.glb	woman1	(무작위)	행인	후드티	-	여	대학생	공유	준비됨	Hoodie_Harmony	길에 걸어다니는 일반 행인. zip은 woman3인데 glb는 woman1. 행인 모델 풀(PED_MODEL_FILES)에 들어간다
-woman4_dongtan	char_woman3_dongtan.glb	woman3	(무작위)	친구가족	베이지 차림	-	여	어른	공유	준비됨	Sophia_in_Beige	젊은 아주머니. 친구 엄마로 쓰거나 일반 행인으로도 쓴다. zip은 woman4인데 glb는 woman3. 행인 모델 풀(PED_MODEL_FILES)에 들어간다
+woman4_dongtan	char_woman3_dongtan.glb	woman3	(무작위)	친구가족	베이지 차림	-	여	어른	공유	준비됨	Sophia_in_Beige	젊은 아주머니. 재이 엄마(명세서 §13-5)로 쓰고, 일반 행인으로도 쓴다. zip은 woman4인데 glb는 woman3. 행인 모델 풀(PED_MODEL_FILES)에 들어간다
 woman5_glasses	char_woman5_glasses.glb	woman5	(무작위)	행인	안경	-	여	대학생	공유	준비됨	Joyful_Everyday_Stroll	길에 걸어다니는 일반 행인(안경). 행인 모델 풀(PED_MODEL_FILES)에 들어간다
 woman5_sh	char_woman5_sh.glb	woman6	(무작위)	행인	-	-	여	어른	공유	준비됨	Casual_Smile	길에 걸어다니는 일반 행인. 이름은 무작위. 행인 모델 풀(PED_MODEL_FILES)에 들어간다
