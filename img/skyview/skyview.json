@@ -457,9 +457,9 @@
  },
  "models/car_k3.glb": {
   "file": "img/skyview/car_k3.webp",
-  "hash": "56b567a3b7",
-  "minX": -0.944,
-  "minZ": -2.322,
+  "hash": "4356423c10",
+  "minX": -0.946,
+  "minZ": -2.32,
   "width": 1.917,
   "depth": 4.667
  },
