@@ -14,6 +14,8 @@ const PORTRAIT_SPECS = {
   police_man: { name: "경찰관", skin: "#efc39e", hair: "#1f1a1c", style: "short", hat: "police", mouth: "smile", badge: true, shirt: "#2b3a6b", bg: "#dbe3f6" },
   stranger: { name: "수상한 어른", skin: "#d8b08f", hair: "#3a3330", style: "short", hat: "fedora", glasses: "sun", mouth: "smirk", stubble: true, shirt: "#5b5b66", bg: "#4a4058" },
   bully: { name: "동네 형", skin: "#e8b892", hair: "#2a201c", style: "spiky", brows: "angry", mouth: "frown", bandaid: true, shirt: "#d9534f", bg: "#fbd9d6" },
+  jaei: { name: "재이", skin: "#fbdcc4", hair: "#3a2620", style: "short", brows: "sad", mouth: "frown", tears: true, cheeks: true, shirt: "#ffcf5a", bg: "#fff1c9" }, // 길 잃은 아이(§13-5)
+  jaei_mom: { name: "재이 엄마", skin: "#f6d2b5", hair: "#6b4430", style: "long", mouth: "smile", cheeks: true, lashes: true, shirt: "#d9c4a3", bg: "#f5ecdf" },
   crying_friend: { name: "친구", skin: "#f9d6bb", hair: "#5a3a26", style: "bob", brows: "sad", mouth: "frown", tears: true, shirt: "#7fc4e8", bg: "#d9effa" },
   stationery_owner: { name: "문구점 아저씨", skin: "#efc39e", hair: "#6d6560", style: "bald", mustache: true, mouth: "smile", apron: "#f0e6c8", shirt: "#7a9e5a", bg: "#e6f2d9" },
   snack_owner: { name: "분식집 이모", skin: "#f3cba9", hair: "#3a2620", style: "bun", headscarf: "#e94e4e", mouth: "smile", cheeks: true, apron: "#fff1e0", shirt: "#f08a5d", bg: "#ffe6d6" },

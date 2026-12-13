@@ -2587,6 +2587,7 @@ function buildSaveData() {
     condition: state.character.condition,
     wallet: state.character.wallet,
     trust: state.character.trust ?? 0, // 신뢰도 — 아직 능력치 16종에는 없는 값(§13-5 재이 이벤트에서 오른다)
+    jaeiNextDay: state.jaeiNextDay ?? 0, // 재이(§13-5)가 다시 나올 수 있는 날 — 데려다주면 5일 뒤
     registrations: state.registrations,
     safetyEducated: state.safetyEducated,
     taekwondoDobokGiven: state.taekwondoDobokGiven,
@@ -2620,6 +2621,7 @@ function applySaveData(data) {
   Object.assign(state.character.condition, data.condition);
   state.character.wallet = data.wallet;
   state.character.trust = data.trust ?? 0; // 옛 저장에는 없으니 0으로 시작한다
+  state.jaeiNextDay = data.jaeiNextDay ?? 0;
   state.registrations = data.registrations ?? { active: {}, pending: {} };
   state.safetyEducated = !!data.safetyEducated;
   state.taekwondoDobokGiven = !!data.taekwondoDobokGiven;
@@ -6679,25 +6681,279 @@ function grantFriendHangout() {
 }
 window.grantFriendHangout = grantFriendHangout;
 
-// 길 잃은 아이(재이)를 집까지 데려다줬을 때 — 명세서 §13-5.
-// 사장님 설정: 아이 엄마가 로이 엄마에게 연락해서 "인싸력과 신뢰가 크게" 오르고 용돈 10,000원.
-// 다른 활동과 달리 성장 배율을 적용하지 않는다(modifier: false) — 하루에 한 번뿐인 큰 선행이라
-// 배고프거나 지쳤다고 깎이면 "크게 상승"이 안 되기 때문이다.
-// ⚠️ 신뢰(신뢰도)는 아직 능력치 16종에 없는 값이다. 그래서 stats가 아니라 character.trust에
-//    따로 쌓아 둔다 — 화면에는 아직 안 나오니, 능력치로 만들려면 STAT_LABELS·STAT_ICONS와
-//    data/character.json 초기값에 같이 추가해야 한다.
-const LOST_CHILD_REWARD = { insa: 8, social: 4, selfEsteem: 4, wallet: 10000 };
-const LOST_CHILD_TRUST = 10;
-function grantLostChildReward() {
-  if (!state.character) return "";
-  const applied = applyEffect(LOST_CHILD_REWARD, { modifier: false });
-  state.character.trust = Math.min(100, (state.character.trust ?? 0) + LOST_CHILD_TRUST);
-  renderStats(state.character);
-  saveGame();
-  const text = appliedText(applied);
-  return `${text ? `${text} · ` : ""}신뢰 +${LOST_CHILD_TRUST}`;
+// ════════════════════════════════════════════════════════════════════════════
+// ── 길 잃은 아이(재이) 데려다주기 — 명세서 §13-5 ──
+// 3D(neighborhood3d.js)가 재이를 세우고 따라오게 하고, 대사·선택·보상은 여기서 띄운다.
+// ════════════════════════════════════════════════════════════════════════════
+const JAEI_COOLDOWN_DAYS = 5; // 집에 데려다주면 이만큼 날이 지나야 다시 나온다(두고 가면 다음 날 다시 나올 수 있다)
+// 데려다줬을 때(재이 엄마가 로이 엄마에게 전화한 뒤): 사회성·자존감·체력↑, 비행화↓.
+// 하루 한 번뿐인 큰 선행이라 성장 배율을 적용하지 않는다(modifier: false) — 배고프거나 지쳤다고 깎이지 않게.
+const JAEI_REWARD = { social: 4, selfEsteem: 4, stamina: 2, delinquency: -4 };
+const JAEI_TRUST = 10; // 신뢰(능력치 16종 밖 — character.trust에 따로 쌓는다, 아직 화면에는 안 나온다)
+const JAEI_SNACK = { hunger: 20 }; // 재이 엄마가 주는 간식
+// TODO(사장님 설정): 재이 엄마가 주는 선물 — 정해지면 여기 효과(능력치·아이템)를 넣는다. 지금은 대사만 나온다.
+const JAEI_GIFT = { name: "선물 상자", effect: null };
+const JAEI_TAXI_MONEY = 20000; // "혼자 갈 수 있어요" — 택시 타고 가라며 주는 돈
+
+window.canMeetJaei3D = function canMeetJaei3D() {
+  if (!state.character || !state.outdoors || state.dayRunning) return false;
+  return (state.day ?? 1) >= (state.jaeiNextDay ?? 0);
+};
+
+// 대사를 차례로 띄운다 — { who, text, reply?, tone?, heading? }
+async function sayLines3D(lines, heading) {
+  for (const line of lines) {
+    await presentChoice("event-panel", line.heading ?? heading, [{ label: line.reply ?? "▶", value: true }], {
+      body: line.text,
+      tone: line.tone ?? null,
+      speaker: line.who,
+      speakerName: line.name ?? undefined,
+    });
+  }
 }
-window.grantLostChildReward = grantLostChildReward;
+
+// 재이와 마주쳤을 때 — "escort"(집에 데려다준다) | "leave"(그냥 두고 간다) | "busy"(지금은 대화 못 함)
+window.runJaeiMeet3D = async function runJaeiMeet3D({ apt, dong, homeName }) {
+  if (!state.character || state.worldBusy || window.isErrandActive?.()) return "busy";
+  ensureTodayInitialized();
+  state.worldBusy = true;
+  const heading = "🧒 울고 있는 아이";
+  try {
+    await sayLines3D([
+      { who: "iroi", text: "응? 왜 울고있어??" },
+      { who: "jaei", text: "흐어엉… 엄마랑 같이 있었는데… 길을 잃어버렸어요… 흑흑" },
+      { who: "iroi", text: "울지 마~ 너희 집이 어딘데? 집 주소 알아?" },
+      { who: "jaei", text: `우리 집은… ${apt} ${dong}이에요… 으아앙~` },
+    ], heading);
+    const choice = await presentChoice("event-panel", heading, [
+      { label: "🏠 집에 데려다준다", value: "escort", hint: `${homeName}까지 같이 간다` },
+      { label: "🚶 그냥 두고 간다", value: "leave" },
+    ], { body: `${apt} ${dong}… 어떻게 하지?`, speaker: "iroi" });
+    if (choice === "escort") {
+      await sayLines3D([
+        { who: "iroi", text: `${apt} ${dong}? 내가 데려다줄게! 나만 잘 따라와~` },
+        { who: "jaei", text: "(훌쩍) 네… 고마워요…" },
+      ], heading);
+      logLine(`🧒 ${minutesToClock(state.dayClock)} 길 잃은 아이 재이를 ${homeName}까지 데려다주기로 했다`);
+      return "escort";
+    }
+    await sayLines3D([{ who: "iroi", text: "미안해 지금 어딜가야해서.." }], heading);
+    logLine(`🧒 ${minutesToClock(state.dayClock)} 울고 있는 아이를 두고 그냥 지나갔다`);
+    return "leave";
+  } finally {
+    state.worldBusy = false;
+    renderHomeHub();
+  }
+};
+
+// 재이 집에 도착 — 재이 엄마 감사·간식·선물 → 로이 엄마에게 전화(능력치) → 집에 태워다 줄까?
+window.runJaeiArrival3D = async function runJaeiArrival3D({ apt, dong, homeName }) {
+  if (!state.character) return;
+  ensureTodayInitialized();
+  state.worldBusy = true;
+  const heading = `🏠 ${apt} ${dong}`;
+  try {
+    const snack = applyEffect(JAEI_SNACK, { modifier: false });
+    renderStats(state.character);
+    await sayLines3D([
+      { who: "jaei", text: "엄마아~!! 흐엉…" },
+      { who: "jaei_mom", text: "재이야! 어디 갔었어, 엄마가 얼마나 찾았는데… 다친 데는 없지?" },
+      { who: "jaei_mom", text: "네가 우리 재이를 여기까지 데려다준 거니? 정말… 정말 너무 고마워!" },
+      { who: "jaei_mom", text: `이거 간식이야, 먹으면서 가렴. 그리고 이건 고마워서 주는 선물이야~\n(🍪 간식 ${appliedText(snack) || ""} · 🎁 ${JAEI_GIFT.name})`, reply: "감사합니다!" },
+    ], heading);
+    if (JAEI_GIFT.effect) applyEffect(JAEI_GIFT.effect, { modifier: false });
+
+    const applied = applyEffect(JAEI_REWARD, { modifier: false });
+    state.character.trust = Math.min(100, (state.character.trust ?? 0) + JAEI_TRUST);
+    renderStats(state.character);
+    const rewardText = `${appliedText(applied)}${appliedText(applied) ? " · " : ""}신뢰 +${JAEI_TRUST}`;
+    await sayLines3D([
+      { who: "jaei_mom", tone: "phone", heading: "📞 재이 엄마 → 로이 엄마", text: "여보세요, 로이 어머니시죠? 오늘 로이가 길 잃은 우리 재이를 집까지 데려다줬어요. 이런 착한 일을 하다니, 정말 너무 고마워요!" },
+      { who: "mom", tone: "phone", heading: "📞 재이 엄마 → 로이 엄마", text: `어머, 우리 로이가요? 아유, 별말씀을요… 로이가 정말 기특하네요!\n(${rewardText})` },
+    ], heading);
+
+    const ride = await presentChoice("event-panel", heading, [
+      { label: "🙅 아니에요 혼자갈수있어요!", value: false },
+      { label: "🚗 네 감사합니다", value: true },
+    ], { body: "로이야, 집이 어디니? 아줌마가 로이 집에 데려다줄까??", speaker: "jaei_mom" });
+
+    state.jaeiNextDay = (state.day ?? 1) + JAEI_COOLDOWN_DAYS;
+    recordMemory("🧒 길 잃은 재이를 집까지 데려다줬다", "event");
+    diary(`길에서 울고 있던 재이를 ${apt} ${dong}까지 데려다줬다. 재이 엄마가 엄마한테 전화해서 고맙다고 하셨다. 뿌듯했다!`);
+    logLine(`🧒 재이를 ${homeName}까지 데려다줬다 — ${rewardText}`);
+    state.dayClock = Math.min(BEDTIME_MIN, state.dayClock + 10);
+    window.syncNeighborhoodClock?.(state.dayClock);
+
+    if (!ride) {
+      const money = applyEffect({ wallet: JAEI_TAXI_MONEY }, { modifier: false });
+      renderStats(state.character);
+      await sayLines3D([
+        { who: "iroi", text: "아니에요 혼자갈수있어요!" },
+        { who: "jaei_mom", text: `그래도 걱정되는데… 그러면 집에 갈 때 꼭 택시 타고 가렴!\n(💵 ${appliedText(money) || `용돈 +${JAEI_TAXI_MONEY}`})`, reply: "감사합니다!" },
+      ], heading);
+      logLine(`💵 재이 엄마가 택시비로 ${JAEI_TAXI_MONEY.toLocaleString()}원을 주셨다`);
+      saveGame();
+      return;
+    }
+
+    await sayLines3D([{ who: "jaei_mom", text: "그래, 차 가지고 올게. 잠깐만 기다리렴~", reply: "네!" }], heading);
+    window.endJaeiScene3D?.();
+    const arrived = await window.startParentPickupRide?.({ parent: "재이 엄마", car: "jaeiMom" });
+    if (!arrived) {
+      await sayLines3D([{ who: "jaei_mom", text: "어머, 여기는 차가 들어오기 어렵네… 큰길까지 조심해서 걸어가렴!" }], heading);
+      saveGame();
+      return;
+    }
+    state.dayClock = Math.min(BEDTIME_MIN, state.dayClock + 15);
+    window.syncNeighborhoodClock?.(state.dayClock);
+    logLine("🚗 재이 엄마 차를 타고 우리집 앞까지 왔다");
+    await sayLines3D([{ who: "jaei_mom", text: "다 왔다~ 오늘 정말 고마웠어, 로이야! 다음에 재이랑 놀러 오렴~", reply: "안녕히 가세요!" }], "🚗 재이 엄마 차");
+    saveGame();
+  } finally {
+    window.endJaeiScene3D?.();
+    if (typeof hideScene === "function") hideScene();
+    state.worldBusy = false;
+    renderHomeHub();
+  }
+  if (state.dayClock >= BEDTIME_MIN) await returnHomeFrom3D({ forcedBedtime: true });
+};
+
+// ════════════════════════════════════════════════════════════════════════════
+// ── 길에서 친구 만나기 — 명세서 §13-7 ──
+// 걸어다니는 어린이 행인(gf=여자 친구, bf=남자 친구)과 같은 자리에서 마주치면 3D가 무작위로 부른다.
+// ════════════════════════════════════════════════════════════════════════════
+const STREET_FRIEND_PER_DAY = 2; // 하루에 이만큼까지만
+const STREET_FRIEND_PLAY_MIN = 60; // 같이 놀면 이만큼(게임 분) 흐른다
+const STREET_FRIEND_PLAY_MS = WAIT_PHASE_MS * 3; // 그 1시간이 흐르는 동안 3D에서 둘이 춤추는 시간(현실 ms)
+const STREET_FRIEND_LATE_WARN_MIN = 90; // 이 안에 일정이 있으면 "늦을 수 있어요"를 보여 준다
+const STREET_FRIEND_PLAY_EFFECT = { insa: 3, social: 3, staminaNow: -15 }; // 체력 감소는 기력(staminaNow)으로 뺀다
+const STREET_FRIEND_IGNORE_EFFECT = { social: -2, insa: -2 };
+
+function nameWithI(name) {
+  const ch = (name || "").charCodeAt((name || "").length - 1);
+  const hasFinal = ch >= 0xac00 && ch <= 0xd7a3 && (ch - 0xac00) % 28 !== 0;
+  return hasFinal ? `${name}이` : name; // 민준 → 민준이, 서아 → 서아
+}
+
+window.canMeetStreetFriend3D = function canMeetStreetFriend3D() {
+  if (!state.character || !state.outdoors || state.worldBusy || state.dayRunning || window.isErrandActive?.()) return false;
+  if (!(state.friendDefs || []).length) return false;
+  const rec = state.streetFriendToday;
+  return !(rec && rec.day === state.day && rec.n >= STREET_FRIEND_PER_DAY);
+};
+
+// 마주쳤을 때 — { choice: "play" | "later" | "ignore", friendId, name } (대화를 못 띄우면 null)
+window.runStreetFriendMeet3D = async function runStreetFriendMeet3D({ gender, parkName }) {
+  if (!state.character || state.worldBusy || window.isErrandActive?.()) return null;
+  ensureTodayInitialized();
+  const all = state.friendDefs || [];
+  const same = all.filter((f) => f.gender === gender);
+  const friend = pickRandom(same.length ? same : all);
+  if (!friend) return null;
+  const rec = state.streetFriendToday?.day === state.day ? state.streetFriendToday : { day: state.day, n: 0 };
+  rec.n += 1;
+  state.streetFriendToday = rec;
+  const who = `friend_${friend.id}`;
+  const heading = `${friend.icon ?? "🧒"} ${friend.name}`;
+  state.worldBusy = true;
+  try {
+    await sayLines3D([
+      { who: "iroi", text: `어?? ${nameWithI(friend.name)}잖아? 안녕 어디가고있어??` },
+      { who, text: `응 로이야~ 나 지금 ${parkName}에 놀러가고있어! 같이갈래??` },
+    ], heading);
+    const goal = nextScheduledGoal3D();
+    const soon = goal && goal.startMin - state.dayClock <= STREET_FRIEND_LATE_WARN_MIN && goal.endMin > state.dayClock;
+    const choice = await presentChoice("event-panel", heading, [
+      {
+        label: "😆 응 그래 같이가자!",
+        value: "play",
+        hint: `1시간 놀기 · 인싸력·사회성↑ 기력↓${soon ? ` · ⚠️ ${goal.timeText} ${goal.label}에 늦을 수 있어요` : ""}`,
+      },
+      { label: "🙏 아니야 오늘은 해야할일이있어~ 다음에놀자", value: "later" },
+      { label: "😶 그냥 무시하고 간다", value: "ignore" },
+    ], { body: `${parkName}에 같이 갈까?`, speaker: "iroi" });
+
+    if (choice === "play") {
+      await sayLines3D([{ who, text: `좋아! 그럼 ${parkName}까지 누가 먼저 가나 뛰어가자~` }], heading);
+      logLine(`${friend.icon ?? "🧒"} ${minutesToClock(state.dayClock)} 길에서 ${friend.name}를 만나 ${parkName}에 같이 놀러 가기로 했다`);
+      return { choice, friendId: friend.id, name: friend.name };
+    }
+    if (choice === "later") {
+      await sayLines3D([
+        { who: "iroi", text: "아니야 오늘은 해야할일이있어~ 다음에 놀자!" },
+        { who, text: "그래~ 다음에 또 만나~" },
+      ], heading);
+      logLine(`${friend.icon ?? "🧒"} 길에서 ${friend.name}를 만났지만 다음에 놀기로 했다`);
+      return { choice, friendId: friend.id, name: friend.name };
+    }
+    const applied = applyEffect(STREET_FRIEND_IGNORE_EFFECT, { modifier: false });
+    addFriendAffinity(friend.id, -3);
+    renderStats(state.character);
+    await sayLines3D([
+      { who: "iroi", text: "...." },
+      { who, text: `쳇.. 아무말도 안하고 그냥 가네..\n(${appliedText(applied)})` },
+    ], heading);
+    logLine(`${friend.icon ?? "🧒"} 길에서 만난 ${friend.name}를 못 본 척 지나갔다 — ${appliedText(applied)}`);
+    saveGame();
+    return { choice: "ignore", friendId: friend.id, name: friend.name };
+  } finally {
+    state.worldBusy = false;
+    renderHomeHub();
+  }
+};
+
+// 공원에 도착 — 둘이 춤추며 1시간이 흐른다(시계가 그만큼 빨리 돈다) → 능력치 → 일정에 늦었으면 알려 준다
+window.runStreetFriendHangout3D = async function runStreetFriendHangout3D({ friendId, name, parkName }) {
+  if (!state.character) return;
+  ensureTodayInitialized();
+  const friend = friendById(friendId);
+  const who = friend ? `friend_${friend.id}` : "iroi";
+  const heading = `🌳 ${parkName}`;
+  state.worldBusy = true;
+  try {
+    await sayLines3D([{ who, text: `${parkName} 도착! 우리 신나게 놀자~`, reply: "놀자!" }], heading);
+    await window.startHangoutDance3D?.();
+    const start = state.dayClock;
+    const end = Math.min(BEDTIME_MIN, start + STREET_FRIEND_PLAY_MIN);
+    const label = `${parkName}에서 ${name}랑 노는 중`;
+    await animate(STREET_FRIEND_PLAY_MS, (t) => {
+      const now = Math.round(start + (end - start) * t);
+      if (now !== state.dayClock) {
+        state.dayClock = now;
+        window.syncNeighborhoodClock?.(now);
+      }
+      setStatus(`${minutesToClock(now)} · ${label}`);
+    });
+    state.dayClock = end;
+    window.syncNeighborhoodClock?.(end);
+    window.stopHangoutDance3D?.();
+
+    const applied = applyEffect(STREET_FRIEND_PLAY_EFFECT, { modifier: false });
+    if (friend) addFriendAffinity(friend.id, 5);
+    renderStats(state.character);
+    logLine(`${heading}에서 ${name}랑 ${STREET_FRIEND_PLAY_MIN}분 동안 놀았다 — ${appliedText(applied)}`);
+    diary(`길에서 ${name}를 만나서 ${parkName}에 같이 가서 신나게 놀았다.`);
+    recordMemory(`🌳 ${parkName}에서 ${name}랑 신나게 놀았다`, "friend");
+    await sayLines3D([{ who, text: `진짜 재밌었다! 다음에 또 놀자~\n(${appliedText(applied)})`, reply: "안녕~" }], heading);
+
+    // 노느라 일정 시간이 지나 버렸으면 알려 준다(늦은 처리는 원래 일정 규칙대로 된다)
+    const goal = nextScheduledGoal3D();
+    if (goal && goal.startMin < state.dayClock && state.dayClock - start >= 1) {
+      await sayLines3D([{ who: "iroi", text: `앗! 노느라 ${goal.timeText} ${goal.label} 시간이 지나 버렸어… 빨리 가야 해!` }], "⏰ 일정");
+    }
+    saveGame();
+  } finally {
+    window.stopHangoutDance3D?.();
+    if (typeof hideScene === "function") hideScene();
+    state.worldBusy = false;
+    renderHomeHub();
+  }
+  if (state.character.condition.stress >= STRESS_ILLNESS_THRESHOLD) {
+    await returnHomeFrom3D({ gotSick: true });
+  } else if (state.dayClock >= BEDTIME_MIN) {
+    await returnHomeFrom3D({ forcedBedtime: true });
+  }
+};
 
 // 화면 설명 팝업 — 각 화면 제목 옆 "설명보기" 버튼
 function wireHelp() {

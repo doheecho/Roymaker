@@ -2,6 +2,7 @@
   {
     "id": "minjun",
     "name": "민준",
+    "gender": "m",
     "icon": "⚽",
     "type": "운동부",
     "typeLine": "쉬는 시간마다 운동장으로 뛰어나가는 아이",
@@ -41,6 +42,7 @@
   {
     "id": "seoa",
     "name": "서아",
+    "gender": "f",
     "icon": "📚",
     "type": "책벌레",
     "typeLine": "도서관 구석 자리를 제일 좋아하는 조용한 아이",
@@ -80,6 +82,7 @@
   {
     "id": "doyun",
     "name": "도윤",
+    "gender": "m",
     "icon": "😜",
     "type": "장난꾸러기",
     "typeLine": "재밌는 일이면 일단 저지르고 보는 아이",
@@ -121,6 +124,7 @@
   {
     "id": "harin",
     "name": "하린",
+    "gender": "f",
     "icon": "🌸",
     "type": "다정한 반장",
     "typeLine": "힘든 친구를 제일 먼저 알아채는 아이",
@@ -162,6 +166,7 @@
   {
     "id": "jiho",
     "name": "지호",
+    "gender": "m",
     "icon": "🎮",
     "type": "게임 박사",
     "typeLine": "새로 나온 게임은 다 꿰고 있는 아이",
@@ -203,6 +208,7 @@
   {
     "id": "sua",
     "name": "수아",
+    "gender": "f",
     "icon": "🎨",
     "type": "예술가",
     "typeLine": "공책 구석마다 그림이 가득한 아이",
@@ -242,6 +248,7 @@
   {
     "id": "eunwoo",
     "name": "은우",
+    "gender": "m",
     "icon": "🌱",
     "type": "전학생",
     "typeLine": "아직 동네가 낯설어 조심스러운 아이",

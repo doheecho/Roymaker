@@ -10345,6 +10345,15 @@ function updateGoalHud() {
     goalHudEl.hidden = true;
     return;
   }
+  // 재이를 데려다주거나 친구랑 놀러 가는 중이면 목표가 그쪽으로 바뀐다
+  const ev = eventGoalOverride();
+  if (ev) {
+    const dx = ev.x - character.position.x;
+    const dz = ev.z - character.position.z;
+    goalHudEl.textContent = `지금 목표: ${ev.label} · ${Math.round(Math.hypot(dx, dz) / WORLD_SCALE)}m ${compassArrowFor(dx, dz)}`;
+    goalHudEl.hidden = false;
+    return;
+  }
   const goal = window.getAdventureStatContext?.()?.nextGoal;
   if (!goal) {
     goalHudEl.hidden = true;
@@ -10377,7 +10386,7 @@ function updateHud() {
     updateGoalHud();
     return;
   }
-  // 재이를 집까지 데려가는 중이면 남은 시간·거리를 HUD에 보여 준다(명세서 §13-5)
+  // 재이를 집까지 데려가거나 친구랑 공원에 가는 중이면 남은 거리를 HUD에 보여 준다(명세서 §13-5·§13-7)
   const jaeiText = lostChildHudText();
   if (jaeiText) {
     hudEl.textContent = jaeiText;
@@ -10550,6 +10559,8 @@ function updateLocalPlaceTriggers(dt) {
       }
       z.dwell = 0;
       suppressedTriggerZones.add(z.key);
+      // 친구랑 놀러 가는 중·노는 중이면 장소 이벤트(공원 방문 등)는 건너뛴다 — 나갔다 다시 들어오면 그때 뜬다
+      if (streetFriend) continue;
       window.on3DPlaceTrigger?.(z.triggers);
       return;
     }
@@ -11634,6 +11645,7 @@ function animate() {
   updateWater(dt);
   updatePedestrians(dt);
   updateLostChild(dt); // 길 잃은 아이(재이) — 등장·따라오기·도착 판정
+  updateStreetFriend(dt); // 길에서 친구 만나기 — 어린이 행인과 마주치면 무작위로
   updateKarina(dt); // 산타카리나 — 보도를 혼자 걸어다닌다
   updateGeumbukCrowd(dt);
   updateSchoolZone(dt);
@@ -12312,7 +12324,7 @@ function loadBusModels() {
 }
 function ensureBusVisual(car) {
   if (car.model || car.type !== "bus") return;
-  const def = car.isAltima ? ALTIMA_DEF : car.isShuttle ? SHUTTLE_DEF : busDefs[car.busType];
+  const def = car.scriptDef ?? (car.isAltima ? ALTIMA_DEF : car.isShuttle ? SHUTTLE_DEF : busDefs[car.busType]);
   if (!def) return;
   const base = busModelCache[def.model] || (busModelFailed.has(def.model) ? busModelCache[def.fallbackModel] : null);
   if (!base) return;
@@ -12331,6 +12343,11 @@ function ensureBusVisual(car) {
     inner.position.set(-(bb.min.x + bb.max.x) / 2, -bb.min.y, -(bb.min.z + bb.max.z) / 2);
     model = new THREE.Group();
     model.add(inner);
+  }
+  if (def.tint != null) {
+    model.traverse((o) => {
+      if (o.isMesh) { o.material = o.material.clone(); o.material.color.setHex(def.tint); }
+    });
   }
   model.scale.setScalar(WORLD_SCALE);
   model.visible = false;
@@ -12548,6 +12565,8 @@ function buildBusRouteStops(busNo) {
 const SHUTTLE_DEF = { key: "academy_shuttle", label: "학원버스", model: "models/bus_academy.glb", fallbackModel: "models/bus_성동01.glb" };
 // 부모님 차(닛산 알티마) — 버스보다 작아서 길이·폭을 따로 준다
 const ALTIMA_DEF = { key: "altima", label: "부모님 차", model: "models/car_altima.glb", fallbackModel: "models/car_avante.glb", fit: { rotY: Math.PI / 2, len: 4.8 } };
+// 재이 엄마 차 — 일반 승용차(쏘렌토). 거리 차와 같은 모델이라 방향·크기 맞춤이 필요 없고, 순백 원본이라 색만 입힌다.
+const JAEI_MOM_CAR_DEF = { key: "jaeiMom", label: "재이 엄마 차", model: "models/car_sorento.glb", fallbackModel: "models/car_avante.glb", tint: 0x8d96a3 };
 const ALTIMA_LEN = 0.72, ALTIMA_WID = 0.3;
 let shuttleResolve = null;
 // (raw x, z) 가까운 찻길 위 임시 정류장 — 정류장이 진행 방향 오른쪽(인도 쪽)이 되는 방향으로
@@ -12616,9 +12635,10 @@ window.startAcademyShuttleRide = function startAcademyShuttleRide({ academyName 
 // 휴대전화로 엄마·아빠에게 "데리러 와 주세요"를 고르면(main.js), 지금 서 있는 자리에서 가장 가까운
 // 찻길에 알티마가 와서 선다 → 자동으로 타고 → 도로를 따라 우리집(금호파크힐스) 앞까지 달려가
 // → 내리면 집으로 들어간다. 길 찾기·주행은 학원 하원버스와 같은 구조를 그대로 쓴다.
-window.startParentPickupRide = function startParentPickupRide({ parent = "엄마" } = {}) {
+// car: "altima"(부모님 차, 기본) | "jaeiMom"(재이 엄마 차 — 재이를 데려다준 뒤 "네 감사합니다"를 고르면)
+window.startParentPickupRide = function startParentPickupRide({ parent = "엄마", car: carKind = "altima" } = {}) {
   return new Promise((resolve) => {
-    const car = cars.find((c) => c.isAltima);
+    const car = carKind === "jaeiMom" ? cars.find((c) => c.isJaeiMomCar) : cars.find((c) => c.isAltima);
     const home = PLACES.find((p) => p.home);
     if (!car || !home || !character || !carRoads) { window.__pickupWhy = "차/집/캐릭터 없음"; resolve(false); return; }
     const W = WORLD_SCALE;
@@ -12661,7 +12681,7 @@ window.startParentPickupRide = function startParentPickupRide({ parent = "엄마
     ensureBusVisual(car);
     window.boardBusNow(car);
     if (busStopBtnEl) busStopBtnEl.hidden = true; // 집 앞에서 자동으로 내린다
-    showBottomToast(`🚗 ${parent}가 데리러 왔어요 — 집까지 태워 줄게요`, 3200);
+    showBottomToast(`🚗 ${josaIGa(parent)} 태워 줘요 — 우리집 앞까지 가요`, 3200);
   });
 };
 
@@ -13077,6 +13097,13 @@ function buildCars() {
     len: ALTIMA_LEN, wid: ALTIMA_WID, model: null, routeStops: null, routeStopIdx: 0, routePath: null, routePathIdx: 0, awaitingBoard: false,
   });
   loadBusModelPath(ALTIMA_DEF.model);
+  // 재이 엄마 차 한 대: 재이를 집에 데려다준 뒤 "네 감사합니다"를 고르면 나타나 우리집 앞까지 태워 준다
+  cars.push({
+    active: false, index: 0, type: "bus", busType: -3, busNo: "재이 엄마 차", isShuttle: true, isJaeiMomCar: true, scripted: true,
+    scriptDef: JAEI_MOM_CAR_DEF,
+    len: CAR_LEN, wid: CAR_WID, model: null, routeStops: null, routeStopIdx: 0, routePath: null, routePathIdx: 0, awaitingBoard: false,
+  });
+  loadBusModelPath(JAEI_MOM_CAR_DEF.model);
   for (let k = 0; k < MOTO_COUNT; k++) {
     cars.push({ active: false, index: k, type: "moto", len: MOTO_LEN, wid: MOTO_WID, lean: 0, latOff: 0.5 + Math.random() * 0.5 });
   }
@@ -13854,7 +13881,7 @@ const PED_MODEL_RANGE = 16; // 이 거리(월드) 안쪽만
 // 같은 모델이 여럿 보여도 다른 사람처럼 보이게 살짝 색을 달리한다.
 // 텍스처가 한 장에 다 구워져 있어서 "옷만" 바꾸지는 못하고 전체 색조가 조금씩 달라진다.
 const PED_TINTS = [0xffffff, 0xffe9d6, 0xe2ecff, 0xffe2e8, 0xe6f7e2, 0xfff6cf, 0xe9e2ff, 0xd8f2f0];
-let pedModelPool = []; // { root, mixer, action, ped }
+let pedModelPool = []; // { root, mixer, action, ped, file }
 let pedModelsReady = false;
 function buildPedestrianModels() {
   if (pedModelsReady || !PED_COUNT) return;
@@ -13864,10 +13891,12 @@ function buildPedestrianModels() {
     ...PED_MODEL_FILES.map((f) => gltfLoader.loadAsync(`models/${f}?v=${ASSET_VERSION}`).catch(() => null)),
   ]).then(([libClips, ...gltfs]) => {
     const walk = libClips.find((c) => c.name === "Walking") || libClips[0];
-    const bases = gltfs.filter(Boolean).map((g) => g.scene);
+    // 어떤 파일의 모델인지 칸에 같이 적어 둔다(어린이 모델 gf·bf는 길에서 친구로 만날 수 있다)
+    const bases = gltfs.map((g, i) => (g ? { scene: g.scene, file: PED_MODEL_FILES[i] } : null)).filter(Boolean);
     if (!bases.length || !walk) return;
     for (let i = 0; i < PED_MODEL_NEAR; i++) {
-      const root = cloneSkinned(bases[i % bases.length]);
+      const base = bases[i % bases.length];
+      const root = cloneSkinned(base.scene);
       root.scale.setScalar(CHAR_SCALE);
       root.visible = false;
       const tint = PED_TINTS[i % PED_TINTS.length];
@@ -13883,7 +13912,7 @@ function buildPedestrianModels() {
       const act = mx.clipAction(walk);
       act.play();
       act.time = Math.random() * walk.duration; // 다 같이 발 맞춰 걷지 않게 시작을 흩는다
-      pedModelPool.push({ root, mixer: mx, action: act, ped: null });
+      pedModelPool.push({ root, mixer: mx, action: act, ped: null, file: base.file });
     }
   });
 }
@@ -13953,7 +13982,8 @@ function updatePedestrians(dt) {
     const toCharX = cp.x - ped.x, toCharZ = cp.z - ped.z;
     const charDist = Math.hypot(toCharX, toCharZ);
     // 수상한 사람: 캐릭터가 다가오면 멈춰 서서 쳐다본다
-    const watching = ped.type === "suspicious" && charDist < SUSPICIOUS_WATCH_RANGE && !currentErrand;
+    // 길에서 만난 친구(updateStreetFriend)도 대화하는 동안은 멈춰 서서 로이를 본다
+    const watching = (ped.type === "suspicious" && charDist < SUSPICIOUS_WATCH_RANGE && !currentErrand) || !!ped.talking;
     if (!watching) {
       ped.d += ped.dir * ped.speed * dt;
       if (ped.d >= path.len) { ped.d = path.len; ped.dir = -1; }
@@ -14037,45 +14067,66 @@ function updatePedestrians(dt) {
 // 조정할 숫자는 전부 아래 상수에 모아 뒀다 — 값만 바꾸면 동작이 달라진다.
 // ════════════════════════════════════════════════════════════════════════════
 const JAEI_MODEL = "char_babyman.glb";
+const JAEI_MOM_MODEL = "char_woman3_dongtan.glb"; // 재이 엄마 — characters.csv의 "친구 엄마로 쓰는" 젊은 아주머니
 const JAEI_SCALE_MULT = 0.85; // 로이보다 조금 작게(CHAR_SCALE에 곱한다)
 const JAEI_SPAWN_MIN = 10; // 로이에게서 이만큼(월드) 떨어진 보도에 세운다 — 너무 가까우면 바로 발견된다
 const JAEI_SPAWN_MAX = 26;
+// "길을 걷다 보면 무작위로" — JAEI_SPAWN_CHECK_SEC마다 JAEI_SPAWN_CHANCE 확률로 나타난다(평균 1~2분쯤 걸으면 만난다)
+const JAEI_SPAWN_CHECK_SEC = 5;
+const JAEI_SPAWN_CHANCE = 0.05;
 const JAEI_HOME_MIN_RAW = 70; // 재이 집은 재이가 선 자리에서 raw 이만큼 ~ 이만큼 떨어진 아파트로 고른다
 const JAEI_HOME_MAX_RAW = 420;
-const JAEI_TALK_RADIUS = 1.4; // 이 거리 안으로 들어가면 재이가 말을 건다
+const JAEI_TALK_RADIUS = 1.4; // 이 거리 안으로 들어가면 대화가 시작된다
+const JAEI_LEAVE_RESET = 4; // "그냥 두고 간다" 뒤 이만큼 멀어지기 전엔 다시 말을 걸지 않는다
 const JAEI_ARRIVE_RADIUS_RAW = 40; // 집 아파트까지 raw 이 거리 안에 들어가면 도착으로 본다
-const JAEI_TIME_LIMIT_SEC = 300; // "제때" — 이 시간 안에 데려다줘야 성공
-const JAEI_HURRY_WARN_SEC = 60; // 남은 시간이 이보다 적으면 HUD에 서두르라고 띄운다
 const JAEI_FOLLOW_GAP = 0.9; // 로이 뒤 이 거리를 지키며 따라온다
-// 보상(사장님 설정: 인싸력과 신뢰가 "크게" 상승, 용돈 10,000원).
-// 수치는 main.js의 grantLostChildReward에서 쓴다 — 여기 값을 바꾸면 그쪽도 같이 봐야 한다.
-const JAEI_REWARD_TEXT = "인싸력·사회성·자존감·신뢰 상승 + 용돈 10,000원";
+// 데려다준 뒤 다시 나타나기까지의 날 수(5일)와 대사·보상은 main.js(JAEI_COOLDOWN_DAYS, runJaeiMeet3D,
+// runJaeiArrival3D)에 있다. 여기서는 등장·따라오기·도착 판정·재이 엄마 세우기만 한다.
 
 const KARINA_MODEL = "char_karina.glb";
 const KARINA_SPEED = 0.5; // 보도를 걷는 속도(일반 행인과 같은 단위)
 const KARINA_TALK_RADIUS = 1.6;
 const KARINA_GREET_COOLDOWN = 30; // 같은 인사를 이 초만큼은 다시 하지 않는다
 
-let jaei = null; // { root, mixer, actions, playing, state, home, timeLeft, lookPhase }
+let jaei = null; // { root, mixer, actions, playing, state, home, lookPhase, height }
+let jaeiMom = null; // 재이 엄마(도착하면 집 앞에 나타난다)
+let jaeiMomLoading = false;
+let jaeiCry = null; // 재이 머리 위 😢 말풍선
 let karina = null; // { root, mixer, actions, playing, path, d, dir, greetCd }
 let eventCharsLoading = false;
 let jaeiSpawnTimer = 0;
-let jaeiDoneDay = null; // 하루 한 번만 — 성공·실패로 끝난 날 번호
+let jaeiSkipDay = null; // "그냥 두고 간다"를 고른 날 — 그날은 다시 나오지 않는다
+
+// "엄마가"/"재이 엄마가"처럼 받침에 맞는 조사(이/가)를 붙인다
+function josaIGa(word) {
+  const ch = (word || "").charCodeAt((word || "").length - 1);
+  const hasFinal = ch >= 0xac00 && ch <= 0xd7a3 && (ch - 0xac00) % 28 !== 0;
+  return `${word}${hasFinal ? "이" : "가"}`;
+}
+
+let animLibExtraPromise = null; // 춤 묶음(char_roy_rise2.glb) — 친구와 놀 때만 받는다
+function loadAnimLibraryExtra() {
+  if (!animLibExtraPromise) {
+    animLibExtraPromise = gltfLoader.loadAsync(`models/${ANIM_LIB_EXTRA}?v=${ASSET_VERSION}`).then((g) => g.animations).catch(() => []);
+  }
+  return animLibExtraPromise;
+}
 
 // 동작은 캐릭터 동작 묶음(char_roy_rise1.glb)을 빌려 쓴다 — 모두 같은 믹사모 뼈대라서 된다.
-function loadEventCharacter(file) {
+function loadEventCharacter(file, { extra = false } = {}) {
   return Promise.all([
     loadAnimLibrary(),
+    extra ? loadAnimLibraryExtra() : Promise.resolve([]),
     gltfLoader.loadAsync(`models/${file}?v=${ASSET_VERSION}`),
-  ]).then(([libClips, gltf]) => {
+  ]).then(([libClips, extraClips, gltf]) => {
     const root = gltf.scene;
     root.visible = false;
     root.traverse((o) => { if (o.isMesh) o.castShadow = true; });
     scene.add(root);
     const mixer = new THREE.AnimationMixer(root);
     const actions = {};
-    registerClips(mixer, actions, libClips);
-    return { root, mixer, actions, playing: null };
+    registerClips(mixer, actions, [...libClips, ...extraClips]);
+    return { root, mixer, actions, playing: null, file };
   }).catch((err) => {
     console.warn("[이벤트 캐릭터] 모델을 못 불러왔어요", file, err);
     return null;
@@ -14088,6 +14139,9 @@ function buildEventCharacters() {
   loadEventCharacter(JAEI_MODEL).then((c) => {
     if (!c) return;
     c.root.scale.setScalar(CHAR_SCALE * JAEI_SCALE_MULT);
+    c.root.updateMatrixWorld(true);
+    const bb = new THREE.Box3().setFromObject(c.root);
+    c.height = Math.max(0.2, bb.max.y - bb.min.y);
     c.state = "idle";
     jaei = c;
   });
@@ -14100,14 +14154,53 @@ function buildEventCharacters() {
   });
 }
 
+function ensureJaeiMom() {
+  if (jaeiMom || jaeiMomLoading) return;
+  jaeiMomLoading = true;
+  loadEventCharacter(JAEI_MOM_MODEL).then((c) => {
+    jaeiMomLoading = false;
+    if (!c) return;
+    c.root.scale.setScalar(CHAR_SCALE);
+    jaeiMom = c;
+  });
+}
+
+// 머리 위에 띄우는 이모지 말풍선(😢 등) — 거리에 따라 작아지는 보통 스프라이트
+function makeEmojiBubble(emoji) {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 96;
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "rgba(255,255,255,0.92)";
+  ctx.beginPath();
+  ctx.arc(48, 44, 40, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(40, 80); ctx.lineTo(48, 94); ctx.lineTo(56, 80);
+  ctx.fill();
+  ctx.font = "52px sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(emoji, 48, 47);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.minFilter = THREE.LinearFilter;
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true }));
+  sprite.scale.set(0.16, 0.16, 1);
+  sprite.renderOrder = 998;
+  sprite.visible = false;
+  scene.add(sprite);
+  return sprite;
+}
+
 // 동작을 부드럽게 바꿔 준다(같은 동작을 다시 걸면 아무 일도 안 한다)
-function playEventCharClip(c, name) {
+function playEventCharClip(c, name, { loop = true } = {}) {
   if (!c || c.playing === name) return;
   const next = c.actions[name];
   if (!next) return;
   const prev = c.playing ? c.actions[c.playing] : null;
   if (prev && prev !== next) prev.fadeOut(0.2);
-  next.reset().setLoop(THREE.LoopRepeat, Infinity).fadeIn(0.2).play();
+  next.reset().setLoop(loop ? THREE.LoopRepeat : THREE.LoopOnce, loop ? Infinity : 1);
+  next.clampWhenFinished = !loop;
+  next.fadeIn(0.2).play();
   c.playing = name;
 }
 
@@ -14118,17 +14211,26 @@ function findSidewalkSpot(minD, maxD, tries = 60) {
   for (let i = 0; i < tries; i++) {
     const path = pedPaths[Math.floor(Math.random() * pedPaths.length)];
     if (!path?.len) continue;
-    const q = pointAlongPolyline(path.pts, Math.random() * path.len);
+    const along = Math.random() * path.len;
+    const q = pathPose(path, along, 0); // 보도 높이(y)까지 같이 — 지형 높이만 보면 옹벽 아래로 꺼질 수 있다
     const d = Math.hypot(q.x - cp.x, q.z - cp.z);
     if (d < minD || d > maxD) continue;
-    return { x: q.x, z: q.z, path, d: 0 };
+    return { x: q.x, z: q.z, y: q.y, path, d: along };
   }
   return null;
 }
 
-// 재이 집 — map_data.js의 아파트 중 우리집이 아니고 "○○○동"으로 이름이 붙은 곳에서 고른다
+// 재이 집 — 실제 3D 모델이 있는 아파트(PLACES의 model) 중 우리집이 아니고 이름이 "○○아파트 ○○○동"
+// 꼴인 곳에서 고른다(대사에서 "○○아파트 ○○○동"이라고 말할 수 있게).
+function jaeiHomeCandidates() {
+  return PLACES.filter((p) => p.type === "아파트" && !p.home && p.model && typeof p.name === "string" && /^\S.*\s\d+동$/.test(p.name));
+}
+function splitAptName(name) {
+  const m = /^(.*\S)\s+(\d+동)$/.exec(name || "");
+  return m ? { apt: m[1], dong: m[2] } : { apt: name || "", dong: "" };
+}
 function pickJaeiHome(fromX, fromZ) {
-  const apts = PLACES.filter((p) => p.type === "아파트" && !p.home && typeof p.name === "string" && /\d+동/.test(p.name));
+  const apts = jaeiHomeCandidates();
   const ok = apts.filter((p) => {
     const raw = Math.hypot(p.x * WORLD_SCALE - fromX, p.z * WORLD_SCALE - fromZ) / WORLD_SCALE;
     return raw >= JAEI_HOME_MIN_RAW && raw <= JAEI_HOME_MAX_RAW;
@@ -14137,83 +14239,154 @@ function pickJaeiHome(fromX, fromZ) {
   return pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
 }
 
+// 따라오는 캐릭터의 발 높이 — 로이와 높이가 크게 다르면(옹벽·단차 경계) 로이 높이에 맞춘다
+function companionY(x, z) {
+  const ref = character ? character.position.y : null;
+  const y = groundHeightAt(x, z, ref);
+  return ref != null && Math.abs(y - ref) > 0.25 ? ref : y;
+}
+
+function placeJaeiAt(x, z, home, y = null) {
+  jaei.home = home;
+  jaei.root.position.set(x, y ?? companionY(x, z), z);
+  jaei.root.visible = true;
+  jaei.state = "waiting";
+  jaei.lookPhase = Math.random() * 6;
+  jaei.cryClip = 0;
+  playEventCharClip(jaei, "Idle_02");
+}
+
 function spawnJaei() {
   if (!jaei || jaei.state !== "idle") return false;
   const spot = findSidewalkSpot(JAEI_SPAWN_MIN, JAEI_SPAWN_MAX);
   if (!spot) return false;
   const home = pickJaeiHome(spot.x, spot.z);
   if (!home) return false;
-  jaei.home = home;
-  jaei.root.position.set(spot.x, groundHeightAt(spot.x, spot.z), spot.z);
-  jaei.root.visible = true;
-  jaei.state = "waiting";
-  jaei.lookPhase = Math.random() * 6;
-  jaei.timeLeft = JAEI_TIME_LIMIT_SEC;
-  playEventCharClip(jaei, "Idle_02");
+  placeJaeiAt(spot.x, spot.z, home, spot.y ?? null);
   return true;
 }
 
-function startJaeiEscort() {
+// 재이와 마주쳤을 때 — 대화와 선택("집에 데려다준다 / 그냥 두고 간다")은 main.js가 띄운다
+function startJaeiTalk() {
   if (!jaei || jaei.state !== "waiting") return;
-  jaei.state = "following";
-  jaei.timeLeft = JAEI_TIME_LIMIT_SEC;
-  showToast(`🧒 재이: "엄마를 잃어버렸어요… 우리 집은 ${jaei.home.name}이에요. 데려다줄 수 있어요?"`, 4200);
-  updateHud();
+  jaei.state = "talking";
+  faceEachOther(character, jaei.root);
+  playEventCharClip(jaei, "Idle_02");
+  const { apt, dong } = splitAptName(jaei.home.name);
+  ensureJaeiMom(); // 데려다줄 수도 있으니 미리 받아 둔다
+  const talk = window.runJaeiMeet3D ? window.runJaeiMeet3D({ apt, dong, homeName: jaei.home.name }) : Promise.resolve("leave");
+  Promise.resolve(talk).catch(() => "leave").then((choice) => {
+    if (!jaei || jaei.state !== "talking") return;
+    if (choice === "busy") { jaei.state = "waiting"; return; } // 다른 창이 떠 있었다 — 다시 다가오면 말을 건다
+    if (choice === "escort") {
+      jaei.state = "following";
+      showBottomToast(`🧒 재이가 따라와요 — ${jaei.home.name}까지 데려다주자!`, 3200);
+    } else {
+      jaei.state = "left"; // 그 자리에서 계속 운다 — 멀어지면 치우고 오늘은 다시 안 나온다
+      jaeiSkipDay = window.getAdventureStatContext?.()?.day ?? null;
+    }
+    updateHud();
+    updateGoalHud();
+  });
 }
 
-function finishJaei(success) {
-  if (!jaei || jaei.state !== "following") return;
-  jaei.state = success ? "done" : "failed";
-  jaeiDoneDay = window.getAdventureStatContext?.()?.day ?? jaeiDoneDay;
-  jaei.root.visible = false;
-  updateHud();
-  if (!success) {
-    showToast('🧒 재이가 지쳐서 그 자리에 앉았다 — 다음에 다시 도와주자', 3600);
-    return;
-  }
-  showToast(`👩 재이 엄마: "우리 재이를 집까지 데려다줘서 정말 고마워요!"`, 4000);
-  setTimeout(() => showToast("📱 재이 엄마가 엄마에게 연락했다 — 엄마가 로이를 아주 자랑스러워한다", 4000), 4200);
-  setTimeout(() => {
-    const text = window.grantLostChildReward?.();
-    showToast(`🎉 ${text || JAEI_REWARD_TEXT}`, 4600);
-  }, 8400);
+function faceEachOther(a, b) {
+  if (!a || !b) return;
+  const dx = b.position.x - a.position.x, dz = b.position.z - a.position.z;
+  if (Math.hypot(dx, dz) < 1e-4) return;
+  a.rotation.y = Math.atan2(dx, dz);
+  b.rotation.y = Math.atan2(-dx, -dz);
 }
+
+// 집에 도착 — 재이 엄마가 나와서 고마워하고(대사·보상·차 태워 주기는 main.js), 끝나면 둘 다 들어간다
+function arriveJaeiHome() {
+  jaei.state = "arrived";
+  const cp = character.position;
+  if (jaeiMom) {
+    // 로이 앞쪽 1.3m쯤, 재이 옆에 세운다
+    const fx = Math.sin(character.rotation.y), fz = Math.cos(character.rotation.y);
+    const mx = cp.x + fx * 1.3 + fz * 0.35, mz = cp.z + fz * 1.3 - fx * 0.35;
+    jaeiMom.root.position.set(mx, companionY(mx, mz), mz);
+    jaeiMom.root.visible = true;
+    faceEachOther(character, jaeiMom.root);
+    playEventCharClip(jaeiMom, "Big_Wave_Hello");
+    const jx = cp.x + fx * 1.1 - fz * 0.35, jz = cp.z + fz * 1.1 + fx * 0.35;
+    jaei.root.position.set(jx, companionY(jx, jz), jz);
+    jaei.root.rotation.y = jaeiMom.root.rotation.y;
+    playEventCharClip(jaei, "Idle_02");
+  }
+  updateHud();
+  updateGoalHud();
+  const { apt, dong } = splitAptName(jaei.home.name);
+  const done = window.runJaeiArrival3D ? window.runJaeiArrival3D({ apt, dong, homeName: jaei.home.name }) : Promise.resolve();
+  Promise.resolve(done).catch(() => {}).finally(() => endJaeiScene());
+}
+
+// 재이·재이 엄마를 치운다(main.js가 차를 부르기 전에도 부른다 — 여러 번 불러도 괜찮다)
+function endJaeiScene() {
+  if (jaei && (jaei.state === "arrived" || jaei.state === "following")) {
+    jaei.state = "done";
+    jaei.root.visible = false;
+  }
+  if (jaeiMom) jaeiMom.root.visible = false;
+  if (jaeiCry) jaeiCry.visible = false;
+  updateHud();
+  updateGoalHud();
+}
+window.endJaeiScene3D = endJaeiScene;
 
 function updateLostChild(dt) {
   if (!jaei || !character) return;
   jaei.mixer.update(dt);
+  if (jaeiMom?.root.visible) jaeiMom.mixer.update(dt);
+  if (!jaeiCry) jaeiCry = makeEmojiBubble("😢");
+  const crying = jaei.root.visible && (jaei.state === "waiting" || jaei.state === "talking" || jaei.state === "left");
+  jaeiCry.visible = crying;
+  if (crying) {
+    const p = jaei.root.position;
+    // 말풍선은 지형 셰이더를 안 타서(이름표와 같다) 구역 단차(terrainAt)만큼 직접 올린다
+    jaeiCry.position.set(p.x, p.y + terrainAt(p.x, p.z) + jaei.height + 0.1 + Math.sin(performance.now() / 260) * 0.015, p.z);
+  }
   // 심부름·비행 점검 중에는 끼어들지 않는다
   if (currentErrand || flyMode) return;
 
-  // 오늘 이미 끝났으면 쉬고, 날이 바뀌면 다시 등장할 수 있게 되돌린다(하루 한 번)
-  if (jaei.state === "done" || jaei.state === "failed") {
-    const day = window.getAdventureStatContext?.()?.day ?? null;
-    if (day != null && jaeiDoneDay != null && day !== jaeiDoneDay) {
-      jaei.state = "idle";
-      jaeiDoneDay = null;
-    }
+  // 데려다줬으면 main.js가 정한 날(5일 뒤)까지 쉰다
+  if (jaei.state === "done") {
+    if (window.canMeetJaei3D?.() !== false) jaei.state = "idle";
     return;
   }
 
   if (jaei.state === "idle") {
     jaeiSpawnTimer += dt;
-    if (jaeiSpawnTimer > 2) { jaeiSpawnTimer = 0; spawnJaei(); }
+    if (jaeiSpawnTimer < JAEI_SPAWN_CHECK_SEC) return;
+    jaeiSpawnTimer = 0;
+    const day = window.getAdventureStatContext?.()?.day ?? null;
+    if (day != null && day === jaeiSkipDay) return;
+    if (window.canMeetJaei3D && !window.canMeetJaei3D()) return;
+    if (busFlowState?.phase === "riding" || streetFriend) return;
+    if (Math.random() < JAEI_SPAWN_CHANCE) spawnJaei();
     return;
   }
 
   const cp = character.position;
-  if (jaei.state === "waiting") {
-    // 너무 멀어졌으면 치우고 나중에 가까운 데 다시 세운다(맵 반대편에 영구히 서 있지 않게)
-    if (Math.hypot(cp.x - jaei.root.position.x, cp.z - jaei.root.position.z) > PED_DESPAWN) {
+  const dRoy = Math.hypot(cp.x - jaei.root.position.x, cp.z - jaei.root.position.z);
+  if (jaei.state === "waiting" || jaei.state === "left") {
+    // 너무 멀어졌으면 치운다(맵 반대편에 영구히 서 있지 않게). 두고 간 날은 다시 안 나온다.
+    if (dRoy > PED_DESPAWN) {
       jaei.root.visible = false;
       jaei.state = "idle";
       return;
     }
-    // 두리번거린다 — 천천히 좌우를 살핀다
+    // 두리번거리며 운다 — 천천히 좌우를 살피다가 가끔 "도와줘요" 손짓을 한다
     jaei.lookPhase += dt;
     jaei.root.rotation.y = Math.sin(jaei.lookPhase * 0.8) * 1.1;
-    playEventCharClip(jaei, "Idle_02");
-    if (Math.hypot(cp.x - jaei.root.position.x, cp.z - jaei.root.position.z) < JAEI_TALK_RADIUS) startJaeiEscort();
+    jaei.cryClip += dt;
+    playEventCharClip(jaei, jaei.cryClip % 9 < 3 ? "Wave_for_Help_1" : "Idle_02");
+    if (jaei.state === "left") {
+      if (dRoy > JAEI_LEAVE_RESET) jaei.leftFar = true;
+      return;
+    }
+    if (dRoy < JAEI_TALK_RADIUS && !is3DWorldPaused() && busFlowState?.phase !== "riding") startJaeiTalk();
     return;
   }
   if (jaei.state !== "following") return;
@@ -14222,47 +14395,265 @@ function updateLostChild(dt) {
   const rotY = character.rotation.y;
   const tx = cp.x - Math.sin(rotY) * JAEI_FOLLOW_GAP;
   const tz = cp.z - Math.cos(rotY) * JAEI_FOLLOW_GAP;
-  const dx = tx - jaei.root.position.x;
-  const dz = tz - jaei.root.position.z;
-  const dist = Math.hypot(dx, dz);
-  const maxStep = RUN_SPEED * 1.05 * dt;
-  if (dist > 0.06) {
-    const step = Math.min(dist, maxStep);
-    const nx = jaei.root.position.x + (dx / dist) * step;
-    const nz = jaei.root.position.z + (dz / dist) * step;
-    jaei.root.position.set(nx, groundHeightAt(nx, nz), nz);
-    jaei.root.rotation.y = Math.atan2(dx, dz);
-    playEventCharClip(jaei, step > maxStep * 0.15 ? "Walking" : "Idle_02");
-  } else {
-    jaei.root.rotation.y = rotY;
-    playEventCharClip(jaei, "Idle_02");
-  }
+  followTarget(jaei, tx, tz, rotY, dt, dRoy > 1.6 ? "Running" : "Walking");
 
-  // 도착 판정 — 집 아파트 가까이 가면 성공, 시간이 다 되면 실패
+  // 도착 판정 — 집 아파트 가까이 가면 재이 엄마가 나온다(엄마 모델이 아직 덜 받아졌으면 조금 기다린다)
   const hx = jaei.home.x * WORLD_SCALE;
   const hz = jaei.home.z * WORLD_SCALE;
-  if (Math.hypot(cp.x - hx, cp.z - hz) < JAEI_ARRIVE_RADIUS_RAW * WORLD_SCALE) { finishJaei(true); return; }
-  jaei.timeLeft -= dt;
-  if (jaei.timeLeft <= 0) { finishJaei(false); return; }
-  // updateHud는 매 프레임 돌지 않으니 남은 시간이 멈춰 보이지 않게 0.5초마다 직접 갱신한다
+  if (Math.hypot(cp.x - hx, cp.z - hz) < JAEI_ARRIVE_RADIUS_RAW * WORLD_SCALE && (jaeiMom || !jaeiMomLoading) && !is3DWorldPaused()) {
+    arriveJaeiHome();
+    return;
+  }
+  // updateHud는 매 프레임 돌지 않으니 거리가 멈춰 보이지 않게 0.5초마다 직접 갱신한다
   jaei.hudTimer = (jaei.hudTimer ?? 0) + dt;
   if (jaei.hudTimer >= 0.5) { jaei.hudTimer = 0; updateHud(); }
 }
 
-// HUD에 "재이를 ○○○까지" 줄을 만들어 준다(updateHud가 쓴다). 데려가는 중이 아니면 null.
-function lostChildHudText() {
-  if (!jaei || jaei.state !== "following" || !character) return null;
-  const hx = jaei.home.x * WORLD_SCALE;
-  const hz = jaei.home.z * WORLD_SCALE;
-  const dx = hx - character.position.x;
-  const dz = hz - character.position.z;
-  const rawM = Math.round(Math.hypot(dx, dz) / WORLD_SCALE);
-  const left = Math.max(0, Math.ceil(jaei.timeLeft));
-  const mm = Math.floor(left / 60);
-  const ss = String(left % 60).padStart(2, "0");
-  const hurry = left <= JAEI_HURRY_WARN_SEC ? " · 서둘러요!" : "";
-  return `🧒 재이를 ${jaei.home.name}까지 · ${rawM}m ${compassArrowFor(dx, dz)} · ${mm}:${ss}${hurry}`;
+// 따라오는 캐릭터(재이·친구) 한 걸음 — 목표 자리로 다가가고, 가까우면 멈춰서 로이와 같은 쪽을 본다
+function followTarget(c, tx, tz, faceY, dt, moveClip) {
+  const dx = tx - c.root.position.x;
+  const dz = tz - c.root.position.z;
+  const dist = Math.hypot(dx, dz);
+  // 너무 뒤처지면(벽에 걸리거나 순간이동 등) 바로 뒤로 데려온다
+  if (dist > 6) {
+    c.root.position.set(tx, companionY(tx, tz), tz);
+    return;
+  }
+  const maxStep = RUN_SPEED * 1.05 * dt;
+  if (dist > 0.06) {
+    const step = Math.min(dist, maxStep);
+    const nx = c.root.position.x + (dx / dist) * step;
+    const nz = c.root.position.z + (dz / dist) * step;
+    c.root.position.set(nx, companionY(nx, nz), nz);
+    c.root.rotation.y = Math.atan2(dx, dz);
+    playEventCharClip(c, step > maxStep * 0.15 ? moveClip : "Idle_02");
+  } else {
+    c.root.rotation.y = faceY;
+    playEventCharClip(c, "Idle_02");
+  }
 }
+
+// 지금 거리 이벤트가 정한 목적지(재이 집·친구와 놀 곳) — 있으면 "다음 일정" 대신 이걸 보여 준다
+function eventGoalOverride() {
+  if (jaei?.state === "following" && jaei.home) {
+    return { label: `🧒 재이를 ${jaei.home.name}까지 데려다주기`, x: jaei.home.x * WORLD_SCALE, z: jaei.home.z * WORLD_SCALE };
+  }
+  if (streetFriend?.state === "toPark" && streetFriend.park) {
+    return { label: `🏃 ${streetFriend.name}랑 ${streetFriend.park.name}까지 뛰어가기`, x: streetFriend.park.x * WORLD_SCALE, z: streetFriend.park.z * WORLD_SCALE };
+  }
+  return null;
+}
+
+// HUD 윗줄 — 재이를 데려가는 중이거나 친구랑 놀러 가는 중이면 남은 거리를 보여 준다(updateHud가 쓴다)
+function lostChildHudText() {
+  const g = eventGoalOverride();
+  if (!g || !character) return null;
+  const dx = g.x - character.position.x;
+  const dz = g.z - character.position.z;
+  const rawM = Math.round(Math.hypot(dx, dz) / WORLD_SCALE);
+  return `${g.label} · ${rawM}m ${compassArrowFor(dx, dz)}`;
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// ── 길에서 친구 만나기 — 행인 중 어린이 모델(gf·bf)과 같은 자리에서 마주치면 무작위로 발생 ──
+// 대사·선택·능력치·1시간 놀기는 main.js(runStreetFriendMeet3D·runStreetFriendHangout3D)에 있다.
+// 여기서는 마주침 판정, 친구가 같이 뛰어가기, 공원 도착, 함께 춤추기만 한다.
+// ════════════════════════════════════════════════════════════════════════════
+const STREET_FRIEND_RADIUS = 0.55; // 이 거리 안에서 마주치면(거의 같은 자리) 친구인지 굴려 본다
+const STREET_FRIEND_CHANCE = 0.35; // 마주친 어린이 행인이 친구일 확률
+const STREET_FRIEND_REROLL_SEC = 60; // 같은 행인은 이만큼 지나야 다시 굴린다
+const STREET_FRIEND_COOLDOWN_SEC = 150; // 친구 이벤트가 끝난 뒤 이만큼은 새로 안 생긴다
+const STREET_FRIEND_PARK_PICK = 3; // 가까운 공원 이만큼 중 하나로 놀러 간다
+const STREET_FRIEND_ARRIVE_RAW = 45; // 공원 중심에서 raw 이 거리 안이면 도착
+const STREET_FRIEND_SIDE = 0.55; // 같이 뛸 때 로이 옆 이만큼 떨어져서
+
+let streetFriend = null; // { state, name, friendId, park, ped, char, file }
+let streetFriendCd = 0;
+const streetFriendChars = {}; // 모델 파일별로 한 번만 불러 둔다
+
+function friendGenderOfFile(file) {
+  if (/^char_gf/.test(file || "")) return "f";
+  if (/^char_bf/.test(file || "")) return "m";
+  return null;
+}
+
+function nearestParks(x, z, n) {
+  return PLACES.filter((p) => p.type === "공원")
+    .map((p) => ({ p, d: Math.hypot(p.x * WORLD_SCALE - x, p.z * WORLD_SCALE - z) }))
+    .sort((a, b) => a.d - b.d)
+    .slice(0, n)
+    .map((e) => e.p);
+}
+
+function updateStreetFriend(dt) {
+  if (!character) return;
+  if (streetFriend?.char) streetFriend.char.mixer.update(dt);
+  if (!streetFriend) {
+    streetFriendCd = Math.max(0, streetFriendCd - dt);
+    if (streetFriendCd > 0 || currentErrand || flyMode || is3DWorldPaused() || busFlowState?.phase === "riding") return;
+    if (jaei && jaei.state !== "idle" && jaei.state !== "done" && jaei.state !== "left") return;
+    const cp = character.position;
+    const now = performance.now() / 1000;
+    for (const slot of pedModelPool) {
+      const ped = slot.ped;
+      if (!ped?.active || !friendGenderOfFile(slot.file)) continue;
+      if (Math.hypot(ped.x - cp.x, ped.z - cp.z) > STREET_FRIEND_RADIUS) continue;
+      if (ped.friendRollAt && now - ped.friendRollAt < STREET_FRIEND_REROLL_SEC) continue;
+      ped.friendRollAt = now;
+      if (Math.random() >= STREET_FRIEND_CHANCE) continue;
+      if (window.canMeetStreetFriend3D && !window.canMeetStreetFriend3D()) continue;
+      startStreetFriendTalk(slot);
+      break;
+    }
+    return;
+  }
+
+  const f = streetFriend;
+  const cp = character.position;
+  if (f.state === "toPark" && f.char) {
+    // 로이 옆에서 같이 뛴다
+    const rotY = character.rotation.y;
+    const rx = Math.cos(rotY), rz = -Math.sin(rotY);
+    followTarget(f.char, cp.x + rx * STREET_FRIEND_SIDE, cp.z + rz * STREET_FRIEND_SIDE, rotY, dt, "Running");
+    const px = f.park.x * WORLD_SCALE, pz = f.park.z * WORLD_SCALE;
+    if (Math.hypot(cp.x - px, cp.z - pz) < STREET_FRIEND_ARRIVE_RAW * WORLD_SCALE && !is3DWorldPaused()) {
+      arriveStreetFriendPark();
+      return;
+    }
+    f.hudTimer = (f.hudTimer ?? 0) + dt;
+    if (f.hudTimer >= 0.5) { f.hudTimer = 0; updateHud(); }
+  }
+}
+
+function startStreetFriendTalk(slot) {
+  const ped = slot.ped;
+  const cp = character.position;
+  const parks = nearestParks(cp.x, cp.z, STREET_FRIEND_PARK_PICK);
+  if (!parks.length) return;
+  const park = parks[Math.floor(Math.random() * parks.length)];
+  ped.talking = true; // 그 자리에 멈춰 서서 로이를 본다(updatePedestrians)
+  character.rotation.y = Math.atan2(ped.x - cp.x, ped.z - cp.z);
+  streetFriend = { state: "talking", park, ped, file: slot.file, name: "친구", friendId: null, char: null };
+  const gender = friendGenderOfFile(slot.file);
+  // 같이 가게 되면 바로 쓸 수 있게 친구 모델을 미리 받아 둔다(행인 칸 모델은 걷기 동작만 있어서 따로 띄운다)
+  const charReady = getStreetFriendChar(slot.file);
+  const talk = window.runStreetFriendMeet3D ? window.runStreetFriendMeet3D({ gender, parkName: park.name }) : Promise.resolve(null);
+  Promise.resolve(talk).catch(() => null).then(async (res) => {
+    const f = streetFriend;
+    if (!f || f.state !== "talking") return;
+    if (!res || res.choice !== "play") {
+      ped.talking = false;
+      endStreetFriend();
+      return;
+    }
+    f.name = res.name || f.name;
+    f.friendId = res.friendId ?? null;
+    const c = await charReady;
+    if (!c) { ped.talking = false; endStreetFriend(); return; }
+    // 길 가던 행인을 친구 모델로 바꿔 세운다
+    ped.talking = false;
+    ped.active = false;
+    c.root.position.set(ped.x, companionY(ped.x, ped.z), ped.z);
+    c.root.rotation.y = Math.atan2(cp.x - ped.x, cp.z - ped.z);
+    c.root.scale.setScalar(ped.kid ? CHAR_SCALE * KID_SCALE : CHAR_SCALE);
+    c.root.visible = true;
+    c.playing = null;
+    playEventCharClip(c, "Idle_02");
+    f.char = c;
+    f.state = "toPark";
+    // 친구랑 갈 때는 뛰어서 간다
+    if (moveMode !== "run") setMoveMode("run");
+    showBottomToast(`🏃 ${f.name}랑 ${park.name}까지 같이 뛰어가자!`, 3200);
+    updateHud();
+    updateGoalHud();
+  });
+}
+
+function getStreetFriendChar(file) {
+  if (!streetFriendChars[file]) streetFriendChars[file] = loadEventCharacter(file, { extra: true });
+  return streetFriendChars[file];
+}
+
+function arriveStreetFriendPark() {
+  const f = streetFriend;
+  f.state = "playing";
+  faceEachOther(character, f.char.root);
+  updateHud();
+  updateGoalHud();
+  const done = window.runStreetFriendHangout3D
+    ? window.runStreetFriendHangout3D({ friendId: f.friendId, name: f.name, parkName: f.park.name })
+    : Promise.resolve();
+  Promise.resolve(done).catch(() => {}).finally(() => {
+    stopHangoutDance();
+    endStreetFriend();
+  });
+}
+
+function endStreetFriend() {
+  const f = streetFriend;
+  if (f?.char) {
+    f.char.root.visible = false;
+    f.char.mixer.stopAllAction();
+    f.char.playing = null;
+  }
+  if (f?.ped) f.ped.talking = false;
+  streetFriend = null;
+  streetFriendCd = STREET_FRIEND_COOLDOWN_SEC;
+  updateHud();
+  updateGoalHud();
+}
+
+// ── 친구랑 놀 때 둘이 무작위로 춤춘다(main.js가 시간을 1시간 흘리는 동안) ──
+let hangoutDancing = false;
+function danceNamesIn(store) {
+  return DANCE_POOL.filter((n) => store[n]);
+}
+function startHangoutDance() {
+  if (!character || !mixer) return Promise.resolve(false);
+  return loadAnimLibraryExtra().then((extraClips) => {
+    registerClips(mixer, actions, extraClips);
+    danceLoaded = true;
+    hangoutDancing = true;
+    const royNext = () => {
+      if (!hangoutDancing) return;
+      const pool = danceNamesIn(actions);
+      if (!pool.length) return;
+      dancing = true; // updateMovement가 대기 동작으로 덮어쓰지 않게
+      currentAction = null; // 같은 춤이 연달아 골라져도 다시 처음부터 춘다
+      playAction(pool[Math.floor(Math.random() * pool.length)], { loop: false, onFinished: royNext });
+    };
+    royNext();
+    const c = streetFriend?.char;
+    if (c) {
+      const friendNext = () => {
+        if (!hangoutDancing || !c.root.visible) return;
+        const pool = danceNamesIn(c.actions);
+        if (!pool.length) return;
+        c.playing = null;
+        playEventCharClip(c, pool[Math.floor(Math.random() * pool.length)], { loop: false });
+      };
+      c.onDanceDone = (e) => { if (e.action === c.actions[c.playing]) friendNext(); };
+      c.mixer.addEventListener("finished", c.onDanceDone);
+      friendNext();
+    }
+    return true;
+  });
+}
+function stopHangoutDance() {
+  if (!hangoutDancing) return;
+  hangoutDancing = false;
+  dancing = false;
+  playAction("Idle_02");
+  const c = streetFriend?.char;
+  if (c?.onDanceDone) {
+    c.mixer.removeEventListener("finished", c.onDanceDone);
+    c.onDanceDone = null;
+    c.playing = null;
+    playEventCharClip(c, "Idle_02");
+  }
+}
+window.startHangoutDance3D = startHangoutDance;
+window.stopHangoutDance3D = stopHangoutDance;
 
 // ── 산타카리나 — 맵에 한 명만 돌아다니는 특별 캐릭터 ──
 function spawnKarina() {
@@ -15893,8 +16284,10 @@ async function initNeighborhood3D() {
       getGeumbukCrowd: () => gbCrowd,
       // 길 잃은 아이(재이)·산타카리나 점검용 — 명세서 §13-5·§13-6
       getLostChild: () => (jaei ? {
-        state: jaei.state, home: jaei.home?.name ?? null, timeLeft: Math.round(jaei.timeLeft ?? 0),
-        visible: jaei.root.visible, clip: jaei.playing, doneDay: jaeiDoneDay,
+        state: jaei.state, home: jaei.home?.name ?? null, skipDay: jaeiSkipDay,
+        visible: jaei.root.visible, clip: jaei.playing, cry: !!jaeiCry?.visible, height: jaei.height,
+        cryPos: jaeiCry ? [jaeiCry.position.x, jaeiCry.position.y, jaeiCry.position.z] : null, y: jaei.root.position.y,
+        mom: jaeiMom ? { visible: jaeiMom.root.visible, clip: jaeiMom.playing } : null,
         pos: [jaei.root.position.x, jaei.root.position.z],
       } : null),
       getKarina: () => (karina ? {
@@ -15904,20 +16297,28 @@ async function initNeighborhood3D() {
       // 재이를 바로 눈앞에 세워 점검한다(실제 플레이에선 쓰지 않는다)
       spawnLostChildHere: () => {
         if (!jaei || !character) return false;
-        jaei.state = "idle";
-        jaeiDoneDay = null;
         const cp = character.position;
         const home = pickJaeiHome(cp.x, cp.z);
         if (!home) return false;
-        jaei.home = home;
-        const x = cp.x + Math.sin(character.rotation.y) * 1.0;
-        const z = cp.z + Math.cos(character.rotation.y) * 1.0;
-        jaei.root.position.set(x, groundHeightAt(x, z), z);
-        jaei.root.visible = true;
-        jaei.state = "waiting";
-        jaei.lookPhase = 0;
-        jaei.timeLeft = JAEI_TIME_LIMIT_SEC;
+        const x = cp.x + Math.sin(character.rotation.y) * 2.0;
+        const z = cp.z + Math.cos(character.rotation.y) * 2.0;
+        placeJaeiAt(x, z, home);
         return home.name;
+      },
+      // 길에서 친구 만나기 점검용 — 가장 가까운 어린이 행인을 바로 친구로 만든다
+      getStreetFriend: () => (streetFriend ? {
+        state: streetFriend.state, name: streetFriend.name, park: streetFriend.park?.name ?? null,
+        file: streetFriend.file, charVisible: !!streetFriend.char?.root.visible, clip: streetFriend.char?.playing ?? null,
+        royClip: Object.keys(actions).find((k) => actions[k] === currentAction) ?? null,
+      } : null),
+      meetStreetFriendHere: () => {
+        if (!character || streetFriend) return false;
+        const cp = character.position;
+        const slot = pedModelPool.filter((s) => s.ped?.active && friendGenderOfFile(s.file))
+          .sort((a, b) => Math.hypot(a.ped.x - cp.x, a.ped.z - cp.z) - Math.hypot(b.ped.x - cp.x, b.ped.z - cp.z))[0];
+        if (!slot) return false;
+        startStreetFriendTalk(slot);
+        return slot.file;
       },
       setHour: (h) => setWorldHour(h, false),
       getWorldHour: () => worldHour,
