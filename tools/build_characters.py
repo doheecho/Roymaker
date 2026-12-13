@@ -53,7 +53,20 @@ CHARACTERS = [
     ("bf1", "3d_bf1", False, "char_bf1.glb"),
     ("bf2", "3d_bf2", False, "char_bf2.glb"),
     ("bf3", "3d_bf3", False, "char_bf3.glb"),
-    ("man1", "3d_man1", False, "char_man1.glb"), # 일반 어른 남성
+    ("bf4", "3d_bf4", False, "char_bf4.glb"),
+    ("gf0", "3d_gf0", False, "char_gf0.glb"),
+    ("man1", "3d_man1_50s", False, "char_man1.glb"), # 일반 어른 남성(zip 이름이 3d_man1 → 3d_man1_50s로 바뀌었다)
+    # 2026-12-13 추가분 — 어른 행인·아기. glb 이름은 받은 zip 이름을 그대로 따른다(어느 zip에서 나왔는지 바로 보이게).
+    ("babyman", "3d_babyman", False, "char_babyman.glb"),
+    ("karina", "3d_karina", False, "char_karina.glb"),
+    ("man", "3d_man", False, "char_man.glb"),
+    ("man2", "3d_man2_gentleman", False, "char_man2_gentleman.glb"),
+    ("woman1", "3d_woman3_newjeans", False, "char_woman1_newjeans.glb"),
+    ("woman2", "3d_woman2_40s", False, "char_woman2_50s.glb"),
+    ("woman3", "3d_woman4_dongtan", False, "char_woman3_dongtan.glb"),
+    ("woman5glasses", "3d_woman5_glasses", False, "char_woman5_glasses.glb"),
+    ("woman5sh", "3d_woman5_sh", False, "char_woman5_sh.glb"),
+    # 3d_man3_univ.zip은 3d_man.zip과 fbx가 바이트까지 같아서(md5 동일) 넣지 않는다 — char_man.glb 하나로 쓴다.
 ]
 
 

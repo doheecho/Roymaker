@@ -6,8 +6,10 @@
 # 코디ID: item.csv의 옷(set_NN)과 연결 — neighborhood3d.js의 OUTFIT_MODELS와 같아야 한다. "-"는 연결된 코디 없음
 # 동작: 묶음1 = char_roy_rise1.glb(걷기·대기·발차기 등 20개), 묶음2 = char_roy_rise2.glb(춤·수영 등 20개),
 #       공유 = 동작이 안 구워져 있고 위 두 묶음을 빌려 쓴다(캐릭터가 전부 같은 믹사모 뼈대 28개라서 가능). animations.csv 참고
-# 상태: 사용중 / 동작용 / 최적화대기(model_meshy/에 glb는 나왔지만 40MB짜리 원본 — optimize_glb.py를
-#       돌려 1MB 아래로 줄이고 models/로 옮겨야 한다) / 변환대기(glb를 아직 안 만들었다) / 중복(내용이 똑같은 파일)
+# 상태: 사용중(코드가 이미 쓰고 있다) / 동작용(동작 묶음을 담는 용도) /
+#       준비됨(models/에 넣었고 바로 쓸 수 있지만 코드엔 아직 안 붙였다) /
+#       최적화대기(glb는 나왔지만 수십 MB짜리 원본 — tools/build_characters.py로 다시 구워야 한다) /
+#       변환대기(glb를 아직 안 만들었다) / 중복(다른 줄과 결과 glb가 같다)
 # ※ 상태가 "변환대기"인 줄의 glb 이름은 아직 정해진 게 아니라 제안이다 — 변환할 때 쓴 이름으로 고쳐 주세요
 # meshy원본명: Meshy가 지어 준 긴 이름 앞부분 — 모델을 다시 받거나 찾을 때 쓴다
 # ※ 3d_altima.zip은 캐릭터가 아니라 차(White Nissan Sedan, 동작 없음)라서 이 표에 없다 → models/car_altima.glb 로 따로 쓴다
@@ -19,14 +21,14 @@ roy_mell	char_roy_mell.glb	roy	이로이	주인공	멜빵에 반바지	set_03	�
 roy_gray	char_roy_gray.glb	roy	이로이	주인공	회색 후디에 면바지	set_06	남	9살	공유	사용중	Gray_Hoodie_Boy	
 roy_nike	char_roy_nike.glb	roy	이로이	주인공	Nike 맨투맨	set_07	남	9살	공유	사용중	Little_Lavender_Dreamer	
 roy_newjeans1	char_roy_newjeans1.glb	roy	이로이	주인공	Adidas 후드티	set_08	남	9살	공유	사용중	Little_Street_Champ	
-roy_newjeans2	char_roy_newjeans2.glb	roy	이로이	주인공	Adidas 후드티	-	남	9살	공유	중복	Little_Street_Champ	newjeans1과 내용이 완전히 같은 파일(md5 동일) — 지워도 된다
+roy_newjeans2	char_roy_newjeans2.glb	roy	이로이	주인공	Adidas 후드티	-	남	9살	공유	중복	Little_Street_Champ	newjeans1과 결과 glb가 완전히 같다(md5 동일). zip 속 fbx는 다르지만 차이가 동작뿐이고 동작을 빼고 구우니 같아졌다 — 지워도 된다
 roy_gentleman	char_roy_gentleman.glb	roy	이로이	주인공	턱시도	set_09	남	9살	공유	사용중	Little_Gentleman	
 roy_secret1	char_roy_secret1.glb	roy	이로이	주인공	현빈 추리닝	set_10	남	9살	공유	사용중	Blue_Sparkle_Boy	
 roy_brucelee	char_roy_brucelee.glb	roy	이로이	주인공	이소룡 추리닝	set_11	남	9살	공유	사용중	Golden_Tracksuit_Boy	
 roy_police	char_roy_police.glb	roy	이로이	주인공	경찰 제복	set_12	남	9살	공유	사용중	Little_Korean_Police_Officer	
 roy_soccer	char_roy_soccer.glb	roy	이로이	주인공	손흥민 유니폼	set_14	남	9살	공유	사용중	Little_Red_Striker	
 roy_taekwon1	char_roy_taekwon1.glb	roy	이로이	주인공	태권도복	set_15	남	9살	공유	사용중	Little_Taekwondo_Master	zip(96MB) 안에 zip이 한 번 더 들어 있다
-roy_taekwon2	char_roy_taekwon2.glb	roy	이로이	주인공	태권도복	-	남	9살	공유	중복	Little_Taekwondo_Master	taekwon1과 내용이 완전히 같은 파일(md5 동일) — 지워도 된다
+roy_taekwon2	char_roy_taekwon2.glb	roy	이로이	주인공	태권도복	-	남	9살	공유	중복	Little_Taekwondo_Master	taekwon1과 결과 glb가 완전히 같다(md5 동일). zip 속 fbx는 다르지만 차이가 동작뿐이고 동작을 빼고 구우니 같아졌다 — 지워도 된다
 mom	char_mom.glb	mom	엄마	가족	스트라이프 원피스	-	여	어른	공유	사용중	Maya_in_Stripes	"엄마 부르기"로 불러오고, 이로이와 같은 춤을 춘다
 dad	char_dad.glb	dad	아빠	가족	파란 베스트	-	남	어른	공유	사용중	Friendly_Blue_Vest_Avatar	알티마(car_altima.glb)로 데리러 온다
 gf1	char_gf1.glb	gf1	여자아이1	친구	-	-	여	어린이	공유	사용중	Lily_Goes_to_School	행인 모델 풀(PED_MODEL_FILES)에도 들어간다
@@ -36,15 +38,15 @@ bf1	char_bf1.glb	bf1	남자아이1	친구	-	-	남	어린이	공유	사용중	Bac
 bf2	char_bf2.glb	bf2	남자아이2	친구	-	-	남	어린이	공유	사용중	Bright_Little_Explorer	행인 모델 풀에도 들어간다
 bf3	char_bf3.glb	bf3	남자아이3	친구	-	-	남	어린이	공유	사용중	T_Rex_Explorer	행인 모델 풀에도 들어간다
 man1_50s	char_man1.glb	man1	어른남성1	행인	-	-	남	50대	공유	사용중	Gentle_Explorer	zip 이름은 man1_50s인데 glb는 char_man1.glb다
-babyman	char_babyman.glb	babyman		행인	-	-			공유	변환대기	Little_Sunshine	캐릭터명·유형·나이를 채워 주세요
-bf4	char_bf4.glb	bf4	남자아이4	친구	-	-	남	어린이	공유	변환대기	Brave_Little_Explorer	
-gf0	char_gf0.glb	gf0	여자아이0	친구	-	-	여	어린이	공유	최적화대기	Pink_Schoolgirl_Doll	model_meshy/에 glb가 나와 있다(43MB) — 최적화 뒤 models/로 옮기면 된다
-karina	char_karina.glb	karina		행인	산타 복장	-	여	어른	공유	변환대기	Santa_Belle	캐릭터명을 채워 주세요(zip 이름은 karina)
-man	char_man.glb	man		행인	-	-	남	어른	공유	변환대기	City_Explorer	man3_univ와 Meshy 원본이 같다 — 둘 중 하나만 쓰면 된다
-man2_gentleman	char_man2.glb	man2	어른남성2	행인	신사 차림	-	남	어른	공유	변환대기	Milo_Parker	
-man3_univ	char_man3.glb	man3	어른남성3	행인	-	-	남	청년	공유	변환대기	City_Explorer	3d_man.zip과 Meshy 원본이 같다 — 둘 중 하나만 쓰면 된다
-woman2_40s	char_woman2_50s.glb	woman2	어른여성2	행인	-	-	여	50대	공유	최적화대기	Maya_in_Motion	glb가 나와 있다(39MB). zip 이름은 40s인데 glb 이름은 50s — 나이를 확인해 주세요
-woman3_newjeans	char_woman1_newjeans.glb	woman1	어른여성1	행인	후드티	-	여	어른	공유	최적화대기	Hoodie_Harmony	glb가 나와 있다(38MB). zip은 woman3인데 glb는 woman1 — 번호를 다시 매긴 듯합니다
-woman4_dongtan	char_woman3_dongtan.glb	woman3	어른여성3	행인	베이지 차림	-	여	어른	공유	최적화대기	Sophia_in_Beige	glb가 나와 있다(43MB). zip은 woman4인데 glb는 woman3
-woman5_glasses	char_woman5.glb	woman5	어른여성5	행인	안경	-	여	어른	공유	변환대기	Joyful_Everyday_Stroll	woman5_sh와 zip 번호가 겹친다 — 번호를 정리해 주세요
-woman5_sh	char_woman6.glb	woman6		행인	-	-	여	어른	공유	변환대기	Casual_Smile	zip 이름이 woman5로 겹쳐서 glb는 woman6으로 적어 뒀다 — 확인해 주세요
+babyman	char_babyman.glb	babyman		행인	-	-			공유	준비됨	Little_Sunshine	캐릭터명·유형·나이를 채워 주세요(Meshy 이름은 Little_Sunshine)
+bf4	char_bf4.glb	bf4	남자아이4	친구	-	-	남	어린이	공유	준비됨	Brave_Little_Explorer	
+gf0	char_gf0.glb	gf0	여자아이0	친구	-	-	여	어린이	공유	준비됨	Pink_Schoolgirl_Doll	번호가 0이라 gf1~3 앞인지 확인해 주세요
+karina	char_karina.glb	karina		행인	산타 복장	-	여	어른	공유	준비됨	Santa_Belle	캐릭터명을 채워 주세요(zip 이름은 karina, 산타 복장)
+man	char_man.glb	man		행인	-	-	남	어른	공유	준비됨	City_Explorer	man3_univ와 fbx가 같아서 이 glb 하나를 둘이 같이 쓴다
+man2_gentleman	char_man2_gentleman.glb	man2	어른남성2	행인	신사 차림	-	남	어른	공유	준비됨	Milo_Parker	
+man3_univ	char_man.glb	man	어른남성	행인	-	-	남	어른	공유	중복	City_Explorer	3d_man.zip과 zip 속 fbx가 바이트까지 같다(md5 동일) — 따로 굽지 않고 char_man.glb 하나를 같이 쓴다
+woman2_40s	char_woman2_50s.glb	woman2	어른여성2	행인	-	-	여	50대	공유	준비됨	Maya_in_Motion	zip 이름은 40s인데 glb 이름은 50s — 나이를 확인해 주세요
+woman3_newjeans	char_woman1_newjeans.glb	woman1	어른여성1	행인	후드티	-	여	어른	공유	준비됨	Hoodie_Harmony	zip은 woman3인데 glb는 woman1 — 번호를 정리하고 싶으면 바꾸세요
+woman4_dongtan	char_woman3_dongtan.glb	woman3	어른여성3	행인	베이지 차림	-	여	어른	공유	준비됨	Sophia_in_Beige	zip은 woman4인데 glb는 woman3
+woman5_glasses	char_woman5_glasses.glb	woman5	어른여성5	행인	안경	-	여	어른	공유	준비됨	Joyful_Everyday_Stroll	woman5_sh와 zip 번호가 겹쳐서 glb는 zip 이름을 그대로 썼다
+woman5_sh	char_woman5_sh.glb	woman6		행인	-	-	여	어른	공유	준비됨	Casual_Smile	woman5_glasses와 zip 번호가 겹쳐서 glb는 zip 이름을 그대로 썼다
