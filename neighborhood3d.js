@@ -10272,6 +10272,7 @@ function clearAdventureNpcs() {
 }
 
 function startAdventure() {
+  if (knockdownState) resetKnockdownState({ playIdle: true });
   const statCtx = window.getAdventureStatContext?.() ?? { day: 1, insa: 0, social: 0, stress: 0, delinquency: 0 };
   if (currentErrand) {
     clearAdventureNpcs();
@@ -10429,7 +10430,7 @@ function runLockReason() {
 
 function syncRunLockState(notify = false) {
   const reason = runLockReason();
-  if (walkBtnEl) {
+  if (walkBtnEl && !knockdownState) {
     walkBtnEl.textContent = flyMode ? `🚶 걷기 (${flySpeedMult}×)` : "🚶 걷기";
   }
   if (runBtnEl) {
@@ -10808,6 +10809,13 @@ function loadCharacter() {
     // 옷 모델이 자기 동작을 들고 있으면(=기본 RISE) 그것부터, 없으면 공용 동작 묶음에서
     registerClips(mixer, actions, gltf.animations && gltf.animations.length ? gltf.animations : libClips);
     if (!gltf.animations || !gltf.animations.length) registerClips(mixer, actions, libClips);
+    // 넘어지기(falling_down)·일어나기(Stand_Up1) 동작을 백그라운드에서 미리 준비해 차에 치여도 즉시 재생되게 한다
+    loadAnimLibraryExtra().then((extraClips) => {
+      if (mixer && extraClips && extraClips.length) {
+        registerClips(mixer, actions, extraClips);
+        danceLoaded = true;
+      }
+    });
   });
 }
 
@@ -10831,7 +10839,7 @@ function playAction(name, { loop = true, onFinished } = {}) {
 }
 
 function canUseFlyMode() {
-  return !!(ready && character && !currentErrand && busFlowState?.phase !== "riding");
+  return !!(ready && character && !currentErrand && !knockdownState && busFlowState?.phase !== "riding");
 }
 
 function syncFlySpeedButtons() {
@@ -10944,7 +10952,169 @@ function setFlyMode(on, { silent = false } = {}) {
   return false;
 }
 
+// ─── 자동차 충돌 넘어지기 · 일어나기 액션 ──────────────────────────────────
+let knockdownState = null; // null | "falling" | "lying" | "standing"
+let knockdownTimer = 0;
+let knockdownImmunity = 0;
+let knockdownWantStand = false;
+let knockVelX = 0;
+let knockVelZ = 0;
+
+function syncKnockdownButton() {
+  if (!walkBtnEl) return;
+  if (knockdownState === "falling" || knockdownState === "lying") {
+    walkBtnEl.textContent = "🧍 일어나기";
+    walkBtnEl.classList.remove("active");
+    walkBtnEl.classList.add("standup");
+    walkBtnEl.disabled = false;
+  } else if (knockdownState === "standing") {
+    walkBtnEl.textContent = "🧍 일어나는 중...";
+    walkBtnEl.classList.remove("active");
+    walkBtnEl.classList.add("standup");
+    walkBtnEl.disabled = true;
+  } else {
+    walkBtnEl.classList.remove("standup");
+    walkBtnEl.disabled = false;
+    walkBtnEl.textContent = flyMode ? `🚶 걷기 (${flySpeedMult}×)` : "🚶 걷기";
+    walkBtnEl.classList.toggle("active", moveMode === "walk");
+  }
+}
+
+function resetKnockdownState({ playIdle = true } = {}) {
+  knockdownState = null;
+  knockdownTimer = 0;
+  knockdownWantStand = false;
+  knockVelX = 0;
+  knockVelZ = 0;
+  if (character) character.rotation.x = 0;
+  syncKnockdownButton();
+  syncRunLockState(false);
+  if (playIdle && character && mixer) playAction("Idle_02");
+}
+
+function playKnockdownClip(name, { timeScale = 1, onFinished } = {}) {
+  const next = actions[name];
+  if (!next || !mixer) return false;
+  if (currentAction && currentAction !== next) currentAction.fadeOut(0.15);
+  next.reset().setLoop(THREE.LoopOnce, 1);
+  next.clampWhenFinished = true;
+  next.timeScale = timeScale;
+  next.fadeIn(0.12).play();
+  currentAction = next;
+  if (onFinished) {
+    const onDone = (e) => {
+      if (e.action !== next) return;
+      mixer.removeEventListener("finished", onDone);
+      onFinished();
+    };
+    mixer.addEventListener("finished", onDone);
+  }
+  return true;
+}
+
+function finishStandUp() {
+  if (knockdownState !== "standing") return;
+  knockdownImmunity = 3.2; // 일어난 직후 보도로 비킬 수 있게 3.2초 보호
+  resetKnockdownState({ playIdle: true });
+  showToast("✨ 무사히 일어났어요! 차도를 건널 땐 조심해요", 2400);
+}
+
+function triggerStandUp() {
+  if (!character || !mixer) return;
+  if (knockdownState === "falling") {
+    knockdownWantStand = true;
+    return;
+  }
+  if (knockdownState !== "lying") return;
+  knockdownState = "standing";
+  knockdownWantStand = false;
+  knockdownTimer = 0;
+  syncKnockdownButton();
+  const runStand = () => {
+    if (knockdownState !== "standing") return;
+    if (actions["Stand_Up1"]) {
+      playKnockdownClip("Stand_Up1", {
+        timeScale: 1.75,
+        onFinished: finishStandUp,
+      });
+    } else {
+      // 모션 로드 실패 시에도 안전하게 복귀
+      finishStandUp();
+    }
+  };
+  if (actions["Stand_Up1"]) {
+    runStand();
+  } else {
+    loadAnimLibraryExtra().then((extraClips) => {
+      if (mixer && extraClips && extraClips.length) registerClips(mixer, actions, extraClips);
+      runStand();
+    });
+  }
+}
+
+function triggerCarKnockdown(car) {
+  if (!character || !mixer || knockdownState || flyMode || busFlowState?.phase === "riding") return;
+  dancing = false;
+  jumping = false;
+  jumpVelY = 0;
+  jumpAirTime = 0;
+  jumpLaunchSpeed = 0;
+  clearMovePointer();
+  keys.up = keys.down = keys.left = keys.right = false;
+  knockdownState = "falling";
+  knockdownTimer = 0;
+  knockdownWantStand = false;
+
+  // 차 진행 방향 + 옆쪽으로 살짝 밀려나도록 넉백 속도 부여
+  const rx = -car.fz, rz = car.fx;
+  const sideSign = ((character.position.x - car.x) * rx + (character.position.z - car.z) * rz) >= 0 ? 1 : -1;
+  const pushX = car.fx * 0.72 + rx * sideSign * 0.68;
+  const pushZ = car.fz * 0.72 + rz * sideSign * 0.68;
+  const plen = Math.hypot(pushX, pushZ) || 1;
+  const pushSpd = Math.min(2.6, Math.max(1.3, (car.speed || 2) * 0.75));
+  knockVelX = (pushX / plen) * pushSpd;
+  knockVelZ = (pushZ / plen) * pushSpd;
+  character.rotation.y = Math.atan2(-car.fx, -car.fz);
+
+  syncKnockdownButton();
+  showToast("💥 자동차에 부딪혀 넘어졌어요! '일어나기' 버튼을 눌러 일어나세요", 3600);
+  playTireScreech(0.85);
+  playHorn(0.95);
+  playTone({ freq: 110, freqEnd: 46, type: "triangle", dur: 0.24, gain: 0.14, attack: 0.005 });
+
+  const runFall = () => {
+    if (knockdownState !== "falling") return;
+    if (actions["falling_down"]) {
+      playKnockdownClip("falling_down", {
+        timeScale: 1.15,
+        onFinished: () => {
+          if (knockdownState !== "falling") return;
+          knockdownState = "lying";
+          knockdownTimer = 0;
+          syncKnockdownButton();
+          if (knockdownWantStand) triggerStandUp();
+        },
+      });
+    } else {
+      // 클립이 아직 없으면 살짝 눕힌 자세로 대기
+      character.rotation.x = -Math.PI * 0.46;
+      knockdownState = "lying";
+      knockdownTimer = 0;
+      syncKnockdownButton();
+    }
+  };
+  if (actions["falling_down"]) {
+    runFall();
+  } else {
+    loadAnimLibraryExtra().then((extraClips) => {
+      if (mixer && extraClips && extraClips.length) registerClips(mixer, actions, extraClips);
+      runFall();
+    });
+  }
+}
+
 function setMoveMode(mode) {
+  if (knockdownState) return;
   if (mode === "run") {
     const reason = runLockReason();
     if (reason) {
@@ -10977,6 +11147,7 @@ function getMoveInput() {
 }
 
 function triggerJump() {
+  if (knockdownState) return;
   if (flyMode) {
     flyAltitude = Math.min(FLY_MAX_ALT, flyAltitude + 1.2);
     updateHud();
@@ -11066,20 +11237,19 @@ function startRandomDance() {
 }
 
 function onDanceClick() {
-  if (!character || !mixer || dancing || jumping || flyMode) return;
+  if (!character || !mixer || dancing || jumping || flyMode || knockdownState) return;
   if (busFlowState?.phase === "riding") return;
   if (danceLoaded) {
     startRandomDance();
     return;
   }
   danceBtnEl.disabled = true;
-  // 춤은 두 번째 동작 묶음에 들어 있다 — 춤 버튼을 누를 때 비로소 받는다(평소엔 안 받는다).
-  gltfLoader.loadAsync(`models/${ANIM_LIB_EXTRA}?v=${ASSET_VERSION}`).then(
-    (gltf) => {
-      registerClips(mixer, actions, gltf.animations);
+  loadAnimLibraryExtra().then(
+    (extraClips) => {
+      if (extraClips && extraClips.length) registerClips(mixer, actions, extraClips);
       danceLoaded = true;
       danceBtnEl.disabled = false;
-      startRandomDance();
+      if (!knockdownState) startRandomDance();
     },
     (err) => {
       console.warn("춤 동작을 못 불러왔다", err);
@@ -11243,7 +11413,36 @@ const GROUND_FOLLOW_MAX_RATE = 2.0; // 초당 따라갈 수 있는 최대 높이
 let was3DMovementPaused = false;
 function updateMovement(dt) {
   characterMoving = false;
+  if (knockdownImmunity > 0) knockdownImmunity = Math.max(0, knockdownImmunity - dt);
   if (!character || dancing) return;
+  if (knockdownState) {
+    knockdownTimer += dt;
+    if (knockdownState === "falling") {
+      const spd = Math.hypot(knockVelX, knockVelZ);
+      if (spd > 0.04) {
+        const curX = character.position.x, curZ = character.position.z;
+        let nx = Math.max(WALK_MIN_X + 1, Math.min(WALK_MAX_X - 1, curX + knockVelX * dt));
+        let nz = Math.max(WALK_MIN_Z + 1, Math.min(WALK_MAX_Z - 1, curZ + knockVelZ * dt));
+        if (!blockedByFence(nx, nz)) {
+          character.position.x = nx;
+          character.position.z = nz;
+        }
+        const damp = Math.exp(-5.8 * dt);
+        knockVelX *= damp;
+        knockVelZ *= damp;
+      }
+      if (knockdownTimer > 2.3) {
+        knockdownState = "lying";
+        knockdownTimer = 0;
+        syncKnockdownButton();
+        if (knockdownWantStand) triggerStandUp();
+      }
+    } else if (knockdownState === "standing" && knockdownTimer > 5.2) {
+      finishStandUp();
+    }
+    character.position.y = groundHeightAt(character.position.x, character.position.z, character.position.y);
+    return;
+  }
   const pausedNow = currentErrand?.phase === "awaitingDialog" || is3DWorldPaused();
   if (pausedNow) {
     if (!was3DMovementPaused) {
@@ -12506,21 +12705,144 @@ function makeDeliveryTruckModel(cabHex, stripeHex) {
   }
   return grp;
 }
-// 페인트 마스크 알파(baseColorTexture.a)가 들어 있는 차종 GLB(그랜저·K3 등)는
-// 휠·유리·헤드라이트·테일라이트·번호판은 원래 색을 유지하고 도장면만 차 색으로 바꾼다(1드로우콜·셰이더 프로그램 공유).
-function applyCarPaintMaskShader(mat) {
+// 차체 자체 발광(헤드라이트·테일라이트/브레이크등·깜빡이) + 페인트 마스크 통합 셰이더(추가 드로우콜 0)
+// - 페인트 마스크 알파(baseColorTexture.a)가 있으면 휠·유리·램프·번호판은 원래 색을 유지하고 도장면만 차 색으로 바꾼다.
+// - 앞/뒤 램프 위치의 실제 차체 텍스처 픽셀을 그대로 발광(emissive)시켜 차종 고유의 램프 디자인을 살린다.
+function applyCarSurfaceShader(mat, mesh, usePaintMask, lampUniform) {
+  if (mesh?.geometry && !mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
+  const bb = mesh?.geometry?.boundingBox;
+  const bbMin = bb ? bb.min.clone() : new THREE.Vector3(-1, 0, -2.5);
+  const bbSize = bb ? new THREE.Vector3().subVectors(bb.max, bb.min) : new THREE.Vector3(2, 1.5, 5);
+  const bbInvSize = new THREE.Vector3(
+    1 / Math.max(1e-4, bbSize.x),
+    1 / Math.max(1e-4, bbSize.y),
+    1 / Math.max(1e-4, bbSize.z)
+  );
   mat.onBeforeCompile = (shader) => {
-    shader.fragmentShader = shader.fragmentShader.replace(
-      "#include <map_fragment>",
-      `#ifdef USE_MAP
-        vec4 sampledDiffuseColor = texture2D( map, vMapUv );
-        float paintMask = smoothstep( 0.05, 0.95, sampledDiffuseColor.a );
-        diffuseColor.rgb = sampledDiffuseColor.rgb * mix( vec3( 1.0 ), diffuseColor.rgb, paintMask );
-      #endif`
-    );
+    shader.uniforms.uCarBbMin = { value: bbMin };
+    shader.uniforms.uCarBbInvSize = { value: bbInvSize };
+    shader.uniforms.uLampState = lampUniform;
+    shader.vertexShader = shader.vertexShader
+      .replace(
+        "#include <common>",
+        `#include <common>
+        uniform vec3 uCarBbMin;
+        uniform vec3 uCarBbInvSize;
+        varying vec3 vCarNormPos;
+        varying vec3 vCarLocalN;`
+      )
+      .replace(
+        "#include <begin_vertex>",
+        `#include <begin_vertex>
+        vCarNormPos = ( position - uCarBbMin ) * uCarBbInvSize;
+        vCarLocalN = normalize( normal );`
+      );
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        "#include <common>",
+        `#include <common>
+        uniform vec4 uLampState;
+        varying vec3 vCarNormPos;
+        varying vec3 vCarLocalN;`
+      )
+      .replace(
+        "#include <map_fragment>",
+        `vec4 carTexSample = vec4( 1.0 );
+        float carPaintMask = 0.0;
+        #ifdef USE_MAP
+          vec4 sampledDiffuseColor = texture2D( map, vMapUv );
+          carTexSample = sampledDiffuseColor;
+          ${usePaintMask
+            ? `carPaintMask = smoothstep( 0.05, 0.95, sampledDiffuseColor.a );
+               diffuseColor.rgb = sampledDiffuseColor.rgb * mix( vec3( 1.0 ), diffuseColor.rgb, carPaintMask );`
+            : `diffuseColor *= sampledDiffuseColor;`}
+        #endif`
+      )
+      .replace(
+        "#include <emissivemap_fragment>",
+        `#include <emissivemap_fragment>
+        {
+          float cx = abs( vCarNormPos.x - 0.5 );
+          float yN = vCarNormPos.y;
+          float zN = vCarNormPos.z;
+          // 1) 뒤 테일라이트 · 브레이크등: 실제 차체 텍스처의 빨간 램프 픽셀만 그대로 발광
+          float rearZone = ( 1.0 - smoothstep( 0.08, 0.16, zN ) )
+            * smoothstep( -0.15, -0.45, vCarLocalN.z )
+            * smoothstep( 0.22, 0.28, yN ) * ( 1.0 - smoothstep( 0.62, 0.72, yN ) );
+          float redness = carTexSample.r - max( carTexSample.g, carTexSample.b );
+          float redLamp = smoothstep( 0.06, 0.20, redness ) * rearZone;
+          totalEmissiveRadiance += vec3( 0.95, 0.06, 0.03 ) * redLamp * ( uLampState.x * 0.55 );
+          totalEmissiveRadiance += vec3( 2.35, 0.10, 0.04 ) * redLamp * uLampState.y;
+
+          // 2) 앞 헤드라이트 · 주간주행등(DRL): 좌우 헤드라이트 렌즈 영역(그릴·번호판 제외)
+          float frontFace = smoothstep( 0.82, 0.90, zN ) * smoothstep( 0.15, 0.45, vCarLocalN.z );
+          float headPocket = smoothstep( 0.23, 0.30, cx ) * ( 1.0 - smoothstep( 0.44, 0.49, cx ) )
+            * smoothstep( 0.26, 0.33, yN ) * ( 1.0 - smoothstep( 0.48, 0.56, yN ) );
+          float lensWeight = ${usePaintMask ? "mix( 0.18, 1.0, 1.0 - carPaintMask )" : "smoothstep( 0.10, 0.32, dot( carTexSample.rgb, vec3( 0.299, 0.587, 0.114 ) ) )"};
+          float headLamp = frontFace * headPocket * lensWeight;
+          totalEmissiveRadiance += vec3( 2.15, 2.04, 1.72 ) * headLamp * uLampState.x;
+          totalEmissiveRadiance += vec3( 0.45, 0.48, 0.52 ) * headLamp * ( 1.0 - uLampState.x ) * 0.32;
+
+          // 3) 방향지시등 · 비상등: 좌(+X)·우(-X) 앞뒤 코너 램프
+          float cornerY = smoothstep( 0.24, 0.30, yN ) * ( 1.0 - smoothstep( 0.52, 0.60, yN ) );
+          float cornerEnd = max( frontFace, ( 1.0 - smoothstep( 0.08, 0.16, zN ) ) * smoothstep( -0.15, -0.45, vCarLocalN.z ) );
+          float leftCorner = smoothstep( 0.78, 0.88, vCarNormPos.x ) * cornerY * cornerEnd;
+          float rightCorner = ( 1.0 - smoothstep( 0.12, 0.22, vCarNormPos.x ) ) * cornerY * cornerEnd;
+          totalEmissiveRadiance += vec3( 2.3, 1.05, 0.05 ) * ( leftCorner * uLampState.z + rightCorner * uLampState.w ) * mix( 0.35, 1.0, 1.0 - carPaintMask );
+        }`
+      );
   };
-  mat.customProgramCacheKey = () => "car-paint-mask-v1";
+  mat.customProgramCacheKey = () => (usePaintMask ? "car-paint-lamp-v2" : "car-lamp-v2");
 }
+
+// 야간·해질녘 아스팔트 바닥에 깔리는 부드러운 쌍발 헤드라이트 빛줄기 텍스처
+function makeHeadlightBeamTexture() {
+  const c = document.createElement("canvas");
+  c.width = 256; c.height = 256;
+  const g = c.getContext("2d");
+  g.clearRect(0, 0, 256, 256);
+  // 좌/우 헤드라이트 원뿔형 빔 (아래쪽 y=256이 차 앞범퍼, 위쪽 y=0이 진행방향 앞)
+  for (const cx of [78, 178]) {
+    g.save();
+    g.translate(cx, 252);
+    g.scale(0.62, 1.0);
+    const grad = g.createRadialGradient(0, 0, 6, 0, -110, 150);
+    grad.addColorStop(0.0, "rgba(255, 248, 218, 0.58)");
+    grad.addColorStop(0.32, "rgba(255, 244, 205, 0.28)");
+    grad.addColorStop(0.70, "rgba(255, 238, 190, 0.08)");
+    grad.addColorStop(1.0, "rgba(255, 235, 180, 0.0)");
+    g.fillStyle = grad;
+    g.beginPath();
+    g.moveTo(-26, 0);
+    g.lineTo(-105, -248);
+    g.lineTo(105, -248);
+    g.lineTo(26, 0);
+    g.closePath();
+    g.fill();
+    g.restore();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+// 버스·택배차·오토바이 등화용 부드러운 원형 발광 글로우 텍스처 (각진 박스 대신 자연스러운 빛 번짐)
+function makeLampGlowTexture() {
+  const c = document.createElement("canvas");
+  c.width = 64; c.height = 64;
+  const g = c.getContext("2d");
+  const grad = g.createRadialGradient(32, 32, 2, 32, 32, 30);
+  grad.addColorStop(0.0, "rgba(255, 255, 255, 1.0)");
+  grad.addColorStop(0.35, "rgba(255, 255, 255, 0.72)");
+  grad.addColorStop(0.7, "rgba(255, 255, 255, 0.20)");
+  grad.addColorStop(1.0, "rgba(255, 255, 255, 0.0)");
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 64, 64);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 // 차 한 대가 처음 등장할 때 딱 한 번만 원본을 clone()해 자기 몸체(car.model)로 삼고, 재질도
 // clone()해서 색을 입힌다(원본 재질을 직접 바꾸면 같은 차종 전부가 같이 바뀐다). 한 번 만든
 // model은 재스폰 때도 그대로 재사용 — 매번 다시 만들지 않는다.
@@ -12538,12 +12860,14 @@ function ensureCarVisual(car) {
     const base = carModelCache[car.carKey];
     if (!base) return; // 아직 로드 전 — 모델이 도착할 때까지 이 차는 안 보인다
     model = base.clone();
+    const lampUniform = { value: new THREE.Vector4(0, 0, 0, 0) };
+    car.lampUniform = lampUniform;
     model.traverse((o) => {
       if (o.isMesh) {
         o.material = o.material.clone();
         o.material.color.setHex(car.carKey === "police" ? 0xffffff : car.color);
-        const hasPaintMask = o.material.userData?.paintMaskAlpha || /PaintMask/i.test(o.material.name || "");
-        if (car.carKey !== "police" && hasPaintMask) applyCarPaintMaskShader(o.material);
+        const hasPaintMask = car.carKey !== "police" && (o.material.userData?.paintMaskAlpha || /PaintMask/i.test(o.material.name || ""));
+        applyCarSurfaceShader(o.material, o, hasPaintMask, lampUniform);
       }
     });
   }
@@ -13222,11 +13546,24 @@ function buildCars() {
   shadowGeo.rotateX(-Math.PI / 2);
   const wheels = new THREE.InstancedMesh(wheelGeo, new THREE.MeshStandardMaterial({ color: 0x151618, roughness: 0.9 }), total * 4);
   const shadow = new THREE.InstancedMesh(shadowGeo, new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.28, depthWrite: false }), total);
-  // 모든 차량(승용차·택시·택배차·버스·오토바이) 공용 브레이크등·깜빡이·전조등·택시 지붕등 (단 4드로우콜)
-  const lampGeo = new THREE.BoxGeometry(1, 1, 1);
-  const brakeLights = new THREE.InstancedMesh(lampGeo, new THREE.MeshBasicMaterial({ color: 0xff2222 }), total * 2);
-  const signalLights = new THREE.InstancedMesh(lampGeo, new THREE.MeshBasicMaterial({ color: 0xff9d0a }), total * 4);
-  const headLights = new THREE.InstancedMesh(lampGeo, new THREE.MeshBasicMaterial({ color: 0xfff5d8 }), total * 2);
+  // 등화류: 승용차는 차체 자체 발광(emissive) + 도로면 헤드라이트 빛줄기(headBeams),
+  // 버스·택배차·오토바이는 부드러운 원형 발광 글로우 스프라이트 사용(네모 박스 티 제거)
+  const glowTex = makeLampGlowTexture();
+  const glowGeo = new THREE.PlaneGeometry(1, 1);
+  const mkGlowMat = (color, opacity) => new THREE.MeshBasicMaterial({
+    color, map: glowTex, transparent: true, opacity, depthWrite: false,
+    blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+  });
+  const brakeLights = new THREE.InstancedMesh(glowGeo, mkGlowMat(0xff2a22, 0.92), total * 2);
+  const signalLights = new THREE.InstancedMesh(glowGeo, mkGlowMat(0xffa414, 0.92), total * 4);
+  const headLights = new THREE.InstancedMesh(glowGeo, mkGlowMat(0xfff4d4, 0.85), total * 2);
+  const beamGeo = new THREE.PlaneGeometry(1, 1);
+  beamGeo.rotateX(-Math.PI / 2);
+  beamGeo.rotateY(Math.PI);
+  const headBeams = new THREE.InstancedMesh(beamGeo, new THREE.MeshBasicMaterial({
+    color: 0xfff6dc, map: makeHeadlightBeamTexture(), transparent: true, opacity: 0.72,
+    depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -1,
+  }), total);
   const taxiSign = new THREE.InstancedMesh(new THREE.BoxGeometry(0.11, 0.036, 0.046), new THREE.MeshBasicMaterial({ color: 0xffffff }), nCarSlots + 4);
   busModelCache = {};
   busModelRequested.clear();
@@ -13318,14 +13655,14 @@ function buildCars() {
   for (let k = 0; k < MOTO_COUNT; k++) {
     cars.push({ active: false, index: k, type: "moto", len: MOTO_LEN, wid: MOTO_WID, lean: 0, latOff: 0.45 + Math.random() * 0.45 });
   }
-  const all = [wheels, shadow, motoBody, rider, helmet, deliveryBox, brakeLights, signalLights, headLights, taxiSign];
+  const all = [wheels, shadow, motoBody, rider, helmet, deliveryBox, brakeLights, signalLights, headLights, headBeams, taxiSign];
   all.forEach((m) => {
     m.frustumCulled = false; // 인스턴스가 계속 움직여서 미리 잡은 경계로 자르면 안 된다
     m.count = 0;
     scene.add(m);
   });
   [motoBody, rider, helmet, deliveryBox, taxiSign].forEach((m) => m.setColorAt(0, new THREE.Color(0xffffff))); // instanceColor 버퍼를 미리 만든다
-  carMeshes = { wheels, shadow, motoBody, rider, helmet, deliveryBox, brakeLights, signalLights, headLights, taxiSign, all };
+  carMeshes = { wheels, shadow, motoBody, rider, helmet, deliveryBox, brakeLights, signalLights, headLights, headBeams, taxiSign, all };
 }
 
 function chooseNextRoad(car) {
@@ -13581,29 +13918,42 @@ function updateCars(totalDt) {
     const ax = cp.x - car.x, az = cp.z - car.z;
     const ahead = ax * car.fx + az * car.fz;
     const side = Math.abs(ax * -car.fz + az * car.fx);
-    if (busFlowState?.phase === "riding") car.blockedT = 0;
-    else if (ahead > 0 && ahead < car.len * 0.5 + 2.35 && side < car.wid * 0.5 + 0.3) {
-      // 주행 중인 차 바로 앞으로 로이가 갑자기 뛰어들면 급정거(노즈다이브) + 타이어 마찰음 + 경적!
-      if (car.speed > 1.35 && ahead < car.len * 0.5 + 2.15) {
+    if (busFlowState?.phase === "riding" || flyMode) car.blockedT = 0;
+    else {
+      const hitNow = !knockdownState && knockdownImmunity <= 0 && car.speed > 0.65
+        && ahead > -car.len * 0.42 && ahead < car.len * 0.56
+        && side < car.wid * 0.52 + 0.14
+        && Math.abs(cp.y - (car.surfY ?? cp.y)) < 0.35;
+      if (hitNow) {
+        triggerCarKnockdown(car);
+        car.speed = 0;
         hardBrake = true;
-        car.diveTarget = Math.max(car.diveTarget || 0, car.type === "bus" ? 0.025 : 0.058);
-        car.hazardTimer = Math.max(car.hazardTimer || 0, 1.9);
-        if (!car.scripted && honkCooldown <= 0) {
-          honkCooldown = 5.5;
-          playTireScreech(0.65);
-          playHorn(0.88);
+        car.diveTarget = Math.max(car.diveTarget || 0, car.type === "bus" ? 0.03 : 0.068);
+        car.hazardTimer = Math.max(car.hazardTimer || 0, 3.6);
+        limit = 0;
+      } else if (ahead > 0 && ahead < car.len * 0.5 + 2.35 && side < car.wid * 0.5 + 0.3) {
+        // 주행 중인 차 바로 앞으로 로이가 갑자기 뛰어들면 급정거(노즈다이브) + 타이어 마찰음 + 경적!
+        if (!knockdownState && car.speed > 1.35 && ahead < car.len * 0.5 + 2.15) {
+          hardBrake = true;
+          car.diveTarget = Math.max(car.diveTarget || 0, car.type === "bus" ? 0.025 : 0.058);
+          car.hazardTimer = Math.max(car.hazardTimer || 0, 1.9);
+          if (!car.scripted && honkCooldown <= 0) {
+            honkCooldown = 5.5;
+            playTireScreech(0.65);
+            playHorn(0.88);
+          }
         }
-      }
-      limit = Math.min(limit, speedToStopWithin(ahead - car.len * 0.5 - 0.35));
-      // 차도에 서서 차를 오래 막고 있으면 "빵!"
-      car.blockedT = car.speed < 0.3 ? (car.blockedT || 0) + dt : 0;
-      if (car.blockedT > 1.6 && honkCooldown <= 0 && !car.scripted && !characterOnCrossing()) {
-        honkCooldown = 7;
-        car.blockedT = 0;
-        playHorn(0.8);
-        showToast("🚗 빵! 차도에 서 있으면 위험해요 — 보도로 비켜요", 2400);
-      }
-    } else car.blockedT = 0;
+        limit = Math.min(limit, speedToStopWithin(ahead - car.len * 0.5 - 0.35));
+        // 차도에 서서 차를 오래 막고 있으면 "빵!"
+        car.blockedT = !knockdownState && car.speed < 0.3 ? (car.blockedT || 0) + dt : 0;
+        if (car.blockedT > 1.6 && honkCooldown <= 0 && !car.scripted && !characterOnCrossing()) {
+          honkCooldown = 7;
+          car.blockedT = 0;
+          playHorn(0.8);
+          showToast("🚗 빵! 차도에 서 있으면 위험해요 — 보도로 비켜요", 2400);
+        }
+      } else car.blockedT = 0;
+    }
 
     // 횡단보도 건너는 행인이 앞에 있으면 부드럽게 양보·정차
     if (!car.scripted && crossingPeds.length) {
@@ -13881,17 +14231,17 @@ function updateCars(totalDt) {
   });
   }
   // 그리기(종류별로 활성인 것만 앞쪽 칸에 모아서)
-  const { wheels, shadow, motoBody, rider, helmet, deliveryBox, brakeLights, signalLights, headLights, taxiSign } = carMeshes;
+  const { wheels, shadow, motoBody, rider, helmet, deliveryBox, brakeLights, signalLights, headLights, headBeams, taxiSign } = carMeshes;
   const m = new THREE.Matrix4(), part = new THREE.Matrix4(), base = new THREE.Matrix4(), sc = new THREE.Matrix4();
   const _glbVehicleScratch = new THREE.Vector3(); // base.decompose() 스케일 받이용 — glb 차체의 scale(WORLD_SCALE)은 안 건드린다
   const y0 = ROAD_LAYER_BASE_Y + 0.006; // 도로 표면 바로 위(그림자 판 높이) — 실제 높이는 그 자리 지형을 더한다
   const pitchM = new THREE.Matrix4();
   const lightsNightOn = nightLevel > 0.25;
-  let nAll = 0, nW = 0, nMoto = 0, nBrake = 0, nSig = 0, nHead = 0, nTaxiSign = 0;
+  let nAll = 0, nW = 0, nMoto = 0, nBrake = 0, nSig = 0, nHead = 0, nBeam = 0, nTaxiSign = 0;
   let taxiSignColorDirty = false;
-  const putLamp = (mesh, idx, lx, ly, lz, sx, sy, sz) => {
+  const putLamp = (mesh, idx, lx, ly, lz, sx, sy) => {
     m.multiplyMatrices(base, part.makeTranslation(lx, ly, lz));
-    mesh.setMatrixAt(idx, m.multiply(sc.makeScale(sx, sy, sz)));
+    mesh.setMatrixAt(idx, m.multiply(sc.makeScale(sx, sy, 1)));
   };
   cars.forEach((c) => { if (c.model) c.model.visible = false; }); // 이번 프레임에 active인 승용차·택배차·버스만 다시 켠다
   cars.forEach((car) => {
@@ -13972,49 +14322,63 @@ function updateCars(totalDt) {
       }
     }
 
-    // 등화류(브레이크등·깜빡이/비상등·전조등) + 서울 택시 지붕 LED 등
+    // 등화류: 승용차는 차체 자체 발광(emissive) + 야간 도로면 헤드라이트 빛줄기,
+    // 버스·택배차·오토바이는 부드러운 원형 글로우 스프라이트 + 도로면 빛줄기
     if (!hideVehicleLamps && (car.type === "moto" || car.model)) {
       const vb = car.type === "moto"
         ? { hw: 0.045, h: 0.24, frontZ: 0.145, rearZ: -0.21 }
         : (car.visBox || { hw: car.wid * 0.48, h: car.type === "bus" ? 0.42 : 0.24, frontZ: car.len * 0.48, rearZ: -car.len * 0.48 });
-      const rearY = car.type === "bus" ? vb.h * 0.28 : car.type === "truck" ? vb.h * 0.24 : car.type === "moto" ? 0.145 : car.carKey === "police" ? vb.h * 0.36 : vb.h * 0.42;
-      const frontY = car.type === "bus" ? vb.h * 0.25 : car.type === "truck" ? vb.h * 0.26 : car.type === "moto" ? 0.21 : car.carKey === "police" ? vb.h * 0.33 : vb.h * 0.38;
-      const rearZ = vb.rearZ - 0.008;
-      const frontZ = vb.frontZ + 0.008;
-      const lampW = car.type === "moto" ? 0.036 : car.type === "bus" ? 0.068 : 0.055;
-      const lampH = car.type === "moto" ? 0.022 : 0.026;
-
-      // 1) 브레이크등 (감속 또는 정차 중 강하게 점등)
-      if (car.braking) {
-        if (car.type === "moto") {
-          putLamp(brakeLights, nBrake++, 0, rearY, rearZ, lampW, lampH, 0.014);
-        } else {
-          putLamp(brakeLights, nBrake++, -vb.hw * 0.7, rearY, rearZ, lampW, lampH, 0.016);
-          putLamp(brakeLights, nBrake++, vb.hw * 0.7, rearY, rearZ, lampW, lampH, 0.016);
-        }
-      }
-      // 2) 방향지시등 / 비상등 (로컬 -X = 우측, +X = 좌측)
       const hazardOn = (car.hazardTimer || 0) > 0;
       const sigRight = blinkOn && (hazardOn || car.blinker === 1);
       const sigLeft = blinkOn && (hazardOn || car.blinker === -1);
-      const sigW = car.type === "moto" ? 0.022 : 0.036;
-      const sigH = car.type === "moto" ? 0.02 : 0.024;
-      if (sigRight) {
-        putLamp(signalLights, nSig++, -vb.hw * 0.88, rearY, rearZ, sigW, sigH, 0.018);
-        putLamp(signalLights, nSig++, -vb.hw * 0.88, frontY, frontZ, sigW, sigH, 0.018);
-      }
-      if (sigLeft) {
-        putLamp(signalLights, nSig++, vb.hw * 0.88, rearY, rearZ, sigW, sigH, 0.018);
-        putLamp(signalLights, nSig++, vb.hw * 0.88, frontY, frontZ, sigW, sigH, 0.018);
-      }
-      // 3) 야간·해질녘 전조등
-      if (lightsNightOn) {
-        if (car.type === "moto") {
-          putLamp(headLights, nHead++, 0, frontY, frontZ, 0.04, 0.03, 0.016);
-        } else {
-          putLamp(headLights, nHead++, -vb.hw * 0.68, frontY, frontZ, lampW, lampH, 0.016);
-          putLamp(headLights, nHead++, vb.hw * 0.68, frontY, frontZ, lampW, lampH, 0.016);
+
+      // 1) 승용차: 차체 자체 발광 셰이더 유니폼 갱신 (네모 박스 없음!)
+      if (car.lampUniform) {
+        car.lampUniform.value.set(
+          lightsNightOn ? 1 : 0,
+          car.braking ? 1 : 0,
+          sigLeft ? 1 : 0,
+          sigRight ? 1 : 0
+        );
+      } else {
+        // 2) 버스·택배차·오토바이: 부드러운 원형 글로우 스프라이트
+        const rearY = car.type === "bus" ? vb.h * 0.28 : car.type === "truck" ? vb.h * 0.24 : 0.145;
+        const frontY = car.type === "bus" ? vb.h * 0.25 : car.type === "truck" ? vb.h * 0.26 : 0.21;
+        const rearZ = vb.rearZ - 0.01;
+        const frontZ = vb.frontZ + 0.01;
+        const glowS = car.type === "moto" ? 0.055 : car.type === "bus" ? 0.11 : 0.085;
+        if (car.braking) {
+          if (car.type === "moto") {
+            putLamp(brakeLights, nBrake++, 0, rearY, rearZ, glowS, glowS * 0.8);
+          } else {
+            putLamp(brakeLights, nBrake++, -vb.hw * 0.72, rearY, rearZ, glowS, glowS * 0.85);
+            putLamp(brakeLights, nBrake++, vb.hw * 0.72, rearY, rearZ, glowS, glowS * 0.85);
+          }
         }
+        const sigS = car.type === "moto" ? 0.042 : 0.068;
+        if (sigRight) {
+          putLamp(signalLights, nSig++, -vb.hw * 0.88, rearY, rearZ, sigS, sigS);
+          putLamp(signalLights, nSig++, -vb.hw * 0.88, frontY, frontZ, sigS, sigS);
+        }
+        if (sigLeft) {
+          putLamp(signalLights, nSig++, vb.hw * 0.88, rearY, rearZ, sigS, sigS);
+          putLamp(signalLights, nSig++, vb.hw * 0.88, frontY, frontZ, sigS, sigS);
+        }
+        if (lightsNightOn) {
+          if (car.type === "moto") {
+            putLamp(headLights, nHead++, 0, frontY, frontZ, 0.075, 0.075);
+          } else {
+            putLamp(headLights, nHead++, -vb.hw * 0.68, frontY, frontZ, glowS, glowS * 0.85);
+            putLamp(headLights, nHead++, vb.hw * 0.68, frontY, frontZ, glowS, glowS * 0.85);
+          }
+        }
+      }
+      // 3) 야간·해질녘 아스팔트 바닥 헤드라이트 빛줄기 (전 차량 공용 1드로우콜)
+      if (lightsNightOn) {
+        const beamLen = car.type === "moto" ? 0.78 : car.type === "bus" ? 1.55 : 1.32;
+        const beamW = car.type === "moto" ? 0.28 : Math.max(0.46, vb.hw * 3.1);
+        m.multiplyMatrices(base, part.makeTranslation(0, 0.012, vb.frontZ + beamLen * 0.48));
+        headBeams.setMatrixAt(nBeam++, m.multiply(sc.makeScale(beamW, 1, beamLen)));
       }
       // 4) 서울 택시 지붕 빈차/예약 LED 표시등
       if (car.carKey === "taxi" && car.type === "car") {
@@ -14044,6 +14408,7 @@ function updateCars(totalDt) {
   brakeLights.count = nBrake;
   signalLights.count = nSig;
   headLights.count = nHead;
+  headBeams.count = nBeam;
   taxiSign.count = nTaxiSign;
   if (taxiSignColorDirty && taxiSign.instanceColor) taxiSign.instanceColor.needsUpdate = true;
   carMeshes.all.forEach((mesh) => { mesh.instanceMatrix.needsUpdate = true; });
@@ -18068,7 +18433,13 @@ async function initNeighborhood3D() {
       btn?.addEventListener("click", () => btn.blur());
     });
     danceBtnEl?.addEventListener("click", onDanceClick);
-    walkBtnEl?.addEventListener("click", () => setMoveMode("walk"));
+    walkBtnEl?.addEventListener("click", () => {
+      if (knockdownState) {
+        triggerStandUp();
+        return;
+      }
+      setMoveMode("walk");
+    });
     runBtnEl?.addEventListener("click", () => setMoveMode("run"));
     jumpBtnEl?.addEventListener("pointerdown", (ev) => {
       ev.preventDefault();
