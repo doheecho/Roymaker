@@ -409,11 +409,19 @@
  },
  "models/car_granduer.glb": {
   "file": "img/skyview/car_granduer.webp",
-  "hash": "347ce10586",
-  "minX": -1.11,
-  "minZ": -2.49,
-  "width": 2.25,
+  "hash": "18983773bc",
+  "minX": -1.044,
+  "minZ": -2.486,
+  "width": 2.083,
   "depth": 5
+ },
+ "models/car_k3.glb": {
+  "file": "img/skyview/car_k3.webp",
+  "hash": "d9b2b9a669",
+  "minX": -0.946,
+  "minZ": -2.313,
+  "width": 1.917,
+  "depth": 4.667
  },
  "models/car_ray.glb": {
   "file": "img/skyview/car_ray.webp",
