@@ -407,12 +407,52 @@
   "width": 2.167,
   "depth": 4.75
  },
+ "models/car_benz_cclass.glb": {
+  "file": "img/skyview/car_benz_cclass.webp",
+  "hash": "59aa6486b9",
+  "minX": -1.055,
+  "minZ": -2.35,
+  "width": 2.167,
+  "depth": 4.75
+ },
+ "models/car_bmw_530i.glb": {
+  "file": "img/skyview/car_bmw_530i.webp",
+  "hash": "ad5ac0a856",
+  "minX": -1.072,
+  "minZ": -2.49,
+  "width": 2.167,
+  "depth": 5
+ },
+ "models/car_bmw_m5.glb": {
+  "file": "img/skyview/car_bmw_m5.webp",
+  "hash": "b548d6601c",
+  "minX": -1.049,
+  "minZ": -2.494,
+  "width": 2.167,
+  "depth": 5
+ },
+ "models/car_g90.glb": {
+  "file": "img/skyview/car_g90.webp",
+  "hash": "40c03151b0",
+  "minX": -1.104,
+  "minZ": -2.62,
+  "width": 2.25,
+  "depth": 5.25
+ },
  "models/car_granduer.glb": {
   "file": "img/skyview/car_granduer.webp",
   "hash": "18983773bc",
   "minX": -1.044,
   "minZ": -2.486,
   "width": 2.083,
+  "depth": 5
+ },
+ "models/car_gv80.glb": {
+  "file": "img/skyview/car_gv80.webp",
+  "hash": "1ed2fb1e96",
+  "minX": -1.057,
+  "minZ": -2.47,
+  "width": 2.167,
   "depth": 5
  },
  "models/car_k3.glb": {
@@ -422,6 +462,22 @@
   "minZ": -2.313,
   "width": 1.917,
   "depth": 4.667
+ },
+ "models/car_palisade.glb": {
+  "file": "img/skyview/car_palisade.webp",
+  "hash": "d3c2e6f474",
+  "minX": -1.16,
+  "minZ": -2.492,
+  "width": 2.333,
+  "depth": 5
+ },
+ "models/car_police.glb": {
+  "file": "img/skyview/car_police.webp",
+  "hash": "0cc12e8346",
+  "minX": -1.024,
+  "minZ": -2.433,
+  "width": 2.083,
+  "depth": 4.917
  },
  "models/car_ray.glb": {
   "file": "img/skyview/car_ray.webp",
@@ -444,6 +500,14 @@
   "hash": "e66cb32a15",
   "minX": -1.11,
   "minZ": -2.49,
+  "width": 2.25,
+  "depth": 5
+ },
+ "models/car_tesla_models.glb": {
+  "file": "img/skyview/car_tesla_models.webp",
+  "hash": "ef916302bf",
+  "minX": -1.1,
+  "minZ": -2.493,
   "width": 2.25,
   "depth": 5
  },
