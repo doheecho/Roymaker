@@ -14410,7 +14410,7 @@ function updateLostChild(dt) {
 }
 
 // 따라오는 캐릭터(재이·친구) 한 걸음 — 목표 자리로 다가가고, 가까우면 멈춰서 로이와 같은 쪽을 본다
-function followTarget(c, tx, tz, faceY, dt, moveClip) {
+function followTarget(c, tx, tz, faceY, dt, moveClip, speed = RUN_SPEED * 1.05) {
   const dx = tx - c.root.position.x;
   const dz = tz - c.root.position.z;
   const dist = Math.hypot(dx, dz);
@@ -14419,7 +14419,7 @@ function followTarget(c, tx, tz, faceY, dt, moveClip) {
     c.root.position.set(tx, companionY(tx, tz), tz);
     return;
   }
-  const maxStep = RUN_SPEED * 1.05 * dt;
+  const maxStep = speed * dt;
   if (dist > 0.06) {
     const step = Math.min(dist, maxStep);
     const nx = c.root.position.x + (dx / dist) * step;
@@ -14439,7 +14439,7 @@ function eventGoalOverride() {
     return { label: `🧒 재이를 ${jaei.home.name}까지 데려다주기`, x: jaei.home.x * WORLD_SCALE, z: jaei.home.z * WORLD_SCALE };
   }
   if (streetFriend?.state === "toPark" && streetFriend.park) {
-    return { label: `🏃 ${streetFriend.name}랑 ${streetFriend.park.name}까지 뛰어가기`, x: streetFriend.park.x * WORLD_SCALE, z: streetFriend.park.z * WORLD_SCALE };
+    return { label: `🧒 ${streetFriend.name}랑 ${streetFriend.park.name}에 놀러 가기`, x: streetFriend.park.x * WORLD_SCALE, z: streetFriend.park.z * WORLD_SCALE };
   }
   return null;
 }
@@ -14514,7 +14514,12 @@ function updateStreetFriend(dt) {
     // 로이 옆에서 같이 뛴다
     const rotY = character.rotation.y;
     const rx = Math.cos(rotY), rz = -Math.sin(rotY);
-    followTarget(f.char, cp.x + rx * STREET_FRIEND_SIDE, cp.z + rz * STREET_FRIEND_SIDE, rotY, dt, "Running");
+    // 로이가 뛰면 같이 뛰고, 걸으면 같이 걷는다(로이 속도에 맞춘다 — 조금 뒤처지면 살짝 빨리 따라붙는다)
+    const royRuns = moveMode === "run";
+    const tx = cp.x + rx * STREET_FRIEND_SIDE, tz = cp.z + rz * STREET_FRIEND_SIDE;
+    const lag = Math.hypot(tx - f.char.root.position.x, tz - f.char.root.position.z);
+    const pace = (royRuns ? RUN_SPEED : WALK_SPEED) * (lag > 0.8 ? 1.25 : 1.05);
+    followTarget(f.char, tx, tz, rotY, dt, royRuns ? "Running" : "Walking", pace);
     const px = f.park.x * WORLD_SCALE, pz = f.park.z * WORLD_SCALE;
     if (Math.hypot(cp.x - px, cp.z - pz) < STREET_FRIEND_ARRIVE_RAW * WORLD_SCALE && !is3DWorldPaused()) {
       arriveStreetFriendPark();
@@ -14561,9 +14566,7 @@ function startStreetFriendTalk(slot) {
     playEventCharClip(c, "Idle_02");
     f.char = c;
     f.state = "toPark";
-    // 친구랑 갈 때는 뛰어서 간다
-    if (moveMode !== "run") setMoveMode("run");
-    showBottomToast(`🏃 ${f.name}랑 ${park.name}까지 같이 뛰어가자!`, 3200);
+    showBottomToast(`🚶 ${f.name}랑 ${park.name}까지 같이 가자!`, 3200);
     updateHud();
     updateGoalHud();
   });
@@ -14614,28 +14617,24 @@ function startHangoutDance() {
     registerClips(mixer, actions, extraClips);
     danceLoaded = true;
     hangoutDancing = true;
-    const royNext = () => {
+    // 로이와 친구가 같은 춤을 같은 순간에 시작한다 — 로이 춤이 끝나면 둘 다 다음 춤(같은 것)으로 넘어간다.
+    // 같은 클립이라 길이도 같아서 끝까지 박자가 맞는다.
+    const c = streetFriend?.char;
+    const next = () => {
       if (!hangoutDancing) return;
-      const pool = danceNamesIn(actions);
+      let pool = danceNamesIn(actions);
+      if (c) pool = pool.filter((n) => c.actions[n]);
       if (!pool.length) return;
+      const name = pool[Math.floor(Math.random() * pool.length)];
       dancing = true; // updateMovement가 대기 동작으로 덮어쓰지 않게
       currentAction = null; // 같은 춤이 연달아 골라져도 다시 처음부터 춘다
-      playAction(pool[Math.floor(Math.random() * pool.length)], { loop: false, onFinished: royNext });
-    };
-    royNext();
-    const c = streetFriend?.char;
-    if (c) {
-      const friendNext = () => {
-        if (!hangoutDancing || !c.root.visible) return;
-        const pool = danceNamesIn(c.actions);
-        if (!pool.length) return;
+      playAction(name, { loop: false, onFinished: next });
+      if (c?.root.visible) {
         c.playing = null;
-        playEventCharClip(c, pool[Math.floor(Math.random() * pool.length)], { loop: false });
-      };
-      c.onDanceDone = (e) => { if (e.action === c.actions[c.playing]) friendNext(); };
-      c.mixer.addEventListener("finished", c.onDanceDone);
-      friendNext();
-    }
+        playEventCharClip(c, name, { loop: false });
+      }
+    };
+    next();
     return true;
   });
 }
@@ -14645,9 +14644,7 @@ function stopHangoutDance() {
   dancing = false;
   playAction("Idle_02");
   const c = streetFriend?.char;
-  if (c?.onDanceDone) {
-    c.mixer.removeEventListener("finished", c.onDanceDone);
-    c.onDanceDone = null;
+  if (c) {
     c.playing = null;
     playEventCharClip(c, "Idle_02");
   }
