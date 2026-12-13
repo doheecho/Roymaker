@@ -15525,15 +15525,23 @@ function makeEmojiBubble(emoji) {
 }
 
 // 동작을 부드럽게 바꿔 준다(같은 동작을 다시 걸면 아무 일도 안 한다)
-function playEventCharClip(c, name, { loop = true } = {}) {
+function playEventCharClip(c, name, { loop = true, fade = 0.22 } = {}) {
   if (!c || c.playing === name) return;
   const next = c.actions[name];
   if (!next) return;
   const prev = c.playing ? c.actions[c.playing] : null;
-  if (prev && prev !== next) prev.fadeOut(0.2);
-  next.reset().setLoop(loop ? THREE.LoopRepeat : THREE.LoopOnce, loop ? Infinity : 1);
+  // 이전 전환 중 남았을 수 있는 제3의 액션은 정리해 서로 싸우며 떨리지 않게 한다
+  for (const act of Object.values(c.actions)) {
+    if (act !== next && act !== prev && act.isRunning()) act.stop();
+  }
+  next.enabled = true;
+  next.timeScale = 1;
+  next.reset().setEffectiveWeight(1).setLoop(loop ? THREE.LoopRepeat : THREE.LoopOnce, loop ? Infinity : 1);
   next.clampWhenFinished = !loop;
-  next.fadeIn(0.2).play();
+  next.play();
+  if (prev && prev !== next) {
+    next.crossFadeFrom(prev, fade, false);
+  }
   c.playing = name;
 }
 
@@ -15613,6 +15621,7 @@ function startJaeiTalk() {
     if (choice === "busy") { jaei.state = "waiting"; return; } // 다른 창이 떠 있었다 — 다시 다가오면 말을 건다
     if (choice === "escort") {
       jaei.state = "following";
+      jaei.follow = null;
       showBottomToast(`🧒 재이가 따라와요 — ${jaei.home.name}까지 데려다주자!`, 3200);
     } else {
       jaei.state = "left"; // 그 자리에서 계속 운다 — 멀어지면 치우고 오늘은 다시 안 나온다
@@ -15659,6 +15668,7 @@ function arriveJaeiHome() {
 function endJaeiScene() {
   if (jaei && (jaei.state === "arrived" || jaei.state === "following")) {
     jaei.state = "done";
+    jaei.follow = null;
     jaei.root.visible = false;
   }
   if (jaeiMom) jaeiMom.root.visible = false;
@@ -15724,11 +15734,25 @@ function updateLostChild(dt) {
   }
   if (jaei.state !== "following") return;
 
-  // 로이 뒤를 따라온다 — 뛰어도 안 뒤처지게 로이 최고 속도보다 조금 빠르게 둔다
+  // 로이가 움직일 때는 뒤쪽(JAEI_FOLLOW_GAP)을 부드럽게 따라오고, 멈춰 서서 방향만 돌릴 때는
+  // 현재 서 있는 방향을 유지해 제자리에서 빙글빙글 떨며 쫓아다니지 않게 한다
   const rotY = character.rotation.y;
-  const tx = cp.x - Math.sin(rotY) * JAEI_FOLLOW_GAP;
-  const tz = cp.z - Math.cos(rotY) * JAEI_FOLLOW_GAP;
-  followTarget(jaei, tx, tz, rotY, dt, dRoy > 1.6 ? "Running" : "Walking");
+  let tx, tz;
+  if (characterMoving || dRoy > JAEI_FOLLOW_GAP + 0.55) {
+    tx = cp.x - Math.sin(rotY) * JAEI_FOLLOW_GAP;
+    tz = cp.z - Math.cos(rotY) * JAEI_FOLLOW_GAP;
+  } else {
+    const ox = jaei.root.position.x - cp.x, oz = jaei.root.position.z - cp.z;
+    const ol = Math.hypot(ox, oz);
+    if (ol > 0.25) {
+      tx = cp.x + (ox / ol) * JAEI_FOLLOW_GAP;
+      tz = cp.z + (oz / ol) * JAEI_FOLLOW_GAP;
+    } else {
+      tx = cp.x - Math.sin(rotY) * JAEI_FOLLOW_GAP;
+      tz = cp.z - Math.cos(rotY) * JAEI_FOLLOW_GAP;
+    }
+  }
+  followTarget(jaei, tx, tz, rotY, dt);
 
   // 도착 판정 — 집 아파트 가까이 가면 재이 엄마가 나온다(엄마 모델이 아직 덜 받아졌으면 조금 기다린다)
   const hx = jaei.home.x * WORLD_SCALE;
@@ -15742,27 +15766,132 @@ function updateLostChild(dt) {
   if (jaei.hudTimer >= 0.5) { jaei.hudTimer = 0; updateHud(); }
 }
 
-// 따라오는 캐릭터(재이·친구) 한 걸음 — 목표 자리로 다가가고, 가까우면 멈춰서 로이와 같은 쪽을 본다
-function followTarget(c, tx, tz, faceY, dt, moveClip, speed = RUN_SPEED * 1.05) {
-  const dx = tx - c.root.position.x;
-  const dz = tz - c.root.position.z;
-  const dist = Math.hypot(dx, dz);
-  // 너무 뒤처지면(벽에 걸리거나 순간이동 등) 바로 뒤로 데려온다
-  if (dist > 6) {
-    c.root.position.set(tx, companionY(tx, tz), tz);
+// 따라오는 캐릭터(재이·친구) 부드러운 추적 — 로이 이동 속도를 피드포워드(feed-forward)로 맞춰
+// 매 프레임 따라잡았다 멈췄다(Idle↔Walking 반복) 하며 떨리는 현상 없이 자연스럽게 나란히/뒤따라 걷는다
+function followTarget(c, tx, tz, faceY, dt, maxSpeed = RUN_SPEED * 1.15) {
+  if (!c || !character) return;
+  const safeDt = Math.max(1e-4, Math.min(0.05, dt));
+  const cp = character.position;
+  const pos = c.root.position;
+
+  if (!c.follow) {
+    c.follow = {
+      vx: 0, vz: 0,
+      royVx: 0, royVz: 0,
+      prevRoyX: cp.x, prevRoyZ: cp.z,
+      targetX: tx, targetZ: tz,
+      moving: false, running: false,
+      idleHold: 0,
+    };
+  }
+  const f = c.follow;
+
+  // 너무 뒤처지면(벽·순간이동·버스 하차 등) 바로 따라붙고 속도를 초기화한다
+  const rawDist = Math.hypot(tx - pos.x, tz - pos.z);
+  if (rawDist > 6.5) {
+    pos.set(tx, companionY(tx, tz), tz);
+    c.root.rotation.y = faceY;
+    f.vx = f.vz = f.royVx = f.royVz = 0;
+    f.prevRoyX = cp.x; f.prevRoyZ = cp.z;
+    f.targetX = tx; f.targetZ = tz;
+    f.moving = false; f.running = false; f.idleHold = 0;
+    playEventCharClip(c, "Idle_02");
     return;
   }
-  const maxStep = speed * dt;
-  if (dist > 0.06) {
-    const step = Math.min(dist, maxStep);
-    const nx = c.root.position.x + (dx / dist) * step;
-    const nz = c.root.position.z + (dz / dist) * step;
-    c.root.position.set(nx, companionY(nx, nz), nz);
-    c.root.rotation.y = Math.atan2(dx, dz);
-    playEventCharClip(c, step > maxStep * 0.15 ? moveClip : "Idle_02");
+
+  // 1) 로이의 실제 프레임 이동 속도 추정 (급격한 튐 방지 클램프 + 지수 평활)
+  let rawRoyVx = (cp.x - f.prevRoyX) / safeDt;
+  let rawRoyVz = (cp.z - f.prevRoyZ) / safeDt;
+  const rawRoySpd = Math.hypot(rawRoyVx, rawRoyVz);
+  const royCap = RUN_SPEED * 1.35;
+  if (rawRoySpd > royCap) {
+    rawRoyVx = (rawRoyVx / rawRoySpd) * royCap;
+    rawRoyVz = (rawRoyVz / rawRoySpd) * royCap;
+  }
+  const royAlpha = 1 - Math.exp(-14 * safeDt);
+  f.royVx += (rawRoyVx - f.royVx) * royAlpha;
+  f.royVz += (rawRoyVz - f.royVz) * royAlpha;
+  f.prevRoyX = cp.x;
+  f.prevRoyZ = cp.z;
+
+  // 2) 목표 자리 부드럽게 보간 (조이스틱 미세 흔들림에 목표점이 휙휙 튀지 않게)
+  const tgtAlpha = 1 - Math.exp(-9 * safeDt);
+  f.targetX += (tx - f.targetX) * tgtAlpha;
+  f.targetZ += (tz - f.targetZ) * tgtAlpha;
+
+  const dx = f.targetX - pos.x;
+  const dz = f.targetZ - pos.z;
+  const dist = Math.hypot(dx, dz);
+  const roySpd = Math.hypot(f.royVx, f.royVz);
+
+  // 3) 피드포워드 + 스프링 비례 속도: 로이가 걷는 동안 정확히 같은 속도로 끊김 없이 동행
+  let desVx = f.royVx + dx * 4.6;
+  let desVz = f.royVz + dz * 4.6;
+  if (!characterMoving && roySpd < 0.15 && dist < 0.08) {
+    desVx = 0;
+    desVz = 0;
+  }
+  const desSpd = Math.hypot(desVx, desVz);
+  if (desSpd > maxSpeed) {
+    desVx = (desVx / desSpd) * maxSpeed;
+    desVz = (desVz / desSpd) * maxSpeed;
+  }
+  const velAlpha = 1 - Math.exp(-11 * safeDt);
+  f.vx += (desVx - f.vx) * velAlpha;
+  f.vz += (desVz - f.vz) * velAlpha;
+
+  const spdNow = Math.hypot(f.vx, f.vz);
+  const nx = pos.x + f.vx * safeDt;
+  const nz = pos.z + f.vz * safeDt;
+  // 높이도 로이와 동일하게 부드럽게 따라가 턱/연석에서 위아래로 튀지 않게 한다
+  const targetY = companionY(nx, nz);
+  const dy = (targetY - pos.y) * Math.min(1, safeDt * 14);
+  const maxYStep = GROUND_FOLLOW_MAX_RATE * safeDt;
+  pos.set(nx, pos.y + Math.max(-maxYStep, Math.min(maxYStep, dy)), nz);
+
+  // 4) 시선(회전) 부드러운 최단각 보간 — 순간 꺾임·좌우 떨림 완전 제거
+  const targetYaw = spdNow > 0.35 ? Math.atan2(f.vx, f.vz) : faceY;
+  let dYaw = targetYaw - c.root.rotation.y;
+  while (dYaw > Math.PI) dYaw -= Math.PI * 2;
+  while (dYaw < -Math.PI) dYaw += Math.PI * 2;
+  c.root.rotation.y += dYaw * (1 - Math.exp(-10 * safeDt));
+
+  // 5) 히스테리시스(여유 구간) 기반 동작 전환 + 실제 이동 속도에 맞춘 발걸음 속도(timeScale)
+  if (!f.moving) {
+    if (spdNow > 0.48 || (characterMoving && dist > 0.18)) {
+      f.moving = true;
+      f.idleHold = 0;
+    }
   } else {
-    c.root.rotation.y = faceY;
+    if (!characterMoving && spdNow < 0.24 && dist < 0.16) {
+      f.idleHold += safeDt;
+      if (f.idleHold > 0.12) {
+        f.moving = false;
+        f.running = false;
+        f.idleHold = 0;
+      }
+    } else {
+      f.idleHold = 0;
+    }
+  }
+
+  if (!f.moving) {
     playEventCharClip(c, "Idle_02");
+    if (c.actions.Idle_02) c.actions.Idle_02.timeScale = 1;
+  } else {
+    const royRunning = characterMoving && moveMode === "run";
+    if (!f.running && (spdNow > WALK_SPEED * 1.42 || (royRunning && spdNow > WALK_SPEED * 1.1))) {
+      f.running = true;
+    } else if (f.running && spdNow < WALK_SPEED * 1.15 && !royRunning) {
+      f.running = false;
+    }
+    const clip = f.running ? "Running" : "Walking";
+    playEventCharClip(c, clip);
+    const act = c.actions[clip];
+    if (act) {
+      const refSpd = f.running ? RUN_SPEED : WALK_SPEED;
+      act.timeScale = Math.max(0.72, Math.min(1.32, spdNow / refSpd));
+    }
   }
 }
 
@@ -15845,15 +15974,27 @@ function updateStreetFriend(dt) {
   const f = streetFriend;
   const cp = character.position;
   if (f.state === "toPark" && f.char) {
-    // 로이 옆에서 같이 뛴다
+    // 로이 옆에서 자연스럽게 나란히 걷거나 뛴다 — 로이가 제자리에서 몸만 돌릴 땐 빙글빙글 따라 돌지 않는다
     const rotY = character.rotation.y;
+    const fx = Math.sin(rotY), fz = Math.cos(rotY);
     const rx = Math.cos(rotY), rz = -Math.sin(rotY);
-    // 로이가 뛰면 같이 뛰고, 걸으면 같이 걷는다(로이 속도에 맞춘다 — 조금 뒤처지면 살짝 빨리 따라붙는다)
-    const royRuns = moveMode === "run";
-    const tx = cp.x + rx * STREET_FRIEND_SIDE, tz = cp.z + rz * STREET_FRIEND_SIDE;
-    const lag = Math.hypot(tx - f.char.root.position.x, tz - f.char.root.position.z);
-    const pace = (royRuns ? RUN_SPEED : WALK_SPEED) * (lag > 0.8 ? 1.25 : 1.05);
-    followTarget(f.char, tx, tz, rotY, dt, royRuns ? "Running" : "Walking", pace);
+    const dRoy = Math.hypot(f.char.root.position.x - cp.x, f.char.root.position.z - cp.z);
+    let tx, tz;
+    if (characterMoving || dRoy > STREET_FRIEND_SIDE + 0.55) {
+      tx = cp.x + rx * STREET_FRIEND_SIDE - fx * 0.14;
+      tz = cp.z + rz * STREET_FRIEND_SIDE - fz * 0.14;
+    } else {
+      const ox = f.char.root.position.x - cp.x, oz = f.char.root.position.z - cp.z;
+      const ol = Math.hypot(ox, oz);
+      if (ol > 0.25) {
+        tx = cp.x + (ox / ol) * STREET_FRIEND_SIDE;
+        tz = cp.z + (oz / ol) * STREET_FRIEND_SIDE;
+      } else {
+        tx = cp.x + rx * STREET_FRIEND_SIDE - fx * 0.14;
+        tz = cp.z + rz * STREET_FRIEND_SIDE - fz * 0.14;
+      }
+    }
+    followTarget(f.char, tx, tz, rotY, dt);
     const px = f.park.x * WORLD_SCALE, pz = f.park.z * WORLD_SCALE;
     if (Math.hypot(cp.x - px, cp.z - pz) < STREET_FRIEND_ARRIVE_RAW * WORLD_SCALE && !is3DWorldPaused()) {
       arriveStreetFriendPark();
@@ -15897,6 +16038,7 @@ function startStreetFriendTalk(slot) {
     c.root.scale.setScalar(ped.kid ? CHAR_SCALE * KID_SCALE : CHAR_SCALE);
     c.root.visible = true;
     c.playing = null;
+    c.follow = null;
     playEventCharClip(c, "Idle_02");
     f.char = c;
     f.state = "toPark";
