@@ -2,7 +2,7 @@
 # 키: model_meshy/3d_{키}.zip 의 이름. 압축 원본(zip·fbx·텍스처)은 하나에 60~100MB라 git에 올리지 않는다(.gitignore)
 # glb: 게임이 실제로 읽는 파일 models/{glb} — zip 속 fbx를 glb로 바꾸고 optimize_glb.py로 용량을 줄인 결과물
 # 캐릭터ID: 같은 사람의 옷만 다른 줄을 묶는 열쇠(이로이 = roy). 캐릭터 설명을 고칠 때 이 ID로 찾는다
-# 유형: 주인공 / 가족 / 친구 / 행인
+# 유형: 주인공 / 가족 / 친구 / 친구가족(친구의 엄마 등) / 행인(길에 걸어다니는 사람, 이름 무작위) / 이벤트(특정 이벤트에만 나온다) / 특별(맵에 한 명만)
 # 코디ID: item.csv의 옷(set_NN)과 연결 — neighborhood3d.js의 OUTFIT_MODELS와 같아야 한다. "-"는 연결된 코디 없음
 # 동작: 묶음1 = char_roy_rise1.glb(걷기·대기·발차기 등 20개), 묶음2 = char_roy_rise2.glb(춤·수영 등 20개),
 #       공유 = 동작이 안 구워져 있고 위 두 묶음을 빌려 쓴다(캐릭터가 전부 같은 믹사모 뼈대 28개라서 가능). animations.csv 참고
@@ -38,15 +38,15 @@ bf1	char_bf1.glb	bf1	남자아이1	친구	-	-	남	어린이	공유	사용중	Bac
 bf2	char_bf2.glb	bf2	남자아이2	친구	-	-	남	어린이	공유	사용중	Bright_Little_Explorer	행인 모델 풀에도 들어간다
 bf3	char_bf3.glb	bf3	남자아이3	친구	-	-	남	어린이	공유	사용중	T_Rex_Explorer	행인 모델 풀에도 들어간다
 man1_50s	char_man1.glb	man1	어른남성1	행인	-	-	남	50대	공유	사용중	Gentle_Explorer	zip 이름은 man1_50s인데 glb는 char_man1.glb다
-babyman	char_babyman.glb	babyman		행인	-	-			공유	준비됨	Little_Sunshine	캐릭터명·유형·나이를 채워 주세요(Meshy 이름은 Little_Sunshine)
-bf4	char_bf4.glb	bf4	남자아이4	친구	-	-	남	어린이	공유	준비됨	Brave_Little_Explorer	
-gf0	char_gf0.glb	gf0	여자아이0	친구	-	-	여	어린이	공유	준비됨	Pink_Schoolgirl_Doll	번호가 0이라 gf1~3 앞인지 확인해 주세요
-karina	char_karina.glb	karina		행인	산타 복장	-	여	어른	공유	준비됨	Santa_Belle	캐릭터명을 채워 주세요(zip 이름은 karina, 산타 복장)
-man	char_man.glb	man		행인	-	-	남	어른	공유	준비됨	City_Explorer	man3_univ와 fbx가 같아서 이 glb 하나를 둘이 같이 쓴다
-man2_gentleman	char_man2_gentleman.glb	man2	어른남성2	행인	신사 차림	-	남	어른	공유	준비됨	Milo_Parker	
+babyman	char_babyman.glb	babyman	재이	이벤트	-	-	남	어린이	공유	준비됨	Little_Sunshine	길 잃은 아이 데려다주기 이벤트 — 명세서 §13-5 참고. 행인 풀에는 넣지 않는다
+bf4	char_bf4.glb	bf4	남자아이4	친구	-	-	남	어린이	공유	준비됨	Brave_Little_Explorer	행인 모델 풀(PED_MODEL_FILES)에 들어간다
+gf0	char_gf0.glb	gf0	여자아이0	친구	-	-	여	어린이	공유	준비됨	Pink_Schoolgirl_Doll	번호가 0이라 gf1~3 앞인지 확인해 주세요. 행인 모델 풀(PED_MODEL_FILES)에 들어간다
+karina	char_karina.glb	karina	산타카리나	특별	산타 복장	-	여	어른	공유	준비됨	Santa_Belle	맵에 한 명만 돌아다닌다. 이벤트 내용은 미정 — 명세서 §13-6 참고. 행인 풀에는 넣지 않는다
+man	char_man.glb	man	(무작위)	행인	-	-	남	어른	공유	준비됨	City_Explorer	일반 행인. man3_univ와 fbx가 같아서 이 glb 하나를 둘이 같이 쓴다. 행인 모델 풀(PED_MODEL_FILES)에 들어간다
+man2_gentleman	char_man2_gentleman.glb	man2	어른남성2	행인	신사 차림	-	남	어른	공유	준비됨	Milo_Parker	신사 차림. 행인 모델 풀(PED_MODEL_FILES)에 들어간다
 man3_univ	char_man.glb	man	어른남성	행인	-	-	남	어른	공유	중복	City_Explorer	3d_man.zip과 zip 속 fbx가 바이트까지 같다(md5 동일) — 따로 굽지 않고 char_man.glb 하나를 같이 쓴다
-woman2_40s	char_woman2_50s.glb	woman2	어른여성2	행인	-	-	여	50대	공유	준비됨	Maya_in_Motion	zip 이름은 40s인데 glb 이름은 50s — 나이를 확인해 주세요
-woman3_newjeans	char_woman1_newjeans.glb	woman1	어른여성1	행인	후드티	-	여	어른	공유	준비됨	Hoodie_Harmony	zip은 woman3인데 glb는 woman1 — 번호를 정리하고 싶으면 바꾸세요
-woman4_dongtan	char_woman3_dongtan.glb	woman3	어른여성3	행인	베이지 차림	-	여	어른	공유	준비됨	Sophia_in_Beige	zip은 woman4인데 glb는 woman3
-woman5_glasses	char_woman5_glasses.glb	woman5	어른여성5	행인	안경	-	여	어른	공유	준비됨	Joyful_Everyday_Stroll	woman5_sh와 zip 번호가 겹쳐서 glb는 zip 이름을 그대로 썼다
-woman5_sh	char_woman5_sh.glb	woman6		행인	-	-	여	어른	공유	준비됨	Casual_Smile	woman5_glasses와 zip 번호가 겹쳐서 glb는 zip 이름을 그대로 썼다
+woman2_40s	char_woman2_50s.glb	woman2	(무작위)	행인	-	-	여	50대	공유	준비됨	Maya_in_Motion	길에 걸어다니는 일반 행인, 아주머니. zip 이름은 40s인데 glb는 50s. 행인 모델 풀(PED_MODEL_FILES)에 들어간다
+woman3_newjeans	char_woman1_newjeans.glb	woman1	(무작위)	행인	후드티	-	여	대학생	공유	준비됨	Hoodie_Harmony	길에 걸어다니는 일반 행인. zip은 woman3인데 glb는 woman1. 행인 모델 풀(PED_MODEL_FILES)에 들어간다
+woman4_dongtan	char_woman3_dongtan.glb	woman3	(무작위)	친구가족	베이지 차림	-	여	어른	공유	준비됨	Sophia_in_Beige	젊은 아주머니. 친구 엄마로 쓰거나 일반 행인으로도 쓴다. zip은 woman4인데 glb는 woman3. 행인 모델 풀(PED_MODEL_FILES)에 들어간다
+woman5_glasses	char_woman5_glasses.glb	woman5	(무작위)	행인	안경	-	여	대학생	공유	준비됨	Joyful_Everyday_Stroll	길에 걸어다니는 일반 행인(안경). 행인 모델 풀(PED_MODEL_FILES)에 들어간다
+woman5_sh	char_woman5_sh.glb	woman6	(무작위)	행인	-	-	여	어른	공유	준비됨	Casual_Smile	길에 걸어다니는 일반 행인. 이름은 무작위. 행인 모델 풀(PED_MODEL_FILES)에 들어간다

@@ -13826,14 +13826,20 @@ function spawnPed(ped) {
 // ── 길 가는 사람을 3D 모델로 ──
 // 행인 전부를 모델로 바꾸면 스킨드 메시가 24개라 폰에서 버겁다. 그래서 "가까운 몇 명만"
 // 진짜 모델로 덮어 그리고, 나머지는 지금까지 쓰던 가벼운 박스 그대로 둔다. 멀리 있는
-// 사람은 몇 픽셀이라 어차피 구분이 안 된다. 모델은 gf1~3을 돌려 쓰고(앞으로 더 추가),
+// 사람은 몇 픽셀이라 어차피 구분이 안 된다.
 // 동작은 캐릭터 동작 묶음의 걷기를 공유한다(모두 같은 믹사모 뼈대).
+// 어떤 모델이 행인인지는 characters.csv의 "유형" 칸(행인·친구)으로 관리한다 —
+// 이벤트 캐릭터(재이)와 특별 캐릭터(산타카리나)는 따로 등장해야 하므로 여기 넣지 않는다.
 const PED_MODEL_FILES = [
-  "char_gf1.glb", "char_gf2.glb", "char_gf3.glb", // 여자 아이들
-  "char_bf1.glb", "char_bf2.glb", "char_bf3.glb", // 남자 아이들
-  "char_man1.glb", // 어른 남성
+  "char_gf1.glb", "char_gf2.glb", "char_gf3.glb", "char_gf0.glb", // 여자 아이들
+  "char_bf1.glb", "char_bf2.glb", "char_bf3.glb", "char_bf4.glb", // 남자 아이들
+  "char_man1.glb", "char_man.glb", "char_man2_gentleman.glb", // 어른 남성
+  "char_woman1_newjeans.glb", "char_woman2_50s.glb", "char_woman3_dongtan.glb", // 어른 여성
+  "char_woman5_glasses.glb", "char_woman5_sh.glb",
 ];
-const PED_MODEL_NEAR = 6; // 이 인원까지만 모델로 그린다
+// 2026-12-13 사장님 요청으로 6 → 15. 스킨드 메시가 그만큼 동시에 돌아가니 폰에서 무거우면
+// 이 숫자만 다시 낮추면 된다(PED_MODEL_RANGE 안쪽에 그만큼 없으면 어차피 그보다 적게 그린다).
+const PED_MODEL_NEAR = 15; // 이 인원까지만 모델로 그린다
 const PED_MODEL_RANGE = 16; // 이 거리(월드) 안쪽만
 // 같은 모델이 여럿 보여도 다른 사람처럼 보이게 살짝 색을 달리한다.
 // 텍스처가 한 장에 다 구워져 있어서 "옷만" 바꾸지는 못하고 전체 색조가 조금씩 달라진다.
