@@ -40,7 +40,7 @@
 28	2	춤추기	춤추기	힙합 댄스2		Hip_Hop_Dance_2	O	
 29	2	춤추기	춤추기	힙합 댄스3		Hip_Hop_Dance_3	O	
 30	2	몸의 움직임	연기하기	숨고르기		Catching_Breath		
-31	2	몸의 움직임	연기하기	승리 응원		Victory_Cheer	O	
+31	2	몸의 움직임	연기하기	승리 응원		Victory_Cheer		Meshy 분류가 춤추기가 아니라 💃춤추기 버튼에서 뺐다
 32	2	몸의 움직임	연기하기	펭귄 걷기		penguin_walk		
 33	2	몸의 움직임	연기하기	행복한 점프 여성		Happy_jump_f		
 34	2	몸의 움직임	자유 낙하	급강하 후 착지		Dive_Down_and_Land		
@@ -54,7 +54,7 @@
 42	3	걷기 & 달리기	달리기	달리기	기본	Running		
 43	3	걷기 & 달리기	걷기	빠른 걷기		Quick_Walk		
 44	3	걷기 & 달리기	걷기	세련된 걷기		Stylish_Walk		
-45	3	걷기 & 달리기	걷기	스텝 힙합 댄스		Step_Hip_Hop_Dance	O	
+45	3	걷기 & 달리기	걷기	스텝 힙합 댄스		Step_Hip_Hop_Dance		Meshy 분류가 춤추기가 아니라 💃춤추기 버튼에서 뺐다
 46	3	걷기 & 달리기	걷기	여성의 걷기		Walking_Woman		
 47	3	걷기 & 달리기	걷기	요염한 걸음걸이		Flirty_Strut		
 48	3	걷기 & 달리기	걷기	절뚝거리는 걷기		Limping_Walk_inplace		
@@ -100,7 +100,7 @@
 88	5	싸우는	펀치 또는 킥하기	날아차기		Flying_Fist_Kick		
 89	5	싸우는	펀치 또는 킥하기	런지 스핀 킥		Lunge_Spin_Kick		
 90	5	싸우는	펀치 또는 킥하기	스탭인 하이킥		Step_in_High_Kick		
-91	5	몸의 움직임	연기하기	브레이크댄스 1990		Breakdance_1990	O	
+91	5	몸의 움직임	연기하기	브레이크댄스 1990		Breakdance_1990		Meshy 분류가 춤추기가 아니라 💃춤추기 버튼에서 뺐다
 92	5	몸의 움직임	연기하기	실내 놀이		Indoor_Play		
 93	5	몸의 움직임	스턴트 연기	한 팔 물구나무 서기		One_Arm_Handstand		
 94	5	춤추기	춤추기	셰이크 잇 오프 댄스		Shake_It_Off_Dance	O	

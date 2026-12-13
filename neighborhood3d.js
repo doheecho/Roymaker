@@ -134,10 +134,9 @@ const DANCE_POOL = [
   "Hip_Hop_Dance_3",
   "Indoor_Swing",
   "Superlove_Pop_Dance",
-  "Victory_Cheer",
-  "Step_Hip_Hop_Dance", // rise3
-  "Breakdance_1990", // rise5
-  "Denim_Pop_Dance",
+  // 승리 응원(Victory_Cheer)·스텝 힙합 댄스(Step_Hip_Hop_Dance)·브레이크댄스 1990(Breakdance_1990)은
+  // Meshy 분류가 춤추기가 아니라서 뺐다(2026-12-14 사장님 지시) — animations.csv의 춤목록 칸과 같다.
+  "Denim_Pop_Dance", // rise5
   "FunnyDancing_01",
   "FunnyDancing_02",
   "FunnyDancing_03",
@@ -11050,15 +11049,10 @@ function updateAnimTestChars(dt) {
   const rotY = character.rotation.y;
   animTestChars.forEach((c, i) => {
     const [tx, tz] = animTestFollowSpot(i);
-    followTarget(c, tx, tz, rotY, dt);
+    // 멈춰 섰을 때 고른 동작으로 돌아가는 처리는 followTarget 안에서 한 번만 한다 —
+    // 여기서 또 걸면 매 프레임 clip이 번갈아 바뀌어 재생이 0초로 되돌아간다(첫 포즈에서 멈춘 것처럼 보임).
+    followTarget(c, tx, tz, rotY, dt, RUN_SPEED * 1.15, animTestPose);
   });
-  if (!characterMoving && animTestPose) {
-    const lead = animTestChars.find((o) => o.playing === animTestPose);
-    const t = lead ? (lead.actions[animTestPose]?.time ?? 0) : 0;
-    animTestChars.forEach((c) => {
-      if (c.playing !== animTestPose && !c.follow?.moving) playAnimTestOn(c, animTestPose, t);
-    });
-  }
   for (const c of animTestChars) c.mixer.update(dt);
 }
 
@@ -16060,7 +16054,12 @@ function updateRiverParkBikes(dt) {
     const rx = -fz, rz = fx; // 진행 방향 오른쪽
     bk.x = q.x + rx * bk.lateral;
     bk.z = q.z + rz * bk.lateral;
-    const gy = q.y != null ? q.y : groundHeightAt(bk.x, bk.z);
+    // 높이가 들어 있는 경로(하천 고수부지·보도)는 그 높이를 그대로 쓰고, 높이가 없는 경로
+    // (공원 둘레길 — finalizeBikePath에 null로 들어온다)는 그 자리 지형 높이를 따라간다.
+    // pathPose는 높이가 없으면 SIDEWALK_TOP_Y(고정값 0.075)를 돌려주기 때문에, 예전엔 지형이
+    // 낮은 공원(신금호공원)에서 자전거가 공중에 떠서 돌아다녔다. (2026-12-14 수정)
+    const gy = path.ys ? q.y : groundHeightAt(bk.x, bk.z);
+    bk.y = gy; // 점검용(__nbDebug.getBikes)
 
     // 커브 기울임 + 페달링 리듬
     const yaw = Math.atan2(fx, fz);
@@ -16496,7 +16495,10 @@ function updateLostChild(dt) {
 
 // 따라오는 캐릭터(재이·친구) 부드러운 추적 — 로이 이동 속도를 피드포워드(feed-forward)로 맞춰
 // 매 프레임 따라잡았다 멈췄다(Idle↔Walking 반복) 하며 떨리는 현상 없이 자연스럽게 나란히/뒤따라 걷는다
-function followTarget(c, tx, tz, faceY, dt, maxSpeed = RUN_SPEED * 1.15) {
+// idleClip: 멈춰 섰을 때 Idle_02 대신 재생할 동작(🎬에서 고른 동작). 이게 없으면 평소처럼 Idle_02.
+// — 이 자리를 호출부에서 다시 덮어쓰면 매 프레임 clip이 번갈아 바뀌면서 재생 시간이 0으로 되돌아가
+//   "첫 포즈에서 멈춘 것처럼" 보인다. 그래서 멈췄을 때 무엇을 재생할지는 여기 한 곳에서만 정한다.
+function followTarget(c, tx, tz, faceY, dt, maxSpeed = RUN_SPEED * 1.15, idleClip = null) {
   if (!c || !character) return;
   const safeDt = Math.max(1e-4, Math.min(0.05, dt));
   const cp = character.position;
@@ -16604,8 +16606,9 @@ function followTarget(c, tx, tz, faceY, dt, maxSpeed = RUN_SPEED * 1.15) {
   }
 
   if (!f.moving) {
-    playEventCharClip(c, "Idle_02");
-    if (c.actions.Idle_02) c.actions.Idle_02.timeScale = 1;
+    const still = idleClip && c.actions[idleClip] ? idleClip : "Idle_02";
+    playEventCharClip(c, still);
+    if (c.actions[still]) c.actions[still].timeScale = 1;
   } else {
     const royRunning = characterMoving && moveMode === "run";
     if (!f.running && (spdNow > WALK_SPEED * 1.42 || (royRunning && spdNow > WALK_SPEED * 1.1))) {
@@ -18633,6 +18636,12 @@ async function initNeighborhood3D() {
       rawToLatLng,
       toggleFly: () => setFlyMode(!flyMode),
       getGeumbukCrowd: () => gbCrowd,
+      // 하천·공원 자전거 — 땅에 붙어 달리는지 본다(공원 둘레길은 높이 정보가 없어 지형을 따라가야 한다)
+      getBikes: () => bikes.filter((b) => b.active).map((b) => ({
+        kind: b.path?.kind, x: +b.x.toFixed(2), z: +b.z.toFixed(2),
+        y: +(b.y ?? 0).toFixed(3), 지형: +groundHeightAt(b.x, b.z).toFixed(3),
+        뜬높이: +((b.y ?? 0) - groundHeightAt(b.x, b.z)).toFixed(3),
+      })),
       // 🎬 동작 테스트 점검용 — 부른 사람들이 따라오는지, 다 같이 같은 동작을 하는지 본다
       getAnimTest: () => ({
         count: animTestChars.length,
@@ -18642,6 +18651,8 @@ async function initNeighborhood3D() {
         royMoving: characterMoving,
         chars: animTestChars.map((c) => ({
           label: c.label, playing: c.playing, moving: !!c.follow?.moving, running: !!c.follow?.running,
+          // 재생 시간 — 이 값이 안 늘면 매 프레임 0으로 되돌아가 "첫 포즈에서 멈춘" 상태다
+          t: +(c.actions[c.playing]?.time ?? 0).toFixed(2),
           pos: [+c.root.position.x.toFixed(2), +c.root.position.z.toFixed(2)],
         })),
       }),
