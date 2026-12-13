@@ -711,6 +711,30 @@
   "width": 1.25,
   "depth": 0.583
  },
+ "models/char_roy_rise3.glb": {
+  "file": "img/skyview/char_roy_rise3.webp",
+  "hash": "c3bb077e6f",
+  "minX": -0.607,
+  "minZ": -0.28,
+  "width": 1.25,
+  "depth": 0.583
+ },
+ "models/char_roy_rise4.glb": {
+  "file": "img/skyview/char_roy_rise4.webp",
+  "hash": "2f3c7076c8",
+  "minX": -0.607,
+  "minZ": -0.28,
+  "width": 1.25,
+  "depth": 0.583
+ },
+ "models/char_roy_rise5.glb": {
+  "file": "img/skyview/char_roy_rise5.webp",
+  "hash": "a701635798",
+  "minX": -0.607,
+  "minZ": -0.28,
+  "width": 1.25,
+  "depth": 0.583
+ },
  "models/char_roy_secret1.glb": {
   "file": "img/skyview/char_roy_secret1.webp",
   "hash": "7a4fb0caa9",
