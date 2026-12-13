@@ -827,6 +827,7 @@ async function buildStaticScene() {
   buildSky();
   buildCars();
   buildPedestrians();
+  buildRiverParkBikes();
   buildPedestrianModels(); // 가까운 행인용 3D 모델 — 받는 즉시 박스 대신 쓰인다
   buildEventCharacters(); // 길 잃은 아이(재이)·산타카리나 — 일반 행인과 달리 따로 등장한다
   buildGeumbukCrowd();
@@ -11644,6 +11645,7 @@ function animate() {
   updateSky(dt);
   updateWater(dt);
   updatePedestrians(dt);
+  updateRiverParkBikes(dt);
   updateLostChild(dt); // 길 잃은 아이(재이) — 등장·따라오기·도착 판정
   updateStreetFriend(dt); // 길에서 친구 만나기 — 어린이 행인과 마주치면 무작위로
   updateKarina(dt); // 산타카리나 — 보도를 혼자 걸어다닌다
@@ -12252,14 +12254,21 @@ function updateSignals(dt) {
 //   멀어진 차는 캐릭터 근처로 다시 보낸다. 차 한 대 자리는 "골목에서 나오는 차" 이벤트 전용이다.
 // ════════════════════════════════════════════════════════════════════════════
 const CAR_COUNT = 18;
-// 배달 오토바이: 스쿠터 + 헬멧 쓴 배달원 + 뒤에 배달통. 차처럼 차로·신호를 따르되 더 빠르고 바깥 차로 쪽으로 달리며,
+// 배달 오토바이: 스쿠터 + 헬멧 쓴 배달원 + 뒤에 배달통(민트/블루/레드/옐로우/실버). 차처럼 차로·신호를 따르되 더 빠르고 바깥 차로 쪽으로 달리며,
 // 꺾을 때 몸을 기울인다.
-const MOTO_COUNT = 4;
+const MOTO_COUNT = 6;
 const MOTO_LEN = 0.36, MOTO_WID = 0.13;
 const MOTO_MAX_SPEED = 4.7;
-const MOTO_COLORS = [0xd8262e, 0xf2f2ef, 0x2a2c31, 0xf2b705];
-const MOTO_JACKETS = [0x2a3a5c, 0x1f7a64, 0xd9482b, 0x3b3f46];
-const MOTO_HELMETS = [0xffffff, 0xe03a3a, 0x26282c, 0xffcf3a];
+const MOTO_COLORS = [0xd8262e, 0xf2f2ef, 0x2a2c31, 0xf2b705, 0x1e6de8, 0x2ac1bc];
+const MOTO_JACKETS = [0x2a3a5c, 0x1f7a64, 0xd9482b, 0x3b3f46, 0x212429, 0x29567d];
+const MOTO_HELMETS = [0xffffff, 0xe03a3a, 0x26282c, 0xffcf3a, 0xeef3f7, 0x1f2328];
+const MOTO_BOX_COLORS = [0x2ac1bc, 0x1e6de8, 0xe0343e, 0xf2b705, 0xcad0d8, 0x2ac1bc]; // 배민 민트·쿠팡 블루·요기요 레드·옐로우·실버
+// 택배 1톤 탑차(포터/봉고 스타일): 주택가·상가 앞 도로변에 비상등을 켜고 잠시 정차했다 출발한다
+const TRUCK_COUNT = 3;
+const TRUCK_LEN = 0.88, TRUCK_WID = 0.34;
+const TRUCK_MAX_SPEED = 3.5;
+const TRUCK_CAB_COLORS = [0x1c5db5, 0xf3f5f8, 0x23529c]; // 포터 블루·화이트
+const TRUCK_STRIPE_COLORS = [0x1b66c9, 0xe05a1e, 0x1d8a4e]; // 택배 탑 옆 띠 색
 const VEHICLE_SPAWN_MIN = 14; // 월드 단위 — 캐릭터 바로 앞에서 불쑥 생기지 않게
 const VEHICLE_SPAWN_MAX = 38;
 const VEHICLE_DESPAWN = 48;
@@ -12354,6 +12363,20 @@ function ensureBusVisual(car) {
   model.rotation.order = "YXZ";
   scene.add(model);
   car.model = model;
+  car.visBox = measureVehicleBox(model);
+}
+function measureVehicleBox(model) {
+  model.updateMatrixWorld(true);
+  const bb = new THREE.Box3().setFromObject(model);
+  if (!Number.isFinite(bb.min.x) || !Number.isFinite(bb.max.x)) {
+    return { hw: 0.16, h: 0.28, frontZ: 0.4, rearZ: -0.4 };
+  }
+  return {
+    hw: Math.max(0.09, (bb.max.x - bb.min.x) * 0.5),
+    h: Math.max(0.16, bb.max.y),
+    frontZ: bb.max.z,
+    rearZ: bb.min.z,
+  };
 }
 // 실제 차종 glb(순백 베이스 1개씩) — 차마다 매번 새로 불러오면 같은 텍스처·지오메트리가 메모리에
 // 중복 쌓이니, 차종당 딱 한 번만 불러와 carModelCache에 원본으로만 갖고 있고(scene에는 안 넣음)
@@ -12366,8 +12389,11 @@ const CAR_MODEL_FILES = {
   granduer: "models/car_granduer.glb",
   taxi: "models/car_taxi.glb",
 };
-const TAXI_CHANCE = 0.15; // 승용차 슬롯 중 택시 비율(대략 6~7대 중 1대)
-const TAXI_COLORS = [0xffffff, 0x1a1a1a]; // 택시는 흰색·검정만
+const OPTIONAL_VEHICLE_GLBS = {
+  truck: "models/car_truck.glb", // 사용자가 나중에 택배 탑차 GLB를 넣으면 자동으로 교체된다
+};
+const TAXI_CHANCE = 0.16; // 승용차 슬롯 중 택시 비율(대략 6대 중 1대)
+const TAXI_COLORS = [0xf6f6f4, 0xf06522, 0xd4d8de, 0x1b1c1f]; // 화이트·서울 해치 주황·실버·모범 검정
 let carModelCache = {}; // key -> 로드된 원본 Object3D(절대 scene에 안 넣는다)
 function loadCarModels() {
   Object.entries(CAR_MODEL_FILES).forEach(([key, path]) => {
@@ -12382,26 +12408,116 @@ function loadCarModels() {
       (err) => console.warn(`차종 glb(${key})를 못 불러왔다`, err)
     );
   });
+  Object.entries(OPTIONAL_VEHICLE_GLBS).forEach(([key, path]) => {
+    gltfLoader.load(
+      `${path}?v=${ASSET_VERSION}`,
+      (gltf) => {
+        const model = gltf.scene;
+        model.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+        carModelCache[key] = model;
+      },
+      undefined,
+      () => { /* 선택 GLB 없으면 절차적 모델로 즉시 표시 */ }
+    );
+  });
+}
+// 한국형 1톤 택배 탑차(포터/봉고 스타일) 절차적 모델 — models/car_truck.glb가 없을 때 바로 사용 (총 3대라 초경량)
+function makeTruckSideTexture(stripeHex) {
+  const c = document.createElement("canvas");
+  c.width = 256; c.height = 128;
+  const g = c.getContext("2d");
+  g.fillStyle = "#f4f5f7";
+  g.fillRect(0, 0, 256, 128);
+  g.fillStyle = "#" + stripeHex.toString(16).padStart(6, "0");
+  g.fillRect(0, 74, 256, 24);
+  g.fillStyle = "#d9dde3";
+  g.fillRect(0, 108, 256, 20);
+  g.fillStyle = "#ffffff";
+  g.font = "bold 20px sans-serif";
+  g.textAlign = "center";
+  g.textBaseline = "middle";
+  g.fillText("택 배", 128, 86);
+  // 화물탑 세로 이음선
+  g.strokeStyle = "rgba(0,0,0,0.08)";
+  g.lineWidth = 2;
+  for (let x = 64; x < 256; x += 64) { g.beginPath(); g.moveTo(x, 4); g.lineTo(x, 124); g.stroke(); }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+function makeDeliveryTruckModel(cabHex, stripeHex) {
+  const grp = new THREE.Group();
+  const cabMat = new THREE.MeshStandardMaterial({ color: cabHex, roughness: 0.42, metalness: 0.18 });
+  const glassMat = new THREE.MeshStandardMaterial({ color: 0x1b2733, roughness: 0.18, metalness: 0.35 });
+  const darkMat = new THREE.MeshStandardMaterial({ color: 0x1e2024, roughness: 0.85 });
+  const cargoTex = makeTruckSideTexture(stripeHex);
+  const cargoSideMat = new THREE.MeshStandardMaterial({ map: cargoTex, roughness: 0.65 });
+  const cargoPlainMat = new THREE.MeshStandardMaterial({ color: 0xf4f5f7, roughness: 0.68 });
+  const cargoRearMat = new THREE.MeshStandardMaterial({ color: 0xe6e9ee, roughness: 0.72 });
+  // 단위: raw m (외부에서 WORLD_SCALE 곱함) — 길이 약 5.4m, 폭 1.95m, 높이 2.45m
+  const addBox = (w, h, d, x, y, z, mat) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    m.position.set(x, y, z);
+    m.castShadow = true; m.receiveShadow = true;
+    grp.add(m);
+  };
+  // 하부 프레임 + 범퍼
+  addBox(1.88, 0.35, 5.1, 0, 0.45, 0, darkMat);
+  addBox(1.94, 0.3, 0.25, 0, 0.5, 2.55, darkMat);
+  // 앞 운전석 캐빈 (+Z 앞쪽)
+  addBox(1.86, 1.48, 1.55, 0, 1.32, 1.72, cabMat);
+  // 앞유리 + 측면 유리
+  addBox(1.74, 0.62, 0.08, 0, 1.62, 2.48, glassMat);
+  addBox(1.9, 0.56, 0.95, 0, 1.62, 1.75, glassMat);
+  // 뒤 화물탑 (탑차 박스)
+  const cargo = new THREE.Mesh(
+    new THREE.BoxGeometry(1.98, 1.88, 3.35),
+    [cargoSideMat, cargoSideMat, cargoPlainMat, darkMat, cargoPlainMat, cargoRearMat]
+  );
+  cargo.position.set(0, 1.56, -0.78);
+  cargo.castShadow = true; cargo.receiveShadow = true;
+  grp.add(cargo);
+  // 바퀴 4개
+  const wGeo = new THREE.CylinderGeometry(0.36, 0.36, 0.26, 12);
+  wGeo.rotateZ(Math.PI / 2);
+  for (const [wx, wz] of [[-0.92, 1.68], [0.92, 1.68], [-0.92, -1.42], [0.92, -1.42]]) {
+    const w = new THREE.Mesh(wGeo, darkMat);
+    w.position.set(wx, 0.36, wz);
+    w.castShadow = true;
+    grp.add(w);
+  }
+  return grp;
 }
 // 차 한 대가 처음 등장할 때 딱 한 번만 원본을 clone()해 자기 몸체(car.model)로 삼고, 재질도
 // clone()해서 색을 입힌다(원본 재질을 직접 바꾸면 같은 차종 전부가 같이 바뀐다). 한 번 만든
 // model은 재스폰 때도 그대로 재사용 — 매번 다시 만들지 않는다.
 function ensureCarVisual(car) {
-  if (car.model || car.type !== "car") return;
-  const base = carModelCache[car.carKey];
-  if (!base) return; // 아직 로드 전 — 모델이 도착할 때까지 이 차는 안 보인다
-  const model = base.clone();
+  if (car.model || (car.type !== "car" && car.type !== "truck")) return;
+  let model = null;
+  if (car.type === "truck") {
+    const base = carModelCache.truck;
+    if (base) {
+      model = base.clone(true);
+    } else {
+      model = makeDeliveryTruckModel(car.color, car.stripeColor || TRUCK_STRIPE_COLORS[0]);
+    }
+  } else {
+    const base = carModelCache[car.carKey];
+    if (!base) return; // 아직 로드 전 — 모델이 도착할 때까지 이 차는 안 보인다
+    model = base.clone();
+    model.traverse((o) => {
+      if (o.isMesh) {
+        o.material = o.material.clone();
+        o.material.color.setHex(car.color);
+      }
+    });
+  }
   model.scale.setScalar(WORLD_SCALE);
   model.visible = false;
   model.rotation.order = "YXZ";
-  model.traverse((o) => {
-    if (o.isMesh) {
-      o.material = o.material.clone();
-      o.material.color.setHex(car.color);
-    }
-  });
   scene.add(model);
   car.model = model;
+  car.visBox = measureVehicleBox(model);
 }
 let carRoads = null; // 도로별 정보(차가 달릴 수 있는 도로만 drivable)
 let carNodes = null;
@@ -12954,9 +13070,9 @@ function carRoadPose(r, s, dir, lane) {
   return { x: (q.x + rx * lane) * WORLD_SCALE, z: (q.z + rz * lane) * WORLD_SCALE, fx, fz };
 }
 
-// 버스는 오른쪽 끝 차로(정류장 쪽), 오토바이는 대개 바깥 차로, 차는 아무 차로나
+// 버스는 오른쪽 끝 차로(정류장 쪽), 택배차·오토바이는 바깥 차로 우선, 승용차는 아무 차로나
 function laneFor(car, r) {
-  if (car.type === "bus" || (car.type === "moto" && Math.random() < 0.75)) return r.lanes[r.lanes.length - 1];
+  if (car.type === "bus" || car.type === "truck" || (car.type === "moto" && Math.random() < 0.8)) return r.lanes[r.lanes.length - 1];
   return r.lanes[Math.floor(Math.random() * r.lanes.length)];
 }
 
@@ -12966,7 +13082,8 @@ function spawnCar(car) {
   }
   const cp = character.position;
   const isBus = car.type === "bus";
-  const minRun = isBus ? 12 : 6;
+  const isTruck = car.type === "truck";
+  const minRun = isBus ? 12 : isTruck ? 10 : 6;
   let candidates = carRoads.filter((r) => r.drivable && r.L - r.gapA - r.gapB > minRun && (!isBus || r.w >= BUS_ROAD_MIN_WIDTH));
   if (!candidates.length) candidates = carRoads.filter((r) => r.drivable && r.L - r.gapA - r.gapB > 6);
   for (let attempt = 0; attempt < 30; attempt++) {
@@ -12980,8 +13097,19 @@ function spawnCar(car) {
     if (d < VEHICLE_SPAWN_MIN || d > VEHICLE_SPAWN_MAX) continue;
     const clearRaw = (car.len * 1.6) / WORLD_SCALE + 4;
     if (cars.some((o) => o !== car && o.active && o.mode === "road" && o.seg === r.i && o.dir === dir && Math.abs(o.lane - lane) < 0.5 && Math.abs(o.s - s) < clearRaw)) continue;
-    Object.assign(car, { active: true, mode: "road", seg: r.i, s, dir, lane, turn: null, x: pose.x, z: pose.z, fx: pose.fx, fz: pose.fz, lean: 0, prevYaw: undefined, dwell: 0, lastStop: null, surfY: null });
-    car.maxSpeed = (isBus ? BUS_MAX_SPEED : car.type === "moto" ? MOTO_MAX_SPEED : CAR_MAX_SPEED) * (0.85 + Math.random() * 0.3);
+    Object.assign(car, {
+      active: true, mode: "road", seg: r.i, s, dir, lane, turn: null,
+      x: pose.x, z: pose.z, fx: pose.fx, fz: pose.fz,
+      lean: 0, prevYaw: undefined, dwell: 0, lastStop: null, surfY: null,
+      divePitch: 0, diveTarget: 0, hazardTimer: 0, blinker: 0, braking: false,
+      curbStopTimer: 0,
+      curbNextIn: isTruck ? (10 + Math.random() * 14) : (car.type === "moto" ? (14 + Math.random() * 18) : 999),
+      curbShift: 0,
+      taxiState: car.carKey === "taxi" ? (Math.random() < 0.62 ? "empty" : Math.random() < 0.72 ? "reserved" : "busy") : null,
+      taxiStateTimer: 12 + Math.random() * 20,
+    });
+    const baseMax = isBus ? BUS_MAX_SPEED : isTruck ? TRUCK_MAX_SPEED : car.type === "moto" ? MOTO_MAX_SPEED : CAR_MAX_SPEED;
+    car.maxSpeed = baseMax * (0.85 + Math.random() * 0.3);
     car.speed = car.maxSpeed * 0.6;
     return true;
   }
@@ -13026,17 +13154,21 @@ function makeRiderGeometry() {
   return mergeGeometries(parts);
 }
 function makeDeliveryBoxTexture() {
+  // 흰 바탕 텍스처로 만들어 instanceColor로 배민 민트·쿠팡 블루·요기요 레드 등 다양하게 물들인다
   const c = document.createElement("canvas");
   c.width = c.height = 128;
   const g = c.getContext("2d");
-  g.fillStyle = "#d63b2f";
+  g.fillStyle = "#f2f2f2";
   g.fillRect(0, 0, 128, 128);
+  g.fillStyle = "rgba(0,0,0,0.12)";
+  g.fillRect(0, 0, 128, 12);
   g.fillStyle = "#ffffff";
-  g.fillRect(0, 86, 128, 12);
+  g.fillRect(0, 86, 128, 14);
+  g.fillStyle = "#22252a";
   g.textAlign = "center";
   g.textBaseline = "middle";
-  g.font = "bold 44px sans-serif";
-  g.fillText("배달", 64, 48);
+  g.font = "bold 42px sans-serif";
+  g.fillText("배달", 64, 49);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
@@ -13048,13 +13180,19 @@ function buildCars() {
   cars = [];
   const nCarSlots = CAR_COUNT + 1; // 마지막 한 대는 "골목에서 나오는 차" 이벤트 전용
   const busCount = busDefs.length;
-  const total = nCarSlots + busCount + MOTO_COUNT;
+  const total = nCarSlots + TRUCK_COUNT + busCount + 3 + MOTO_COUNT;
   const wheelGeo = new THREE.CylinderGeometry(0.045, 0.045, 0.045, 10);
   wheelGeo.rotateZ(Math.PI / 2);
   const shadowGeo = new THREE.CircleGeometry(1, 16);
   shadowGeo.rotateX(-Math.PI / 2);
   const wheels = new THREE.InstancedMesh(wheelGeo, new THREE.MeshStandardMaterial({ color: 0x151618, roughness: 0.9 }), total * 4);
   const shadow = new THREE.InstancedMesh(shadowGeo, new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.28, depthWrite: false }), total);
+  // 모든 차량(승용차·택시·택배차·버스·오토바이) 공용 브레이크등·깜빡이·전조등·택시 지붕등 (단 4드로우콜)
+  const lampGeo = new THREE.BoxGeometry(1, 1, 1);
+  const brakeLights = new THREE.InstancedMesh(lampGeo, new THREE.MeshBasicMaterial({ color: 0xff2222 }), total * 2);
+  const signalLights = new THREE.InstancedMesh(lampGeo, new THREE.MeshBasicMaterial({ color: 0xff9d0a }), total * 4);
+  const headLights = new THREE.InstancedMesh(lampGeo, new THREE.MeshBasicMaterial({ color: 0xfff5d8 }), total * 2);
+  const taxiSign = new THREE.InstancedMesh(new THREE.BoxGeometry(0.11, 0.036, 0.046), new THREE.MeshBasicMaterial({ color: 0xffffff }), nCarSlots);
   busModelCache = {};
   busModelRequested.clear();
   busModelFailed.clear();
@@ -13069,12 +13207,26 @@ function buildCars() {
   const helmet = new THREE.InstancedMesh(helmetGeo, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3, metalness: 0.1 }), MOTO_COUNT);
   const boxGeo = new THREE.BoxGeometry(0.12, 0.1, 0.11);
   boxGeo.translate(0, 0.225, -0.16);
-  const deliveryBox = new THREE.InstancedMesh(boxGeo, new THREE.MeshStandardMaterial({ map: makeDeliveryBoxTexture(), roughness: 0.7 }), MOTO_COUNT);
+  const deliveryBox = new THREE.InstancedMesh(boxGeo, new THREE.MeshStandardMaterial({ color: 0xffffff, map: makeDeliveryBoxTexture(), roughness: 0.65 }), MOTO_COUNT);
   for (let k = 0; k < nCarSlots; k++) {
-    const isTaxi = Math.random() < TAXI_CHANCE;
+    const isTaxi = k < CAR_COUNT && Math.random() < TAXI_CHANCE;
     const carKey = isTaxi ? "taxi" : CAR_MODEL_TYPES[Math.floor(Math.random() * CAR_MODEL_TYPES.length)];
     const color = isTaxi ? TAXI_COLORS[Math.floor(Math.random() * TAXI_COLORS.length)] : CAR_COLORS[Math.floor(Math.random() * CAR_COLORS.length)];
-    cars.push({ active: false, index: k, type: "car", len: CAR_LEN, wid: CAR_WID, scripted: k === CAR_COUNT, carKey, color, model: null });
+    cars.push({
+      active: false, index: k, type: "car", len: CAR_LEN, wid: CAR_WID,
+      scripted: k === CAR_COUNT, carKey, color, model: null,
+      taxiState: isTaxi ? "empty" : null, taxiStateTimer: 15 + Math.random() * 20,
+    });
+  }
+  // 한국형 1톤 택배 탑차(비상등 정차 후 출발)
+  for (let k = 0; k < TRUCK_COUNT; k++) {
+    cars.push({
+      active: false, index: k, type: "truck", carKey: "truck",
+      len: TRUCK_LEN, wid: TRUCK_WID,
+      color: TRUCK_CAB_COLORS[k % TRUCK_CAB_COLORS.length],
+      stripeColor: TRUCK_STRIPE_COLORS[k % TRUCK_STRIPE_COLORS.length],
+      model: null,
+    });
   }
   for (let k = 0; k < busCount; k++) {
     const def = busDefs[k];
@@ -13105,16 +13257,16 @@ function buildCars() {
   });
   loadBusModelPath(JAEI_MOM_CAR_DEF.model);
   for (let k = 0; k < MOTO_COUNT; k++) {
-    cars.push({ active: false, index: k, type: "moto", len: MOTO_LEN, wid: MOTO_WID, lean: 0, latOff: 0.5 + Math.random() * 0.5 });
+    cars.push({ active: false, index: k, type: "moto", len: MOTO_LEN, wid: MOTO_WID, lean: 0, latOff: 0.45 + Math.random() * 0.45 });
   }
-  const all = [wheels, shadow, motoBody, rider, helmet, deliveryBox];
+  const all = [wheels, shadow, motoBody, rider, helmet, deliveryBox, brakeLights, signalLights, headLights, taxiSign];
   all.forEach((m) => {
     m.frustumCulled = false; // 인스턴스가 계속 움직여서 미리 잡은 경계로 자르면 안 된다
     m.count = 0;
     scene.add(m);
   });
-  [motoBody, rider, helmet].forEach((m) => m.setColorAt(0, new THREE.Color(0xffffff))); // instanceColor 버퍼를 미리 만든다
-  carMeshes = { wheels, shadow, motoBody, rider, helmet, deliveryBox, all };
+  [motoBody, rider, helmet, deliveryBox, taxiSign].forEach((m) => m.setColorAt(0, new THREE.Color(0xffffff))); // instanceColor 버퍼를 미리 만든다
+  carMeshes = { wheels, shadow, motoBody, rider, helmet, deliveryBox, brakeLights, signalLights, headLights, taxiSign, all };
 }
 
 function chooseNextRoad(car) {
@@ -13229,8 +13381,10 @@ function beginTurn(car, p1, next) {
     len += Math.hypot(qx - px, qz - pz);
     px = qx; pz = qz;
   }
+  const rightDot = (-car.fz) * p1.fx + car.fx * p1.fz;
+  const turnDir = dot < -0.5 ? -1 : rightDot > 0.28 ? 1 : rightDot < -0.28 ? -1 : 0;
   car.mode = "turn";
-  car.turn = { p0, c1, c2, p1, len: Math.max(0.05, len), t: 0, next };
+  car.turn = { p0, c1, c2, p1, len: Math.max(0.05, len), t: 0, next, turnDir };
 }
 
 function speedToStopWithin(distWorld) {
@@ -13288,9 +13442,17 @@ function busDistToTargetStop(car, target, maxDistRaw = 45) {
 }
 
 let honkCooldown = 0;
+let vehicleBlinkClock = 0;
+const TAXI_SIGN_COLORS = {
+  empty: new THREE.Color(0xff2828),    // 빈차 (빨강 LED)
+  reserved: new THREE.Color(0x22e864), // 예약 (초록 LED)
+  busy: new THREE.Color(0x252a30),     // 승차중 (꺼짐)
+};
 function updateCars(totalDt) {
   if (!carMeshes || !character) return;
   honkCooldown = Math.max(0, honkCooldown - totalDt);
+  vehicleBlinkClock += totalDt;
+  const blinkOn = Math.floor(vehicleBlinkClock * 2.7) % 2 === 0;
   const W = WORLD_SCALE;
   const cp = character.position;
   carRespawnTimer += totalDt;
@@ -13298,6 +13460,7 @@ function updateCars(totalDt) {
     carRespawnTimer = 0;
     const allowedCars = Math.round(CAR_COUNT * carDensity(worldHour));
     const busesRun = worldHour >= 5;
+    const trucksRun = worldHour >= 6 && worldHour < 22;
     cars.forEach((car) => {
       const isRidingThis = busFlowState?.phase === "riding" && busFlowState.car === car;
       if (isRidingThis || car.awaitingBoard) return;
@@ -13314,7 +13477,7 @@ function updateCars(totalDt) {
       }
       const far = !car.active || Math.hypot(car.x - cp.x, car.z - cp.z) > VEHICLE_DESPAWN;
       if (car.scripted) { if (far) car.active = false; return; } // 골목 이벤트 차는 이벤트 때만 나온다
-      if ((car.type === "car" && car.index >= allowedCars) || (car.type === "bus" && !busesRun)) {
+      if ((car.type === "car" && car.index >= allowedCars) || (car.type === "bus" && !busesRun) || (car.type === "truck" && !trucksRun)) {
         if (car.active && safeToHide(car.x, car.z)) car.active = false; // 지금 시간엔 쉬는 차
         return;
       }
@@ -13324,12 +13487,31 @@ function updateCars(totalDt) {
       }
     });
   }
+  // 횡단보도 건너는 중인 행인 목록(보통 0~5명)을 미리 뽑아 차가 양보·급정거할 수 있게 한다
+  const crossingPeds = peds.filter((p) => p.active && p.state === "crossRoad");
   // 버스 탑승 중 배속(X2~X4)에서도 한 스텝이 0.05초를 넘지 않게 잘게 나눠 정류장·신호·커브 오버슈트를 막는다
   const subSteps = Math.max(1, Math.ceil(totalDt / 0.05));
   const dt = totalDt / subSteps;
   for (let sub = 0; sub < subSteps; sub++) {
   cars.forEach((car) => {
     if (!car.active) return;
+    const prevSpeed = car.speed;
+    let hardBrake = false;
+    car.blinker = 0;
+    car.hazardTimer = Math.max(0, (car.hazardTimer || 0) - dt);
+    car.diveTarget = (car.diveTarget || 0) * Math.exp(-5.5 * dt);
+    car.divePitch = (car.divePitch || 0) + (car.diveTarget - (car.divePitch || 0)) * Math.min(1, dt * 11);
+
+    // 택시 빈차·예약·승차중 지붕 LED 상태 자연 전환
+    if (car.carKey === "taxi") {
+      car.taxiStateTimer = (car.taxiStateTimer ?? 15) - dt;
+      if (car.taxiStateTimer <= 0) {
+        const r = Math.random();
+        car.taxiState = r < 0.62 ? "empty" : r < 0.78 ? "reserved" : "busy";
+        car.taxiStateTimer = 14 + Math.random() * 24;
+      }
+    }
+
     const accel = car.type === "moto" ? CAR_ACCEL * 1.7 : CAR_ACCEL;
     let limit = car.maxSpeed * (car.mode === "road" ? carRoads[car.seg].speedFactor : 1);
     // 앞에 사람(캐릭터)이 있으면 멈춘다 — 탑승 중엔 캐릭터 위치가 타고 있는 버스 자리와 똑같아져서
@@ -13339,7 +13521,18 @@ function updateCars(totalDt) {
     const ahead = ax * car.fx + az * car.fz;
     const side = Math.abs(ax * -car.fz + az * car.fx);
     if (busFlowState?.phase === "riding") car.blockedT = 0;
-    else if (ahead > 0 && ahead < car.len * 0.5 + 1.8 && side < car.wid * 0.5 + 0.25) {
+    else if (ahead > 0 && ahead < car.len * 0.5 + 2.35 && side < car.wid * 0.5 + 0.3) {
+      // 주행 중인 차 바로 앞으로 로이가 갑자기 뛰어들면 급정거(노즈다이브) + 타이어 마찰음 + 경적!
+      if (car.speed > 1.35 && ahead < car.len * 0.5 + 2.15) {
+        hardBrake = true;
+        car.diveTarget = Math.max(car.diveTarget || 0, car.type === "bus" ? 0.025 : 0.058);
+        car.hazardTimer = Math.max(car.hazardTimer || 0, 1.9);
+        if (!car.scripted && honkCooldown <= 0) {
+          honkCooldown = 5.5;
+          playTireScreech(0.65);
+          playHorn(0.88);
+        }
+      }
       limit = Math.min(limit, speedToStopWithin(ahead - car.len * 0.5 - 0.35));
       // 차도에 서서 차를 오래 막고 있으면 "빵!"
       car.blockedT = car.speed < 0.3 ? (car.blockedT || 0) + dt : 0;
@@ -13350,9 +13543,61 @@ function updateCars(totalDt) {
         showToast("🚗 빵! 차도에 서 있으면 위험해요 — 보도로 비켜요", 2400);
       }
     } else car.blockedT = 0;
+
+    // 횡단보도 건너는 행인이 앞에 있으면 부드럽게 양보·정차
+    if (!car.scripted && crossingPeds.length) {
+      for (let pi = 0; pi < crossingPeds.length; pi++) {
+        const ped = crossingPeds[pi];
+        const px = ped.x - car.x, pz = ped.z - car.z;
+        const pa = px * car.fx + pz * car.fz;
+        if (pa <= 0 || pa > car.len * 0.5 + 2.9) continue;
+        const ps = Math.abs(px * -car.fz + pz * car.fx);
+        if (ps < car.wid * 0.5 + 0.55) {
+          limit = Math.min(limit, speedToStopWithin(pa - car.len * 0.5 - 0.48));
+          if (car.speed > 1.5 && pa < car.len * 0.5 + 1.8) {
+            hardBrake = true;
+            car.diveTarget = Math.max(car.diveTarget || 0, car.type === "bus" ? 0.02 : 0.045);
+          }
+        }
+      }
+    }
+
     if (car.mode === "road") {
       const r = carRoads[car.seg];
       const endWhich = car.dir > 0 ? "b" : "a";
+
+      // 택배 1톤 탑차 & 배달 오토바이: 도로변에 비상등을 켜고 잠시 정차했다 다시 출발
+      if (!car.scripted && (car.type === "truck" || car.type === "moto")) {
+        if ((car.curbStopTimer || 0) > 0) {
+          car.curbStopTimer -= dt;
+          limit = 0;
+          car.hazardTimer = Math.max(car.hazardTimer || 0, 0.35);
+          const targetShift = car.type === "truck" ? Math.min(0.55, Math.max(0, r.w * 0.5 - car.lane - 0.9)) : 0.35;
+          car.curbShift = (car.curbShift || 0) + (targetShift - (car.curbShift || 0)) * Math.min(1, dt * 4);
+          if (car.curbStopTimer <= 0) {
+            car.curbStopTimer = 0;
+            car.curbNextIn = car.type === "truck" ? (20 + Math.random() * 18) : (24 + Math.random() * 22);
+            car.blinker = -1;
+          }
+        } else {
+          car.curbShift = (car.curbShift || 0) * Math.exp(-3.5 * dt);
+          if (car.curbShift > 0.08) car.blinker = -1; // 다시 차로 합류 좌측 깜빡이
+          car.curbNextIn = (car.curbNextIn ?? 16) - dt;
+          if (car.curbNextIn <= 0) {
+            const distFromA = car.s - r.gapA;
+            const distFromB = r.L - r.gapB - car.s;
+            const okRoad = !r.deck && r.speedFactor <= 1.05 && r.w >= 8 && r.w <= 22 && r.L > 26 && distFromA > 11 && distFromB > 13;
+            const rearBusy = cars.some((o) => o !== car && o.active && o.mode === "road" && o.seg === car.seg && o.dir === car.dir && Math.abs(o.lane - car.lane) < 0.5 && (car.s - o.s) * car.dir > 0 && (car.s - o.s) * car.dir < 11);
+            if (okRoad && !rearBusy) {
+              car.curbStopTimer = car.type === "truck" ? (7 + Math.random() * 5) : (4 + Math.random() * 2.8);
+              car.blinker = 1;
+            } else {
+              car.curbNextIn = 5 + Math.random() * 6;
+            }
+          }
+        }
+      }
+
       // 신호
       const sig = signalStateFor(car.seg, endWhich);
       if (sig && sig !== "G") {
@@ -13384,6 +13629,8 @@ function updateCars(totalDt) {
         if (car.awaitingBoard) {
           limit = 0;
         } else if (car.dwell > 0) {
+          // 출발 직전 1.3초 동안 좌측 깜빡이 점멸
+          if (car.dwell < 1.35) car.blinker = -1;
           // 정차 중(출발 전)에 플레이어가 대기 중이거나, 예약 없이 버스 앞으로 다가오면 바로 탑승 가능
           if (car.lastStop && character && !currentErrand && !is3DWorldPaused() && car.boardDeclinedStop !== car.lastStop) {
             const stStopId = car.lastStop.stopId || (car.lastStop.place?.stopId != null ? normalizeStopId(car.lastStop.place.stopId) : "");
@@ -13416,6 +13663,7 @@ function updateCars(totalDt) {
             if (car.dwell <= 0) {
               car.dwell = 0;
               car.boardDeclinedStop = null;
+              playBusAirBrake(car, true); // 출발 시 짧은 에어브레이크 해제음("칙!")
               // 하차벨을 누르고 도착했는데 선택 없이 버스가 출발해 버렸다면 선택 창을 닫고 기사님 잔소리를 띄운다
               if (car.alightPromptOpen) {
                 car.alightPromptOpen = false;
@@ -13449,6 +13697,7 @@ function updateCars(totalDt) {
             const to = (st.s - car.s) * car.dir; // raw, 정류장까지
             if (to < -6 || to > 45) continue;
             limit = Math.min(limit, speedToStopWithin(Math.max(0, to) * W));
+            if (to > 0 && to < 24) car.blinker = 1; // 정류장 진입 우측 깜빡이
             stopCandidate = st;
             stopCandidateTo = to;
             break;
@@ -13463,7 +13712,8 @@ function updateCars(totalDt) {
         if (d > 0 && d < gapRaw) { gapRaw = d; lead = o; }
       });
       if (lead) limit = Math.min(limit, speedToStopWithin(gapRaw * W - (car.len + lead.len) * 0.5 - 0.25));
-      car.speed += Math.max(-CAR_DECEL * dt, Math.min(accel * dt, limit - car.speed));
+      const decelRate = hardBrake ? CAR_DECEL * 2.1 : CAR_DECEL;
+      car.speed += Math.max(-decelRate * dt, Math.min(accel * dt, limit - car.speed));
       car.speed = Math.max(0, car.speed);
       const nextS = car.s + (car.dir * car.speed * dt) / W;
       // 정류장 정차 판정: 충분히 감속해 정류장 앞에 섰거나, 이번 스텝에 정류장 지점을 지나치려 하면
@@ -13474,6 +13724,7 @@ function updateCars(totalDt) {
         if (arrived) {
           if (stopCandidateTo >= -1.0 && nextTo <= 0) car.s = stopCandidate.s;
           car.speed = 0;
+          playBusAirBrake(car, false); // 버스 정류장 정차 에어브레이크("치이이익—")
           // 플레이어가 타고 있는데 이 정류장에서 내리겠다고 벨을 안 눌렀으면, 굳이 다른 승객
           // 승하차 시간(4~7초)까지 기다릴 필요 없이 1초만 서 있다가 바로 출발한다.
           const riderStaysOn = busFlowState?.phase === "riding" && busFlowState.car === car && !car.playerRequestedStop;
@@ -13511,10 +13762,11 @@ function updateCars(totalDt) {
       } else {
         car.s = nextS;
       }
-      const pose = carRoadPose(r, car.s, car.dir, car.lane + (car.type === "moto" ? car.latOff : 0));
+      const laneOff = (car.type === "moto" ? (car.latOff || 0) : 0) + (car.curbShift || 0);
+      const pose = carRoadPose(r, car.s, car.dir, car.lane + laneOff);
       car.x = pose.x; car.z = pose.z; car.fx = pose.fx; car.fz = pose.fz;
       const turnAt = car.dir > 0 ? r.L - r.gapB : r.gapA;
-      if (!car.dwell && !car.awaitingBoard && ((car.dir > 0 && car.s >= turnAt) || (car.dir < 0 && car.s <= turnAt))) startCarTurn(car);
+      if (!car.dwell && !car.awaitingBoard && !(car.curbStopTimer > 0) && ((car.dir > 0 && car.s >= turnAt) || (car.dir < 0 && car.s <= turnAt))) startCarTurn(car);
     } else if (car.mode === "alley") {
       // 골목 이벤트 차: 골목 가운데를 따라 큰길 쪽으로 나온다(멈춤·급정거는 updateAlleyEvent가 speedCap으로 정한다)
       const al = car.alley;
@@ -13526,6 +13778,7 @@ function updateCars(totalDt) {
       if ((al.dir > 0 && car.s >= al.sTurn) || (al.dir < 0 && car.s <= al.sTurn)) startAlleyExitTurn(car);
     } else {
       const tn = car.turn;
+      if (tn.turnDir) car.blinker = tn.turnDir;
       if (car.type === "bus" && car.routeStops && car.routeStops.length >= 2 && !car.awaitingBoard && car.dwell <= 0) {
         const targetStop = car.routeStops[car.routeStopIdx];
         if (targetStop && car.lastStop !== targetStop) {
@@ -13535,7 +13788,8 @@ function updateCars(totalDt) {
           }
         }
       }
-      car.speed += Math.max(-CAR_DECEL * dt, Math.min(accel * dt, Math.min(limit, car.maxSpeed * 0.75) - car.speed));
+      const decelRate = hardBrake ? CAR_DECEL * 2.1 : CAR_DECEL;
+      car.speed += Math.max(-decelRate * dt, Math.min(accel * dt, Math.min(limit, car.maxSpeed * 0.75) - car.speed));
       car.speed = Math.max(0, car.speed);
       tn.t = Math.min(1, tn.t + (car.speed * dt) / tn.len);
       const t = tn.t, w = 1 - t;
@@ -13551,6 +13805,8 @@ function updateCars(totalDt) {
         Object.assign(car, { mode: "road", seg: tn.next.seg, dir: tn.next.dir, s: tn.next.s, lane: tn.next.lane, turn: null });
       }
     }
+    const decelNow = (prevSpeed - car.speed) / Math.max(dt, 1e-4);
+    car.braking = hardBrake || decelNow > 0.65 || (car.speed < 0.22 && !(car.curbStopTimer > 0));
     if (car.type === "moto") {
       // 꺾을 때 도는 쪽으로 몸을 기울인다(빠르게 돌수록 더)
       const yaw = Math.atan2(car.fx, car.fz);
@@ -13564,20 +13820,24 @@ function updateCars(totalDt) {
   });
   }
   // 그리기(종류별로 활성인 것만 앞쪽 칸에 모아서)
-  const { wheels, shadow, motoBody, rider, helmet, deliveryBox } = carMeshes;
+  const { wheels, shadow, motoBody, rider, helmet, deliveryBox, brakeLights, signalLights, headLights, taxiSign } = carMeshes;
   const m = new THREE.Matrix4(), part = new THREE.Matrix4(), base = new THREE.Matrix4(), sc = new THREE.Matrix4();
   const _glbVehicleScratch = new THREE.Vector3(); // base.decompose() 스케일 받이용 — glb 차체의 scale(WORLD_SCALE)은 안 건드린다
   const y0 = ROAD_LAYER_BASE_Y + 0.006; // 도로 표면 바로 위(그림자 판 높이) — 실제 높이는 그 자리 지형을 더한다
   const pitchM = new THREE.Matrix4();
-  let nAll = 0, nW = 0, nMoto = 0;
-  cars.forEach((c) => { if (c.model) c.model.visible = false; }); // 이번 프레임에 active인 승용차·버스만 다시 켠다
+  const lightsNightOn = nightLevel > 0.25;
+  let nAll = 0, nW = 0, nMoto = 0, nBrake = 0, nSig = 0, nHead = 0, nTaxiSign = 0;
+  let taxiSignColorDirty = false;
+  const putLamp = (mesh, idx, lx, ly, lz, sx, sy, sz) => {
+    m.multiplyMatrices(base, part.makeTranslation(lx, ly, lz));
+    mesh.setMatrixAt(idx, m.multiply(sc.makeScale(sx, sy, sz)));
+  };
+  cars.forEach((c) => { if (c.model) c.model.visible = false; }); // 이번 프레임에 active인 승용차·택배차·버스만 다시 켠다
   cars.forEach((car) => {
     if (!car.active) return;
-    if (car.type === "car") ensureCarVisual(car); // 처음 등장할 때 딱 한 번만 clone() — 이미 있으면 그냥 통과
+    if (car.type === "car" || car.type === "truck") ensureCarVisual(car); // 처음 등장할 때 딱 한 번만 생성
     else if (car.type === "bus") ensureBusVisual(car);
     // 실제 지형: 차 앞뒤 끝의 높이로 앞뒤 기울기, 가운데 높이로 위치
-    // (다리 위를 달리는 중이면 지형 대신 상판 높이 — 안 그러면 차가 강바닥으로 가라앉는다)
-    // (고가도로 위면 그 도로 상판 높이를 s로 바로 읽고, 교차로를 도는 중이면 직전 높이에 가까운 면을 고른다)
     const hl = car.len * 0.5;
     const onRoad = car.mode === "road" ? carRoads[car.seg] : null;
     let hF, hB;
@@ -13590,26 +13850,25 @@ function updateCars(totalDt) {
       hB = vehicleSurfaceY(car.x - car.fx * hl, car.z - car.fz * hl, pref);
     }
     car.surfY = (hF + hB) / 2;
-    base.makeRotationY(Math.atan2(car.fx, car.fz)).multiply(pitchM.makeRotationX(-Math.atan2(hF - hB, car.len))).setPosition(car.x, y0 + (hF + hB) / 2, car.z);
+    const pitchAngle = -Math.atan2(hF - hB, car.len) + (car.divePitch || 0);
+    base.makeRotationY(Math.atan2(car.fx, car.fz)).multiply(pitchM.makeRotationX(pitchAngle)).setPosition(car.x, y0 + (hF + hB) / 2, car.z);
     shadow.setMatrixAt(nAll, m.multiplyMatrices(base, part.makeScale(car.wid * 0.75, 1, car.len * 0.62)));
+
+    let hideVehicleLamps = false;
     if (car.type === "bus") {
       car.groundY = y0 + (hF + hB) / 2;
       car.pitch = Math.atan2(hF - hB, car.len);
-      // glb 자체에 바퀴·전조등 외형이 있으니 몸통용 박스 인스턴스·바퀴 인스턴스는 안 쓰고
-      // base(위치+진행방향+지형 기울기)를 car.model에 직접 옮긴다(스케일은 로드 때 고정값 그대로 둔다).
       const isRidingThis = busFlowState?.phase === "riding" && busFlowState.car === car;
+      hideVehicleLamps = isRidingThis && busViewMode !== "sky";
       if (car.model) {
         // 1인칭 시점(운전자뷰·좌측뷰·우측뷰)에선 버스 외형이 카메라 시야를 가리지 않게 잠시 숨긴다
-        car.model.visible = !(isRidingThis && busViewMode !== "sky");
+        car.model.visible = !hideVehicleLamps;
         base.decompose(car.model.position, car.model.quaternion, _glbVehicleScratch);
       }
       // 이 버스를 타고 있는 중이면 캐릭터(숨긴 채)를 버스 위치에 그대로 붙여서 카메라가 따라가게 한다
       if (isRidingThis && character) {
         const heading = Math.atan2(car.fx, car.fz);
         const rawRideY = car.groundY + 0.12;
-        // 도로 폴리라인 정점·지형 삼각형 경계를 지날 때 진행방향·높이가 순간적으로 꺾이는 걸
-        // 그대로 카메라에 전달하면 화면이 홱 돌거나 위아래로 뚝뚝 끊겨 보인다 — 매 프레임 "그 변화량의
-        // 일부만" 따라가는 감쇠(지수 평활)로 눌러서, 전체적인 추적은 그대로 두되 순간적인 꺾임만 부드럽게 편다.
         const smoothAlpha = 1 - Math.exp(-10 * dt);
         if (ridingBusLastHeading === null) {
           ridingBusLastHeading = heading;
@@ -13636,7 +13895,8 @@ function updateCars(totalDt) {
         motoBody.setColorAt(nMoto, new THREE.Color(MOTO_COLORS[car.index % MOTO_COLORS.length]));
         rider.setColorAt(nMoto, new THREE.Color(MOTO_JACKETS[car.index % MOTO_JACKETS.length]));
         helmet.setColorAt(nMoto, new THREE.Color(MOTO_HELMETS[car.index % MOTO_HELMETS.length]));
-        [motoBody, rider, helmet].forEach((mesh) => { mesh.instanceColor.needsUpdate = true; });
+        deliveryBox.setColorAt(nMoto, new THREE.Color(MOTO_BOX_COLORS[car.index % MOTO_BOX_COLORS.length]));
+        [motoBody, rider, helmet, deliveryBox].forEach((mesh) => { mesh.instanceColor.needsUpdate = true; });
         car.colorSlot = nMoto;
       }
       for (const wz of [0.125, -0.11]) {
@@ -13645,11 +13905,63 @@ function updateCars(totalDt) {
       }
       nMoto++;
     } else {
-      // glb 자체에 바퀴 등 외형이 통째로 들어 있는 단일 메시라 절차적 몸통·바퀴 인스턴스는 안 쓰고
-      // base를 car.model(ensureCarVisual이 미리 clone해 둔 것)에 직접 옮긴다.
       if (car.model) {
         car.model.visible = true;
         base.decompose(car.model.position, car.model.quaternion, _glbVehicleScratch);
+      }
+    }
+
+    // 등화류(브레이크등·깜빡이/비상등·전조등) + 서울 택시 지붕 LED 등
+    if (!hideVehicleLamps && (car.type === "moto" || car.model)) {
+      const vb = car.type === "moto"
+        ? { hw: 0.045, h: 0.24, frontZ: 0.145, rearZ: -0.21 }
+        : (car.visBox || { hw: car.wid * 0.48, h: car.type === "bus" ? 0.42 : 0.24, frontZ: car.len * 0.48, rearZ: -car.len * 0.48 });
+      const rearY = car.type === "bus" ? vb.h * 0.28 : car.type === "truck" ? vb.h * 0.24 : car.type === "moto" ? 0.145 : vb.h * 0.42;
+      const frontY = car.type === "bus" ? vb.h * 0.25 : car.type === "truck" ? vb.h * 0.26 : car.type === "moto" ? 0.21 : vb.h * 0.38;
+      const rearZ = vb.rearZ - 0.008;
+      const frontZ = vb.frontZ + 0.008;
+      const lampW = car.type === "moto" ? 0.036 : car.type === "bus" ? 0.068 : 0.055;
+      const lampH = car.type === "moto" ? 0.022 : 0.026;
+
+      // 1) 브레이크등 (감속 또는 정차 중 강하게 점등)
+      if (car.braking) {
+        if (car.type === "moto") {
+          putLamp(brakeLights, nBrake++, 0, rearY, rearZ, lampW, lampH, 0.014);
+        } else {
+          putLamp(brakeLights, nBrake++, -vb.hw * 0.7, rearY, rearZ, lampW, lampH, 0.016);
+          putLamp(brakeLights, nBrake++, vb.hw * 0.7, rearY, rearZ, lampW, lampH, 0.016);
+        }
+      }
+      // 2) 방향지시등 / 비상등 (로컬 -X = 우측, +X = 좌측)
+      const hazardOn = (car.hazardTimer || 0) > 0;
+      const sigRight = blinkOn && (hazardOn || car.blinker === 1);
+      const sigLeft = blinkOn && (hazardOn || car.blinker === -1);
+      const sigW = car.type === "moto" ? 0.022 : 0.036;
+      const sigH = car.type === "moto" ? 0.02 : 0.024;
+      if (sigRight) {
+        putLamp(signalLights, nSig++, -vb.hw * 0.88, rearY, rearZ, sigW, sigH, 0.018);
+        putLamp(signalLights, nSig++, -vb.hw * 0.88, frontY, frontZ, sigW, sigH, 0.018);
+      }
+      if (sigLeft) {
+        putLamp(signalLights, nSig++, vb.hw * 0.88, rearY, rearZ, sigW, sigH, 0.018);
+        putLamp(signalLights, nSig++, vb.hw * 0.88, frontY, frontZ, sigW, sigH, 0.018);
+      }
+      // 3) 야간·해질녘 전조등
+      if (lightsNightOn) {
+        if (car.type === "moto") {
+          putLamp(headLights, nHead++, 0, frontY, frontZ, 0.04, 0.03, 0.016);
+        } else {
+          putLamp(headLights, nHead++, -vb.hw * 0.68, frontY, frontZ, lampW, lampH, 0.016);
+          putLamp(headLights, nHead++, vb.hw * 0.68, frontY, frontZ, lampW, lampH, 0.016);
+        }
+      }
+      // 4) 서울 택시 지붕 빈차/예약 LED 표시등
+      if (car.carKey === "taxi" && car.type === "car") {
+        m.multiplyMatrices(base, part.makeTranslation(0, vb.h + 0.014, (vb.frontZ + vb.rearZ) * 0.5 + 0.02));
+        taxiSign.setMatrixAt(nTaxiSign, m);
+        taxiSign.setColorAt(nTaxiSign, TAXI_SIGN_COLORS[car.taxiState || "empty"] || TAXI_SIGN_COLORS.empty);
+        taxiSignColorDirty = true;
+        nTaxiSign++;
       }
     }
     nAll++;
@@ -13657,6 +13969,11 @@ function updateCars(totalDt) {
   shadow.count = nAll;
   wheels.count = nW;
   motoBody.count = rider.count = helmet.count = deliveryBox.count = nMoto;
+  brakeLights.count = nBrake;
+  signalLights.count = nSig;
+  headLights.count = nHead;
+  taxiSign.count = nTaxiSign;
+  if (taxiSignColorDirty && taxiSign.instanceColor) taxiSign.instanceColor.needsUpdate = true;
   carMeshes.all.forEach((mesh) => { mesh.instanceMatrix.needsUpdate = true; });
 }
 
@@ -14670,6 +14987,410 @@ function updatePedestrians(dt) {
   hat.count = brim.count = coat.count = shades.count = ns;
   pack.count = nk;
   [torso, head, legs, arms, hat, brim, coat, shades, shadow, pack].forEach((mesh) => { mesh.instanceMatrix.needsUpdate = true; });
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// ── 하천·공원 자전거: 한강·중랑천·청계천 고수부지·산책로 및 공원 둘레길을 달리는 자전거(따릉이·로드바이크) ──
+// InstancedMesh 6개(프레임·바퀴·라이더·헬멧·그림자·야간등)만으로 전체 12대를 처리해 부하가 거의 없다.
+// ════════════════════════════════════════════════════════════════════════════
+const BIKE_COUNT = 12;
+const BIKE_SPAWN_MAX = 46;
+const BIKE_DESPAWN = 60;
+const BIKE_FRAME_COLORS = [0x22c55e, 0x22c55e, 0xe63946, 0x2563eb, 0xf2f4f7, 0x23272e, 0xf59e0b, 0x10b981]; // 따릉이 초록 비중 높게
+const BIKE_JERSEY_COLORS = [0x1f2937, 0x2563eb, 0xdc2626, 0xf59e0b, 0x0f766e, 0xf3f4f6, 0x6d28d9, 0x334155];
+const BIKE_HELMET_COLORS = [0xffffff, 0x1f242b, 0xef4444, 0x38bdf8, 0xfacc15, 0x22c55e];
+let bikePaths = []; // [{ pts: [[wx, wz]], cum: [d], ys: [wy] | null, len, closed, bb: [x0,z0,x1,z1], kind }]
+let bikes = [];
+let bikeMeshes = null;
+let bikeRespawnTimer = 0;
+let bikeBellCooldown = 0;
+
+function resampleRawChain(pts, count) {
+  if (!pts.length) return [];
+  if (pts.length === 1) return Array.from({ length: count }, () => pts[0]);
+  const cum = [0];
+  for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  const total = cum[cum.length - 1] || 1e-6;
+  const out = [];
+  for (let k = 0; k < count; k++) {
+    const target = (k / Math.max(1, count - 1)) * total;
+    let i = 0;
+    while (i < pts.length - 2 && cum[i + 1] < target) i++;
+    const seg = cum[i + 1] - cum[i] || 1e-6;
+    const t = Math.max(0, Math.min(1, (target - cum[i]) / seg));
+    out.push([
+      pts[i][0] + (pts[i + 1][0] - pts[i][0]) * t,
+      pts[i][1] + (pts[i + 1][1] - pts[i][1]) * t,
+      (pts[i][2] ?? 0) + ((pts[i + 1][2] ?? 0) - (pts[i][2] ?? 0)) * t,
+    ]);
+  }
+  return out;
+}
+
+function finalizeBikePath(rawPts, closed, kind) {
+  if (!rawPts || rawPts.length < 2) return null;
+  const W = WORLD_SCALE;
+  const pts = [];
+  const ys = [];
+  let hasY = true;
+  for (let i = 0; i < rawPts.length; i++) {
+    const p = rawPts[i];
+    const wx = p[0] * W, wz = p[1] * W;
+    if (pts.length) {
+      const prev = pts[pts.length - 1];
+      if (Math.hypot(wx - prev[0], wz - prev[1]) < 0.08) continue;
+    }
+    pts.push([wx, wz]);
+    if (p[2] != null && Number.isFinite(p[2])) ys.push(p[2] * W);
+    else hasY = false;
+  }
+  if (closed && pts.length >= 3) {
+    pts.push([pts[0][0], pts[0][1]]);
+    if (hasY) ys.push(ys[0]);
+  }
+  if (pts.length < 2) return null;
+  const cum = [0];
+  let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+  for (let i = 0; i < pts.length; i++) {
+    const [x, z] = pts[i];
+    if (x < x0) x0 = x; if (x > x1) x1 = x;
+    if (z < z0) z0 = z; if (z > z1) z1 = z;
+    if (i > 0) cum.push(cum[i - 1] + Math.hypot(x - pts[i - 1][0], z - pts[i - 1][1]));
+  }
+  const len = cum[cum.length - 1];
+  if (len < 1.2) return null;
+  return { pts, cum, ys: hasY ? ys : null, len, closed: !!closed, bb: [x0, z0, x1, z1], kind };
+}
+
+function buildBikePaths() {
+  bikePaths = [];
+  // 1) 청계천 산책로 중심선
+  for (const w of cgWalks) {
+    const n = Math.min(w.inner.length, w.outer.length);
+    if (n < 2) continue;
+    const mid = [];
+    for (let i = 0; i < n; i++) {
+      const a = w.inner[i], b = w.outer[i];
+      mid.push([(a[0] + b[0]) * 0.5, (a[1] + b[1]) * 0.5, (a[2] + b[2]) * 0.5 + 0.03]);
+    }
+    const bp = finalizeBikePath(mid, false, "river");
+    if (bp) bikePaths.push(bp);
+  }
+
+  // 2) 한강·중랑천·청계천·탄천 등 자동 하천 고수부지(RIVERS k==="b") 중심선 추출 후 이어붙이기
+  const bankPieces = [];
+  for (const r of (RIVERS || [])) {
+    if (r.k !== "b" || !r.p) continue;
+    const n = Math.floor(r.p.length / 3);
+    if (n < 6) continue;
+    const verts = [];
+    for (let i = 0; i < n; i++) verts.push([r.p[i * 3], r.p[i * 3 + 1], r.p[i * 3 + 2] + RIVER_BANK_ABOVE]);
+    const ew = r.ew || "";
+    const caps = [];
+    for (let i = 0; i < n; i++) { if (ew[i] === "0") caps.push(i); }
+    let sideA = null, sideB = null;
+    if (caps.length >= 2) {
+      const c0 = caps[0], c1 = caps[1];
+      sideA = [];
+      for (let i = (c0 + 1) % n; ; i = (i + 1) % n) { sideA.push(verts[i]); if (i === c1) break; }
+      sideB = [];
+      for (let i = (c1 + 1) % n; ; i = (i + 1) % n) { sideB.push(verts[i]); if (i === c0) break; }
+      sideB.reverse();
+    } else if (caps.length === 1) {
+      const c0 = caps[0], c1 = (c0 + Math.floor(n / 2)) % n;
+      sideA = [];
+      for (let i = (c0 + 1) % n; ; i = (i + 1) % n) { sideA.push(verts[i]); if (i === c1) break; }
+      sideB = [];
+      for (let i = c1; ; i = (i + 1) % n) { sideB.push(verts[i]); if (i === c0) break; }
+      sideB.reverse();
+    }
+    if (!sideA || !sideB || sideA.length < 2 || sideB.length < 2) continue;
+    const samples = Math.max(4, Math.min(18, Math.round((sideA.length + sideB.length) * 0.45)));
+    const rA = resampleRawChain(sideA, samples);
+    const rB = resampleRawChain(sideB, samples);
+    const mid = [];
+    let lenRaw = 0;
+    for (let k = 0; k < samples; k++) {
+      const pt = [(rA[k][0] + rB[k][0]) * 0.5, (rA[k][1] + rB[k][1]) * 0.5, (rA[k][2] + rB[k][2]) * 0.5];
+      if (k > 0) lenRaw += Math.hypot(pt[0] - mid[k - 1][0], pt[1] - mid[k - 1][1]);
+      mid.push(pt);
+    }
+    if (lenRaw >= 8) bankPieces.push({ name: r.n, pts: mid, used: false });
+  }
+  // 같은 하천의 인접 고수부지 중심선을 긴 연속 자전거도로로 이어붙인다
+  const STITCH_RAW = 18;
+  for (let i = 0; i < bankPieces.length; i++) {
+    if (bankPieces[i].used) continue;
+    bankPieces[i].used = true;
+    let chain = bankPieces[i].pts.slice();
+    const rName = bankPieces[i].name;
+    let grew = true;
+    while (grew) {
+      grew = false;
+      const head = chain[0], tail = chain[chain.length - 1];
+      let bestIdx = -1, bestDist = STITCH_RAW, bestMode = 0; // 0=tail+start, 1=tail+end(rev), 2=head+end, 3=head+start(rev)
+      for (let j = 0; j < bankPieces.length; j++) {
+        const bp = bankPieces[j];
+        if (bp.used || bp.name !== rName) continue;
+        const s = bp.pts[0], e = bp.pts[bp.pts.length - 1];
+        const d0 = Math.hypot(tail[0] - s[0], tail[1] - s[1]);
+        const d1 = Math.hypot(tail[0] - e[0], tail[1] - e[1]);
+        const d2 = Math.hypot(head[0] - e[0], head[1] - e[1]);
+        const d3 = Math.hypot(head[0] - s[0], head[1] - s[1]);
+        if (d0 < bestDist) { bestDist = d0; bestIdx = j; bestMode = 0; }
+        if (d1 < bestDist) { bestDist = d1; bestIdx = j; bestMode = 1; }
+        if (d2 < bestDist) { bestDist = d2; bestIdx = j; bestMode = 2; }
+        if (d3 < bestDist) { bestDist = d3; bestIdx = j; bestMode = 3; }
+      }
+      if (bestIdx >= 0) {
+        const add = bankPieces[bestIdx].pts;
+        bankPieces[bestIdx].used = true;
+        if (bestMode === 0) chain = chain.concat(add.slice(1));
+        else if (bestMode === 1) chain = chain.concat(add.slice(0, -1).reverse());
+        else if (bestMode === 2) chain = add.slice(0, -1).concat(chain);
+        else chain = add.slice(1).reverse().concat(chain);
+        grew = true;
+      }
+    }
+    const bp = finalizeBikePath(chain, false, "river");
+    if (bp) bikePaths.push(bp);
+  }
+
+  // 3) 공원(PARKS) 안쪽 둘레길 순환 루프
+  for (const park of PARKS) {
+    if (park.pts && park.pts.length >= 3) {
+      let cx = 0, cz = 0;
+      park.pts.forEach(([x, z]) => { cx += x; cz += z; });
+      cx /= park.pts.length; cz /= park.pts.length;
+      const loop = park.pts.map(([x, z]) => [cx + (x - cx) * 0.74, cz + (z - cz) * 0.74, null]);
+      const bp = finalizeBikePath(loop, true, "park");
+      if (bp && bp.len >= 5) bikePaths.push(bp);
+    } else if (park.w && park.d && Math.min(park.w, park.d) >= 16) {
+      const rx = park.w * 0.35, rz = park.d * 0.35;
+      const rad = park.rotationDeg ? THREE.MathUtils.degToRad(park.rotationDeg) : 0;
+      const cs = Math.cos(rad), sn = Math.sin(rad);
+      const loop = [];
+      for (let k = 0; k < 14; k++) {
+        const a = (k / 14) * Math.PI * 2;
+        const lx = Math.cos(a) * rx, lz = Math.sin(a) * rz;
+        loop.push([park.x + lx * cs + lz * sn, park.z - lx * sn + lz * cs, null]);
+      }
+      const bp = finalizeBikePath(loop, true, "park");
+      if (bp && bp.len >= 5) bikePaths.push(bp);
+    }
+  }
+}
+
+function makeBikeFrameGeometry() {
+  const parts = [];
+  const tube = (r, len, x, y, z, rx = 0, ry = 0, rz = 0) => {
+    const g = new THREE.CylinderGeometry(r, r, len, 6);
+    if (rx) g.rotateX(rx); if (ry) g.rotateY(ry); if (rz) g.rotateZ(rz);
+    g.translate(x, y, z);
+    parts.push(g);
+  };
+  const box = (w, h, d, x, y, z) => { const g = new THREE.BoxGeometry(w, h, d); g.translate(x, y, z); parts.push(g); };
+  // 다이아몬드 프레임 (앞 = +Z, 바퀴 중심 y = 0.052, 앞바퀴 z = +0.09, 뒷바퀴 z = -0.09)
+  tube(0.006, 0.115, 0, 0.125, 0.015, Math.PI / 2 - 0.12); // 탑튜브
+  tube(0.0065, 0.125, 0, 0.09, 0.028, Math.PI / 2 + 0.58); // 다운튜브
+  tube(0.006, 0.11, 0, 0.1, -0.028, -0.25); // 시트튜브
+  tube(0.005, 0.095, 0, 0.088, -0.06, Math.PI / 2 - 0.72); // 시트스테이
+  tube(0.006, 0.115, 0, 0.1, 0.078, -0.3); // 포크·헤드튜브
+  tube(0.005, 0.095, 0, 0.16, 0.068, 0, 0, Math.PI / 2); // 핸들바
+  box(0.026, 0.012, 0.044, 0, 0.155, -0.045); // 안장
+  return mergeGeometries(parts);
+}
+
+function makeBikeRiderGeometry() {
+  const parts = [];
+  const add = (g, shade) => {
+    const n = g.attributes.position.count;
+    const col = new Float32Array(n * 3).fill(shade);
+    g.setAttribute("color", new THREE.BufferAttribute(col, 3));
+    parts.push(g);
+  };
+  const torso = new THREE.BoxGeometry(0.095, 0.135, 0.062);
+  torso.rotateX(0.45); // 자전거 타며 앞으로 숙인 자세
+  torso.translate(0, 0.235, -0.015);
+  add(torso, 1);
+  [-1, 1].forEach((sx) => {
+    const arm = new THREE.BoxGeometry(0.026, 0.026, 0.125);
+    arm.rotateX(0.55);
+    arm.translate(sx * 0.05, 0.225, 0.045);
+    add(arm, 1);
+    const thigh = new THREE.BoxGeometry(0.032, 0.085, 0.036);
+    thigh.rotateX(sx > 0 ? 0.55 : -0.15);
+    thigh.translate(sx * 0.026, 0.135, -0.02);
+    add(thigh, 0.22);
+    const shin = new THREE.BoxGeometry(0.028, 0.08, 0.03);
+    shin.rotateX(sx > 0 ? -0.35 : 0.25);
+    shin.translate(sx * 0.026, 0.075, -0.005);
+    add(shin, 0.22);
+  });
+  return mergeGeometries(parts);
+}
+
+function buildRiverParkBikes() {
+  buildBikePaths();
+  bikes = [];
+  bikeMeshes = null;
+  if (!bikePaths.length) return;
+  const frame = new THREE.InstancedMesh(makeBikeFrameGeometry(), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4, metalness: 0.35 }), BIKE_COUNT);
+  const wheelGeo = new THREE.TorusGeometry(0.048, 0.0075, 6, 14);
+  wheelGeo.rotateY(Math.PI / 2);
+  const wheels = new THREE.InstancedMesh(wheelGeo, new THREE.MeshStandardMaterial({ color: 0x1a1c20, roughness: 0.85 }), BIKE_COUNT * 2);
+  const rider = new THREE.InstancedMesh(makeBikeRiderGeometry(), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85, vertexColors: true }), BIKE_COUNT);
+  const helmetGeo = new THREE.SphereGeometry(0.044, 10, 8);
+  helmetGeo.scale(1, 0.86, 1.15);
+  helmetGeo.translate(0, 0.33, 0.025);
+  const helmet = new THREE.InstancedMesh(helmetGeo, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35 }), BIKE_COUNT);
+  const shadowGeo = new THREE.CircleGeometry(0.11, 12);
+  shadowGeo.rotateX(-Math.PI / 2);
+  const shadow = new THREE.InstancedMesh(shadowGeo, new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.22, depthWrite: false }), BIKE_COUNT);
+  const lights = new THREE.InstancedMesh(new THREE.BoxGeometry(0.022, 0.022, 0.022), new THREE.MeshBasicMaterial({ color: 0xffffff }), BIKE_COUNT * 2);
+  const all = [frame, wheels, rider, helmet, shadow, lights];
+  all.forEach((m) => { m.frustumCulled = false; m.count = 0; scene.add(m); });
+  [frame, rider, helmet, lights].forEach((m) => m.setColorAt(0, new THREE.Color(0xffffff)));
+  bikeMeshes = { frame, wheels, rider, helmet, shadow, lights, all };
+  for (let i = 0; i < BIKE_COUNT; i++) {
+    bikes.push({ active: false, slot: i, phase: Math.random() * 6, bellCd: 0, lean: 0 });
+  }
+}
+
+function bikeDensity(h) {
+  if (h < 5.5 || h >= 23) return 0.1;
+  if ((h >= 6.5 && h < 10) || (h >= 16 && h < 21)) return 1.0; // 아침 운동·저녁 라이딩 피크
+  return 0.65;
+}
+
+function spawnBike(bk) {
+  const cp = character.position;
+  const near = bikePaths.filter((p) => {
+    const [x0, z0, x1, z1] = p.bb;
+    return cp.x >= x0 - BIKE_SPAWN_MAX && cp.x <= x1 + BIKE_SPAWN_MAX && cp.z >= z0 - BIKE_SPAWN_MAX && cp.z <= z1 + BIKE_SPAWN_MAX;
+  });
+  if (!near.length) return false;
+  for (let attempt = 0; attempt < 25; attempt++) {
+    const path = near[Math.floor(Math.random() * near.length)];
+    const d = Math.random() * path.len;
+    const q = pathPose(path, d, 0);
+    const dist = Math.hypot(q.x - cp.x, q.z - cp.z);
+    if (dist < 4.5 || dist > BIKE_SPAWN_MAX) continue;
+    Object.assign(bk, {
+      active: true,
+      path,
+      d,
+      k: q.k,
+      dir: Math.random() < 0.5 ? 1 : -1,
+      x: q.x, z: q.z,
+      speed: path.kind === "park" ? (1.15 + Math.random() * 0.55) : (1.75 + Math.random() * 1.15),
+      lateral: 0.14 + Math.random() * 0.14, // 우측통행 편차
+      lean: 0, prevYaw: undefined, colorSlot: -1, bellCd: 0,
+    });
+    return true;
+  }
+  return false;
+}
+
+function updateRiverParkBikes(dt) {
+  if (!bikeMeshes || !character || !bikePaths.length) return;
+  const cp = character.position;
+  bikeBellCooldown = Math.max(0, bikeBellCooldown - dt);
+  bikeRespawnTimer += dt;
+  if (bikeRespawnTimer >= 0.7) {
+    bikeRespawnTimer = 0;
+    const allowed = Math.round(BIKE_COUNT * bikeDensity(worldHour));
+    for (const bk of bikes) {
+      if (bk.slot >= allowed) {
+        if (bk.active && safeToHide(bk.x, bk.z)) bk.active = false;
+        continue;
+      }
+      const far = !bk.active || Math.hypot(bk.x - cp.x, bk.z - cp.z) > BIKE_DESPAWN;
+      if (far) {
+        bk.active = false;
+        spawnBike(bk);
+      }
+    }
+  }
+  const { frame, wheels, rider, helmet, shadow, lights } = bikeMeshes;
+  const m = new THREE.Matrix4(), base = new THREE.Matrix4(), part = new THREE.Matrix4(), rot = new THREE.Matrix4();
+  const whiteCol = new THREE.Color(0xfff6d6), redCol = new THREE.Color(0xff2424);
+  const nightLights = nightLevel > 0.25;
+  let n = 0, nw = 0, nl = 0;
+  let lightsColorDirty = false;
+  for (const bk of bikes) {
+    if (!bk.active) continue;
+    bk.bellCd = Math.max(0, (bk.bellCd || 0) - dt);
+    const path = bk.path;
+    // 로이가 가까우면 살짝 속도를 줄이고 가끔 맑은 자전거 벨("따르릉!")
+    const dChar = Math.hypot(bk.x - cp.x, bk.z - cp.z);
+    let spd = bk.speed;
+    if (dChar < 3.4) {
+      spd *= dChar < 1.3 ? 0.35 : 0.72;
+      if (dChar < 2.8 && bk.bellCd <= 0 && bikeBellCooldown <= 0) {
+        bk.bellCd = 16;
+        bikeBellCooldown = 6;
+        playBikeBell(Math.max(0.35, 1 - dChar / 3.5));
+      }
+    }
+    bk.d += bk.dir * spd * dt;
+    if (path.closed) {
+      if (bk.d >= path.len) bk.d -= path.len;
+      else if (bk.d < 0) bk.d += path.len;
+    } else {
+      if (bk.d >= path.len) { bk.d = path.len; bk.dir = -1; }
+      else if (bk.d <= 0) { bk.d = 0; bk.dir = 1; }
+    }
+    const q = pathPose(path, bk.d, bk.k);
+    bk.k = q.k;
+    const fx = q.tx * bk.dir, fz = q.tz * bk.dir;
+    const rx = -fz, rz = fx; // 진행 방향 오른쪽
+    bk.x = q.x + rx * bk.lateral;
+    bk.z = q.z + rz * bk.lateral;
+    const gy = q.y != null ? q.y : groundHeightAt(bk.x, bk.z);
+
+    // 커브 기울임 + 페달링 리듬
+    const yaw = Math.atan2(fx, fz);
+    let dy = bk.prevYaw === undefined ? 0 : yaw - bk.prevYaw;
+    if (dy > Math.PI) dy -= 2 * Math.PI;
+    else if (dy < -Math.PI) dy += 2 * Math.PI;
+    bk.prevYaw = yaw;
+    const targetLean = Math.max(-0.28, Math.min(0.28, (-dy / Math.max(dt, 1e-3)) * spd / 18));
+    bk.lean += (targetLean - bk.lean) * Math.min(1, dt * 6);
+    bk.phase += spd * dt * 16;
+    const bob = Math.sin(bk.phase) * 0.005;
+
+    base.makeRotationY(yaw).setPosition(bk.x, gy, bk.z);
+    shadow.setMatrixAt(n, m.multiplyMatrices(base, part.makeTranslation(0, 0.004, 0)));
+    base.multiply(part.makeRotationZ(bk.lean));
+    frame.setMatrixAt(n, base);
+    rider.setMatrixAt(n, m.multiplyMatrices(base, part.makeTranslation(0, bob, 0)));
+    helmet.setMatrixAt(n, m.multiplyMatrices(base, part.makeTranslation(0, bob, 0)));
+    for (const wz of [0.09, -0.09]) {
+      m.multiplyMatrices(base, part.makeTranslation(0, 0.052, wz)).multiply(rot.makeRotationX(bk.phase));
+      wheels.setMatrixAt(nw++, m);
+    }
+    if (nightLights) {
+      lights.setMatrixAt(nl, m.multiplyMatrices(base, part.makeTranslation(0, 0.16, 0.095)));
+      lights.setColorAt(nl++, whiteCol);
+      lights.setMatrixAt(nl, m.multiplyMatrices(base, part.makeTranslation(0, 0.145, -0.08)));
+      lights.setColorAt(nl++, redCol);
+      lightsColorDirty = true;
+    }
+    if (bk.colorSlot !== n) {
+      frame.setColorAt(n, new THREE.Color(BIKE_FRAME_COLORS[bk.slot % BIKE_FRAME_COLORS.length]));
+      rider.setColorAt(n, new THREE.Color(BIKE_JERSEY_COLORS[bk.slot % BIKE_JERSEY_COLORS.length]));
+      helmet.setColorAt(n, new THREE.Color(BIKE_HELMET_COLORS[bk.slot % BIKE_HELMET_COLORS.length]));
+      [frame, rider, helmet].forEach((mesh) => { if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true; });
+      bk.colorSlot = n;
+    }
+    n++;
+  }
+  frame.count = rider.count = helmet.count = shadow.count = n;
+  wheels.count = nw;
+  lights.count = nl;
+  if (lightsColorDirty && lights.instanceColor) lights.instanceColor.needsUpdate = true;
+  bikeMeshes.all.forEach((mesh) => { mesh.instanceMatrix.needsUpdate = true; });
 }
 
 // ════════════════════════════════════════════════════════════════════════════
@@ -16489,7 +17210,9 @@ function runAlleyEvent(dt) {
 // ════════════════════════════════════════════════════════════════════════════
 let audioCtx = null, audioMaster = null, soundOn = true;
 let trafficGain = null, trafficFilter = null, motoOsc = null, motoGain = null, motoFilter = null;
+let waterGain = null, waterFilter = null, whiteNoiseBuf = null;
 let ambientTimer = 1.5, bellTimer = 4, signalBeepTimer = 0, soundUpdateTimer = 0;
+let lifeSoundTimer = 8, airBrakeCooldown = 0;
 let soundBtnEl = null, soundWired = false;
 const SCHOOL_BELL_NOTES = [659.25, 523.25, 587.33, 392.0, 392.0, 587.33, 659.25, 523.25]; // 미도레솔 솔레미도(딩동댕동)
 
@@ -16508,6 +17231,11 @@ function ensureAudio() {
   audioMaster = ac.createGain();
   audioMaster.gain.value = 0.8;
   audioMaster.connect(ac.destination);
+  // 공용 화이트 노이즈 버퍼(버스 에어브레이크·하천 물결·급정거 마찰음에 재사용)
+  const wLen = Math.floor(ac.sampleRate * 2);
+  whiteNoiseBuf = ac.createBuffer(1, wLen, ac.sampleRate);
+  const wData = whiteNoiseBuf.getChannelData(0);
+  for (let i = 0; i < wLen; i++) wData[i] = Math.random() * 2 - 1;
   // 차 소리: 갈색 소음(낮은 소리가 많은 소음) 2초짜리를 되풀이 → 저역 필터 → 음량(차가 가까울수록 크게)
   const len = Math.floor(ac.sampleRate * 2);
   const buf = ac.createBuffer(1, len, ac.sampleRate);
@@ -16529,6 +17257,24 @@ function ensureAudio() {
   trafficGain.gain.value = 0;
   noise.connect(trafficFilter).connect(trafficGain).connect(audioMaster);
   noise.start();
+  // 하천·강변 물결·바람 소리: 갈색 소음 + 대역통과 필터 + 느린 파도 흔들림(강 근처에서만 은은하게 켜짐)
+  const waterSrc = ac.createBufferSource();
+  waterSrc.buffer = buf;
+  waterSrc.loop = true;
+  waterFilter = ac.createBiquadFilter();
+  waterFilter.type = "bandpass";
+  waterFilter.frequency.value = 620;
+  waterFilter.Q.value = 0.9;
+  const waterLfo = ac.createOscillator();
+  waterLfo.frequency.value = 0.28;
+  const waterLfoGain = ac.createGain();
+  waterLfoGain.gain.value = 180;
+  waterLfo.connect(waterLfoGain).connect(waterFilter.frequency);
+  waterGain = ac.createGain();
+  waterGain.gain.value = 0;
+  waterSrc.connect(waterFilter).connect(waterGain).connect(audioMaster);
+  waterSrc.start();
+  waterLfo.start();
   // 오토바이 엔진: 톱니파 + 빠른 떨림 → 저역 필터 → 음량(가장 가까운 오토바이 거리·속도 따라)
   motoOsc = ac.createOscillator();
   motoOsc.type = "sawtooth";
@@ -16622,6 +17368,107 @@ function playHorn(vol = 1) {
 function playEngineRev() {
   playTone({ freq: 70, freqEnd: 150, type: "sawtooth", dur: 0.7, gain: 0.07, attack: 0.05, filter: 500 });
 }
+// 서울 시내버스 정차 시 압축공기 에어브레이크("치이이익—") 및 출발 시 해제음("칙!")
+function playBusAirBrake(car, isDepart = false) {
+  if (!audioReady() || !whiteNoiseBuf || !character || !car) return;
+  if (airBrakeCooldown > 0) return;
+  const d = Math.hypot(car.x - character.position.x, car.z - character.position.z);
+  const maxD = 16;
+  if (d > maxD) return;
+  const vol = Math.pow(1 - d / maxD, 1.5);
+  airBrakeCooldown = 0.6;
+  const ac = audioCtx;
+  const t0 = ac.currentTime;
+  const dur = isDepart ? 0.2 : 0.58;
+  const src = ac.createBufferSource();
+  src.buffer = whiteNoiseBuf;
+  const bp = ac.createBiquadFilter();
+  bp.type = "bandpass";
+  bp.Q.value = isDepart ? 2.2 : 1.6;
+  bp.frequency.setValueAtTime(isDepart ? 2400 : 2800, t0);
+  bp.frequency.exponentialRampToValueAtTime(isDepart ? 1300 : 1150, t0 + dur);
+  const g = ac.createGain();
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(Math.max(0.0002, (isDepart ? 0.055 : 0.085) * vol), t0 + 0.025);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  src.connect(bp).connect(g).connect(audioMaster);
+  src.start(t0, Math.random() * 0.8);
+  src.stop(t0 + dur + 0.04);
+}
+// 급정거 시 짧은 타이어 마찰음("끼익!")
+function playTireScreech(vol = 0.7) {
+  if (!audioReady() || !whiteNoiseBuf) return;
+  const ac = audioCtx;
+  const t0 = ac.currentTime;
+  const dur = 0.24;
+  const src = ac.createBufferSource();
+  src.buffer = whiteNoiseBuf;
+  const bp = ac.createBiquadFilter();
+  bp.type = "bandpass";
+  bp.Q.value = 8;
+  bp.frequency.setValueAtTime(1450, t0);
+  bp.frequency.exponentialRampToValueAtTime(920, t0 + dur);
+  const g = ac.createGain();
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(Math.max(0.0002, 0.065 * vol), t0 + 0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  src.connect(bp).connect(g).connect(audioMaster);
+  src.start(t0, Math.random() * 0.8);
+  src.stop(t0 + dur + 0.04);
+}
+// 하천·공원 자전거 맑은 벨소리("따르릉!")
+function playBikeBell(vol = 0.7) {
+  [0, 0.095].forEach((st) => {
+    playTone({ freq: 2680, start: st, dur: 0.24, gain: 0.045 * vol, attack: 0.003, type: "sine" });
+    playTone({ freq: 5360, start: st, dur: 0.12, gain: 0.015 * vol, attack: 0.002, type: "sine" });
+  });
+}
+// 주택가·골목 멀리서 들리는 강아지 짖는 소리("멍-멍")
+function playDogBark(vol = 0.6) {
+  const base = 300 + Math.random() * 90;
+  const n = Math.random() < 0.65 ? 2 : 1;
+  for (let k = 0; k < n; k++) {
+    const st = k * (0.22 + Math.random() * 0.07);
+    playTone({ freq: base * 1.15, freqEnd: base * 0.68, type: "sawtooth", start: st, dur: 0.11, gain: 0.028 * vol, attack: 0.012, filter: 920 });
+  }
+}
+// 여름 낮 공원·하천·주택가 은은한 매미 울음("매애앰—")
+function playCicada(vol = 0.5) {
+  if (!audioReady()) return;
+  const ac = audioCtx;
+  const t0 = ac.currentTime;
+  const dur = 1.15;
+  const osc = ac.createOscillator();
+  osc.type = "triangle";
+  osc.frequency.setValueAtTime(4150 + Math.random() * 350, t0);
+  const am = ac.createOscillator();
+  am.frequency.value = 18 + Math.random() * 6;
+  const amGain = ac.createGain();
+  amGain.gain.value = 0.006 * vol;
+  const g = ac.createGain();
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(Math.max(0.0002, 0.011 * vol), t0 + 0.18);
+  g.gain.setValueAtTime(Math.max(0.0002, 0.01 * vol), t0 + dur - 0.3);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  am.connect(amGain).connect(g.gain);
+  osc.connect(g).connect(audioMaster);
+  osc.start(t0); am.start(t0);
+  osc.stop(t0 + dur + 0.05); am.stop(t0 + dur + 0.05);
+}
+// 캐릭터에서 가장 가까운 하천·수면까지 대략 거리(raw m)
+function approxWaterDistRaw(wx, wz) {
+  const rx = wx / WORLD_SCALE, rz = wz / WORLD_SCALE;
+  if (inRiverArea(rx, rz)) return 0;
+  let best = Infinity;
+  for (let i = 0; i < waterZoneInfo.length; i++) {
+    const poly = waterZoneInfo[i].poly;
+    for (let k = 0; k < poly.length; k += 2) {
+      const d = Math.hypot(poly[k][0] - rx, poly[k][1] - rz);
+      if (d < best) best = d;
+    }
+  }
+  return best;
+}
 function nearestPlaceDist(types, x, z) {
   let bd = Infinity;
   PLACES.forEach((p) => {
@@ -16644,8 +17491,10 @@ function updateSound(dt) {
   const cp = character.position;
   soundUpdateTimer += dt;
   ambientTimer -= dt;
+  lifeSoundTimer -= dt;
   bellTimer -= dt;
   signalBeepTimer -= dt;
+  airBrakeCooldown = Math.max(0, airBrakeCooldown - dt);
   if (soundUpdateTimer >= 0.1) {
     soundUpdateTimer = 0;
     let level = 0, motoBest = Infinity, motoSpeed = 0;
@@ -16657,7 +17506,7 @@ function updateSound(dt) {
         return;
       }
       const k = Math.max(0, 1 - d / 9);
-      level += k * k * (0.35 + 0.65 * Math.min(1, car.speed / CAR_MAX_SPEED)) * (car.type === "bus" ? 1.5 : 1);
+      level += k * k * (0.35 + 0.65 * Math.min(1, car.speed / CAR_MAX_SPEED)) * (car.type === "bus" ? 1.5 : car.type === "truck" ? 1.2 : 1);
     });
     level = Math.min(1, level);
     const t = audioCtx.currentTime;
@@ -16666,12 +17515,33 @@ function updateSound(dt) {
     const mk = motoBest < 11 ? Math.pow(1 - motoBest / 11, 2) : 0;
     motoGain.gain.setTargetAtTime(0.09 * mk, t, 0.15);
     motoOsc.frequency.setTargetAtTime(62 + 50 * Math.min(1, motoSpeed / MOTO_MAX_SPEED), t, 0.2);
+    // 하천·강변 물결·바람 소리(강에서 65m raw 안쪽으로 다가갈수록 부드럽게 커짐)
+    if (waterGain) {
+      const wd = approxWaterDistRaw(cp.x, cp.z);
+      const wk = wd < 65 ? Math.pow(1 - wd / 65, 1.4) : 0;
+      waterGain.gain.setTargetAtTime(0.11 * wk, t, 0.45);
+    }
   }
   if (ambientTimer <= 0) {
     const h = worldHour;
     if (h >= 5.5 && h < 18.5) { playBird(nightLevel > 0.5 ? 0.5 : 1); ambientTimer = 11 + Math.random() * 20; }
     else if (h >= 19.5 || h < 4.5) { playCricket(1); ambientTimer = 0.8 + Math.random() * 2.4; }
     else ambientTimer = 3;
+  }
+  // 장소별 동네 생활음(주택가 멀리서 강아지 짖는 소리 · 낮 공원/하천 매미 소리)
+  if (lifeSoundTimer <= 0) {
+    const h = worldHour;
+    const wd = approxWaterDistRaw(cp.x, cp.z);
+    const nearPark = nearestPlaceDist(["공원"], cp.x, cp.z) < 16;
+    if ((wd < 70 || nearPark) && h >= 10 && h < 17.5 && Math.random() < 0.65) {
+      playCicada(0.75);
+      lifeSoundTimer = 22 + Math.random() * 24;
+    } else if (h >= 7 && h < 22 && Math.random() < 0.55) {
+      playDogBark(0.65);
+      lifeSoundTimer = 32 + Math.random() * 36;
+    } else {
+      lifeSoundTimer = 14 + Math.random() * 14;
+    }
   }
   if (bellTimer <= 0) {
     bellTimer = 5;
