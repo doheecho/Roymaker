@@ -12278,7 +12278,12 @@ const CAR_MAX_SPEED = 4.2; // 월드/초 (캐릭터 걷기 3, 뛰기 7.5)
 const BUS_MAX_SPEED = 3.2;
 const BUS_ROAD_MIN_WIDTH = 13; // 버스가 다니는 큰길
 const CAR_ACCEL = 2.2, CAR_DECEL = 5.5;
-const CAR_COLORS = [0xf2f2f0, 0xc9ccd1, 0x2b2d31, 0xb8202a, 0x1f4e8c, 0x6b7076, 0x203247, 0xd8cdb0, 0x3c6e47];
+// 한국 도로 비율에 맞춘 단순 색상 구성: 흰색 60% · 회색 20% · 검정 20%
+const CAR_COLORS = [
+  0xf5f5f3, 0xf2f2f0, 0xeeeff1, 0xf6f6f4, 0xf1f2f4, 0xf4f4f2, // 흰색 60%
+  0x9ca2aa, 0x70767f, // 회색 20%
+  0x25282d, 0x1c1f24, // 검정 20%
+];
 // busline.csv를 불러오지 못했을 때만 쓰는 기본 버스 목록
 const DEFAULT_BUS_TYPES = [
   { key: "seongdong01", model: "models/bus_성동01.glb", fallbackModel: "models/bus_성동01.glb", label: "성동01" },
@@ -12401,7 +12406,7 @@ const CAR_MODEL_FILES = {
   police: "models/car_police.glb", // 경찰차는 원색 도장만 사용(색상 변경 제외)
   taxi: "models/car_taxi.glb",
 };
-const CAR_MODEL_VERSION = "20261213g"; // 차종 GLB만 갱신해 지형 캐시는 유지한다
+const CAR_MODEL_VERSION = "20261213h"; // 차종 GLB만 갱신해 지형 캐시는 유지한다
 const OPTIONAL_VEHICLE_GLBS = {
   truck: "models/car_truck.glb", // 사용자가 나중에 택배 탑차 GLB를 넣으면 자동으로 교체된다
 };
@@ -12537,7 +12542,8 @@ function ensureCarVisual(car) {
       if (o.isMesh) {
         o.material = o.material.clone();
         o.material.color.setHex(car.carKey === "police" ? 0xffffff : car.color);
-        if (car.carKey !== "police" && o.material.userData?.paintMaskAlpha) applyCarPaintMaskShader(o.material);
+        const hasPaintMask = o.material.userData?.paintMaskAlpha || /PaintMask/i.test(o.material.name || "");
+        if (car.carKey !== "police" && hasPaintMask) applyCarPaintMaskShader(o.material);
       }
     });
   }
