@@ -2202,3 +2202,69 @@ li:last-child { border-bottom: none; }
     bottom: 92px;
   }
 }
+
+/* 동작 테스트(점검용) — 🪽 비행 버튼 바로 왼쪽, 같은 방식으로 거의 투명하게 숨겨 둔다 */
+.neighborhood3d-animtest-btn {
+  position: absolute;
+  right: 48px;
+  top: 102px;
+  z-index: 8;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 999px;
+  background: rgba(20, 28, 42, 0.35);
+  color: rgba(255, 255, 255, 0.85);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  opacity: 0.14;
+  transition: opacity 0.2s ease, background 0.2s ease;
+}
+.neighborhood3d-animtest-btn[hidden],
+.nb-animtest-panel[hidden] { display: none; }
+.neighborhood3d-animtest-btn:hover,
+.neighborhood3d-animtest-btn:focus-visible,
+.neighborhood3d-animtest-btn.active { opacity: 0.95; background: rgba(24, 38, 62, 0.85); }
+.nb-animtest-panel {
+  position: absolute;
+  right: 48px;
+  top: 138px;
+  z-index: 9;
+  width: min(330px, calc(100% - 64px));
+  max-height: min(60vh, calc(100% - 160px));
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  border-radius: 12px;
+  background: rgba(15, 22, 36, 0.9);
+  color: #fff;
+  font-size: 13px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+.nb-animtest-head { display: flex; gap: 6px; }
+.nb-animtest-tab,
+.nb-animtest-item,
+.nb-animtest-clear {
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.nb-animtest-tab { flex: 1; padding: 7px 6px; font-weight: 700; }
+.nb-animtest-tab.active,
+.nb-animtest-item.active { background: #2563eb; border-color: #60a5fa; }
+.nb-animtest-info { display: flex; align-items: center; justify-content: space-between; gap: 6px; opacity: 0.85; font-size: 12px; }
+.nb-animtest-clear { padding: 3px 8px; font-size: 12px; }
+.nb-animtest-list { display: flex; flex-direction: column; gap: 4px; overflow-y: auto; min-height: 0; -webkit-overflow-scrolling: touch; }
+.nb-animtest-item { padding: 6px 8px; text-align: left; }
+.nb-animtest-item code { opacity: 0.7; font-size: 11px; }
+.nb-animtest-no { display: inline-block; min-width: 1.6em; opacity: 0.6; }

@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Gaegu:wght@400;700&family=Gowun+Dodum&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261213i">
+<link rel="stylesheet" href="style.css?v=20261213j">
 </head>
 <body>
   <header>
@@ -281,6 +281,8 @@
           <button type="button" id="neighborhood3d-reset-btn" class="neighborhood3d-reset-btn" hidden>🔄 다시 하기</button>
           <button type="button" id="neighborhood3d-mom-btn" class="neighborhood3d-mom-btn" hidden>👩 엄마 부르기</button>
           <button type="button" id="neighborhood3d-phone-btn" class="neighborhood3d-phone-btn" hidden>📱 휴대전화</button>
+          <button type="button" id="neighborhood3d-animtest-btn" class="neighborhood3d-animtest-btn" title="동작 테스트 (점검용)" aria-label="동작 테스트" hidden>🎬</button>
+          <div id="neighborhood3d-animtest-panel" class="nb-animtest-panel" hidden></div>
           <div id="neighborhood3d-fly-group" class="neighborhood3d-fly-group" hidden>
             <button type="button" id="neighborhood3d-fly-btn" class="neighborhood3d-fly-btn" title="맵 점검 고속 비행 (Shift+F)" aria-label="맵 점검 고속 비행">🪽</button>
             <div id="neighborhood3d-fly-alt" class="neighborhood3d-fly-alt" hidden>
@@ -437,7 +439,7 @@
       }
     }
   </script>
-  <script type="module" src="neighborhood3d.js?v=20261213i"></script>
+  <script type="module" src="neighborhood3d.js?v=20261213j"></script>
   <script src="main.js?v=20261213a"></script>
   <script>
     if ("serviceWorker" in navigator) {
