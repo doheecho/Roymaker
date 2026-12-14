@@ -179,6 +179,29 @@
         }
       },
       {
+        "label": "🏃 도망간다",
+        "chase": {
+          "caught": {
+            "crisis": true,
+            "text": "⚠️ 위기 발생! 열심히 뛰었지만 결국 붙잡혔다 — 소리를 듣고 달려온 주변 어른이 구해 주어서 겨우 풀려났다. 너무 무섭고 숨이 찼다…",
+            "effect": {
+              "staminaNow": -15,
+              "stress": 20
+            },
+            "minutes": 15
+          },
+          "escaped": {
+            "text": "💨 끝까지 힘껏 달려서 도망치는 데 성공했다! 숨이 턱까지 찼지만 스스로 위험에서 벗어나서 뿌듯하다.",
+            "effect": {
+              "staminaNow": -10,
+              "stress": 10,
+              "selfEsteem": 3
+            },
+            "minutes": 10
+          }
+        }
+      },
+      {
         "label": "🙅 \"싫어요! 안 가요!\" 크게 외치고 사람 많은 곳으로 간다",
         "safety": true,
         "result": {

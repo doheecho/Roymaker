@@ -366,7 +366,7 @@ async function loadStations(path) {
 }
 
 // index.html의 ?v= 자산 버전과 맞춰서 올릴 것 — 데이터 파일(JSON/CSV)도 브라우저 캐시에 걸리지 않게 함
-const DATA_VERSION = "20261203d";
+const DATA_VERSION = "20261214a";
 
 async function loadJSON(path) {
   const res = await fetch(`${path}?v=${DATA_VERSION}`);
@@ -1175,6 +1175,18 @@ async function runEventObject(event, clock) {
   }
 
   let result = choice.result;
+  // "🏃 도망간다"(낯선 사람): 3D 거리에서는 패널을 닫고 진짜로 10초 추격을 돌려 잡혔는지 본다.
+  // 추격 동안은 3D 세계가 멈추면 안 되니 worldBusy를 잠깐 내린다. 3D 낯선 사람이 없으면(지도 산책 등) 반반.
+  if (choice.chase) {
+    let outcome = null;
+    if (state.outdoors && window.start3DStrangerChase) {
+      const wasBusy = state.worldBusy;
+      state.worldBusy = false;
+      try { outcome = await window.start3DStrangerChase(); } finally { state.worldBusy = wasBusy; }
+    }
+    if (!outcome) outcome = Math.random() < 0.5 ? "caught" : "escaped";
+    result = outcome === "caught" ? choice.chase.caught : choice.chase.escaped;
+  }
   if (choice.check) {
     const stat = state.character.stats[choice.check.stat] ?? 0;
     const chance = Math.min(0.9, Math.max(0.1, stat / (choice.check.threshold * 2)));
@@ -1194,6 +1206,7 @@ async function runEventObject(event, clock) {
     tone: result.crisis ? "danger" : "event",
     speaker: result.speaker ?? event.resultSpeaker ?? "iroi",
   });
+  if (event.id === "stranger") window.finish3DStrangerEncounter?.(); // 3D 낯선 사람은 이제 떠난다
   return result.minutes ?? 0;
 }
 
@@ -6840,6 +6853,19 @@ window.canMeetStreetFriend3D = function canMeetStreetFriend3D() {
   if (!(state.friendDefs || []).length) return false;
   const rec = state.streetFriendToday;
   return !(rec && rec.day === state.day && rec.n >= STREET_FRIEND_PER_DAY);
+};
+
+// 거리의 낯선 사람(3D)과 마주칠 수 있나 — 하루 2번까지
+const STRANGER_3D_PER_DAY = 2;
+window.canMeetStranger3D = function canMeetStranger3D() {
+  if (!state.character || !state.outdoors || state.worldBusy || state.dayRunning || window.isErrandActive?.()) return false;
+  const rec = state.stranger3DToday;
+  return !(rec && rec.day === state.day && rec.n >= STRANGER_3D_PER_DAY);
+};
+window.noteStranger3DMet = function noteStranger3DMet() {
+  const rec = state.stranger3DToday?.day === state.day ? state.stranger3DToday : { day: state.day, n: 0 };
+  rec.n += 1;
+  state.stranger3DToday = rec;
 };
 
 // 마주쳤을 때 — { choice: "play" | "later" | "ignore", friendId, name } (대화를 못 띄우면 null)

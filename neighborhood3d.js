@@ -17,6 +17,7 @@ import * as TS from "./terrain_shapes.js?v=20261207b";
 import { BG_HOUSES, BG_HOUSE_TINTS } from "./bg_houses_data.js?v=20261207a";
 import { buildBgHouses, bakeGlbGeometry } from "./bg_houses.js?v=20261212b";
 import { createCityFill } from "./city_fill.js?v=20261212c";
+import { createWalkCollision } from "./walk_collision.js?v=20261214a";
 import { buildAptComplexes, getLowAptKit } from "./apt_complexes.js?v=20261211a";
 
 let bgHouseSystem = null;
@@ -9733,6 +9734,7 @@ function preloadParkHillsBaseModel() {
         if (basePlace.terrain !== "baked") model.position.y += MODEL_Y_LIFT_OVERRIDE[basePlace.id] ?? DEFAULT_MODEL_Y_LIFT;
         group.add(model);
         group.updateMatrixWorld(true);
+        group.userData.collide = true;
         const preEntry = { place: basePlace, px, pz, rotY, group, groundY, terrainY, eastParkingPortalAdded: false };
         const isPreMergedUnified = !!model.getObjectByName("ParkHills_Walkable_Surface");
         conformParkHillsCommunityModel(preEntry, model);
@@ -9896,6 +9898,7 @@ function buildPlaces(preloadedParkHills = null) {
         loading: false, inRange: true, baseDecided: null,
         eastParkingPortalAdded: usePreloaded ? preloadedParkHills.eastParkingPortalAdded : false,
       };
+      group.userData.collide = true; // 걷기 충돌(walk_collision.js)이 이 건물의 벽을 본다
       modelStreamEntries.push(streamEntry);
 
       // 교회는 지붕 위에 작은 첨탑 + 십자가를 얹는다
@@ -9916,6 +9919,7 @@ function buildPlaces(preloadedParkHills = null) {
       }
     } else {
       // 모델이 없어도 group(스커트 포함)은 거리 기준으로 보이기/숨기기 대상에 그대로 올린다.
+      group.userData.collide = true;
       placeVisibilityEntries.push({ place, px, pz, group });
     }
 
@@ -10823,7 +10827,7 @@ function loadCharacter() {
     // 옷 모델이 자기 동작을 들고 있으면(=기본 RISE) 그것부터, 없으면 공용 동작 묶음에서
     registerClips(mixer, actions, gltf.animations && gltf.animations.length ? gltf.animations : libClips);
     if (!gltf.animations || !gltf.animations.length) registerClips(mixer, actions, libClips);
-    // 넘어지기(falling_down)·일어나기(Stand_Up1) 동작을 백그라운드에서 미리 준비해 차에 치여도 즉시 재생되게 한다
+    // 넘어지기(falling_down)·일어나기(Stand_Up3) 동작을 백그라운드에서 미리 준비해 차에 치여도 즉시 재생되게 한다
     loadAnimLibraryExtra().then((extraClips) => {
       if (mixer && extraClips && extraClips.length) {
         registerClips(mixer, actions, extraClips);
@@ -11207,6 +11211,13 @@ function setFlyMode(on, { silent = false } = {}) {
     character.rotation.x = 0;
   }
   if (actions["Running"]) actions["Running"].timeScale = 1;
+  if (actions["Swim_Forward"]) actions["Swim_Forward"].timeScale = 1;
+  // 착지 동작(Dive_Down_and_Land)을 한 번 하고, 끝날 때까지는 제자리에 있는다
+  if (character && actions["Dive_Down_and_Land"] && !knockdownState) {
+    flyLanding = true;
+    if (!playKnockdownClip("Dive_Down_and_Land", { timeScale: 1.2, onFinished: () => { flyLanding = false; } })) flyLanding = false;
+    setTimeout(() => { flyLanding = false; }, 4000); // 혹시 끝 신호를 놓쳐도 멈춰 있지 않게
+  }
   const restoreMode = preFlyMoveMode || "walk";
   preFlyMoveMode = null;
   applyFlyCameraRange(false);
@@ -11219,6 +11230,7 @@ function setFlyMode(on, { silent = false } = {}) {
 }
 
 // ─── 자동차 충돌 넘어지기 · 일어나기 액션 ──────────────────────────────────
+let flyLanding = false; // 비행을 끝내고 착지 동작 중(끝날 때까지 못 움직인다)
 let knockdownState = null; // null | "falling" | "lying" | "standing"
 let knockdownTimer = 0;
 let knockdownImmunity = 0;
@@ -11296,11 +11308,14 @@ function triggerStandUp() {
   knockdownWantStand = false;
   knockdownTimer = 0;
   syncKnockdownButton();
+  // 일어나기는 Stand_Up3(rise4) — 아직 안 받았으면 예전 Stand_Up1로
+  const standClip = () => (actions["Stand_Up3"] ? "Stand_Up3" : actions["Stand_Up1"] ? "Stand_Up1" : null);
   const runStand = () => {
     if (knockdownState !== "standing") return;
-    if (actions["Stand_Up1"]) {
-      playKnockdownClip("Stand_Up1", {
-        timeScale: 1.75,
+    const clip = standClip();
+    if (clip) {
+      playKnockdownClip(clip, {
+        timeScale: clip === "Stand_Up3" ? 1.3 : 1.75,
         onFinished: finishStandUp,
       });
     } else {
@@ -11308,7 +11323,7 @@ function triggerStandUp() {
       finishStandUp();
     }
   };
-  if (actions["Stand_Up1"]) {
+  if (actions["Stand_Up3"]) {
     runStand();
   } else {
     loadAnimLibraryExtra().then((extraClips) => {
@@ -11673,6 +11688,44 @@ function blockedByFence(x, z) {
   }
   return false;
 }
+// ── 걷기 충돌(건물·담·난간 + 차) ──
+let walkCollision = null;
+function initWalkCollision() {
+  if (walkCollision || !scene) return;
+  walkCollision = createWalkCollision({
+    scene,
+    worldScale: WORLD_SCALE,
+    groundHeightAt: (x, z) => groundHeightAt(x, z),
+    // 지형(산·언덕 경사면)과 물은 벽이 아니다 — 지형 단차는 TERRAIN_STEP_MAX 규칙이 맡는다
+    isExcluded: (o) => {
+      if (waterMeshes.includes(o)) return true;
+      for (let q = o; q; q = q.parent) if (q === glbTerrain) return true;
+      return false;
+    },
+  });
+}
+// 차(승용차·택배차·버스)의 바닥 사각형 — 로이 몸 반지름만큼 넓혀서 본다
+const WALK_BODY_R = 0.18 * WORLD_SCALE;
+function blockedByVehicle(x, z, footRaw) {
+  for (const car of cars) {
+    if (!car.active || car.type === "moto") continue;
+    if (car.type === "bus" && busFlowState?.phase === "riding" && busFlowState.car === car) continue;
+    const vehH = car.type === "bus" ? 3.2 : car.type === "truck" ? 2.6 : 1.5; // 실제 m — 점프로 그보다 높이 뜨면 넘는다
+    if (footRaw > vehH) continue;
+    const dx = x - car.x, dz = z - car.z;
+    const along = dx * car.fx + dz * car.fz;
+    const side = dx * car.fz - dz * car.fx;
+    if (Math.abs(along) < car.len * 0.5 + WALK_BODY_R && Math.abs(side) < car.wid * 0.5 + WALK_BODY_R) return true;
+  }
+  return false;
+}
+function walkBlockedAt(x, z) {
+  const footRaw = jumping ? Math.max(0, (character.position.y - groundHeightAt(x, z, character.position.y)) / WORLD_SCALE) : 0;
+  if (blockedByVehicle(x, z, footRaw)) return true;
+  if (!walkCollision) initWalkCollision();
+  return !!walkCollision && walkCollision.blocked(x, z, footRaw);
+}
+
 // 방향키·WASD·화면 왼쪽 절반 터치 조이스틱은 모두 "지금 카메라가 보는 방향(camYaw)"을 기준으로 움직인다.
 const TERRAIN_STEP_MAX = 1.0 * WORLD_SCALE; // 한 걸음에 오르내릴 수 있는 땅 높이 차(raw 1m) — 경사로는 되고 옹벽은 안 된다
 const GROUND_FOLLOW_MAX_RATE = 2.0; // 초당 따라갈 수 있는 최대 높이 변화(world 단위) — 정상 경사로보다 훨씬 빨라서 안 느려지고, 끊긴 타일의 순간 단차만 눌러 걸러진다
@@ -11681,6 +11734,7 @@ function updateMovement(dt) {
   characterMoving = false;
   if (knockdownImmunity > 0) knockdownImmunity = Math.max(0, knockdownImmunity - dt);
   if (!character || dancing) return;
+  if (flyLanding) return;
   if (knockdownState) {
     knockdownTimer += dt;
     if (knockdownState === "falling") {
@@ -11755,13 +11809,16 @@ function updateMovement(dt) {
     const targetFlyY = groundHeightAt(character.position.x, character.position.z) + flyAltitude;
     const hoverBob = moving ? 0 : Math.sin((clock?.elapsedTime || 0) * 3.8) * 0.035;
     character.position.y += (targetFlyY + hoverBob - character.position.y) * Math.min(1, dt * 18);
-    const targetPitch = moving ? (moveMode === "run" ? 0.42 : 0.22) : 0;
+    // 날 때는 헤엄치듯: 움직이면 Swim_Forward, 떠 있으면 Swim_Idle (동작 자체가 몸을 눕혀서 따로 기울이지 않는다)
+    const flyMoveClip = actions["Swim_Forward"] ? "Swim_Forward" : "Running";
+    const flyIdleClip = actions["Swim_Idle"] ? "Swim_Idle" : "Idle_02";
+    const targetPitch = moving && flyMoveClip === "Running" ? (moveMode === "run" ? 0.42 : 0.22) : 0;
     character.rotation.x += (targetPitch - character.rotation.x) * Math.min(1, dt * 10);
     if (moving) {
-      playAction("Running");
-      if (actions["Running"]) actions["Running"].timeScale = moveMode === "run" ? 1.5 : 1.0;
+      playAction(flyMoveClip);
+      if (actions[flyMoveClip]) actions[flyMoveClip].timeScale = moveMode === "run" ? 1.5 : 1.0;
     } else {
-      playAction("Idle_02");
+      playAction(flyIdleClip);
     }
     flyHudTimer += dt;
     if (flyHudTimer >= 0.2) {
@@ -11825,6 +11882,16 @@ function updateMovement(dt) {
       if (!blockedByFence(nx, curZ)) nz = curZ;
       else if (!blockedByFence(curX, nz)) nx = curX;
       else { nx = curX; nz = curZ; }
+    }
+    // 건물 벽·기둥·담·난간(실제 모델 모양)과 차는 벽처럼 막는다 — 담·울타리는 점프로 넘을 수 있다
+    if (nx !== curX || nz !== curZ) {
+      const hit = (x, z) => walkBlockedAt(x, z);
+      // 이미 막힌 자리에 서 있으면(처음 놓인 곳·차가 다가온 경우) 빠져나가는 건 막지 않는다
+      if (!hit(curX, curZ) && hit(nx, nz)) {
+        if (nx !== curX && !hit(nx, curZ)) nz = curZ;
+        else if (nz !== curZ && !hit(curX, nz)) nx = curX;
+        else { nx = curX; nz = curZ; }
+      }
     }
     character.position.x = nx;
     character.position.z = nz;
@@ -12090,6 +12157,7 @@ function animate() {
   const ridingNow = busFlowState?.phase === "riding";
   const rideDt = ridingNow ? dt * busSpeedMultiplier : dt;
   updateMovement(dt);
+  if (character && !flyMode) { if (!walkCollision && ready) initWalkCollision(); walkCollision?.update(dt, character.position.x, character.position.z); }
   updateAnimTestChars(dt);
   updateFreeRoamClock(ridingNow ? dt * BUS_RIDE_CLOCK_SLOWDOWN * busSpeedMultiplier : dt);
   updateHomeReturnTrigger();
@@ -12118,6 +12186,7 @@ function animate() {
   updateLostChild(dt); // 길 잃은 아이(재이) — 등장·따라오기·도착 판정
   updateStreetFriend(dt); // 길에서 친구 만나기 — 어린이 행인과 마주치면 무작위로
   updateKarina(dt); // 산타카리나 — 보도를 혼자 걸어다닌다
+  updateStranger(dt); // 낯선 사람 — 마주치면 수상한 어른 이벤트, 도망가면 추격
   updateGeumbukCrowd(dt);
   updateSchoolZone(dt);
   updateSound(dt);
@@ -15265,27 +15334,85 @@ const PED_MODEL_RANGE = 16; // 이 거리(월드) 안쪽만
 const PED_TINTS = [0xffffff, 0xffe9d6, 0xe2ecff, 0xffe2e8, 0xe6f7e2, 0xfff6cf, 0xe9e2ff, 0xd8f2f0];
 let pedModelPool = []; // { root, mixer, action, walkAct, idleAct, mode, ped, file }
 let pedModelsReady = false;
-function setPedSlotAnim(slot, wantIdle, instant = false) {
-  const nextMode = wantIdle ? "idle" : "walk";
-  if (!slot.idleAct || slot.idleAct === slot.walkAct) {
-    slot.walkAct.paused = wantIdle;
-    slot.mode = nextMode;
-    return;
+// ── 행인 모델 동작 ──
+// 모델 종류(여자 어른·남자 어른·남자아이·여자아이)에 따라 걸음새가 다르고, 멈춰 설 때마다 상황에 맞는 동작을 고른다.
+// · 어른: 여자는 Walking_Woman, 남자는 Walking. 일부는 전화하며 걷는다(Walking_with_Phone).
+//   멈춰 서면 대기 동작 4가지 중 하나, 가끔은 멈춰서 통화(Phone_Conversation·Phone_Call_Gesture).
+// · 초등학생(gf·bf): 걷기도 하고 뛰어다니기도 한다 — 남자아이가 더 많이 뛴다(Skip_Forward·Running·RunFast).
+//   가끔 길에 잠깐 앉아 있고(Sit_Cross_Legged_on_Floor), 둘이 만나면 같이 서서 논다(Indoor_Play·penguin_walk).
+// 동작은 rise1~5 묶음에 있다(rise2~5는 받는 대로 붙고, 그 전엔 걷기·대기로 대신한다).
+const PED_IDLE_CLIPS = ["Idle", "Idle_02", "Idle_3", "Idle_6"];
+const PED_PHONE_STAND_CLIPS = ["Phone_Conversation", "Phone_Call_Gesture"];
+const PED_KID_PLAY_CLIPS = ["Indoor_Play", "penguin_walk"];
+const PED_KID_SIT_CLIP = "Sit_Cross_Legged_on_Floor";
+const PED_ONCE_CLIPS = new Set([PED_KID_SIT_CLIP]); // 한 번 하고 그 자세로 멈춰 있는 동작(앉기)
+// [클립, 확률, 이동 속도 배율]
+const PED_GAITS = {
+  woman: [["Walking_Woman", 0.8, 1], ["Walking_with_Phone", 0.2, 0.85]],
+  man: [["Walking", 0.8, 1], ["Walking_with_Phone", 0.2, 0.85]],
+  boy: [["Walking", 0.35, 1], ["Skip_Forward", 0.2, 1.4], ["Running", 0.27, 2.0], ["RunFast", 0.18, 2.6]],
+  girl: [["Walking", 0.65, 1], ["Skip_Forward", 0.17, 1.4], ["Running", 0.18, 2.0]],
+};
+const pedClipMap = new Map(); // 클립 이름 → AnimationClip(행인 모델이 같이 쓴다)
+function pedKindOfFile(file) {
+  if (/char_gf/.test(file)) return "girl";
+  if (/char_bf|babyman/.test(file)) return "boy";
+  if (/woman|mom|karina/.test(file)) return "woman";
+  return "man";
+}
+function pickPedGait(ped, kind) {
+  const list = PED_GAITS[kind] || PED_GAITS.man;
+  let r = Math.random();
+  let g = list[0];
+  for (const it of list) { if ((r -= it[1]) <= 0) { g = it; break; } }
+  if (!pedClipMap.has(g[0])) g = [kind === "woman" && pedClipMap.has("Walking_Woman") ? "Walking_Woman" : "Walking", 1, 1];
+  ped.gait = g[0];
+  ped.gaitMul = g[2];
+  ped.gaitKind = kind;
+}
+function pedClipAction(slot, name) {
+  let a = slot.acts[name];
+  if (!a) {
+    const clip = pedClipMap.get(name);
+    if (!clip) return null;
+    a = slot.acts[name] = slot.mixer.clipAction(clip);
+    if (PED_ONCE_CLIPS.has(name)) { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; }
   }
-  if (slot.mode === nextMode && !instant) return;
-  const from = nextMode === "idle" ? slot.walkAct : slot.idleAct;
-  const to = nextMode === "idle" ? slot.idleAct : slot.walkAct;
-  to.paused = false;
+  return a;
+}
+function playPedSlotClip(slot, name, instant = false) {
+  if (slot.clip === name && !instant) return;
+  const to = pedClipAction(slot, name) || pedClipAction(slot, "Walking");
+  if (!to) return;
+  const from = slot.cur;
+  for (const a of Object.values(slot.acts)) if (a !== to && a !== from) a.stop();
   to.enabled = true;
-  if (instant) {
-    from.stop();
-    to.reset().setEffectiveWeight(1).play();
-    to.time = Math.random() * (to.getClip().duration || 1);
+  to.paused = false;
+  to.timeScale = 1;
+  to.reset().setEffectiveWeight(1).play();
+  if (instant || !from || from === to) {
+    if (from && from !== to) from.stop();
+    if (!PED_ONCE_CLIPS.has(name)) to.time = Math.random() * (to.getClip().duration || 1); // 다 같이 발 맞추지 않게
   } else {
-    to.reset().setEffectiveWeight(1).play();
-    to.crossFadeFrom(from, 0.22, false);
+    to.crossFadeFrom(from, 0.25, false);
   }
-  slot.mode = nextMode;
+  slot.cur = to;
+  slot.clip = name;
+}
+function setPedSlotAnim(slot, ped, standing, instant = false) {
+  if (instant || ped.gaitKind !== slot.kind) pickPedGait(ped, slot.kind);
+  let name;
+  if (standing) {
+    if (!ped.standClip || !pedClipMap.has(ped.standClip)) ped.standClip = PED_IDLE_CLIPS[Math.floor(Math.random() * PED_IDLE_CLIPS.length)];
+    name = pedClipMap.has(ped.standClip) ? ped.standClip : "Idle";
+  } else {
+    if (ped.standClip) {
+      ped.standClip = null;
+      if (ped.kid && Math.random() < 0.5) pickPedGait(ped, slot.kind); // 아이는 다시 걸을 때 걷다 뛰다 바뀐다
+    }
+    name = ped.gait || "Walking";
+  }
+  playPedSlotClip(slot, name, instant);
 }
 function buildPedestrianModels() {
   if (pedModelsReady || !PED_COUNT) return;
@@ -15294,6 +15421,7 @@ function buildPedestrianModels() {
     loadAnimLibrary(),
     ...PED_MODEL_FILES.map((f) => gltfLoader.loadAsync(`models/${f}?v=${ASSET_VERSION}`).catch(() => null)),
   ]).then(([libClips, ...gltfs]) => {
+    libClips.forEach((c) => { if (!pedClipMap.has(c.name)) pedClipMap.set(c.name, c); });
     const walk = libClips.find((c) => c.name === "Walking") || libClips[0];
     const idle = libClips.find((c) => c.name === "Idle" || c.name === "Idle_02") || walk;
     // 어떤 파일의 모델인지 칸에 같이 적어 둔다(어린이 모델 gf·bf는 길에서 친구로 만날 수 있다)
@@ -15314,13 +15442,13 @@ function buildPedestrianModels() {
       });
       scene.add(root);
       const mx = new THREE.AnimationMixer(root);
-      const walkAct = mx.clipAction(walk);
-      const idleAct = idle && idle !== walk ? mx.clipAction(idle) : walkAct;
-      walkAct.play();
-      walkAct.time = Math.random() * walk.duration; // 다 같이 발 맞춰 걷지 않게 시작을 흩는다
-      pedModelPool.push({ root, mixer: mx, action: walkAct, walkAct, idleAct, mode: "walk", ped: null, file: base.file });
+      const slot = { root, mixer: mx, acts: {}, cur: null, clip: null, ped: null, file: base.file, kind: pedKindOfFile(base.file) };
+      playPedSlotClip(slot, "Walking", true);
+      pedModelPool.push(slot);
     }
   });
+  // 여자 걸음·전화·앉기·놀기 같은 동작은 추가 묶음(rise2~5)에 있다 — 받는 대로 쓴다
+  loadAnimLibraryExtra().then((clips) => { clips.forEach((c) => { if (!pedClipMap.has(c.name)) pedClipMap.set(c.name, c); }); });
 }
 // 가까운 행인부터 모델을 입힌다. 모델을 입은 사람은 박스로는 안 그린다.
 // 칸(모델 종류·색)은 한 번 입힌 사람에게 계속 붙여 둔다 — 매 프레임 거리 순서대로 칸을 다시 나눠 주면
@@ -15343,8 +15471,10 @@ function assignPedestrianModels(cp) {
   // 새로 들어온 사람에게 빈 칸을 준다(자기 칸이 비었으면 그 칸 먼저)
   near.forEach(({ p }) => {
     if (held.has(p) && held.get(p).ped === p) return;
+    // 아이는 아이 모델(gf·bf), 어른은 어른 모델을 먼저 준다 — 없으면 아무 빈 칸
+    const fits = (s) => (s.kind === "boy" || s.kind === "girl") === !!p.kid;
     const pref = pedModelPool[(peds.indexOf(p) >>> 0) % pedModelPool.length];
-    const slot = !pref.ped ? pref : pedModelPool.find((s) => !s.ped);
+    const slot = (!pref.ped && fits(pref) ? pref : null) || pedModelPool.find((s) => !s.ped && fits(s)) || (!pref.ped ? pref : pedModelPool.find((s) => !s.ped));
     if (slot) {
       slot.ped = p;
       slot.justAssigned = true;
@@ -15459,10 +15589,13 @@ function updatePedestrians(dt) {
         if (!b.active || b.type === "suspicious" || b.talking || b.state !== "walk" || (b.chatCooldown || 0) > 0) continue;
         const d = Math.hypot(a.x - b.x, a.z - b.z);
         if (d > 0.45 && d < 1.25) {
-          const dur = 3.0 + Math.random() * 2.5;
+          // 초등학생 둘이면 같이 서서 논다(같은 놀이 동작), 어른이면 서서 이야기
+          const kids = a.kid && b.kid;
+          const dur = kids ? 7 + Math.random() * 5 : 3.0 + Math.random() * 2.5;
+          const play = kids ? PED_KID_PLAY_CLIPS[Math.floor(Math.random() * PED_KID_PLAY_CLIPS.length)] : null;
           const dx = b.x - a.x, dz = b.z - a.z;
-          a.state = "chat"; a.idleTimer = dur; a.fx = dx / d; a.fz = dz / d; a.chatCooldown = 28 + Math.random() * 20;
-          b.state = "chat"; b.idleTimer = dur; b.fx = -dx / d; b.fz = -dz / d; b.chatCooldown = 28 + Math.random() * 20;
+          a.state = "chat"; a.idleTimer = dur; a.fx = dx / d; a.fz = dz / d; a.chatCooldown = 28 + Math.random() * 20; a.standClip = play;
+          b.state = "chat"; b.idleTimer = dur; b.fx = -dx / d; b.fz = -dz / d; b.chatCooldown = 28 + Math.random() * 20; b.standClip = play;
           break;
         }
       }
@@ -15658,7 +15791,7 @@ function updatePedestrians(dt) {
     } else {
       // 기본 보도 보행 ("walk")
       const path = ped.path;
-      ped.d += ped.dir * ped.speed * dt;
+      ped.d += ped.dir * ped.speed * (ped.usingModel ? ped.gaitMul || 1 : 1) * dt; // 뛰는 아이는 그만큼 빨리
       let hitEnd = false;
       if (ped.d >= path.len) { ped.d = path.len; ped.dir = -1; hitEnd = true; }
       if (ped.d <= 0) { ped.d = 0; ped.dir = 1; hitEnd = true; }
@@ -15699,6 +15832,14 @@ function updatePedestrians(dt) {
         ped.state = "idleStop";
         ped.idleTimer = 2.4 + Math.random() * 3.4;
         ped.idleCooldown = 20 + Math.random() * 24;
+        ped.standClip = null;
+        if (ped.kid && Math.random() < 0.35) {
+          ped.standClip = PED_KID_SIT_CLIP; // 길에 잠깐 앉아 있는 아이
+          ped.idleTimer = 8 + Math.random() * 7;
+        } else if (!ped.kid && Math.random() < 0.3) {
+          ped.standClip = PED_PHONE_STAND_CLIPS[Math.floor(Math.random() * PED_PHONE_STAND_CLIPS.length)]; // 멈춰서 통화
+          ped.idleTimer = 6 + Math.random() * 6;
+        }
         if (shopDir) { fx = shopDir[0]; fz = shopDir[1]; }
         isStanding = true;
       }
@@ -15719,7 +15860,7 @@ function updatePedestrians(dt) {
         slot.root.position.set(ped.x, groundY, ped.z);
         slot.root.rotation.y = Math.atan2(fx, fz);
         slot.root.scale.setScalar(ped.kid ? CHAR_SCALE * KID_SCALE : CHAR_SCALE);
-        setPedSlotAnim(slot, isStanding, !!slot.justAssigned);
+        setPedSlotAnim(slot, ped, isStanding, !!slot.justAssigned);
         slot.justAssigned = false;
         slot.mixer.update(dt * (isStanding ? 1 : walkSpeedMult));
         return; // 박스로는 안 그린다
@@ -16982,6 +17123,179 @@ function updateKarina(dt) {
     // TODO(§13-6): 산타카리나 이벤트를 정하면 여기서 시작한다.
   }
 }
+
+// ════════════════════════════════════════════════════════════════════════════
+// ── 낯선 사람(stranger) — 보도를 걷다가 로이와 마주치면 "수상한 어른" 이벤트 ──
+// 이벤트는 main.js(events.json의 stranger)가 띄운다. 거기서 "🏃 도망간다"를 고르면 main.js가
+// window.start3DStrangerChase()를 불러 여기서 추격을 돌린다: 10초 동안 뛰어서 따라오고, 잡히면 "caught",
+// 끝까지 도망치면 "escaped"를 돌려준다(결과 대사·능력치는 main.js가 처리).
+// 모델: models/char_stranger.glb가 있으면 그걸, 없으면 어른 남자 행인 모델을 쓴다.
+// ════════════════════════════════════════════════════════════════════════════
+const STRANGER_MODEL_FILES = ["char_stranger.glb", "char_man1.glb"];
+const STRANGER_WALK_SPEED = 0.5; // 월드/초 — 보통 행인 걸음
+const STRANGER_MEET_RADIUS = 0.55; // 이 안으로 가까워지면 말을 건다(약 3.7m)
+const STRANGER_DESPAWN_DIST = 40; // 로이에게서 이만큼 멀어지면 치우고 나중에 다시 등장
+const STRANGER_RESPAWN_SEC = [70, 140]; // 다시 나타날 때까지(초)
+const STRANGER_CHASE_SEC = 10;
+const STRANGER_CHASE_RATIO = 0.75; // 로이가 지금 낼 수 있는 속도(뛰기, 막혔으면 걷기)의 이만큼 — 계속 달리면 도망칠 수 있고 벽에 막히거나 멈추면 잡힌다
+const STRANGER_CHASE_DELAY = 1.5; // "도망간다"를 고른 뒤 낯선 사람이 이만큼 서서 소리치다 쫓아온다(로이가 출발할 틈)
+const STRANGER_LEAVE_SPEED = WALK_SPEED * 0.8;
+const STRANGER_CATCH_DIST = 0.2;
+let strangerNpc = null; // { c, state: "wander"|"talk"|"chase"|"leave", path, d, dir, cd }
+let strangerLoading = false;
+let strangerRespawnCd = 25;
+let strangerChaseResolve = null;
+
+function loadStrangerChar() {
+  const tryLoad = (i) => (i >= STRANGER_MODEL_FILES.length
+    ? Promise.resolve(null)
+    : gltfLoader.loadAsync(`models/${STRANGER_MODEL_FILES[i]}?v=${ASSET_VERSION}`).then(
+      () => loadEventCharacter(STRANGER_MODEL_FILES[i], { extra: true }),
+      () => tryLoad(i + 1)
+    ));
+  return tryLoad(0);
+}
+function spawnStranger() {
+  const spot = findSidewalkSpot(10, 28, 80);
+  if (!spot) return false;
+  const n = strangerNpc;
+  n.path = spot.path;
+  n.d = Math.random() * spot.path.len;
+  n.dir = Math.random() < 0.5 ? 1 : -1;
+  const q = pointAlongPolyline(n.path.pts, n.d);
+  n.c.root.position.set(q.x, groundHeightAt(q.x, q.z), q.z);
+  n.c.root.scale.setScalar(CHAR_SCALE);
+  n.c.root.visible = true;
+  n.state = "wander";
+  playEventCharClip(n.c, "Walking");
+  return true;
+}
+function hideStranger() {
+  if (!strangerNpc) return;
+  strangerNpc.c.root.visible = false;
+  strangerNpc.state = "off";
+  strangerRespawnCd = STRANGER_RESPAWN_SEC[0] + Math.random() * (STRANGER_RESPAWN_SEC[1] - STRANGER_RESPAWN_SEC[0]);
+}
+// 벽(걷기 충돌)에 막히면 미끄러지듯 비켜 간다
+function moveNpcWithCollision(root, dx, dz) {
+  const x = root.position.x, z = root.position.z;
+  const nx = x + dx, nz = z + dz;
+  const hit = (a, b) => !!walkCollision && walkCollision.blocked(a, b, 0);
+  if (!hit(nx, nz) || hit(x, z)) root.position.set(nx, root.position.y, nz);
+  else if (!hit(nx, z)) root.position.x = nx;
+  else if (!hit(x, nz)) root.position.z = nz;
+  root.position.y = groundHeightAt(root.position.x, root.position.z, root.position.y);
+}
+function canMeetStranger() {
+  return !currentErrand && !flyMode && !knockdownState && !dancing && !is3DWorldPaused()
+    && busFlowState?.phase !== "riding" && !streetFriend
+    && !(jaei && jaei.state !== "idle" && jaei.state !== "done" && jaei.state !== "left")
+    && (!window.canMeetStranger3D || window.canMeetStranger3D());
+}
+function updateStranger(dt) {
+  if (!character) return;
+  if (!strangerNpc) {
+    if (strangerLoading) return;
+    strangerLoading = true;
+    loadStrangerChar().then((c) => {
+      if (!c) return;
+      strangerNpc = { c, state: "off" };
+    });
+    return;
+  }
+  const n = strangerNpc, c = n.c, cp = character.position, r = c.root;
+  c.mixer.update(dt);
+  if (n.state === "off") {
+    strangerRespawnCd -= dt;
+    if (strangerRespawnCd <= 0 && !currentErrand && !flyMode && busFlowState?.phase !== "riding" && !spawnStranger()) strangerRespawnCd = 5;
+    return;
+  }
+  const dRoy = Math.hypot(cp.x - r.position.x, cp.z - r.position.z);
+  if (n.state === "wander") {
+    if (dRoy > STRANGER_DESPAWN_DIST) { hideStranger(); return; }
+    if (is3DWorldPaused()) return;
+    n.d += STRANGER_WALK_SPEED * n.dir * dt;
+    if (n.d <= 0 || n.d >= n.path.len) { n.dir *= -1; n.d = Math.min(n.path.len, Math.max(0, n.d)); }
+    const q = pointAlongPolyline(n.path.pts, n.d);
+    const mx = q.x - r.position.x, mz = q.z - r.position.z;
+    r.position.set(q.x, groundHeightAt(q.x, q.z), q.z);
+    if (Math.hypot(mx, mz) > 1e-4) r.rotation.y = Math.atan2(mx, mz);
+    playEventCharClip(c, "Walking");
+    n.cd = Math.max(0, (n.cd || 0) - dt);
+    if (dRoy < STRANGER_MEET_RADIUS && !n.cd && canMeetStranger()) {
+      n.state = "talk";
+      faceEachOther(character, r);
+      playEventCharClip(c, "Idle");
+      window.noteStranger3DMet?.();
+      Promise.resolve(window.on3DNpcEncounter?.("stranger")).catch(() => {}).finally(() => {
+        // 추격 중이면 추격이 끝날 때 떠난다
+        if (strangerNpc && strangerNpc.state === "talk") strangerNpc.state = "leave";
+      });
+    }
+    return;
+  }
+  if (n.state === "talk") {
+    r.rotation.y = Math.atan2(cp.x - r.position.x, cp.z - r.position.z);
+    return;
+  }
+  if (n.state === "chase") {
+    if (is3DWorldPaused()) return;
+    n.chaseT -= dt;
+    const sec = Math.ceil(Math.max(0, n.chaseT));
+    if (sec !== n.lastSec) { n.lastSec = sec; if (sec > 0) showBottomToast(`🏃 도망쳐! 낯선 사람이 쫓아온다 · ${sec}초`, 1200); }
+    if (n.chaseT <= 0) { endStrangerChase("escaped"); return; }
+    const ux = (cp.x - r.position.x) / (dRoy || 1), uz = (cp.z - r.position.z) / (dRoy || 1);
+    if (STRANGER_CHASE_SEC - n.chaseT < STRANGER_CHASE_DELAY) { // 잠깐 서서 "거기 서!" 하다가 출발
+      r.rotation.y = Math.atan2(ux, uz);
+      playEventCharClip(c, "Idle");
+      return;
+    }
+    if (dRoy < STRANGER_CATCH_DIST) { endStrangerChase("caught"); return; }
+    const royMax = runLockReason() ? WALK_SPEED : RUN_SPEED;
+    const step = Math.min(dRoy, royMax * STRANGER_CHASE_RATIO * dt);
+    moveNpcWithCollision(r, ux * step, uz * step);
+    r.rotation.y = Math.atan2(ux, uz);
+    playEventCharClip(c, c.actions.RunFast ? "RunFast" : "Running");
+    return;
+  }
+  if (n.state === "caught") {
+    r.rotation.y = Math.atan2(cp.x - r.position.x, cp.z - r.position.z);
+    return;
+  }
+  if (n.state === "leave") {
+    // 로이 반대쪽으로 빠르게 걸어가다 멀어지면 사라진다
+    const ux = (r.position.x - cp.x) / (dRoy || 1), uz = (r.position.z - cp.z) / (dRoy || 1);
+    moveNpcWithCollision(r, ux * STRANGER_LEAVE_SPEED * dt, uz * STRANGER_LEAVE_SPEED * dt);
+    r.rotation.y = Math.atan2(ux, uz);
+    playEventCharClip(c, "Running");
+    n.leaveT = (n.leaveT || 0) + dt;
+    if (dRoy > 12 || n.leaveT > 10) { n.leaveT = 0; hideStranger(); }
+  }
+}
+function endStrangerChase(outcome) {
+  const n = strangerNpc;
+  if (!n) return;
+  n.state = outcome === "caught" ? "caught" : "leave";
+  if (outcome === "caught") playEventCharClip(n.c, "Idle");
+  const res = strangerChaseResolve;
+  strangerChaseResolve = null;
+  res?.(outcome);
+}
+// main.js가 "🏃 도망간다"를 고르면 부른다 — 3D 낯선 사람이 없으면 null(그쪽에서 무작위로 정한다)
+window.start3DStrangerChase = function start3DStrangerChase() {
+  const n = strangerNpc;
+  if (!n || !character || (n.state !== "talk" && n.state !== "wander")) return Promise.resolve(null);
+  n.state = "chase";
+  n.chaseT = STRANGER_CHASE_SEC;
+  n.lastSec = null;
+  if (moveMode !== "run") setMoveMode("run");
+  showBottomToast(`😨 "거기 서!" — 🏃 빨리 도망쳐! (${STRANGER_CHASE_SEC}초)`, 1600);
+  return new Promise((resolve) => { strangerChaseResolve = resolve; });
+};
+// 잡힌 뒤 결과 대사가 끝나면 main.js가 불러서 낯선 사람을 떠나보낸다(주변 어른이 구해 줌)
+window.finish3DStrangerEncounter = function finish3DStrangerEncounter() {
+  if (strangerNpc && strangerNpc.state !== "off") { strangerNpc.state = "leave"; strangerNpc.cd = 30; }
+};
 
 // ════════════════════════════════════════════════════════════════════════════
 // ── 금북초등학교 등교~하교 시간(08:30~16:30) 교정·운동장 활동 군중 & 축구 경기 ──
