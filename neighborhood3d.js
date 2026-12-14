@@ -12875,6 +12875,16 @@ const CAR_MODEL_FILES = {
   police: "models/car_police.glb", // 경찰차는 원색 도장만 사용(색상 변경 제외)
   taxi: "models/car_taxi.glb",
 };
+// ── 차 상세도(LOD) — 실제 차종 모델(삼각형 1.2만)은 카메라에 가까운 몇 대만, 나머지는 예전 단순형(250개) ──
+// 멀리 있는 차는 화면에서 몇 픽셀이라 차종 구분이 안 된다. 색·크기·불빛(제동등·깜빡이)은 단순형에도 그대로 나온다.
+const CAR_DETAIL_NEAR = 5; // 실제 모델로 그리는 최대 대수
+const CAR_DETAIL_RANGE = 7; // 이 거리(월드, 약 47m) 안쪽만
+const CAR_LOD_PROXY = { palisade: "sorento", gv80: "sorento" }; // 그 밖의 무거운 차종은 avante
+const CAR_LIGHT_KEYS = new Set(["ray", "sorento", "avante", "taxi"]); // 원래 단순형 — 바꿀 필요 없다
+function carProxyKey(carKey) {
+  if (CAR_LIGHT_KEYS.has(carKey) || carKey === "truck") return null;
+  return CAR_LOD_PROXY[carKey] || "avante";
+}
 const CAR_MODEL_VERSION = "20261213i"; // 차종 GLB만 갱신해 지형 캐시는 유지한다
 const OPTIONAL_VEHICLE_GLBS = {
   truck: "models/car_truck.glb", // 사용자가 나중에 택배 탑차 GLB를 넣으면 자동으로 교체된다
@@ -12888,7 +12898,9 @@ function loadCarModels() {
       `${path}?v=${CAR_MODEL_VERSION}`,
       (gltf) => {
         const model = gltf.scene;
-        model.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+        // 차는 그림자 지도에 안 그린다 — 차 밑 원형 그림자(shadow 인스턴스)가 이미 있어서, 1.2만 삼각형짜리
+        // 차체를 그림자용으로 한 번 더 그리는 값에 비해 보이는 차이가 거의 없다
+        model.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = true; } });
         carModelCache[key] = model;
       },
       undefined,
@@ -13117,7 +13129,8 @@ function makeLampGlowTexture() {
 // clone()해서 색을 입힌다(원본 재질을 직접 바꾸면 같은 차종 전부가 같이 바뀐다). 한 번 만든
 // model은 재스폰 때도 그대로 재사용 — 매번 다시 만들지 않는다.
 function ensureCarVisual(car) {
-  if (car.model || (car.type !== "car" && car.type !== "truck")) return;
+  if (car.type === "car") { ensureCarLodModels(car); return; }
+  if (car.model || car.type !== "truck") return;
   let model = null;
   if (car.type === "truck") {
     const base = carModelCache.truck;
@@ -13127,19 +13140,8 @@ function ensureCarVisual(car) {
       model = makeDeliveryTruckModel(car.color, car.stripeColor || TRUCK_STRIPE_COLORS[0]);
     }
   } else {
-    const base = carModelCache[car.carKey];
-    if (!base) return; // 아직 로드 전 — 모델이 도착할 때까지 이 차는 안 보인다
-    model = base.clone();
-    const lampUniform = { value: new THREE.Vector4(0, 0, 0, 0) };
-    car.lampUniform = lampUniform;
-    model.traverse((o) => {
-      if (o.isMesh) {
-        o.material = o.material.clone();
-        o.material.color.setHex(car.carKey === "police" ? 0xffffff : car.color);
-        const hasPaintMask = car.carKey !== "police" && (o.material.userData?.paintMaskAlpha || /PaintMask/i.test(o.material.name || ""));
-        applyCarSurfaceShader(o.material, o, hasPaintMask, lampUniform);
-      }
-    });
+    ensureCarLodModels(car);
+    return;
   }
   model.scale.setScalar(WORLD_SCALE);
   model.visible = false;
@@ -13147,6 +13149,73 @@ function ensureCarVisual(car) {
   scene.add(model);
   car.model = model;
   car.visBox = measureVehicleBox(model);
+}
+
+// 승용차 한 대의 모델 만들기 — 무거운 차종이면 실제 모델(modelHi)과 단순형(modelLo) 두 벌을 만들어 두고
+// 매 프레임 updateCarLod가 가까운 몇 대만 실제 모델로 보여 준다. 두 벌은 불빛 상태(lampUniform)를 함께 쓴다.
+function makeCarModelFrom(car, key) {
+  const base = carModelCache[key];
+  if (!base) return null;
+  const model = base.clone();
+  if (!car.lampUniform) car.lampUniform = { value: new THREE.Vector4(0, 0, 0, 0) };
+  const isPolice = car.carKey === "police";
+  model.traverse((o) => {
+    if (o.isMesh) {
+      o.material = o.material.clone();
+      o.material.color.setHex(isPolice ? 0xffffff : car.color);
+      const hasPaintMask = !isPolice && (o.material.userData?.paintMaskAlpha || /PaintMask/i.test(o.material.name || ""));
+      applyCarSurfaceShader(o.material, o, hasPaintMask, car.lampUniform);
+    }
+  });
+  model.scale.setScalar(WORLD_SCALE);
+  model.visible = false;
+  model.rotation.order = "YXZ";
+  scene.add(model);
+  return { model, box: measureVehicleBox(model) };
+}
+function ensureCarLodModels(car) {
+  const proxyKey = carProxyKey(car.carKey);
+  if (!car.modelHi) {
+    const hi = makeCarModelFrom(car, car.carKey);
+    if (hi) { car.modelHi = hi.model; car.boxHi = hi.box; }
+  }
+  if (proxyKey && !car.modelLo) {
+    const lo = makeCarModelFrom(car, proxyKey);
+    if (lo) { car.modelLo = lo.model; car.boxLo = lo.box; }
+  }
+  // 아직 정해지지 않았으면 있는 것부터 쓴다(정확한 선택은 updateCarLod가 한다)
+  if (!car.model) {
+    const useHi = car.modelHi && (!car.modelLo || car.lodHi);
+    car.model = useHi ? car.modelHi : (car.modelLo || null);
+    car.visBox = useHi ? car.boxHi : car.boxLo;
+  }
+}
+// 카메라에 가까운 CAR_DETAIL_NEAR대만 실제 모델로 — 이미 실제 모델인 차는 조금 유리하게 쳐서(0.8배)
+// 경계에서 두 차가 번갈아 바뀌며 깜빡이지 않게 한다
+const _carLodList = [];
+function updateCarLod() {
+  if (!camera) return;
+  const cp = camera.position;
+  _carLodList.length = 0;
+  for (const car of cars) {
+    if (car.type !== "car" || !car.active || !car.modelLo) continue;
+    let d = Math.hypot(car.x - cp.x, car.z - cp.z);
+    if (car.lodHi) d *= 0.8;
+    if (d < CAR_DETAIL_RANGE) _carLodList.push([d, car]);
+    else car.lodHi = false;
+  }
+  _carLodList.sort((a, b) => a[0] - b[0]);
+  _carLodList.forEach(([, car], i) => { car.lodHi = i < CAR_DETAIL_NEAR; });
+  for (const car of cars) {
+    if (car.type !== "car" || !car.modelLo) continue;
+    const useHi = car.lodHi && car.modelHi;
+    const want = useHi ? car.modelHi : car.modelLo;
+    if (car.model !== want) {
+      if (car.model) car.model.visible = false;
+      car.model = want;
+      car.visBox = useHi ? car.boxHi : car.boxLo;
+    }
+  }
 }
 let carRoads = null; // 도로별 정보(차가 달릴 수 있는 도로만 drivable)
 let carNodes = null;
@@ -14513,10 +14582,19 @@ function updateCars(totalDt) {
     m.multiplyMatrices(base, part.makeTranslation(lx, ly, lz));
     mesh.setMatrixAt(idx, m.multiply(sc.makeScale(sx, sy, 1)));
   };
-  cars.forEach((c) => { if (c.model) c.model.visible = false; }); // 이번 프레임에 active인 승용차·택배차·버스만 다시 켠다
+  cars.forEach((c) => {
+    if (c.model) c.model.visible = false; // 이번 프레임에 active인 승용차·택배차·버스만 다시 켠다
+    if (c.modelHi) c.modelHi.visible = false;
+    if (c.modelLo) c.modelLo.visible = false;
+  });
   cars.forEach((car) => {
     if (!car.active) return;
-    if (car.type === "car" || car.type === "truck") ensureCarVisual(car); // 처음 등장할 때 딱 한 번만 생성
+    if (car.type === "truck" || (car.type === "car" && (!car.model || !car.modelHi || (carProxyKey(car.carKey) && !car.modelLo)))) ensureCarVisual(car); // 모델이 다 생길 때까지만
+  });
+  updateCarLod();
+  cars.forEach((car) => {
+    if (!car.active) return;
+    if (car.type === "truck") { /* 위에서 준비했다 */ }
     else if (car.type === "bus") ensureBusVisual(car);
     // 실제 지형: 차 앞뒤 끝의 높이로 앞뒤 기울기, 가운데 높이로 위치
     const hl = car.len * 0.5;
