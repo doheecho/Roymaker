@@ -166,7 +166,7 @@ const TYPE_STYLE = {
   "대형마트": { w: 20, d: 16, color: 0xc81432 },
   "편의점": { w: 10, d: 9, color: 0x6a2c91 },
   "식당": { w: 11, d: 10, color: 0xe0a040 },
-  "버스정류장": { w: 3, d: 2, color: 0xb8c4cc }, // TYPE_STYLE에 없어서 "기타"(12x10) 박스로 대체되던 것 — 실제 asset_버스정류장.glb가 스트리밍되기 전 임시 박스가 건물 크기로 커 보이던 문제(금파힐후문 근처에서 확인)
+  "버스정류장": { w: 4.5, d: 3, color: 0xb8c4cc }, // 정류장 1.5배(BUS_STOP_SCALE)에 맞춘 크기. TYPE_STYLE에 없어서 "기타"(12x10) 박스로 대체되던 것 — 실제 asset_버스정류장.glb가 스트리밍되기 전 임시 박스가 건물 크기로 커 보이던 문제(금파힐후문 근처에서 확인)
 };
 const NAME_COLOR_OVERRIDE = {
   "파리바게뜨": 0x163a73,
@@ -9563,6 +9563,12 @@ function pressBusStopBell() {
 // 지도 위 여러 자리에 똑같이 반복되는 모델(지금은 버스정류장 쉘터 하나뿐)은 자리마다 따로
 // 불러오면(파싱·GPU 업로드 중복) 낭비라, 맨 처음 한 번만 받아 둔 원본을 clone()해서 쓴다 —
 // 이후 지형 맞춤·메시 합치기 등은 각 clone마다 평소대로 그대로 거친다(자리·지형이 저마다 다르니까).
+// 버스정류장은 쉘터 glb가 실제보다 작게 만들어져 있어서, 지도에 놓인 모든 정류장(앞으로 추가될 것 포함)을
+// 기본 1.5배로 키운다. 장소에 scaleRatio를 따로 넣으면 그 값을 그대로 쓴다.
+const BUS_STOP_SCALE = 1.5;
+function placeScaleRatio(place) {
+  return place.scaleRatio ?? (place.type === "버스정류장" ? BUS_STOP_SCALE : 1);
+}
 const SHARED_PLACE_MODEL_PATHS = new Set(["models/asset_버스정류장.glb"]);
 const sharedPlaceModelCache = {}; // path → 원본 gltf.scene(절대 직접 쓰지 않고 clone()만 꺼내 쓴다)
 
@@ -9596,7 +9602,7 @@ function onPlaceModelReady(entry, gltf) {
       const curDist = character ? Math.hypot(character.position.x - entry.px, character.position.z - entry.pz) : Infinity;
       if (curDist > modelUnloadRangeFor(entry.place.id)) return;
       const model = gltf.scene;
-      const modelScale = WORLD_SCALE * (entry.place.scaleRatio ?? 1);
+      const modelScale = WORLD_SCALE * placeScaleRatio(entry.place);
       model.scale.setScalar(modelScale);
       model.position.set(entry.px, 0, entry.pz);
       model.rotation.y = entry.place.rotationDeg != null ? THREE.MathUtils.degToRad(entry.place.rotationDeg) : entry.rotY;
@@ -9723,7 +9729,7 @@ function preloadParkHillsBaseModel() {
         const group = new THREE.Group();
         group.position.y = terrainY + groundY;
         const model = gltf.scene;
-        const modelScale = WORLD_SCALE * (basePlace.scaleRatio ?? 1);
+        const modelScale = WORLD_SCALE * placeScaleRatio(basePlace);
         model.scale.setScalar(modelScale);
         model.position.set(px, 0, pz);
         model.rotation.y = basePlace.rotationDeg != null ? THREE.MathUtils.degToRad(basePlace.rotationDeg) : rotY;
@@ -9926,12 +9932,15 @@ function buildPlaces(preloadedParkHills = null) {
     if (isCommBase) return; // 단지 통합 바닥면 모델은 공중 라벨을 띄우지 않는다
     if (place.noLabel) return; // 같은 단지의 다른 동 — 이름표는 단지마다 한 동만 띄운다(map_data.js noLabel)
 
-    const labelText = place.home ? "🏠 우리집" : place.name;
-    const label = makeLabelSprite(labelText, place.home ? 0.065 : 0.045);
+    const labelText = place.home ? "🏠 우리집" : String(place.name ?? "").trim();
     const terrainLift = terrainAt(px, pz); // (예전) 금호파크힐스 구역 단차 — 이름표는 그림 셰이더가 아니라서 직접 올린다
-    label.position.set(px, terrainY + groundY + terrainLift + height + 1.1, pz);
-    label.userData.placeId = place.id; // updateLabelVisibility에서 거리·목적지 판정에 쓴다
-    scene.add(label);
+    // 이름이 비었거나 공백뿐인 장소는 빈 이름표를 띄우지 않는다(심부름 목적지 점멸 표시는 그대로 만든다)
+    if (labelText) {
+      const label = makeLabelSprite(labelText, place.home ? 0.065 : 0.045);
+      label.position.set(px, terrainY + groundY + terrainLift + height + 1.1, pz);
+      label.userData.placeId = place.id; // updateLabelVisibility에서 거리·목적지 판정에 쓴다
+      scene.add(label);
+    }
 
     // 심부름 목적지로 지정되면 이 라벨 뒤에서 파란 점멸 표시가 켜진다(기본은 숨김)
     const highlight = new THREE.Sprite(
@@ -11927,7 +11936,49 @@ function updateMovement(dt) {
     // 🎬 동작 테스트에서 고른 동작은 서 있는 동안 로이도 부른 사람들과 같이 한다
     playAction(animTestRoyPose);
   } else {
-    playAction("Idle_02");
+    playRoyIdle(dt);
+  }
+}
+
+// 로이가 서 있을 때: Idle·Idle_3·Idle_6 중 하나를 골라 한 바퀴씩 돌려 가며 바꿔 서 있다가,
+// 5초 넘게 가만히 있으면 바닥에 책상다리로 앉는다(Sit_Cross_Legged_on_Floor — 한 번 앉고 그 자세 유지).
+// 다시 움직이면 걷기/뛰기로 바로 넘어가고, 다음에 서면 처음(서 있는 대기)부터 다시 센다.
+const ROY_IDLE_CLIPS = ["Idle", "Idle_3", "Idle_6"];
+const ROY_SIT_CLIP = "Sit_Cross_Legged_on_Floor";
+const ROY_SIT_AFTER = 5; // 초
+let royIdleT = 0, royIdleSwapT = 0, royIdleLastCall = 0, royIdleSat = false;
+function royIdleActions() {
+  return ROY_IDLE_CLIPS.map((n) => actions[n]).filter(Boolean);
+}
+function playRoyIdle(dt) {
+  const now = performance.now();
+  const idleActs = royIdleActions();
+  const sitAct = actions[ROY_SIT_CLIP];
+  const stillIdle = now - royIdleLastCall < 600 && (idleActs.includes(currentAction) || (royIdleSat && currentAction === sitAct));
+  royIdleLastCall = now;
+  if (!stillIdle) {
+    // 방금 멈춰 섰다 — 대기 동작 하나를 무작위로 골라 처음부터 센다
+    royIdleT = 0;
+    royIdleSat = false;
+    if (!idleActs.length) { playAction("Idle_02"); return; }
+    const a = idleActs[Math.floor(Math.random() * idleActs.length)];
+    playAction(a.getClip().name);
+    royIdleSwapT = a.getClip().duration || 3;
+    return;
+  }
+  royIdleT += dt;
+  if (royIdleSat) return;
+  if (royIdleT >= ROY_SIT_AFTER && sitAct) {
+    royIdleSat = true;
+    playAction(ROY_SIT_CLIP, { loop: false });
+    return;
+  }
+  royIdleSwapT -= dt;
+  if (royIdleSwapT <= 0 && idleActs.length > 1) {
+    const others = idleActs.filter((a) => a !== currentAction);
+    const a = others[Math.floor(Math.random() * others.length)];
+    playAction(a.getClip().name);
+    royIdleSwapT = a.getClip().duration || 3;
   }
 }
 
