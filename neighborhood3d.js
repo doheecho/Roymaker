@@ -73,6 +73,9 @@ function loadOfficeKit() {
 ];
 
 const ASSET_VERSION = "20261207b";
+// 캐릭터·동작 묶음 glb(char_*.glb)만 따로 올리는 버전 — 12월 12~13일에 자동 최적화로 파일이 바뀌었는데
+// 위 ASSET_VERSION이 그대로라 폰에 예전 파일이 캐시로 남을 수 있었다. 캐릭터 파일을 바꾸면 이것만 올린다.
+const CHAR_ASSET_VERSION = "20261214a";
 
 // 모든 .glb를 이 하나의 로더로 불러온다 — 로더를 호출마다 새로 만들면 매번 파서·확장 설정을
 // 다시 구성하는 비용이 들고, meshopt로 압축한 모델(용량 줄이려고 지오메트리를 압축해 둔 것)을
@@ -10801,7 +10804,7 @@ const ACTION_ALIASES = { Idle_02: "Idle", Wave_for_Help_4: "Wave_for_Help_1" };
 let animLibPromise = null; // 기본 동작 묶음(모든 캐릭터가 공유)
 function loadAnimLibrary() {
   if (!animLibPromise) {
-    animLibPromise = gltfLoader.loadAsync(`models/${ANIM_LIB_BASIC}?v=${ASSET_VERSION}`).then((g) => g.animations);
+    animLibPromise = gltfLoader.loadAsync(`models/${ANIM_LIB_BASIC}?v=${CHAR_ASSET_VERSION}`).then((g) => g.animations);
   }
   return animLibPromise;
 }
@@ -10820,7 +10823,7 @@ function outfitModelFile() {
 }
 function preloadCharacter() {
   if (!characterGltfPromise) {
-    characterGltfPromise = gltfLoader.loadAsync(`models/${outfitModelFile()}?v=${ASSET_VERSION}`);
+    characterGltfPromise = gltfLoader.loadAsync(`models/${outfitModelFile()}?v=${CHAR_ASSET_VERSION}`);
   }
   return characterGltfPromise;
 }
@@ -10984,7 +10987,7 @@ function playAnimTestOn(c, clip, syncTime = null) {
 function summonAnimTestChar(person) {
   if (!character) return;
   if (!animTestModelCache.has(person.glb)) {
-    animTestModelCache.set(person.glb, gltfLoader.loadAsync(`models/${person.glb}?v=${ASSET_VERSION}`));
+    animTestModelCache.set(person.glb, gltfLoader.loadAsync(`models/${person.glb}?v=${CHAR_ASSET_VERSION}`));
   }
   showToast(`${person.label} 부르는 중…`, 1500);
   Promise.all([animTestModelCache.get(person.glb), loadAnimTestClips()]).then(([gltf, clips]) => {
@@ -11628,7 +11631,7 @@ function ensureMomLoaded(onReady) {
   // 엄마 모델에는 동작이 없다 — 로이와 뼈대가 같아서 공용 동작 묶음을 그대로 재생한다.
   // (그래서 로이와 같은 춤을 "같은 포즈"로 출 수 있다. 같은 클립이니까.)
   Promise.all([
-    gltfLoader.loadAsync(`models/char_mom.glb?v=${ASSET_VERSION}`),
+    gltfLoader.loadAsync(`models/char_mom.glb?v=${CHAR_ASSET_VERSION}`),
     loadAnimLibrary(),
     loadAnimLibraryExtra(), // rise2~5를 합친 추가 동작 — 엄마도 로이와 같은 춤을 출 수 있어야 한다
   ]).then(
@@ -11946,16 +11949,16 @@ function updateMovement(dt) {
 const ROY_IDLE_CLIPS = ["Idle", "Idle_3", "Idle_6"];
 const ROY_SIT_CLIP = "Sit_Cross_Legged_on_Floor";
 const ROY_SIT_AFTER = 5; // 초
-let royIdleT = 0, royIdleSwapT = 0, royIdleLastCall = 0, royIdleSat = false;
+let royIdleT = 0, royIdleSwapT = 0, royIdleLastFrame = -10, royIdleSat = false;
+let animFrameNo = 0; // animate()가 한 번 돌 때마다 1씩 — "지난 프레임에도 서 있었나" 판정용
 function royIdleActions() {
   return ROY_IDLE_CLIPS.map((n) => actions[n]).filter(Boolean);
 }
 function playRoyIdle(dt) {
-  const now = performance.now();
   const idleActs = royIdleActions();
   const sitAct = actions[ROY_SIT_CLIP];
-  const stillIdle = now - royIdleLastCall < 600 && (idleActs.includes(currentAction) || (royIdleSat && currentAction === sitAct));
-  royIdleLastCall = now;
+  const stillIdle = royIdleLastFrame >= animFrameNo - 1 && (idleActs.includes(currentAction) || (royIdleSat && currentAction === sitAct));
+  royIdleLastFrame = animFrameNo;
   if (!stillIdle) {
     // 방금 멈춰 섰다 — 대기 동작 하나를 무작위로 골라 처음부터 센다
     royIdleT = 0;
@@ -12203,6 +12206,7 @@ function updateCamera() {
 function animate() {
   rafId = requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.05);
+  animFrameNo++;
   // 버스 탑승 중엔 배속(X1~X4)만큼 버스·교통·신호를 실제로 빨리 돌리고, 게임 시계는 그보다 한 번
   // 더 느린 기본 배율(BUS_RIDE_CLOCK_SLOWDOWN)을 곱해 같은 배수로 같이 빨라지게 한다(위 설명 참고).
   const ridingNow = busFlowState?.phase === "riding";
@@ -15470,7 +15474,7 @@ function buildPedestrianModels() {
   pedModelsReady = true; // 두 번 받지 않게 먼저 세운다
   Promise.all([
     loadAnimLibrary(),
-    ...PED_MODEL_FILES.map((f) => gltfLoader.loadAsync(`models/${f}?v=${ASSET_VERSION}`).catch(() => null)),
+    ...PED_MODEL_FILES.map((f) => gltfLoader.loadAsync(`models/${f}?v=${CHAR_ASSET_VERSION}`).catch(() => null)),
   ]).then(([libClips, ...gltfs]) => {
     libClips.forEach((c) => { if (!pedClipMap.has(c.name)) pedClipMap.set(c.name, c); });
     const walk = libClips.find((c) => c.name === "Walking") || libClips[0];
@@ -16423,7 +16427,7 @@ function josaIGa(word) {
 const animPackClipCache = new Map(); // glb 파일명 → Promise<clips[]>
 function loadAnimPackClips(file) {
   if (!animPackClipCache.has(file)) {
-    animPackClipCache.set(file, gltfLoader.loadAsync(`models/${file}?v=${ASSET_VERSION}`).then((g) => g.animations).catch(() => []));
+    animPackClipCache.set(file, gltfLoader.loadAsync(`models/${file}?v=${CHAR_ASSET_VERSION}`).then((g) => g.animations).catch(() => []));
   }
   return animPackClipCache.get(file);
 }
@@ -16447,7 +16451,7 @@ function loadEventCharacter(file, { extra = false } = {}) {
   return Promise.all([
     loadAnimLibrary(),
     extra ? loadAnimLibraryExtra() : Promise.resolve([]),
-    gltfLoader.loadAsync(`models/${file}?v=${ASSET_VERSION}`),
+    gltfLoader.loadAsync(`models/${file}?v=${CHAR_ASSET_VERSION}`),
   ]).then(([libClips, extraClips, gltf]) => {
     const root = gltf.scene;
     root.visible = false;
@@ -16475,10 +16479,13 @@ function buildEventCharacters() {
     c.state = "idle";
     jaei = c;
   });
-  loadEventCharacter(KARINA_MODEL).then((c) => {
+  // 카리나는 기본 걷기(Walking)와 모델 워킹(Flirty_Strut, 묶음 3)을 섞어 걷는다 — 추가 묶음까지 함께 건다
+  loadEventCharacter(KARINA_MODEL, { extra: true }).then((c) => {
     if (!c) return;
     c.root.scale.setScalar(CHAR_SCALE);
     c.greetCd = 0;
+    c.gait = "Walking";
+    c.gaitT = 0;
     karina = c;
     spawnKarina();
   });
@@ -17140,8 +17147,20 @@ function spawnKarina() {
   const q = pointAlongPolyline(karina.path.pts, karina.d);
   karina.root.position.set(q.x, groundHeightAt(q.x, q.z), q.z);
   karina.root.visible = true;
-  playEventCharClip(karina, "Walking");
+  playEventCharClip(karina, karinaGait(0));
   return true;
+}
+
+// 기본 걷기와 Flirty_Strut을 6~14초마다 번갈아 고른다(Flirty_Strut은 절반 정도 확률)
+const KARINA_GAITS = ["Walking", "Flirty_Strut"];
+function karinaGait(dt) {
+  karina.gaitT -= dt;
+  if (karina.gaitT <= 0) {
+    karina.gaitT = 6 + Math.random() * 8;
+    const pool = KARINA_GAITS.filter((n) => karina.actions[n]);
+    karina.gait = pool[Math.floor(Math.random() * pool.length)] || "Walking";
+  }
+  return karina.gait;
 }
 
 function updateKarina(dt) {
@@ -17163,7 +17182,7 @@ function updateKarina(dt) {
   const mx = q.x - prevX;
   const mz = q.z - prevZ;
   if (Math.hypot(mx, mz) > 1e-4) karina.root.rotation.y = Math.atan2(mx, mz);
-  playEventCharClip(karina, "Walking");
+  playEventCharClip(karina, karinaGait(dt));
 
   // 가까이 가면 인사한다. 이벤트 내용은 아직 미정(명세서 §13-6) — 여기에 붙이면 된다.
   karina.greetCd = Math.max(0, karina.greetCd - dt);
@@ -17200,7 +17219,7 @@ let strangerChaseResolve = null;
 function loadStrangerChar() {
   const tryLoad = (i) => (i >= STRANGER_MODEL_FILES.length
     ? Promise.resolve(null)
-    : gltfLoader.loadAsync(`models/${STRANGER_MODEL_FILES[i]}?v=${ASSET_VERSION}`).then(
+    : gltfLoader.loadAsync(`models/${STRANGER_MODEL_FILES[i]}?v=${CHAR_ASSET_VERSION}`).then(
       () => loadEventCharacter(STRANGER_MODEL_FILES[i], { extra: true }),
       () => tryLoad(i + 1)
     ));
