@@ -2268,3 +2268,10 @@ li:last-child { border-bottom: none; }
 .nb-animtest-item { padding: 6px 8px; text-align: left; }
 .nb-animtest-item code { opacity: 0.7; font-size: 11px; }
 .nb-animtest-no { display: inline-block; min-width: 1.6em; opacity: 0.6; }
+
+/* 🎬 → 🙈 떠 있는 메뉴 모두 숨기기: 3D 화면 위 버튼·HUD·방향키를 감추고 🎬(다시 보이기)와 안내 토스트만 남긴다 */
+#neighborhood3d-wrap.nb-ui-hidden > :not(canvas):not(#neighborhood3d-top-zone):not(#neighborhood3d-joystick):not(#neighborhood3d-animtest-btn):not(#neighborhood3d-toast) {
+  display: none !important;
+}
+.neighborhood3d-animtest-btn.nb-ui-restore { opacity: 0.55; }
+.nb-animtest-hideui { width: 100%; padding: 6px 8px; }

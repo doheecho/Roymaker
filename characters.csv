@@ -53,3 +53,6 @@ woman3_newjeans	char_woman1_newjeans.glb	woman1	(무작위)	행인	후드티	-	�
 woman4_dongtan	char_woman3_dongtan.glb	woman3	(무작위)	친구가족	베이지 차림	-	여	어른	공유	준비됨	Sophia_in_Beige	젊은 아주머니. 재이 엄마(명세서 §13-5)로 쓰고, 일반 행인으로도 쓴다. zip은 woman4인데 glb는 woman3. 행인 모델 풀(PED_MODEL_FILES)에 들어간다
 woman5_glasses	char_woman5_glasses.glb	woman5	(무작위)	행인	안경	-	여	대학생	공유	준비됨	Joyful_Everyday_Stroll	길에 걸어다니는 일반 행인(안경). 행인 모델 풀(PED_MODEL_FILES)에 들어간다
 woman5_sh	char_woman5_sh.glb	woman6	(무작위)	행인	-	-	여	어른	공유	준비됨	Casual_Smile	길에 걸어다니는 일반 행인. 이름은 무작위. 행인 모델 풀(PED_MODEL_FILES)에 들어간다
+stranger	char_stranger.glb	stranger	수상한 사람	이벤트	-	-	남	어른	공유	변환대기	-	낯선 사람 이벤트(추격) NPC. 이 이름으로 models/에 넣으면 바로 쓴다(없으면 char_man1.glb로 대신)
+teacher_m	char_teacher_m.glb	teacher_m	남자 선생님	행인	-	-	남	어른	공유	변환대기	-	이 이름으로 models/에 넣으면 행인으로 길을 걸어다닌다(PED_MODEL_FILES에 이미 들어 있음)
+teacher_f	char_teacher_f.glb	teacher_f	여자 선생님	행인	-	-	여	어른	공유	변환대기	-	이 이름으로 models/에 넣으면 행인으로 걸어다닌다(Walking_Woman 걸음)

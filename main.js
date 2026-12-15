@@ -1462,7 +1462,10 @@ async function visitPark(park, clock) {
     });
   }
   const end = clock + (variant.minutes ?? 20);
-  await waitUntil(clock, end, `${park.name}에서 ${variant.friendName ?? "친구"}랑 노는 중`, WAIT_PHASE_MS, { id: "play" });
+  // 3D 거리에서는 친구가 로이 옆에 나타나 둘이 무작위 춤을 같이 춘다(친구와 공원에 놀러 갔을 때처럼)
+  await withParkFriendDance3D(who?.gender, () =>
+    waitUntil(clock, end, `${park.name}에서 ${variant.friendName ?? "친구"}랑 노는 중`, WAIT_PHASE_MS, { id: "play" })
+  );
   if (variant.cost) state.character.wallet = Math.max(0, state.character.wallet - variant.cost);
   const applied = applyEffect(variant.effect ?? {});
   if (who) addFriendAffinity(who.id, 6 + Math.floor(Math.random() * 5)); // 같이 놀면 친해진다
@@ -1528,6 +1531,22 @@ async function inviteFriendCall(contact, clock) {
   return 0;
 }
 
+// 공원에서 친구와 노는 동안 3D 거리에서는 친구 모델이 옆에 나와 로이와 같은 춤을 무작위로 춘다.
+// (3D 화면이 아니거나 모델을 못 불러오면 그냥 fn만 실행한다)
+async function withParkFriendDance3D(gender, fn) {
+  let started = false;
+  try {
+    started = !!(await window.startParkFriendDance3D?.(gender));
+  } catch {
+    started = false;
+  }
+  try {
+    return await fn();
+  } finally {
+    if (started) window.stopHangoutDance3D?.();
+  }
+}
+
 async function meetFriendAtPark(park, meetup, clock) {
   state.friendMeetup = null;
   const speaker = meetup.contactId;
@@ -1536,7 +1555,10 @@ async function meetFriendAtPark(park, meetup, clock) {
     speaker: "iroi",
   });
   const end = clock + FRIEND_MEETUP_MINUTES;
-  await waitUntil(clock, end, `${park.name}에서 ${meetup.contactName}이랑 노는 중`, WAIT_PHASE_MS, { id: "play" });
+  const metFriend = friendById(meetup.contactId) ?? friendById(String(meetup.contactId ?? "").replace(/^friend_/, ""));
+  await withParkFriendDance3D(metFriend?.gender, () =>
+    waitUntil(clock, end, `${park.name}에서 ${meetup.contactName}이랑 노는 중`, WAIT_PHASE_MS, { id: "play" })
+  );
   const applied = applyEffect(FRIEND_MEETUP_EFFECT);
   renderStats(state.character);
   logLine(`${park.name}에서 ${meetup.contactName}이랑 ${FRIEND_MEETUP_MINUTES}분 동안 놀았다 — ${appliedText(applied)}`);

@@ -263,6 +263,8 @@
   .fillzone-poly.oldapt { fill: rgba(70, 150, 230, 0.18); stroke: #4a9be8; }
   .fillzone-poly.empty { fill: rgba(225, 52, 52, 0.16); stroke: #e04848; }
   .fillzone-poly.office { fill: rgba(150, 90, 230, 0.18); stroke: #a06be8; }
+  .fillzone-poly.area { fill: rgba(30, 190, 170, 0.12); stroke: #1fbfa8; stroke-dasharray: 3 3; }
+  .fillzone-poly.area.selected { fill: rgba(60, 220, 200, 0.26); stroke: #7ff0e0; stroke-dasharray: none; }
   .fillzone-hit { fill: none; stroke: transparent; stroke-width: calc(var(--edge-hit, 14) * 1px); pointer-events: stroke; cursor: pointer; touch-action: none; } /* 화면에서 ~14px 두께로 눌리게(확대 배율로 계산) */
 
   .fillzone-poly.selected { fill: rgba(255, 170, 80, 0.32); stroke: #ffc27a; stroke-width: 3.4; stroke-dasharray: none; pointer-events: all; cursor: grab; touch-action: none; }
@@ -542,7 +544,7 @@
   <div id="dockSub" hidden>
     <div class="dock-sub" data-cat="road"><button id="addRoadBtn">🛣️ 도로 추가</button> <label id="roadHousesDefaultWrap" title="체크한 상태로 '도로 추가'로 새 도로를 그리면 그 도로 양옆에 한국형 주택이 자동 생성됩니다"><input id="roadHousesDefault" type="checkbox" /> 🏘️ 주택자동</label> <button id="addSignalBtn" title="도로 위를 누르면 그 자리에 횡단보도+신호등을 놓습니다(교차로 끝 근처를 누르면 그 끝의 횡단보도·신호등을 켭니다)">🚦 신호등 추가</button> <button id="addJunctionBtn" title="누른 뒤 지도에서 길끼리 닿거나 가로지르는 자리를 누르면 그 자리만 교차로로 이어 줍니다(이어지지 않은 곳은 주황 점선 원으로 보여요)">🔗 교차로 추가</button> <button id="addZoneBtn" title="누른 뒤 지도를 클릭하면 원형(8각형) 교차로 구역이 생깁니다 — 신금호역처럼 복잡한 다지 교차로 전체를 하나로 묶고 꼭짓점을 끌어 모양을 자유롭게 바꿀 수 있어요">⭕ 교차로 구역</button> <button id="deleteModeBtn" title="누른 뒤 지도에서 교차로(빨간 점선 원)나 신호등(빨간 원)을 누르면 지웁니다">🗑 교차로·신호등 삭제</button></div>
     <div class="dock-sub" data-cat="terrain"><button id="addShapeBtn" title="실제 지형 위에 평지(운동장 등)·경사로(진입로 등) 구역을 그립니다 — 지도를 차례로 눌러 꼭짓점을 찍고, 첫 점을 다시 누르거나 Enter로 끝. 높이가 다른 구역 가장자리엔 게임이 옹벽을 세웁니다">⛰ 평지·경사 구역</button> <button id="pickElevationBtn" title="누른 뒤 지도를 누르면 그 자리의 raw 좌표(x,z)와 실제 지형 고도를 클립보드에 복사합니다 — 제미나이에 새 건물 3D 모델링을 요청할 때 붙여넣으면 됩니다">📍 위치+고도 뽑기</button> <button id="addTerrainBtn" title="(지금 꺼 둔 예전 기능) 금호파크힐스 단지 높이 점 — 노란 점선 = 높이가 있는 구역">⛰ 단지 높이(꺼둠)</button></div>
-    <div class="dock-sub" data-cat="place"><button id="addPlaceBtn">🏢 건물 추가</button> <button id="dupPlaceBtn" title="선택한 건물을 일정 거리 옆에 그대로 복사합니다 (Ctrl+D)" disabled>📋 건물 복사</button> <button id="addBusStopBtn" title="누른 뒤 도로를 클릭하면 같은 자리에서 우측 → 좌측 → 양쪽 순으로 버스정류장이 자동 배치됩니다 (도로 가장자리 2.5m · 1층 · asset_버스정류장.glb)">🚏 버스정류장 추가</button> <button id="addAptBtn" title="지도를 차례로 눌러 대형 구역을 그리세요(첫 점 클릭·Enter로 완료) — 15층 구축아파트 대단지, 5층 다세대 필로티 빌라 단지, 지상 주차·조경을 과부하 없는 InstancedMesh로 자동 생성합니다">🏢 아파트·빌라 단지</button> <button id="addFillZoneBtn" title="구역을 그리면 그 안에만 게임이 실제 성동구 주택가처럼 필로티 빌라(4·5층)·다가구·단독·연립·골목길·전봇대·주차 차를 자동으로 채웁니다. 오른쪽 패널에서 주택만 / 상가 섞기 / 5층 소규모 아파트 섞기 / 15층 구축 대단지 / 비우기를 고르세요. 지도를 차례로 눌러 꼭짓점을 찍고 첫 점·Enter로 완료. 위의 🛰️ 위성 주택가를 켜면 위성사진상 주택가(주황)가 보여요">🏘️ 자동 주택가 구역</button> <button id="satDraftBtn" title="위성사진에서 저층 주택가로 보이는 곳(🛰️ 위성 주택가의 주황)을 큰길로 나눠 자동 주택가 구역 초안을 한꺼번에 만듭니다 — 초안은 구역 안에서도 위성상 주택가 칸만 채워요. 필요 없는 구역은 골라서 지우세요">🛰️ 위성 초안 만들기</button> <button id="satDraftClearBtn" title="위성 초안 구역(이름이 '위성 초안 N'인 것)을 모두 지웁니다 — 직접 그린 구역·이름을 바꾼 구역은 남아요">🧹 위성 초안 지우기</button></div>
+    <div class="dock-sub" data-cat="place"><button id="addPlaceBtn">🏢 건물 추가</button> <button id="dupPlaceBtn" title="선택한 건물을 일정 거리 옆에 그대로 복사합니다 (Ctrl+D)" disabled>📋 건물 복사</button> <button id="addBusStopBtn" title="누른 뒤 도로를 클릭하면 같은 자리에서 우측 → 좌측 → 양쪽 순으로 버스정류장이 자동 배치됩니다 (도로 가장자리 2.5m · 1층 · asset_버스정류장.glb)">🚏 버스정류장 추가</button> <button id="addAptBtn" title="지도를 차례로 눌러 대형 구역을 그리세요(첫 점 클릭·Enter로 완료) — 15층 구축아파트 대단지, 5층 다세대 필로티 빌라 단지, 지상 주차·조경을 과부하 없는 InstancedMesh로 자동 생성합니다">🏢 아파트·빌라 단지</button> <button id="addFillZoneBtn" title="구역을 그리면 그 안에만 게임이 실제 성동구 주택가처럼 필로티 빌라(4·5층)·다가구·단독·연립·골목길·전봇대·주차 차를 자동으로 채웁니다. 오른쪽 패널에서 주택만 / 상가 섞기 / 5층 소규모 아파트 섞기 / 15층 구축 대단지 / 비우기를 고르세요. 지도를 차례로 눌러 꼭짓점을 찍고 첫 점·Enter로 완료. 위의 🛰️ 위성 주택가를 켜면 위성사진상 주택가(주황)가 보여요">🏘️ 자동 주택가 구역</button> <button id="addAreaZoneBtn" title="지도를 차례로 눌러(클릭-클릭-클릭) 구역을 그리고 이름(예: 금호파크힐스)을 붙이세요 — 집은 채우지 않고, 게임에서 이로이가 이 구역에 들어가면 '금호파크힐스에 도착했다' 메시지가 떠요. 첫 점·Enter로 완료">📛 구역 이름(도착 알림)</button> <button id="satDraftBtn" title="위성사진에서 저층 주택가로 보이는 곳(🛰️ 위성 주택가의 주황)을 큰길로 나눠 자동 주택가 구역 초안을 한꺼번에 만듭니다 — 초안은 구역 안에서도 위성상 주택가 칸만 채워요. 필요 없는 구역은 골라서 지우세요">🛰️ 위성 초안 만들기</button> <button id="satDraftClearBtn" title="위성 초안 구역(이름이 '위성 초안 N'인 것)을 모두 지웁니다 — 직접 그린 구역·이름을 바꾼 구역은 남아요">🧹 위성 초안 지우기</button></div>
     <div class="dock-sub" data-cat="nature"><button id="addParkBtn">🌳 공원 추가</button> <button id="addParkPolyBtn" title="지도를 차례로 눌러 공원 구역 꼭짓점을 찍습니다 — 가로세로 네모가 아니라 원하는 모양대로 그릴 수 있어요. 첫 점(큰 원) 클릭·Enter로 완료">🌳 공원 구역(다각형)</button> <button id="addTreeBtn">🌲 나무 추가</button></div>
     <div class="dock-sub" data-cat="fence"><button id="addFenceBtn" title="누른 뒤 지도를 차례로 누르면 그 점들을 따라 울타리가 이어집니다(Esc나 버튼을 다시 누르면 끝)">🧱 울타리 추가</button></div>
     <div class="dock-sub" data-cat="water"><button id="addWaterBtn" title="지도를 차례로 눌러 물가(강이 차지할 영역)를 빙 둘러 그립니다 — 고도 구역처럼 점을 이어서 그려요. 첫 점을 다시 누르거나 Enter로 완료. 깊이·고수부지 폭은 오른쪽 패널에서(꼭짓점마다 따로도 가능). 강을 건너는 다리는 그 도로를 고른 뒤 패널의 '🌉 다리'를 켜세요.">💧 강 추가</button></div>
@@ -802,6 +804,15 @@
     return places;
   }
 
+  // 🌉 다리 디자인(ROAD_SEGMENTS bridgeStyle) — 게임 neighborhood3d.js의 BRIDGE_STYLES와 같아야 한다
+  const BRIDGE_STYLE_LABEL = { girder: "기본 거더교", arch: "아치교", truss: "트러스교", cable: "사장교", rainbow: "무지개 조명교" };
+  const BRIDGE_STYLE_TIP = {
+    girder: "상판 + 푸른 상자형 거더 + 원형 교각 (마포·원효대교 느낌)",
+    arch: "교각 사이마다 상판 위로 솟은 흰 강철 아치와 수직 행어 (한강대교·동작대교 느낌)",
+    truss: "다리 양옆을 따라 초록 철골 트러스 + 머리 위 가로보 (한강철교 느낌)",
+    cable: "가운데 A자 주탑에서 부채꼴로 내려오는 케이블 (사장교 — 올림픽대교 느낌)",
+    rainbow: "기본 거더교 옆면에 무지개 띠 조명 — 밤에 빛나요 (반포대교 느낌)",
+  };
   function parseRoads(src, roadConsts) {
     const lines = arrayBlock(src, "ROAD_SEGMENTS").split("\n");
     const roads = [];
@@ -821,6 +832,8 @@
       if (sm) seg.sidewalk = parseFloat(sm[1]);
       if (/\brailing:\s*true/.test(line)) seg.railing = true;
       if (/\bbridge:\s*true/.test(line)) seg.bridge = true;
+      const bsm = line.match(/\bbridgeStyle:\s*"(\w+)"/);
+      if (bsm && BRIDGE_STYLE_LABEL[bsm[1]]) seg.bridgeStyle = bsm[1];
       const km = line.match(/\bkind:\s*"(walk|school|expressway)"/);
       if (km) seg.kind = km[1];
       const owm = line.match(/\boneway:\s*(-?1)\b/);
@@ -1083,6 +1096,7 @@
     oldapt: { icon: "🏙️", label: "구축 대단지(15층)" },
     office: { icon: "🏢", label: "사무 구역" },
     empty: { icon: "🚫", label: "비우기" },
+    area: { icon: "📛", label: "구역 이름" }, // 집을 채우지 않고 이름만 — 게임에서 들어가면 "OO에 도착했다"
   };
   const OFFICE_TALL_FLOORS = { low: [5, 9], mix: [5, 20], high: [10, 20] }; // 예전 tall 값 → 층수 범위
   const OFFICE_MIX_LABEL = { few: "조금", some: "보통", many: "많이" };
@@ -1579,6 +1593,7 @@
   let selected = null; // { kind: 'place'|'road'|'park'|'tree', ref }
   let mode = "select"; // 'select' | 'add-place' | 'add-road' | 'add-park' | 'add-tree' | 'add-signal'
   let pendingRoadStart = null; // add-road 모드에서 첫 번째 클릭 지점(raw [x,z])
+  const DEFAULT_NEW_ROAD_SIDEWALK = 5; // 새로 그리는 도로의 기본 보도 폭(raw m) — 그린 뒤 패널에서 수정 가능
 
   function placeMarkerRadius() { return 8; }
 
@@ -1897,7 +1912,7 @@
       const st = roadStyleOf(node.seg);
       const kindText = (st.kind === "walk" ? " · 보행용 도로" : st.kind === "school" ? ` · 어린이 보호구역 · ${st.lanes}차로` : st.kind === "expressway" ? ` · 🛣 고속화도로 · ${st.lanes}차로` : ` · ${st.lanes}차로`)
         + (st.oneway ? " · 일방통행" : "")
-        + (node.seg.bridge ? " · 🌉 다리" : "")
+        + (node.seg.bridge ? ` · 🌉 다리${node.seg.bridgeStyle && BRIDGE_STYLE_LABEL[node.seg.bridgeStyle] ? " (" + BRIDGE_STYLE_LABEL[node.seg.bridgeStyle] + ")" : ""}` : "")
         + (node.seg.elevA > 0 || node.seg.elevB > 0 ? ` · 고가 ${node.seg.elevA || 0}→${node.seg.elevB || 0}m` : "");
       const houseText = node.seg.houses
         ? ` · 🏘️ ${node.seg.houseStyle === "villa" ? "5층 다세대빌라" : "주택자동"}(${node.seg.houses === "left" ? "왼쪽" : node.seg.houses === "right" ? "오른쪽" : "양쪽"}${node.seg.houseRows === 2 ? "·2열" : ""})`
@@ -3734,6 +3749,7 @@
   //    style "oldapt"면 15층 구축 대단지(아파트 단지 생성기), "empty"면 그 안을 비운다. 아파트 단지처럼 점을 찍어 그린다 ──
   const fillZoneNodes = [];
   let pendingFillZone = null; // add-fillzone 모드에서 찍고 있는 꼭짓점들 [[x, z], ...]
+  let fillZoneDrawStyle = "town"; // 🏘️ 자동 주택가 구역 버튼 = "town", 📛 구역 이름 버튼 = "area"
   function fillZoneLabel(zone) {
     const st = FILL_STYLES[zone.style] || FILL_STYLES.town;
     const fl = (f, def) => { const [a, b] = normFloors(f, def); return a === b ? `${a}층` : `${a}~${b}층`; };
@@ -3752,6 +3768,7 @@
     node.poly.classList.toggle("oldapt", zone.style === "oldapt");
     node.poly.classList.toggle("empty", zone.style === "empty");
     node.poly.classList.toggle("office", zone.style === "office");
+    node.poly.classList.toggle("area", zone.style === "area");
     let cx = 0, cy = 0;
     pxs.forEach(([a, b]) => { cx += a; cy += b; });
     cx /= pxs.length; cy /= pxs.length;
@@ -3880,20 +3897,20 @@
       return;
     }
     checkpoint();
-    const zone = {
-      name: `주택가 ${FILL_ZONES.length + 1}`,
-      style: "town",
-      shops: true,
-      apts: false,
-      pts: pendingFillZone.map(([x, z]) => [Math.round(x * 10) / 10, Math.round(z * 10) / 10]),
-    };
+    const ptsR = pendingFillZone.map(([x, z]) => [Math.round(x * 10) / 10, Math.round(z * 10) / 10]);
+    const isArea = fillZoneDrawStyle === "area";
+    const zone = isArea
+      ? { name: (window.prompt("이 구역의 이름을 적어 주세요 (게임에서 'OO에 도착했다'로 떠요)", "") || "").trim() || `구역 이름 ${FILL_ZONES.filter((z) => z.style === "area").length + 1}`, style: "area", pts: ptsR }
+      : { name: `주택가 ${FILL_ZONES.length + 1}`, style: "town", shops: true, apts: false, pts: ptsR };
     FILL_ZONES.push(zone);
     const node = addFillZoneNode(zone);
     pendingFillZone = null;
     pendingLayer.innerHTML = "";
     setMode("add-fillzone"); // 끄고 select 모드로
     selectFillZoneNode(node);
-    toast("🏘️ 이 구역 안에 게임이 주택가를 자동으로 채워요 — 오른쪽 패널에서 종류를 고르고 GitHub에 저장하세요.");
+    toast(isArea
+      ? `📛 "${zone.name}" 구역을 만들었어요 — 게임에서 들어가면 "${zone.name}에 도착했다"가 떠요. 이름은 오른쪽 패널에서 고치고 GitHub에 저장하세요.`
+      : "🏘️ 이 구역 안에 게임이 주택가를 자동으로 채워요 — 오른쪽 패널에서 종류를 고르고 GitHub에 저장하세요.");
   }
   FILL_ZONES.forEach(addFillZoneNode);
 
@@ -4523,7 +4540,7 @@
     const key = selected ? selected.kind + ":" + (selected.ref.id ?? selected.ref.index ?? selected.ref.uid ?? "") + ":" + (selected.ref.seg ? ROADS.indexOf(selected.ref.seg) : "") : null;
     if (key !== lastPanelKey) setPanelCollapsed(!selected);
     lastPanelKey = key;
-    panelTitle.textContent = !selected ? "편집 패널" : selected.kind === "place" ? `🏢 ${selected.ref.name}` : selected.kind === "road" ? "🛣️ 도로" : selected.kind === "park" ? "🌳 공원" : selected.kind === "parkpoly" ? "🌳 공원 구역(다각형)" : selected.kind === "crosswalk" ? "🚦 횡단보도·신호등" : selected.kind === "fence" ? "🧱 울타리" : selected.kind === "terrain" ? "⛰ 지형 높이" : selected.kind === "shape" ? "⛰ 평지·경사 구역" : selected.kind === "izone" ? "⭕ 교차로 구역" : selected.kind === "apt" ? "🅿️ 아파트 단지(지상)" : selected.kind === "fillzone" ? "🏘️ 자동 주택가 구역" : selected.kind === "water" ? "💧 강(물)" : "🌲 나무";
+    panelTitle.textContent = !selected ? "편집 패널" : selected.kind === "place" ? `🏢 ${selected.ref.name}` : selected.kind === "road" ? "🛣️ 도로" : selected.kind === "park" ? "🌳 공원" : selected.kind === "parkpoly" ? "🌳 공원 구역(다각형)" : selected.kind === "crosswalk" ? "🚦 횡단보도·신호등" : selected.kind === "fence" ? "🧱 울타리" : selected.kind === "terrain" ? "⛰ 지형 높이" : selected.kind === "shape" ? "⛰ 평지·경사 구역" : selected.kind === "izone" ? "⭕ 교차로 구역" : selected.kind === "apt" ? "🅿️ 아파트 단지(지상)" : selected.kind === "fillzone" ? (selected.ref.zone.style === "area" ? "📛 구역 이름(도착 알림)" : "🏘️ 자동 주택가 구역") : selected.kind === "water" ? "💧 강(물)" : "🌲 나무";
     panelBody.innerHTML = "";
     if (!selected) {
       panelBody.innerHTML = '<p class="empty">건물(원)·도로(선)·공원(초록 네모)·나무(초록 점)·신호등(파란 점)·울타리(하늘색 선)·구역을 클릭해서 선택하세요.<br><br><b>조작</b><br>· 휠 = 확대/축소 · 오른쪽(가운데) 버튼 끌기 = 지도 이동<br>· Esc = 도구 끄기 → 한 번 더 누르면 선택 해제<br>· 아래 도구 막대: 1 도로 · 2 지형 · 3 건물 · 4 자연 · 5 울타리<br>· Tab 또는 위의 🗺 2D / 🧊 3D = 3D로 보기(게임과 같은 단차·건물 모델)<br><br><b>구역 높이</b><br>· 구역을 고르면 가운데 초록 ↕ 손잡이 — 위아래로 끌면 높이가 바뀌어요(Shift = 미세)<br>· 꼭짓점 위에서 휠 = 그 꼭짓점 높이 ±0.1m(Shift ±1m)<br>· 3D 화면 오른쪽 아래 −1/−0.1/+0.1/+1 버튼으로도 바꿀 수 있어요</p>';
@@ -4735,6 +4752,33 @@
       bridgeWrap.appendChild(bridgeBox);
       bridgeWrap.appendChild(bridgeText);
       panelBody.appendChild(bridgeWrap);
+      // 🌉 다리 디자인 — 다리로 표시했거나, 강을 건너서 게임이 자동으로 다리로 바꾸는 구간에 적용된다
+      {
+        const wrap = document.createElement("div");
+        wrap.className = "field";
+        const lab = document.createElement("label");
+        lab.textContent = "🌉 다리 디자인 (다리이거나 강을 건너 자동으로 다리가 되는 구간에 적용)";
+        wrap.appendChild(lab);
+        const grp = document.createElement("div");
+        grp.className = "btn-group";
+        grp.style.flexWrap = "wrap";
+        const cur = node.seg.bridgeStyle || "girder";
+        Object.entries(BRIDGE_STYLE_LABEL).forEach(([val, txt]) => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.textContent = txt;
+          b.title = BRIDGE_STYLE_TIP[val];
+          if (val === cur) b.classList.add("on");
+          b.addEventListener("click", () => {
+            checkpoint();
+            if (val === "girder") delete node.seg.bridgeStyle; else node.seg.bridgeStyle = val;
+            renderPanel();
+          });
+          grp.appendChild(b);
+        });
+        wrap.appendChild(grp);
+        panelBody.appendChild(wrap);
+      }
       if (node.seg.bridge) {
         const bNote = document.createElement("p");
         bNote.className = "note";
@@ -5452,6 +5496,7 @@
         ["oldapt", "🏙️ 구축 대단지(15층)", "15층 판상형·복도식 아파트 + 지상 주차장·조경·놀이터(아파트 단지 생성기)"],
         ["office", "🏢 사무 구역", "큰길을 따라 사무 빌딩(커튼월·화강석·리본창·브릭·루버·근생 6종 × 색 5종, 20가지)을 늘어세우고 안쪽도 채워요 — 층수는 3~30층에서 골라요"],
         ["empty", "🚫 비우기", "다른 구역과 겹친 자리를 빈 땅으로 남겨요"],
+        ["area", "📛 구역 이름(도착 알림)", "집은 채우지 않고 이름만 붙여요 — 게임에서 이로이가 이 구역에 들어가면 'OO에 도착했다'가 떠요"],
       ], (v) => (zone.style || "town") === v, (v) => {
         zone.style = v;
         if (v === "town") { if (zone.shops === undefined) zone.shops = true; if (zone.apts === undefined) zone.apts = false; }
@@ -5459,7 +5504,7 @@
         if (v === "office") zone.floors = normFloors(zone.floors || [5, 20]);
         else if (!(v === "town" && zone.offices)) delete zone.floors;
         delete zone.tall;
-        if (/^(주택가|구축 대단지|사무 구역|비우기) \d+$/.test(zone.name || "")) zone.name = zone.name.replace(/^\S+( \S+)?(?= \d+$)/, FILL_STYLES[v].label.replace(/\(.*\)/, ""));
+        if (/^(주택가|구축 대단지|사무 구역|비우기|구역 이름) \d+$/.test(zone.name || "")) zone.name = zone.name.replace(/^\S+( \S+)?(?= \d+$)/, FILL_STYLES[v].label.replace(/\(.*\)/, ""));
       });
       if ((zone.style || "town") === "town") {
         const mix = mkGroup("섞을 것 (모두 끄면 주택만)", [
@@ -6056,7 +6101,7 @@
     "select": "",
     "add-place": "지도를 클릭하면 그 자리에 새 건물이 생깁니다(다시 누르면 꺼집니다).",
     "add-busstop": "도로를 클릭하면 우측 → 좌측 → 양쪽 순으로 버스정류장이 자동 배치됩니다(도로 가장자리 2.5m · 1층 · Esc로 종료).",
-    "add-road": "지도를 두 번 클릭해서 도로의 시작점 → 끝점을 찍으세요(다시 누르면 꺼집니다).",
+    "add-road": "지도를 두 번 클릭해서 도로의 시작점 → 끝점을 찍으세요 — 보도는 기본 5m로 붙고, 오른쪽 패널 '보도 폭'에서 고칠 수 있어요(다시 누르면 꺼집니다).",
     "add-park": "지도를 클릭하면 그 자리에 20×20m 공원이 생깁니다 — 크기는 옆 칸에서 조절하세요(다시 누르면 꺼집니다).",
     "add-park-poly": "지도를 차례로 눌러 공원 구역 꼭짓점을 찍으세요 — 가로세로 네모가 아니라 원하는 모양대로 그릴 수 있어요. 첫 점(큰 원) 클릭·Enter로 완료, Esc로 취소.",
     "add-apt": "지도를 차례로 눌러 아파트 단지(지상) 외곽을 그리세요 — 첫 점(큰 원) 클릭·Enter로 완료, Esc로 취소.",
@@ -6132,6 +6177,7 @@
     busStopCycle = null;
     mode = mode === next ? "select" : next;
     Object.entries(addButtons).forEach(([key, btn]) => btn.classList.toggle("active", key === mode));
+    if (mode !== "add-fillzone") document.getElementById("addAreaZoneBtn")?.classList.remove("active");
     svg.classList.toggle("mode-add", mode !== "select");
     statusText.textContent = MODE_HINT[mode] || "";
     if (mode !== "select") {
@@ -6156,7 +6202,20 @@
   addButtons["add-park"].addEventListener("click", () => setMode("add-park"));
   addButtons["add-park-poly"].addEventListener("click", () => setMode("add-park-poly"));
   addButtons["add-apt"].addEventListener("click", () => setMode("add-apt"));
-  addButtons["add-fillzone"].addEventListener("click", () => setMode("add-fillzone"));
+  addButtons["add-fillzone"].addEventListener("click", () => { fillZoneDrawStyle = "town"; setMode("add-fillzone"); syncAreaZoneBtn(); });
+  // 📛 구역 이름 — 주택가 구역과 똑같이 꼭짓점을 찍어 그리되, 만들어지는 구역 종류만 "area"
+  const addAreaZoneBtn = document.getElementById("addAreaZoneBtn");
+  function syncAreaZoneBtn() {
+    const on = mode === "add-fillzone" && fillZoneDrawStyle === "area";
+    addAreaZoneBtn?.classList.toggle("active", on);
+    if (on) { addButtons["add-fillzone"].classList.remove("active"); statusText.textContent = "📛 이름 붙일 구역을 그리세요 — 지도를 차례로 눌러(클릭-클릭-클릭) 꼭짓점을 찍고 첫 점(큰 원)·Enter로 완료, Esc로 취소. 완료하면 이름을 물어봐요."; }
+  }
+  addAreaZoneBtn?.addEventListener("click", () => {
+    if (mode === "add-fillzone" && fillZoneDrawStyle !== "area") setMode("add-fillzone"); // 주택가 그리기 중이면 먼저 끄고
+    fillZoneDrawStyle = "area";
+    setMode("add-fillzone");
+    syncAreaZoneBtn();
+  });
   addButtons["add-water"].addEventListener("click", () => setMode("add-water"));
   addButtons["add-tree"].addEventListener("click", () => setMode("add-tree"));
   addButtons["add-signal"].addEventListener("click", () => setMode("add-signal"));
@@ -6743,7 +6802,8 @@
         toast("이제 끝점을 누르세요.");
       } else {
         const endPt = snapRoadPoint(Math.round(rx * 10) / 10, Math.round(rz * 10) / 10, null, null);
-        const seg = { a: pendingRoadStart, b: endPt, width: 6 };
+        // 새 도로는 보도(양쪽) 5m로 시작한다 — 오른쪽 패널 "보도 폭"에서 언제든 고치거나 0으로 없앨 수 있다
+        const seg = { a: pendingRoadStart, b: endPt, width: 6, sidewalk: DEFAULT_NEW_ROAD_SIDEWALK };
         if (document.getElementById("roadHousesDefault")?.checked) seg.houses = true;
         ROADS.push(seg);
         const node = addRoadNode(seg);
@@ -6999,7 +7059,7 @@
       : (r.houses === "left" || r.houses === "right" ? `, houses: "${r.houses}"` : "");
     const houseRowsPart = r.houses && r.houseRows === 2 ? ", houseRows: 2" : "";
     const houseStylePart = r.houses && r.houseStyle === "villa" ? ', houseStyle: "villa"' : "";
-    const bridgePart = r.bridge ? ", bridge: true" : "";
+    const bridgePart = (r.bridge ? ", bridge: true" : "") + (r.bridgeStyle && r.bridgeStyle !== "girder" && BRIDGE_STYLE_LABEL[r.bridgeStyle] ? `, bridgeStyle: "${r.bridgeStyle}"` : "");
     const rampPart = (r.ramp ? ", ramp: true" : "")
       + ["nodeA", "nodeB"].filter((k) => Array.isArray(r[k])).map((k) => `, ${k}: [${fmtNum(r[k][0])}, ${fmtNum(r[k][1])}]`).join("")
       + (r.noWall === "L" || r.noWall === "R" || r.noWall === "LR" ? `, noWall: "${r.noWall}"` : "");
