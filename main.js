@@ -1195,6 +1195,7 @@ async function runEventObject(event, clock) {
 
   const effect = nonZeroEffect(resolveEffect(result.effect, vars));
   const applied = applyEffect(effect);
+  window.onEventResolved?.(event, result); // 배지: 낯선 사람 피하기·착한 일(collection.js)
   renderStats(state.character);
   const effectNote = Object.keys(applied).length ? ` (${appliedText(applied)})` : "";
   const what = event.title.replace(/^[^가-힣]+/u, "").trim();
@@ -2647,6 +2648,7 @@ function buildSaveData() {
     friends: state.friends ?? {},
     dream: state.dream ?? null,
     album: state.album ?? { memories: [], pages: [] },
+    collection: state.collection ?? null, // 배지·도감·명소·안전 점수·방 꾸미기(collection.js)
   };
 }
 
@@ -2683,6 +2685,7 @@ function applySaveData(data) {
   state.dream = data.dream ?? null;
   state.album = data.album && Array.isArray(data.album.pages) ? data.album : { memories: [], pages: [] };
   if (!Array.isArray(state.album.memories)) state.album.memories = [];
+  state.collection = data.collection && typeof data.collection === "object" ? data.collection : null;
   state.outdoors = false;
   state.worldBusy = false;
 }
@@ -3338,6 +3341,7 @@ function renderShop() {
     el.appendChild(li);
   });
   if (typeof renderClothingShop === "function") renderClothingShop(el);
+  window.renderDecorShop?.(el); // 방 꾸미기·시즌 한정(collection.js)
 }
 
 function minutesToRow(min) {
@@ -3810,6 +3814,7 @@ function renderTimetable() {
   if (typeof renderHomeHub === "function") renderHomeHub();
 
   renderPalette();
+  window.renderPlanForecast?.(); // 이번 주 계획의 예상 성장·스트레스·놀 시간(collection.js)
 }
 
 // ── 오늘의 일기 ──
@@ -3993,6 +3998,7 @@ function advanceToNextDay() {
     logLine(`💰 이번 주 용돈 ${WEEKLY_ALLOWANCE}원을 받았다 (잔액 ${state.character.wallet}원)`);
   }
   renderAcademies(state.academies, state.categoryMap);
+  window.onCollectionNewDay?.(); // 주간 통지표·학년 마무리 엔딩·친구 생일(collection.js)
 
   pruneWeekPlan();
   renderTimetable();
@@ -5782,8 +5788,9 @@ async function visitConvenience3D(trig, clock) {
   renderStats(state.character);
   logLine(`${storeName}에서 ${item.name} (${item.price}원) — ${appliedText(applied)}`);
   diary(`${storeName}에 들러서 ${josa(item.name, "을/를")} 사 먹었다.`);
+  const regularBonus = window.onShopPurchase?.(storeName) || ""; // 단골이 되면 덤을 준다
   await presentChoice("event-panel", `${item.icon} ${item.name}`, [{ label: "▶ 계속 걷기", value: true }], {
-    body: `${item.reaction}\n(${appliedText(applied)})`,
+    body: `${item.reaction}\n(${appliedText(applied)})${regularBonus ? `\n🤝 ${regularBonus}` : ""}`,
     tone: "hot",
     speaker: "iroi",
   });
@@ -5928,6 +5935,8 @@ async function runSchoolAt3D() {
     if (!nextInSchool) break;
     curBlock = nextInSchool;
   }
+  // 하굣길에 친한 친구가 "같이 가자!" 할 때가 있다(collection.js)
+  if (stayedAtSchool && state.character.condition.stress < STRESS_ILLNESS_THRESHOLD && state.dayClock < BEDTIME_MIN) await window.afterSchoolFriendWalk?.();
 }
 
 function triggerOptionLabel(trig) {
@@ -6170,7 +6179,8 @@ window.on3DRemoteGate = async function on3DRemoteGate() {
     };
 
     const options = [{ label: "🚶 나중에 탈게요", value: null }];
-    for (const dest of gate.destinations) {
+    // 서울 명소·문화유산 나들이(collection.js) — 원래 행선지 뒤에 붙인다
+    for (const dest of [...gate.destinations, ...(window.getLandmarkGateDestinations?.() ?? [])]) {
       const matched = scheduledMatchFor(dest);
       const canAfford = state.character.wallet >= fare;
       const hintParts = [];
@@ -6182,7 +6192,7 @@ window.on3DRemoteGate = async function on3DRemoteGate() {
         value: dest,
         disabled: !canAfford,
         hint: hintParts.join(" · "),
-        group: matched ? "⭐ 오늘 예정된 원거리 일정" : groupTitle[dest.kind] ?? "🚇 원거리 이동",
+        group: matched ? "⭐ 오늘 예정된 원거리 일정" : dest.groupTitle ?? groupTitle[dest.kind] ?? "🚇 원거리 이동",
       });
     }
 
@@ -6231,6 +6241,8 @@ window.on3DRemoteGate = async function on3DRemoteGate() {
           clock: state.dayClock,
         });
       }
+    } else if (dest.kind === "landmark") {
+      state.dayClock = await window.runLandmarkTrip(dest.id, state.dayClock);
     } else if (dest.kind === "company") {
       state.dayClock = await runCompanyVisit3D(state.dayClock);
     } else if (dest.kind === "hotplace") {
@@ -6373,7 +6385,10 @@ function showView(name) {
     state.outdoors = false;
     randomizeRoomCharacter();
     renderHomeHub();
+    window.renderRoomDecor?.(); // 방 꾸미기·성장 트로피·대표 칭호
+    setTimeout(() => window.collectionHomeTick?.(), 700); // 통지표·엔딩·생일 초대 등 쌓인 일
   }
+  if (name === "badges") window.renderCollectionView?.();
 
   if (name === "exam" && typeof renderExamView === "function") renderExamView();
   if (name === "album") renderAlbumView();
@@ -6814,6 +6829,7 @@ window.runJaeiArrival3D = async function runJaeiArrival3D({ apt, dong, homeName 
 
     state.jaeiNextDay = (state.day ?? 1) + JAEI_COOLDOWN_DAYS;
     recordMemory("🧒 길 잃은 재이를 집까지 데려다줬다", "event");
+    window.addGoodDeed?.("길 잃은 아이 돕기");
     diary(`길에서 울고 있던 재이를 ${apt} ${dong}까지 데려다줬다. 재이 엄마가 엄마한테 전화해서 고맙다고 하셨다. 뿌듯했다!`);
     logLine(`🧒 재이를 ${homeName}까지 데려다줬다 — ${rewardText}`);
     state.dayClock = Math.min(BEDTIME_MIN, state.dayClock + 10);
@@ -7005,6 +7021,7 @@ window.runFallenFriendArrive3D = async function runFallenFriendArrive3D({ name, 
     ], heading);
 
     recordMemory(`🧒 배 아픈 ${name || "친구"}를 집까지 부축해 줬다`, "event");
+    window.addGoodDeed?.("아픈 친구 돕기");
     diary(`길에 배가 아파 누워 있던 ${name || "친구"}를 ${homeName}까지 부축해서 데려다줬다. 친구 엄마가 엄마한테 전화해서 고맙다고 하셨다.`);
     logLine(`🧒 ${name || "친구"}를 ${homeName}까지 부축해 줬다 — ${rewardText}`);
     state.dayClock = Math.min(BEDTIME_MIN, state.dayClock + 10);

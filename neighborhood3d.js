@@ -11363,6 +11363,9 @@ function currentGoalTargets() {
         }
       }
     }
+    // 🏅 배지·도감에서 "🧭 찾아가기"를 누른 명소(collection.js)
+    const cg = window.getCollectionGoal3D?.();
+    if (cg) fromPlace(cg.placeId, cg.text);
   }
   return out;
 }
@@ -11419,6 +11422,236 @@ function updateGoalBeacons(dt) {
     b.sprite.scale.set(sy * (b.w / b.h), sy, 1);
     b.sprite.visible = true;
   }
+}
+
+// ── 🏅 모으기(collection.js) — 동네 도감 도장·서울 명소 방문·숨은 길고양이·보물상자 ──
+// 대상 목록은 collection.js가 준다(getCollectionTargets3D). 0.5초마다 캐릭터와 거리를 재서 반경 안에
+// "새로 들어왔을 때" 한 번만 알린다. 고양이·보물은 씨앗 좌표에서 가장 가까운 보도 위에 놓는다.
+let royMoveBonus = { run: 1, walk: 1 }; // 순발력·체력이 높을수록 빨리 뛴다(collection.js getRoyMoveBonus)
+let collCheckT = 0, collBonusT = 0, collHiddenTry = 0;
+const collInside = new Set();
+let collHidden = null; // { cats: [{ id, mesh, x, z, found, near }], treasures: [...] }
+let collPlaceById = null;
+function makeCatMesh(def) {
+  const g = new THREE.Group();
+  const fur = new THREE.MeshStandardMaterial({ color: def.color, roughness: 0.95 });
+  const belly = new THREE.MeshStandardMaterial({ color: def.belly || def.color, roughness: 0.95 });
+  const patch = def.patch ? new THREE.MeshStandardMaterial({ color: def.patch, roughness: 0.95 }) : null;
+  const S = 0.06;
+  const sph = new THREE.SphereGeometry(1, 14, 10);
+  const body = new THREE.Mesh(sph, fur); // 앉은 몸통(약간 앞으로 기울인 달걀 모양)
+  body.scale.set(1.05 * S, 1.35 * S, 1.25 * S);
+  body.position.set(0, 1.3 * S, -0.25 * S);
+  body.rotation.x = -0.35;
+  const chest = new THREE.Mesh(sph, belly);
+  chest.scale.set(0.7 * S, 1.0 * S, 0.6 * S);
+  chest.position.set(0, 1.35 * S, 0.55 * S);
+  const head = new THREE.Mesh(sph, fur);
+  head.scale.set(0.85 * S, 0.75 * S, 0.8 * S);
+  head.position.set(0, 2.75 * S, 0.45 * S);
+  const muzzle = new THREE.Mesh(sph, belly);
+  muzzle.scale.set(0.42 * S, 0.3 * S, 0.3 * S);
+  muzzle.position.set(0, 2.55 * S, 1.1 * S);
+  const earGeo = new THREE.ConeGeometry(0.32 * S, 0.6 * S, 4);
+  const earL = new THREE.Mesh(earGeo, patch || fur);
+  earL.position.set(-0.45 * S, 3.4 * S, 0.35 * S);
+  earL.rotation.z = 0.25;
+  const earR = new THREE.Mesh(earGeo, fur);
+  earR.position.set(0.45 * S, 3.4 * S, 0.35 * S);
+  earR.rotation.z = -0.25;
+  const eyeMat = new THREE.MeshBasicMaterial({ color: def.color === "#141414" || def.color === "#25262b" ? 0xf5d142 : 0x1b1b1b });
+  const eyeGeo = new THREE.SphereGeometry(0.12 * S, 8, 6);
+  const eyeL = new THREE.Mesh(eyeGeo, eyeMat);
+  eyeL.position.set(-0.3 * S, 2.85 * S, 1.08 * S);
+  const eyeR = eyeL.clone();
+  eyeR.position.x = 0.3 * S;
+  const legGeo = new THREE.CylinderGeometry(0.18 * S, 0.2 * S, 1.2 * S, 8);
+  const legL = new THREE.Mesh(legGeo, belly);
+  legL.position.set(-0.32 * S, 0.6 * S, 0.75 * S);
+  const legR = legL.clone();
+  legR.position.x = 0.32 * S;
+  const tailPivot = new THREE.Group(); // 꼬리는 바닥에 둥글게 감고 끝을 살랑인다
+  tailPivot.position.set(0.2 * S, 0.25 * S, -1.25 * S);
+  const tail = new THREE.Mesh(new THREE.TorusGeometry(1.0 * S, 0.17 * S, 6, 14, Math.PI * 1.1), patch || fur);
+  tail.rotation.x = Math.PI / 2;
+  tailPivot.add(tail);
+  g.add(body, chest, head, muzzle, earL, earR, eyeL, eyeR, legL, legR, tailPivot);
+  if (patch) {
+    const sp = new THREE.Mesh(sph, patch);
+    sp.scale.set(0.6 * S, 0.6 * S, 0.7 * S);
+    sp.position.set(0.55 * S, 1.8 * S, -0.6 * S);
+    g.add(sp);
+  }
+  g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  g.userData.tail = tailPivot;
+  g.userData.head = head;
+  return g;
+}
+function makeTreasureMesh() {
+  const g = new THREE.Group();
+  const wood = new THREE.MeshStandardMaterial({ color: 0x8a4b1f, roughness: 0.8 });
+  const gold = new THREE.MeshStandardMaterial({ color: 0xf2c230, metalness: 0.6, roughness: 0.35, emissive: 0x3a2a00 });
+  const box = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.15, 0.18), wood);
+  box.position.y = 0.075;
+  const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.26, 12, 1, false, 0, Math.PI), wood);
+  lid.rotation.z = Math.PI / 2;
+  lid.position.y = 0.15;
+  const band = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.26, 0.19), gold);
+  band.position.y = 0.13;
+  const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.06), new THREE.MeshBasicMaterial({ color: 0xfff1a8 }));
+  star.position.y = 0.42;
+  g.add(box, lid, band, star);
+  g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  g.userData.star = star;
+  return g;
+}
+function collSpotOnSidewalk(seed) {
+  const W = WORLD_SCALE;
+  const p = nearestPedPathPoint(seed[0] * W, seed[1] * W, 200 * W);
+  if (!p) return null;
+  // 보도 가운데보다 조금 바깥쪽(길 반대편일 가능성이 큰 쪽은 모르니 진행 방향 오른쪽)으로
+  const off = (p.w || 0.3) * 0.25;
+  const x = p.x - p.tz * off, z = p.z + p.tx * off;
+  const y = groundHeightAt(x, z, getTerrainY(x, z));
+  return { x, y, z, yaw: Math.atan2(p.tx, p.tz) + Math.PI / 2 };
+}
+function spawnCollectionHidden() {
+  const info = window.getCollectionHidden3D?.();
+  if (!info || !pedPaths.length || !scene) return false;
+  collHidden = { cats: [], treasures: [] };
+  info.cats.forEach((def) => {
+    const at = collSpotOnSidewalk(def.seed);
+    if (!at) return;
+    const mesh = makeCatMesh(def);
+    mesh.position.set(at.x, at.y, at.z);
+    mesh.rotation.y = at.yaw;
+    mesh.userData.collKind = "cat";
+    scene.add(mesh);
+    collHidden.cats.push({ id: def.id, mesh, x: at.x, z: at.z, baseYaw: at.yaw, near: false, phase: Math.random() * 6 });
+  });
+  info.treasures.forEach((def) => {
+    if (def.found) return;
+    const at = collSpotOnSidewalk(def.seed);
+    if (!at) return;
+    const mesh = makeTreasureMesh();
+    mesh.position.set(at.x, at.y, at.z);
+    mesh.rotation.y = at.yaw;
+    mesh.userData.collKind = "treasure";
+    scene.add(mesh);
+    collHidden.treasures.push({ id: def.id, mesh, x: at.x, z: at.z, found: false });
+  });
+  return true;
+}
+function updateCollection3D(dt) {
+  if (!character || !scene) return;
+  collBonusT -= dt;
+  if (collBonusT <= 0) {
+    collBonusT = 1;
+    royMoveBonus = window.getRoyMoveBonus?.() || royMoveBonus;
+  }
+  if (!collHidden) {
+    collHiddenTry -= dt;
+    if (collHiddenTry <= 0) {
+      collHiddenTry = 2;
+      spawnCollectionHidden();
+    }
+  }
+  const cp = character.position;
+  const t = performance.now() / 1000;
+  if (collHidden) {
+    for (const c of collHidden.cats) {
+      const d = Math.hypot(cp.x - c.x, cp.z - c.z);
+      if (d > 25) continue;
+      const tail = c.mesh.userData.tail;
+      if (tail) tail.rotation.y = Math.sin(t * 2.2 + c.phase) * 0.35;
+      // 가까이 오면 로이 쪽을 본다
+      const want = d < 4 ? Math.atan2(cp.x - c.x, cp.z - c.z) : c.baseYaw;
+      let dy = want - c.mesh.rotation.y;
+      dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+      c.mesh.rotation.y += dy * Math.min(1, dt * 3);
+      const nearNow = d < 0.9 && !flyMode;
+      if (nearNow && !c.near) window.onCatFound3D?.(c.id);
+      c.near = nearNow ? true : d > 1.6 ? false : c.near;
+    }
+    for (const tr of collHidden.treasures) {
+      if (tr.found) continue;
+      const star = tr.mesh.userData.star;
+      if (star) {
+        star.rotation.y = t * 2;
+        star.position.y = 0.42 + Math.sin(t * 3) * 0.05;
+      }
+      if (!flyMode && Math.hypot(cp.x - tr.x, cp.z - tr.z) < 0.7) {
+        tr.found = true;
+        scene.remove(tr.mesh);
+        playTone({ freq: 660, freqEnd: 1320, type: "triangle", dur: 0.35, gain: 0.12 });
+        window.onTreasureFound3D?.(tr.id);
+      }
+    }
+  }
+  collCheckT -= dt;
+  if (collCheckT > 0) return;
+  collCheckT = 0.5;
+  if (flyMode || busFlowState?.phase === "riding" || is3DWorldPaused() || currentErrand) return;
+  const targets = window.getCollectionTargets3D?.();
+  if (!targets || !targets.length) return;
+  if (!collPlaceById) collPlaceById = new Map(PLACES.map((p) => [p.id, p]));
+  const rx = cp.x / WORLD_SCALE, rz = cp.z / WORLD_SCALE;
+  for (const tg of targets) {
+    const key = `${tg.kind}:${tg.id}`;
+    let inside = false;
+    if (tg.special === "bikelane") inside = bikeLaneHit(cp.x, cp.z);
+    else {
+      const p = collPlaceById.get(tg.placeId);
+      inside = !!p && Math.hypot(p.x - rx, p.z - rz) < tg.r;
+    }
+    if (!inside) {
+      collInside.delete(key);
+      continue;
+    }
+    if (collInside.has(key)) continue;
+    collInside.add(key);
+    if (tg.done) continue;
+    // 대화창이 떠 있는 등 지금 못 보여 주면 다음에 다시 들어올 때 보여 준다
+    Promise.resolve(window.onCollectionTarget3D?.(tg.kind, tg.id)).then((ok) => { if (!ok) collInside.delete(key); });
+    return;
+  }
+}
+// 지금 서 있는 곳 이름(사진 설명용) — 명소 반경 안이면 명소 id도 함께
+function collPhotoPlace() {
+  const cp = character.position;
+  const rx = cp.x / WORLD_SCALE, rz = cp.z / WORLD_SCALE;
+  if (!collPlaceById) collPlaceById = new Map(PLACES.map((p) => [p.id, p]));
+  for (const tg of window.getCollectionTargets3D?.() || []) {
+    if (tg.kind !== "landmark") continue;
+    if (tg.special === "bikelane" ? bikeLaneHit(cp.x, cp.z) : (() => { const p = collPlaceById.get(tg.placeId); return p && Math.hypot(p.x - rx, p.z - rz) < tg.r; })()) return { landmarkId: tg.id, name: null };
+  }
+  return { landmarkId: null, name: get3DNearbyContext().nearestPlaceName };
+}
+function takePhoto3D() {
+  if (!renderer || !scene || !camera || !character) return;
+  renderer.render(scene, camera); // 같은 순간에 그려야 캔버스를 읽을 수 있다(preserveDrawingBuffer 없이)
+  const src = renderer.domElement;
+  const w = 360, h = Math.max(1, Math.round((w * src.height) / Math.max(1, src.width)));
+  const c = document.createElement("canvas");
+  c.width = w;
+  c.height = h;
+  c.getContext("2d").drawImage(src, 0, 0, w, h);
+  let url = null;
+  try {
+    url = c.toDataURL("image/jpeg", 0.72);
+  } catch (err) {
+    url = null;
+  }
+  const flash = document.getElementById("neighborhood3d-flash");
+  if (flash) {
+    flash.hidden = true;
+    void flash.offsetWidth;
+    flash.hidden = false;
+    setTimeout(() => { flash.hidden = true; }, 480);
+  }
+  playTone({ freq: 1800, freqEnd: 900, type: "square", dur: 0.06, gain: 0.08 });
+  const where = collPhotoPlace();
+  if (url) window.onPhotoTaken3D?.(url, where.name, where.landmarkId);
 }
 
 // 캐릭터 모델은 지형·도로를 짓는 동안 미리 받아 둔다(예전엔 다 지은 뒤에야 받기 시작해서 그만큼 더 기다렸다)
@@ -12081,6 +12314,7 @@ function triggerCarKnockdown(car) {
 
   syncKnockdownButton();
   showToast("💥 자동차에 부딪혀 넘어졌어요! '🧍 일어나기' 버튼을 눌러 일어나세요", 600000); // 일어나기를 누를 때까지 띄워 둔다
+  window.onCarHit3D?.(); // 안전 점수 감점(collection.js)
   playTireScreech(0.85);
   playHorn(0.95);
   playTone({ freq: 110, freqEnd: 46, type: "triangle", dur: 0.24, gain: 0.14, attack: 0.005 });
@@ -12593,7 +12827,7 @@ function updateMovement(dt) {
     const len = Math.hypot(dx, dz) || 1;
     moveDirX = dx / len;
     moveDirZ = dz / len;
-    moveSpeed = (moveMode === "run" ? RUN_SPEED : WALK_SPEED) * inputMag * (jumping ? JUMP_FORWARD_BOOST : 1);
+    moveSpeed = (moveMode === "run" ? RUN_SPEED * royMoveBonus.run : WALK_SPEED * royMoveBonus.walk) * inputMag * (jumping ? JUMP_FORWARD_BOOST : 1);
     // 아픈 친구를 부축하는 중엔 둘이 바짝 붙어 아주 천천히 걷는다(뛰지도 못한다)
     if (fallenFriend?.state === "escort" && !jumping) moveSpeed = Math.min(moveSpeed, WALK_SPEED * FALLEN_ESCORT_SPEED);
     if (jumping) {
@@ -13000,6 +13234,7 @@ function animate() {
   updateLabelScales();
   updateAreaZones(dt); // 📛 구역 이름 — 들어가면 "OO에 도착했다"
   updateGoalBeacons(dt); // 미션 도착지 이름표 — 멀어도 항상 보이고 깜빡인다
+  updateCollection3D(dt); // 🏅 동네 도감·서울 명소·숨은 고양이·보물상자(collection.js)
   cityFill?.update(character?.position); // 주변 칸 자동 채움(프레임당 시간 예산 안에서 한 칸씩)
   // 라벨·건물 보이기/숨기기는 캐릭터가 움직여야만 바뀌니 0.2초마다만 확인한다
   visibilityTimer += dt;
@@ -13560,20 +13795,43 @@ function updateSignalLamps(force = false) {
 }
 
 // 캐릭터가 빨간불에 횡단보도를 건너면 한마디(교통안전)
+// 신호등 있는 횡단보도를 끝까지 건너면 안전 점수(초록불만 보고 건넜는지)를 collection.js에 알린다.
 let redLightToastCooldown = 0;
+let royCross = null; // { arm, startAcross, lastAcross, red }
 function checkCharacterRedLight(dt) {
   redLightToastCooldown = Math.max(0, redLightToastCooldown - dt);
-  if (!character || redLightToastCooldown > 0 || !signalArms.size) return;
+  if (!character || !signalArms.size) return;
+  if (flyMode || busFlowState?.phase === "riding") { royCross = null; return; }
   const W = WORLD_SCALE;
   const px = character.position.x / W, pz = character.position.z / W;
+  let inArm = null, inAcross = 0, red = false;
   for (const arm of signalArms.values()) {
     const dx = px - arm.x, dz = pz - arm.z;
     const along = dx * arm.hx + dz * arm.hz;
     const across = dx * arm.rx + dz * arm.rz;
-    if (Math.abs(along) <= arm.depth / 2 + 0.5 && Math.abs(across) <= arm.half && armPedState(arm) === "R") {
-      showToast("🚦 빨간불이에요! 초록불에 건너요");
-      redLightToastCooldown = 6;
-      return;
+    if (Math.abs(along) <= arm.depth / 2 + 0.5 && Math.abs(across) <= arm.half) {
+      inArm = arm;
+      inAcross = across;
+      red = armPedState(arm) === "R";
+      break;
+    }
+  }
+  if (inArm) {
+    if (!royCross || royCross.arm !== inArm) royCross = { arm: inArm, startAcross: inAcross, lastAcross: inAcross, red: false };
+    royCross.lastAcross = inAcross;
+    if (red) {
+      royCross.red = true;
+      if (redLightToastCooldown <= 0) {
+        showToast("🚦 빨간불이에요! 초록불에 건너요");
+        redLightToastCooldown = 6;
+      }
+    }
+  } else if (royCross) {
+    const rc = royCross;
+    royCross = null;
+    // 길 한쪽 끝에서 들어가 반대쪽 끝으로 나왔을 때만 "건넜다"
+    if (Math.sign(rc.startAcross) !== Math.sign(rc.lastAcross) && Math.abs(rc.lastAcross - rc.startAcross) > rc.arm.half * 1.2) {
+      window.onCrossing3D?.({ safe: !rc.red });
     }
   }
 }
@@ -17936,7 +18194,7 @@ function followTarget(c, tx, tz, faceY, dt, maxSpeed = RUN_SPEED * 1.15, idleCli
   let rawRoyVx = (cp.x - f.prevRoyX) / safeDt;
   let rawRoyVz = (cp.z - f.prevRoyZ) / safeDt;
   const rawRoySpd = Math.hypot(rawRoyVx, rawRoyVz);
-  const royCap = RUN_SPEED * 1.35;
+  const royCap = RUN_SPEED * 1.35 * royMoveBonus.run;
   if (rawRoySpd > royCap) {
     rawRoyVx = (rawRoyVx / rawRoySpd) * royCap;
     rawRoyVz = (rawRoyVz / rawRoySpd) * royCap;
@@ -19892,7 +20150,10 @@ function runAlleyEvent(dt) {
     // 큰길로 나왔다(= 아이 앞을 지나갔다) — 결과
     if (!ev.danger && car.active) {
       const d = Math.hypot(cp.x - mo.cx, cp.z - mo.cz);
-      if (ev.still >= 0.7 && d < 6) grantReward(500, "👍 잘 멈췄어요! 골목 앞에선 멈추고 좌우 살피기", 3000);
+      if (ev.still >= 0.7 && d < 6) {
+        grantReward(500, "👍 잘 멈췄어요! 골목 앞에선 멈추고 좌우 살피기", 3000);
+        window.onAlleyStop3D?.(); // 안전 점수(collection.js)
+      }
       else if (d < 6) showToast("골목 앞에서는 잠깐 멈춰서 차가 오는지 살펴봐요", 2800);
     }
     alleyEvent = null;
@@ -20401,6 +20662,15 @@ async function initNeighborhood3D() {
   jumpBtnEl = document.getElementById("neighborhood3d-jump-btn");
   momBtnEl = document.getElementById("neighborhood3d-mom-btn");
   phone3dBtnEl = document.getElementById("neighborhood3d-phone-btn");
+  const photoBtnEl = document.getElementById("neighborhood3d-photo-btn");
+  if (photoBtnEl && !photoBtnEl.dataset.wired) {
+    photoBtnEl.dataset.wired = "1";
+    photoBtnEl.hidden = false;
+    photoBtnEl.addEventListener("click", () => {
+      photoBtnEl.blur();
+      takePhoto3D();
+    });
+  }
   flyGroupEl = document.getElementById("neighborhood3d-fly-group");
   flyBtnEl = document.getElementById("neighborhood3d-fly-btn");
   flyAltEl = document.getElementById("neighborhood3d-fly-alt");
