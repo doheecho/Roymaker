@@ -813,7 +813,7 @@ async function buildStaticScene() {
     fences: FENCES,
     aptComplexes: ALL_APT_COMPLEXES,
     staticHouses: bgHouseSystem.staticEntries || [],
-    isForbidden: (wx, wz) => parkHillsWalkHeightAt(wx, wz) !== null,
+    isForbidden: (wx, wz) => parkHillsWalkHeightAt(wx, wz) !== null || bikeLaneHit(wx, wz), // 자전거도로 위엔 나무를 심지 않는다
     isShapeArea: (x, z) => shapeHitAt(x, z, -1, true) != null,
     buildingFootprints: BUILDING_FOOTPRINT_OVERRIDE,
     typeStyles: TYPE_STYLE,
@@ -16975,6 +16975,18 @@ function bikeSymbolTexture() {
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }
+// 자전거도로 중심점 격자(나무 피하기용): 칸 = 10m, 반경 안에 중심점이 있으면 자전거도로 위
+const bikeLaneGrid = new Map();
+const BIKE_LANE_GRID = 10 * WORLD_SCALE, BIKE_LANE_CLEAR = 6 * WORLD_SCALE;
+function bikeLaneHit(wx, wz) {
+  if (!bikeLaneGrid.size) return false;
+  const gx = Math.floor(wx / BIKE_LANE_GRID), gz = Math.floor(wz / BIKE_LANE_GRID);
+  for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
+    const list = bikeLaneGrid.get((gx + i) * 100003 + gz + j);
+    if (list) for (let k = 0; k < list.length; k += 2) if (Math.hypot(list[k] - wx, list[k + 1] - wz) < BIKE_LANE_CLEAR) return true;
+  }
+  return false;
+}
 function buildRiverBikeLanes() {
   const W = WORLD_SCALE;
   const lanes = bikePaths.filter((p) => p.bank && p.len > 40 * W);
@@ -17010,6 +17022,12 @@ function buildRiverBikeLanes() {
       // 띠 양끝이 둔치 밖(물·옹벽 아래위)으로 나가면 그 단면은 끊는다
       const ok = Math.abs(yl - yc) < 0.35 * W && Math.abs(yr - yc) < 0.35 * W;
       secs.push({ d, x: q.x, z: q.z, tx, tz, L, R, yl: yl + LIFT, yr: yr + LIFT, ok });
+      if (ok) {
+        const gk = Math.floor(q.x / BIKE_LANE_GRID) * 100003 + Math.floor(q.z / BIKE_LANE_GRID);
+        let list = bikeLaneGrid.get(gk);
+        if (!list) bikeLaneGrid.set(gk, (list = []));
+        list.push(q.x, q.z);
+      }
     }
     for (let i = 0; i < secs.length - 1; i++) {
       const a = secs[i], b = secs[i + 1];
