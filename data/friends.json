@@ -1,7 +1,7 @@
 [
   {
     "id": "minjun",
-    "name": "민준",
+    "name": "이준",
     "gender": "m",
     "icon": "⚽",
     "type": "운동부",
@@ -165,7 +165,7 @@
   },
   {
     "id": "jiho",
-    "name": "지호",
+    "name": "시우",
     "gender": "m",
     "icon": "🎮",
     "type": "게임 박사",
@@ -207,7 +207,7 @@
   },
   {
     "id": "sua",
-    "name": "수아",
+    "name": "이서",
     "gender": "f",
     "icon": "🎨",
     "type": "예술가",
@@ -247,7 +247,7 @@
   },
   {
     "id": "eunwoo",
-    "name": "은우",
+    "name": "하준",
     "gender": "m",
     "icon": "🌱",
     "type": "전학생",

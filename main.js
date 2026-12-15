@@ -6867,7 +6867,7 @@ const STREET_FRIEND_IGNORE_EFFECT = { social: -2, insa: -2 };
 function nameWithI(name) {
   const ch = (name || "").charCodeAt((name || "").length - 1);
   const hasFinal = ch >= 0xac00 && ch <= 0xd7a3 && (ch - 0xac00) % 28 !== 0;
-  return hasFinal ? `${name}이` : name; // 민준 → 민준이, 서아 → 서아
+  return hasFinal ? `${name}이` : name; // 이준 → 이준이, 서아 → 서아
 }
 
 window.canMeetStreetFriend3D = function canMeetStreetFriend3D() {
@@ -6898,7 +6898,7 @@ const FALLEN_FRIEND_REWARD = { social: 5, diligence: 5, power: 3, selfEsteem: 5,
 const FALLEN_FRIEND_TRUST = 10;
 
 // 길에서 우연히 만나는 아이들 이름(사장님이 정해 준 목록) — data/friends.json의 등록 친구
-// 7명(민준·지호 등, 성격·전화번호부가 붙어 있다)과 달리 그때그때 무작위로 고른다.
+// 7명(이준·시우 등, 성격·전화번호부가 붙어 있다)과 달리 그때그때 무작위로 고른다.
 const RANDOM_KID_NAMES = {
   m: ["도윤", "이준", "시우", "하준", "이안", "서준", "수호", "태오", "도현", "우주", "종현"],
   f: ["서아", "이서", "지안", "하린", "서윤", "아린", "지유", "하윤", "시아", "아윤", "지아"],
