@@ -5387,11 +5387,31 @@ function decimateSidewalkSecs(secs) {
   out.push(secs[n - 1]);
   return out;
 }
+const sidewalkQuadGrid = new Map(), SW_QUAD_CELL = 1.2; // 보도 띠 조각(월드 좌표 사각형) 격자
+function onRaisedSidewalk(x, z) {
+  const gx = Math.floor(x / SW_QUAD_CELL), gz = Math.floor(z / SW_QUAD_CELL);
+  for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
+    const list = sidewalkQuadGrid.get((gx + i) * 100003 + gz + j);
+    if (list) for (const q of list) if (pointInPoly2(x, z, q)) return true;
+  }
+  return false;
+}
 function emitSidewalkBand(stores, secs, opts) {
   if (secs.length < 2) return;
   const lineW = SIDEWALK_YELLOW_W_RAW * WORLD_SCALE;
   const inset = SIDEWALK_YELLOW_INSET_RAW * WORLD_SCALE;
   sidewalkHeights(secs);
+  // 볼라드 자리 판정용: 턱이 다 올라온(보도 높이 그대로인) 조각을 격자에 넣어 둔다
+  for (let i = 0; i < secs.length - 1; i++) {
+    const a = secs[i], b = secs[i + 1];
+    if (a.h < 0.999 || b.h < 0.999) continue;
+    const q = [a.inner, a.outer, b.outer, b.inner];
+    const cx = (a.inner[0] + b.outer[0]) / 2, cz = (a.inner[1] + b.outer[1]) / 2;
+    const key = Math.floor(cx / SW_QUAD_CELL) * 100003 + Math.floor(cz / SW_QUAD_CELL);
+    let list = sidewalkQuadGrid.get(key);
+    if (!list) sidewalkQuadGrid.set(key, (list = []));
+    list.push(q);
+  }
   // 실제 지형(GLB)이 있으면 그 자리 실측 높이도 더한다 — sc.y 자체는(옛 평지 가정) 도로·연석의
   // 상대적인 턱 높이만 담당하고, 전역 높낮이는 여기서 더해 준다(건물·캐릭터와 같은 방식).
   const terrainAt = (sc) => getTerrainY(sc.c[0], sc.c[1]); // 행인 경로 높이에만 쓴다(그림은 conformToTerrain이 붙인다)
@@ -5647,6 +5667,7 @@ function buildSidewalkJoints(conns, chainOf, stores) {
 
 // 교차로 모서리: 서로 이웃한 두 길의 보도 끝을 둥근 모서리(연석 곡선)로 이어 준다.
 // 두 길의 도로 가장자리 선이 만나는 점(K) 앞에서 반지름 r만큼 곡선으로 돌린다.
+const cornerFillPos = []; // 교차로 모서리 아스팔트 메움(buildSidewalkCorners)
 function buildSidewalkCorners(stores) {
   const ends = [];
   ROAD_SEGMENTS.forEach((seg, i) => {
@@ -5688,6 +5709,9 @@ function buildSidewalkCorners(stores) {
       return arm;
     });
     arms.sort((p, q) => p.angle - q.angle);
+    // 교차로 가운데(모서리 둥근 연석 안쪽 빈틈을 아스팔트로 메울 때 부채꼴 중심)
+    const withP = arms.filter((a) => a.P);
+    const J = withP.length ? [withP.reduce((t, a) => t + a.P[0], 0) / withP.length, withP.reduce((t, a) => t + a.P[1], 0) / withP.length] : null;
     const ignore = new Set(g.map((e) => e.i));
     const probe = (pt) => pointOnRoad(pt[0], pt[1], ignore);
     // 띠의 안쪽 점들 Q와 바깥 법선 N으로 단면 목록을 만들어 그린다(다른 도로가 지나가면 그 자리는 도로 높이로)
@@ -5766,7 +5790,29 @@ function buildSidewalkCorners(stores) {
       });
       // 모서리가 다른(이 교차로에 속하지 않은) 도로 위로 넘어가는 부분은 도로 높이로 내려앉힌다
       band(Q, normals, W, swStyleOf(A.has ? A.seg : B.seg));
+      // 둥근 연석과 두 도로 끝 사이에 생기는 빈틈(잔디가 비쳐 보이던 삼각형)을 도로 아래 아스팔트로 메운다
+      if (J) {
+        for (let i = 0; i < Q.length - 1; i++) {
+          const a = Q[i], b = Q[i + 1];
+          const cr = (a[0] - J[0]) * (b[1] - J[1]) - (a[1] - J[1]) * (b[0] - J[0]);
+          if (cr < 0) cornerFillPos.push(J[0], 0, J[1], a[0], 0, a[1], b[0], 0, b[1]);
+          else cornerFillPos.push(J[0], 0, J[1], b[0], 0, b[1], a[0], 0, a[1]);
+        }
+      }
     }
+  }
+  if (cornerFillPos.length) {
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.Float32BufferAttribute(cornerFillPos, 3));
+    geo.computeVertexNormals();
+    if (PAVING_TILE_RAW.asphalt) addPlanarUV(geo, PAVING_TILE_RAW.asphalt * WORLD_SCALE);
+    const mat = roadSurfaceMaterial("asphalt").clone();
+    mat.polygonOffset = true; mat.polygonOffsetFactor = 2; mat.polygonOffsetUnits = 2; // 다른 도로면보다 항상 뒤
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.y = ROAD_LAYER_BASE_Y - 0.004; // 어느 도로면보다 아래, 지형보다는 위
+    mesh.receiveShadow = true;
+    scene.add(mesh);
+    cornerFillPos.length = 0;
   }
 }
 
@@ -15627,6 +15673,27 @@ function buildPedBehaviorSpots() {
 
   // 3) 횡단보도 대기·횡단 스팟 (신호 연동 + 무신호 차량 확인)
   const rawCrossings = (roadMarkings?.crossings || []).filter((c) => c && c.pedSignals !== false);
+  // 폭 10m 안쪽 작은 길: 횡단보도·신호등이 없어도 차가 안 오면 아무 데서나 건너간다(보이지 않는 건너기 자리, 35m 간격)
+  const markedPts = rawCrossings.map((c) => [c.x, c.z]);
+  ROAD_SEGMENTS.forEach((seg, i) => {
+    if (!(seg.width < 10) || !(seg.sidewalk > 0) || isDeckRoad(seg) || seg.bridge) return;
+    const pts = roadPolyline(seg);
+    const cum = [0];
+    for (let k = 1; k < pts.length; k++) cum.push(cum[k - 1] + Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]));
+    const L = cum[cum.length - 1];
+    if (L < 24) return;
+    const gaps = roadMarkings?.gaps?.[i] || [];
+    for (let d = 12 + (i % 7) * 3; d < L - 12; d += 35) {
+      if (gaps.some(([g0, g1]) => d > g0 - 6 && d < g1 + 6)) continue;
+      let k = 0;
+      while (k < pts.length - 2 && cum[k + 1] < d) k++;
+      const sl = cum[k + 1] - cum[k] || 1, t = (d - cum[k]) / sl;
+      const x = pts[k][0] + (pts[k + 1][0] - pts[k][0]) * t, z = pts[k][1] + (pts[k + 1][1] - pts[k][1]) * t;
+      if (markedPts.some(([mx, mz]) => Math.hypot(mx - x, mz - z) < 15)) continue;
+      const hx = (pts[k + 1][0] - pts[k][0]) / sl, hz = (pts[k + 1][1] - pts[k][1]) / sl;
+      rawCrossings.push({ x, z, hx, hz, rx: -hz, rz: hx, half: seg.width / 2, depth: 2, signal: false, free: true });
+    }
+  });
   for (const c of rawCrossings) {
     const cx = c.x * W, cz = c.z * W;
     const halfW = c.half * W;
@@ -15639,7 +15706,7 @@ function buildPedBehaviorSpots() {
       return { x: ex, z: ez, y: groundHeightAt(ex, ez), pathHit: findNearestPedPathPoint(ex, ez, 3.8) };
     };
     const crossing = {
-      cx, cz,
+      cx, cz, free: !!c.free,
       rx: c.rx, rz: c.rz,
       hx: c.hx, hz: c.hz,
       halfW, depthW,
@@ -16454,7 +16521,7 @@ function updatePedestrians(dt) {
           const pc = path.crossings[ci];
           if (Math.abs(ped.d - pc.d) < 0.75) {
             ped.crossCooldown = 6; // 이번에 안 건너도 바로 매 프레임 재굴림 방지
-            if (Math.random() < (hitEnd ? 0.62 : 0.34)) {
+            if (Math.random() < (pc.crossing.free ? 0.22 : hitEnd ? 0.62 : 0.34)) {
               enterCrosswalkWait(ped, pc.crossing, pc.side);
               break;
             }
@@ -16807,13 +16874,23 @@ function buildCrosswalkBollards() {
     const seg = ROAD_SEGMENTS[c.seg];
     if (!seg || !(seg.sidewalk > 0) || seg.bridge || seg.elevated) continue;
     for (const side of [1, -1]) {
-      const o = c.half + 0.45;
       for (const a of OFFS) {
         if (Math.abs(a) > (c.depth || 4) / 2 + 0.2) continue;
-        const x = (c.x + c.rx * side * o + c.hx * a) * W, z = (c.z + c.rz * side * o + c.hz * a) * W;
+        // 연석에서 보도 쪽으로 걸어 들어가며 실제로 그려진 보도(둥근 모서리 포함)가 시작되는 곳을 찾고, 거기서 0.4m 안쪽에 세운다
+        let x = 0, z = 0, found = false;
+        for (let st = 0; st <= 16 && !found; st++) {
+          const oo = c.half - 0.2 + st * 0.2;
+          const px = (c.x + c.rx * side * oo + c.hx * a) * W, pz = (c.z + c.rz * side * oo + c.hz * a) * W;
+          if (onRaisedSidewalk(px, pz)) {
+            x = (c.x + c.rx * side * (oo + 0.4) + c.hx * a) * W; z = (c.z + c.rz * side * (oo + 0.4) + c.hz * a) * W;
+            found = onRaisedSidewalk(x, z);
+            if (!found) break;
+          }
+        }
+        if (!found) continue; // 보도 없는 곳
         const ty = getTerrainY(x, z);
         const y = groundHeightAt(x, z, ty);
-        if (y - ty > 0.6 * W) continue; // 다리·데크 위로 튀는 곳은 건너뛴다
+        if (y - ty > 0.6 * W || y - ty < SIDEWALK_TOP_Y - 0.01) continue; // 다리·데크 위, 또는 보도가 내려앉은 곳은 건너뛴다
         bodies.push(sfMatrix(x, y, z, 0));
         bands.push(sfMatrix(x, y, z, 0));
       }
@@ -20013,6 +20090,13 @@ async function initNeighborhood3D() {
       scene, camera, renderer, getTerrainY, groundHeightAt, keys,
       getCharacter: () => character,
       getMom: () => mom,
+      // 행인 횡단 상태(작은 길 무단 횡단 점검용)
+      getPedCrossStats: () => ({
+        crossings: pedCrossings.length, free: pedCrossings.filter((c) => c.free).length,
+        waiting: peds.filter((p) => p.active && p.state === "waitCrosswalk").length,
+        crossing: peds.filter((p) => p.active && p.state === "crossRoad").length,
+        freeCrossing: peds.filter((p) => p.active && p.state === "crossRoad" && p.crossing?.free).map((p) => [+(p.x / WORLD_SCALE).toFixed(1), +(p.z / WORLD_SCALE).toFixed(1)]),
+      }),
       getCameraState: () => ({ yaw: camYaw, pitch: camPitch, distance: camDistance }),
       getJumpState: () => ({ jumping, jumpVelY }),
       getFlyState: () => ({ flyMode, flyAltitude, speedMult: flySpeedMult, moveMode, canUse: canUseFlyMode() }),
