@@ -6897,10 +6897,25 @@ window.noteStranger3DMet = function noteStranger3DMet() {
 const FALLEN_FRIEND_REWARD = { social: 5, diligence: 5, power: 3, selfEsteem: 5, delinquency: -5, wallet: 10000 };
 const FALLEN_FRIEND_TRUST = 10;
 
+// 길에서 우연히 만나는 아이들 이름(사장님이 정해 준 목록) — data/friends.json의 등록 친구
+// 7명(민준·지호 등, 성격·전화번호부가 붙어 있다)과 달리 그때그때 무작위로 고른다.
+const RANDOM_KID_NAMES = {
+  m: ["도윤", "이준", "시우", "하준", "이안", "서준", "수호", "태오", "도현", "우주", "종현"],
+  f: ["서아", "이서", "지안", "하린", "서윤", "아린", "지유", "하윤", "시아", "아윤", "지아"],
+};
+function randomKidName(gender) {
+  const pool = RANDOM_KID_NAMES[gender] || [...RANDOM_KID_NAMES.m, ...RANDOM_KID_NAMES.f];
+  return pickRandom(pool);
+}
+
+// 넘어져 누워 있는 친구 — 지나가던 아이라 이름은 위 목록에서 무작위로 고른다.
+// (초상화·말투는 등록 친구 정의를 빌려 쓰고 이름만 바꾼다.)
 function pickFallenFriend(gender) {
   const all = state.friendDefs || [];
   const same = all.filter((f) => f.gender === gender);
-  return pickRandom(same.length ? same : all) || null;
+  const base = pickRandom(same.length ? same : all);
+  if (!base) return null;
+  return { ...base, name: randomKidName(gender || base.gender) };
 }
 
 // 다가갔을 때 — "도와줄까?" 묻고 부축할지 그냥 갈지 고른다
