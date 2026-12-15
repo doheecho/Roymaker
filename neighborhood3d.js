@@ -853,6 +853,9 @@ async function buildStaticScene() {
   buildShopSigns();
   buildSchoolZoneBoards();
   buildAlleyMouths();
+  buildCrosswalkBollards(); // 횡단보도 앞 볼라드
+  buildBikeShareStations(); // 가끔 보이는 따릉이 대여소
+  buildRiverBikeLanes(); // 한강변 자전거도로 노면 표시
 }
 
 // ── 지도 바닥: img/base_naver_map.png(3288×2134)를 실제 위치에 맞춰 깐다 ──
@@ -5435,7 +5438,10 @@ function emitSidewalkBand(stores, secs, opts) {
     const mid = secs.map((sc) => sc.at(Math.min(opts.width, sc.effW ?? opts.width) * 0.62));
     const pcum = [0];
     for (let i = 1; i < mid.length; i++) pcum.push(pcum[i - 1] + Math.hypot(mid[i][0] - mid[i - 1][0], mid[i][1] - mid[i - 1][1]));
-    pedPaths.push({ pts: mid, ys: secs.map((sc) => sc.y + terrainAt(sc)), cum: pcum, len: pcum[pcum.length - 1], w: opts.width });
+    pedPaths.push({
+      pts: mid, ys: secs.map((sc) => sc.y + terrainAt(sc)), cum: pcum, len: pcum[pcum.length - 1], w: opts.width,
+      curb: secs.map((sc) => sc.at(0)), effW: secs.map((sc) => Math.min(opts.width, sc.effW ?? opts.width)), // 따릉이 대여소 자리 고르기용
+    });
   }
   if (opts.railing) {
     // 울타리는 보도 높이 그대로인 구간에만(내려앉은 곳 = 길이 지나가는 곳은 비운다)
@@ -16719,7 +16725,7 @@ function buildBikePaths() {
       }
     }
     const bp = finalizeBikePath(chain, false, "river");
-    if (bp) bikePaths.push(bp);
+    if (bp) { bp.bank = true; bikePaths.push(bp); } // 고수부지 자전거도로(노면 표시를 그린다)
   }
 
   // 3) 공원(PARKS) 안쪽 둘레길 순환 루프
@@ -16765,6 +16771,288 @@ function makeBikeFrameGeometry() {
   tube(0.005, 0.095, 0, 0.16, 0.068, 0, 0, Math.PI / 2); // 핸들바
   box(0.026, 0.012, 0.044, 0, 0.155, -0.045); // 안장
   return mergeGeometries(parts);
+}
+
+// ── 거리 소품: 횡단보도 볼라드 · 따릉이 대여소 · 한강 자전거도로 노면 표시 ──
+const streetRand = (seed) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+function addInstanced(geo, mat, mats, { collide = false, shadow = true, kind = null } = {}) {
+  if (!mats.length) return null;
+  const inst = new THREE.InstancedMesh(geo, mat, mats.length);
+  mats.forEach((m, i) => inst.setMatrixAt(i, m));
+  inst.instanceMatrix.needsUpdate = true;
+  inst.computeBoundingSphere();
+  inst.castShadow = shadow;
+  inst.receiveShadow = true;
+  inst.userData.noConform = true;
+  inst.userData.noTerrainTess = true;
+  if (collide) inst.userData.collide = true; else inst.userData.noCollide = true;
+  if (kind) inst.userData.streetProp = kind;
+  scene.add(inst);
+  return inst;
+}
+const _sfQ = new THREE.Quaternion(), _sfUp = new THREE.Vector3(0, 1, 0), _sfP = new THREE.Vector3(), _sfS = new THREE.Vector3(1, 1, 1);
+function sfMatrix(x, y, z, yaw, sx = 1, sy = 1, sz = 1) {
+  _sfQ.setFromAxisAngle(_sfUp, yaw);
+  return new THREE.Matrix4().compose(_sfP.set(x, y, z), _sfQ, _sfS.set(sx, sy, sz));
+}
+
+// 횡단보도 양끝 보도 턱 위에 볼라드(탄성 고무 볼라드: 진회색 몸통 + 노란 반사띠 + 둥근 머리)를 1.4m 간격으로.
+// 가운데는 비워(2.8m) 사람이 지나가게 한다. 보도가 없는 길(골목)은 세우지 않는다.
+function buildCrosswalkBollards() {
+  const W = WORLD_SCALE;
+  const list = (roadMarkings?.crossings || []).filter((c) => c && c.pedSignals !== false);
+  const bodies = [], bands = [];
+  const OFFS = [-2.1, -1.4, 1.4, 2.1];
+  for (const c of list) {
+    const seg = ROAD_SEGMENTS[c.seg];
+    if (!seg || !(seg.sidewalk > 0) || seg.bridge || seg.elevated) continue;
+    for (const side of [1, -1]) {
+      const o = c.half + 0.45;
+      for (const a of OFFS) {
+        if (Math.abs(a) > (c.depth || 4) / 2 + 0.2) continue;
+        const x = (c.x + c.rx * side * o + c.hx * a) * W, z = (c.z + c.rz * side * o + c.hz * a) * W;
+        const ty = getTerrainY(x, z);
+        const y = groundHeightAt(x, z, ty);
+        if (y - ty > 0.6 * W) continue; // 다리·데크 위로 튀는 곳은 건너뛴다
+        bodies.push(sfMatrix(x, y, z, 0));
+        bands.push(sfMatrix(x, y, z, 0));
+      }
+    }
+  }
+  if (!bodies.length) return;
+  const body = new THREE.CapsuleGeometry(0.085 * W, 0.62 * W, 4, 10);
+  body.translate(0, 0.31 * W, 0); // 아래 반구는 보도 속에 묻힌다
+  const band = new THREE.CylinderGeometry(0.089 * W, 0.089 * W, 0.08 * W, 10, 1, true);
+  band.translate(0, 0.6 * W, 0);
+  addInstanced(body, new THREE.MeshStandardMaterial({ color: 0x3b3f45, roughness: 0.6 }), bodies, { collide: true, kind: "bollard" });
+  addInstanced(band, new THREE.MeshStandardMaterial({ color: 0xf2c230, roughness: 0.35, emissive: 0x3a2a00, side: THREE.DoubleSide }), bands, { shadow: false });
+  console.log(`[거리 소품] 횡단보도 볼라드 ${bodies.length}개`);
+}
+
+// 따릉이 대여소: 넓은 보도(4.2m 이상) 차도 쪽에 거치대 + 자전거 4~8대(빈 자리도 있게) + 키오스크.
+// 대여소끼리 220m 이상, 횡단보도·버스정류장에서 15m 이상 떨어진 곳에만, 결정적 난수로 드문드문.
+function ttareungiSignTexture() {
+  const c = document.createElement("canvas");
+  c.width = 256; c.height = 128;
+  const g = c.getContext("2d");
+  g.fillStyle = "#18a058"; g.fillRect(0, 0, 256, 128);
+  g.fillStyle = "#ffffff"; g.fillRect(0, 92, 256, 36);
+  g.font = "bold 52px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+  g.fillText("따릉이", 128, 48);
+  g.fillStyle = "#18a058"; g.font = "bold 22px sans-serif";
+  g.fillText("서울자전거 대여소", 128, 111);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+function buildBikeShareStations() {
+  const W = WORLD_SCALE;
+  const rnd = streetRand(20261215);
+  const avoid = [];
+  (roadMarkings?.crossings || []).forEach((c) => avoid.push([c.x * W, c.z * W, 15 * W]));
+  PLACES.forEach((p) => { if (p.type === "버스정류장") avoid.push([p.x * W, p.z * W, 15 * W]); });
+  const stations = [];
+  const MIN_GAP = 220 * W, MIN_SW = 4.2 * W;
+  const frames = [], wheels = [], baskets = [], posts = [], rails = [], kiosks = [], kioskTops = [], signs = [];
+  for (const path of pedPaths) {
+    if (!path.curb || path.len < 30 * W) continue;
+    for (let d = (20 + rnd() * 120) * W; d < path.len - 12 * W; d += (150 + rnd() * 140) * W) {
+      if (rnd() > 0.45) continue;
+      const q = pathPose(path, d, 0);
+      const k = q.k;
+      if ((path.effW[k] ?? 0) < MIN_SW || (path.effW[k + 1] ?? 0) < MIN_SW) continue;
+      const nDock = 5 + Math.floor(rnd() * 4);
+      const span = (nDock * 0.8 + 1.2) * W;
+      // 대여소 길이만큼 보도가 곧아야 한다(꺾이는 모퉁이 피함)
+      const q2 = pathPose(path, Math.min(path.len, d + span), k);
+      if (q.tx * q2.tx + q.tz * q2.tz < 0.985) continue;
+      if (avoid.some(([ax, az, r]) => Math.hypot(ax - q.x, az - q.z) < r)) continue;
+      if (stations.some(([sx, sz]) => Math.hypot(sx - q.x, sz - q.z) < MIN_GAP)) continue;
+      // 차도 쪽(연석) 방향: 보도 가운데선에서 연석으로
+      const ca = path.curb[k], cb = path.curb[k + 1];
+      const segL = path.cum[k + 1] - path.cum[k] || 1e-6, t = (d - path.cum[k]) / segL;
+      const cx = ca[0] + (cb[0] - ca[0]) * t, cz = ca[1] + (cb[1] - ca[1]) * t;
+      let nx = q.x - cx, nz = q.z - cz;
+      const nl = Math.hypot(nx, nz);
+      if (nl < 1e-4) continue;
+      nx /= nl; nz /= nl; // 연석 → 건물 쪽
+      stations.push([q.x, q.z]);
+      const yawBike = Math.atan2(-nx, -nz); // 자전거 앞이 차도(거치대) 쪽
+      const railYaw = Math.atan2(q.tx, q.tz);
+      for (let i = 0; i < nDock; i++) {
+        const along = (i * 0.8 + 0.4) * W;
+        const bx0 = cx + q.tx * along, bz0 = cz + q.tz * along;
+        const px = bx0 + nx * 0.6 * W, pz = bz0 + nz * 0.6 * W;
+        const py = groundHeightAt(px, pz, q.y);
+        posts.push(sfMatrix(px, py, pz, railYaw));
+        if (rnd() < 0.25) continue; // 빈 거치대
+        const bx = bx0 + nx * 1.55 * W, bz = bz0 + nz * 1.55 * W;
+        const by = groundHeightAt(bx, bz, q.y);
+        frames.push(sfMatrix(bx, by, bz, yawBike));
+        baskets.push(sfMatrix(bx, by, bz, yawBike));
+        for (const wz of [0.09, -0.09]) wheels.push(sfMatrix(bx - nx * wz, by + 0.052, bz - nz * wz, yawBike));
+      }
+      // 거치대 레일(낮은 가로 막대)
+      const midA = (nDock * 0.8) / 2 * W;
+      const rx = cx + q.tx * midA + nx * 0.6 * W, rz = cz + q.tz * midA + nz * 0.6 * W;
+      rails.push(sfMatrix(rx, groundHeightAt(rx, rz, q.y), rz, railYaw, 1, 1, nDock * 0.8));
+      // 키오스크(대여소 끝, 건물 쪽을 바라봄)
+      const ka = (nDock * 0.8 + 0.7) * W;
+      const kx = cx + q.tx * ka + nx * 0.9 * W, kz = cz + q.tz * ka + nz * 0.9 * W;
+      const ky = groundHeightAt(kx, kz, q.y);
+      const kYaw = Math.atan2(nx, nz);
+      kiosks.push(sfMatrix(kx, ky, kz, kYaw));
+      kioskTops.push(sfMatrix(kx, ky, kz, kYaw));
+      signs.push(sfMatrix(kx, ky, kz, kYaw));
+    }
+  }
+  if (!stations.length) return;
+  const green = new THREE.MeshStandardMaterial({ color: 0x18a058, roughness: 0.5 });
+  const frameGeo = makeBikeFrameGeometry();
+  addInstanced(frameGeo, new THREE.MeshStandardMaterial({ color: 0xf1f3f2, roughness: 0.4, metalness: 0.3 }), frames);
+  const wheelGeo = new THREE.TorusGeometry(0.048, 0.0075, 6, 14);
+  wheelGeo.rotateY(Math.PI / 2);
+  addInstanced(wheelGeo, new THREE.MeshStandardMaterial({ color: 0x1a1c20, roughness: 0.85 }), wheels);
+  const basketGeo = new THREE.BoxGeometry(0.06, 0.04, 0.05);
+  basketGeo.translate(0, 0.135, 0.125);
+  addInstanced(basketGeo, green, baskets);
+  const postGeo = new THREE.BoxGeometry(0.1 * W, 0.75 * W, 0.12 * W);
+  postGeo.translate(0, 0.375 * W, 0);
+  addInstanced(postGeo, new THREE.MeshStandardMaterial({ color: 0x9aa0a6, roughness: 0.4, metalness: 0.5 }), posts, { collide: true });
+  const railGeo = new THREE.BoxGeometry(0.05 * W, 0.05 * W, W);
+  railGeo.translate(0, 0.55 * W, 0);
+  addInstanced(railGeo, green, rails);
+  const kioskGeo = new THREE.BoxGeometry(0.45 * W, 1.45 * W, 0.32 * W);
+  kioskGeo.translate(0, 0.725 * W, 0);
+  addInstanced(kioskGeo, new THREE.MeshStandardMaterial({ color: 0xe9ecea, roughness: 0.5 }), kiosks, { collide: true, kind: "kiosk" });
+  const topGeo = new THREE.BoxGeometry(0.5 * W, 0.16 * W, 0.36 * W);
+  topGeo.translate(0, 1.53 * W, 0);
+  addInstanced(topGeo, green, kioskTops);
+  const signGeo = new THREE.PlaneGeometry(0.42 * W, 0.21 * W);
+  signGeo.translate(0, 1.2 * W, 0.161 * W);
+  addInstanced(signGeo, new THREE.MeshBasicMaterial({ map: ttareungiSignTexture() }), signs, { shadow: false });
+  console.log(`[거리 소품] 따릉이 대여소 ${stations.length}곳 · 자전거 ${frames.length}대`);
+}
+
+// 한강·중랑천 등 고수부지 자전거도로: 4m 폭 아스팔트 띠 + 양쪽 흰 실선 + 가운데 노란 점선, 60m마다
+// 차로별 자전거 그림·진행 화살표(우측 통행). 지도 전체라 1.5km 칸으로 나눠 화면 밖 칸은 그리지 않는다.
+function bikeLaneTexture() {
+  const c = document.createElement("canvas");
+  c.width = 128; c.height = 512; // 가로 4m × 세로 16m
+  const g = c.getContext("2d");
+  g.fillStyle = "#55575c"; g.fillRect(0, 0, 128, 512);
+  const rnd = streetRand(31);
+  for (let i = 0; i < 1600; i++) {
+    const v = 70 + rnd() * 40 | 0;
+    g.fillStyle = `rgba(${v},${v},${v + 4},0.35)`;
+    g.fillRect(rnd() * 128, rnd() * 512, 1 + rnd() * 2, 1 + rnd() * 2);
+  }
+  g.fillStyle = "#eeeeea";
+  g.fillRect(4, 0, 4, 512); g.fillRect(120, 0, 4, 512); // 가장자리 실선
+  g.fillStyle = "#f0c419";
+  for (let y = 0; y < 512; y += 128) g.fillRect(61, y + 16, 6, 96); // 가운데 노란 점선(3m 칠, 1m 띄움)
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = THREE.ClampToEdgeWrapping; t.wrapT = THREE.RepeatWrapping;
+  t.anisotropy = 8;
+  return t;
+}
+function bikeSymbolTexture() {
+  const c = document.createElement("canvas");
+  c.width = 128; c.height = 256; // 1.5m × 3m: 위쪽 = 진행 방향
+  const g = c.getContext("2d");
+  g.strokeStyle = g.fillStyle = "#f4f4f0";
+  g.lineWidth = 7; g.lineCap = g.lineJoin = "round";
+  // 진행 화살표
+  g.beginPath(); g.moveTo(64, 10); g.lineTo(28, 58); g.lineTo(50, 58); g.lineTo(50, 98); g.lineTo(78, 98); g.lineTo(78, 58); g.lineTo(100, 58); g.closePath(); g.fill();
+  // 자전거(옆모습을 길 방향으로 눕혀 그림: 앞바퀴가 위)
+  g.beginPath(); g.arc(64, 140, 22, 0, Math.PI * 2); g.stroke();
+  g.beginPath(); g.arc(64, 222, 22, 0, Math.PI * 2); g.stroke();
+  g.beginPath(); g.moveTo(64, 140); g.lineTo(44, 176); g.lineTo(64, 222); g.lineTo(80, 180); g.lineTo(44, 176); g.stroke();
+  g.beginPath(); g.moveTo(80, 180); g.lineTo(88, 172); g.stroke();
+  g.beginPath(); g.moveTo(64, 140); g.lineTo(52, 130); g.lineTo(70, 126); g.stroke();
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+function buildRiverBikeLanes() {
+  const W = WORLD_SCALE;
+  const lanes = bikePaths.filter((p) => p.bank && p.len > 40 * W);
+  if (!lanes.length) return;
+  const HALF = 2 * W, STEP = 3 * W, LIFT = 0.08 * W; // 약 8cm 띄움
+  const TILE = 16 * W;
+  const CELL = 1500 * W;
+  const cells = new Map();
+  const cellOf = (x, z) => {
+    const key = Math.floor(x / CELL) * 100003 + Math.floor(z / CELL);
+    let c = cells.get(key);
+    if (!c) cells.set(key, (c = { pos: [], uv: [], idx: [] }));
+    return c;
+  };
+  const symbols = [];
+  let quads = 0;
+  for (const path of lanes) {
+    // 길을 3m 간격으로 다시 나눈 단면(가운데·왼쪽·오른쪽)
+    const n = Math.max(2, Math.ceil(path.len / STEP));
+    const secs = [];
+    let hint = 0;
+    for (let i = 0; i <= n; i++) {
+      const d = (path.len * i) / n;
+      const q = pathPose(path, d, hint);
+      hint = q.k;
+      // 꺾이는 곳은 앞뒤 접선을 평균해 띠가 접히지 않게
+      const qa = pathPose(path, Math.max(0, d - STEP), q.k), qb = pathPose(path, Math.min(path.len, d + STEP), q.k);
+      let tx = qa.tx + qb.tx, tz = qa.tz + qb.tz;
+      const tl = Math.hypot(tx, tz) || 1; tx /= tl; tz /= tl;
+      const nx = -tz, nz = tx;
+      const L = [q.x + nx * HALF, q.z + nz * HALF], R = [q.x - nx * HALF, q.z - nz * HALF];
+      const yc = getTerrainY(q.x, q.z), yl = getTerrainY(L[0], L[1]), yr = getTerrainY(R[0], R[1]);
+      // 띠 양끝이 둔치 밖(물·옹벽 아래위)으로 나가면 그 단면은 끊는다
+      const ok = Math.abs(yl - yc) < 0.35 * W && Math.abs(yr - yc) < 0.35 * W;
+      secs.push({ d, x: q.x, z: q.z, tx, tz, L, R, yl: yl + LIFT, yr: yr + LIFT, ok });
+    }
+    for (let i = 0; i < secs.length - 1; i++) {
+      const a = secs[i], b = secs[i + 1];
+      if (!a.ok || !b.ok) continue;
+      const c = cellOf((a.x + b.x) / 2, (a.z + b.z) / 2);
+      const base = c.pos.length / 3;
+      c.pos.push(a.L[0], a.yl, a.L[1], a.R[0], a.yr, a.R[1], b.R[0], b.yr, b.R[1], b.L[0], b.yl, b.L[1]);
+      const va = a.d / TILE, vb = b.d / TILE;
+      c.uv.push(0, va, 1, va, 1, vb, 0, vb);
+      c.idx.push(base, base + 2, base + 1, base, base + 3, base + 2);
+      quads++;
+    }
+    // 60m마다 차로별 자전거 그림(우측 통행: 진행 방향 오른쪽 차로)
+    for (let d = 30 * W; d < path.len - 5 * W; d += 60 * W) {
+      const i = Math.round(d / (path.len / n));
+      const s = secs[Math.min(secs.length - 1, i)];
+      if (!s || !s.ok) continue;
+      const nx = -s.tz, nz = s.tx, y = (s.yl + s.yr) / 2 + 0.002 * W;
+      const fyaw = Math.atan2(s.tx, s.tz);
+      symbols.push(sfMatrix(s.x - nx * HALF / 2, y, s.z - nz * HALF / 2, fyaw)); // 정방향 차로
+      symbols.push(sfMatrix(s.x + nx * HALF / 2, y, s.z + nz * HALF / 2, fyaw + Math.PI)); // 역방향 차로
+    }
+  }
+  const mat = new THREE.MeshStandardMaterial({ map: bikeLaneTexture(), roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
+  for (const c of cells.values()) {
+    if (!c.idx.length) continue;
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.Float32BufferAttribute(c.pos, 3));
+    geo.setAttribute("uv", new THREE.Float32BufferAttribute(c.uv, 2));
+    geo.setIndex(c.idx);
+    geo.computeVertexNormals();
+    const m = new THREE.Mesh(geo, mat);
+    m.receiveShadow = true;
+    m.userData.noConform = true; m.userData.noTerrainTess = true; m.userData.noCollide = true;
+    scene.add(m);
+  }
+  if (symbols.length) {
+    const g = new THREE.PlaneGeometry(1.5 * W, 3 * W);
+    g.rotateX(-Math.PI / 2); // 위쪽(+v)이 -Z → 아래 회전으로 진행 방향(+Z)에 맞춘다
+    g.rotateY(Math.PI);
+    addInstanced(g, new THREE.MeshBasicMaterial({ map: bikeSymbolTexture(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -4 }), symbols, { shadow: false, kind: "bikeSymbol" });
+  }
+  console.log(`[거리 소품] 자전거도로 노면 ${lanes.length}줄 · ${quads}조각 · 그림 ${symbols.length}개`);
 }
 
 function makeBikeRiderGeometry() {
