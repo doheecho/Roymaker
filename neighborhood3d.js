@@ -5535,6 +5535,45 @@ function clipSidewalkWidthAtCliff(at, maxW) {
   return maxW;
 }
 
+// 체인 양 끝에서 폭이 더 좁은 길과 거의 곧게(20° 미만) 이어지면 좁혀야 할 양과 길이를 돌려준다(월드 단위)
+const TAPER_MAX_ANGLE = (20 * Math.PI) / 180;
+const sidewalkTaperSpots = []; // 좁혀 이은 자리(raw) — 점검용
+function chainEndTapers(members, conns, roadW, sideW, total) {
+  const out = [];
+  const W = WORLD_SCALE;
+  const ends = [
+    { m: members[0], end: members[0].reversed ? "b" : "a", atStart: true },
+    { m: members[members.length - 1], end: members[members.length - 1].reversed ? "a" : "b", atStart: false },
+  ];
+  for (const e of ends) {
+    const j = conns[e.m.idx][e.end];
+    if (j == null) continue;
+    const nb = ROAD_SEGMENTS[j];
+    if (!nb.sidewalk || isDeckRoad(nb)) continue;
+    if (joinAngle(e.m.idx, e.end, j, conns[e.m.idx][e.end + "Which"]) > TAPER_MAX_ANGLE) continue;
+    const dHalf = roadW / 2 - (nb.width * W) / 2, dSw = sideW - nb.sidewalk * W;
+    // 넓은 쪽만 좁힌다(도로가 같으면 보도가 넓은 쪽)
+    if (!(dHalf > 1e-4 || (Math.abs(dHalf) <= 1e-4 && dSw > 1e-4))) continue;
+    const lenRaw = Math.max(6, Math.min(30, (Math.abs(dHalf) * 6 + Math.abs(dSw) * 3) / W));
+    out.push({ atStart: e.atStart, dHalf: Math.max(0, dHalf), dSw, len: Math.min(lenRaw * W, total * 0.45), total });
+    const pe = e.end === "a" ? ROAD_SEGMENTS[e.m.idx].a : ROAD_SEGMENTS[e.m.idx].b;
+    sidewalkTaperSpots.push([pe[0], pe[1]]);
+  }
+  return out;
+}
+// 두 도로가 이음매에서 꺾이는 각(0 = 일직선)
+function joinAngle(i, whichI, j, whichJ) {
+  const dirAt = (seg, which, outward) => {
+    const pts = roadPolyline(seg), n = pts.length;
+    let dx, dz;
+    if (which === "a") { dx = pts[1][0] - pts[0][0]; dz = pts[1][1] - pts[0][1]; }
+    else { dx = pts[n - 2][0] - pts[n - 1][0]; dz = pts[n - 2][1] - pts[n - 1][1]; }
+    const l = Math.hypot(dx, dz) || 1;
+    return outward ? [dx / l, dz / l] : [-dx / l, -dz / l];
+  };
+  const u = dirAt(ROAD_SEGMENTS[i], whichI, false), v = dirAt(ROAD_SEGMENTS[j], whichJ, true);
+  return Math.acos(Math.max(-1, Math.min(1, u[0] * v[0] + u[1] * v[1])));
+}
 function collectChainSidewalk(members, stores, conns) {
   const first = ROAD_SEGMENTS[members[0].idx];
   const { pts: fullRawPts, gaps, len: fullRawLen } = chainGeometry(members);
@@ -5555,10 +5594,24 @@ function collectChainSidewalk(members, stores, conns) {
     if (conns[m.idx].a != null) ignore.add(conns[m.idx].a);
     if (conns[m.idx].b != null) ignore.add(conns[m.idx].b);
   });
+  // 폭이 다른 길과 곧게 이어지는 끝: 넓은 쪽 보도(연석·폭)를 이음매까지 S자로 좁혀 계단처럼 꺾이지 않게 한다
+  const tapers = clip ? [] : chainEndTapers(members, conns, roadW, sideW, rawLen * WORLD_SCALE);
+  const taperAt = (dg) => {
+    let dh = 0, ds = 0;
+    for (const tp of tapers) {
+      const dist = tp.atStart ? dg : tp.total - dg;
+      if (dist >= tp.len) continue;
+      const t = 1 - Math.max(0, dist) / tp.len, s = t * t * (3 - 2 * t);
+      dh = Math.max(dh, tp.dHalf * s);
+      ds = tp.dSw > 0 ? Math.max(ds, tp.dSw * s) : Math.min(ds, tp.dSw * s);
+    }
+    return { inner: roadW / 2 - dh, sw: sideW - ds };
+  };
   for (const [s0, s1] of markedRanges(rawLen, gaps)) {
     const sub = slicePolyline(rawPts, s0, s1);
     if (sub.length < 2) continue;
     const pts = sub.map(([x, z]) => [x * WORLD_SCALE, z * WORLD_SCALE]);
+    const d0 = s0 * WORLD_SCALE; // 체인 시작에서 이 조각 시작까지(월드)
     for (let i = 0; i < pts.length - 1; i++) {
       walkBands.push({ ax: pts[i][0], az: pts[i][1], bx: pts[i + 1][0], bz: pts[i + 1][1], inner: roadW / 2, outer: roadW / 2 + sideW });
     }
@@ -5587,11 +5640,20 @@ function collectChainSidewalk(members, stores, conns) {
       const tl = Math.hypot(tx, tz) || 1;
       return { x: q.x, z: q.z, tx: tx / tl, tz: tz / tl, d };
     });
+    // 좁아지는 구간은 걷는 높이(walkBands)도 그 모양대로 더해 준다(도로였던 자리가 보도가 되니까)
+    if (tapers.length) {
+      for (let i = 0; i < samples.length - 1; i++) {
+        const ta = taperAt(d0 + samples[i].d), tb = taperAt(d0 + samples[i + 1].d);
+        if (ta.inner >= roadW / 2 - 1e-6 && tb.inner >= roadW / 2 - 1e-6) continue;
+        walkBands.push({ ax: samples[i].x, az: samples[i].z, bx: samples[i + 1].x, bz: samples[i + 1].z, inner: Math.min(ta.inner, tb.inner), outer: Math.max(ta.inner + ta.sw, tb.inner + tb.sw) });
+      }
+    }
     [-1, 1].forEach((dir) => {
       const secs = samples.map((q) => {
         const nx = -q.tz * dir, nz = q.tx * dir; // 도로 바깥쪽 법선
-        const at = (o) => [q.x + nx * (roadW / 2 + o), q.z + nz * (roadW / 2 + o)];
-        const effW = clipSidewalkWidthAtCliff(at, sideW);
+        const tp = taperAt(d0 + q.d);
+        const at = (o) => [q.x + nx * (tp.inner + o), q.z + nz * (tp.inner + o)];
+        const effW = clipSidewalkWidthAtCliff(at, tp.sw);
         // 보도 폭 안쪽·가운데·바깥 중 한 곳이라도 다른 도로 위면 그 자리는 도로 높이로(비스듬히 지나가는 길도 다 덮게)
         const blocked = SIDEWALK_PROBES.some((f) => { const p = at(effW * f); return pointOnRoad(p[0], p[1], ignore); });
         const inner = at(0), outer = at(effW);
@@ -5628,10 +5690,12 @@ function buildSidewalkJoints(conns, chainOf, stores) {
       const turn = u[0] * v[1] - u[1] * v[0];
       const angle = Math.acos(Math.max(-1, Math.min(1, u[0] * v[0] + u[1] * v[1])));
       if (angle < (2 * Math.PI) / 180) return;
+      // 폭이 다르고 거의 곧으면 넓은 쪽 보도가 이음매에서 좁은 쪽 폭까지 S자로 좁아지니(chainEndTapers) 부채꼴도 좁은 폭에 맞춘다
+      const tapered = angle <= TAPER_MAX_ANGLE && (seg.width !== segJ.width || seg.sidewalk !== segJ.sidewalk);
       const pi = which === "a" ? seg.a : seg.b;
       const pj = whichJ === "a" ? segJ.a : segJ.b;
       const P = [((pi[0] + pj[0]) / 2) * WORLD_SCALE, ((pi[1] + pj[1]) / 2) * WORLD_SCALE];
-      const ri = (Math.max(seg.width, segJ.width) / 2) * WORLD_SCALE;
+      const ri = ((tapered ? Math.min(seg.width, segJ.width) : Math.max(seg.width, segJ.width)) / 2) * WORLD_SCALE;
       const ro = ri + Math.min(seg.sidewalk, segJ.sidewalk) * WORLD_SCALE;
       const side = turn > 0 ? -1 : 1;
       const n1 = [-u[1] * side, u[0] * side];
@@ -11915,6 +11979,8 @@ function syncKnockdownButton() {
 }
 
 function resetKnockdownState({ playIdle = true } = {}) {
+  // 일어나기 전에 다른 이유로 풀리면(비행 시작 등) 오래 띄워 둔 "일어나기를 누르세요" 안내도 거둔다
+  if ((knockdownState === "falling" || knockdownState === "lying") && toastEl && /일어나기/.test(toastEl.textContent)) toastEl.hidden = true;
   knockdownState = null;
   knockdownTimer = 0;
   knockdownWantStand = false;
@@ -11950,7 +12016,6 @@ function finishStandUp() {
   if (knockdownState !== "standing") return;
   knockdownImmunity = 3.2; // 일어난 직후 보도로 비킬 수 있게 3.2초 보호
   resetKnockdownState({ playIdle: true });
-  showToast("✨ 무사히 일어났어요! 차도를 건널 땐 조심해요", 2400);
 }
 
 function triggerStandUp() {
@@ -11962,6 +12027,7 @@ function triggerStandUp() {
   if (knockdownState !== "lying") return;
   knockdownState = "standing";
   knockdownWantStand = false;
+  showToast("🚗 항상 도로에서는 자동차를 조심해야해요!", 3500);
   knockdownTimer = 0;
   syncKnockdownButton();
   // 일어나기는 Stand_Up3(rise4) — 아직 안 받았으면 예전 Stand_Up1로
@@ -12014,7 +12080,7 @@ function triggerCarKnockdown(car) {
   character.rotation.y = Math.atan2(-car.fx, -car.fz);
 
   syncKnockdownButton();
-  showToast("💥 자동차에 부딪혀 넘어졌어요! '일어나기' 버튼을 눌러 일어나세요", 3600);
+  showToast("💥 자동차에 부딪혀 넘어졌어요! '🧍 일어나기' 버튼을 눌러 일어나세요", 600000); // 일어나기를 누를 때까지 띄워 둔다
   playTireScreech(0.85);
   playHorn(0.95);
   playTone({ freq: 110, freqEnd: 46, type: "triangle", dur: 0.24, gain: 0.14, attack: 0.005 });
@@ -18073,7 +18139,9 @@ function layDownFallenFriend(slot, ped) {
   getStreetFriendChar(slot.file).then((c) => {
     if (!fallenFriend || fallenFriend.state !== "loading" || !c) { fallenFriend = null; return; }
     ped.active = false; // 걸어다니던 행인은 치우고 그 자리에 눕힌다
-    c.root.position.set(ped.x, companionY(ped.x, ped.z), ped.z);
+    // 로이와 멀리 떨어진 자리라 companionY(로이 높이 기준)를 쓰면 경사진 곳에서 공중에 뜬다 — 그 자리 땅 높이로
+    const pedY = Number.isFinite(ped.y) ? ped.y : null;
+    c.root.position.set(ped.x, groundHeightAt(ped.x, ped.z, pedY ?? getTerrainY(ped.x, ped.z)), ped.z);
     c.root.rotation.y = Math.random() * Math.PI * 2;
     c.root.scale.setScalar(ped.kid ? CHAR_SCALE * KID_SCALE : CHAR_SCALE);
     c.root.visible = true;
@@ -20395,6 +20463,7 @@ async function initNeighborhood3D() {
       scene, camera, renderer, getTerrainY, groundHeightAt, keys,
       getCharacter: () => character,
       getMom: () => mom,
+      getSidewalkTaperSpots: () => sidewalkTaperSpots.slice(),
       // 행인 횡단 상태(작은 길 무단 횡단 점검용)
       getPedCrossStats: () => ({
         crossings: pedCrossings.length, free: pedCrossings.filter((c) => c.free).length,
