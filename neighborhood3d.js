@@ -16739,8 +16739,37 @@ function finalizeBikePath(rawPts, closed, kind) {
   return { pts, cum, ys: hasY ? ys : null, len, closed: !!closed, bb: [x0, z0, x1, z1], kind };
 }
 
+// 하천변 자전거도로를 코드가 알아서 깔던 것을 끈다(2026-12-15 사장님 지시) —
+// 이제 맵 에디터에서 "🚲 자전거도로"로 직접 그린다(ROAD_SEGMENTS의 kind "bike").
+const AUTO_RIVER_BIKE_LANES = false;
+
 function buildBikePaths() {
   bikePaths = [];
+  // 0) 맵 에디터에서 그린 자전거도로(ROAD_SEGMENTS kind "bike") — 폭·종류를 그대로 쓴다
+  for (const seg of ROAD_SEGMENTS) {
+    if (seg?.kind !== "bike" || !seg.a || !seg.b) continue;
+    const look = roadLook(seg);
+    const pts = seg.curve
+      ? (() => { // 곡선 구간은 몇 점으로 나눠 따라간다
+        const out = [];
+        for (let i = 0; i <= 12; i++) {
+          const t = i / 12, u = 1 - t;
+          out.push([
+            u * u * seg.a[0] + 2 * u * t * seg.curve[0] + t * t * seg.b[0],
+            u * u * seg.a[1] + 2 * u * t * seg.curve[1] + t * t * seg.b[1],
+            null,
+          ]);
+        }
+        return out;
+      })()
+      : [[seg.a[0], seg.a[1], null], [seg.b[0], seg.b[1], null]];
+    const bp = finalizeBikePath(pts, false, "lane");
+    if (!bp) continue;
+    bp.lane = true; // 노면 표시를 그린다(buildBikeLanes)
+    bp.halfW = Math.max(1, (Number(seg.width) || 4) / 2) * WORLD_SCALE;
+    bp.style = look.bikeStyle || "bike";
+    bikePaths.push(bp);
+  }
   // 1) 청계천 산책로 중심선
   for (const w of cgWalks) {
     const n = Math.min(w.inner.length, w.outer.length);
@@ -16830,7 +16859,8 @@ function buildBikePaths() {
       }
     }
     const bp = finalizeBikePath(chain, false, "river");
-    if (bp) { bp.bank = true; bikePaths.push(bp); } // 고수부지 자전거도로(노면 표시를 그린다)
+    // 고수부지 자전거도로 — 예전엔 여기서 자동으로 깔았다. 지금은 꺼 두고 맵 에디터에서 직접 그린다.
+    if (bp && AUTO_RIVER_BIKE_LANES) { bp.bank = true; bikePaths.push(bp); }
   }
 
   // 3) 공원(PARKS) 안쪽 둘레길 순환 루프
@@ -17104,9 +17134,11 @@ function bikeLaneHit(wx, wz) {
 }
 function buildRiverBikeLanes() {
   const W = WORLD_SCALE;
-  const lanes = bikePaths.filter((p) => p.bank && p.len > 40 * W);
+  // 맵 에디터에서 그린 자전거도로(lane) + 예전 방식으로 깔린 고수부지(bank).
+  // 그린 것은 너무 짧아도 그려 준다(직접 놓은 거니까).
+  const lanes = bikePaths.filter((p) => p.lane || (p.bank && p.len > 40 * W));
   if (!lanes.length) return;
-  const HALF = 2 * W, STEP = 3 * W, LIFT = 0.08 * W; // 약 8cm 띄움
+  const STEP = 3 * W, LIFT = 0.08 * W; // 약 8cm 띄움
   const TILE = 16 * W;
   const CELL = 1500 * W;
   const cells = new Map();
@@ -17119,6 +17151,9 @@ function buildRiverBikeLanes() {
   const symbols = [];
   let quads = 0;
   for (const path of lanes) {
+    const HALF = path.halfW || 2 * W; // 그린 자전거도로는 저마다 폭이 다르다
+    const style = path.style || "bike";
+    const drawn = !!path.lane; // 직접 그린 길은 지형을 따라 끝까지 깐다(둔치 맞춤 자르기를 하지 않는다)
     // 길을 3m 간격으로 다시 나눈 단면(가운데·왼쪽·오른쪽)
     const n = Math.max(2, Math.ceil(path.len / STEP));
     const secs = [];
@@ -17135,7 +17170,7 @@ function buildRiverBikeLanes() {
       const L = [q.x + nx * HALF, q.z + nz * HALF], R = [q.x - nx * HALF, q.z - nz * HALF];
       const yc = getTerrainY(q.x, q.z), yl = getTerrainY(L[0], L[1]), yr = getTerrainY(R[0], R[1]);
       // 띠 양끝이 둔치 밖(물·옹벽 아래위)으로 나가면 그 단면은 끊는다
-      const ok = Math.abs(yl - yc) < 0.35 * W && Math.abs(yr - yc) < 0.35 * W;
+      const ok = drawn || (Math.abs(yl - yc) < 0.35 * W && Math.abs(yr - yc) < 0.35 * W);
       secs.push({ d, x: q.x, z: q.z, tx, tz, L, R, yl: yl + LIFT, yr: yr + LIFT, ok });
       if (ok) {
         const gk = Math.floor(q.x / BIKE_LANE_GRID) * 100003 + Math.floor(q.z / BIKE_LANE_GRID);
@@ -17156,6 +17191,9 @@ function buildRiverBikeLanes() {
       quads++;
     }
     // 60m마다 차로별 자전거 그림(우측 통행: 진행 방향 오른쪽 차로)
+    // 산책로만(walkway)이면 자전거 표시를 그리지 않고, 자전거+산책로(bikewalk)면 한쪽 차로에만 그린다.
+    if (style === "walkway") continue;
+    const bikeBothWays = style !== "bikewalk";
     for (let d = 30 * W; d < path.len - 5 * W; d += 60 * W) {
       const i = Math.round(d / (path.len / n));
       const s = secs[Math.min(secs.length - 1, i)];
@@ -17163,7 +17201,7 @@ function buildRiverBikeLanes() {
       const nx = -s.tz, nz = s.tx, y = (s.yl + s.yr) / 2 + 0.002 * W;
       const fyaw = Math.atan2(s.tx, s.tz);
       symbols.push(sfMatrix(s.x - nx * HALF / 2, y, s.z - nz * HALF / 2, fyaw)); // 정방향 차로
-      symbols.push(sfMatrix(s.x + nx * HALF / 2, y, s.z + nz * HALF / 2, fyaw + Math.PI)); // 역방향 차로
+      if (bikeBothWays) symbols.push(sfMatrix(s.x + nx * HALF / 2, y, s.z + nz * HALF / 2, fyaw + Math.PI)); // 역방향 차로
     }
   }
   const mat = new THREE.MeshStandardMaterial({ map: bikeLaneTexture(), roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });

@@ -834,8 +834,10 @@
       if (/\bbridge:\s*true/.test(line)) seg.bridge = true;
       const bsm = line.match(/\bbridgeStyle:\s*"(\w+)"/);
       if (bsm && BRIDGE_STYLE_LABEL[bsm[1]]) seg.bridgeStyle = bsm[1];
-      const km = line.match(/\bkind:\s*"(walk|school|expressway)"/);
+      const km = line.match(/\bkind:\s*"(walk|school|expressway|bike)"/);
       if (km) seg.kind = km[1];
+      const bkm = line.match(/\bbikeStyle:\s*"(bike|bikewalk|walkway)"/);
+      if (bkm) seg.bikeStyle = bkm[1];
       const owm = line.match(/\boneway:\s*(-?1)\b/);
       if (owm) seg.oneway = parseInt(owm[1], 10);
       const eam = line.match(/\belevA:\s*([\d.]+)/);
@@ -1694,7 +1696,7 @@
   //   일반 도로: 차로 수를 안 정하면 폭으로(6m 미만 1 · 6~12m 2 · 12~17m 4 · 17~23m 6 · 23m 이상 8) — 2차로는 노란 점선,
   //   4차로 이상은 노란 겹실선 + 차로 사이 흰 점선, 8m 미만(자동)은 선 없는 골목 / 보행용 도로: 베이지, 선 없음 /
   //   어린이 보호구역: 붉은색
-  const SURFACE_COLOR = { asphalt: "#4a4a4e", alley: "#7a7a7e", walk: "#d8c9a3", school: "#b8473d" };
+  const SURFACE_COLOR = { asphalt: "#4a4a4e", alley: "#7a7a7e", walk: "#d8c9a3", school: "#b8473d", bike: "#3f5a46" };
   const EXPRESSWAY_COLOR = "#2f3542"; // 고속화도로는 조금 더 짙은 아스팔트
   const SIDEWALK_COLOR = { gray: "#c7c2b4", red: "#b5574a", beige: "#d8c7a0", twotone: "#c4a49b" };
   function roadStyleOf(seg) {
@@ -1910,7 +1912,7 @@
     curveHit.addEventListener("pointerdown", (ev) => startRoadCurveDrag(ev, node));
     wireHoverTip(hit, () => {
       const st = roadStyleOf(node.seg);
-      const kindText = (st.kind === "walk" ? " · 보행용 도로" : st.kind === "school" ? ` · 어린이 보호구역 · ${st.lanes}차로` : st.kind === "expressway" ? ` · 🛣 고속화도로 · ${st.lanes}차로` : ` · ${st.lanes}차로`)
+      const kindText = (st.kind === "walk" ? " · 보행용 도로" : st.kind === "bike" ? ` · 🚲 자전거도로(${st.bikeStyle === "bikewalk" ? "자전거+산책로" : st.bikeStyle === "walkway" ? "산책로만" : "자전거도로만"})` : st.kind === "school" ? ` · 어린이 보호구역 · ${st.lanes}차로` : st.kind === "expressway" ? ` · 🛣 고속화도로 · ${st.lanes}차로` : ` · ${st.lanes}차로`)
         + (st.oneway ? " · 일방통행" : "")
         + (node.seg.bridge ? ` · 🌉 다리${node.seg.bridgeStyle && BRIDGE_STYLE_LABEL[node.seg.bridgeStyle] ? " (" + BRIDGE_STYLE_LABEL[node.seg.bridgeStyle] + ")" : ""}` : "")
         + (node.seg.elevA > 0 || node.seg.elevB > 0 ? ` · 고가 ${node.seg.elevA || 0}→${node.seg.elevB || 0}m` : "");
@@ -4817,21 +4819,42 @@
         return wrap;
       };
       const kind = node.seg.kind || "car";
-      panelBody.appendChild(choice("도로 종류", [["car", "🚗 일반 도로"], ["walk", "🚶 보행용 도로"], ["school", "🏫 어린이 보호구역"], ["expressway", "🛣 고속화도로"]], kind, (v) => {
+      panelBody.appendChild(choice("도로 종류", [["car", "🚗 일반 도로"], ["walk", "🚶 보행용 도로"], ["bike", "🚲 자전거도로"], ["school", "🏫 어린이 보호구역"], ["expressway", "🛣 고속화도로"]], kind, (v) => {
         checkpoint();
         if (v === "car") delete node.seg.kind; else node.seg.kind = v;
         if (v === "expressway") { delete node.seg.sidewalk; delete node.seg.houses; delete node.seg.houseRows; delete node.seg.houseStyle; }
         if (v === "walk") delete node.seg.oneway;
+        if (v === "bike") { delete node.seg.oneway; if (!node.seg.bikeStyle) node.seg.bikeStyle = "bike"; }
+        if (v !== "bike") delete node.seg.bikeStyle;
         updateRoadVisual(node);
         renderPanel();
-      }, kind === "walk"
+      }, kind === "bike"
+        ? "하천변·공원 자전거도로를 직접 그립니다. 아래에서 자전거도로만·자전거+산책로·산책로만 중에 고르고, 폭과 양옆 보도 스타일도 정할 수 있어요. (예전처럼 하천변에 자동으로 깔리지 않아요.)"
+        : kind === "walk"
         ? "아파트 단지 안 길처럼 사람이 다니는 길 — 베이지 블록 포장, 차선·차 없음(보도와는 다른 포장이에요)."
         : kind === "school"
           ? "붉은 포장에 '어린이 보호구역'·'30' 글씨, 차가 천천히 다녀요. 교차로 끝에 횡단보도가 기본으로 생겨요."
           : kind === "expressway"
             ? "강변북로·올림픽대로 같은 자동차 전용도로 — 차로 하나 3.6m, 양옆 방호벽, 왕복이면 가운데 중앙분리대. 횡단보도·정지선·신호등이 없고 가로지르는 길과 평면으로 잇지 않아요(진입로·진출로 끝만 이어요). 차가 조금 빨리 달려요."
             : "아스팔트 + 차선, 차가 다녀요."));
-      if (kind !== "walk") {
+      if (kind === "bike") {
+        const bs = node.seg.bikeStyle || "bike";
+        panelBody.appendChild(choice("자전거도로 종류", [
+          ["bike", "🚲 자전거도로만"],
+          ["bikewalk", "🚲🚶 자전거도로 + 산책로"],
+          ["walkway", "🚶 산책로만"],
+        ], bs, (v) => {
+          checkpoint();
+          node.seg.bikeStyle = v;
+          updateRoadVisual(node);
+          renderPanel();
+        }, bs === "bike"
+          ? "아스팔트에 양쪽 흰 실선·가운데 노란 점선, 양쪽 차로에 자전거 그림이 들어가요(지금 한강변 모습)."
+          : bs === "bikewalk"
+            ? "한쪽은 자전거 차로(자전거 그림), 한쪽은 산책로처럼 씁니다."
+            : "자전거 그림 없이 산책로 포장만 깔아요. 자전거는 다니지 않아요."));
+      }
+      if (kind !== "walk" && kind !== "bike") {
         const ow = node.seg.oneway === 1 || node.seg.oneway === -1 ? node.seg.oneway : 0;
         panelBody.appendChild(choice("방향", [[0, "↔ 양방향"], [1, "A → B 일방통행"], [-1, "B → A 일방통행"]], ow, (v) => {
           checkpoint();
@@ -7049,7 +7072,8 @@
     const curvePart = r.curve ? `, curve: [${fmtNum(r.curve[0])}, ${fmtNum(r.curve[1])}]` : "";
     const sidewalkPart = r.sidewalk ? `, sidewalk: ${fmtNum(r.sidewalk)}` : "";
     const railingPart = r.railing ? ", railing: true" : "";
-    const kindPart = r.kind === "walk" || r.kind === "school" || r.kind === "expressway" ? `, kind: "${r.kind}"` : "";
+    const kindPart = r.kind === "walk" || r.kind === "school" || r.kind === "expressway" || r.kind === "bike" ? `, kind: "${r.kind}"` : "";
+    const bikeStylePart = r.kind === "bike" && (r.bikeStyle === "bikewalk" || r.bikeStyle === "walkway") ? `, bikeStyle: "${r.bikeStyle}"` : "";
     const onewayPart = r.oneway === 1 || r.oneway === -1 ? `, oneway: ${r.oneway}` : "";
     const elevPart = (r.elevA > 0 ? `, elevA: ${fmtNum(r.elevA)}` : "") + (r.elevB > 0 ? `, elevB: ${fmtNum(r.elevB)}` : "");
     const lanesPart = Number.isFinite(r.lanes) ? `, lanes: ${r.lanes}` : "";
@@ -7065,7 +7089,7 @@
       + (r.noWall === "L" || r.noWall === "R" || r.noWall === "LR" ? `, noWall: "${r.noWall}"` : "");
     const endParts = ["crosswalkA", "crosswalkB", "signalA", "signalB"].filter((k) => typeof r[k] === "boolean").map((k) => `, ${k}: ${r[k]}`).join("") +
       ["joinA", "joinB"].filter((k) => r[k] === false).map((k) => `, ${k}: false`).join("");
-    return `  { a: [${fmtNum(r.a[0])}, ${fmtNum(r.a[1])}], b: [${fmtNum(r.b[0])}, ${fmtNum(r.b[1])}], width: ${fmtNum(r.width)}${curvePart}${sidewalkPart}${railingPart}${kindPart}${onewayPart}${lanesPart}${swPart}${housesPart}${houseRowsPart}${houseStylePart}${bridgePart}${elevPart}${rampPart}${endParts} },`;
+    return `  { a: [${fmtNum(r.a[0])}, ${fmtNum(r.a[1])}], b: [${fmtNum(r.b[0])}, ${fmtNum(r.b[1])}], width: ${fmtNum(r.width)}${curvePart}${sidewalkPart}${railingPart}${kindPart}${bikeStylePart}${onewayPart}${lanesPart}${swPart}${housesPart}${houseRowsPart}${houseStylePart}${bridgePart}${elevPart}${rampPart}${endParts} },`;
   }
   function serializeWater(w) {
     const parts = [`name: ${JSON.stringify(w.name || "강")}`];

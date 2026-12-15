@@ -65,8 +65,16 @@ const MID_SNAP_EXTRA = 3; // 길 중간 횡단보도: 도로 가장자리에서 
 // noWall: "L" | "R" | "LR" — 그쪽(a→b 진행 기준 왼쪽/오른쪽) 가장자리 방호벽을 뺀다(램프가 본선에 붙어 갈라지는 구간).
 export const SIDEWALK_STYLES = ["gray", "red", "beige", "twotone"];
 export const EXPRESSWAY_LANE_W = 3.6;
+// 자전거도로 종류 — 하천변 자전거도로를 자동으로 만들지 않고 맵 에디터에서 직접 그린다(kind "bike").
+//   bike     : 자전거도로만 (아스팔트 + 양쪽 흰 실선 + 가운데 노란 점선 + 자전거 표시)
+//   bikewalk : 자전거도로 + 산책로 (한쪽은 자전거, 한쪽은 산책로 포장)
+//   walkway  : 산책로만 (자전거 표시 없이 산책로 포장)
+export const BIKE_STYLES = ["bike", "bikewalk", "walkway"];
+export function bikeStyle(seg) {
+  return BIKE_STYLES.includes(seg?.bikeStyle) ? seg.bikeStyle : "bike";
+}
 export function roadKind(seg) {
-  return seg.kind === "walk" || seg.kind === "school" || seg.kind === "expressway" ? seg.kind : "car";
+  return seg.kind === "walk" || seg.kind === "school" || seg.kind === "expressway" || seg.kind === "bike" ? seg.kind : "car";
 }
 export function roadOneway(seg) {
   const o = Number(seg.oneway);
@@ -98,6 +106,11 @@ export function roadLook(seg) {
   const kind = roadKind(seg);
   const w = seg.width;
   if (kind === "walk") return { kind, surface: "walk", center: null, lanes: 0, perDir: 0, laneW: w, rank: 0 };
+  if (kind === "bike") {
+    const bs = bikeStyle(seg);
+    // 산책로만이면 보행로 포장, 나머지는 자전거도로 노면(가운데 띠는 buildBikeLanes가 그린다)
+    return { kind, surface: bs === "walkway" ? "walk" : "bike", bikeStyle: bs, center: null, lanes: 0, perDir: 0, laneW: w, rank: 0 };
+  }
   const explicit = seg.lanes != null && Number.isFinite(Number(seg.lanes));
   const lanes = roadLaneCount(seg);
   const oneway = roadOneway(seg);
