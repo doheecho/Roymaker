@@ -12332,6 +12332,26 @@ function blockedByFence(x, z) {
   }
   return false;
 }
+// 두 선분이 실제로 교차하는지 — 울타리를 "건너뛰어" 통과하는 것을 잡는 데 쓴다
+function segmentsCross(ax, az, bx, bz, cx, cz, dx, dz) {
+  const d1x = bx - ax, d1z = bz - az, d2x = dx - cx, d2z = dz - cz;
+  const den = d1x * d2z - d1z * d2x;
+  if (Math.abs(den) < 1e-12) return false; // 나란하면 교차로 보지 않는다(옆을 스치는 건 거리 판정이 맡는다)
+  const s = ((cx - ax) * d2z - (cz - az) * d2x) / den;
+  const t = ((cx - ax) * d1z - (cz - az) * d1x) / den;
+  return s >= 0 && s <= 1 && t >= 0 && t <= 1;
+}
+// 한 프레임에 움직이는 거리(뛰면 0.125 월드)가 울타리 띠 두께(0.09)보다 커서, 도착 지점만 보면
+// 울타리를 그냥 지나쳐 버렸다. 그래서 "이번 프레임에 지나간 선분"이 울타리를 가로질렀는지도 본다.
+// (프레임이 느린 폰에서는 걸을 때도 그렇게 통과됐다.)
+function fenceHitMoving(curX, curZ, x, z) {
+  if (blockedByFence(x, z)) return true;
+  if (curX === x && curZ === z) return false;
+  for (const f of FENCE_COLLIDERS) {
+    if (segmentsCross(curX, curZ, x, z, f.x1, f.z1, f.x2, f.z2)) return true;
+  }
+  return false;
+}
 // ── 걷기 충돌(건물·담·난간 + 차) ──
 let walkCollision = null;
 function initWalkCollision() {
@@ -12387,7 +12407,7 @@ function updateMovement(dt) {
         const curX = character.position.x, curZ = character.position.z;
         let nx = Math.max(WALK_MIN_X + 1, Math.min(WALK_MAX_X - 1, curX + knockVelX * dt));
         let nz = Math.max(WALK_MIN_Z + 1, Math.min(WALK_MAX_Z - 1, curZ + knockVelZ * dt));
-        if (!blockedByFence(nx, nz)) {
+        if (!fenceHitMoving(curX, curZ, nx, nz)) { // 차에 밀려서도 울타리를 뚫고 나가지 않게
           character.position.x = nx;
           character.position.z = nz;
         }
@@ -12521,11 +12541,15 @@ function updateMovement(dt) {
         else { nx = curX; nz = curZ; }
       }
     }
-    // 아파트 울타리는 평소엔 담처럼 가로막는다 — 점프로 발이 떠 있는 동안에만 훌쩍 넘어간다
-    if (!jumping && FENCE_COLLIDERS.length && blockedByFence(nx, nz)) {
-      if (!blockedByFence(nx, curZ)) nz = curZ;
-      else if (!blockedByFence(curX, nz)) nx = curX;
-      else { nx = curX; nz = curZ; }
+    // 울타리(아파트·도로변 모두)는 평소엔 담처럼 가로막는다 — 점프로 발이 떠 있는 동안에만 훌쩍 넘어간다.
+    // 도착 지점뿐 아니라 이번 프레임에 지나간 선분까지 본다(안 그러면 뛸 때 그냥 통과했다).
+    if (!jumping && FENCE_COLLIDERS.length) {
+      const fh = (x, z) => fenceHitMoving(curX, curZ, x, z);
+      if (fh(nx, nz)) {
+        if (!fh(nx, curZ)) nz = curZ;
+        else if (!fh(curX, nz)) nx = curX;
+        else { nx = curX; nz = curZ; }
+      }
     }
     // 건물 벽·기둥·담·난간(실제 모델 모양)과 차는 벽처럼 막는다 — 담·울타리는 점프로 넘을 수 있다
     if (nx !== curX || nz !== curZ) {
@@ -20184,6 +20208,7 @@ async function initNeighborhood3D() {
       getBusStopById: () => busStopById,
       showBusLed,
       blockedByFence,
+      fenceHitMoving, // 점검용: 지나간 선분이 울타리를 가로질렀는지
       getFenceColliders: () => FENCE_COLLIDERS,
       getParkHillsWalkHeightAt: (x, z) => parkHillsWalkHeightAt(x, z),
       getBusFlowState: () => busFlowState,
