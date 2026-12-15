@@ -10868,6 +10868,8 @@ function updateHud() {
 
 function runLockReason() {
   if (flyMode) return null;
+  // 아픈 친구를 부축하는 중에는 뛸 수 없다(점프·춤추기도 막는다 — onJumpClick·onDanceClick)
+  if (fallenFriend?.state === "escort" || fallenFriend?.state === "resting") return "escort";
   const ctx = window.getAdventureStatContext?.();
   if (!ctx) return null;
   const lowH = ctx.lowHunger ?? 30;
@@ -10891,6 +10893,8 @@ function syncRunLockState(notify = false) {
       ? "배가 고파서 뛸 수 없어요 (허기 30 이하)"
       : reason === "stamina"
       ? "기력이 부족해서 뛸 수 없어요"
+      : reason === "escort"
+      ? "친구를 부축하는 중에는 뛸 수 없어요"
       : "";
   }
   if (reason && moveMode === "run") {
@@ -10903,6 +10907,8 @@ function syncRunLockState(notify = false) {
       showToast(
         reason === "hunger"
           ? "🍚 배가 고파서 뛸 수 없어요! 걸어서 이동해요"
+          : reason === "escort"
+          ? "🤝 친구를 부축하는 중이에요 — 천천히 걸어요"
           : "🔋 기력이 부족해서 뛸 수 없어요! 걸어서 이동해요",
         2600
       );
@@ -12085,6 +12091,11 @@ function triggerJump() {
     return;
   }
   if (!character || !mixer || dancing || jumping || !actions["Regular_Jump"]) return;
+  // 친구를 부축하는 중에는 점프하지 않는다(뛰기·춤추기도 막혀 있다)
+  if (fallenFriend?.state === "escort" || fallenFriend?.state === "resting") {
+    showToast("🤝 친구를 부축하는 중에는 점프할 수 없어요", 2000);
+    return;
+  }
   if (busFlowState?.phase === "riding") return; // 버스 안에서는 점프 대신 시점 버튼을 쓴다
   if (currentErrand?.phase === "awaitingDialog") return;
   jumping = true;
@@ -12169,6 +12180,11 @@ function startRandomDance() {
 
 function onDanceClick() {
   if (!character || !mixer || dancing || jumping || flyMode || knockdownState) return;
+  // 친구를 부축하는 중에는 춤추지 않는다
+  if (fallenFriend?.state === "escort" || fallenFriend?.state === "resting") {
+    showToast("🤝 친구를 부축하는 중에는 춤출 수 없어요", 2000);
+    return;
+  }
   if (busFlowState?.phase === "riding") return;
   if (danceLoaded) {
     startRandomDance();
@@ -17989,8 +18005,12 @@ const STREET_FRIEND_SIDE = 0.55; // 같이 뛸 때 로이 옆 이만큼 떨어�
 // 부축하기로 하면 둘이 바짝 붙어 절뚝절뚝 아주 천천히 친구 집까지 간다.
 // 대화·보상은 main.js의 runFallenFriendMeet3D / runFallenFriendRest3D / runFallenFriendArrive3D.
 const FALLEN_POSES = ["SideLying_Reach_Help", "Prone_Reach_Help"]; // 누워 있는 자세(묶음4)
-const FALLEN_TALK_RADIUS = 1.5; // 이 거리 안으로 가면 말을 건다
-const FALLEN_FOLLOW_GAP = 0.3; // 부축 — 손잡은 것처럼 바짝 붙는다
+// 말을 거는 거리 — 예전엔 1.5(실제 10m)라 한참 떨어져 있어도, 벽 너머 건물 안에서도 걸렸다.
+// 이제 "완전 옆에 딱 붙었을 때"만 — 실제 2m 안쪽이고 사이에 벽이 없어야 한다.
+const FALLEN_TALK_RADIUS = 0.3;
+const FALLEN_FOLLOW_GAP = 0.24; // 부축 — 몸 반 너비만큼 더 붙였다(사장님 요청, 예전 0.3)
+const FALLEN_LIMP_AWAY_SEC = 6; // 로이가 포기하면 이만큼 절뚝이며 걸어가다 사라진다
+const FALLEN_LIMP_AWAY_SPEED = 0.55;
 const FALLEN_ESCORT_SPEED = 0.35; // 부축 중 로이 걸음 배속(걷기 속도의 35%)
 const FALLEN_ARRIVE_RADIUS_RAW = 40; // 집 앞 raw 이 거리면 도착
 const FALLEN_REST_IDLE_SEC = 5; // 이만큼 안 움직이면 둘이 주저앉는다
@@ -18001,6 +18021,19 @@ const FALLEN_SPAWN_MIN = 6; // 로이에게서 이만큼은 떨어져 있어야 
 
 let fallenFriend = null; // { state, char, file, name, home, idleSec, hudTimer, pose }
 let fallenFriendCd = 0;
+
+// 두 지점 사이에 벽(건물·담·울타리)이 있는지 — 몇 군데 찍어 본다.
+// 로이가 건물 안에 있거나 담 너머에 있을 때 밖에 누워 있는 친구가 인식되던 것을 막는다.
+function sightBlocked(ax, az, bx, bz) {
+  const dist = Math.hypot(bx - ax, bz - az);
+  const steps = Math.max(2, Math.ceil(dist / (0.3 * WORLD_SCALE)));
+  for (let i = 1; i < steps; i++) {
+    const t = i / steps;
+    if (walkBlockedAt(ax + (bx - ax) * t, az + (bz - az) * t)) return true;
+  }
+  if (FENCE_COLLIDERS.length && fenceHitMoving(ax, az, bx, bz)) return true;
+  return false;
+}
 
 function fallenFriendHudText() {
   if (!fallenFriend || fallenFriend.state !== "escort" || !character) return null;
@@ -18057,6 +18090,24 @@ function endFallenFriend(hideChar = true) {
   if (hideChar && fallenFriend.char) fallenFriend.char.root.visible = false;
   fallenFriend = null;
   fallenFriendCd = FALLEN_COOLDOWN_SEC;
+  syncRunLockState(); // 다시 뛰기·점프·춤추기 가능
+  updateHud();
+  updateGoalHud();
+}
+
+// 로이가 도중에 포기했을 때 — 친구가 혼자 절뚝이며 다른 쪽으로 걸어가다 사라진다
+function limpAwayFallenFriend() {
+  const f = fallenFriend;
+  if (!f?.char) { endFallenFriend(); return; }
+  const cp = character.position;
+  const c = f.char;
+  // 로이가 보는 쪽이 아니라 옆/뒤쪽으로 비껴 간다
+  const away = Math.atan2(c.root.position.x - cp.x, c.root.position.z - cp.z) + (Math.random() < 0.5 ? 0.9 : -0.9);
+  f.state = "limpAway";
+  f.awaySec = 0;
+  f.awayDir = away;
+  c.root.rotation.y = away;
+  playEventCharClip(c, "Limping_Walk_inplace");
   updateHud();
   updateGoalHud();
 }
@@ -18073,6 +18124,8 @@ function updateFallenFriend(dt) {
   if (f.state === "lying") {
     playEventCharClip(c, f.pose);
     if (Math.hypot(cp.x - c.root.position.x, cp.z - c.root.position.z) > FALLEN_TALK_RADIUS) return;
+    // 사이에 벽이 있으면(로이가 건물 안이거나 담 너머면) 못 본 것으로 친다
+    if (sightBlocked(cp.x, cp.z, c.root.position.x, c.root.position.z)) return;
     f.state = "talking";
     character.rotation.y = Math.atan2(c.root.position.x - cp.x, c.root.position.z - cp.z);
     const gender = friendGenderOfFile(f.file);
@@ -18088,9 +18141,22 @@ function updateFallenFriend(dt) {
       // 로이도 절뚝 걷기·바닥에 앉기를 쓸 수 있어야 한다(추가 동작 묶음)
       loadAnimLibraryExtra().then((clips) => { if (mixer) registerClips(mixer, actions, clips); });
       showBottomToast(`🤝 ${f.name}를 ${f.home.name}까지 천천히 데려다주자`, 3200);
+      syncRunLockState(true); // 부축 중엔 뛰기 잠금(점프·춤추기도 막힌다)
       updateHud();
       updateGoalHud();
     });
+    return;
+  }
+
+  if (f.state === "limpAway") {
+    // 포기한 뒤 — 친구가 혼자 절뚝이며 멀어지다 사라진다
+    f.awaySec += dt;
+    const step = FALLEN_LIMP_AWAY_SPEED * dt;
+    const nx = c.root.position.x + Math.sin(f.awayDir) * step;
+    const nz = c.root.position.z + Math.cos(f.awayDir) * step;
+    c.root.position.set(nx, companionY(nx, nz), nz);
+    playEventCharClip(c, "Limping_Walk_inplace");
+    if (f.awaySec >= FALLEN_LIMP_AWAY_SEC) endFallenFriend();
     return;
   }
 
@@ -18121,7 +18187,7 @@ function updateFallenFriend(dt) {
       const rest = window.runFallenFriendRest3D ? window.runFallenFriendRest3D({ name: f.name }) : Promise.resolve("continue");
       Promise.resolve(rest).catch(() => "continue").then((r) => {
         if (!fallenFriend || fallenFriend.state !== "resting") return;
-        if (r === "leave") { endFallenFriend(); return; }
+        if (r === "leave") { limpAwayFallenFriend(); return; } // 친구는 혼자 절뚝이며 간다
         fallenFriend.state = "escort";
         fallenFriend.idleSec = 0;
       });
@@ -20438,8 +20504,8 @@ async function initNeighborhood3D() {
         fallenFriendCd = 0;
         const cp = character.position;
         const ped = slot.ped || { x: cp.x, z: cp.z, kid: true, active: true };
-        ped.x = cp.x + Math.sin(character.rotation.y) * 1.1;
-        ped.z = cp.z + Math.cos(character.rotation.y) * 1.1;
+        ped.x = cp.x + Math.sin(character.rotation.y) * (FALLEN_TALK_RADIUS * 0.8);
+        ped.z = cp.z + Math.cos(character.rotation.y) * (FALLEN_TALK_RADIUS * 0.8);
         layDownFallenFriend(slot, ped);
         return fallenFriend ? fallenFriend.home.name : null;
       },
