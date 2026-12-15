@@ -10832,6 +10832,12 @@ function updateHud() {
     return;
   }
   // 재이를 집까지 데려가거나 친구랑 공원에 가는 중이면 남은 거리를 HUD에 보여 준다(명세서 §13-5·§13-7)
+  const helpText = fallenFriendHudText();
+  if (helpText) {
+    hudEl.textContent = helpText;
+    updateGoalHud();
+    return;
+  }
   const jaeiText = lostChildHudText();
   if (jaeiText) {
     hudEl.textContent = jaeiText;
@@ -12506,6 +12512,8 @@ function updateMovement(dt) {
     moveDirX = dx / len;
     moveDirZ = dz / len;
     moveSpeed = (moveMode === "run" ? RUN_SPEED : WALK_SPEED) * inputMag * (jumping ? JUMP_FORWARD_BOOST : 1);
+    // 아픈 친구를 부축하는 중엔 둘이 바짝 붙어 아주 천천히 걷는다(뛰지도 못한다)
+    if (fallenFriend?.state === "escort" && !jumping) moveSpeed = Math.min(moveSpeed, WALK_SPEED * FALLEN_ESCORT_SPEED);
     if (jumping) {
       jumpLaunchDirX = moveDirX;
       jumpLaunchDirZ = moveDirZ;
@@ -12589,8 +12597,13 @@ function updateMovement(dt) {
     const maxStep = GROUND_FOLLOW_MAX_RATE * dt;
     character.position.y += Math.max(-maxStep, Math.min(maxStep, dy));
   }
-  if (moving) {
-    playAction(moveMode === "run" ? "Running" : "Walking");
+  if (fallenFriend?.state === "resting" && actions["Sit_Cross_Legged_on_Floor"]) {
+    // 부축하다 지쳐서 친구와 같이 바닥에 앉아 쉬는 중
+    playAction("Sit_Cross_Legged_on_Floor");
+  } else if (moving) {
+    // 아픈 친구를 부축하는 동안에는 둘 다 절뚝절뚝 천천히 걷는다
+    const limp = fallenFriend?.state === "escort" && actions["Limping_Walk_inplace"];
+    playAction(limp ? "Limping_Walk_inplace" : moveMode === "run" ? "Running" : "Walking");
   } else if (animTestRoyPose && actions[animTestRoyPose]) {
     // 🎬 동작 테스트에서 고른 동작은 서 있는 동안 로이도 부른 사람들과 같이 한다
     playAction(animTestRoyPose);
@@ -12896,6 +12909,7 @@ function animate() {
   updateRiverParkBikes(dt);
   updateLostChild(dt); // 길 잃은 아이(재이) — 등장·따라오기·도착 판정
   updateStreetFriend(dt); // 길에서 친구 만나기 — 어린이 행인과 마주치면 무작위로
+  updateFallenFriend(dt); // 배 아파 누워 있는 친구 돕기 — 다가가면 시작된다
   updateKarina(dt); // 산타카리나 — 보도를 혼자 걸어다닌다
   updateStranger(dt); // 낯선 사람 — 마주치면 수상한 어른 이벤트, 도망가면 추격
   updateGeumbukCrowd(dt);
@@ -17897,6 +17911,9 @@ function followTarget(c, tx, tz, faceY, dt, maxSpeed = RUN_SPEED * 1.15, idleCli
 
 // 지금 거리 이벤트가 정한 목적지(재이 집·친구와 놀 곳) — 있으면 "다음 일정" 대신 이걸 보여 준다
 function eventGoalOverride() {
+  if (fallenFriend?.state === "escort" && fallenFriend.home) {
+    return { label: `🤝 ${fallenFriend.name}를 ${fallenFriend.home.name}까지 부축하기`, x: fallenFriend.home.x * WORLD_SCALE, z: fallenFriend.home.z * WORLD_SCALE };
+  }
   if (jaei?.state === "following" && jaei.home) {
     return { label: `🧒 재이를 ${jaei.home.name}까지 데려다주기`, x: jaei.home.x * WORLD_SCALE, z: jaei.home.z * WORLD_SCALE };
   }
@@ -17928,6 +17945,166 @@ const STREET_FRIEND_COOLDOWN_SEC = 150; // 친구 이벤트가 끝난 뒤 이만
 const STREET_FRIEND_PARK_PICK = 3; // 가까운 공원 이만큼 중 하나로 놀러 간다
 const STREET_FRIEND_ARRIVE_RAW = 45; // 공원 중심에서 raw 이 거리 안이면 도착
 const STREET_FRIEND_SIDE = 0.55; // 같이 뛸 때 로이 옆 이만큼 떨어져서
+
+// ══ 넘어져 누워 있는 친구 돕기 ════════════════════════════════════════════════
+// gf·bf 행인이 가끔 길에 누워 있고(배가 아파서), 다가가면 이벤트가 시작된다.
+// 부축하기로 하면 둘이 바짝 붙어 절뚝절뚝 아주 천천히 친구 집까지 간다.
+// 대화·보상은 main.js의 runFallenFriendMeet3D / runFallenFriendRest3D / runFallenFriendArrive3D.
+const FALLEN_POSES = ["SideLying_Reach_Help", "Prone_Reach_Help"]; // 누워 있는 자세(묶음4)
+const FALLEN_TALK_RADIUS = 1.5; // 이 거리 안으로 가면 말을 건다
+const FALLEN_FOLLOW_GAP = 0.3; // 부축 — 손잡은 것처럼 바짝 붙는다
+const FALLEN_ESCORT_SPEED = 0.35; // 부축 중 로이 걸음 배속(걷기 속도의 35%)
+const FALLEN_ARRIVE_RADIUS_RAW = 40; // 집 앞 raw 이 거리면 도착
+const FALLEN_REST_IDLE_SEC = 5; // 이만큼 안 움직이면 둘이 주저앉는다
+const FALLEN_CHANCE = 0.18; // 가까운 gf·bf 행인을 볼 때마다 굴리는 확률
+const FALLEN_REROLL_SEC = 25;
+const FALLEN_COOLDOWN_SEC = 90; // 한 번 끝나면 이만큼 쉬었다 다시 나온다
+const FALLEN_SPAWN_MIN = 6; // 로이에게서 이만큼은 떨어져 있어야 "발견"하는 맛이 난다
+
+let fallenFriend = null; // { state, char, file, name, home, idleSec, hudTimer, pose }
+let fallenFriendCd = 0;
+
+function fallenFriendHudText() {
+  if (!fallenFriend || fallenFriend.state !== "escort" || !character) return null;
+  const hx = fallenFriend.home.x * WORLD_SCALE, hz = fallenFriend.home.z * WORLD_SCALE;
+  const dx = hx - character.position.x, dz = hz - character.position.z;
+  const rawM = Math.round(Math.hypot(dx, dz) / WORLD_SCALE);
+  return `🤝 ${fallenFriend.name}를 ${fallenFriend.home.name}까지 부축하기 · ${rawM}m ${compassArrowFor(dx, dz)}`;
+}
+
+// 누워 있는 친구로 만들 행인을 고른다(재이·친구 이벤트와 겹치지 않게)
+function tryStartFallenFriend(dt) {
+  fallenFriendCd = Math.max(0, fallenFriendCd - dt);
+  if (fallenFriendCd > 0 || currentErrand || flyMode || is3DWorldPaused() || busFlowState?.phase === "riding") return;
+  if (streetFriend) return;
+  if (jaei && jaei.state !== "idle" && jaei.state !== "done" && jaei.state !== "left") return;
+  const cp = character.position;
+  const now = performance.now() / 1000;
+  for (const slot of pedModelPool) {
+    const ped = slot.ped;
+    if (!ped?.active || !friendGenderOfFile(slot.file)) continue;
+    if (ped.state === "crossRoad" || ped.state === "boardBus" || ped.state === "alightBus" || ped.talking) continue;
+    const d = Math.hypot(ped.x - cp.x, ped.z - cp.z);
+    if (d < FALLEN_SPAWN_MIN || d > PED_MODEL_RANGE) continue;
+    if (ped.fallenRollAt && now - ped.fallenRollAt < FALLEN_REROLL_SEC) continue;
+    ped.fallenRollAt = now;
+    if (Math.random() >= FALLEN_CHANCE) continue;
+    layDownFallenFriend(slot, ped);
+    return;
+  }
+}
+
+function layDownFallenFriend(slot, ped) {
+  const home = pickJaeiHome(ped.x, ped.z); // 아파트 중 하나 — 재이 이벤트와 같은 규칙
+  if (!home) return;
+  const pose = FALLEN_POSES[Math.floor(Math.random() * FALLEN_POSES.length)];
+  fallenFriend = { state: "loading", char: null, file: slot.file, name: "친구", home, idleSec: 0, pose };
+  getStreetFriendChar(slot.file).then((c) => {
+    if (!fallenFriend || fallenFriend.state !== "loading" || !c) { fallenFriend = null; return; }
+    ped.active = false; // 걸어다니던 행인은 치우고 그 자리에 눕힌다
+    c.root.position.set(ped.x, companionY(ped.x, ped.z), ped.z);
+    c.root.rotation.y = Math.random() * Math.PI * 2;
+    c.root.scale.setScalar(ped.kid ? CHAR_SCALE * KID_SCALE : CHAR_SCALE);
+    c.root.visible = true;
+    c.playing = null;
+    c.follow = null;
+    playEventCharClip(c, fallenFriend.pose);
+    fallenFriend.char = c;
+    fallenFriend.state = "lying";
+  }).catch(() => { fallenFriend = null; });
+}
+
+function endFallenFriend(hideChar = true) {
+  if (!fallenFriend) return;
+  if (hideChar && fallenFriend.char) fallenFriend.char.root.visible = false;
+  fallenFriend = null;
+  fallenFriendCd = FALLEN_COOLDOWN_SEC;
+  updateHud();
+  updateGoalHud();
+}
+
+function updateFallenFriend(dt) {
+  if (!character) return;
+  if (fallenFriend?.char) fallenFriend.char.mixer.update(dt);
+  if (!fallenFriend) { tryStartFallenFriend(dt); return; }
+  const f = fallenFriend;
+  if (f.state === "loading") return;
+  const cp = character.position;
+  const c = f.char;
+
+  if (f.state === "lying") {
+    playEventCharClip(c, f.pose);
+    if (Math.hypot(cp.x - c.root.position.x, cp.z - c.root.position.z) > FALLEN_TALK_RADIUS) return;
+    f.state = "talking";
+    character.rotation.y = Math.atan2(c.root.position.x - cp.x, c.root.position.z - cp.z);
+    const gender = friendGenderOfFile(f.file);
+    const talk = window.runFallenFriendMeet3D
+      ? window.runFallenFriendMeet3D({ gender, homeName: f.home.name })
+      : Promise.resolve(null);
+    Promise.resolve(talk).catch(() => null).then((res) => {
+      if (!fallenFriend || fallenFriend.state !== "talking") return;
+      if (!res || res.choice !== "help") { endFallenFriend(); return; }
+      f.name = res.name || f.name;
+      f.state = "escort";
+      f.idleSec = 0;
+      // 로이도 절뚝 걷기·바닥에 앉기를 쓸 수 있어야 한다(추가 동작 묶음)
+      loadAnimLibraryExtra().then((clips) => { if (mixer) registerClips(mixer, actions, clips); });
+      showBottomToast(`🤝 ${f.name}를 ${f.home.name}까지 천천히 데려다주자`, 3200);
+      updateHud();
+      updateGoalHud();
+    });
+    return;
+  }
+
+  if (f.state === "escort") {
+    // 손잡은 것처럼 로이 바로 옆에 붙어서 같이 절뚝절뚝 걷는다
+    const rotY = character.rotation.y;
+    const rightX = Math.cos(rotY), rightZ = -Math.sin(rotY);
+    const tx = cp.x + rightX * FALLEN_FOLLOW_GAP;
+    const tz = cp.z + rightZ * FALLEN_FOLLOW_GAP;
+    const dx = tx - c.root.position.x, dz = tz - c.root.position.z;
+    const dist = Math.hypot(dx, dz);
+    if (dist > 0.02) {
+      const step = Math.min(dist, RUN_SPEED * dt); // 로이가 느리니 이 상한에는 안 걸린다
+      const nx = c.root.position.x + (dx / dist) * step;
+      const nz = c.root.position.z + (dz / dist) * step;
+      c.root.position.set(nx, companionY(nx, nz), nz);
+    }
+    c.root.rotation.y = rotY; // 로이와 같은 쪽을 본다
+    playEventCharClip(c, characterMoving ? "Limping_Walk_inplace" : "Idle_02");
+
+    // 로이가 5초 넘게 멈춰 있으면 둘이 주저앉아 쉰다.
+    // 대화창이 떠서 월드가 멈춰 있는 동안에는 세지 않는다 — 안 그러면 "계속 간다"를 고르자마자
+    // 쌓여 있던 시간 때문에 쉬는 선택지가 곧바로 다시 떠 버린다.
+    f.idleSec = characterMoving ? 0 : (is3DWorldPaused() ? f.idleSec : f.idleSec + dt);
+    if (f.idleSec >= FALLEN_REST_IDLE_SEC) {
+      f.state = "resting";
+      playEventCharClip(c, "Sit_Cross_Legged_on_Floor");
+      const rest = window.runFallenFriendRest3D ? window.runFallenFriendRest3D({ name: f.name }) : Promise.resolve("continue");
+      Promise.resolve(rest).catch(() => "continue").then((r) => {
+        if (!fallenFriend || fallenFriend.state !== "resting") return;
+        if (r === "leave") { endFallenFriend(); return; }
+        fallenFriend.state = "escort";
+        fallenFriend.idleSec = 0;
+      });
+      return;
+    }
+
+    const hx = f.home.x * WORLD_SCALE, hz = f.home.z * WORLD_SCALE;
+    if (Math.hypot(cp.x - hx, cp.z - hz) < FALLEN_ARRIVE_RADIUS_RAW * WORLD_SCALE && !is3DWorldPaused()) {
+      f.state = "arriving";
+      playEventCharClip(c, "Idle_02");
+      const done = window.runFallenFriendArrive3D
+        ? window.runFallenFriendArrive3D({ name: f.name, homeName: f.home.name })
+        : Promise.resolve("");
+      Promise.resolve(done).catch(() => "").then(() => endFallenFriend());
+      return;
+    }
+    f.hudTimer = (f.hudTimer ?? 0) + dt;
+    if (f.hudTimer >= 0.5) { f.hudTimer = 0; updateHud(); }
+    return;
+  }
+}
 
 let streetFriend = null; // { state, name, friendId, park, ped, char, file }
 let streetFriendCd = 0;
@@ -20209,6 +20386,25 @@ async function initNeighborhood3D() {
       showBusLed,
       blockedByFence,
       fenceHitMoving, // 점검용: 지나간 선분이 울타리를 가로질렀는지
+      getFallenFriend: () => (fallenFriend ? {
+        state: fallenFriend.state, name: fallenFriend.name, pose: fallenFriend.pose,
+        home: fallenFriend.home?.name, idleSec: +(fallenFriend.idleSec ?? 0).toFixed(1),
+        clip: fallenFriend.char?.playing, royClip: currentAction?.getClip?.()?.name ?? null,
+        gap: fallenFriend.char ? +Math.hypot(fallenFriend.char.root.position.x - character.position.x,
+          fallenFriend.char.root.position.z - character.position.z).toFixed(2) : null,
+      } : null),
+      // 눈앞에 바로 눕혀서 점검한다(실제 플레이에선 행인이 무작위로 눕는다)
+      startFallenFriendHere: () => {
+        const slot = pedModelPool.find((s) => friendGenderOfFile(s.file));
+        if (!slot || !character) return null;
+        fallenFriendCd = 0;
+        const cp = character.position;
+        const ped = slot.ped || { x: cp.x, z: cp.z, kid: true, active: true };
+        ped.x = cp.x + Math.sin(character.rotation.y) * 1.1;
+        ped.z = cp.z + Math.cos(character.rotation.y) * 1.1;
+        layDownFallenFriend(slot, ped);
+        return fallenFriend ? fallenFriend.home.name : null;
+      },
       getFenceColliders: () => FENCE_COLLIDERS,
       getParkHillsWalkHeightAt: (x, z) => parkHillsWalkHeightAt(x, z),
       getBusFlowState: () => busFlowState,

@@ -6891,6 +6891,116 @@ window.noteStranger3DMet = function noteStranger3DMet() {
 };
 
 // 마주쳤을 때 — { choice: "play" | "later" | "ignore", friendId, name } (대화를 못 띄우면 null)
+// ── 넘어져 누워 있는 친구 돕기 (3D 거리 모험, neighborhood3d.js updateFallenFriend) ──
+// 길에 gf/bf 친구가 누워 있고(SideLying_Reach_Help · Prone_Reach_Help), 다가가면 시작된다.
+// 부축해서 집까지 데려다주면 친구 엄마가 고마워하며 용돈을 주고, 로이 엄마에게 전화한다.
+const FALLEN_FRIEND_REWARD = { social: 5, diligence: 5, power: 3, selfEsteem: 5, delinquency: -5, wallet: 10000 };
+const FALLEN_FRIEND_TRUST = 10;
+
+function pickFallenFriend(gender) {
+  const all = state.friendDefs || [];
+  const same = all.filter((f) => f.gender === gender);
+  return pickRandom(same.length ? same : all) || null;
+}
+
+// 다가갔을 때 — "도와줄까?" 묻고 부축할지 그냥 갈지 고른다
+window.runFallenFriendMeet3D = async function runFallenFriendMeet3D({ gender, homeName }) {
+  if (!state.character || state.worldBusy || window.isErrandActive?.()) return null;
+  ensureTodayInitialized();
+  const friend = pickFallenFriend(gender);
+  if (!friend) return null;
+  const heading = `${friend.icon ?? "🧒"} ${friend.name}`;
+  state.worldBusy = true;
+  try {
+    await sayLines3D([
+      { who: "iroi", text: "응? 누가 누워있네?" },
+      { who: "iroi", text: "무슨일이야? 도와줄까??" },
+      { who: "crying_friend", text: "응…. 배가 너무 아파서… 못일어나겠어…" },
+    ], heading);
+    const choice = await presentChoice("event-panel", heading, [
+      { label: "🤝 부축해준다", value: "help", hint: `${homeName}까지 천천히 데려다주기 · 신뢰·성실·근력·사회성·자존감↑` },
+      { label: "🚶 그냥 간다", value: "leave" },
+    ], { body: `${friend.name}가 배가 아파서 못 일어나고 있어.`, speaker: "iroi" });
+
+    if (choice !== "help") {
+      await sayLines3D([
+        { who: "iroi", text: "…. 그냥 가야겟다…" },
+        { who: "crying_friend", text: "…." },
+      ], heading);
+      logLine(`🧒 길에 누워 있던 ${friend.name}를 그냥 지나쳤다`);
+      return { choice: "leave", name: friend.name, friendId: friend.id };
+    }
+    await sayLines3D([
+      { who: "iroi", text: "집이 어디야? 내가 데려다줄게!" },
+      { who: "crying_friend", text: `우리 집… ${homeName}이야… 고마워…`, reply: "자, 천천히 가자!" },
+    ], heading);
+    logLine(`🧒 ${minutesToClock(state.dayClock)} 길에 누워 있던 ${friend.name}를 부축해 ${homeName}로 가기로 했다`);
+    return { choice: "help", name: friend.name, friendId: friend.id };
+  } finally {
+    state.worldBusy = false;
+  }
+};
+
+// 부축하는 중에 로이가 5초 넘게 멈춰 있으면 — 둘이 바닥에 앉아 쉬면서 계속할지 고른다
+window.runFallenFriendRest3D = async function runFallenFriendRest3D({ name }) {
+  if (!state.character || state.worldBusy) return "continue";
+  const heading = `🧒 ${name || "친구"}`;
+  state.worldBusy = true;
+  try {
+    const choice = await presentChoice("event-panel", heading, [
+      { label: "🤝 그래도 친구를 도와준다", value: "continue" },
+      { label: "🏃 그냥 혼자 간다", value: "leave" },
+    ], { body: "아.. 너무 힘들어... 할일도 있는데.. 그냥 혼자 갈까?", speaker: "iroi" });
+    if (choice === "leave") {
+      await sayLines3D([
+        { who: "iroi", text: "친구야 미안해.. 나 해야할일이 있어서 먼저 갈게." },
+        { who: "crying_friend", text: "…. 그래.. 그래도 도와줘서 고마워…" },
+      ], heading);
+      logLine(`🧒 ${name || "친구"}를 부축하다가 중간에 혼자 갔다`);
+      return "leave";
+    }
+    return "continue";
+  } finally {
+    state.worldBusy = false;
+  }
+};
+
+// 집에 도착 — 친구 엄마가 고마워하며 용돈을 주고 로이 엄마에게 전화한다
+window.runFallenFriendArrive3D = async function runFallenFriendArrive3D({ name, homeName }) {
+  if (!state.character) return "";
+  const heading = `🧒 ${name || "친구"}`;
+  state.worldBusy = true;
+  try {
+    await sayLines3D([
+      { who: "jaei_mom", text: `어머! ${nameWithI(name || "얘")}! 무슨일이야??` },
+      { who: "crying_friend", text: "응.. 배가아파서 누워있었는데 이친구가 도와줬어요.." },
+      { who: "jaei_mom", text: "그래?? 정말 고맙구나... 친구는 이름이 뭐니??" },
+      { who: "iroi", text: "저는 이로이에요! 친구가 힘든것같아서 도와줬어요!" },
+    ], heading);
+
+    const applied = applyEffect(FALLEN_FRIEND_REWARD, { modifier: false });
+    state.character.trust = Math.min(100, (state.character.trust ?? 0) + FALLEN_FRIEND_TRUST);
+    renderStats(state.character);
+    const rewardText = `${appliedText(applied)}${appliedText(applied) ? " · " : ""}신뢰 +${FALLEN_FRIEND_TRUST}`;
+    await sayLines3D([
+      { who: "jaei_mom", text: `정말 고맙네.. 아줌마가 너무 고마워서 용돈을 줄게!\n(${rewardText})`, reply: "감사합니다!" },
+      { who: "jaei_mom", text: "로이 엄마한테 전화로 감사하다고 말씀드려야겠어!" },
+      { who: "jaei_mom", tone: "phone", heading: "📞 친구 엄마 → 로이 엄마", text: `여보세요, 로이 어머니시죠? 오늘 로이가 배 아파서 길에 누워 있던 우리 ${name || "아이"}를 집까지 부축해서 데려다줬어요. 정말 고마워요!` },
+      { who: "mom", tone: "phone", heading: "📞 친구 엄마 → 로이 엄마", text: "어머, 우리 로이가요? 아유, 별말씀을요… 로이가 정말 기특하네요!" },
+    ], heading);
+
+    recordMemory(`🧒 배 아픈 ${name || "친구"}를 집까지 부축해 줬다`, "event");
+    diary(`길에 배가 아파 누워 있던 ${name || "친구"}를 ${homeName}까지 부축해서 데려다줬다. 친구 엄마가 엄마한테 전화해서 고맙다고 하셨다.`);
+    logLine(`🧒 ${name || "친구"}를 ${homeName}까지 부축해 줬다 — ${rewardText}`);
+    state.dayClock = Math.min(BEDTIME_MIN, state.dayClock + 10);
+    window.syncNeighborhoodClock?.(state.dayClock);
+    saveGame();
+    return rewardText;
+  } finally {
+    state.worldBusy = false;
+  }
+};
+
 window.runStreetFriendMeet3D = async function runStreetFriendMeet3D({ gender, parkName }) {
   if (!state.character || state.worldBusy || window.isErrandActive?.()) return null;
   ensureTodayInitialized();
