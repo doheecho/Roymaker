@@ -407,6 +407,14 @@
   "width": 2.167,
   "depth": 4.75
  },
+ "models/car_beetle.glb": {
+  "file": "img/skyview/car_beetle.webp",
+  "hash": "380497a8a4",
+  "minX": -0.871,
+  "minZ": -2.04,
+  "width": 1.75,
+  "depth": 4.083
+ },
  "models/car_benz_cclass.glb": {
   "file": "img/skyview/car_benz_cclass.webp",
   "hash": "1c27f761c9",
@@ -430,6 +438,30 @@
   "minZ": -2.491,
   "width": 2.167,
   "depth": 5
+ },
+ "models/car_boxtruck.glb": {
+  "file": "img/skyview/car_boxtruck.webp",
+  "hash": "268c7ccbb0",
+  "minX": -1.202,
+  "minZ": -2.6,
+  "width": 2.417,
+  "depth": 5.25
+ },
+ "models/car_cargotruck.glb": {
+  "file": "img/skyview/car_cargotruck.webp",
+  "hash": "042cce73a9",
+  "minX": -1.096,
+  "minZ": -3.1,
+  "width": 2.25,
+  "depth": 6.25
+ },
+ "models/car_ferrari.glb": {
+  "file": "img/skyview/car_ferrari.webp",
+  "hash": "b50321b3f9",
+  "minX": -1.135,
+  "minZ": -2.35,
+  "width": 2.333,
+  "depth": 4.75
  },
  "models/car_g90.glb": {
   "file": "img/skyview/car_g90.webp",
@@ -455,6 +487,14 @@
   "width": 2.167,
   "depth": 5
  },
+ "models/car_ioniq5.glb": {
+  "file": "img/skyview/car_ioniq5.webp",
+  "hash": "219c77febf",
+  "minX": -1.071,
+  "minZ": -2.32,
+  "width": 2.167,
+  "depth": 4.667
+ },
  "models/car_k3.glb": {
   "file": "img/skyview/car_k3.webp",
   "hash": "4356423c10",
@@ -462,6 +502,14 @@
   "minZ": -2.32,
   "width": 1.917,
   "depth": 4.667
+ },
+ "models/car_minicooper.glb": {
+  "file": "img/skyview/car_minicooper.webp",
+  "hash": "ecc605052c",
+  "minX": -0.979,
+  "minZ": -1.925,
+  "width": 2,
+  "depth": 3.917
  },
  "models/car_palisade.glb": {
   "file": "img/skyview/car_palisade.webp",
@@ -487,6 +535,22 @@
   "width": 2,
   "depth": 3.667
  },
+ "models/car_santafe.glb": {
+  "file": "img/skyview/car_santafe.webp",
+  "hash": "d7c8effe0a",
+  "minX": -1.053,
+  "minZ": -2.415,
+  "width": 2.167,
+  "depth": 4.833
+ },
+ "models/car_sedan.glb": {
+  "file": "img/skyview/car_sedan.webp",
+  "hash": "1f0a1c3411",
+  "minX": -1.102,
+  "minZ": -2.45,
+  "width": 2.25,
+  "depth": 4.917
+ },
  "models/car_sorento.glb": {
   "file": "img/skyview/car_sorento.webp",
   "hash": "044278f859",
@@ -510,6 +574,14 @@
   "minZ": -2.49,
   "width": 2.25,
   "depth": 5
+ },
+ "models/car_volkswagen.glb": {
+  "file": "img/skyview/car_volkswagen.webp",
+  "hash": "f2848aa13c",
+  "minX": -0.994,
+  "minZ": -2.3,
+  "width": 2,
+  "depth": 4.667
  },
  "models/char_babyman.glb": {
   "file": "img/skyview/char_babyman.webp",

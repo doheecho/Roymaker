@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Gaegu:wght@400;700&family=Gowun+Dodum&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261215a">
+<link rel="stylesheet" href="style.css?v=20261216e">
 </head>
 <body>
   <header>
@@ -45,6 +45,7 @@
         <button type="button" class="nav-btn" data-view="shop">🛍️ 상점</button>
         <button type="button" class="nav-btn" data-view="exam">📝 월말시험</button>
         <button type="button" class="nav-btn" data-view="album">📖 앨범</button>
+        <button type="button" class="nav-btn" data-view="badges">🏅 배지·도감</button>
         <button type="button" class="nav-btn" data-view="neighborhood">⚔️ 거리 모험</button>
       </nav>
     </section>
@@ -114,6 +115,7 @@
         <div id="timetable-wrap">
           <div id="timetable"></div>
         </div>
+        <div id="plan-forecast" class="plan-forecast"></div>
 
         <div class="day-start-row">
           <button type="button" id="start-day-btn">일과 시작</button>
@@ -238,6 +240,16 @@
         <ul id="album-recent" class="album-recent"></ul>
       </div>
 
+      <div id="view-badges" class="view" hidden>
+        <div class="view-head">
+          <h2>🏅 배지·도감</h2>
+          <button type="button" class="help-btn" data-help="badges" data-title="🏅 배지·도감">❓ 설명보기</button>
+        </div>
+        <template id="help-badges"><p>로이가 모은 것들이 모이는 곳이다. <b>배지</b>는 능력치가 자라거나, 동네 장소에 도장을 찍거나, 서울 명소·문화유산에 다녀오거나, 신호를 잘 지키거나, 친구와 친해지면 받는다. 받은 배지 하나를 <b>대표 칭호</b>로 달면 내 방에 보인다.</p><p><b>📮 동네 도감</b>은 거리 모험에서 실제 동네 장소 가까이 가면 도장이 찍히고 퀴즈가 나온다. <b>🏯 서울 명소</b> 중 흥인지문·숭례문·DDP·왕십리역은 거리 모험에서 직접 찾아갈 수 있고(🧭 찾아가기를 누르면 길잡이 이름표가 깜빡인다), 경복궁·창덕궁 같은 곳은 신금호역에서 지하철을 타고 간다. 동네 곳곳에 <b>길고양이</b>와 <b>보물상자</b>도 숨어 있다.</p></template>
+        <div id="collection-tabs" class="coll-tabs"></div>
+        <div id="collection-body" class="coll-body"></div>
+      </div>
+
       <div id="view-neighborhood" class="view" hidden>
         <div class="view-head">
           <h2>⚔️ 거리 모험</h2>
@@ -281,6 +293,8 @@
           <button type="button" id="neighborhood3d-reset-btn" class="neighborhood3d-reset-btn" hidden>🔄 다시 하기</button>
           <button type="button" id="neighborhood3d-mom-btn" class="neighborhood3d-mom-btn" hidden>👩 엄마 부르기</button>
           <button type="button" id="neighborhood3d-phone-btn" class="neighborhood3d-phone-btn" hidden>📱 휴대전화</button>
+          <button type="button" id="neighborhood3d-photo-btn" class="neighborhood3d-photo-btn" title="사진 찍기" aria-label="사진 찍기" hidden>📸</button>
+          <div id="neighborhood3d-flash" class="neighborhood3d-flash" hidden></div>
           <button type="button" id="neighborhood3d-animtest-btn" class="neighborhood3d-animtest-btn" title="동작 테스트 (점검용)" aria-label="동작 테스트" hidden>🎬</button>
           <div id="neighborhood3d-animtest-panel" class="nb-animtest-panel" hidden></div>
           <div id="neighborhood3d-fly-group" class="neighborhood3d-fly-group" hidden>
@@ -439,8 +453,10 @@
       }
     }
   </script>
-  <script type="module" src="neighborhood3d.js?v=20261215d"></script>
-  <script src="main.js?v=20261215a"></script>
+  <script type="module" src="neighborhood3d.js?v=20261216f"></script>
+  <script src="main.js?v=20261216a"></script>
+  <script src="collection.js?v=20261215a"></script>
+  <script src="subway.js?v=20261216f"></script>
   <script>
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));

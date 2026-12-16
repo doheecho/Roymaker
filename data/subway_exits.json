@@ -1,0 +1,8 @@
+{
+  "note": "거리 모험(3D) 지도에 있는 지하철 출입구. placeId = map_data.js PLACES id. 여기 적힌 역만 노선도에서 도착역으로 고를 수 있고, 나머지는 '🚧 준비 중'. 도착하면 exits 중 하나에서 랜덤으로 나온다. label에 실제 출구 번호를 적으면 그대로 안내한다.",
+  "stations": {
+    "신금호": { "exits": [ { "placeId": 200, "label": "출입구 ①" }, { "placeId": 211, "label": "출입구 ②" } ] },
+    "왕십리": { "exits": [ { "placeId": 383, "label": "출입구" } ] },
+    "상왕십리": { "exits": [ { "placeId": 384, "label": "출입구" } ] }
+  }
+}

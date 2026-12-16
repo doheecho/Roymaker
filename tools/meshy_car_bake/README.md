@@ -16,6 +16,6 @@ npx @gltf-transform/cli optimize out.glb final.glb --texture-compress webp --joi
   --palette false --flatten false --instance false --compress meshopt
 ```
 
-* `build2.py`의 `length`(차 길이 m)와 회전(원본의 앞 방향)은 차마다 확인해서 바꾼다.
+* `build2.py` 뒤 인자: `[길이m] [원본 앞방향 -x|+x] [이름]` — 예) `python build2.py baked_12000.npz out.glb 12000 4.83 -x Car_santafe`. 차마다 길이·앞방향을 확인한다.
 * **도색 마스크:** 밑색 텍스처 알파 = 차 색을 칠할 곳(흰 차체). 게임(`applyCarSurfaceShader`)은 재질 이름에 `PaintMask`가 있으면
   이 알파만큼만 차 색을 입힌다. 알파를 0으로 두면 WebP가 그 픽셀 색을 버려서 유리·바퀴가 깨지므로 최소값을 8로 둔다.

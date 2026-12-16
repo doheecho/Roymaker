@@ -88,6 +88,14 @@
     "parentLine": "로이가 컴퓨터 앞에서 뭔가 열심히 만들고 있어요."
   },
   {
+    "id": "firefighter",
+    "name": "소방관",
+    "icon": "🚒",
+    "stats": ["power", "stamina", "social"],
+    "line": "나는 소방관이 될 거야! 119안전센터 아저씨들처럼 사람들을 구해 줄래.",
+    "parentLine": "로이가 소방차만 지나가면 손을 흔들어요."
+  },
+  {
     "id": "unknown",
     "name": "아직 모르겠어",
     "icon": "🌈",
