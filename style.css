@@ -2394,14 +2394,13 @@ li:last-child { border-bottom: none; }
 .subway-svg { width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; user-select: none; }
 .subway-svg .sw-seg { stroke-linecap: round; opacity: 0.95; }
 .subway-svg.has-route .sw-seg { opacity: 0.28; }
-.subway-svg .sw-route line { opacity: 1; filter: drop-shadow(0 0 3px rgba(255, 255, 255, 0.6)); }
+.subway-svg .sw-route line { opacity: 1; }
 .subway-svg .sw-st { fill: #fff; cursor: pointer; }
 .subway-svg .sw-st.multi { fill: #fff; }
 .subway-svg .sw-st.ready { fill: #ffd23f; }
-.subway-svg .sw-st.here { fill: #4c8fd1; stroke: #fff !important; animation: sw-blink 0.9s steps(2) infinite; }
+.subway-svg .sw-st.here { fill: #ffe08a; stroke: #fff !important; }
 .subway-svg .sw-st.sel { fill: #ff5a36; stroke: #fff !important; }
-@keyframes sw-blink { 50% { fill: #ffe08a; } }
-.subway-svg .sw-lb { fill: #cfe0fb; stroke: rgba(11, 19, 36, 0.9); paint-order: stroke; pointer-events: none; display: none; font-family: "Gowun Dodum", sans-serif; }
+.subway-svg .sw-lb { fill: #cfe0fb; stroke: rgba(11, 19, 36, 0.9); paint-order: stroke; pointer-events: none; display: none; font-family: system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif; }
 .subway-svg.zoomed .sw-lb, .subway-svg .sw-lb.major { display: inline; }
 .subway-svg.far .sw-lb.major:not(.ready) { display: none; }
 .subway-svg .sw-lb.ready { fill: #ffe08a; font-weight: 700; }
@@ -2432,7 +2431,7 @@ li:last-child { border-bottom: none; }
 .sw-fast[disabled] { opacity: 0.5; cursor: default; }
 .sw-now { margin: 6px 0 2px; font-size: 14.5px; min-height: 22px; }
 .subway-svg .sw-rider { pointer-events: none; }
-.subway-svg .sw-rider-ring { fill: none; stroke: #ffd23f; stroke-width: 4; filter: drop-shadow(0 0 4px rgba(0, 0, 0, 0.6)); }
+.subway-svg .sw-rider-ring { fill: none; stroke: #ffd23f; stroke-width: 4; }
 .subway-svg .sw-rider-train { font-size: 15px; }
 .subway-svg .sw-st.xfer { fill: #ffd2a0; }
 .subway-svg .sw-route line.plan, .subway-svg .sw-seg.plan { stroke-linecap: butt; }
@@ -2443,5 +2442,5 @@ li:last-child { border-bottom: none; }
 @keyframes sw-pop { from { transform: translateX(-50%) scale(0.7); opacity: 0; } to { transform: translateX(-50%) scale(1); opacity: 1; } }
 .subway-modal.riding .subway-quick, .subway-modal.riding .subway-zoom { display: none; }
 .subway-modal.riding .subway-close { visibility: hidden; }
-@media (prefers-reduced-motion: reduce) { .sw-banner, .subway-svg .sw-st.here { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .sw-banner { animation: none; } }
 @media (max-width: 600px) { .subway-modal { padding: 0; } .subway-card { border-radius: 0; height: 100%; } }

@@ -11119,6 +11119,39 @@ function buildRemoteGateZones() {
   return remoteGateZonesCache;
 }
 
+// 🚇 역 입구는 "건물에 딱 닿았을 때"만 — 입구 모델의 상자(모델 자기 방향 기준)에서 이만큼 안으로 들어오면 연다
+const GATE_TOUCH_RAW = 0.9; // 닿았다고 보는 거리(raw m) — 몸 반지름 정도
+const GATE_RELEASE_RAW = 4; // 이만큼 떨어지면 다시 열 수 있다
+const gateTouchTmp = { v: new THREE.Vector3(), m: new THREE.Matrix4(), b: new THREE.Box3() };
+function gateTouchShape(zone) {
+  if (zone.touch) return zone.touch;
+  const entry = modelStreamEntries.find((e) => e.place.id === zone.place3dId);
+  const model = entry?.loadedModel;
+  if (!model) return null;
+  model.updateMatrixWorld(true);
+  const inv = new THREE.Matrix4().copy(model.matrixWorld).invert();
+  const box = new THREE.Box3();
+  model.traverse((o) => {
+    if (!o.isMesh || !o.geometry) return;
+    if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+    gateTouchTmp.b.copy(o.geometry.boundingBox).applyMatrix4(gateTouchTmp.m.multiplyMatrices(inv, o.matrixWorld));
+    box.union(gateTouchTmp.b);
+  });
+  if (box.isEmpty()) return null;
+  const sc = new THREE.Vector3();
+  model.matrixWorld.decompose(new THREE.Vector3(), new THREE.Quaternion(), sc);
+  zone.touch = { inv, box, sx: Math.abs(sc.x) || 1, sz: Math.abs(sc.z) || 1 };
+  return zone.touch;
+}
+// 캐릭터(월드 x,z)가 입구 모델 바깥 면에서 얼마나 떨어졌는지(월드) — 안이면 0, 모델이 아직 없으면 중심까지 거리
+function gateTouchDist(zone, x, z, y) {
+  const t = gateTouchShape(zone);
+  if (!t) return Math.max(0, Math.hypot(x - zone.x, z - zone.z) - 3 * WORLD_SCALE);
+  const v = gateTouchTmp.v.set(x, y, z).applyMatrix4(t.inv);
+  const dx = Math.max(t.box.min.x - v.x, 0, v.x - t.box.max.x) * t.sx;
+  const dz = Math.max(t.box.min.z - v.z, 0, v.z - t.box.max.z) * t.sz;
+  return Math.hypot(dx, dz);
+}
 function updateRemoteGateTriggers() {
   if (!character || currentErrand || flyMode || busFlowState?.phase === "riding" || is3DWorldPaused()) return;
   const base = buildRemoteGateZones();
@@ -11126,13 +11159,18 @@ function updateRemoteGateTriggers() {
   if (!zones.length) return;
   const cp = character.position;
   for (const z of zones) {
-    const d = Math.hypot(cp.x - z.x, cp.z - z.z);
-    if (d > z.exitR) {
+    // 역 입구 모델은 닿았을 때만(가까이 오면 그때 모델 모양으로 잰다), 임시 표지판은 그 옆에 섰을 때
+    const near = Math.hypot(cp.x - z.x, cp.z - z.z);
+    if (near > z.exitR + 40 * WORLD_SCALE) { suppressedRemoteGates.delete(z.key); continue; }
+    const d = z.mesh ? near : gateTouchDist(z, cp.x, cp.z, cp.y);
+    const enterR = z.mesh ? z.enterR : GATE_TOUCH_RAW * WORLD_SCALE;
+    const exitR = z.mesh ? z.exitR : GATE_RELEASE_RAW * WORLD_SCALE;
+    if (d > exitR) {
       suppressedRemoteGates.delete(z.key);
       continue;
     }
     if (suppressedRemoteGates.has(z.key)) continue;
-    if (d <= z.enterR) {
+    if (d <= enterR) {
       suppressedRemoteGates.add(z.key);
       window.on3DRemoteGate?.(z.place3dId);
       return;
@@ -11236,7 +11274,7 @@ window.add3DSubwayStop = function add3DSubwayStop(key, label, x, z) {
   const mesh = makeSubwayStopMesh(label);
   mesh.position.set(x, groundHeightAt(x, z, getTerrainY(x, z)), z);
   scene.add(mesh);
-  const enterR = 9 * WORLD_SCALE;
+  const enterR = 2.5 * WORLD_SCALE; // 표지판 기둥 옆에 딱 섰을 때
   subwayStops3D.set(key, { key: `sw:${key}`, place3dId: `sw:${key}`, x, z, enterR, exitR: enterR + TRIGGER_HYSTERESIS_RAW * WORLD_SCALE, mesh });
 };
 // 위경도 쪽으로 옮기고 그 옆에 임시 입구를 세운다(다시 타고 돌아올 수 있게). 반환: { outside, offM } | null
@@ -13374,6 +13412,8 @@ function updateCamera() {
 function animate() {
   rafId = requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.05);
+  // 🚇 지하철 노선도가 화면을 덮고 있는 동안엔 거리를 그리지 않는다(subway.js가 켜고 끈다)
+  if (window.__pause3DRender) return;
   animFrameNo++;
   // 버스 탑승 중엔 배속(X1~X4)만큼 버스·교통·신호를 실제로 빨리 돌리고, 게임 시계는 그보다 한 번
   // 더 느린 기본 배율(BUS_RIDE_CLOCK_SLOWDOWN)을 곱해 같은 배수로 같이 빨라지게 한다(위 설명 참고).

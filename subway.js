@@ -296,6 +296,7 @@ function subwayApplyView() {
   const k = v.w / px; // 1px 당 단위
   const rider = ui.svg.querySelector(".sw-rider");
   if (rider) rider.setAttribute("transform", `translate(${v.riderX ?? 0} ${v.riderY ?? 0}) scale(${k})`);
+  subwayCull(v);
   if (k === v.lastK) return;
   v.lastK = k;
   ui.svg.style.setProperty("--sw-k", k);
@@ -314,6 +315,24 @@ function subwayApplyView() {
   ui.svg.querySelectorAll(".sw-seg").forEach((l) => l.setAttribute("stroke-width", 4 * k));
   ui.svg.querySelectorAll(".sw-seg.plan, .sw-route line.plan").forEach((l) => l.setAttribute("stroke-dasharray", `${9 * k} ${6 * k}`));
   ui.svg.querySelectorAll(".sw-route line").forEach((l) => l.setAttribute("stroke-width", 9 * k));
+}
+// 화면 밖 역·이름은 그리지 않는다(휴대폰에서 900개 넘는 글자를 다 그리면 버벅인다)
+function subwayCull(v) {
+  const px = v.w * 0.2, py = v.h * 0.2;
+  const x0 = v.x - px, x1 = v.x + v.w + px, y0 = v.y - py, y1 = v.y + v.h + py;
+  for (const g of SUBWAY.groups) {
+    const vis = g.x >= x0 && g.x <= x1 && g.y >= y0 && g.y <= y1;
+    if (vis === g.vis) continue;
+    g.vis = vis;
+    g.el.style.display = vis ? "" : "none";
+    g.lb.style.display = vis ? "" : "none";
+  }
+}
+// 노선도가 떠 있는 동안 뒤의 3D 거리는 그리지 않는다(가려져서 안 보이고, 휴대폰이 훨씬 가벼워진다)
+function subwayShow(on) {
+  const ui = subwayEnsureUI();
+  ui.m.hidden = !on;
+  window.__pause3DRender = !!on;
 }
 function subwayCenterOn(g, kmWide = 12) {
   const ui = SUBWAY.ui;
@@ -516,7 +535,7 @@ function subwayChoose(fromG, virtual = false) {
   ui.info.innerHTML = '<p>노선도에서 <b>가고 싶은 역</b>을 눌러 보세요. 어느 역이든 내릴 수 있어요 — 🚪 표시 역은 진짜 출입구로, 나머지는 그 근처 길로 나와요. (끌어서 움직이고, 두 손가락·휠로 확대)</p>';
   subwayDrawRoute(null);
   subwayRenderQuick();
-  ui.m.hidden = false;
+  subwayShow(true);
   requestAnimationFrame(() => subwayCenterOn(fg, Math.max(4.5, Math.min(12, (ui.svg.clientWidth || 600) / 90))));
   return new Promise((resolve) => {
     SUBWAY.view.resolve = (r) => {
@@ -660,7 +679,7 @@ window.openSubwayGate = async function openSubwayGate(placeId) {
     if (!enter) return null;
     pick = await subwayChoose(fromGroup.i, virtual);
     if (!pick || pick.legacy) {
-      SUBWAY.ui.m.hidden = true;
+      subwayShow(false);
       return pick?.legacy ? "legacy" : null;
     }
     const fare = typeof SUBWAY_FARE !== "undefined" ? SUBWAY_FARE : 450;
@@ -683,7 +702,7 @@ window.openSubwayGate = async function openSubwayGate(placeId) {
         : `🚇 ${toG.name}역 근처로 나왔다! 🚇 표지판에서 다시 탈 수 있어요`;
     }
     window.syncNeighborhoodClock?.(state.dayClock);
-    SUBWAY.ui.m.hidden = true;
+    subwayShow(false);
     const S = SUBWAY.byId, L = pick.route.legs;
     const how = subwayRouteText(pick.route).map((s) => s.text).join(" → ");
     logLine(`${minutesToClock(state.dayClock)} 🚇 ${how} (요금 ${fare}원 · ${pick.route.minutes}분)`);
@@ -693,8 +712,17 @@ window.openSubwayGate = async function openSubwayGate(placeId) {
     saveGame();
     return null;
   } finally {
+    if (SUBWAY.ui && !SUBWAY.ui.m.hidden) subwayShow(false);
+    window.__pause3DRender = false;
     state.worldBusy = false;
     if (typeof renderHomeHub === "function") renderHomeHub();
   }
 };
+// 처음 역에 들어갈 때 기다리지 않게, 데이터를 받은 뒤 한가할 때 노선도를 미리 만들어 둔다
+SUBWAY.ready.then((ok) => {
+  if (!ok) return;
+  const pre = () => { try { subwayEnsureUI(); } catch (e) { console.warn("노선도 미리 만들기 실패", e); } };
+  if ("requestIdleCallback" in window) requestIdleCallback(pre, { timeout: 4000 });
+  else setTimeout(pre, 1500);
+});
 window.__subway = SUBWAY; // 점검용
