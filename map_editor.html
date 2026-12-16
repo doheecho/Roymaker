@@ -6827,6 +6827,10 @@
         const endPt = snapRoadPoint(Math.round(rx * 10) / 10, Math.round(rz * 10) / 10, null, null);
         // 새 도로는 보도(양쪽) 5m로 시작한다 — 오른쪽 패널 "보도 폭"에서 언제든 고치거나 0으로 없앨 수 있다
         const seg = { a: pendingRoadStart, b: endPt, width: 6, sidewalk: DEFAULT_NEW_ROAD_SIDEWALK };
+        // 기존 도로 끝에 이어 그렸으면 그 도로의 폭·차로 수·보도 등을 그대로 따라간다.
+        // 시작점에 붙은 도로를 먼저 보고, 없으면 끝점에 붙은 도로를 본다.
+        const joinFrom = roadAtEndpoint(pendingRoadStart[0], pendingRoadStart[1]) || roadAtEndpoint(endPt[0], endPt[1]);
+        const inherited = inheritRoadLook(seg, joinFrom);
         if (document.getElementById("roadHousesDefault")?.checked) seg.houses = true;
         ROADS.push(seg);
         const node = addRoadNode(seg);
@@ -6842,9 +6846,15 @@
         const joined = autoConnect([ROADS.indexOf(seg)]);
         renderPanel();
         updateEndLabels();
+        const kindLabel = { walk: "보행용 도로", bike: "자전거도로", school: "어린이 보호구역", expressway: "고속화도로" }[seg.kind] || "일반 도로";
+        const inheritNote = inherited
+          ? ` · 이어붙인 길을 따라 ${kindLabel} 폭 ${fmtNum(seg.width)}m`
+            + (Number.isFinite(seg.lanes) ? ` · ${seg.lanes}차로` : "")
+            + (seg.sidewalk ? ` · 보도 ${fmtNum(seg.sidewalk)}m` : " · 보도 없음")
+          : "";
         toast(joined
-          ? `도로를 추가했어요 — 다른 길과 ${joined}곳에서 교차로로 이어졌어요.`
-          : "도로를 추가했어요 — 가운데 주황 점을 당기면 곡선이 됩니다.");
+          ? `도로를 추가했어요 — 다른 길과 ${joined}곳에서 교차로로 이어졌어요.${inheritNote}`
+          : `도로를 추가했어요 — 가운데 주황 점을 당기면 곡선이 됩니다.${inheritNote}`);
       }
       return;
     }
@@ -6901,6 +6911,30 @@
   // neighborhood3d.js가 도로 교차로를 메울 때 "같은 지점"으로 보는 거리(14, raw 단위)와 맞춰서,
   // 그 안에 다른 도로 끝점이 있으면 손으로 좌표를 맞추지 않아도 자동으로 그 끝점에 딱 붙인다.
   const ROAD_SNAP_THRESHOLD_RAW = 14;
+  // 새 도로를 기존 도로 끝에 이어 그릴 때, 그 도로의 생김새(폭·차로·보도 등)를 그대로 물려받는다.
+  // 이어붙인 길의 폭이 갑자기 달라지면 매번 손으로 맞춰야 해서 번거롭다(2026-12-16 사장님 요청).
+  const ROAD_INHERIT_KEYS = ["width", "lanes", "sidewalk", "swStyle", "kind", "bikeStyle", "railing"];
+  // 그 자리(끝점)에 붙어 있는 기존 도로를 찾는다 — snapRoadPoint와 같은 기준
+  function roadAtEndpoint(rx, rz) {
+    let best = null, bestDist = ROAD_SNAP_THRESHOLD_RAW;
+    ROADS.forEach((seg) => {
+      [seg.a, seg.b].forEach((pt) => {
+        const d = Math.hypot(pt[0] - rx, pt[1] - rz);
+        if (d < bestDist) { bestDist = d; best = seg; }
+      });
+    });
+    return best;
+  }
+  // from의 생김새를 seg에 복사한다(좌표·방향·고가처럼 그 구간에만 해당하는 값은 빼고)
+  function inheritRoadLook(seg, from) {
+    if (!from) return null;
+    ROAD_INHERIT_KEYS.forEach((k) => {
+      if (from[k] === undefined || from[k] === null) delete seg[k];
+      else seg[k] = from[k];
+    });
+    return from;
+  }
+
   function snapRoadPoint(rx, rz, excludeSeg, excludeWhich) {
     let best = null;
     let bestDist = ROAD_SNAP_THRESHOLD_RAW;
