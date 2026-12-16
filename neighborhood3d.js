@@ -344,7 +344,7 @@ let momLoading = false;
 let momPendingCallback = null;
 // 엄마 심부름(main.js의 runMomErrand)과 주고받는 상태 — phase: "toStore"|"awaitingDialog"|"toHome"
 let currentErrand = null;
-const placeHighlights = {}; // place.id -> 목적지 표시용 파란 점멸 스프라이트
+const placeHighlights = {}; // place.id -> 목적지 표시용 주황 점멸 스프라이트(하늘색 배경에 잘 보이게)
 const keys = { up: false, down: false, left: false, right: false };
 let moveMode = "walk"; // "walk" | "run"
 let flyMode = false;
@@ -499,12 +499,23 @@ function highlightTexture() {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = 128;
   const ctx = canvas.getContext("2d");
+  // 목적지 표시는 하늘을 등지고 보이는 일이 많다. 예전엔 하늘색(120,200,255)이라 하늘에 묻혀
+  // 잘 안 보였다 — 하늘색의 보색인 주황·호박색으로 바꾸고, 가장자리를 덜 흐리게 해서 또렷하게 한다.
+  // (주황은 낮의 하늘색뿐 아니라 밤의 남색 하늘, 회색 아스팔트, 초록 나무 어디서나 눈에 띈다.)
   const grad = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
-  grad.addColorStop(0, "rgba(255,255,255,1)");
-  grad.addColorStop(0.5, "rgba(120,200,255,0.8)");
-  grad.addColorStop(1, "rgba(120,200,255,0)");
+  grad.addColorStop(0.00, "rgba(255,255,235,1)"); // 흰 속심
+  grad.addColorStop(0.34, "rgba(255,196,48,1)"); // 호박색
+  grad.addColorStop(0.60, "rgba(255,124,0,0.96)"); // 진한 주황
+  grad.addColorStop(0.80, "rgba(255,96,0,0.42)");
+  grad.addColorStop(1.00, "rgba(255,88,0,0)");
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, 128, 128);
+  // 테두리 고리 — 부옇게 번지기만 하면 "연하다"고 느껴져서, 윤곽을 한 줄 넣어 형태를 또렷하게 한다
+  ctx.lineWidth = 5;
+  ctx.strokeStyle = "rgba(255,238,170,0.95)";
+  ctx.beginPath();
+  ctx.arc(64, 64, 40, 0, Math.PI * 2);
+  ctx.stroke();
   _highlightTexture = new THREE.CanvasTexture(canvas);
   return _highlightTexture;
 }
@@ -10525,9 +10536,10 @@ function buildPlaces(preloadedParkHills = null) {
       scene.add(label);
     }
 
-    // 심부름 목적지로 지정되면 이 라벨 뒤에서 파란 점멸 표시가 켜진다(기본은 숨김)
+    // 심부름 목적지로 지정되면 이 라벨 뒤에서 주황 점멸 표시가 켜진다(기본은 숨김)
     const highlight = new THREE.Sprite(
-      new THREE.SpriteMaterial({ map: highlightTexture(), color: 0x3fa9ff, transparent: true, opacity: 0, depthTest: false })
+      // 색은 텍스처가 이미 주황이라 흰색으로 둔다(여기서 또 물들이면 탁해진다)
+      new THREE.SpriteMaterial({ map: highlightTexture(), color: 0xffffff, transparent: true, opacity: 0, depthTest: false })
     );
     highlight.scale.set(5, 5, 1);
     highlight.position.set(px, terrainY + groundY + terrainLift + height + 1.1, pz);
@@ -11509,14 +11521,15 @@ function updateErrand() {
   }
 }
 
-// 심부름 또는 다음 일정 목적지에 해당하는 라벨 뒤에서 파란 빛이 점멸한다
+// 심부름 또는 다음 일정 목적지에 해당하는 라벨 뒤에서 주황 빛이 점멸한다.
+// 예전엔 0.35~0.70으로 깜빡여서 흐릿했다 — 0.70~1.0으로 올려 가장 어두울 때도 또렷하게 보이게 한다.
 function updateErrandHighlights() {
   const activeIds = missionActiveIds();
   const t = performance.now() / 300;
   Object.entries(placeHighlights).forEach(([id, sprite]) => {
     const active = activeIds.has(Number(id));
     sprite.visible = active;
-    if (active) sprite.material.opacity = 0.35 + 0.35 * Math.sin(t) ** 2;
+    if (active) sprite.material.opacity = 0.7 + 0.3 * Math.sin(t) ** 2;
   });
 }
 
