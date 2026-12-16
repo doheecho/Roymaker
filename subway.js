@@ -331,6 +331,12 @@ function subwayCull(v) {
 // 노선도가 떠 있는 동안 뒤의 3D 거리는 그리지 않는다(가려져서 안 보이고, 휴대폰이 훨씬 가벼워진다)
 function subwayShow(on) {
   const ui = subwayEnsureUI();
+  if (on) {
+    // 거리 모험이 전체화면이면 그 전체화면 요소 안에 있어야 보인다(밖에 두면 안 보인 채로 멈춰 있게 된다)
+    const fs = document.fullscreenElement || document.webkitFullscreenElement;
+    const host = fs && fs !== document.documentElement && fs !== document.body ? fs : document.body;
+    if (ui.m.parentElement !== host) host.appendChild(ui.m);
+  }
   ui.m.hidden = !on;
   window.__pause3DRender = !!on;
 }
