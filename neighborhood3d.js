@@ -6332,6 +6332,103 @@ function modelLoadRangeFor(id) {
 function modelUnloadRangeFor(id) {
   return modelLoadRangeFor(id) * 1.3;
 }
+// ══ 성능: 씬 순회 비용 줄이기 ═══════════════════════════════════════════════
+// 2026-12-15 측정 — 프레임의 95%가 자바스크립트였고 그중 renderer.render()가 78%(28.3ms)였다.
+// 삼각형(310만)·해상도는 병목이 아니었다(해상도 절반으로 줄여도 FPS 그대로, 지형 78만 삼각형을
+// 지워도 +8%). 비용은 "씬 객체 8,244개를 매 프레임 순회·컬링"하는 데서 났다.
+// 그래서 그리는 양이 아니라 "훑는 객체 수"를 줄인다.
+// ════════════════════════════════════════════════════════════════════════════
+
+// ── ① 그림자는 로이 주변만 ──
+// 그림자 카메라는 로이 둘레 SHADOW_HALF만 덮는데 캐스터가 3,155개라, 그림자 패스가 매 프레임
+// 그 전부를 컬링 검사했다. 범위 밖 정적 메시는 캐스터에서 빼 둔다(측정: 렌더 28.3 → 23.1ms).
+const _shadowPos = new THREE.Vector3();
+const shadowCands = []; // { m, x, z } — 정적 메시는 안 움직이니 자리를 한 번만 적어 둔다
+let shadowCandIdx = 0;
+let shadowCandsDirty = true; // 건물이 새로 붙거나 치워지면 다시 모은다
+let shadowDirtyTimer = 0;
+const SHADOW_SLICE = 400; // 한 프레임에 이만큼만 확인한다(한꺼번에 훑으면 뚝 끊긴다)
+function markShadowCandidatesDirty() { shadowCandsDirty = true; }
+function refreshShadowCandidates() {
+  shadowCands.length = 0;
+  scene.traverse((o) => {
+    if (!o.isMesh) return;
+    // 원래 캐스터였는지 한 번 적어 둔다 — 캐스터가 아니던 것을 켜 버리면 안 된다
+    if (o.userData.nbCast0 === undefined) o.userData.nbCast0 = !!o.castShadow;
+    if (!o.userData.nbCast0) return;
+    // 사람은 늘 그림자를 지고, 인스턴스 묶음은 묶음 원점이 멀어도 조각은 가까울 수 있어 건드리지 않는다
+    if (o.isSkinnedMesh || o.isInstancedMesh) { o.castShadow = true; return; }
+    o.getWorldPosition(_shadowPos);
+    shadowCands.push({ m: o, x: _shadowPos.x, z: _shadowPos.z });
+  });
+  shadowCandIdx = 0;
+}
+function updateShadowCasterRange(dt) {
+  if (!character || !scene) return;
+  shadowDirtyTimer += dt;
+  if (shadowCandsDirty && shadowDirtyTimer >= 1) { // 몰아서 한 번만 다시 모은다
+    shadowDirtyTimer = 0;
+    shadowCandsDirty = false;
+    refreshShadowCandidates();
+  }
+  if (!shadowCands.length) return;
+  const cx = character.position.x, cz = character.position.z;
+  const R = SHADOW_HALF * 1.5; // 그림자 카메라 범위보다 조금 넉넉하게
+  const n = Math.min(SHADOW_SLICE, shadowCands.length);
+  for (let i = 0; i < n; i++) {
+    const c = shadowCands[shadowCandIdx];
+    shadowCandIdx = (shadowCandIdx + 1) % shadowCands.length;
+    if (!c.m.parent) continue; // 치워진 모델
+    const want = Math.abs(c.x - cx) < R && Math.abs(c.z - cz) < R;
+    if (c.m.castShadow !== want) c.m.castShadow = want;
+  }
+}
+
+// ── ④ 화면 밖 건물은 그룹째 끈다 ──
+// three.js는 visible=false인 가지를 순회조차 하지 않는다. 건물 하나에 메시가 수십 개라
+// 그룹 하나를 끄면 그 안쪽 행렬·컬링 계산이 통째로 사라진다(측정: 렌더 28.8 → 20.2ms).
+// 끄지 않는 경우: ⓐ 로이 가까이(안전장치) ⓑ 카메라에 보임 ⓒ 해 그림자 카메라에 들어감
+//   — ⓒ가 없으면 화면 뒤 건물이 드리우던 그림자가 사라진다(그림자 카메라는 빛 방향으로 길다).
+const CULL_ALWAYS_ON_R = 60; // 로이에게서 이 거리(월드) 안쪽 건물은 따지지 않고 켜 둔다
+const _cullFrustum = new THREE.Frustum();
+const _cullMatrix = new THREE.Matrix4();
+const _sunFrustum = new THREE.Frustum();
+const _sunMatrix = new THREE.Matrix4();
+function updatePlaceGroupCulling() {
+  if (!camera || !character) return;
+  _cullMatrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+  _cullFrustum.setFromProjectionMatrix(_cullMatrix);
+  let sunOk = false;
+  if (sunLight?.shadow?.camera) {
+    const sc = sunLight.shadow.camera;
+    sc.updateMatrixWorld();
+    _sunMatrix.multiplyMatrices(sc.projectionMatrix, sc.matrixWorldInverse);
+    _sunFrustum.setFromProjectionMatrix(_sunMatrix);
+    sunOk = true;
+  }
+  const cx = character.position.x, cz = character.position.z;
+  const shadowR = SHADOW_HALF * 1.5;
+  for (const entry of modelStreamEntries) {
+    const g = entry.group;
+    if (!g) continue;
+    // 테두리 구는 건물 좌표에서 바로 만든다 — Box3.setFromObject는 그룹 전체를 훑어서
+    // 매 프레임 쓰기엔 너무 비싸다(그렇게 했다가 오히려 FPS가 반 토막 났다).
+    // 반지름은 넉넉하게. 크게 잡으면 덜 걸러질 뿐 화면이 잘못되지는 않는다.
+    let s = entry._cullSphere;
+    if (!s) {
+      const p = entry.place || {};
+      const spanRaw = Math.max(Number(p.w) || 0, Number(p.d) || 0, (Number(p.floors) || 1) * 3.6, 40) * 1.8;
+      const r0 = spanRaw * WORLD_SCALE;
+      const y0 = groundHeightAt(entry.px, entry.pz) + r0 * 0.5; // 땅 높이는 한 번만(건물은 안 움직인다)
+      s = entry._cullSphere = new THREE.Sphere(new THREE.Vector3(entry.px, y0, entry.pz), r0);
+    }
+    const dx = entry.px - cx, dz = entry.pz - cz;
+    if (dx * dx + dz * dz < CULL_ALWAYS_ON_R * CULL_ALWAYS_ON_R) { g.visible = true; continue; }
+    const nearShadow = Math.abs(dx) < shadowR && Math.abs(dz) < shadowR;
+    g.visible = nearShadow || _cullFrustum.intersectsSphere(s) || (sunOk && _sunFrustum.intersectsSphere(s));
+  }
+}
+
 const MODEL_STREAM_CHECK_INTERVAL = 0.4; // 매 프레임 전부 검사하면 낭비라 이 간격으로만 확인한다
 const modelStreamEntries = []; // buildPlaces가 model이 있는 장소마다 하나씩 채운다
 const placeVisibilityEntries = []; // model이 없는 장소(플레이스홀더만 있는 건물)의 group 목록
@@ -10056,6 +10153,7 @@ function onPlaceModelReady(entry, gltf) {
       model.position.y -= floorY;
       if (entry.place.terrain !== "baked") model.position.y += MODEL_Y_LIFT_OVERRIDE[entry.place.id] ?? DEFAULT_MODEL_Y_LIFT;
       entry.group.add(model);
+      markShadowCandidatesDirty(); // 새 건물이 붙었으니 그림자 후보 목록을 다시 모은다
       entry.group.updateMatrixWorld(true);
       const isCommBase = isParkHillsCommunityBaseModel(entry.place);
       const isParkHillsBldg = isParkHillsApartmentPlace(entry.place);
@@ -10216,6 +10314,7 @@ function updateModelStreaming(dt) {
       entry.group.remove(entry.loadedModel);
       disposeObject3D(entry.loadedModel);
       entry.loadedModel = null;
+      markShadowCandidatesDirty(); // 건물이 치워졌으니 그림자 후보 목록을 다시 모은다
       removeShopShutter(entry);
       if (entry.placeholder) entry.placeholder.visible = true;
     }
@@ -12923,6 +13022,8 @@ function animate() {
   updateWater(dt);
   updatePedestrians(dt);
   updateRiverParkBikes(dt);
+  updateShadowCasterRange(dt); // 그림자는 로이 주변만 지게(씬 순회 비용 ↓)
+  updatePlaceGroupCulling(); // 화면 밖·그림자 밖 건물 그룹은 통째로 끈다(씬 순회 비용 ↓)
   updateLostChild(dt); // 길 잃은 아이(재이) — 등장·따라오기·도착 판정
   updateStreetFriend(dt); // 길에서 친구 만나기 — 어린이 행인과 마주치면 무작위로
   updateFallenFriend(dt); // 배 아파 누워 있는 친구 돕기 — 다가가면 시작된다
