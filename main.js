@@ -6152,8 +6152,14 @@ async function runCompanyVisit3D(clock) {
 }
 
 // 신금호역(200, 211) 진입 시 원거리 목적지(압구정·대치·강동·노원·왕십리 등) 지하철 이동 게이트
-window.on3DRemoteGate = async function on3DRemoteGate() {
+window.on3DRemoteGate = async function on3DRemoteGate(placeId = null, { legacy = false } = {}) {
   if (!state.character || state.worldBusy || state.dayRunning || window.isErrandActive?.()) return;
+  // 🚇 지하철 노선도(subway.js)를 먼저 띄운다 — 거기서 "학원·나들이 목록"을 고르면 아래 예전 목록으로 이어진다
+  if (!legacy && window.openSubwayGate) {
+    const r = await window.openSubwayGate(placeId);
+    if (r !== "legacy") return;
+    if (state.worldBusy) return;
+  }
   const gate = state.world3dTriggers?.remoteGate;
   if (!gate || !Array.isArray(gate.destinations) || !gate.destinations.length) return;
   ensureTodayInitialized();

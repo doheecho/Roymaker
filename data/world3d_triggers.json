@@ -26,7 +26,7 @@
     { "kind": "park", "id": "park_singeumho", "name": "신금호공원", "place3dId": 254, "radiusRaw": 30 }
   ],
   "remoteGate": {
-    "gatePlace3dIds": [200, 211],
+    "gatePlace3dIds": [200, 211, 383, 384],
     "radiusRaw": 20,
     "fare": 450,
     "destinations": [

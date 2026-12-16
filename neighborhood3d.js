@@ -11139,6 +11139,25 @@ function updateRemoteGateTriggers() {
   }
 }
 
+// 🚇 지하철로 다른 역에 내리면 그 역 출입구 옆 보도로 옮긴다(subway.js). 바로 다시 입구 판정이
+// 걸리지 않게 그 출입구 판정은 한 번 걸어 나갈 때까지 막아 둔다.
+window.teleport3DToPlace = function teleport3DToPlace(placeId) {
+  const place = PLACES.find((p) => p.id === placeId);
+  if (!place || !character) return false;
+  const W = WORLD_SCALE;
+  const px = place.x * W, pz = place.z * W;
+  const sp = nearestPedPathPoint(px, pz, 60 * W);
+  const x = sp ? sp.x : px + 6 * W, z = sp ? sp.z : pz;
+  character.position.set(x, groundHeightAt(x, z, getTerrainY(x, z)), z);
+  character.rotation.y = Math.atan2(x - px, z - pz) || 0; // 출입구를 등지고 선다
+  camYaw = character.rotation.y;
+  royCross = null;
+  for (const zn of buildRemoteGateZones()) {
+    if (Math.hypot(x - zn.x, z - zn.z) <= zn.exitR) suppressedRemoteGates.add(zn.key);
+  }
+  return true;
+};
+
 function get3DNearbyContext() {
   if (!character) return { nearestPlaceName: null, nearPark: null, nearPlaceEventIds: [] };
   const cp = character.position;
@@ -11354,7 +11373,7 @@ function currentGoalTargets() {
       const goal = window.getAdventureStatContext?.()?.nextGoal;
       if (goal) {
         if (goal.isRemote) {
-          (window.getWorld3DTriggers?.()?.remoteGate?.gatePlace3dIds ?? [200, 211]).forEach((id) => fromPlace(id, "신금호역"));
+          (window.getWorld3DTriggers?.()?.remoteGate?.gatePlace3dIds ?? [200, 211]).forEach((id) => fromPlace(id, window.getSubwayGateName?.(id) || "신금호역"));
         } else if (Array.isArray(goal.entryPos) && goal.entryPos.length >= 2) {
           const p = goal.place3dId != null ? PLACES.find((q) => q.id === goal.place3dId) : null;
           out.push({ key: `g${goal.place3dId ?? goal.label}`, text: (p && String(p.name ?? "").trim()) || goal.label, x: goal.entryPos[0] * W, z: goal.entryPos[1] * W, placeId: goal.place3dId ?? null });

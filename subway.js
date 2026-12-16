@@ -1,0 +1,539 @@
+// ── 🚇 서울 지하철 타기(subway.js) ──
+// 거리 모험에서 지하철역 출입구(data/world3d_triggers.json remoteGate.gatePlace3dIds)에 들어가면
+// 위도·경도로 자동으로 그린 노선도가 뜬다. 지금 역이 깜빡이고, 도착역을 누르면 경로(환승 포함)·시간·요금이 보인다.
+// 거리 모험 지도에 출입구가 있는 역(data/subway_exits.json)만 갈 수 있고, 나머지는 "🚧 준비 중".
+// 출발하면 "출발역 (5호선 신금호) → 환승 (5호선 → 2호선 왕십리) → 도착역 (2호선 상왕십리)"를 보여 주고
+// 잠시 뒤 도착역 출입구 중 한 곳에서 랜덤으로 나온다.
+// 역 데이터: data/subway_stations.tsv (노선명 · 역명번호 · 역명 · 환승역정보 · 이전역 · 다음역 · 위도 · 경도)
+
+const SUBWAY = {
+  ready: null,
+  byId: {}, // id → { id, line, name, transfer[], prev[], next[], lat, lon, g }
+  groups: [], // [{ key, name, ids[], lines[], lat, lon, x, y }]
+  exits: {}, // 역명 → [{ placeId, label }]
+  gateToName: {}, // placeId → 역명
+  view: null,
+  ui: null,
+};
+const SUBWAY_STOP_MIN = 2; // 한 정거장
+const SUBWAY_TRANSFER_MIN = 5; // 갈아타기(걷기 포함)
+const SUBWAY_WALK_MIN = 3; // 개찰구·승강장까지
+const SUBWAY_LINE_COLORS = {
+  "1호선": "#0052A4", "2호선": "#00A84D", "3호선": "#EF7C1C", "4호선": "#00A4E3",
+  "5호선": "#996CAC", "6호선": "#CD7C2F", "7호선": "#747F00", "8호선": "#E6186C",
+  "9호선": "#BDB092", "인천1호선": "#759CCE", "인천2호선": "#F5A251",
+  "인천국제공항철도": "#0090D2", "수인·분당선": "#FABE00", "경의·중앙선": "#77C4A3",
+  "경춘선": "#178C72", "신분당선": "#D20F46", "경강선": "#003DA5", "서해선": "#8FC31F",
+  "우이신설선": "#B7C450", "신림선": "#6789CA", "김포골드라인": "#AD8605",
+  "의정부경전철": "#F39C00", "용인에버라인": "#56AD2D", "GTX-A": "#9A6292",
+};
+const subwayLineColor = (l) => SUBWAY_LINE_COLORS[l] || "#6b7a94";
+const subwayLineShort = (l) => l.replace("호선", "").replace("인천국제공항철도", "공항").replace("·", "");
+// 화면 좌표: 1단위 ≈ 100m (경도는 위도 37.5°에서 줄여서)
+const SUB_KX = 880, SUB_KY = 1110, SUB_LON0 = 126.98, SUB_LAT0 = 37.55;
+
+SUBWAY.ready = Promise.all([
+  fetch("data/subway_stations.tsv").then((r) => (r.ok ? r.text() : "")),
+  fetch("data/subway_exits.json").then((r) => (r.ok ? r.json() : { stations: {} })),
+])
+  .then(([tsv, exits]) => {
+    parseSubwayStations(tsv);
+    SUBWAY.exits = {};
+    Object.entries(exits.stations || {}).forEach(([name, v]) => {
+      SUBWAY.exits[name] = v.exits || [];
+      (v.exits || []).forEach((e) => (SUBWAY.gateToName[e.placeId] = name));
+    });
+    return true;
+  })
+  .catch((err) => {
+    console.warn("지하철 데이터를 못 읽었다", err);
+    return false;
+  });
+
+function parseSubwayStations(tsv) {
+  const empty = (v) => v == null || !v.trim() || v.trim() === "-" || v.trim() === "종착역" || v.trim().toLowerCase() === "nan";
+  const list = (v) => (empty(v) ? [] : v.split(",").map((s) => s.trim()).filter(Boolean));
+  tsv.split("\n").forEach((raw) => {
+    const cols = raw.replace(/\r/g, "").split("\t");
+    if (cols.length < 8 || cols[0] === "노선명") return;
+    const [line, id, name, tr, prev, next, lat, lon] = cols.map((c) => c.trim());
+    if (empty(id) || empty(name) || !isFinite(+lat) || !isFinite(+lon)) return;
+    SUBWAY.byId[id] = { id, line, name, transfer: list(tr), prev: list(prev), next: list(next), lat: +lat, lon: +lon, g: -1 };
+  });
+  const S = SUBWAY.byId;
+  Object.values(S).forEach((s) => {
+    s.transfer = s.transfer.filter((t) => S[t] && t !== s.id);
+    s.prev = s.prev.filter((t) => S[t]);
+    s.next = s.next.filter((t) => S[t]);
+  });
+  // 한 건물(환승역)로 묶기: 환승역정보로 이어진 역 + 이름이 같고 2km 안에 있는 역
+  const parent = {};
+  const find = (a) => (parent[a] === a ? a : (parent[a] = find(parent[a])));
+  const union = (a, b) => { parent[find(a)] = find(b); };
+  const ids = Object.keys(S);
+  ids.forEach((id) => (parent[id] = id));
+  ids.forEach((id) => S[id].transfer.forEach((t) => union(id, t)));
+  const byName = {};
+  ids.forEach((id) => (byName[S[id].name] ||= []).push(id));
+  Object.values(byName).forEach((arr) => {
+    for (let i = 1; i < arr.length; i++) {
+      for (let j = 0; j < i; j++) {
+        const a = S[arr[i]], b = S[arr[j]];
+        if (Math.hypot(a.lat - b.lat, (a.lon - b.lon) * 0.79) < 0.018) union(arr[i], arr[j]);
+      }
+    }
+  });
+  const gIndex = {};
+  ids.forEach((id) => {
+    const r = find(id);
+    if (gIndex[r] == null) {
+      gIndex[r] = SUBWAY.groups.length;
+      SUBWAY.groups.push({ key: r, ids: [], names: [], lines: [], lat: 0, lon: 0 });
+    }
+    const g = SUBWAY.groups[gIndex[r]];
+    g.ids.push(id);
+    if (!g.names.includes(S[id].name)) g.names.push(S[id].name);
+    if (!g.lines.includes(S[id].line)) g.lines.push(S[id].line);
+    S[id].g = gIndex[r];
+  });
+  SUBWAY.groups.forEach((g, i) => {
+    g.i = i;
+    g.name = g.names.join("·");
+    g.lat = g.ids.reduce((s, id) => s + S[id].lat, 0) / g.ids.length;
+    g.lon = g.ids.reduce((s, id) => s + S[id].lon, 0) / g.ids.length;
+    g.x = (g.lon - SUB_LON0) * SUB_KX;
+    g.y = (SUB_LAT0 - g.lat) * SUB_KY;
+  });
+}
+
+function subwayGroupByName(name) {
+  return SUBWAY.groups.find((g) => g.names.includes(name)) || null;
+}
+function subwayGroupReady(g) {
+  return !!g && g.names.some((n) => (SUBWAY.exits[n] || []).length);
+}
+function subwayExitsOf(g) {
+  return g.names.flatMap((n) => SUBWAY.exits[n] || []);
+}
+window.getSubwayGateName = function getSubwayGateName(placeId) {
+  const n = SUBWAY.gateToName[placeId];
+  return n ? `${n}역` : null;
+};
+
+// ── 길 찾기: 출발 건물의 모든 노선에서 동시에 시작하는 다익스트라(갈아타기는 시간을 더 쳐서 덜 갈아타는 길을 고른다) ──
+function subwayRoute(fromG, toG) {
+  const S = SUBWAY.byId;
+  const dist = {}, prevNode = {}, done = new Set();
+  const start = SUBWAY.groups[fromG].ids;
+  start.forEach((id) => (dist[id] = 0));
+  const goal = new Set(SUBWAY.groups[toG].ids);
+  const open = new Set(start);
+  let hit = null;
+  while (open.size) {
+    let cur = null, best = Infinity;
+    for (const id of open) if (dist[id] < best) { best = dist[id]; cur = id; }
+    open.delete(cur);
+    if (done.has(cur)) continue;
+    done.add(cur);
+    if (goal.has(cur)) { hit = cur; break; }
+    const s = S[cur];
+    const relax = (nb, w) => {
+      if (done.has(nb)) return;
+      const nd = dist[cur] + w;
+      if (nd < (dist[nb] ?? Infinity)) { dist[nb] = nd; prevNode[nb] = cur; open.add(nb); }
+    };
+    s.next.forEach((nb) => relax(nb, SUBWAY_STOP_MIN));
+    s.prev.forEach((nb) => relax(nb, SUBWAY_STOP_MIN));
+    SUBWAY.groups[s.g].ids.forEach((nb) => { if (nb !== cur && !start.includes(nb)) relax(nb, SUBWAY_TRANSFER_MIN + 3); });
+  }
+  if (!hit) return null;
+  const path = [hit];
+  while (prevNode[path[0]]) path.unshift(prevNode[path[0]]);
+  // 구간(같은 노선을 타고 가는 덩어리)으로 묶는다
+  const legs = [];
+  for (let i = 0; i < path.length - 1; i++) {
+    const a = S[path[i]], b = S[path[i + 1]];
+    if (a.g === b.g) continue; // 갈아타기
+    const last = legs[legs.length - 1];
+    if (last && last.line === a.line && last.toId === a.id) {
+      last.toId = b.id;
+      last.ids.push(b.id);
+    } else {
+      legs.push({ line: a.line, fromId: a.id, toId: b.id, ids: [a.id, b.id], dir: a.next.includes(b.id) ? "next" : "prev" });
+    }
+  }
+  legs.forEach((l) => {
+    l.stops = l.ids.length - 1;
+    l.toward = subwayToward(l.ids[0], l.ids[1], l.dir);
+  });
+  const minutes = SUBWAY_WALK_MIN + legs.reduce((s, l) => s + l.stops * SUBWAY_STOP_MIN, 0) + Math.max(0, legs.length - 1) * SUBWAY_TRANSFER_MIN;
+  return { legs, minutes, path };
+}
+// "○○ 방면" — 그 방향으로 끝까지 가서 만나는 종착역(순환선이면 다음 역 이름)
+function subwayToward(aId, bId, dir) {
+  const S = SUBWAY.byId;
+  const seen = new Set([aId]);
+  let cur = bId;
+  for (let n = 0; n < 200; n++) {
+    seen.add(cur);
+    const nx = S[cur][dir][0];
+    if (!nx) return S[cur].name;
+    if (seen.has(nx)) return S[bId].name; // 2호선처럼 한 바퀴 도는 선
+    cur = nx;
+  }
+  return S[cur].name;
+}
+function subwayRouteText(route) {
+  const S = SUBWAY.byId;
+  if (!route || !route.legs.length) return [];
+  const steps = [];
+  const L = route.legs;
+  steps.push({ kind: "start", line: L[0].line, text: `출발역 (${L[0].line} ${S[L[0].fromId].name})`, sub: `${L[0].toward} 방면 · ${L[0].stops}정거장` });
+  for (let i = 1; i < L.length; i++) {
+    steps.push({ kind: "transfer", line: L[i].line, fromLine: L[i - 1].line, text: `환승 (${subwayLineShort(L[i - 1].line)} → ${L[i].line} ${S[L[i].fromId].name})`, sub: `${L[i].toward} 방면 · ${L[i].stops}정거장` });
+  }
+  const last = L[L.length - 1];
+  steps.push({ kind: "goal", line: last.line, text: `도착역 (${last.line} ${S[last.toId].name})`, sub: "" });
+  return steps;
+}
+
+// ── 노선도 그리기 ──
+function subwayEnsureUI() {
+  if (SUBWAY.ui) return SUBWAY.ui;
+  const m = document.createElement("div");
+  m.id = "subway-modal";
+  m.className = "subway-modal";
+  m.hidden = true;
+  m.innerHTML = `
+    <div class="subway-card" role="dialog" aria-modal="true" aria-labelledby="subway-title">
+      <div class="subway-head">
+        <h3 id="subway-title">🚇 어디로 갈까?</h3>
+        <span class="subway-here"></span>
+        <button type="button" class="subway-close" aria-label="닫기">🚶 안 탈래요</button>
+      </div>
+      <div class="subway-quick"></div>
+      <div class="subway-mapwrap">
+        <svg class="subway-svg" xmlns="http://www.w3.org/2000/svg"></svg>
+        <div class="subway-zoom">
+          <button type="button" data-z="in" aria-label="확대">＋</button>
+          <button type="button" data-z="out" aria-label="축소">－</button>
+          <button type="button" data-z="here" aria-label="지금 역으로">📍</button>
+        </div>
+      </div>
+      <div class="subway-info"></div>
+    </div>`;
+  document.body.appendChild(m);
+  const svg = m.querySelector(".subway-svg");
+  SUBWAY.ui = { m, svg, info: m.querySelector(".subway-info"), quick: m.querySelector(".subway-quick"), here: m.querySelector(".subway-here") };
+  subwayBuildSvg(svg);
+  subwayWirePanZoom(svg);
+  m.querySelectorAll(".subway-zoom button").forEach((b) => b.addEventListener("click", () => {
+    const v = SUBWAY.view;
+    if (b.dataset.z === "here") subwayCenterOn(SUBWAY.groups[v.fromG], 14);
+    else subwayZoomAt(b.dataset.z === "in" ? 1.5 : 1 / 1.5, v.x + v.w / 2, v.y + v.h / 2);
+  }));
+  return SUBWAY.ui;
+}
+
+function svgEl(tag, attrs, parent) {
+  const e = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  Object.entries(attrs || {}).forEach(([k, v]) => e.setAttribute(k, v));
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function subwayBuildSvg(svg) {
+  const S = SUBWAY.byId, G = SUBWAY.groups;
+  svg.innerHTML = "";
+  const gLines = svgEl("g", { class: "sw-lines" }, svg);
+  const drawn = new Set();
+  Object.values(S).forEach((s) => {
+    s.next.forEach((n) => {
+      const a = G[s.g], b = G[S[n].g];
+      if (a === b) return;
+      const key = `${s.line}|${Math.min(a.i, b.i)}|${Math.max(a.i, b.i)}`;
+      if (drawn.has(key)) return;
+      drawn.add(key);
+      svgEl("line", { x1: a.x, y1: a.y, x2: b.x, y2: b.y, stroke: subwayLineColor(s.line), class: "sw-seg", "data-line": s.line }, gLines);
+    });
+  });
+  svgEl("g", { class: "sw-route" }, svg);
+  const gSt = svgEl("g", { class: "sw-stations" }, svg);
+  const gLb = svgEl("g", { class: "sw-labels" }, svg);
+  G.forEach((g) => {
+    const ready = subwayGroupReady(g);
+    const multi = g.lines.length > 1;
+    const c = svgEl("circle", { cx: g.x, cy: g.y, r: 1, class: `sw-st${multi ? " multi" : ""}${ready ? " ready" : ""}`, stroke: multi ? "#1b2340" : subwayLineColor(g.lines[0]), "data-g": g.i }, gSt);
+    g.el = c;
+    const t = svgEl("text", { x: g.x, y: g.y, class: `sw-lb${multi || ready ? " major" : ""}${ready ? " ready" : ""}`, "data-g": g.i }, gLb);
+    t.textContent = ready ? `${g.name} 🚪` : g.name;
+    g.lb = t;
+  });
+}
+// 확대 비율이 바뀌면 동그라미·글자 크기를 화면 기준으로 다시 맞춘다
+function subwayApplyView() {
+  const v = SUBWAY.view, ui = SUBWAY.ui;
+  if (!v || !ui) return;
+  ui.svg.setAttribute("viewBox", `${v.x} ${v.y} ${v.w} ${v.h}`);
+  const px = ui.svg.clientWidth || 600;
+  const k = v.w / px; // 1px 당 단위
+  if (k === v.lastK) return;
+  v.lastK = k;
+  ui.svg.style.setProperty("--sw-k", k);
+  ui.svg.classList.toggle("zoomed", k < 0.18);
+  ui.svg.classList.toggle("far", k > 0.6);
+  SUBWAY.groups.forEach((g) => {
+    const big = g.i === v.fromG || g.i === v.sel;
+    const r = (big ? 9 : g.lines.length > 1 ? 6 : subwayGroupReady(g) ? 6.5 : 4.2) * k;
+    g.el.setAttribute("r", r);
+    g.el.setAttribute("stroke-width", 2 * k);
+    g.lb.setAttribute("x", g.x + r + 3 * k);
+    g.lb.setAttribute("y", g.y + 4.5 * k);
+    g.lb.setAttribute("font-size", (big ? 15 : 12.5) * k);
+    g.lb.setAttribute("stroke-width", 3 * k);
+  });
+  ui.svg.querySelectorAll(".sw-seg").forEach((l) => l.setAttribute("stroke-width", 4 * k));
+  ui.svg.querySelectorAll(".sw-route line").forEach((l) => l.setAttribute("stroke-width", 9 * k));
+}
+function subwayCenterOn(g, kmWide = 12) {
+  const ui = SUBWAY.ui;
+  const asp = (ui.svg.clientHeight || 400) / (ui.svg.clientWidth || 600);
+  const w = kmWide * 10;
+  SUBWAY.view.w = w;
+  SUBWAY.view.h = w * asp;
+  SUBWAY.view.x = g.x - w / 2;
+  SUBWAY.view.y = g.y - (w * asp) / 2;
+  subwayApplyView();
+}
+function subwayZoomAt(f, cx, cy) {
+  const v = SUBWAY.view;
+  const nw = Math.max(25, Math.min(1400, v.w / f));
+  const r = nw / v.w;
+  v.x = cx - (cx - v.x) * r;
+  v.y = cy - (cy - v.y) * r;
+  v.w = nw;
+  v.h *= r;
+  subwayApplyView();
+}
+function subwayClientToSvg(svg, cx, cy) {
+  const rect = svg.getBoundingClientRect();
+  const v = SUBWAY.view;
+  return [v.x + ((cx - rect.left) / rect.width) * v.w, v.y + ((cy - rect.top) / rect.height) * v.h];
+}
+function subwayWirePanZoom(svg) {
+  const pts = new Map();
+  let moved = 0, pinch0 = null;
+  svg.addEventListener("pointerdown", (e) => {
+    svg.setPointerCapture(e.pointerId);
+    pts.set(e.pointerId, [e.clientX, e.clientY]);
+    moved = 0;
+    if (pts.size === 2) {
+      const [a, b] = [...pts.values()];
+      pinch0 = { d: Math.hypot(a[0] - b[0], a[1] - b[1]) };
+    }
+  });
+  svg.addEventListener("pointermove", (e) => {
+    if (!pts.has(e.pointerId)) return;
+    const prev = pts.get(e.pointerId);
+    pts.set(e.pointerId, [e.clientX, e.clientY]);
+    const v = SUBWAY.view;
+    const rect = svg.getBoundingClientRect();
+    if (pts.size === 2 && pinch0) {
+      const [a, b] = [...pts.values()];
+      const d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+      const [cx, cy] = subwayClientToSvg(svg, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
+      subwayZoomAt(d / pinch0.d, cx, cy);
+      pinch0.d = d;
+      moved += 10;
+      return;
+    }
+    const dx = e.clientX - prev[0], dy = e.clientY - prev[1];
+    moved += Math.abs(dx) + Math.abs(dy);
+    v.x -= (dx / rect.width) * v.w;
+    v.y -= (dy / rect.height) * v.h;
+    subwayApplyView();
+  });
+  const up = (e) => {
+    if (!pts.has(e.pointerId)) return;
+    const single = pts.size === 1;
+    pts.delete(e.pointerId);
+    if (pts.size < 2) pinch0 = null;
+    if (single && moved < 8) subwayPick(e.clientX, e.clientY);
+  };
+  svg.addEventListener("pointerup", up);
+  svg.addEventListener("pointercancel", (e) => { pts.delete(e.pointerId); pinch0 = null; });
+  svg.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    const [cx, cy] = subwayClientToSvg(svg, e.clientX, e.clientY);
+    subwayZoomAt(e.deltaY < 0 ? 1.25 : 0.8, cx, cy);
+  }, { passive: false });
+}
+function subwayPick(cx, cy) {
+  const [x, y] = subwayClientToSvg(SUBWAY.ui.svg, cx, cy);
+  const k = SUBWAY.view.lastK || 1;
+  let best = null, bd = 16 * k;
+  SUBWAY.groups.forEach((g) => {
+    const d = Math.hypot(g.x - x, g.y - y);
+    if (d < bd) { bd = d; best = g; }
+  });
+  if (best) subwaySelect(best.i);
+}
+
+function subwayDrawRoute(route) {
+  const ui = SUBWAY.ui;
+  const gR = ui.svg.querySelector(".sw-route");
+  gR.innerHTML = "";
+  ui.svg.classList.toggle("has-route", !!route);
+  if (!route) return;
+  const S = SUBWAY.byId, G = SUBWAY.groups;
+  route.legs.forEach((l) => {
+    for (let i = 0; i < l.ids.length - 1; i++) {
+      const a = G[S[l.ids[i]].g], b = G[S[l.ids[i + 1]].g];
+      svgEl("line", { x1: a.x, y1: a.y, x2: b.x, y2: b.y, stroke: subwayLineColor(l.line), "stroke-linecap": "round" }, gR);
+    }
+  });
+  SUBWAY.view.lastK = null;
+  subwayApplyView();
+}
+
+function subwayLineBadges(g) {
+  return g.lines.map((l) => `<span class="sw-badge" style="background:${subwayLineColor(l)}">${subwayLineShort(l)}</span>`).join("");
+}
+function subwaySelect(gi) {
+  const v = SUBWAY.view, ui = SUBWAY.ui;
+  const G = SUBWAY.groups;
+  if (v.sel != null) G[v.sel].el.classList.remove("sel");
+  v.sel = gi;
+  const g = G[gi];
+  g.el.classList.add("sel");
+  if (gi === v.fromG) {
+    subwayDrawRoute(null);
+    ui.info.innerHTML = `<div class="sw-info-name">${subwayLineBadges(g)} <b>${g.name}</b></div><p>📍 지금 있는 역이에요. 가고 싶은 역을 눌러 보세요!</p>`;
+    return;
+  }
+  const route = subwayRoute(v.fromG, gi);
+  subwayDrawRoute(route);
+  const ready = subwayGroupReady(g);
+  const steps = subwayRouteText(route);
+  const wallet = state.character?.wallet ?? 0;
+  const fare = typeof SUBWAY_FARE !== "undefined" ? SUBWAY_FARE : 450;
+  const arrive = (state.dayClock ?? 0) + (route?.minutes ?? 0);
+  const late = arrive >= (typeof BEDTIME_MIN !== "undefined" ? BEDTIME_MIN : 22 * 60) - 10;
+  let btn = "";
+  if (!route) btn = `<p class="sw-warn">이 역까지 가는 길을 찾지 못했어요.</p>`;
+  else if (!ready) btn = `<button type="button" class="sw-go" disabled>🚧 준비 중</button><p class="sw-warn">아직 거리 모험 지도에 없는 역이라 내릴 수 없어요. 곧 갈 수 있게 만들게요!</p>`;
+  else if (wallet < fare) btn = `<button type="button" class="sw-go" disabled>💰 용돈이 모자라요 (${fare}원)</button>`;
+  else if (late) btn = `<button type="button" class="sw-go" disabled>🌙 너무 늦었어요</button>`;
+  else btn = `<button type="button" class="sw-go">🚇 출발! (${fare}원)</button>`;
+  ui.info.innerHTML = `
+    <div class="sw-info-name">${subwayLineBadges(g)} <b>${g.name}</b>${ready ? ' <span class="sw-ready">🚪 내릴 수 있어요</span>' : ' <span class="sw-soon">🚧 준비 중</span>'}</div>
+    ${route ? `<ol class="sw-steps">${steps.map((s) => `<li class="${s.kind}"><i style="background:${subwayLineColor(s.line)}"></i><span>${s.text}</span>${s.sub ? `<small>${s.sub}</small>` : ""}</li>`).join("")}</ol>
+    <p class="sw-meta">⏱️ 약 ${route.minutes}분 · 🔁 환승 ${route.legs.length - 1}번 · 도착 ${minutesToClock(Math.min(24 * 60 - 1, arrive))}</p>` : ""}
+    ${btn}`;
+  const go = ui.info.querySelector(".sw-go:not([disabled])");
+  if (go) go.addEventListener("click", () => v.resolve?.({ go: gi, route }));
+}
+
+function subwayRenderQuick() {
+  const ui = SUBWAY.ui, v = SUBWAY.view;
+  const ready = SUBWAY.groups.filter((g) => subwayGroupReady(g) && g.i !== v.fromG);
+  ui.quick.innerHTML = `<span class="sw-q-label">🚪 내릴 수 있는 역</span>${ready.map((g) => `<button type="button" class="sw-q" data-g="${g.i}">${subwayLineBadges(g)} ${g.name}</button>`).join("")}<button type="button" class="sw-q legacy">📋 학원·나들이 목록</button>`;
+  ui.quick.querySelectorAll(".sw-q[data-g]").forEach((b) => b.addEventListener("click", () => {
+    const g = SUBWAY.groups[+b.dataset.g];
+    subwaySelect(g.i);
+    const fg = SUBWAY.groups[v.fromG];
+    const span = Math.max(Math.abs(g.x - fg.x), Math.abs(g.y - fg.y)) / 10;
+    subwayCenterOn({ x: (g.x + fg.x) / 2, y: (g.y + fg.y) / 2 }, Math.max(6, span * 2.2));
+  }));
+  ui.quick.querySelector(".sw-q.legacy").addEventListener("click", () => v.resolve?.({ legacy: true }));
+}
+
+// 노선도를 띄우고 고를 때까지 기다린다 → { go, route } | { legacy } | null
+function subwayChoose(fromG) {
+  const ui = subwayEnsureUI();
+  SUBWAY.view = { x: 0, y: 0, w: 120, h: 80, fromG, sel: null, lastK: null };
+  SUBWAY.groups.forEach((g) => g.el.classList.toggle("here", g.i === fromG));
+  const fg = SUBWAY.groups[fromG];
+  ui.here.innerHTML = `📍 지금: ${subwayLineBadges(fg)} <b>${fg.name}</b>`;
+  ui.info.innerHTML = '<p>노선도에서 <b>가고 싶은 역</b>을 눌러 보세요. 🚪 표시가 있는 역에서 내릴 수 있어요. (끌어서 움직이고, 두 손가락·휠로 확대)</p>';
+  subwayDrawRoute(null);
+  subwayRenderQuick();
+  ui.m.hidden = false;
+  requestAnimationFrame(() => subwayCenterOn(fg, Math.max(4.5, Math.min(12, (ui.svg.clientWidth || 600) / 90))));
+  return new Promise((resolve) => {
+    SUBWAY.view.resolve = (r) => {
+      SUBWAY.view.resolve = null;
+      resolve(r);
+    };
+    ui.m.querySelector(".subway-close").onclick = () => SUBWAY.view.resolve?.(null);
+  });
+}
+
+// 이동 중 화면 — 구간마다 차례로 불이 들어온다
+async function subwayRideScreen(route, fromG, toG) {
+  const ui = SUBWAY.ui;
+  const steps = subwayRouteText(route);
+  ui.m.classList.add("riding");
+  ui.info.innerHTML = `
+    <div class="sw-ride-title">🚇 지하철을 타고 이동 중…</div>
+    <div class="sw-train"><span>🚇</span></div>
+    <ol class="sw-steps ride">${steps.map((s) => `<li class="${s.kind}"><i style="background:${subwayLineColor(s.line)}"></i><span>${s.text}</span>${s.sub ? `<small>${s.sub}</small>` : ""}</li>`).join("")}</ol>`;
+  const lis = [...ui.info.querySelectorAll(".sw-steps li")];
+  const total = Math.min(9000, 2200 + route.minutes * 140);
+  const per = total / Math.max(1, lis.length);
+  for (let i = 0; i < lis.length; i++) {
+    lis[i].classList.add("on");
+    if (i > 0) lis[i - 1].classList.add("done");
+    const leg = route.legs[Math.min(i, route.legs.length - 1)];
+    if (leg) {
+      const g = SUBWAY.groups[SUBWAY.byId[leg.fromId].g];
+      subwayCenterOn(g, 8);
+    }
+    await new Promise((r) => setTimeout(r, per));
+  }
+  lis[lis.length - 1]?.classList.add("done");
+  subwayCenterOn(SUBWAY.groups[toG], 6);
+  await new Promise((r) => setTimeout(r, 700));
+  ui.m.classList.remove("riding");
+}
+
+// main.js on3DRemoteGate가 부른다. "legacy"를 돌려주면 예전 행선지 목록을 이어서 띄운다.
+window.openSubwayGate = async function openSubwayGate(placeId) {
+  await SUBWAY.ready;
+  const name = SUBWAY.gateToName[placeId];
+  const fromGroup = name ? subwayGroupByName(name) : null;
+  if (!fromGroup) return "legacy";
+  if (!state.character || state.worldBusy || state.dayRunning || window.isErrandActive?.()) return null;
+  if (typeof ensureTodayInitialized === "function") ensureTodayInitialized();
+  state.worldBusy = true;
+  let pick;
+  try {
+    pick = await subwayChoose(fromGroup.i);
+    if (!pick || pick.legacy) {
+      SUBWAY.ui.m.hidden = true;
+      return pick?.legacy ? "legacy" : null;
+    }
+    const fare = typeof SUBWAY_FARE !== "undefined" ? SUBWAY_FARE : 450;
+    const toG = SUBWAY.groups[pick.go];
+    state.character.wallet = Math.max(0, state.character.wallet - fare);
+    renderStats(state.character);
+    await subwayRideScreen(pick.route, fromGroup.i, pick.go);
+    state.dayClock = Math.min(BEDTIME_MIN, state.dayClock + pick.route.minutes);
+    const exits = subwayExitsOf(toG);
+    const ex = exits[Math.floor(Math.random() * exits.length)];
+    window.teleport3DToPlace?.(ex.placeId);
+    window.syncNeighborhoodClock?.(state.dayClock);
+    SUBWAY.ui.m.hidden = true;
+    const S = SUBWAY.byId, L = pick.route.legs;
+    const how = subwayRouteText(pick.route).map((s) => s.text).join(" → ");
+    logLine(`${minutesToClock(state.dayClock)} 🚇 ${how} (요금 ${fare}원 · ${pick.route.minutes}분)`);
+    if (typeof diary === "function") diary(`지하철을 타고 ${josa(fromGroup.name, "에서/에서")} ${toG.name}역까지 갔다${L.length > 1 ? ` (${S[L[1].fromId].name}에서 갈아탔다)` : ""}.`);
+    window.show3DToast?.(`🚇 ${toG.name}역 ${ex.label || "출입구"}로 나왔다!`, 3200);
+    renderStats(state.character);
+    saveGame();
+    return null;
+  } finally {
+    state.worldBusy = false;
+    if (typeof renderHomeHub === "function") renderHomeHub();
+  }
+};
+window.__subway = SUBWAY; // 점검용
