@@ -651,6 +651,13 @@ window.openSubwayGate = async function openSubwayGate(placeId) {
   state.worldBusy = true;
   let pick;
   try {
+    // 먼저 "○○역(5호선)에 들어간다" — 들어간다 / 그냥 지나간다
+    const lineTxt = fromGroup.lines.map((l) => (/^\d/.test(l) ? l : l.replace("·", ""))).join("·");
+    const enter = await presentChoice("event-panel", `🚇 ${fromGroup.name}역 (${lineTxt})`, [
+      { label: "🚇 들어간다", value: true },
+      { label: "🚶 그냥 지나간다", value: false },
+    ], { body: `${fromGroup.name}역(${lineTxt})에 들어간다.` });
+    if (!enter) return null;
     pick = await subwayChoose(fromGroup.i, virtual);
     if (!pick || pick.legacy) {
       SUBWAY.ui.m.hidden = true;

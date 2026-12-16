@@ -12947,6 +12947,7 @@ function updateMovement(dt) {
     moveDirX = dx / len;
     moveDirZ = dz / len;
     moveSpeed = (moveMode === "run" ? RUN_SPEED * royMoveBonus.run : WALK_SPEED * royMoveBonus.walk) * inputMag * (jumping ? JUMP_FORWARD_BOOST : 1);
+    if (royInWater && !jumping) moveSpeed *= moveMode === "run" ? 0.55 : 0.7; // 물속은 느리다
     // 아픈 친구를 부축하는 중엔 둘이 바짝 붙어 아주 천천히 걷는다(뛰지도 못한다)
     if (fallenFriend?.state === "escort" && !jumping) moveSpeed = Math.min(moveSpeed, WALK_SPEED * FALLEN_ESCORT_SPEED);
     if (jumping) {
@@ -12972,12 +12973,16 @@ function updateMovement(dt) {
     // 금호파크힐스 단지 내부(각 동 1층 출입구 앞 바닥·커뮤니티 3층 데크·단지 도로) 사이를 이동할 때는
     // 별도 계단 없이도 1층/3층 바닥 위로 자유롭게 올라서고 내려올 수 있게 단차 차단을 푼다.
     if (terrainZones.length || glbTerrain) {
-      const refY = character.position.y; // 다리 위/밑 중 지금 발 높이에 가까운 바닥을 쓴다
-      const t0 = groundHeightAt(curX, curZ, refY);
+      const refY = royInWater ? (swimSurfaceAt(curX, curZ) ?? character.position.y) : character.position.y; // 다리 위/밑 중 지금 발 높이에 가까운 바닥을 쓴다
+      const t0 = walkSurfaceAt(curX, curZ, refY).y;
       const curInParkHills = parkHillsWalkHeightAt(curX, curZ) !== null;
+      // 물로는 언제든 내려갈 수 있다(물에 뛰어들기). 물 밖으로는 턱이 낮은 곳(계단·경사 물가)으로만 올라온다.
       const ok = jumping
-        ? (x, z) => groundHeightAt(x, z, refY) <= character.position.y + TERRAIN_STEP_MAX
-        : (x, z) => (curInParkHills || parkHillsWalkHeightAt(x, z) !== null) || Math.abs(groundHeightAt(x, z, refY) - t0) <= TERRAIN_STEP_MAX;
+        ? (x, z) => walkSurfaceAt(x, z, refY).y <= character.position.y + TERRAIN_STEP_MAX
+        : (x, z) => {
+          const t = walkSurfaceAt(x, z, refY);
+          return (curInParkHills || parkHillsWalkHeightAt(x, z) !== null) || Math.abs(t.y - t0) <= TERRAIN_STEP_MAX || (t.water && t.y < t0);
+        };
       if (!ok(nx, nz)) {
         if (ok(nx, curZ)) nz = curZ;
         else if (ok(curX, nz)) nx = curX;
@@ -13010,7 +13015,11 @@ function updateMovement(dt) {
   }
   // 점프 중에는 포물선 물리(속도·중력)로 높이가 바뀌고, 바닥에 닿는 순간 착지한다.
   // 평상시에는 서 있는 자리의 지면 높이를 부드럽게 따라간다.
-  const targetGroundY = groundHeightAt(character.position.x, character.position.z, character.position.y);
+  const surf = walkSurfaceAt(character.position.x, character.position.z, royInWater ? null : character.position.y);
+  // 물속이면 몸이 수면에 잠기게 — 엎드려 헤엄칠 땐 얕게, 제자리 헤엄(서 있는 자세)일 땐 목까지
+  const sinkLocal = moving ? 0.42 : 0.9;
+  const targetGroundY = surf.water ? surf.y - sinkLocal * (character.scale?.y || 1) : surf.y;
+  if (!jumping) royWaterChanged(surf.water);
   if (jumping) {
     jumpAirTime += dt;
     jumpVelY -= JUMP_GRAVITY * dt;
@@ -13021,6 +13030,7 @@ function updateMovement(dt) {
       jumpAirTime = 0;
       jumpLaunchSpeed = 0;
       jumping = false;
+      royWaterChanged(surf.water);
     } else {
       return;
     }
@@ -13032,7 +13042,15 @@ function updateMovement(dt) {
     const maxStep = GROUND_FOLLOW_MAX_RATE * dt;
     character.position.y += Math.max(-maxStep, Math.min(maxStep, dy));
   }
-  if (fallenFriend?.state === "resting" && actions["Sit_Cross_Legged_on_Floor"]) {
+  if (royInWater && actions["Swim_Idle"]) {
+    if (moving) {
+      const clip = moveMode === "run" || !actions["swimming_to_edge"] ? "Swim_Forward" : "swimming_to_edge";
+      playAction(clip);
+      if (actions[clip]) actions[clip].timeScale = clip === "Swim_Forward" ? 1.25 : 1.1;
+    } else {
+      playAction("Swim_Idle");
+    }
+  } else if (fallenFriend?.state === "resting" && actions["Sit_Cross_Legged_on_Floor"]) {
     // 부축하다 지쳐서 친구와 같이 바닥에 앉아 쉬는 중
     playAction("Sit_Cross_Legged_on_Floor");
   } else if (moving) {
@@ -13045,6 +13063,52 @@ function updateMovement(dt) {
   } else {
     playRoyIdle(dt);
   }
+}
+
+// ── 🏊 강·하천 물속: 수면에 떠서 헤엄친다 ──
+// 걸으면 swimming_to_edge(평영처럼 천천히), 뛰면 Swim_Forward(자유형), 멈추면 Swim_Idle(제자리 헤엄).
+// 수면 아래가 이만큼보다 얕으면(징검다리·물가) 그냥 걷는다.
+const SWIM_MIN_DEPTH_RAW = 0.7;
+let royInWater = false, royWaterToastT = 0;
+// (x, z) 월드 자리에서 헤엄칠 수 있으면 수면 높이(월드), 아니면 null
+function swimSurfaceAt(x, z) {
+  const W = WORLD_SCALE;
+  const lv = waterLevelAt(x / W, z / W);
+  if (lv == null) return null;
+  const sy = lv * W;
+  if (sy - getTerrainY(x, z) < SWIM_MIN_DEPTH_RAW * W) return null;
+  return sy;
+}
+// 발 높이 기준 바닥 — 물속이면 수면, 다리 위·땅이면 그 바닥. { y, water }
+function walkSurfaceAt(x, z, refY) {
+  const g = groundHeightAt(x, z, refY);
+  const sw = swimSurfaceAt(x, z);
+  return sw !== null && g < sw ? { y: sw, water: true } : { y: g, water: false };
+}
+// 수영 동작은 엉덩이가 앞으로 미끄러져 나가는(루트 모션) 동작이라, 반복할 때마다 뒤로 "툭" 돌아간다 —
+// 이동은 코드가 하니 엉덩이의 앞뒤·좌우 이동만 첫 프레임 값으로 고정한다(높이는 그대로).
+const swimClipsPinned = new Set();
+function pinSwimRootMotion() {
+  for (const n of ["Swim_Forward", "Swim_Idle", "swimming_to_edge"]) {
+    const a = actions[n];
+    if (!a || swimClipsPinned.has(n)) continue;
+    swimClipsPinned.add(n);
+    const tr = a.getClip().tracks.find((t) => /Hips\.position$/.test(t.name));
+    if (!tr) continue;
+    const v = tr.values, x0 = v[0], z0 = v[2];
+    for (let i = 0; i < v.length; i += 3) { v[i] = x0; v[i + 2] = z0; }
+  }
+}
+function royWaterChanged(now) {
+  if (now === royInWater) return;
+  royInWater = now;
+  if (now) pinSwimRootMotion();
+  if (now) {
+    if (performance.now() - royWaterToastT > 15000) {
+      royWaterToastT = performance.now();
+      showBottomToast("🏊 물에 들어갔어요! 진짜 강에서는 어른 없이 절대 들어가면 안 돼요", 3200);
+    }
+  } else if (actions["Swim_Forward"]) actions["Swim_Forward"].timeScale = 1;
 }
 
 // 로이가 서 있을 때: Idle·Idle_3·Idle_6 중 하나를 골라 한 바퀴씩 돌려 가며 바꿔 서 있다가,
