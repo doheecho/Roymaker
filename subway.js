@@ -2,7 +2,9 @@
 // 거리 모험에서 지하철역 출입구(data/world3d_triggers.json remoteGate.gatePlace3dIds)에 들어가면
 // 위도·경도로 자동으로 그린 노선도가 뜬다. 지금 역이 깜빡이고, 도착역을 누르면 경로(환승 포함)·시간·요금이 보인다.
 // 공사 중인 노선(GTX-B·C, 동북선 등)도 점선으로 그리고 타고 지나갈 수 있다.
-// 내리는 건 거리 모험 지도에 출입구가 있는 역(data/subway_exits.json)만 되고, 나머지는 "🚧 준비 중".
+// 모든 역에서 내릴 수 있다. 거리 모험 지도에 출입구가 있는 역(data/subway_exits.json, 🚪)은 그 출입구로,
+// 나머지 역은 위도·경도로 계산한 자리 가까운 보도에 내리고(지도 밖이면 그 방향 맨 끝 보도),
+// 그 자리에 임시 "🚇 ○○역" 입구 표지판을 세워서 거기서 다시 탈 수 있다.
 // 타고 가는 동안 노선도 위에서 이로이 얼굴이 선을 따라 움직이고, 갈아탈 때마다 "🔁 환승" 안내가 뜬다.
 // 출발하면 "출발역 (5호선 신금호) → 환승 (5호선 → 2호선 왕십리) → 도착역 (2호선 상왕십리)"를 보여 주고
 // 잠시 뒤 도착역 출입구 중 한 곳에서 랜덤으로 나온다.
@@ -446,6 +448,7 @@ function subwayLocalBetween(ga, gb, line) {
   return [];
 }
 
+const subwayKm = (m) => (m >= 1000 ? `${(m / 1000).toFixed(1)}km` : `${Math.round(m / 10) * 10}m`);
 function subwayLineBadges(g) {
   return g.lines.map((l) => `<span class="sw-badge" style="background:${subwayLineColor(l)}">${subwayLineShort(l)}</span>`).join("");
 }
@@ -471,12 +474,17 @@ function subwaySelect(gi) {
   const late = arrive >= (typeof BEDTIME_MIN !== "undefined" ? BEDTIME_MIN : 22 * 60) - 10;
   let btn = "";
   if (!route) btn = `<p class="sw-warn">이 역까지 가는 길을 찾지 못했어요.</p>`;
-  else if (!ready) btn = `<button type="button" class="sw-go" disabled>🚧 준비 중</button><p class="sw-warn">아직 거리 모험 지도에 없는 역이라 내릴 수 없어요. 곧 갈 수 있게 만들게요!</p>`;
   else if (wallet < fare) btn = `<button type="button" class="sw-go" disabled>💰 용돈이 모자라요 (${fare}원)</button>`;
   else if (late) btn = `<button type="button" class="sw-go" disabled>🌙 너무 늦었어요</button>`;
   else btn = `<button type="button" class="sw-go">🚇 출발! (${fare}원)</button>`;
+  const land = ready ? null : window.get3DSubwayLanding?.(g.lat, g.lon);
+  const where = ready
+    ? ' <span class="sw-ready">🚪 역 출입구로 나와요</span>'
+    : land?.outside
+      ? ` <span class="sw-soon">🗺️ 지도 밖 — 그 방향 끝에 내려요${land.offM ? ` (역까지 약 ${subwayKm(land.offM)})` : ""}</span>`
+      : ' <span class="sw-ready">📍 역 근처 길에 내려요</span>';
   ui.info.innerHTML = `
-    <div class="sw-info-name">${subwayLineBadges(g)} <b>${g.name}</b>${ready ? ' <span class="sw-ready">🚪 내릴 수 있어요</span>' : ' <span class="sw-soon">🚧 준비 중</span>'}</div>
+    <div class="sw-info-name">${subwayLineBadges(g)} <b>${g.name}</b>${where}</div>
     ${route ? `<ol class="sw-steps">${steps.map((s) => `<li class="${s.kind}"><i style="background:${subwayLineColor(s.line)}"></i><span>${s.text}</span>${s.sub ? `<small>${s.sub}</small>` : ""}</li>`).join("")}</ol>
     <p class="sw-meta">⏱️ 약 ${route.minutes}분 · 🔁 환승 ${route.legs.length - 1}번 · 도착 ${minutesToClock(Math.min(24 * 60 - 1, arrive))}</p>` : ""}
     ${btn}`;
@@ -487,7 +495,7 @@ function subwaySelect(gi) {
 function subwayRenderQuick() {
   const ui = SUBWAY.ui, v = SUBWAY.view;
   const ready = SUBWAY.groups.filter((g) => subwayGroupReady(g) && g.i !== v.fromG);
-  ui.quick.innerHTML = `<span class="sw-q-label">🚪 내릴 수 있는 역</span>${ready.map((g) => `<button type="button" class="sw-q" data-g="${g.i}">${subwayLineBadges(g)} ${g.name}</button>`).join("")}<button type="button" class="sw-q legacy">📋 학원·나들이 목록</button>`;
+  ui.quick.innerHTML = `<span class="sw-q-label">🚪 출입구 있는 역</span>${ready.map((g) => `<button type="button" class="sw-q" data-g="${g.i}">${subwayLineBadges(g)} ${g.name}</button>`).join("")}${v.virtual ? "" : '<button type="button" class="sw-q legacy">📋 학원·나들이 목록</button>'}`;
   ui.quick.querySelectorAll(".sw-q[data-g]").forEach((b) => b.addEventListener("click", () => {
     const g = SUBWAY.groups[+b.dataset.g];
     subwaySelect(g.i);
@@ -495,17 +503,17 @@ function subwayRenderQuick() {
     const span = Math.max(Math.abs(g.x - fg.x), Math.abs(g.y - fg.y)) / 10;
     subwayCenterOn({ x: (g.x + fg.x) / 2, y: (g.y + fg.y) / 2 }, Math.max(6, span * 2.2));
   }));
-  ui.quick.querySelector(".sw-q.legacy").addEventListener("click", () => v.resolve?.({ legacy: true }));
+  ui.quick.querySelector(".sw-q.legacy")?.addEventListener("click", () => v.resolve?.({ legacy: true }));
 }
 
 // 노선도를 띄우고 고를 때까지 기다린다 → { go, route } | { legacy } | null
-function subwayChoose(fromG) {
+function subwayChoose(fromG, virtual = false) {
   const ui = subwayEnsureUI();
-  SUBWAY.view = { x: 0, y: 0, w: 120, h: 80, fromG, sel: null, lastK: null };
+  SUBWAY.view = { x: 0, y: 0, w: 120, h: 80, fromG, sel: null, lastK: null, virtual };
   SUBWAY.groups.forEach((g) => g.el.classList.toggle("here", g.i === fromG));
   const fg = SUBWAY.groups[fromG];
   ui.here.innerHTML = `📍 지금: ${subwayLineBadges(fg)} <b>${fg.name}</b>`;
-  ui.info.innerHTML = '<p>노선도에서 <b>가고 싶은 역</b>을 눌러 보세요. 🚪 표시가 있는 역에서 내릴 수 있어요. (끌어서 움직이고, 두 손가락·휠로 확대)</p>';
+  ui.info.innerHTML = '<p>노선도에서 <b>가고 싶은 역</b>을 눌러 보세요. 어느 역이든 내릴 수 있어요 — 🚪 표시 역은 진짜 출입구로, 나머지는 그 근처 길로 나와요. (끌어서 움직이고, 두 손가락·휠로 확대)</p>';
   subwayDrawRoute(null);
   subwayRenderQuick();
   ui.m.hidden = false;
@@ -632,15 +640,18 @@ async function subwayRideScreen(route, fromG, toG) {
 // main.js on3DRemoteGate가 부른다. "legacy"를 돌려주면 예전 행선지 목록을 이어서 띄운다.
 window.openSubwayGate = async function openSubwayGate(placeId) {
   await SUBWAY.ready;
-  const name = SUBWAY.gateToName[placeId];
-  const fromGroup = name ? subwayGroupByName(name) : null;
+  // "sw:<역 묶음 key>" = 지도에 없는 역에 내렸을 때 세운 임시 입구
+  const virtual = typeof placeId === "string" && placeId.startsWith("sw:");
+  const name = virtual ? null : SUBWAY.gateToName[placeId];
+  const fromGroup = virtual ? SUBWAY.groups.find((g) => g.key === placeId.slice(3)) || null : name ? subwayGroupByName(name) : null;
+  if (!fromGroup && virtual) return null;
   if (!fromGroup) return "legacy";
   if (!state.character || state.worldBusy || state.dayRunning || window.isErrandActive?.()) return null;
   if (typeof ensureTodayInitialized === "function") ensureTodayInitialized();
   state.worldBusy = true;
   let pick;
   try {
-    pick = await subwayChoose(fromGroup.i);
+    pick = await subwayChoose(fromGroup.i, virtual);
     if (!pick || pick.legacy) {
       SUBWAY.ui.m.hidden = true;
       return pick?.legacy ? "legacy" : null;
@@ -652,15 +663,25 @@ window.openSubwayGate = async function openSubwayGate(placeId) {
     await subwayRideScreen(pick.route, fromGroup.i, pick.go);
     state.dayClock = Math.min(BEDTIME_MIN, state.dayClock + pick.route.minutes);
     const exits = subwayExitsOf(toG);
-    const ex = exits[Math.floor(Math.random() * exits.length)];
-    window.teleport3DToPlace?.(ex.placeId);
+    let toast;
+    if (exits.length) {
+      const ex = exits[Math.floor(Math.random() * exits.length)];
+      window.teleport3DToPlace?.(ex.placeId);
+      toast = `🚇 ${toG.name}역 ${ex.label || "출입구"}로 나왔다!`;
+    } else {
+      // 지도에 출입구가 없는 역: 위도·경도로 내리고, 다시 탈 수 있게 임시 입구를 세운다
+      const r = window.teleport3DToLatLng?.(toG.lat, toG.lon, toG.key, `🚇 ${toG.name}역`);
+      toast = r?.outside
+        ? `🗺️ ${toG.name}역은 지도 밖이라 그쪽 끝에 내렸어요 (역까지 약 ${subwayKm(r.offM)}). 🚇 표지판에서 다시 탈 수 있어요`
+        : `🚇 ${toG.name}역 근처로 나왔다! 🚇 표지판에서 다시 탈 수 있어요`;
+    }
     window.syncNeighborhoodClock?.(state.dayClock);
     SUBWAY.ui.m.hidden = true;
     const S = SUBWAY.byId, L = pick.route.legs;
     const how = subwayRouteText(pick.route).map((s) => s.text).join(" → ");
     logLine(`${minutesToClock(state.dayClock)} 🚇 ${how} (요금 ${fare}원 · ${pick.route.minutes}분)`);
     if (typeof diary === "function") diary(`지하철을 타고 ${josa(fromGroup.name, "에서/에서")} ${toG.name}역까지 갔다${L.length > 1 ? ` (${S[L[1].fromId].name}에서 갈아탔다)` : ""}.`);
-    window.show3DToast?.(`🚇 ${toG.name}역 ${ex.label || "출입구"}로 나왔다!`, 3200);
+    window.show3DToast?.(toast, 4200);
     renderStats(state.character);
     saveGame();
     return null;

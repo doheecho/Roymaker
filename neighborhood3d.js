@@ -11121,7 +11121,8 @@ function buildRemoteGateZones() {
 
 function updateRemoteGateTriggers() {
   if (!character || currentErrand || flyMode || busFlowState?.phase === "riding" || is3DWorldPaused()) return;
-  const zones = buildRemoteGateZones();
+  const base = buildRemoteGateZones();
+  const zones = subwayStops3D.size ? [...base, ...subwayStops3D.values()] : base;
   if (!zones.length) return;
   const cp = character.position;
   for (const z of zones) {
@@ -11152,10 +11153,109 @@ window.teleport3DToPlace = function teleport3DToPlace(placeId) {
   character.rotation.y = Math.atan2(x - px, z - pz) || 0; // 출입구를 등지고 선다
   camYaw = character.rotation.y;
   royCross = null;
-  for (const zn of buildRemoteGateZones()) {
+  for (const zn of [...buildRemoteGateZones(), ...subwayStops3D.values()]) {
     if (Math.hypot(x - zn.x, z - zn.z) <= zn.exitR) suppressedRemoteGates.add(zn.key);
   }
   return true;
+};
+
+// ── 🚇 거리 모험 지도에 출입구가 없는 역: 위도·경도로 내릴 곳을 정하고, 그 자리에 임시 "지하철 입구" 표지판을 세운다 ──
+// 위경도 → 원본 좌표(raw) — rawToLatLng의 역변환
+function latLngToRaw(lat, lng) {
+  const wx = (lng * Math.PI / 180) * EARTH_RADIUS_M;
+  const wy = Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI / 180) / 2)) * EARTH_RADIUS_M;
+  const lx = wx - WM_ORIGIN_X, lz = WM_ORIGIN_Y - wy;
+  return { x: lx * TERRAIN_ALIGN.scale + TERRAIN_ALIGN.offsetX, z: lz * TERRAIN_ALIGN.scale + TERRAIN_ALIGN.offsetZ };
+}
+// 원본 좌표 1 → 실제 m (웹 메르카토르는 위도 37.5°에서 약 1.26배 늘어나 있다)
+const RAW_TO_REAL_M = Math.cos(37.56 * Math.PI / 180) / TERRAIN_ALIGN.scale;
+// 걸을 수 있는 범위 = 보도(pedPaths)가 있는 사각형에서 조금 안쪽
+let walkBoundsCache = null;
+function walkBounds3D() {
+  if (walkBoundsCache && walkBoundsCache.n === pedPaths.length) return walkBoundsCache;
+  let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+  for (const path of pedPaths) {
+    const [a, b, c, d] = pathBBox(path);
+    x0 = Math.min(x0, a); z0 = Math.min(z0, b); x1 = Math.max(x1, c); z1 = Math.max(z1, d);
+  }
+  const m = 25 * WORLD_SCALE;
+  walkBoundsCache = { n: pedPaths.length, x0: x0 + m, x1: x1 - m, z0: z0 + m, z1: z1 - m };
+  return walkBoundsCache;
+}
+// 내릴 곳 계산(실제로 옮기지는 않는다): 지도 안이면 그 역 가장 가까운 보도, 밖이면 그 방향 끝 보도
+function subwayLanding3D(lat, lng) {
+  if (!pedPaths?.length) return null;
+  const W = WORLD_SCALE;
+  const raw = latLngToRaw(lat, lng);
+  const tx = raw.x * W, tz = raw.z * W;
+  const b = walkBounds3D();
+  // 밖이면 지도 중심에서 역 쪽으로 그은 선이 경계와 만나는 점(= 그 방향 가장자리)
+  let cx = tx, cz = tz, outside = false;
+  if (tx < b.x0 || tx > b.x1 || tz < b.z0 || tz > b.z1) {
+    outside = true;
+    const mx = (b.x0 + b.x1) / 2, mz = (b.z0 + b.z1) / 2;
+    const dx = tx - mx, dz = tz - mz;
+    let t = 1;
+    if (dx > 0) t = Math.min(t, (b.x1 - mx) / dx);
+    if (dx < 0) t = Math.min(t, (b.x0 - mx) / dx);
+    if (dz > 0) t = Math.min(t, (b.z1 - mz) / dz);
+    if (dz < 0) t = Math.min(t, (b.z0 - mz) / dz);
+    cx = mx + dx * t; cz = mz + dz * t;
+  }
+  // 강·고수부지(물가)나 다리 위는 피한다 — 땅 위 보도에만 내린다
+  const wet = (px, pz) => inRiverArea(px / W, pz / W) || waterLevelAt(px / W, pz / W) != null || bridgeHeightAt(px, pz) !== null
+    || bridgeSpans.some((sp) => sp.elevated && spanHeightAt(sp, px, pz) !== null);
+  let sp = nearestPedPathPoint(cx, cz, 400 * W, wet);
+  if (!sp) sp = nearestPedPathPoint(cx, cz, Infinity, wet);
+  if (!sp) sp = nearestPedPathPoint(cx, cz, Infinity);
+  if (!sp) return null;
+  const offM = Math.hypot(sp.x - tx, sp.z - tz) / W * RAW_TO_REAL_M;
+  return { x: sp.x, z: sp.z, tx: sp.tx, tz: sp.tz, w: sp.w, outside, offM };
+}
+window.get3DSubwayLanding = function get3DSubwayLanding(lat, lng) {
+  const l = subwayLanding3D(lat, lng);
+  return l ? { outside: l.outside, offM: Math.round(l.offM) } : null;
+};
+const subwayStops3D = new Map(); // key → { key, place3dId, x, z, enterR, exitR, mesh }
+function makeSubwayStopMesh(label) {
+  const g = new THREE.Group();
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.5, 8), new THREE.MeshStandardMaterial({ color: 0x5b6474, roughness: 0.6 }));
+  pole.position.y = 0.25;
+  g.add(pole);
+  const sign = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.12, 0.03), new THREE.MeshStandardMaterial({ color: 0x1f5fbf, emissive: 0x0d2a5a, roughness: 0.5 }));
+  sign.position.y = 0.53;
+  g.add(sign);
+  const lab = makeLabelSprite(label, 0.05);
+  lab.position.y = 0.75;
+  g.add(lab);
+  return g;
+}
+window.add3DSubwayStop = function add3DSubwayStop(key, label, x, z) {
+  const old = subwayStops3D.get(key);
+  if (old) { scene.remove(old.mesh); subwayStops3D.delete(key); }
+  const mesh = makeSubwayStopMesh(label);
+  mesh.position.set(x, groundHeightAt(x, z, getTerrainY(x, z)), z);
+  scene.add(mesh);
+  const enterR = 9 * WORLD_SCALE;
+  subwayStops3D.set(key, { key: `sw:${key}`, place3dId: `sw:${key}`, x, z, enterR, exitR: enterR + TRIGGER_HYSTERESIS_RAW * WORLD_SCALE, mesh });
+};
+// 위경도 쪽으로 옮기고 그 옆에 임시 입구를 세운다(다시 타고 돌아올 수 있게). 반환: { outside, offM } | null
+window.teleport3DToLatLng = function teleport3DToLatLng(lat, lng, stopKey, stopLabel) {
+  if (!character) return null;
+  const l = subwayLanding3D(lat, lng);
+  if (!l) return null;
+  const W = WORLD_SCALE;
+  // 입구 표지판은 보도 위 3m쯤 뒤, 이로이는 표지판을 등지고 선다
+  const sx = l.x - l.tx * 14 * W, sz = l.z - l.tz * 14 * W;
+  if (stopKey != null) window.add3DSubwayStop(stopKey, stopLabel || "🚇 지하철", sx, sz);
+  character.position.set(l.x, groundHeightAt(l.x, l.z, getTerrainY(l.x, l.z)), l.z);
+  character.rotation.y = Math.atan2(l.tx, l.tz) || 0;
+  camYaw = character.rotation.y;
+  royCross = null;
+  for (const zn of [...buildRemoteGateZones(), ...subwayStops3D.values()]) {
+    if (Math.hypot(l.x - zn.x, l.z - zn.z) <= zn.exitR) suppressedRemoteGates.add(zn.key);
+  }
+  return { outside: l.outside, offM: Math.round(l.offM) };
 };
 
 function get3DNearbyContext() {
