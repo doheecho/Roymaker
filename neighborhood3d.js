@@ -14217,6 +14217,7 @@ function measureVehicleBox(model) {
 const CAR_MODEL_TYPES = [
   "ray", "sorento", "avante", "granduer", "k3",
   "palisade", "benz_cclass", "gv80", "g90", "tesla_models", "bmw_530i", "bmw_m5",
+  "santafe", "ioniq5", "beetle", "minicooper", "volkswagen", "sedan",
 ]; // 일반 승용차 — 중복 없이 골고루 배정해 모든 차종이 다양한 색으로 도로에 등장한다
 const CAR_MODEL_FILES = {
   ray: "models/car_ray.glb",
@@ -14233,24 +14234,41 @@ const CAR_MODEL_FILES = {
   bmw_m5: "models/car_bmw_m5.glb",
   police: "models/car_police.glb", // 경찰차는 원색 도장만 사용(색상 변경 제외)
   taxi: "models/car_taxi.glb",
+  santafe: "models/car_santafe.glb",
+  ioniq5: "models/car_ioniq5.glb",
+  beetle: "models/car_beetle.glb",
+  minicooper: "models/car_minicooper.glb",
+  volkswagen: "models/car_volkswagen.glb",
+  sedan: "models/car_sedan.glb",
+  ferrari: "models/car_ferrari.glb", // 가끔만 등장(FERRARI_CHANCE)
+  truck_box: "models/car_boxtruck.glb", // 냉동 탑차(택배 트럭 자리)
+  truck_cargo: "models/car_cargotruck.glb", // 중형 카고 탑차(택배 트럭 자리)
 };
+// 원래 색이 칠해진 차종 — 텍스처 색 그대로 쓰고(도색 안 함), 멀리서 보이는 단순형 차는 이 색으로 칠한다
+const CAR_FIXED_PAINT = {
+  beetle: 0xe8d870, minicooper: 0x2456b8, ioniq5: 0x6f9fd0,
+  volkswagen: 0x9a7a20, sedan: 0x4a525c, ferrari: 0xe0d4d0,
+};
+const FERRARI_CHANCE = 0.4; // 한 판에 페라리가 나올 확률(나와도 한 대)
+const TRUCK_GLB_KEYS = ["truck_box", "truck_cargo"];
 // ── 차 상세도(LOD) — 실제 차종 모델(삼각형 1.2만)은 카메라에 가까운 몇 대만, 나머지는 예전 단순형(250개) ──
 // 멀리 있는 차는 화면에서 몇 픽셀이라 차종 구분이 안 된다. 색·크기·불빛(제동등·깜빡이)은 단순형에도 그대로 나온다.
 const CAR_DETAIL_NEAR = 5; // 실제 모델로 그리는 최대 대수
 const CAR_DETAIL_RANGE = 7; // 이 거리(월드, 약 47m) 안쪽만
-const CAR_LOD_PROXY = { palisade: "sorento", gv80: "sorento" }; // 그 밖의 무거운 차종은 avante
+const CAR_LOD_PROXY = { palisade: "sorento", gv80: "sorento", santafe: "sorento" }; // 그 밖의 무거운 차종은 avante
 const CAR_LIGHT_KEYS = new Set(["ray", "sorento", "avante", "taxi"]); // 원래 단순형 — 바꿀 필요 없다
 function carProxyKey(carKey) {
   if (CAR_LIGHT_KEYS.has(carKey) || carKey === "truck") return null;
   return CAR_LOD_PROXY[carKey] || "avante";
 }
-const CAR_MODEL_VERSION = "20261213i"; // 차종 GLB만 갱신해 지형 캐시는 유지한다
+const CAR_MODEL_VERSION = "20261216a"; // 차종 GLB만 갱신해 지형 캐시는 유지한다
 const OPTIONAL_VEHICLE_GLBS = {
   truck: "models/car_truck.glb", // 사용자가 나중에 택배 탑차 GLB를 넣으면 자동으로 교체된다
 };
 const TAXI_CHANCE = 0.16; // 승용차 슬롯 중 택시 비율(대략 6대 중 1대)
 const TAXI_COLORS = [0xf6f6f4, 0xf06522, 0xd4d8de, 0x1b1c1f]; // 화이트·서울 해치 주황·실버·모범 검정
 let carModelCache = {}; // key -> 로드된 원본 Object3D(절대 scene에 안 넣는다)
+const carModelFailed = new Set(); // 못 불러온 차종 — 택배차는 이때 절차적 모델로 대신한다
 function loadCarModels() {
   Object.entries(CAR_MODEL_FILES).forEach(([key, path]) => {
     gltfLoader.load(
@@ -14263,7 +14281,7 @@ function loadCarModels() {
         carModelCache[key] = model;
       },
       undefined,
-      (err) => console.warn(`차종 glb(${key})를 못 불러왔다`, err)
+      (err) => { carModelFailed.add(key); console.warn(`차종 glb(${key})를 못 불러왔다`, err); }
     );
   });
   Object.entries(OPTIONAL_VEHICLE_GLBS).forEach(([key, path]) => {
@@ -14492,9 +14510,11 @@ function ensureCarVisual(car) {
   if (car.model || car.type !== "truck") return;
   let model = null;
   if (car.type === "truck") {
-    const base = carModelCache.truck;
+    const base = carModelCache[car.carKey] || carModelCache.truck;
     if (base) {
       model = base.clone(true);
+    } else if (CAR_MODEL_FILES[car.carKey] && !carModelFailed.has(car.carKey)) {
+      return; // 실제 트럭 GLB를 아직 불러오는 중 — 다 오면 그걸로 만든다
     } else {
       model = makeDeliveryTruckModel(car.color, car.stripeColor || TRUCK_STRIPE_COLORS[0]);
     }
@@ -14518,11 +14538,12 @@ function makeCarModelFrom(car, key) {
   const model = base.clone();
   if (!car.lampUniform) car.lampUniform = { value: new THREE.Vector4(0, 0, 0, 0) };
   const isPolice = car.carKey === "police";
+  const keepPaint = isPolice || CAR_FIXED_PAINT[key] !== undefined; // 원색 차종 실제 모델은 도색 안 함
   model.traverse((o) => {
     if (o.isMesh) {
       o.material = o.material.clone();
-      o.material.color.setHex(isPolice ? 0xffffff : car.color);
-      const hasPaintMask = !isPolice && (o.material.userData?.paintMaskAlpha || /PaintMask/i.test(o.material.name || ""));
+      o.material.color.setHex(keepPaint ? 0xffffff : car.color);
+      const hasPaintMask = !keepPaint && (o.material.userData?.paintMaskAlpha || /PaintMask/i.test(o.material.name || ""));
       applyCarSurfaceShader(o.material, o, hasPaintMask, car.lampUniform);
     }
   });
@@ -15284,6 +15305,7 @@ function buildCars() {
     const j = Math.floor(Math.random() * (i + 1));
     [shuffledModels[i], shuffledModels[j]] = [shuffledModels[j], shuffledModels[i]];
   }
+  if (Math.random() < FERRARI_CHANCE) shuffledModels[Math.floor(Math.random() * 10)] = "ferrari"; // 가끔 한 대만
   const shuffledColors = CAR_COLORS.slice();
   for (let i = shuffledColors.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
@@ -15303,7 +15325,7 @@ function buildCars() {
       color = TAXI_COLORS[Math.floor(Math.random() * TAXI_COLORS.length)];
     } else {
       carKey = shuffledModels[normalCarSeq % shuffledModels.length];
-      color = shuffledColors[normalCarSeq % shuffledColors.length];
+      color = CAR_FIXED_PAINT[carKey] ?? shuffledColors[normalCarSeq % shuffledColors.length];
       normalCarSeq++;
     }
     cars.push({
@@ -15315,7 +15337,8 @@ function buildCars() {
   // 한국형 1톤 택배 탑차(비상등 정차 후 출발)
   for (let k = 0; k < TRUCK_COUNT; k++) {
     cars.push({
-      active: false, index: k, type: "truck", carKey: "truck",
+      active: false, index: k, type: "truck",
+      carKey: k < TRUCK_GLB_KEYS.length ? TRUCK_GLB_KEYS[k] : (Math.random() < 0.5 ? "truck_box" : "truck"),
       len: TRUCK_LEN, wid: TRUCK_WID,
       color: TRUCK_CAB_COLORS[k % TRUCK_CAB_COLORS.length],
       stripeColor: TRUCK_STRIPE_COLORS[k % TRUCK_STRIPE_COLORS.length],

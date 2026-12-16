@@ -1,5 +1,5 @@
 # 줄인 형상(geo_*.npz)에 새 UV를 펴고, 원본 고해상도 모델의 색·금속/거칠기를 그대로 옮겨 굽는다
-import numpy as np, xatlas, sys, time
+import numpy as np, xatlas, sys, time, glob
 from PIL import Image
 from scipy.spatial import cKDTree
 Image.MAX_IMAGE_PIXELS = None
@@ -84,8 +84,8 @@ def bake(img, ch):
         new = (~filled) & (cnt > 0)
         out[new] = acc[new] / cnt[new][:, None]; filled |= new
     return out
-base = bake(Image.open("tex_base.jpg").convert("RGB"), 3)
-mr = bake(Image.open("tex_mr.png").convert("RGB"), 3)
+base = bake(Image.open(glob.glob("tex_base.*")[0]).convert("RGB"), 3)  # 원본이 jpg든 png든
+mr = bake(Image.open(glob.glob("tex_mr.*")[0]).convert("RGB"), 3)
 Image.fromarray(base.clip(0, 255).astype(np.uint8)).save(f"bake_base_{tgt}.png")
 Image.fromarray(mr.clip(0, 255).astype(np.uint8)).resize((512, 512), Image.LANCZOS).save(f"bake_mr_{tgt}.png")
 np.savez(f"baked_{tgt}.npz", V=V[vmap], F=idx, UV=uvs, VN=NL[vmap])
