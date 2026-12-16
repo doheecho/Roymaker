@@ -2427,10 +2427,21 @@ li:last-child { border-bottom: none; }
 .sw-go[disabled] { background: #3a4668; color: #b7c2e0; cursor: default; }
 .sw-warn { color: #ffb3a0; font-size: 13px; }
 .sw-ride-title { font-family: "Jua", sans-serif; font-size: 19px; color: #ffe08a; }
-.sw-train { position: relative; height: 26px; margin: 4px 0; border-bottom: 3px dashed #44568a; overflow: hidden; }
-.sw-train span { position: absolute; left: -30px; top: 0; font-size: 22px; animation: sw-train 2.2s linear infinite; }
-@keyframes sw-train { to { left: 100%; } }
+.sw-ride-head { display: flex; align-items: center; gap: 8px; }
+.sw-fast { margin-left: auto; font: inherit; font-size: 13px; padding: 4px 10px; border-radius: 999px; border: 1px solid #44568a; background: #22325a; color: #e8eefc; cursor: pointer; }
+.sw-fast[disabled] { opacity: 0.5; cursor: default; }
+.sw-now { margin: 6px 0 2px; font-size: 14.5px; min-height: 22px; }
+.subway-svg .sw-rider { pointer-events: none; }
+.subway-svg .sw-rider-ring { fill: none; stroke: #ffd23f; stroke-width: 4; filter: drop-shadow(0 0 4px rgba(0, 0, 0, 0.6)); }
+.subway-svg .sw-rider-train { font-size: 15px; }
+.subway-svg .sw-st.xfer { fill: #ffd2a0; }
+.subway-svg .sw-route line.plan, .subway-svg .sw-seg.plan { stroke-linecap: butt; }
+.sw-banner { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); max-width: calc(100% - 24px); padding: 10px 18px; border-radius: 14px; background: rgba(16, 26, 46, 0.94); border: 2px solid #ffd23f; color: #fff; text-align: center; font-size: 16px; line-height: 1.55; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45); animation: sw-pop 0.35s ease-out; pointer-events: none; }
+.sw-banner.transfer { border-color: #ff9f5a; font-size: 17px; }
+.sw-banner.goal { border-color: #5ad17a; font-size: 18px; }
+.sw-banner small { color: #cfe0fb; font-size: 13px; }
+@keyframes sw-pop { from { transform: translateX(-50%) scale(0.7); opacity: 0; } to { transform: translateX(-50%) scale(1); opacity: 1; } }
 .subway-modal.riding .subway-quick, .subway-modal.riding .subway-zoom { display: none; }
 .subway-modal.riding .subway-close { visibility: hidden; }
-@media (prefers-reduced-motion: reduce) { .sw-train span, .subway-svg .sw-st.here { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .sw-banner, .subway-svg .sw-st.here { animation: none; } }
 @media (max-width: 600px) { .subway-modal { padding: 0; } .subway-card { border-radius: 0; height: 100%; } }

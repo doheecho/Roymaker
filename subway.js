@@ -1,7 +1,9 @@
 // ── 🚇 서울 지하철 타기(subway.js) ──
 // 거리 모험에서 지하철역 출입구(data/world3d_triggers.json remoteGate.gatePlace3dIds)에 들어가면
 // 위도·경도로 자동으로 그린 노선도가 뜬다. 지금 역이 깜빡이고, 도착역을 누르면 경로(환승 포함)·시간·요금이 보인다.
-// 거리 모험 지도에 출입구가 있는 역(data/subway_exits.json)만 갈 수 있고, 나머지는 "🚧 준비 중".
+// 공사 중인 노선(GTX-B·C, 동북선 등)도 점선으로 그리고 타고 지나갈 수 있다.
+// 내리는 건 거리 모험 지도에 출입구가 있는 역(data/subway_exits.json)만 되고, 나머지는 "🚧 준비 중".
+// 타고 가는 동안 노선도 위에서 이로이 얼굴이 선을 따라 움직이고, 갈아탈 때마다 "🔁 환승" 안내가 뜬다.
 // 출발하면 "출발역 (5호선 신금호) → 환승 (5호선 → 2호선 왕십리) → 도착역 (2호선 상왕십리)"를 보여 주고
 // 잠시 뒤 도착역 출입구 중 한 곳에서 랜덤으로 나온다.
 // 역 데이터: data/subway_stations.tsv (노선명 · 역명번호 · 역명 · 환승역정보 · 이전역 · 다음역 · 위도 · 경도)
@@ -15,7 +17,6 @@ const SUBWAY = {
   view: null,
   ui: null,
 };
-const SUBWAY_STOP_MIN = 2; // 한 정거장
 const SUBWAY_TRANSFER_MIN = 5; // 갈아타기(걷기 포함)
 const SUBWAY_WALK_MIN = 3; // 개찰구·승강장까지
 const SUBWAY_LINE_COLORS = {
@@ -26,9 +27,14 @@ const SUBWAY_LINE_COLORS = {
   "경춘선": "#178C72", "신분당선": "#D20F46", "경강선": "#003DA5", "서해선": "#8FC31F",
   "우이신설선": "#B7C450", "신림선": "#6789CA", "김포골드라인": "#AD8605",
   "의정부경전철": "#F39C00", "용인에버라인": "#56AD2D", "GTX-A": "#9A6292",
+  "9호선(급행)": "#BDB092", "GTX-B": "#234699", "GTX-C": "#306E5B", "동북선": "#941E34", "신안산선": "#F04938",
+  "동탄인덕원선": "#354C2B", "면목선": "#4F8FCB",
 };
+// 아직 공사 중인(개통 예정) 노선 — 노선도에 점선으로 그리지만 타고 갈 수는 있다
+const SUBWAY_PLANNED = new Set(["GTX-B", "GTX-C", "동북선", "면목선", "신안산선", "동탄인덕원선"]);
+const subwayIsExpress = (l) => /\(급행\)/.test(l);
 const subwayLineColor = (l) => SUBWAY_LINE_COLORS[l] || "#6b7a94";
-const subwayLineShort = (l) => l.replace("호선", "").replace("인천국제공항철도", "공항").replace("·", "");
+const subwayLineShort = (l) => l.replace("(급행)", "급행").replace("호선", "").replace("인천국제공항철도", "공항").replace("·", "");
 // 화면 좌표: 1단위 ≈ 100m (경도는 위도 37.5°에서 줄여서)
 const SUB_KX = 880, SUB_KY = 1110, SUB_LON0 = 126.98, SUB_LAT0 = 37.55;
 
@@ -120,6 +126,13 @@ window.getSubwayGateName = function getSubwayGateName(placeId) {
   return n ? `${n}역` : null;
 };
 
+// 한 정거장 걸리는 시간(분): 거리 비례 + 정차. GTX는 훨씬 빠르다
+function subwayHopMin(aId, bId) {
+  const S = SUBWAY.byId, a = S[aId], b = S[bId];
+  const km = Math.hypot((a.lat - b.lat) * 111, (a.lon - b.lon) * 88.2);
+  const perKm = /^GTX/.test(a.line) ? 0.5 : subwayIsExpress(a.line) ? 0.9 : 1.15;
+  return Math.max(1.2, 0.8 + km * perKm);
+}
 // ── 길 찾기: 출발 건물의 모든 노선에서 동시에 시작하는 다익스트라(갈아타기는 시간을 더 쳐서 덜 갈아타는 길을 고른다) ──
 function subwayRoute(fromG, toG) {
   const S = SUBWAY.byId;
@@ -142,8 +155,8 @@ function subwayRoute(fromG, toG) {
       const nd = dist[cur] + w;
       if (nd < (dist[nb] ?? Infinity)) { dist[nb] = nd; prevNode[nb] = cur; open.add(nb); }
     };
-    s.next.forEach((nb) => relax(nb, SUBWAY_STOP_MIN));
-    s.prev.forEach((nb) => relax(nb, SUBWAY_STOP_MIN));
+    s.next.forEach((nb) => relax(nb, subwayHopMin(cur, nb)));
+    s.prev.forEach((nb) => relax(nb, subwayHopMin(cur, nb)));
     SUBWAY.groups[s.g].ids.forEach((nb) => { if (nb !== cur && !start.includes(nb)) relax(nb, SUBWAY_TRANSFER_MIN + 3); });
   }
   if (!hit) return null;
@@ -164,9 +177,10 @@ function subwayRoute(fromG, toG) {
   }
   legs.forEach((l) => {
     l.stops = l.ids.length - 1;
+    l.min = l.ids.slice(1).reduce((t, id, i) => t + subwayHopMin(l.ids[i], id), 0);
     l.toward = subwayToward(l.ids[0], l.ids[1], l.dir);
   });
-  const minutes = SUBWAY_WALK_MIN + legs.reduce((s, l) => s + l.stops * SUBWAY_STOP_MIN, 0) + Math.max(0, legs.length - 1) * SUBWAY_TRANSFER_MIN;
+  const minutes = Math.round(SUBWAY_WALK_MIN + legs.reduce((s, l) => s + l.min, 0) + Math.max(0, legs.length - 1) * SUBWAY_TRANSFER_MIN);
   return { legs, minutes, path };
 }
 // "○○ 방면" — 그 방향으로 끝까지 가서 만나는 종착역(순환선이면 다음 역 이름)
@@ -185,12 +199,13 @@ function subwayToward(aId, bId, dir) {
 }
 function subwayRouteText(route) {
   const S = SUBWAY.byId;
+  const plan = (l) => (SUBWAY_PLANNED.has(l.line) ? " · 🚧 개통 예정 노선" : "");
   if (!route || !route.legs.length) return [];
   const steps = [];
   const L = route.legs;
-  steps.push({ kind: "start", line: L[0].line, text: `출발역 (${L[0].line} ${S[L[0].fromId].name})`, sub: `${L[0].toward} 방면 · ${L[0].stops}정거장` });
+  steps.push({ kind: "start", line: L[0].line, text: `출발역 (${L[0].line} ${S[L[0].fromId].name})`, sub: `${L[0].toward} 방면 · ${L[0].stops}정거장${plan(L[0])}` });
   for (let i = 1; i < L.length; i++) {
-    steps.push({ kind: "transfer", line: L[i].line, fromLine: L[i - 1].line, text: `환승 (${subwayLineShort(L[i - 1].line)} → ${L[i].line} ${S[L[i].fromId].name})`, sub: `${L[i].toward} 방면 · ${L[i].stops}정거장` });
+    steps.push({ kind: "transfer", line: L[i].line, fromLine: L[i - 1].line, text: `환승 (${subwayLineShort(L[i - 1].line)} → ${L[i].line} ${S[L[i].fromId].name})`, sub: `${L[i].toward} 방면 · ${L[i].stops}정거장${plan(L[i])}` });
   }
   const last = L[L.length - 1];
   steps.push({ kind: "goal", line: last.line, text: `도착역 (${last.line} ${S[last.toId].name})`, sub: "" });
@@ -247,13 +262,14 @@ function subwayBuildSvg(svg) {
   const gLines = svgEl("g", { class: "sw-lines" }, svg);
   const drawn = new Set();
   Object.values(S).forEach((s) => {
+    if (subwayIsExpress(s.line)) return; // 급행은 일반 9호선 선 위를 달리므로 따로 그리지 않는다
     s.next.forEach((n) => {
       const a = G[s.g], b = G[S[n].g];
       if (a === b) return;
       const key = `${s.line}|${Math.min(a.i, b.i)}|${Math.max(a.i, b.i)}`;
       if (drawn.has(key)) return;
       drawn.add(key);
-      svgEl("line", { x1: a.x, y1: a.y, x2: b.x, y2: b.y, stroke: subwayLineColor(s.line), class: "sw-seg", "data-line": s.line }, gLines);
+      svgEl("line", { x1: a.x, y1: a.y, x2: b.x, y2: b.y, stroke: subwayLineColor(s.line), class: `sw-seg${SUBWAY_PLANNED.has(s.line) ? " plan" : ""}`, "data-line": s.line }, gLines);
     });
   });
   svgEl("g", { class: "sw-route" }, svg);
@@ -276,6 +292,8 @@ function subwayApplyView() {
   ui.svg.setAttribute("viewBox", `${v.x} ${v.y} ${v.w} ${v.h}`);
   const px = ui.svg.clientWidth || 600;
   const k = v.w / px; // 1px 당 단위
+  const rider = ui.svg.querySelector(".sw-rider");
+  if (rider) rider.setAttribute("transform", `translate(${v.riderX ?? 0} ${v.riderY ?? 0}) scale(${k})`);
   if (k === v.lastK) return;
   v.lastK = k;
   ui.svg.style.setProperty("--sw-k", k);
@@ -292,6 +310,7 @@ function subwayApplyView() {
     g.lb.setAttribute("stroke-width", 3 * k);
   });
   ui.svg.querySelectorAll(".sw-seg").forEach((l) => l.setAttribute("stroke-width", 4 * k));
+  ui.svg.querySelectorAll(".sw-seg.plan, .sw-route line.plan").forEach((l) => l.setAttribute("stroke-dasharray", `${9 * k} ${6 * k}`));
   ui.svg.querySelectorAll(".sw-route line").forEach((l) => l.setAttribute("stroke-width", 9 * k));
 }
 function subwayCenterOn(g, kmWide = 12) {
@@ -386,13 +405,45 @@ function subwayDrawRoute(route) {
   if (!route) return;
   const S = SUBWAY.byId, G = SUBWAY.groups;
   route.legs.forEach((l) => {
-    for (let i = 0; i < l.ids.length - 1; i++) {
-      const a = G[S[l.ids[i]].g], b = G[S[l.ids[i + 1]].g];
-      svgEl("line", { x1: a.x, y1: a.y, x2: b.x, y2: b.y, stroke: subwayLineColor(l.line), "stroke-linecap": "round" }, gR);
+    const pts = subwayLegPoints(l);
+    for (let i = 0; i < pts.length - 1; i++) {
+      const a = pts[i], b = pts[i + 1];
+      svgEl("line", { x1: a.x, y1: a.y, x2: b.x, y2: b.y, stroke: subwayLineColor(l.line), "stroke-linecap": "round", class: SUBWAY_PLANNED.has(l.line) ? "plan" : "" }, gR);
     }
   });
   SUBWAY.view.lastK = null;
   subwayApplyView();
+}
+
+// 한 구간이 지나가는 역 좌표들 — 급행은 건너뛰는 일반 역까지 채워 넣어 선을 따라가게 한다
+function subwayLegPoints(l) {
+  const S = SUBWAY.byId, G = SUBWAY.groups;
+  const out = [];
+  for (let i = 0; i < l.ids.length; i++) {
+    const g = G[S[l.ids[i]].g];
+    if (i > 0 && subwayIsExpress(l.line)) {
+      const fill = subwayLocalBetween(G[S[l.ids[i - 1]].g], g, l.line.replace("(급행)", ""));
+      fill.forEach((fg) => out.push({ x: fg.x, y: fg.y, g: fg.i, skip: true }));
+    }
+    out.push({ x: g.x, y: g.y, g: g.i });
+  }
+  return out;
+}
+function subwayLocalBetween(ga, gb, line) {
+  const S = SUBWAY.byId;
+  const a = ga.ids.find((id) => S[id].line === line), b = gb.ids.find((id) => S[id].line === line);
+  if (!a || !b) return [];
+  for (const dir of ["next", "prev"]) {
+    const mid = [];
+    let cur = a;
+    for (let n = 0; n < 40; n++) {
+      cur = S[cur][dir][0];
+      if (!cur) break;
+      if (cur === b) return mid;
+      mid.push(SUBWAY.groups[S[cur].g]);
+    }
+  }
+  return [];
 }
 
 function subwayLineBadges(g) {
@@ -468,31 +519,113 @@ function subwayChoose(fromG) {
   });
 }
 
-// 이동 중 화면 — 구간마다 차례로 불이 들어온다
+// 이동 중 화면 — 노선도 위에서 이로이 얼굴이 선을 따라 움직이고, 갈아탈 때마다 환승 안내를 띄운다
+const subwaySleep = (ms) => new Promise((r) => setTimeout(r, ms));
+function subwayBanner(html, cls = "") {
+  const wrap = SUBWAY.ui.m.querySelector(".subway-mapwrap");
+  wrap.querySelector(".sw-banner")?.remove();
+  if (!html) return;
+  const d = document.createElement("div");
+  d.className = `sw-banner ${cls}`;
+  d.innerHTML = html;
+  wrap.appendChild(d);
+}
+function subwayMakeRider(svg) {
+  svg.querySelector(".sw-rider")?.remove();
+  const g = svgEl("g", { class: "sw-rider" }, svg);
+  let defs = svg.querySelector("defs");
+  if (!defs) defs = svgEl("defs", {}, svg);
+  if (!defs.querySelector("#sw-face-clip")) {
+    const cp = svgEl("clipPath", { id: "sw-face-clip" }, defs);
+    svgEl("circle", { cx: 0, cy: 0, r: 15 }, cp);
+  }
+  svgEl("circle", { class: "sw-rider-ring", cx: 0, cy: 0, r: 18 }, g);
+  svgEl("circle", { cx: 0, cy: 0, r: 15, fill: "#fff" }, g);
+  const img = svgEl("image", { x: -15, y: -15, width: 30, height: 30, "clip-path": "url(#sw-face-clip)", preserveAspectRatio: "xMidYMid slice" }, g);
+  img.setAttributeNS("http://www.w3.org/1999/xlink", "href", "img/character-face.png");
+  img.setAttribute("href", "img/character-face.png");
+  const t = svgEl("text", { class: "sw-rider-train", x: 13, y: 20 }, g);
+  t.textContent = "🚇";
+  return g;
+}
 async function subwayRideScreen(route, fromG, toG) {
-  const ui = SUBWAY.ui;
+  const ui = SUBWAY.ui, v = SUBWAY.view, S = SUBWAY.byId, G = SUBWAY.groups;
   const steps = subwayRouteText(route);
   ui.m.classList.add("riding");
   ui.info.innerHTML = `
-    <div class="sw-ride-title">🚇 지하철을 타고 이동 중…</div>
-    <div class="sw-train"><span>🚇</span></div>
+    <div class="sw-ride-head"><div class="sw-ride-title">🚇 지하철을 타고 이동 중…</div><button type="button" class="sw-fast">⏩ 빨리 가기</button></div>
+    <div class="sw-now"></div>
     <ol class="sw-steps ride">${steps.map((s) => `<li class="${s.kind}"><i style="background:${subwayLineColor(s.line)}"></i><span>${s.text}</span>${s.sub ? `<small>${s.sub}</small>` : ""}</li>`).join("")}</ol>`;
-  const lis = [...ui.info.querySelectorAll(".sw-steps li")];
-  const total = Math.min(9000, 2200 + route.minutes * 140);
-  const per = total / Math.max(1, lis.length);
-  for (let i = 0; i < lis.length; i++) {
-    lis[i].classList.add("on");
-    if (i > 0) lis[i - 1].classList.add("done");
-    const leg = route.legs[Math.min(i, route.legs.length - 1)];
-    if (leg) {
-      const g = SUBWAY.groups[SUBWAY.byId[leg.fromId].g];
-      subwayCenterOn(g, 8);
+  let speed = 1;
+  ui.info.querySelector(".sw-fast").onclick = (e) => { speed = 4; e.currentTarget.disabled = true; };
+  // 실제로 흐른 시간 × 빠르기로 센다(느린 기기에서 타이머가 밀려도 시간이 늘어나지 않게)
+  const wait = async (ms) => {
+    let t = 0, last = performance.now();
+    while (t < ms) {
+      await subwaySleep(50);
+      const n = performance.now();
+      t += (n - last) * speed;
+      last = n;
     }
-    await new Promise((r) => setTimeout(r, per));
+  };
+  const lis = [...ui.info.querySelectorAll(".sw-steps li")];
+  const now = ui.info.querySelector(".sw-now");
+  const rider = subwayMakeRider(ui.svg);
+  const zoomW = Math.max(45, Math.min(110, (ui.svg.clientWidth || 600) / 9));
+  const place = (x, y) => {
+    v.riderX = x; v.riderY = y;
+    const asp = (ui.svg.clientHeight || 400) / (ui.svg.clientWidth || 600);
+    v.w = zoomW; v.h = zoomW * asp;
+    v.x = x - v.w / 2; v.y = y - v.h / 2;
+    subwayApplyView();
+  };
+  const start = G[S[route.legs[0].fromId].g];
+  place(start.x, start.y);
+  const legsN = route.legs.length;
+  for (let li = 0; li < legsN; li++) {
+    const leg = route.legs[li];
+    lis[li]?.classList.add("on");
+    if (li > 0) lis[li - 1]?.classList.add("done");
+    const color = subwayLineColor(leg.line);
+    rider.querySelector(".sw-rider-ring").setAttribute("stroke", color);
+    if (li === 0) {
+      subwayBanner(`🚉 <b>${G[S[leg.fromId].g].name}</b>에서 출발!<br><span class="sw-badge" style="background:${color}">${subwayLineShort(leg.line)}</span> ${leg.toward} 방면`, "start");
+      await wait(1400);
+    } else {
+      const prev = route.legs[li - 1];
+      const tg = G[S[leg.fromId].g];
+      subwayBanner(`🔁 <b>환승!</b> ${tg.name}역<br><span class="sw-badge" style="background:${subwayLineColor(prev.line)}">${subwayLineShort(prev.line)}</span> → <span class="sw-badge" style="background:${color}">${subwayLineShort(leg.line)}</span> 로 갈아타요<br><small>${leg.toward} 방면 · ${leg.stops}정거장</small>`, "transfer");
+      tg.el.classList.add("xfer");
+      await wait(2200);
+    }
+    subwayBanner(null);
+    const pts = subwayLegPoints(leg);
+    const segMs = Math.max(260, Math.min(650, 5200 / Math.max(1, pts.length - 1)));
+    for (let i = 0; i < pts.length - 1; i++) {
+      const a = pts[i], b = pts[i + 1];
+      const nextName = G[b.g].name;
+      now.innerHTML = `<span class="sw-badge" style="background:${color}">${subwayLineShort(leg.line)}</span> 다음 역은 <b>${nextName}</b>${b.skip ? " (급행이라 그냥 지나가요)" : ""}`;
+      let el = 0, last = performance.now();
+      while (el < segMs) {
+        await new Promise((r) => requestAnimationFrame(r));
+        const n = performance.now();
+        el += (n - last) * speed;
+        last = n;
+        const f = Math.min(1, el / segMs);
+        const e = f < 0.5 ? 2 * f * f : 1 - Math.pow(-2 * f + 2, 2) / 2;
+        place(a.x + (b.x - a.x) * e, a.y + (b.y - a.y) * e);
+      }
+      if (!b.skip && i < pts.length - 2) await wait(120);
+    }
   }
-  lis[lis.length - 1]?.classList.add("done");
-  subwayCenterOn(SUBWAY.groups[toG], 6);
-  await new Promise((r) => setTimeout(r, 700));
+  lis.forEach((l) => l.classList.add("on", "done"));
+  now.innerHTML = `🎉 <b>${G[toG].name}</b>역에 도착했어요!`;
+  subwayBanner(`🎉 <b>${G[toG].name}</b>역 도착!`, "goal");
+  await wait(1500);
+  subwayBanner(null);
+  SUBWAY.groups.forEach((g) => g.el.classList.remove("xfer"));
+  rider.remove();
+  v.riderX = v.riderY = null;
   ui.m.classList.remove("riding");
 }
 
