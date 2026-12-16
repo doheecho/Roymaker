@@ -2679,6 +2679,14 @@
   "width": 18.25,
   "depth": 26.667
  },
+ "models/place_풍물시장.glb": {
+  "file": "img/skyview/place_풍물시장.webp",
+  "hash": "a59a436405",
+  "minX": -108,
+  "minZ": -85.007,
+  "width": 216,
+  "depth": 170.156
+ },
  "models/place_한진노변상가.glb": {
   "file": "img/skyview/place_한진노변상가.webp",
   "hash": "927e084cfc",
