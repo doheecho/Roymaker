@@ -217,6 +217,8 @@
   .fence-posts { fill: none; stroke: #111; stroke-width: calc(7px * var(--icon-k, 1)); pointer-events: none; }
   .fence-line.selected { stroke-width: calc(7px * var(--icon-k, 1)); filter: drop-shadow(0 0 3px #fff); }
   .fence-hit { fill: none; stroke: transparent; stroke-width: calc(16px * var(--hit-k, 1)); cursor: grab; pointer-events: stroke; touch-action: none; }
+  .fence-trail { fill: none; stroke: #e0a952; stroke-opacity: 0.78; stroke-width: calc(5px * var(--icon-k, 1)); stroke-linecap: round; stroke-dasharray: 5 3; pointer-events: none; }
+  .fence-side-tag { font: bold 10px sans-serif; fill: #6b4400; paint-order: stroke; stroke: #fff7e0; stroke-width: 3px; text-anchor: middle; dominant-baseline: central; pointer-events: none; user-select: none; }
   .cw-dot { fill: #1f6feb; fill-opacity: 0.85; stroke: #fff; stroke-width: 2; }
   .cw-dot.off { fill: #6e7681; }
   .cw-dot.bad { fill: #d43d3d; stroke-dasharray: 3 2; }
@@ -546,7 +548,7 @@
     <div class="dock-sub" data-cat="terrain"><button id="addShapeBtn" title="실제 지형 위에 평지(운동장 등)·경사로(진입로 등) 구역을 그립니다 — 지도를 차례로 눌러 꼭짓점을 찍고, 첫 점을 다시 누르거나 Enter로 끝. 높이가 다른 구역 가장자리엔 게임이 옹벽을 세웁니다">⛰ 평지·경사 구역</button> <button id="pickElevationBtn" title="누른 뒤 지도를 누르면 그 자리의 raw 좌표(x,z)와 실제 지형 고도를 클립보드에 복사합니다 — 제미나이에 새 건물 3D 모델링을 요청할 때 붙여넣으면 됩니다">📍 위치+고도 뽑기</button> <button id="addTerrainBtn" title="(지금 꺼 둔 예전 기능) 금호파크힐스 단지 높이 점 — 노란 점선 = 높이가 있는 구역">⛰ 단지 높이(꺼둠)</button></div>
     <div class="dock-sub" data-cat="place"><button id="addPlaceBtn">🏢 건물 추가</button> <button id="dupPlaceBtn" title="선택한 건물을 일정 거리 옆에 그대로 복사합니다 (Ctrl+D)" disabled>📋 건물 복사</button> <button id="addBusStopBtn" title="누른 뒤 도로를 클릭하면 같은 자리에서 우측 → 좌측 → 양쪽 순으로 버스정류장이 자동 배치됩니다 (도로 가장자리 2.5m · 1층 · asset_버스정류장.glb)">🚏 버스정류장 추가</button> <button id="addAptBtn" title="지도를 차례로 눌러 대형 구역을 그리세요(첫 점 클릭·Enter로 완료) — 15층 구축아파트 대단지, 5층 다세대 필로티 빌라 단지, 지상 주차·조경을 과부하 없는 InstancedMesh로 자동 생성합니다">🏢 아파트·빌라 단지</button> <button id="addFillZoneBtn" title="구역을 그리면 그 안에만 게임이 실제 성동구 주택가처럼 필로티 빌라(4·5층)·다가구·단독·연립·골목길·전봇대·주차 차를 자동으로 채웁니다. 오른쪽 패널에서 주택만 / 상가 섞기 / 5층 소규모 아파트 섞기 / 15층 구축 대단지 / 비우기를 고르세요. 지도를 차례로 눌러 꼭짓점을 찍고 첫 점·Enter로 완료. 위의 🛰️ 위성 주택가를 켜면 위성사진상 주택가(주황)가 보여요">🏘️ 자동 주택가 구역</button> <button id="addAreaZoneBtn" title="지도를 차례로 눌러(클릭-클릭-클릭) 구역을 그리고 이름(예: 금호파크힐스)을 붙이세요 — 집은 채우지 않고, 게임에서 이로이가 이 구역에 들어가면 '금호파크힐스에 도착했다' 메시지가 떠요. 첫 점·Enter로 완료">📛 구역 이름(도착 알림)</button> <button id="satDraftBtn" title="위성사진에서 저층 주택가로 보이는 곳(🛰️ 위성 주택가의 주황)을 큰길로 나눠 자동 주택가 구역 초안을 한꺼번에 만듭니다 — 초안은 구역 안에서도 위성상 주택가 칸만 채워요. 필요 없는 구역은 골라서 지우세요">🛰️ 위성 초안 만들기</button> <button id="satDraftClearBtn" title="위성 초안 구역(이름이 '위성 초안 N'인 것)을 모두 지웁니다 — 직접 그린 구역·이름을 바꾼 구역은 남아요">🧹 위성 초안 지우기</button></div>
     <div class="dock-sub" data-cat="nature"><button id="addParkBtn">🌳 공원 추가</button> <button id="addParkPolyBtn" title="지도를 차례로 눌러 공원 구역 꼭짓점을 찍습니다 — 가로세로 네모가 아니라 원하는 모양대로 그릴 수 있어요. 첫 점(큰 원) 클릭·Enter로 완료">🌳 공원 구역(다각형)</button> <button id="addTreeBtn">🌲 나무 추가</button></div>
-    <div class="dock-sub" data-cat="fence"><button id="addFenceBtn" title="누른 뒤 지도를 차례로 누르면 그 점들을 따라 울타리가 이어집니다(Esc나 버튼을 다시 누르면 끝)">🧱 울타리 추가</button></div>
+    <div class="dock-sub" data-cat="fence"><button id="addFenceBtn" title="누른 뒤 지도를 차례로 누르면 그 점들을 따라 울타리가 이어집니다(Esc나 버튼을 다시 누르면 끝)">🧱 울타리 추가</button> <button id="addFortressBtn" title="한양도성 성곽을 그립니다 — 지도를 차례로 누르면 성벽+내부 산책로가 이어집니다. 그린 뒤 성벽을 클릭할 때마다 내부(산책로) / 외부가 전환됩니다">🏯 한양도성 성곽</button> <button id="fortressSideBtn" title="새로 그릴 한양도성 성곽의 내부(산책로) 방향을 미리 바꿉니다">🧭 내부(산책로): 왼쪽</button></div>
     <div class="dock-sub" data-cat="water"><button id="addWaterBtn" title="지도를 차례로 눌러 물가(강이 차지할 영역)를 빙 둘러 그립니다 — 고도 구역처럼 점을 이어서 그려요. 첫 점을 다시 누르거나 Enter로 완료. 깊이·고수부지 폭은 오른쪽 패널에서(꼭짓점마다 따로도 가능). 강을 건너는 다리는 그 도로를 고른 뒤 패널의 '🌉 다리'를 켜세요.">💧 강 추가</button></div>
   </div>
   <div id="dockMain">
@@ -2340,30 +2342,39 @@
   // ── 울타리(FENCES): 종류별 색 선 + 기둥 간격 눈금. 고르면 양 끝 손잡이로 늘이고, 선을 끌면 통째로 옮긴다 ──
   let FT = null;
   try {
-    FT = await import("./fence_types.js?v=20261125b");
+    FT = await import("./fence_types.js?v=20261218a");
   } catch (err) {
     console.warn("fence_types.js를 못 불러왔어요", err);
   }
   const FENCE_TYPES = (FT && FT.FENCE_TYPES) || { parkhills_glass: { name: "금파힐 투명유리 울타리", editorColor: "#4fc3f7", spacing: 2 } };
   if (FT && FT.DEFAULT_FENCE_TYPE) fenceTypeForNew = FT.DEFAULT_FENCE_TYPE;
+  let fortressInnerSide = 1; // 1 = 진행방향 왼쪽이 내부(산책로), -1 = 오른쪽이 내부(산책로)
   function fenceLen(f) { return Math.hypot(f.b[0] - f.a[0], f.b[1] - f.a[1]); }
   function addFenceNode(fence) {
+    const trail = el("line", { class: "fence-trail", visibility: "hidden" });
+    const sideTag = el("text", { class: "fence-side-tag", visibility: "hidden" });
     const line = el("line", { class: "fence-line" });
     const posts = el("line", { class: "fence-posts" });
     const hit = el("line", { class: "fence-hit" });
     const handleA = el("circle", { r: 8, class: "road-handle fence-handle", visibility: "hidden" });
     const handleB = el("circle", { r: 8, class: "road-handle fence-handle", visibility: "hidden" });
+    fenceLayer.appendChild(trail);
     fenceLayer.appendChild(posts);
     fenceLayer.appendChild(line);
+    fenceLayer.appendChild(sideTag);
     fenceLayer.appendChild(hit);
     handleLayer.appendChild(handleA);
     handleLayer.appendChild(handleB);
-    const node = { fence, line, posts, hit, handleA, handleB, uid: ++fenceUid };
+    const node = { fence, trail, sideTag, line, posts, hit, handleA, handleB, uid: ++fenceUid };
     fenceNodes.push(node);
     hit.addEventListener("pointerdown", (ev) => startFenceDrag(ev, node, null));
     handleA.addEventListener("pointerdown", (ev) => startFenceDrag(ev, node, "a"));
     handleB.addEventListener("pointerdown", (ev) => startFenceDrag(ev, node, "b"));
-    wireHoverTip(hit, () => `🧱 ${(FENCE_TYPES[node.fence.type] || {}).name || node.fence.type} · ${fenceLen(node.fence).toFixed(1)}m`);
+    wireHoverTip(hit, () => {
+      const f = node.fence;
+      const baseTip = `${f.type === "hanyang_wall" ? "🏯" : "🧱"} ${(FENCE_TYPES[f.type] || {}).name || f.type} · ${fenceLen(f).toFixed(1)}m`;
+      return f.type === "hanyang_wall" ? `${baseTip} · 내부(산책로): ${f.innerSide === -1 ? "오른쪽" : "왼쪽"} (클릭하면 내부/외부 전환)` : baseTip;
+    });
     updateFenceVisual(node);
     return node;
   }
@@ -2384,6 +2395,25 @@
     const bayPx = Math.hypot(bx - ax, by - ay) / n;
     node.posts.setAttribute("stroke-dasharray", `1.6 ${Math.max(0.5, bayPx - 1.6).toFixed(2)}`);
     node.posts.setAttribute("stroke-dashoffset", "0.8");
+    // 한양도성 성곽: 내부(산책로) 쪽에 황토색 평행 띠 + "내부(산책로)" 라벨을 표시해 방향을 한눈에 확인
+    if (T.isFortress && L > 0.2) {
+      const ux = (f.b[0] - f.a[0]) / L, uz = (f.b[1] - f.a[1]) / L;
+      const side = f.innerSide === -1 ? -1 : 1;
+      const ix = -uz * side, iz = ux * side;
+      const [tax, tay] = rawToPx(f.a[0] + ix * 2.5, f.a[1] + iz * 2.5);
+      const [tbx, tby] = rawToPx(f.b[0] + ix * 2.5, f.b[1] + iz * 2.5);
+      node.trail.setAttribute("x1", tax.toFixed(1)); node.trail.setAttribute("y1", tay.toFixed(1));
+      node.trail.setAttribute("x2", tbx.toFixed(1)); node.trail.setAttribute("y2", tby.toFixed(1));
+      node.trail.setAttribute("visibility", "visible");
+      const [mx, my] = rawToPx((f.a[0] + f.b[0]) * 0.5 + ix * 3.8, (f.a[1] + f.b[1]) * 0.5 + iz * 3.8);
+      node.sideTag.setAttribute("x", mx.toFixed(1));
+      node.sideTag.setAttribute("y", my.toFixed(1));
+      node.sideTag.textContent = "산책로";
+      node.sideTag.setAttribute("visibility", "visible");
+    } else {
+      node.trail.setAttribute("visibility", "hidden");
+      node.sideTag.setAttribute("visibility", "hidden");
+    }
     [[node.handleA, ax, ay], [node.handleB, bx, by]].forEach(([h, x, y]) => { h.setAttribute("cx", x.toFixed(1)); h.setAttribute("cy", y.toFixed(1)); });
   }
   FENCES.forEach(addFenceNode);
@@ -3237,7 +3267,7 @@
       if (!preview3d) {
         preview3dLoading = true;
         try {
-          const mod = await import("./editor_preview3d.js?v=20261207b");
+          const mod = await import("./editor_preview3d.js?v=20261218a");
           preview3d = mod.createShapePreview({
             host: document.getElementById("main"),
             before: sidePanelEl,
@@ -3249,7 +3279,7 @@
             getFences: () => FENCES,
             getPlaces: () => PLACES,
             getFocus: preview3dFocus,
-            signature: () => JSON.stringify(TERRAIN_SHAPES) + "|" + ROADS.length + "|" + FENCES.length + "|" + JSON.stringify(PLACES.map((p) => [p.x, p.z, p.rotationDeg, p.scaleRatio, p.model])),
+            signature: () => JSON.stringify(TERRAIN_SHAPES) + "|" + ROADS.length + "|" + JSON.stringify(FENCES) + "|" + JSON.stringify(PLACES.map((p) => [p.x, p.z, p.rotationDeg, p.scaleRatio, p.model])),
             onPickShape: (si) => { const n = shapeNodes.find((q) => q.shape === TERRAIN_SHAPES[si]); if (n) selectShapeNode(n); },
             onAdjustShapeHeight: (si, d) => {
               const n = shapeNodes.find((q) => q.shape === TERRAIN_SHAPES[si]);
@@ -4225,20 +4255,54 @@
     });
     return best ? [best[0], best[1]] : [Math.round(x * 10) / 10, Math.round(z * 10) / 10];
   }
+  function flipFortressSide(node) {
+    const f = node.fence;
+    f.innerSide = f.innerSide === -1 ? 1 : -1;
+    updateFenceVisual(node);
+    if (selected && selected.kind === "fence" && selected.ref === node) renderPanel();
+    toast(`🏯 성벽 내부(산책로) 방향 전환 → ${f.innerSide === -1 ? "오른쪽" : "왼쪽"}`);
+  }
+  function flipConnectedFortressSide(startNode) {
+    const startF = startNode.fence;
+    const queue = [startNode];
+    const visited = new Set([startNode]);
+    const near = (p1, p2) => Math.hypot(p1[0] - p2[0], p1[1] - p2[1]) < 3.5;
+    while (queue.length) {
+      const cur = queue.shift();
+      const cf = cur.fence;
+      fenceNodes.forEach((other) => {
+        if (visited.has(other) || other.fence.type !== "hanyang_wall") return;
+        const of = other.fence;
+        if (near(cf.a, of.a) || near(cf.a, of.b) || near(cf.b, of.a) || near(cf.b, of.b)) {
+          visited.add(other);
+          queue.push(other);
+        }
+      });
+    }
+    visited.forEach((n) => {
+      n.fence.innerSide = n.fence.innerSide === -1 ? 1 : -1;
+      updateFenceVisual(n);
+    });
+    if (selected && selected.kind === "fence" && selected.ref === startNode) renderPanel();
+    toast(`🏯 연결된 한양도성 성곽 ${visited.size}개 토막의 내부(산책로)/외부를 모두 바꿨어요.`);
+  }
   function startFenceDrag(ev, node, which) {
     ev.stopPropagation();
     if (mode !== "select") return;
+    const wasSelected = !!(selected && selected.kind === "fence" && selected.ref === node);
     selectFenceNode(node);
     const f = node.fence;
     const pt0 = svgPoint(ev);
     const [r0x, r0z] = pxToRaw(pt0.x, pt0.y);
     const a0 = [...f.a], b0 = [...f.b];
+    let moved = false;
     const move = (mev) => {
       const pt = svgPoint(mev);
       const [rx, rz] = pxToRaw(pt.x, pt.y);
+      if (Math.hypot(rx - r0x, rz - r0z) > 0.25) moved = true;
       if (which) {
         f[which] = snapFencePoint(rx, rz, f);
-      } else {
+      } else if (moved) {
         const dx = rx - r0x, dz = rz - r0z;
         f.a = [Math.round((a0[0] + dx) * 10) / 10, Math.round((a0[1] + dz) * 10) / 10];
         f.b = [Math.round((b0[0] + dx) * 10) / 10, Math.round((b0[1] + dz) * 10) / 10];
@@ -4248,6 +4312,14 @@
     const up = () => {
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
+      if (!which && !moved && f.type === "hanyang_wall") {
+        if (wasSelected) {
+          flipFortressSide(node);
+        } else {
+          toast("🏯 한양도성 성곽 선택 — 다시 클릭할 때마다 내부(산책로) / 외부가 전환됩니다.");
+        }
+        return;
+      }
       if (selected && selected.kind === "fence" && selected.ref === node) renderPanel();
     };
     window.addEventListener("pointermove", move);
@@ -4256,7 +4328,7 @@
   function deleteFence(node) {
     const idx = FENCES.indexOf(node.fence);
     if (idx !== -1) FENCES.splice(idx, 1);
-    [node.line, node.posts, node.hit, node.handleA, node.handleB].forEach((x) => x.remove());
+    [node.trail, node.sideTag, node.line, node.posts, node.hit, node.handleA, node.handleB].forEach((x) => x.remove());
     const ni = fenceNodes.indexOf(node);
     if (ni !== -1) fenceNodes.splice(ni, 1);
     selected = null;
@@ -5190,7 +5262,13 @@
         if (key === f.type) o.selected = true;
         sel.appendChild(o);
       });
-      sel.addEventListener("change", () => { f.type = sel.value; fenceTypeForNew = sel.value; updateFenceVisual(node); renderPanel(); });
+      sel.addEventListener("change", () => {
+        f.type = sel.value;
+        fenceTypeForNew = sel.value;
+        if (f.type === "hanyang_wall" && f.innerSide !== -1 && f.innerSide !== 1) f.innerSide = fortressInnerSide;
+        updateFenceVisual(node);
+        renderPanel();
+      });
       typeWrap.appendChild(typeLabel);
       typeWrap.appendChild(sel);
       panelBody.appendChild(typeWrap);
@@ -5199,8 +5277,34 @@
       const info = document.createElement("p");
       info.className = "note";
       info.style.marginBottom = "10px";
-      info.textContent = `길이 ${L.toFixed(1)}m · 기둥 간격 ${(L / n).toFixed(2)}m × ${n}칸` + (T.height ? ` · 높이 ${f.base === false ? (T.height - (T.baseH || 0)).toFixed(2) : T.height}m` : "");
+      info.textContent = T.isFortress
+        ? `길이 ${L.toFixed(1)}m · 여장(타) ${(L / n).toFixed(2)}m × ${n}칸 · 지형 고도에 맞춰 성벽 높이 자동 조절`
+        : `길이 ${L.toFixed(1)}m · 기둥 간격 ${(L / n).toFixed(2)}m × ${n}칸` + (T.height ? ` · 높이 ${f.base === false ? (T.height - (T.baseH || 0)).toFixed(2) : T.height}m` : "");
       panelBody.appendChild(info);
+      if (T.isFortress) {
+        const sideBox = document.createElement("div");
+        sideBox.className = "field";
+        sideBox.style.cssText = "background:#f9f4e8; border:1px solid #d9c59a; border-radius:8px; padding:8px; margin-bottom:10px;";
+        const sideTitle = document.createElement("div");
+        sideTitle.style.cssText = "font-weight:700; margin-bottom:6px; color:#5a3d0c;";
+        sideTitle.textContent = `🏯 내부(산책로): ${f.innerSide === -1 ? "오른쪽" : "왼쪽"} · 반대쪽 = 외부 성벽`;
+        const flipBtn = document.createElement("button");
+        flipBtn.type = "button";
+        flipBtn.textContent = "🔄 내부(산책로) / 외부 전환";
+        flipBtn.style.cssText = "width:100%; padding:7px; font:inherit; font-weight:700; cursor:pointer; margin-bottom:6px;";
+        flipBtn.addEventListener("click", () => flipFortressSide(node));
+        const flipAllBtn = document.createElement("button");
+        flipAllBtn.type = "button";
+        flipAllBtn.textContent = "🔗 연결된 성곽 전체 뒤집기";
+        flipAllBtn.style.cssText = "width:100%; padding:6px; font:inherit; cursor:pointer;";
+        flipAllBtn.addEventListener("click", () => flipConnectedFortressSide(node));
+        const sideTip = document.createElement("p");
+        sideTip.className = "note";
+        sideTip.style.margin = "6px 0 0";
+        sideTip.textContent = "지도에서 선택한 성벽을 클릭할 때마다도 내부(황토색 산책로 띠) / 외부가 바로 바뀝니다.";
+        sideBox.append(sideTitle, flipBtn, flipAllBtn, sideTip);
+        panelBody.appendChild(sideBox);
+      }
       if (T.baseH) {
         const baseWrap = document.createElement("label");
         baseWrap.className = "field";
@@ -6244,7 +6348,34 @@
   addButtons["add-signal"].addEventListener("click", () => setMode("add-signal"));
   addButtons["add-junction"].addEventListener("click", () => setMode("add-junction"));
   addButtons["add-zone"].addEventListener("click", () => setMode("add-zone"));
-  addButtons["add-fence"].addEventListener("click", () => setMode("add-fence"));
+  addButtons["add-fence"].addEventListener("click", () => {
+    if (fenceTypeForNew === "hanyang_wall") fenceTypeForNew = (FT && FT.DEFAULT_FENCE_TYPE) || "parkhills_glass";
+    document.getElementById("addFortressBtn")?.classList.remove("active");
+    setMode("add-fence");
+  });
+  const addFortressBtnEl = document.getElementById("addFortressBtn");
+  const fortressSideBtnEl = document.getElementById("fortressSideBtn");
+  const syncFortressSideBtn = () => {
+    if (fortressSideBtnEl) fortressSideBtnEl.textContent = `🧭 내부(산책로): ${fortressInnerSide === -1 ? "오른쪽" : "왼쪽"}`;
+  };
+  addFortressBtnEl?.addEventListener("click", () => {
+    if (mode === "add-fence" && fenceTypeForNew === "hanyang_wall") {
+      setMode("add-fence"); // 이미 성곽 그리기 중이면 끄기
+      addFortressBtnEl.classList.remove("active");
+      return;
+    }
+    fenceTypeForNew = "hanyang_wall";
+    if (mode !== "add-fence") setMode("add-fence");
+    addButtons["add-fence"].classList.remove("active");
+    addFortressBtnEl.classList.add("active");
+    toast(`🏯 한양도성 성곽 그리기 (내부 산책로: ${fortressInnerSide === -1 ? "오른쪽" : "왼쪽"}) — 그린 뒤 성벽을 클릭할 때마다 내부/외부가 전환됩니다.`);
+  });
+  fortressSideBtnEl?.addEventListener("click", () => {
+    fortressInnerSide = fortressInnerSide === -1 ? 1 : -1;
+    syncFortressSideBtn();
+    toast(`🧭 새 성곽의 내부(산책로) 방향 → ${fortressInnerSide === -1 ? "오른쪽" : "왼쪽"}`);
+  });
+  syncFortressSideBtn();
   addButtons["add-terrain"].addEventListener("click", () => setMode("add-terrain"));
   addButtons["add-shape"].addEventListener("click", () => setMode("add-shape"));
   addButtons["delete"].addEventListener("click", () => setMode("delete"));
@@ -6807,13 +6938,17 @@
         return;
       }
       if (Math.hypot(p[0] - pendingFenceStart[0], p[1] - pendingFenceStart[1]) < 0.5) return;
-      const fence = { a: pendingFenceStart, b: p, type: fenceTypeForNew };
+      const fence = fenceTypeForNew === "hanyang_wall"
+        ? { a: pendingFenceStart, b: p, type: "hanyang_wall", innerSide: fortressInnerSide }
+        : { a: pendingFenceStart, b: p, type: fenceTypeForNew };
       FENCES.push(fence);
       addFenceNode(fence);
       pendingFenceStart = p;
       pendingLayer.innerHTML = "";
       pendingLayer.appendChild(el("circle", { cx: px, cy: py, r: 7, class: "pending-point" }));
-      toast(`울타리 ${fenceLen(fence).toFixed(1)}m 추가 — 계속 누르면 이어지고, 끝내려면 Esc·🧱 버튼`);
+      toast(fence.type === "hanyang_wall"
+        ? `🏯 한양도성 성곽 ${fenceLen(fence).toFixed(1)}m 추가 (내부 산책로: ${fence.innerSide === -1 ? "오른쪽" : "왼쪽"}) — 계속 누르면 이어지고, 끝내려면 Esc`
+        : `울타리 ${fenceLen(fence).toFixed(1)}m 추가 — 계속 누르면 이어지고, 끝내려면 Esc·🧱 버튼`);
       return; // 모드는 켜 둔다(꺾인 울타리를 연달아 그리기)
     }
     if (mode === "add-road") {
@@ -7143,7 +7278,8 @@
     return `  { x: ${fmtNum(c.x)}, z: ${fmtNum(c.z)}${c.signal === false ? ", signal: false" : ""} },`;
   }
   function serializeFence(f) {
-    return `  { a: [${fmtNum(f.a[0])}, ${fmtNum(f.a[1])}], b: [${fmtNum(f.b[0])}, ${fmtNum(f.b[1])}], type: ${JSON.stringify(f.type || "parkhills_glass")}${f.base === false ? ", base: false" : ""} },`;
+    const innerPart = f.type === "hanyang_wall" ? `, innerSide: ${f.innerSide === -1 ? -1 : 1}` : "";
+    return `  { a: [${fmtNum(f.a[0])}, ${fmtNum(f.a[1])}], b: [${fmtNum(f.b[0])}, ${fmtNum(f.b[1])}], type: ${JSON.stringify(f.type || "parkhills_glass")}${f.base === false ? ", base: false" : ""}${innerPart} },`;
   }
   function serializeTerrainZone(z) {
     return `  { name: ${JSON.stringify(z.name || "")}, poly: [${z.poly.map(([x, zz]) => `[${fmtNum(x)}, ${fmtNum(zz)}]`).join(", ")}] },`;

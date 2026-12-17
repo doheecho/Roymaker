@@ -103,5 +103,24 @@ export const FENCE_TYPES = {
       { name: "위 레일", mat: "rail", at: "bay", y0: 3.656, y1: 3.7, d: 0.07 },
     ],
   },
+  // 한양도성 성곽: 외부 자연석·장대석 체성 + 3총안 여장(타·옥개석) + 내부 잔디 턱 및 야자매트 산책로.
+  // 지형 높낮이(내부 산책로 vs 외부 발치)에 따라 체성 높이가 자동으로 맞춰진다.
+  hanyang_wall: {
+    name: "한양도성 성곽",
+    editorColor: "#b89f74",
+    spacing: 3.4, // 여장(타) 1칸 간격(m)
+    height: 4.45,
+    depth: 1.35,
+    isFortress: true,
+    mats: {
+      body: { color: 0xffffff, tex: "hanyang_body", roughness: 0.92 },
+      parapet: { color: 0xffffff, tex: "hanyang_parapet", roughness: 0.88 },
+      cap: { color: 0xd9d7cf, roughness: 0.82 },
+      curb: { color: 0xc8c5bb, roughness: 0.86 },
+      planter: { color: 0xffffff, tex: "hanyang_planter", roughness: 0.95 },
+      trail: { color: 0xffffff, tex: "hanyang_trail", roughness: 0.94 },
+    },
+    parts: [], // 전용 성곽 빌더(buildHanyangWall)가 지형 고도에 맞춰 생성
+  },
 };
 export const DEFAULT_FENCE_TYPE = "parkhills_glass";

@@ -11,7 +11,7 @@ import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
 import * as MAP_DATA from "./map_data.js?v=20261211e";
 import { RIVERS, RIVER_BANK_ABOVE, RIVER_BED_BELOW } from "./river_data.js?v=20261207c";
 import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D, isElevatedRoad, roadOneway } from "./road_markings.js?v=20261206a";
-import { FENCE_TYPES, DEFAULT_FENCE_TYPE } from "./fence_types.js?v=20261125b";
+import { FENCE_TYPES, DEFAULT_FENCE_TYPE } from "./fence_types.js?v=20261218a";
 import { TERRAIN_ALIGN, TERRAIN_GLB_FILE } from "./terrain_align.js?v=20261205a";
 import * as TS from "./terrain_shapes.js?v=20261207b";
 import { BG_HOUSES, BG_HOUSE_TINTS } from "./bg_houses_data.js?v=20261207a";
@@ -3292,16 +3292,29 @@ function buildGlbTerrain(scene) {
 // 인스턴스 하나에 모두 담는다 — 울타리가 아무리 길어도 그리기 명령은 재질 수(유리울타리 4개)뿐이다.
 const FENCE_CHUNK = 40; // 월드 단위(약 270m) 칸 — 잘게 나누면 그리기 명령이 늘어나서 크게 나눈다
 const FENCE_VIEW_RANGE = 35; // 월드 단위(약 230m) — 칸 가장자리 기준
-const fenceChunks = []; // { mesh, x, z, r }
+const FORTRESS_VIEW_RANGE = 135; // 한양도성 성곽은 능선 멀리서도 보이도록 900m까지 유지
+const fenceChunks = []; // { mesh, x, z, r, viewRange }
 const fenceMats = new Map(); // "종류:재질" → 재질(칸끼리 같이 쓴다)
 function buildFences() {
   fenceChunks.length = 0;
   fenceMats.clear();
   if (!FENCES.length) return;
   const W = WORLD_SCALE;
-  const boxes = new Map(); // "종류:재질" → [{ m: Matrix4 }]
+  const boxes = new Map(); // "종류:재질:청크" → [Matrix4]
   const unit = new THREE.BoxGeometry(1, 1, 1);
   const tmp = new THREE.Object3D();
+  const shearM = new THREE.Matrix4(), rotM = new THREE.Matrix4(), sclM = new THREE.Matrix4();
+  const pushRawBox = (typeKey, matName, wx, wy, wz, yaw, slope, sx, sy, sz) => {
+    if (sy <= 1e-4 || sx <= 1e-4 || sz <= 1e-4) return;
+    shearM.set(1, 0, 0, 0, slope, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1);
+    tmp.matrix.makeTranslation(wx, wy, wz)
+      .multiply(rotM.makeRotationY(yaw)).multiply(shearM)
+      .multiply(sclM.makeScale(sx, sy, sz));
+    const chunk = `${Math.floor(wx / FENCE_CHUNK)},${Math.floor(wz / FENCE_CHUNK)}`;
+    const key = `${typeKey}:${matName}:${chunk}`;
+    if (!boxes.has(key)) boxes.set(key, []);
+    boxes.get(key).push(tmp.matrix.clone());
+  };
   FENCES.forEach((f) => {
     const T = FENCE_TYPES[f.type] || FENCE_TYPES[DEFAULT_FENCE_TYPE];
     const typeKey = FENCE_TYPES[f.type] ? f.type : DEFAULT_FENCE_TYPE;
@@ -3310,7 +3323,92 @@ function buildFences() {
     const L = Math.hypot(dx, dz);
     if (L < 0.3) return;
     const ux = dx / L, uz = dz / L;
-    const yaw = Math.atan2(-uz, ux); // 로컬 +X가 진행 방향(a→b)
+    const yaw = Math.atan2(-uz, ux); // 로컬 +X가 진행 방향(a→b), 로컬 +Z가 왼쪽(-uz, +ux)
+
+    // ── 한양도성 성곽 전용 빌더: 지형 높낮이에 맞춰 체성 높이 자동 보정 + 3총안 여장 + 내부 산책로 ──
+    if (T.isFortress) {
+      const innerSide = f.innerSide === -1 ? -1 : 1; // +1 = a→b 기준 왼쪽이 내부(산책로), -1 = 오른쪽이 내부
+      const ix = -uz * innerSide, iz = ux * innerSide; // 내부(산책로) 방향 단위벡터
+      const ox = -ix, oz = -iz; // 외부(성벽 바깥) 방향 단위벡터
+      const n = Math.max(1, Math.round(L / (T.spacing || 3.4)));
+      const bay = L / n;
+      const trailY = [], baseY = [], crestY = [];
+      for (let k = 0; k <= n; k++) {
+        const t = k * bay;
+        const wx = (f.a[0] + ux * t) * W, wz = (f.a[1] + uz * t) * W;
+        const yMid = getTerrainY(wx, wz);
+        const yIn = getTerrainY(wx + ix * 2.2 * W, wz + iz * 2.2 * W);
+        const yOut = getTerrainY(wx + ox * 1.4 * W, wz + oz * 1.4 * W);
+        const tY = Math.max(yIn, yMid);
+        const bY = Math.min(yOut, yMid, yIn) - 1.4 * W; // 경사면에서도 성벽 밑동이 뜨지 않도록 1.4m 깊게
+        const cY = Math.max(tY + 0.55 * W, yOut + 2.2 * W); // 내부는 가슴높이 여장, 외부는 웅장한 체성 높이 자동 보정
+        trailY.push(tY);
+        baseY.push(bY);
+        crestY.push(cY);
+      }
+      const putFortBox = (matName, cx, offZ, yCenter, lenRaw, hWorld, depthRaw, slope = 0) => {
+        const wx = (f.a[0] + ux * cx - uz * offZ) * W;
+        const wz = (f.a[1] + uz * cx + ux * offZ) * W;
+        pushRawBox(typeKey, matName, wx, yCenter, wz, yaw, slope, lenRaw * W, hWorld, depthRaw * W);
+      };
+      for (let k = 0; k < n; k++) {
+        const cx = (k + 0.5) * bay;
+        const slopeWall = (crestY[k + 1] - crestY[k]) / (bay * W);
+        const slopeTrail = (trailY[k + 1] - trailY[k]) / (bay * W);
+        const midCrest = (crestY[k] + crestY[k + 1]) * 0.5;
+        const midBase = (baseY[k] + baseY[k + 1]) * 0.5;
+        const midTrail = (trailY[k] + trailY[k + 1]) * 0.5;
+        const bodyH = Math.max(0.8 * W, midCrest - midBase);
+
+        // 1) 외부 체성(자연석 하부 + 장대석 상부) — 양쪽 고도 차를 자동으로 메운다
+        putFortBox("body", cx, 0, midBase + bodyH * 0.5, bay + 0.06, bodyH, 1.28, slopeWall);
+        // 2) 미석(여장 아래 살짝 돌출된 받침돌)
+        putFortBox("cap", cx, -innerSide * 0.08, midCrest + 0.08 * W, bay + 0.05, 0.16 * W, 1.44, slopeWall);
+
+        // 3) 여장(타) — 경사면을 따라 계단식으로 수평 분할된 1칸 + 진짜 뚫린 3총안([■] [█] [■]) + 옥개석
+        const merlonLen = Math.max(1.0, bay - 0.24);
+        const stepDrop = Math.abs(crestY[k + 1] - crestY[k]) * 0.5 + 0.08 * W;
+        const mBase = midCrest + 0.14 * W;
+        const pOff = -innerSide * 0.24; // 성벽 바깥쪽 능선에 정렬
+        const pD = 0.68;
+        const pierH = 0.92 * W + stepDrop;
+        const pierYC = mBase + (0.92 * W - stepDrop) * 0.5;
+        // 4개 돌기둥(좌외·좌내·우내·우외) → 가운데 세로 원총안 + 양옆 네모 근총안 3개 구멍 형성
+        const piers = [
+          [-0.395, 0.21],
+          [-0.145, 0.15],
+          [0.145, 0.15],
+          [0.395, 0.21],
+        ];
+        for (const [u, wFrac] of piers) {
+          putFortBox("parapet", cx + u * merlonLen, pOff, pierYC, merlonLen * wFrac, pierH, pD, 0);
+        }
+        // 양옆 작은 네모 총안 아래쪽 턱돌(가운데 원총안은 바닥까지 트여 있음)
+        const sillH = 0.58 * W + stepDrop;
+        const sillYC = mBase + (0.58 * W - stepDrop) * 0.5;
+        putFortBox("parapet", cx - 0.255 * merlonLen, pOff, sillYC, merlonLen * 0.095, sillH, pD, 0);
+        putFortBox("parapet", cx + 0.255 * merlonLen, pOff, sillYC, merlonLen * 0.095, sillH, pD, 0);
+        // 상부 인방석(3개 총안 위를 덮는 가로 장대석)
+        putFortBox("parapet", cx, pOff, mBase + 1.03 * W, merlonLen, 0.22 * W, pD, 0);
+        // 옥개석(지붕형 2단 화강석 덮개돌)
+        putFortBox("cap", cx, pOff, mBase + 1.19 * W, merlonLen + 0.08, 0.11 * W, 0.84, 0);
+        putFortBox("cap", cx, pOff, mBase + 1.28 * W, merlonLen + 0.04, 0.08 * W, 0.46, 0);
+
+        // 4) 성벽 내부(innerSide): 여장 안쪽 잔디/흙 화단 턱 + 경계석 + 야자매트/흙길 순성 산책로
+        const planterTop = midTrail + 0.44 * W;
+        const planterSkirt = 0.9 * W;
+        putFortBox("planter", cx, innerSide * 1.02, planterTop - planterSkirt * 0.5, bay + 0.04, planterSkirt, 0.80, slopeTrail);
+        putFortBox("curb", cx, innerSide * 1.46, planterTop + 0.03 * W - planterSkirt * 0.5, bay + 0.04, planterSkirt + 0.06 * W, 0.14, slopeTrail);
+        // 야자매트/흙길 산책로 (폭 2.1m)
+        const trailTop = midTrail + 0.06 * W;
+        const trailSkirt = 0.65 * W;
+        putFortBox("trail", cx, innerSide * 2.58, trailTop - trailSkirt * 0.5, bay + 0.06, trailSkirt, 2.12, slopeTrail);
+        // 산책로 바깥쪽 화강석 경계석
+        putFortBox("curb", cx, innerSide * 3.70, trailTop + 0.06 * W - trailSkirt * 0.5, bay + 0.05, trailSkirt + 0.12 * W, 0.18, slopeTrail);
+      }
+      return;
+    }
+
     const n = Math.max(1, Math.round(L / T.spacing));
     const bay = L / n;
     const withBase = f.base !== false;
@@ -3339,22 +3437,22 @@ function buildFences() {
       const t = Math.max(0, Math.min(1, cx / bay - k));
       return postY[k] + (postY[k + 1] - postY[k]) * t;
     };
-    const shearM = new THREE.Matrix4(), rotM = new THREE.Matrix4(), sclM = new THREE.Matrix4();
     const push = (part, cx, len, matName, slope = 0) => {
       const y0 = Math.max(0, part.y0 - (part.onBase ? 0 : drop)), y1 = part.y1 - (part.onBase ? 0 : drop);
       if (y1 - y0 <= 0) return;
       const off = part.z || 0;
-      tmp.position.set((f.a[0] + ux * cx - uz * off) * W, heightAt(cx) + ((y0 + y1) / 2) * W, (f.a[1] + uz * cx + ux * off) * W);
-      // 위치 × 회전 × 기울임(길이 방향으로 갈수록 높이가 slope만큼 변함) × 크기 — 칸 위아래 선이 경사를 따라간다
-      shearM.set(1, 0, 0, 0, slope, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1);
-      tmp.matrix.makeTranslation(tmp.position.x, tmp.position.y, tmp.position.z)
-        .multiply(rotM.makeRotationY(yaw)).multiply(shearM)
-        .multiply(sclM.makeScale(len * W, (y1 - y0) * W, (part.d || 0.05) * W));
-      // 동네를 FENCE_CHUNK 크기 칸으로 나눠 칸마다 따로 담는다 — 화면 밖·멀리 있는 칸은 아예 안 그린다
-      const chunk = `${Math.floor(tmp.position.x / FENCE_CHUNK)},${Math.floor(tmp.position.z / FENCE_CHUNK)}`;
-      const key = `${typeKey}:${matName || part.mat}:${chunk}`;
-      if (!boxes.has(key)) boxes.set(key, []);
-      boxes.get(key).push(tmp.matrix.clone());
+      pushRawBox(
+        typeKey,
+        matName || part.mat,
+        (f.a[0] + ux * cx - uz * off) * W,
+        heightAt(cx) + ((y0 + y1) / 2) * W,
+        (f.a[1] + uz * cx + ux * off) * W,
+        yaw,
+        slope,
+        len * W,
+        (y1 - y0) * W,
+        (part.d || 0.05) * W
+      );
     };
     T.parts.forEach((part) => {
       if (part.onBase && !withBase) return;
@@ -3389,15 +3487,16 @@ function buildFences() {
     mesh.receiveShadow = true;
     if (glass) mesh.renderOrder = 1;
     scene.add(mesh);
-    fenceChunks.push({ mesh, x: mesh.boundingSphere.center.x, z: mesh.boundingSphere.center.z, r: mesh.boundingSphere.radius });
+    const viewRange = FENCE_TYPES[typeKey]?.isFortress ? FORTRESS_VIEW_RANGE : FENCE_VIEW_RANGE;
+    fenceChunks.push({ mesh, x: mesh.boundingSphere.center.x, z: mesh.boundingSphere.center.z, r: mesh.boundingSphere.radius, viewRange });
   });
   updateFenceVisibility();
 }
-// 캐릭터에서 FENCE_VIEW_RANGE(월드) 넘게 떨어진 울타리 칸은 숨긴다(울타리는 낮아서 멀면 거의 안 보인다)
+// 캐릭터에서 FENCE_VIEW_RANGE(월드) 넘게 떨어진 울타리 칸은 숨긴다(한양도성 성곽은 능선 멀리서도 보이게 넓게 유지)
 function updateFenceVisibility() {
   if (!fenceChunks.length || !character) return;
   const cp = character.position;
-  fenceChunks.forEach((c) => { c.mesh.visible = Math.hypot(c.x - cp.x, c.z - cp.z) - c.r < FENCE_VIEW_RANGE; });
+  fenceChunks.forEach((c) => { c.mesh.visible = Math.hypot(c.x - cp.x, c.z - cp.z) - c.r < (c.viewRange || FENCE_VIEW_RANGE); });
 }
 
 // 울타리 무늬(칸 하나 면 = 가로 2m × 그 부품 높이에 딱 맞게 한 장) — 종류마다 한 번만 그려 둔다
@@ -3445,6 +3544,93 @@ function fenceTexture(kind) {
       const l = 160 + Math.floor(rnd() * 34);
       g.fillStyle = `rgb(${l + 8},${l + 4},${l - 8})`;
       g.fill();
+    }
+  } else if (kind === "hanyang_body") {
+    // 한양도성 체성: 상단 65%는 밝은 회색 화강석 정연한 장대석, 하단 35%는 큼직한 갈회색 자연석
+    c.width = 512; c.height = 512;
+    g.fillStyle = "#484640"; g.fillRect(0, 0, 512, 512);
+    // 상단 화강석 장대석(10단)
+    const upperH = 330, uRows = 10, rh = upperH / uRows;
+    for (let r = 0; r < uRows; r++) {
+      let x = (r % 2) * -28;
+      while (x < 512) {
+        const bw = 46 + Math.floor(rnd() * 38);
+        const l = 166 + Math.floor(rnd() * 36);
+        const warm = rnd() < 0.18 ? 12 : 2;
+        g.fillStyle = `rgb(${l + warm},${l + Math.floor(warm * 0.5)},${l - Math.floor(warm * 0.6)})`;
+        g.fillRect(x + 2, r * rh + 2, bw - 4, rh - 4);
+        // 화강석 미세 결·이끼 얼룩
+        for (let d = 0; d < 10; d++) {
+          g.fillStyle = rnd() < 0.55 ? "rgba(0,0,0,0.10)" : "rgba(255,255,250,0.12)";
+          g.fillRect(x + 3 + rnd() * Math.max(4, bw - 8), r * rh + 3 + rnd() * Math.max(4, rh - 6), 3 + rnd() * 7, 2 + rnd() * 4);
+        }
+        x += bw;
+      }
+    }
+    // 하단 자연석·풍화석(4단, 큼직하고 따뜻한 갈회색)
+    const lowerRows = 4, lrh = (512 - upperH) / lowerRows;
+    for (let r = 0; r < lowerRows; r++) {
+      let x = (r % 2) * -36;
+      const y0 = upperH + r * lrh;
+      while (x < 512) {
+        const bw = 58 + Math.floor(rnd() * 54);
+        const l = 128 + Math.floor(rnd() * 42);
+        const tan = 14 + Math.floor(rnd() * 20);
+        g.fillStyle = `rgb(${l + tan},${l + Math.floor(tan * 0.65)},${l - Math.floor(tan * 0.45)})`;
+        g.beginPath();
+        const pad = 3;
+        g.roundRect ? g.roundRect(x + pad, y0 + pad, bw - pad * 2, lrh - pad * 2, 7) : g.rect(x + pad, y0 + pad, bw - pad * 2, lrh - pad * 2);
+        g.fill();
+        for (let d = 0; d < 12; d++) {
+          g.fillStyle = rnd() < 0.5 ? "rgba(30,24,16,0.14)" : "rgba(235,220,195,0.11)";
+          g.fillRect(x + 5 + rnd() * Math.max(4, bw - 12), y0 + 5 + rnd() * Math.max(4, lrh - 10), 4 + rnd() * 9, 3 + rnd() * 5);
+        }
+        x += bw;
+      }
+    }
+  } else if (kind === "hanyang_parapet") {
+    // 여장(타)용 밝은 정다듬 화강석 블록
+    c.width = 256; c.height = 256;
+    g.fillStyle = "#7a7872"; g.fillRect(0, 0, 256, 256);
+    const rows = 4, rh = 256 / rows;
+    for (let r = 0; r < rows; r++) {
+      let x = (r % 2) * -32;
+      while (x < 256) {
+        const bw = 64 + Math.floor(rnd() * 34);
+        const l = 196 + Math.floor(rnd() * 24);
+        g.fillStyle = `rgb(${l + 3},${l + 2},${l - 3})`;
+        g.fillRect(x + 2, r * rh + 2, bw - 4, rh - 4);
+        for (let d = 0; d < 12; d++) {
+          g.fillStyle = rnd() < 0.5 ? "rgba(0,0,0,0.06)" : "rgba(255,255,255,0.10)";
+          g.fillRect(x + 3 + rnd() * Math.max(4, bw - 8), r * rh + 3 + rnd() * Math.max(4, rh - 8), 3 + rnd() * 7, 2 + rnd() * 5);
+        }
+        x += bw;
+      }
+    }
+  } else if (kind === "hanyang_planter") {
+    // 성벽 안쪽 여장 발치의 잔디·흙 화단 턱
+    c.width = 256; c.height = 256;
+    g.fillStyle = "#8a7a56"; g.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 420; i++) {
+      g.fillStyle = rnd() < 0.45 ? "rgba(116,134,74,0.45)" : rnd() < 0.75 ? "rgba(164,142,96,0.42)" : "rgba(76,66,48,0.28)";
+      g.fillRect(rnd() * 252, rnd() * 252, 3 + rnd() * 10, 3 + rnd() * 8);
+    }
+  } else if (kind === "hanyang_trail") {
+    // 한양도성 순성길 야자매트·황토 산책로 (따뜻한 황갈색 + 가로 엮임 결)
+    c.width = 256; c.height = 256;
+    g.fillStyle = "#b78d52"; g.fillRect(0, 0, 256, 256);
+    // 야자매트 가로·세로 직조 패턴
+    for (let y = 0; y < 256; y += 6) {
+      g.fillStyle = (y / 6) % 2 === 0 ? "rgba(128,88,38,0.22)" : "rgba(232,198,136,0.18)";
+      g.fillRect(0, y, 256, 3);
+    }
+    for (let x = 0; x < 256; x += 12) {
+      g.fillStyle = "rgba(92,62,26,0.14)";
+      g.fillRect(x, 0, 2, 256);
+    }
+    for (let i = 0; i < 240; i++) {
+      g.fillStyle = rnd() < 0.5 ? "rgba(96,68,30,0.16)" : "rgba(242,214,160,0.16)";
+      g.fillRect(rnd() * 252, rnd() * 252, 2 + rnd() * 6, 2 + rnd() * 4);
     }
   } else {
     // 타공 흡음판: 흰 바탕(재질 색이 곱해짐)에 작은 구멍 격자와 가로 골
@@ -12913,13 +13099,20 @@ function spawnErrandMom() {
 
 // 아파트 울타리(FENCES)는 평소엔 가로막는 담으로 막아서고, 점프해서 발이 떠 있는 동안에만 훌쩍 넘어갈 수 있다
 // (JUMP_VEL이 애초에 울타리 높이를 넘도록 맞춰져 있다 — JUMP_VEL 주석 참고).
-const FENCE_COLLIDE_R = 0.3 * WORLD_SCALE; // 울타리 선에서 이 거리 안쪽이면 못 지나간다
-const FENCE_COLLIDERS = FENCES.filter((f) => f.a && f.b).map((f) => ({
-  x1: f.a[0] * WORLD_SCALE, z1: f.a[1] * WORLD_SCALE, x2: f.b[0] * WORLD_SCALE, z2: f.b[1] * WORLD_SCALE,
-}));
-function blockedByFence(x, z) {
+const FENCE_COLLIDE_R = 0.3 * WORLD_SCALE; // 일반 울타리 선에서 이 거리 안쪽이면 못 지나간다
+const FORTRESS_COLLIDE_R = 0.78 * WORLD_SCALE; // 한양도성 성곽 체성 반두께
+const FENCE_COLLIDERS = FENCES.filter((f) => f.a && f.b).map((f) => {
+  const fortress = !!FENCE_TYPES[f.type]?.isFortress;
+  return {
+    x1: f.a[0] * WORLD_SCALE, z1: f.a[1] * WORLD_SCALE, x2: f.b[0] * WORLD_SCALE, z2: f.b[1] * WORLD_SCALE,
+    r: fortress ? FORTRESS_COLLIDE_R : FENCE_COLLIDE_R,
+    fortress,
+  };
+});
+function blockedByFence(x, z, onlyFortress = false) {
   for (const f of FENCE_COLLIDERS) {
-    if (distToSegment(x, z, f.x1, f.z1, f.x2, f.z2) < FENCE_COLLIDE_R) return true;
+    if (onlyFortress && !f.fortress) continue;
+    if (distToSegment(x, z, f.x1, f.z1, f.x2, f.z2) < f.r) return true;
   }
   return false;
 }
@@ -12935,10 +13128,11 @@ function segmentsCross(ax, az, bx, bz, cx, cz, dx, dz) {
 // 한 프레임에 움직이는 거리(뛰면 0.125 월드)가 울타리 띠 두께(0.09)보다 커서, 도착 지점만 보면
 // 울타리를 그냥 지나쳐 버렸다. 그래서 "이번 프레임에 지나간 선분"이 울타리를 가로질렀는지도 본다.
 // (프레임이 느린 폰에서는 걸을 때도 그렇게 통과됐다.)
-function fenceHitMoving(curX, curZ, x, z) {
-  if (blockedByFence(x, z)) return true;
+function fenceHitMoving(curX, curZ, x, z, onlyFortress = false) {
+  if (blockedByFence(x, z, onlyFortress)) return true;
   if (curX === x && curZ === z) return false;
   for (const f of FENCE_COLLIDERS) {
+    if (onlyFortress && !f.fortress) continue;
     if (segmentsCross(curX, curZ, x, z, f.x1, f.z1, f.x2, f.z2)) return true;
   }
   return false;
@@ -13139,10 +13333,10 @@ function updateMovement(dt) {
         else { nx = curX; nz = curZ; }
       }
     }
-    // 울타리(아파트·도로변 모두)는 평소엔 담처럼 가로막는다 — 점프로 발이 떠 있는 동안에만 훌쩍 넘어간다.
+    // 일반 울타리는 점프로 넘을 수 있지만, 한양도성 성곽은 점프 중에도 가로막는다.
     // 도착 지점뿐 아니라 이번 프레임에 지나간 선분까지 본다(안 그러면 뛸 때 그냥 통과했다).
-    if (!jumping && FENCE_COLLIDERS.length) {
-      const fh = (x, z) => fenceHitMoving(curX, curZ, x, z);
+    if (FENCE_COLLIDERS.length) {
+      const fh = (x, z) => fenceHitMoving(curX, curZ, x, z, jumping);
       if (fh(nx, nz)) {
         if (!fh(nx, curZ)) nz = curZ;
         else if (!fh(curX, nz)) nx = curX;

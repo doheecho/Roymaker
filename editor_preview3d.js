@@ -104,6 +104,8 @@ export function createShapePreview(ctx) {
   const wallSelMat = new THREE.MeshLambertMaterial({ color: 0xf0b45a, side: THREE.DoubleSide });
   const roadMat = new THREE.MeshBasicMaterial({ color: 0x3a3d44, side: THREE.DoubleSide, transparent: true, opacity: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   const fenceMat = new THREE.MeshBasicMaterial({ color: 0xffd23f, side: THREE.DoubleSide, transparent: true, opacity: 0.8 });
+  const fortMat = new THREE.MeshLambertMaterial({ color: 0xb9b6ac, side: THREE.DoubleSide });
+  const fortTrailMat = new THREE.MeshBasicMaterial({ color: 0xc9964c, side: THREE.DoubleSide, transparent: true, opacity: 0.88, polygonOffset: true, polygonOffsetFactor: -1 });
   const placeMat = new THREE.MeshLambertMaterial({ color: 0xf2efe8, transparent: true, opacity: 0.7 });
   const outlineMat = new THREE.LineBasicMaterial({ color: 0xffe14d, depthTest: false, transparent: true });
 
@@ -280,15 +282,41 @@ export function createShapePreview(ctx) {
       root.add(m);
     }
 
-    // ── 울타리(노란 띠, 1.2m) ──
+    // ── 울타리(노란 띠, 1.2m) + 한양도성 성곽(회색 성벽 + 내부 황토 산책로) ──
     const fencePos = [];
+    const fortPos = [];
+    const fortTrailPos = [];
     (ctx.getFences() || []).forEach((f) => {
       if (!f || !f.a || !f.b) return;
-      if (!inBox(f.a[0], f.a[1], 5) && !inBox(f.b[0], f.b[1], 5)) return;
-      const L = Math.hypot(f.b[0] - f.a[0], f.b[1] - f.a[1]), n = Math.max(1, Math.ceil(L / 1.5));
+      if (!inBox(f.a[0], f.a[1], 10) && !inBox(f.b[0], f.b[1], 10)) return;
+      const dx = f.b[0] - f.a[0], dz = f.b[1] - f.a[1];
+      const L = Math.hypot(dx, dz);
+      if (L < 0.2) return;
+      if (f.type === "hanyang_wall") {
+        const ux = dx / L, uz = dz / L;
+        const side = f.innerSide === -1 ? -1 : 1;
+        const ix = -uz * side, iz = ux * side;
+        const n = Math.max(1, Math.ceil(L / 3.4));
+        for (let k = 0; k < n; k++) {
+          const x0 = f.a[0] + (dx * k) / n, z0 = f.a[1] + (dz * k) / n;
+          const x1 = f.a[0] + (dx * (k + 1)) / n, z1 = f.a[1] + (dz * (k + 1)) / n;
+          const ym0 = heightAt(x0, z0), yi0 = heightAt(x0 + ix * 2.2, z0 + iz * 2.2), yo0 = heightAt(x0 - ix * 1.4, z0 - iz * 1.4);
+          const ym1 = heightAt(x1, z1), yi1 = heightAt(x1 + ix * 2.2, z1 + iz * 2.2), yo1 = heightAt(x1 - ix * 1.4, z1 - iz * 1.4);
+          const b0 = Math.min(yo0, ym0, yi0) - 1.0, b1 = Math.min(yo1, ym1, yi1) - 1.0;
+          const t0 = Math.max(yi0, ym0), t1 = Math.max(yi1, ym1);
+          const top0 = Math.max(t0 + 1.8, yo0 + 3.45), top1 = Math.max(t1 + 1.8, yo1 + 3.45);
+          fortPos.push(x0, b0, z0, x1, b1, z1, x1, top1, z1, x0, b0, z0, x1, top1, z1, x0, top0, z0);
+          // 내부 산책로 띠(내부 +1.4m ~ +3.6m)
+          const iax0 = x0 + ix * 1.4, iaz0 = z0 + iz * 1.4, ibx0 = x0 + ix * 3.6, ibz0 = z0 + iz * 3.6;
+          const iax1 = x1 + ix * 1.4, iaz1 = z1 + iz * 1.4, ibx1 = x1 + ix * 3.6, ibz1 = z1 + iz * 3.6;
+          fortTrailPos.push(iax0, t0 + 0.1, iaz0, ibx0, t0 + 0.1, ibz0, ibx1, t1 + 0.1, ibz1, iax0, t0 + 0.1, iaz0, ibx1, t1 + 0.1, ibz1, iax1, t1 + 0.1, iaz1);
+        }
+        return;
+      }
+      const n = Math.max(1, Math.ceil(L / 1.5));
       for (let k = 0; k < n; k++) {
-        const x0 = f.a[0] + ((f.b[0] - f.a[0]) * k) / n, z0 = f.a[1] + ((f.b[1] - f.a[1]) * k) / n;
-        const x1 = f.a[0] + ((f.b[0] - f.a[0]) * (k + 1)) / n, z1 = f.a[1] + ((f.b[1] - f.a[1]) * (k + 1)) / n;
+        const x0 = f.a[0] + (dx * k) / n, z0 = f.a[1] + (dz * k) / n;
+        const x1 = f.a[0] + (dx * (k + 1)) / n, z1 = f.a[1] + (dz * (k + 1)) / n;
         const y0 = heightAt(x0, z0), y1 = heightAt(x1, z1);
         fencePos.push(x0, y0, z0, x1, y1, z1, x1, y1 + 1.2, z1, x0, y0, z0, x1, y1 + 1.2, z1, x0, y0 + 1.2, z0);
       }
@@ -297,6 +325,17 @@ export function createShapePreview(ctx) {
       const geo = new THREE.BufferGeometry();
       geo.setAttribute("position", new THREE.Float32BufferAttribute(fencePos, 3));
       root.add(new THREE.Mesh(geo, fenceMat));
+    }
+    if (fortPos.length) {
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute("position", new THREE.Float32BufferAttribute(fortPos, 3));
+      geo.computeVertexNormals();
+      root.add(new THREE.Mesh(geo, fortMat));
+    }
+    if (fortTrailPos.length) {
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute("position", new THREE.Float32BufferAttribute(fortTrailPos, 3));
+      root.add(new THREE.Mesh(geo, fortTrailMat));
     }
 
     // ── 건물: 실제 3D 모델(없으면 종류별 크기 상자) + 이름 ──
