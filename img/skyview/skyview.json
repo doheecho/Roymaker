@@ -1175,6 +1175,14 @@
   "width": 17.667,
   "depth": 14.5
  },
+ "models/place_광화문.glb": {
+  "file": "img/skyview/place_광화문.webp",
+  "hash": "af99e21e60",
+  "minX": -68.15,
+  "minZ": -24.002,
+  "width": 136.3,
+  "depth": 95.658
+ },
  "models/place_구립금일어린이집.glb": {
   "file": "img/skyview/place_구립금일어린이집.webp",
   "hash": "ac66905988",
@@ -1630,6 +1638,14 @@
   "minZ": -11.17,
   "width": 31,
   "depth": 28.417
+ },
+ "models/place_남산도서관.glb": {
+  "file": "img/skyview/place_남산도서관.webp",
+  "hash": "533035c58c",
+  "minX": -104.326,
+  "minZ": -28.712,
+  "width": 155.621,
+  "depth": 171.966
  },
  "models/place_대림독서실.glb": {
   "file": "img/skyview/place_대림독서실.webp",
@@ -2471,6 +2487,14 @@
   "width": 15.167,
   "depth": 15
  },
+ "models/place_장충체육관.glb": {
+  "file": "img/skyview/place_장충체육관.webp",
+  "hash": "dca92dc048",
+  "minX": -49.999,
+  "minZ": -54,
+  "width": 104.128,
+  "depth": 110
+ },
  "models/place_제주수퍼.glb": {
   "file": "img/skyview/place_제주수퍼.webp",
   "hash": "67c75df42d",
@@ -2686,6 +2710,14 @@
   "minZ": -85.007,
   "width": 216,
   "depth": 170.156
+ },
+ "models/place_한남대교전망카페.glb": {
+  "file": "img/skyview/place_한남대교전망카페.webp",
+  "hash": "ad2c0a8636",
+  "minX": -9.139,
+  "minZ": -13.75,
+  "width": 18.333,
+  "depth": 27.5
  },
  "models/place_한진노변상가.glb": {
   "file": "img/skyview/place_한진노변상가.webp",
