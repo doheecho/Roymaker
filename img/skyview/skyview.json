@@ -1239,6 +1239,14 @@
   "width": 46.417,
   "depth": 31.75
  },
+ "models/place_근정전.glb": {
+  "file": "img/skyview/place_근정전.webp",
+  "hash": "c35668809c",
+  "minX": -28.425,
+  "minZ": -25.625,
+  "width": 56.917,
+  "depth": 51.25
+ },
  "models/place_금남시장.glb": {
   "file": "img/skyview/place_금남시장.webp",
   "hash": "73779045ac",
