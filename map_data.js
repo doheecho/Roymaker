@@ -429,6 +429,8 @@ export const PLACES = [
   { id: 536, name: "", floors: 15, type: "식당", x: 1695.5, z: -1088.8, model: "models/place_블루라군.glb", rotationDeg: -1.8, scaleRatio: 1.4 },
   { id: 537, name: "", floors: 15, type: "식당", x: 1883, z: -818.7, model: "models/place_서울숲삼부상가.glb" },
   { id: 538, name: "숭례문", floors: 15, type: "기타", x: -6748.9, z: -901.6, model: "models/place_숭례문.glb", rotationDeg: -111.5, scaleRatio: 1.5 },
+  { id: 539, name: "광화문", floors: 15, type: "", x: -6529.3, z: -3716.4, model: "models/place_광화문.glb", rotationDeg: 0.7, scaleRatio: 1.5 },
+  { id: 540, name: "근정전", floors: 15, type: "", x: -6522.2, z: -4137, model: "models/place_근정전.glb", rotationDeg: -3.2, scaleRatio: 1.5 },
 ];
 
 // 2026-11-21 갱신: 금호파크힐스 단지 주변(위 네 상수로 폭을 정하던 구간 중 old raw 기준
