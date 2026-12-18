@@ -1687,6 +1687,14 @@
   "width": 27.917,
   "depth": 27.917
  },
+ "models/place_대한민국역사박물관.glb": {
+  "file": "img/skyview/place_대한민국역사박물관.webp",
+  "hash": "0532d073d3",
+  "minX": -27,
+  "minZ": -35.1,
+  "width": 56.164,
+  "depth": 68.25
+ },
  "models/place_대현교회.glb": {
   "file": "img/skyview/place_대현교회.webp",
   "hash": "f02775a7b3",
@@ -1974,6 +1982,14 @@
   "minZ": -22.001,
   "width": 26.083,
   "depth": 34.083
+ },
+ "models/place_세종문화회관.glb": {
+  "file": "img/skyview/place_세종문화회관.webp",
+  "hash": "65c6d03876",
+  "minX": -68.001,
+  "minZ": -71,
+  "width": 136.083,
+  "depth": 142
  },
  "models/place_세즁문화회관.glb": {
   "file": "img/skyview/place_세즁문화회관.webp",
