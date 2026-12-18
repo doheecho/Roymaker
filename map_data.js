@@ -173,7 +173,7 @@ export const PLACES = [
   { id: 250, name: "", floors: 3, type: "식당", x: -526.4, z: 110.4, y: 1.5, model: "models/place_오봉집.glb", scaleRatio: 1.3 },
   { id: 251, name: "", floors: 3, type: "식당", x: -526.9, z: 109.3, y: 1.5, model: "models/place_미소김밥.glb", rotationDeg: 0.4, scaleRatio: 1.3 },
   { id: 252, name: "", floors: 3, type: "식당", x: -522.6, z: 111.1, y: 3, model: "models/place_금이네.glb", rotationDeg: -4.3, scaleRatio: 1.3 },
-  { id: 253, name: "노골새싹어린이공원", floors: 1, type: "공원", x: 123.7, z: -398.5 },
+  { id: 253, name: "논골새싹어린이공원", floors: 1, type: "공원", x: 124.8, z: -399.3 },
   { id: 254, name: "신금호공원", floors: 1, type: "공원", x: -198.7, z: 167.8 },
   { id: 256, name: "", floors: 1, type: "버스정류장", x: 94, z: 262.2, y: 1, model: "models/asset_버스정류장.glb", rotationDeg: 112.5, stopId: "04677" },
   { id: 257, name: "", floors: 1, type: "버스정류장", x: 87.9, z: 335.9, y: 1, model: "models/asset_버스정류장.glb", rotationDeg: -37.4, stopId: "04602" },
@@ -436,7 +436,7 @@ export const PLACES = [
   { id: 543, name: "대한민국역사박물관", floors: 15, type: "박물관", x: -6395, z: -3331.9, model: "models/place_대한민국역사박물관.glb", rotationDeg: 1, scaleRatio: 1.7 },
   { id: 544, name: "남평화상가", floors: 15, type: "아파트", x: -1846.9, z: -2482.2, model: "models/place_남평화상가.glb", scaleRatio: 1.5 },
   { id: 545, name: "남평화상가", floors: 15, type: "아파트", x: -2235.2, z: -2769.3, model: "models/place_동대문종합시장.glb", rotationDeg: 2.2, scaleRatio: 1.2 },
-  { id: 546, name: "남평화상가", floors: 15, type: "아파트", x: -2477.8, z: -2561.1, model: "models/place_평화시장.glb", rotationDeg: 1.1, scaleRatio: 1.7 },
+  { id: 546, name: "평화시장", floors: 15, type: "아파트", x: -2477.8, z: -2561.1, model: "models/place_평화시장.glb", rotationDeg: 1.1, scaleRatio: 1.7 },
   { id: 547, name: "광화문교보빌딩", floors: 15, type: "상가", x: -6389.6, z: -2818.9, model: "models/place_광화문교보빌딩.glb", scaleRatio: 1.5 },
   { id: 548, name: "KT광화문빌딩", floors: 15, type: "상가", x: -6391.2, z: -3038.3, model: "models/place_kt광화문빌딩.glb", scaleRatio: 1.7 },
   { id: 549, name: "정부서울청사", floors: 15, type: "상가", x: -6744.7, z: -3390.2, model: "models/place_정부서울청사본관별관.glb", rotationDeg: 2.5, scaleRatio: 1.8 },
@@ -444,6 +444,8 @@ export const PLACES = [
   { id: 551, name: "정부서울청사", floors: 15, type: "상가", x: -6719.7, z: -3065, model: "models/place_세종문화회관.glb", rotationDeg: 0.9, scaleRatio: 1.5 },
   { id: 552, name: "이순신장군동상", floors: 15, type: "기타", x: -6540.5, z: -3072.7, model: "models/place_이순신장군동상.glb", rotationDeg: 1.2, scaleRatio: 1.5 },
   { id: 553, name: "세종대왕동상", floors: 15, type: "기타", x: -6558.7, z: -3210.2, model: "models/place_세종대왕동상.glb", rotationDeg: 1.2, scaleRatio: 1.5 },
+  { id: 554, name: "광화문역", floors: 1, type: "지하철역", x: -6593.2, z: -2956.6, model: "models/place_신금호역5.glb" },
+  { id: 555, name: "종각역", floors: 1, type: "지하철역", x: -5665.4, z: -2680.4, model: "models/place_신금호역5.glb" },
 ];
 
 // 2026-11-21 갱신: 금호파크힐스 단지 주변(위 네 상수로 폭을 정하던 구간 중 old raw 기준
@@ -1119,6 +1121,7 @@ export const PARKS = [
   { id: 3, x: -485.4, z: -283.1, w: 20, d: 20, rotationDeg: 0 },
   { id: 4, name: "광화문광장", pts: [[-6524.3, -2724.9], [-6514.2, -3177.8], [-6524.3, -3394.2], [-6587, -3394.2], [-6609.2, -3374], [-6657.8, -3367.9], [-6653.7, -3194], [-6605.2, -3187.9], [-6599.1, -2955.4], [-6582.9, -2724.9]] },
   { id: 5, pts: [[-6463.1, -3269.8], [-6322.6, -3272.5], [-6325.9, -3395.6], [-6348.2, -3411.4], [-6469.1, -3397.3]] },
+  { id: 6, name: "대현산배수지공원", pts: [[-546.8, -215.5], [-524.7, -195.2], [-522.9, -126.2], [-517.3, -103.2], [-497.1, -54.4], [-400.4, -45.2], [-373.7, -52.5], [-380.2, -70], [-343.4, -91.2], [-333.2, -83.8], [-292.7, -155.6], [-317.6, -289.1], [-186, -368.3], [-188.7, -395.9], [-192.4, -436.4], [-193.3, -586.4], [-187.8, -724.5], [-246.7, -784.3], [-394, -765], [-421.6, -579], [-452, -560.6], [-457.5, -510], [-453.8, -438.2], [-507.2, -345.2], [-562.4, -331.4], [-544, -258.7]] },
 ];
 
 // 길 중간 횡단보도·신호등 — x,z(raw)는 도로 위 자리(가장 가까운 도로에 붙는다), signal: false면 신호등 없이 횡단보도만.
