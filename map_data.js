@@ -448,6 +448,7 @@ export const PLACES = [
   { id: 555, name: "종각역", floors: 1, type: "지하철역", x: -5665.4, z: -2680.4, model: "models/place_신금호역5.glb" },
   { id: 556, name: "종로3가역", floors: 1, type: "지하철역", x: -4413.6, z: -2729.2, model: "models/place_신금호역5.glb" },
   { id: 557, name: "을지로4가역", floors: 1, type: "지하철역", x: -3578.7, z: -2072, model: "models/place_신금호역5.glb" },
+  { id: 558, name: "동대문역사문화공원역", floors: 1, type: "지하철역", x: -2361, z: -1688.2, model: "models/place_신금호역5.glb", rotationDeg: 77.2 },
 ];
 
 // 2026-11-21 갱신: 금호파크힐스 단지 주변(위 네 상수로 폭을 정하던 구간 중 old raw 기준
