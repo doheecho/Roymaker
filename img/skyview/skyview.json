@@ -1671,6 +1671,14 @@
   "width": 33,
   "depth": 35.25
  },
+ "models/place_동대문종합시장.glb": {
+  "file": "img/skyview/place_동대문종합시장.webp",
+  "hash": "17e81e7f67",
+  "minX": -120,
+  "minZ": -74.625,
+  "width": 240,
+  "depth": 149.375
+ },
  "models/place_동백상가_동.glb": {
   "file": "img/skyview/place_동백상가_동.webp",
   "hash": "34a43de2aa",
