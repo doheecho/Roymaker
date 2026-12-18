@@ -2503,6 +2503,14 @@
   "width": 15.167,
   "depth": 15
  },
+ "models/place_이순신장군동상.glb": {
+  "file": "img/skyview/place_이순신장군동상.webp",
+  "hash": "46678c2d8e",
+  "minX": -8.801,
+  "minZ": -26,
+  "width": 17.667,
+  "depth": 60
+ },
  "models/place_장충체육관.glb": {
   "file": "img/skyview/place_장충체육관.webp",
   "hash": "dca92dc048",
