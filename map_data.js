@@ -446,6 +446,8 @@ export const PLACES = [
   { id: 553, name: "세종대왕동상", floors: 15, type: "기타", x: -6558.7, z: -3210.2, model: "models/place_세종대왕동상.glb", rotationDeg: 1.2, scaleRatio: 1.5 },
   { id: 554, name: "광화문역", floors: 1, type: "지하철역", x: -6593.2, z: -2956.6, model: "models/place_신금호역5.glb" },
   { id: 555, name: "종각역", floors: 1, type: "지하철역", x: -5665.4, z: -2680.4, model: "models/place_신금호역5.glb" },
+  { id: 556, name: "종로3가역", floors: 1, type: "지하철역", x: -4413.6, z: -2729.2, model: "models/place_신금호역5.glb" },
+  { id: 557, name: "을지로4가역", floors: 1, type: "지하철역", x: -3578.7, z: -2072, model: "models/place_신금호역5.glb" },
 ];
 
 // 2026-11-21 갱신: 금호파크힐스 단지 주변(위 네 상수로 폭을 정하던 구간 중 old raw 기준
