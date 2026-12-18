@@ -8,7 +8,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
-import * as MAP_DATA from "./map_data.js?v=20261211e";
+import * as MAP_DATA from "./map_data.js?v=20261218s";
 import { RIVERS, RIVER_BANK_ABOVE, RIVER_BED_BELOW } from "./river_data.js?v=20261207c";
 import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D, isElevatedRoad, roadOneway } from "./road_markings.js?v=20261206a";
 import { FENCE_TYPES, DEFAULT_FENCE_TYPE } from "./fence_types.js?v=20261218a";
@@ -25,6 +25,25 @@ let cityFill = null; // 캐릭터 주변을 실제 성동구처럼 자동으로 
 let aptComplexSystem = null;
 
 const { PLACES, ROAD_SEGMENTS, TREES, PARKS } = MAP_DATA;
+// ── 🚇 지하철역 출입구: 유형 "지하철역" + station(역 이름, data/subway_stations.tsv의 역명) [+ line(노선명)] ──
+// 모델을 따로 안 적으면 노선별 기본 출입구 모델을 쓴다(버스정류장 쉘터처럼 한 번만 받아 자리마다 복사).
+// 맵 에디터에서 위치·방향·모델을 바꾸면 그대로 따른다. 이 출입구는 모두 노선도(지하철 타기) 입구가 되고,
+// 다른 역에서 타고 오면 그 역 출입구 중 하나로 나온다.
+const SUBWAY_LINE_MODELS = {
+  "5호선": "models/place_신금호역5.glb",
+  "2호선": "models/place_상왕십리역2.glb",
+};
+const SUBWAY_DEFAULT_MODEL = "models/place_왕십리역3.glb"; // 그 밖의 노선
+const SUBWAY_EXTRA_MODELS = ["models/place_행당역4.glb"];
+function subwayStationModelFor(line) {
+  return SUBWAY_LINE_MODELS[line] || SUBWAY_DEFAULT_MODEL;
+}
+PLACES.forEach((p) => {
+  if (p.type === "지하철역" && p.station && !p.model) p.model = subwayStationModelFor(p.line);
+});
+const SUBWAY_EXIT_PLACES = PLACES.filter((p) => p.type === "지하철역" && p.station);
+// subway.js(노선도)가 출입구 목록을 가져간다 — data/subway_exits.json에 더해 쓴다
+window.__subwayPlaces3D = SUBWAY_EXIT_PLACES.map((p) => ({ placeId: p.id, station: p.station, line: p.line || null, label: p.exitNo ? `${p.exitNo}번 출구` : "출입구" }));
 // 길 중간 횡단보도·신호등(맵 에디터 "🚦 신호등 추가"로 찍은 곳) — 예전 map_data.js에는 이 목록이 없을 수 있어서
 // 이름을 골라 가져오지 않고(없으면 모듈 전체가 깨진다) 통째로 받아서 있으면 쓴다
 const CROSSWALKS = Array.isArray(MAP_DATA.CROSSWALKS) ? MAP_DATA.CROSSWALKS : [];
@@ -10223,6 +10242,67 @@ function updateBusStopInfoPopup() {
   }
   busStopPopupEl.classList.add("visible");
 }
+// ── 🚇 지하철역 근처 안내 팝업: 출입구 가까이(SUBWAY_INFO_RADIUS) 오면 출입구 위에 노선색·번호·역번호·노선명이 떠 있고,
+// 멀어지면 사라진다(들어갈지 묻는 창과는 따로 — 지나가기만 해도 보인다) ──
+const SUBWAY_INFO_RADIUS = 28 * WORLD_SCALE; // 뜨는 거리(raw 28m)
+const SUBWAY_INFO_HIDE = 34 * WORLD_SCALE; // 사라지는 거리(조금 더 멀리 — 경계에서 깜빡이지 않게)
+let subwayInfoEl = null, subwayInfoPlace = null;
+const subwayInfoV = new THREE.Vector3();
+function subwayInfoHtml(place) {
+  const rows = window.getSubwayStationInfo?.(place.station) || [];
+  // 출입구에 노선을 적어 두었으면 그 노선을 맨 앞에
+  rows.sort((a, b) => (b.line === place.line) - (a.line === place.line));
+  const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const lines = rows.length
+    ? rows.map((r) => `<div class="nb-sw-line${r.planned ? " planned" : ""}"><span class="nb-sw-num" style="background:${r.color}">${esc(r.short)}</span><span class="nb-sw-code" style="border-color:${r.color}">${esc(r.id)}</span><span class="nb-sw-lname">${esc(r.line)}${r.planned ? " (공사 중)" : ""}</span></div>`).join("")
+    : `<div class="nb-sw-line"><span class="nb-sw-lname">${esc(place.line || "지하철")}</span></div>`;
+  const exitTxt = place.exitNo ? `<span class="nb-sw-exit">${esc(place.exitNo)}번 출구</span>` : "";
+  return `<div class="nb-sw-head"><span class="nb-sw-icon">🚇</span><b>${esc(place.station)}역</b>${exitTxt}</div>${lines}`;
+}
+function updateSubwayInfoPopup() {
+  if (!character || !camera || flyMode || busFlowState?.phase === "riding" || !SUBWAY_EXIT_PLACES.length) {
+    if (subwayInfoEl) subwayInfoEl.classList.remove("visible");
+    subwayInfoPlace = null;
+    return;
+  }
+  const cp = character.position;
+  let near = null, bestD = Infinity;
+  for (const p of SUBWAY_EXIT_PLACES) {
+    const d = Math.hypot(cp.x - p.x * WORLD_SCALE, cp.z - p.z * WORLD_SCALE);
+    const lim = p === subwayInfoPlace ? SUBWAY_INFO_HIDE : SUBWAY_INFO_RADIUS;
+    if (d <= lim && d < bestD) { bestD = d; near = p; }
+  }
+  if (!near) {
+    if (subwayInfoEl) subwayInfoEl.classList.remove("visible");
+    subwayInfoPlace = null;
+    return;
+  }
+  if (!subwayInfoEl) {
+    const host = busStopPopupEl?.parentElement || renderer?.domElement?.parentElement;
+    if (!host) return;
+    subwayInfoEl = document.createElement("div");
+    subwayInfoEl.className = "nb-subway-info";
+    host.appendChild(subwayInfoEl);
+  }
+  if (subwayInfoPlace !== near) {
+    subwayInfoPlace = near;
+    subwayInfoEl.innerHTML = subwayInfoHtml(near);
+  }
+  // 출입구 지붕 위(raw 약 5.5m)에 붙여 화면에 띄운다 — 화면 밖이면 가장자리에 붙잡아 둔다
+  const x = near.x * WORLD_SCALE, z = near.z * WORLD_SCALE;
+  subwayInfoV.set(x, groundHeightAt(x, z, getTerrainY(x, z)) + 5.5 * WORLD_SCALE, z).project(camera);
+  const host = subwayInfoEl.parentElement;
+  const W = host.clientWidth, H = host.clientHeight;
+  // 출입구가 화면 밖(뒤·하늘을 올려다볼 때 등)이면 잠깐 숨긴다 — 다시 보이면 그 위에 뜬다
+  if (subwayInfoV.z > 1 || Math.abs(subwayInfoV.x) > 1.15 || Math.abs(subwayInfoV.y) > 1.15) { subwayInfoEl.classList.remove("visible"); return; }
+  let sx = (subwayInfoV.x * 0.5 + 0.5) * W, sy = (-subwayInfoV.y * 0.5 + 0.5) * H;
+  const ew = subwayInfoEl.offsetWidth || 180, eh = subwayInfoEl.offsetHeight || 80;
+  sx = Math.max(ew / 2 + 8, Math.min(W - ew / 2 - 8, sx));
+  sy = Math.max(eh + 8, Math.min(H - 8, sy));
+  subwayInfoEl.style.left = `${sx.toFixed(1)}px`;
+  subwayInfoEl.style.top = `${sy.toFixed(1)}px`;
+  subwayInfoEl.classList.add("visible");
+}
 window.setBusPromptBusy = function setBusPromptBusy(v) {
   busPromptBusy = !!v;
 };
@@ -10347,7 +10427,7 @@ const BUS_STOP_SCALE = 1.5;
 function placeScaleRatio(place) {
   return place.scaleRatio ?? (place.type === "버스정류장" ? BUS_STOP_SCALE : 1);
 }
-const SHARED_PLACE_MODEL_PATHS = new Set(["models/asset_버스정류장.glb"]);
+const SHARED_PLACE_MODEL_PATHS = new Set(["models/asset_버스정류장.glb", ...Object.values(SUBWAY_LINE_MODELS), SUBWAY_DEFAULT_MODEL, ...SUBWAY_EXTRA_MODELS]);
 const sharedPlaceModelCache = {}; // path → 원본 gltf.scene(절대 직접 쓰지 않고 clone()만 꺼내 쓴다)
 
 function loadPlaceModelInto(entry) {
@@ -11393,14 +11473,14 @@ const suppressedRemoteGates = new Set();
 
 function buildRemoteGateZones() {
   const cfg = window.getWorld3DTriggers?.();
-  const gate = cfg?.remoteGate;
-  if (!gate || !Array.isArray(gate.gatePlace3dIds)) return [];
+  const gate = cfg?.remoteGate || {};
   if (remoteGateZonesCache && remoteGateSourceRef === cfg) return remoteGateZonesCache;
   remoteGateSourceRef = cfg;
   const enterR = (gate.radiusRaw ?? 20) * WORLD_SCALE;
   const exitR = enterR + TRIGGER_HYSTERESIS_RAW * WORLD_SCALE;
   const zones = [];
-  for (const pid of gate.gatePlace3dIds) {
+  const ids = new Set([...(Array.isArray(gate.gatePlace3dIds) ? gate.gatePlace3dIds : []), ...SUBWAY_EXIT_PLACES.map((p) => p.id)]);
+  for (const pid of ids) {
     const place = PLACES.find((p) => p.id === pid);
     if (!place) continue;
     zones.push({
@@ -13707,12 +13787,24 @@ function updateCamera() {
   const terrOff = terrainAt(character.position.x, character.position.z);
   const groundTy = groundHeightAt(character.position.x, character.position.z, character.position.y) + terrOff;
   const ty = character.position.y + terrOff;
-  const x = character.position.x + camDistance * Math.cos(camPitch) * Math.sin(camYaw);
-  // 아래를 볼 때(pitch < 0)는 카메라가 땅 밑으로 내려가지 않게 바닥 위에 머문다
-  const y = Math.max(0.25 + groundTy, ty + camDistance * Math.sin(camPitch) + CAM_LOOK_Y);
-  const z = character.position.z + camDistance * Math.cos(camPitch) * Math.cos(camYaw);
+  const lookY = ty + CAM_LOOK_Y;
+  const floorY = 0.25 + groundTy;
+  // 카메라가 땅에 닿는 각도 — 그보다 더 아래로 끌면(올려다보기) 카메라는 땅 위 그 자리에 두고
+  // 시선만 하늘 쪽으로 더 든다(끌어내린 만큼, 거의 머리 위까지). 위·아래·옆 어디든 볼 수 있다.
+  const groundPitch = Math.asin(Math.max(-1, Math.min(1, (floorY - lookY) / camDistance)));
+  const posPitch = Math.max(camPitch, groundPitch);
+  const h = camDistance * Math.cos(posPitch);
+  const x = character.position.x + h * Math.sin(camYaw);
+  const y = Math.max(floorY, lookY + camDistance * Math.sin(posPitch));
+  const z = character.position.z + h * Math.cos(camYaw);
   camera.position.set(x, y, z);
-  camera.lookAt(character.position.x, ty + CAM_LOOK_Y, character.position.z);
+  if (camPitch < groundPitch) {
+    const base = Math.atan2(lookY - y, Math.max(1e-3, h)); // 땅에 닿았을 때 캐릭터를 보던 각도
+    const up = Math.min(1.5, base + (groundPitch - camPitch)); // 더 끈 만큼 올려다본다
+    camera.lookAt(character.position.x, y + Math.max(1e-3, h) * Math.tan(up), character.position.z);
+  } else {
+    camera.lookAt(character.position.x, lookY, character.position.z);
+  }
 }
 
 function animate() {
@@ -13734,6 +13826,7 @@ function animate() {
   updateRemoteGateTriggers();
   updateBusStopProximity();
   updateBusStopInfoPopup();
+  updateSubwayInfoPopup();
   updateEnemies(dt);
   updateStrangers(dt);
   updateFriends(dt);

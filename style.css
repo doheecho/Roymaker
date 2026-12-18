@@ -2444,3 +2444,27 @@ li:last-child { border-bottom: none; }
 .subway-modal.riding .subway-close { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) { .sw-banner { animation: none; } }
 @media (max-width: 600px) { .subway-modal { padding: 0; } .subway-card { border-radius: 0; height: 100%; } }
+/* 🚇 지하철역 근처 안내 팝업(출입구 위에 떠 있음) */
+.nb-subway-info {
+  position: absolute; z-index: 11; left: 0; top: 0;
+  transform: translate(-50%, -100%) scale(0.92); transform-origin: 50% 100%;
+  min-width: 150px; max-width: min(70vw, 240px);
+  padding: 9px 11px 8px; border-radius: 10px;
+  background: #fff; color: #1d2330; border-top: 5px solid #2b3445;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+  pointer-events: none; opacity: 0; transition: opacity 0.35s ease, transform 0.35s ease;
+  font-family: system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+}
+.nb-subway-info.visible { opacity: 1; transform: translate(-50%, -100%) scale(1); }
+.nb-subway-info::after {
+  content: ""; position: absolute; left: 50%; bottom: -7px; margin-left: -7px;
+  border: 7px solid transparent; border-bottom: 0; border-top-color: #fff;
+}
+.nb-sw-head { display: flex; align-items: center; gap: 5px; font-size: 16px; margin-bottom: 6px; white-space: nowrap; }
+.nb-sw-icon { font-size: 15px; }
+.nb-sw-exit { margin-left: auto; font-size: 11px; font-weight: 700; color: #1d2330; background: #ffd23f; border-radius: 4px; padding: 1px 5px; }
+.nb-sw-line { display: flex; align-items: center; gap: 6px; font-size: 12px; margin-top: 4px; white-space: nowrap; }
+.nb-sw-line.planned { opacity: 0.6; }
+.nb-sw-num { min-width: 22px; height: 22px; padding: 0 5px; box-sizing: border-box; border-radius: 11px; color: #fff; font-weight: 800; font-size: 12px; display: inline-flex; align-items: center; justify-content: center; }
+.nb-sw-code { border: 2px solid; border-radius: 10px; padding: 0 6px; font-weight: 700; font-size: 11px; line-height: 16px; }
+.nb-sw-lname { color: #4a5263; font-weight: 600; }

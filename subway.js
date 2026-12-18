@@ -51,6 +51,7 @@ SUBWAY.ready = Promise.all([
       SUBWAY.exits[name] = v.exits || [];
       (v.exits || []).forEach((e) => (SUBWAY.gateToName[e.placeId] = name));
     });
+    subwayMergePlaceExits();
     return true;
   })
   .catch((err) => {
@@ -114,16 +115,37 @@ function parseSubwayStations(tsv) {
   });
 }
 
+// 거리 모험 지도(map_data.js)에 유형 "지하철역"으로 놓인 출입구(neighborhood3d.js가 window.__subwayPlaces3D로 알려 준다)
+// 도 출입구로 쓴다. 모듈이 늦게 읽힐 수 있어서 쓸 때마다 한 번 더 확인한다.
+function subwayMergePlaceExits() {
+  const list = window.__subwayPlaces3D;
+  if (!Array.isArray(list) || SUBWAY.mergedPlaces === list) return;
+  SUBWAY.mergedPlaces = list;
+  list.forEach((e) => {
+    if (SUBWAY.gateToName[e.placeId]) return;
+    (SUBWAY.exits[e.station] ||= []).push({ placeId: e.placeId, label: e.label });
+    SUBWAY.gateToName[e.placeId] = e.station;
+  });
+}
+// 역 이름 → 그 역을 지나는 노선들 [{ line, id, color, short }] (역 근처 안내 팝업용)
+window.getSubwayStationInfo = function getSubwayStationInfo(name) {
+  const rows = Object.values(SUBWAY.byId).filter((s) => s.name === name);
+  if (!rows.length) return null;
+  return rows.map((s) => ({ line: s.line, id: s.id, color: subwayLineColor(s.line), short: subwayLineShort(s.line), planned: SUBWAY_PLANNED.has(s.line) }));
+};
 function subwayGroupByName(name) {
   return SUBWAY.groups.find((g) => g.names.includes(name)) || null;
 }
 function subwayGroupReady(g) {
+  subwayMergePlaceExits();
   return !!g && g.names.some((n) => (SUBWAY.exits[n] || []).length);
 }
 function subwayExitsOf(g) {
+  subwayMergePlaceExits();
   return g.names.flatMap((n) => SUBWAY.exits[n] || []);
 }
 window.getSubwayGateName = function getSubwayGateName(placeId) {
+  subwayMergePlaceExits();
   const n = SUBWAY.gateToName[placeId];
   return n ? `${n}역` : null;
 };
@@ -666,6 +688,7 @@ async function subwayRideScreen(route, fromG, toG) {
 window.openSubwayGate = async function openSubwayGate(placeId) {
   await SUBWAY.ready;
   // "sw:<역 묶음 key>" = 지도에 없는 역에 내렸을 때 세운 임시 입구
+  subwayMergePlaceExits();
   const virtual = typeof placeId === "string" && placeId.startsWith("sw:");
   const name = virtual ? null : SUBWAY.gateToName[placeId];
   const fromGroup = virtual ? SUBWAY.groups.find((g) => g.key === placeId.slice(3)) || null : name ? subwayGroupByName(name) : null;
