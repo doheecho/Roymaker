@@ -1,0 +1,2213 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>대한민국역사박물관 3D 모델러 v3 (1~3층 필로티·캐노피 복원)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;700;900&family=Oswald:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background-color: #111827;
+      color: #f8fafc;
+      font-family: 'IBM Plex Sans KR', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+      user-select: none; -webkit-user-select: none;
+    }
+    #canvas-container {
+      width: 100%; height: 100%; position: relative; background-color: #111827;
+    }
+    canvas { display: block; width: 100%; height: 100%; }
+
+    /* Loading & Error Overlay */
+    #loading-overlay {
+      position: fixed; inset: 0; z-index: 100;
+      background: #111827;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 14px; padding: 24px; text-align: center;
+      transition: opacity 0.35s ease;
+    }
+    .spinner {
+      width: 46px; height: 46px; border-radius: 50%;
+      border: 4px solid rgba(148, 163, 184, 0.2);
+      border-top-color: #38bdf8;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    #error-box {
+      display: none; max-width: 520px; padding: 16px 20px; border-radius: 12px;
+      background: rgba(127, 29, 29, 0.88); border: 1px solid #f87171;
+      color: #fecaca; font-size: 13px; line-height: 1.5; text-align: left;
+    }
+
+    /* Glassmorphic HUD Panel */
+    #hud {
+      position: fixed; top: 14px; left: 14px; z-index: 30;
+      width: 372px; max-width: calc(100vw - 28px); max-height: calc(100vh - 28px);
+      background: rgba(15, 23, 42, 0.92);
+      backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      border-radius: 16px;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.58);
+      display: flex; flex-direction: column; overflow: hidden;
+    }
+    #hud-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 14px;
+      background: rgba(30, 41, 59, 0.92);
+      border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+      cursor: pointer; flex-shrink: 0;
+    }
+    .hud-title { font-size: 15px; font-weight: 700; letter-spacing: -0.02em; color: #f8fafc; }
+    .version-badge {
+      display: inline-block; margin-top: 4px; padding: 2.5px 8px; border-radius: 6px;
+      background: rgba(16, 185, 129, 0.22); border: 1px solid rgba(52, 211, 153, 0.55);
+      font-size: 10.5px; font-weight: 700; color: #6ee7b7;
+    }
+    .history-note {
+      margin-top: 4px; font-size: 10px; color: #94a3b8; line-height: 1.35;
+    }
+    #toggle-hud-btn {
+      background: rgba(255,255,255,0.08); border: none; color: #cbd5e1;
+      width: 28px; height: 28px; border-radius: 8px; cursor: pointer;
+      font-size: 13px; display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    #toggle-hud-btn:hover { background: rgba(255,255,255,0.18); color: #fff; }
+    #hud-body {
+      padding: 12px 14px; display: flex; flex-direction: column; gap: 11px;
+      overflow-y: auto; scrollbar-width: thin; scrollbar-color: #475569 transparent;
+    }
+    #hud.collapsed #hud-body { display: none; }
+
+    /* GLB Download Button */
+    #export-btn {
+      width: 100%; padding: 12px 14px; border: none; border-radius: 12px;
+      background: linear-gradient(135deg, #0284c7 0%, #1d4ed8 100%);
+      color: #ffffff; font-family: inherit; font-size: 13.5px; font-weight: 700;
+      cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;
+      box-shadow: 0 6px 18px rgba(29, 78, 216, 0.45);
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+    #export-btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
+    #export-btn:active { transform: translateY(0); }
+    #export-btn:disabled { opacity: 0.65; cursor: wait; }
+    #export-status {
+      font-size: 11px; color: #38bdf8; text-align: center; min-height: 15px; margin-top: 4px;
+      word-break: keep-all;
+    }
+    #export-status.err { color: #f87171; font-weight: 700; }
+
+    .sec-label {
+      font-size: 10.5px; font-weight: 700; color: #94a3b8;
+      letter-spacing: 0.03em; margin-bottom: 5px;
+    }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 5px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+
+    .btn-pill {
+      padding: 8px 6px; border-radius: 9px;
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      background: rgba(30, 41, 59, 0.78);
+      color: #e2e8f0; font-family: inherit; font-size: 11px; font-weight: 600;
+      cursor: pointer; transition: all 0.15s ease; text-align: center;
+    }
+    .btn-pill:hover { background: rgba(56, 189, 248, 0.22); border-color: #38bdf8; color: #fff; }
+    .btn-pill.active { background: rgba(14, 165, 233, 0.35); border-color: #38bdf8; color: #fff; font-weight: 700; }
+
+    .info-box {
+      background: rgba(15, 23, 42, 0.74);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      border-radius: 10px; padding: 8px 10px;
+      display: flex; flex-direction: column; gap: 3px;
+      font-size: 11px; color: #cbd5e1;
+    }
+    .info-row { display: flex; justify-content: space-between; align-items: center; }
+    .info-val { font-weight: 700; color: #38bdf8; }
+
+    /* Toast with Direct Fallback Download Link */
+    #toast {
+      position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%) translateY(24px);
+      background: rgba(15, 23, 42, 0.96); color: #f8fafc;
+      border: 1px solid rgba(56, 189, 248, 0.6);
+      padding: 10px 18px; border-radius: 999px; font-size: 12.5px; font-weight: 700;
+      opacity: 0; pointer-events: none; transition: all 0.3s ease; z-index: 60;
+      box-shadow: 0 10px 28px rgba(0,0,0,0.55);
+      display: flex; align-items: center; gap: 10px; max-width: calc(100vw - 24px);
+    }
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); pointer-events: auto; }
+    #toast a {
+      color: #38bdf8; text-decoration: underline; font-weight: 700; white-space: nowrap;
+    }
+
+    #hint-bar {
+      position: fixed; bottom: 12px; right: 14px; z-index: 20;
+      display: flex; flex-direction: column; align-items: flex-end; gap: 5px;
+      pointer-events: none;
+    }
+    .hint-pill {
+      background: rgba(15, 23, 42, 0.85); backdrop-filter: blur(8px);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      padding: 5px 12px; border-radius: 999px;
+      font-size: 11px; color: #cbd5e1;
+    }
+    .hint-pill strong { color: #38bdf8; }
+    @media (max-width: 640px) {
+      #hint-bar { display: none; }
+      #hud { width: 310px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="loading-overlay">
+    <div class="spinner" id="loading-spinner"></div>
+    <div id="loading-title" style="font-size: 15px; font-weight: 700;">대한민국역사박물관 3D 모델러 v3 초기화 중...</div>
+    <div id="loading-sub" style="font-size: 12px; color: #94a3b8;">1~3층 개방형 필로티 회랑·캐노피 복원 · 48m × 65m · 지하 1층(B1) · GLB 2.0</div>
+    <div id="error-box"></div>
+  </div>
+
+  <div id="canvas-container"></div>
+
+  <div id="hud">
+    <div id="hud-header">
+      <div>
+        <div class="hud-title">대한민국역사박물관 3D 모델러</div>
+        <div class="version-badge">v3 · 1~3층 필로티 복원</div>
+        <div class="history-note">v1: 기준본 → v2: 내장 GLB 2.0 직렬화 → v3: 1~3층 후퇴형 필로티 회랑·계단·캐노피 정밀 복원</div>
+      </div>
+      <button id="toggle-hud-btn" title="패널 접기/펼치기">▾</button>
+    </div>
+    <div id="hud-body">
+      <div>
+        <button id="export-btn">
+          <span>⬇</span><span>GLB 다운로드 (v3 .glb)</span>
+        </button>
+        <div id="export-status"></div>
+      </div>
+
+      <div>
+        <div class="sec-label">카메라 시점 프리셋</div>
+        <div class="grid-2">
+          <button class="btn-pill active" data-cam="nwPiloti">북서 필로티·광화벽화</button>
+          <button class="btn-pill" data-cam="overview">전체 조감도</button>
+          <button class="btn-pill" data-cam="northPiloti">북측 필로티 회랑</button>
+          <button class="btn-pill" data-cam="west">서측 정면·배너</button>
+          <button class="btn-pill" data-cam="sePiloti">동남측 계단형·필로티</button>
+          <button class="btn-pill" data-cam="sky">스카이뷰 비율 (48×65m)</button>
+          <button class="btn-pill" data-cam="b1" style="grid-column: span 2;">지하 1층 (B1) 화강석 구조 확인</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="sec-label">광화벽화 곡면 LED 콘텐츠 전환</div>
+        <div class="grid-2">
+          <button class="btn-pill active" data-led="1">광화벽화 · 서울의 빛</button>
+          <button class="btn-pill" data-led="2">역사의 물결 · 대한민국</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="sec-label">지표면·도로 가이드 (GLB 추출 제외)</div>
+        <div class="grid-3">
+          <button class="btn-pill active" data-ground="show">표시</button>
+          <button class="btn-pill" data-ground="semi">반투명</button>
+          <button class="btn-pill" data-ground="hide">숨김</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="sec-label">조명 모드</div>
+        <div class="grid-2">
+          <button class="btn-pill active" data-light="day">주간 조명</button>
+          <button class="btn-pill" data-light="night">야간 조명</button>
+        </div>
+      </div>
+
+      <div class="info-box">
+        <div class="info-row"><span>버전 이력</span><span class="info-val">v3 (1~3층 필로티 완전 복원)</span></div>
+        <div class="info-row"><span>스카이뷰 실측 비율</span><span class="info-val">48m × 65m (1 : 1.354)</span></div>
+        <div class="info-row"><span>1~3층 입면 구조</span><span class="info-val">5.8m 후퇴 개방형 필로티 + 4F 캐노피</span></div>
+        <div class="info-row"><span>지하 1층 (B1) 기초</span><span class="info-val">-4.5m ~ 0.0m 화강석 연장</span></div>
+        <div class="info-row"><span>메시 / 삼각형 수</span><span class="info-val" id="stats-val">계산 중...</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+  <div id="hint-bar">
+    <div class="hint-pill"><strong>v3</strong> · 서울 종로구 세종대로 198 · 48m × 65m · 1~3층 개방형 필로티 · B1(-4.5m)</div>
+    <div class="hint-pill">좌클릭: 회전 · 우클릭: 이동 · 휠: 확대/축소</div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =======================================================================
+      // 1. RESILIENT UMD SCRIPT LOADER (jsDelivr -> unpkg FALLBACKS)
+      // =======================================================================
+      function showFatalError(msg) {
+        var spinner = document.getElementById('loading-spinner');
+        var title = document.getElementById('loading-title');
+        var errBox = document.getElementById('error-box');
+        if (spinner) spinner.style.display = 'none';
+        if (title) title.textContent = '3D 엔진 초기화 오류';
+        if (errBox) {
+          errBox.style.display = 'block';
+          errBox.innerHTML = '<strong>오류 상세:</strong><br>' + msg;
+        }
+      }
+
+      function loadScriptWithFallback(urls) {
+        return new Promise(function (resolve, reject) {
+          var idx = 0;
+          function tryNext() {
+            if (idx >= urls.length) {
+              reject(new Error('스크립트 로드 실패: ' + urls.join(', ')));
+              return;
+            }
+            var s = document.createElement('script');
+            s.src = urls[idx];
+            s.async = false;
+            s.onload = function () { resolve(urls[idx]); };
+            s.onerror = function () {
+              idx++;
+              tryNext();
+            };
+            document.head.appendChild(s);
+          }
+          tryNext();
+        });
+      }
+
+      function loadThreeDependencies() {
+        var ver = '0.147.0';
+        return loadScriptWithFallback([
+          'https://cdn.jsdelivr.net/npm/three@' + ver + '/build/three.min.js',
+          'https://unpkg.com/three@' + ver + '/build/three.min.js'
+        ]).then(function () {
+          return loadScriptWithFallback([
+            'https://cdn.jsdelivr.net/npm/three@' + ver + '/examples/js/controls/OrbitControls.js',
+            'https://unpkg.com/three@' + ver + '/examples/js/controls/OrbitControls.js'
+          ]);
+        });
+      }
+
+      // =======================================================================
+      // 2. SELF-CONTAINED KHRONOS GLTF 2.0 BINARY (.GLB) SERIALIZER
+      // =======================================================================
+      function buildGLB2Binary(rootGroup) {
+        rootGroup.updateMatrixWorld(true);
+
+        var gltf = {
+          asset: {
+            version: '2.0',
+            generator: 'NMKH-Architectural-GLB2-Builder-v3'
+          },
+          scene: 0,
+          scenes: [{ nodes: [] }],
+          nodes: [],
+          meshes: [],
+          accessors: [],
+          bufferViews: [],
+          materials: [],
+          textures: [],
+          images: [],
+          samplers: [
+            {
+              magFilter: 9729, // LINEAR
+              minFilter: 9987, // LINEAR_MIPMAP_LINEAR
+              wrapS: 10497,    // REPEAT
+              wrapT: 10497     // REPEAT
+            }
+          ],
+          buffers: [{ byteLength: 0 }]
+        };
+
+        var binChunks = [];
+        var binByteOffset = 0;
+
+        function appendBinBytes(uint8Arr) {
+          var alignedOffset = (binByteOffset + 3) & ~3;
+          var padBefore = alignedOffset - binByteOffset;
+          if (padBefore > 0) {
+            binChunks.push(new Uint8Array(padBefore));
+            binByteOffset += padBefore;
+          }
+          var startOffset = binByteOffset;
+          binChunks.push(uint8Arr);
+          binByteOffset += uint8Arr.byteLength;
+          var padAfter = (4 - (binByteOffset % 4)) % 4;
+          if (padAfter > 0) {
+            binChunks.push(new Uint8Array(padAfter));
+            binByteOffset += padAfter;
+          }
+          return startOffset;
+        }
+
+        function addBufferView(uint8Arr, target) {
+          var byteOffset = appendBinBytes(uint8Arr);
+          var bv = {
+            buffer: 0,
+            byteOffset: byteOffset,
+            byteLength: uint8Arr.byteLength
+          };
+          if (target) bv.target = target;
+          var idx = gltf.bufferViews.length;
+          gltf.bufferViews.push(bv);
+          return idx;
+        }
+
+        function addAccessor(bufferViewIdx, componentType, count, type, minVals, maxVals) {
+          var acc = {
+            bufferView: bufferViewIdx,
+            componentType: componentType,
+            count: count,
+            type: type
+          };
+          if (minVals && maxVals) {
+            acc.min = minVals;
+            acc.max = maxVals;
+          }
+          var idx = gltf.accessors.length;
+          gltf.accessors.push(acc);
+          return idx;
+        }
+
+        var textureMap = new Map();
+
+        function getOrAddTexture(threeTex) {
+          if (!threeTex || !threeTex.image) return null;
+          if (textureMap.has(threeTex)) return textureMap.get(threeTex);
+
+          var imgEl = threeTex.image;
+          var w = imgEl.width || imgEl.naturalWidth || 0;
+          var h = imgEl.height || imgEl.naturalHeight || 0;
+          if (w <= 0 || h <= 0) return null;
+
+          var canvas = imgEl;
+          if (!(imgEl instanceof HTMLCanvasElement)) {
+            canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            var ctx = canvas.getContext('2d');
+            if (!ctx) return null;
+            ctx.drawImage(imgEl, 0, 0, w, h);
+          }
+
+          var dataUrl = '';
+          try {
+            dataUrl = canvas.toDataURL('image/png');
+          } catch (e) {
+            return null;
+          }
+          if (!dataUrl || dataUrl.indexOf(',') === -1) return null;
+
+          var b64 = dataUrl.split(',')[1];
+          var rawStr = atob(b64);
+          var pngBytes = new Uint8Array(rawStr.length);
+          for (var i = 0; i < rawStr.length; i++) {
+            pngBytes[i] = rawStr.charCodeAt(i);
+          }
+
+          var bvIdx = addBufferView(pngBytes, 0);
+          var imgIdx = gltf.images.length;
+          gltf.images.push({
+            bufferView: bvIdx,
+            mimeType: 'image/png'
+          });
+
+          var texIdx = gltf.textures.length;
+          gltf.textures.push({
+            sampler: 0,
+            source: imgIdx
+          });
+
+          textureMap.set(threeTex, texIdx);
+          return texIdx;
+        }
+
+        var materialMap = new Map();
+
+        function getOrAddMaterial(threeMat) {
+          if (!threeMat) {
+            threeMat = new THREE.MeshStandardMaterial({ color: 0xcccccc, roughness: 0.7 });
+          }
+          if (materialMap.has(threeMat)) return materialMap.get(threeMat);
+
+          var r = 1, g = 1, b = 1;
+          if (threeMat.color) {
+            r = threeMat.color.r;
+            g = threeMat.color.g;
+            b = threeMat.color.b;
+          }
+          var alpha = threeMat.transparent ? (typeof threeMat.opacity === 'number' ? threeMat.opacity : 1.0) : 1.0;
+
+          var pbr = {
+            baseColorFactor: [r, g, b, alpha],
+            metallicFactor: typeof threeMat.metalness === 'number' ? threeMat.metalness : 0.0,
+            roughnessFactor: typeof threeMat.roughness === 'number' ? threeMat.roughness : 0.85
+          };
+
+          var baseTexIdx = getOrAddTexture(threeMat.map);
+          if (baseTexIdx !== null) {
+            pbr.baseColorTexture = { index: baseTexIdx };
+          }
+
+          var gltfMat = {
+            name: threeMat.name || ('Mat_' + gltf.materials.length),
+            pbrMetallicRoughness: pbr,
+            doubleSided: threeMat.side === THREE.DoubleSide
+          };
+
+          if (threeMat.transparent && alpha < 0.999) {
+            gltfMat.alphaMode = 'BLEND';
+          }
+
+          if (threeMat.isMeshBasicMaterial && baseTexIdx !== null) {
+            gltfMat.emissiveFactor = [1.0, 1.0, 1.0];
+            gltfMat.emissiveTexture = { index: baseTexIdx };
+          } else if (threeMat.emissiveMap) {
+            var emTexIdx = getOrAddTexture(threeMat.emissiveMap);
+            if (emTexIdx !== null) {
+              var ei = typeof threeMat.emissiveIntensity === 'number' ? Math.max(0.25, threeMat.emissiveIntensity) : 0.5;
+              var er = threeMat.emissive ? threeMat.emissive.r * ei : ei;
+              var eg = threeMat.emissive ? threeMat.emissive.g * ei : ei;
+              var eb = threeMat.emissive ? threeMat.emissive.b * ei : ei;
+              gltfMat.emissiveFactor = [Math.min(1, er), Math.min(1, eg), Math.min(1, eb)];
+              gltfMat.emissiveTexture = { index: emTexIdx };
+            }
+          }
+
+          var matIdx = gltf.materials.length;
+          gltf.materials.push(gltfMat);
+          materialMap.set(threeMat, matIdx);
+          return matIdx;
+        }
+
+        function buildMeshForObject(meshObj) {
+          var srcGeo = meshObj.geometry;
+          if (!srcGeo || !srcGeo.attributes || !srcGeo.attributes.position) return null;
+
+          var geo = srcGeo.clone();
+          if (!geo.attributes.normal) {
+            geo.computeVertexNormals();
+          }
+
+          var posAttr = geo.attributes.position;
+          var normAttr = geo.attributes.normal;
+          var uvAttr = geo.attributes.uv;
+          var vCount = posAttr.count;
+          if (vCount === 0) return null;
+
+          var posArray = new Float32Array(vCount * 3);
+          var normArray = new Float32Array(vCount * 3);
+          var uvArray = uvAttr ? new Float32Array(vCount * 2) : null;
+
+          var minX = Infinity, minY = Infinity, minZ = Infinity;
+          var maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
+
+          for (var i = 0; i < vCount; i++) {
+            var px = posAttr.getX(i);
+            var py = posAttr.getY(i);
+            var pz = posAttr.getZ(i);
+            posArray[i * 3] = px;
+            posArray[i * 3 + 1] = py;
+            posArray[i * 3 + 2] = pz;
+
+            if (px < minX) minX = px;
+            if (py < minY) minY = py;
+            if (pz < minZ) minZ = pz;
+            if (px > maxX) maxX = px;
+            if (py > maxY) maxY = py;
+            if (pz > maxZ) maxZ = pz;
+
+            var nx = normAttr.getX(i);
+            var ny = normAttr.getY(i);
+            var nz = normAttr.getZ(i);
+            var nl = Math.hypot(nx, ny, nz);
+            if (nl > 1e-6) {
+              nx /= nl; ny /= nl; nz /= nl;
+            } else {
+              nx = 0; ny = 1; nz = 0;
+            }
+            normArray[i * 3] = nx;
+            normArray[i * 3 + 1] = ny;
+            normArray[i * 3 + 2] = nz;
+
+            if (uvArray) {
+              uvArray[i * 2] = uvAttr.getX(i);
+              uvArray[i * 2 + 1] = 1.0 - uvAttr.getY(i);
+            }
+          }
+
+          var posBv = addBufferView(new Uint8Array(posArray.buffer), 34962);
+          var posAcc = addAccessor(posBv, 5126, vCount, 'VEC3', [minX, minY, minZ], [maxX, maxY, maxZ]);
+
+          var normBv = addBufferView(new Uint8Array(normArray.buffer), 34962);
+          var normAcc = addAccessor(normBv, 5126, vCount, 'VEC3');
+
+          var uvAcc = null;
+          if (uvArray) {
+            var uvBv = addBufferView(new Uint8Array(uvArray.buffer), 34962);
+            uvAcc = addAccessor(uvBv, 5126, vCount, 'VEC2');
+          }
+
+          var baseAttributes = {
+            POSITION: posAcc,
+            NORMAL: normAcc
+          };
+          if (uvAcc !== null) {
+            baseAttributes.TEXCOORD_0 = uvAcc;
+          }
+
+          var primitives = [];
+          var isMultiMat = Array.isArray(meshObj.material) && geo.groups && geo.groups.length > 0;
+          var idxAttr = geo.index;
+
+          if (isMultiMat) {
+            for (var g = 0; g < geo.groups.length; g++) {
+              var grp = geo.groups[g];
+              var mat = meshObj.material[grp.materialIndex] || meshObj.material[0];
+              var matIdx = getOrAddMaterial(mat);
+              var count = grp.count;
+              var start = grp.start;
+
+              var subIndices = vCount > 65535 ? new Uint32Array(count) : new Uint16Array(count);
+              for (var k = 0; k < count; k++) {
+                subIndices[k] = idxAttr ? idxAttr.getX(start + k) : (start + k);
+              }
+              var idxBv = addBufferView(new Uint8Array(subIndices.buffer), 34963);
+              var idxAcc = addAccessor(idxBv, vCount > 65535 ? 5125 : 5123, count, 'SCALAR');
+
+              primitives.push({
+                attributes: baseAttributes,
+                indices: idxAcc,
+                material: matIdx,
+                mode: 4
+              });
+            }
+          } else {
+            var singleMat = Array.isArray(meshObj.material) ? meshObj.material[0] : meshObj.material;
+            var singleMatIdx = getOrAddMaterial(singleMat);
+            var prim = {
+              attributes: baseAttributes,
+              material: singleMatIdx,
+              mode: 4
+            };
+            if (idxAttr) {
+              var idxCount = idxAttr.count;
+              var fullIndices = vCount > 65535 ? new Uint32Array(idxCount) : new Uint16Array(idxCount);
+              for (var m = 0; m < idxCount; m++) {
+                fullIndices[m] = idxAttr.getX(m);
+              }
+              var fullIdxBv = addBufferView(new Uint8Array(fullIndices.buffer), 34963);
+              prim.indices = addAccessor(fullIdxBv, vCount > 65535 ? 5125 : 5123, idxCount, 'SCALAR');
+            }
+            primitives.push(prim);
+          }
+
+          geo.dispose();
+          var meshIdx = gltf.meshes.length;
+          gltf.meshes.push({
+            name: meshObj.name || ('Mesh_' + meshIdx),
+            primitives: primitives
+          });
+          return meshIdx;
+        }
+
+        function processNode(obj) {
+          if (!obj || obj.visible === false) return null;
+
+          var childNodeIndices = [];
+          if (obj.children && obj.children.length > 0) {
+            for (var i = 0; i < obj.children.length; i++) {
+              var cIdx = processNode(obj.children[i]);
+              if (cIdx !== null) childNodeIndices.push(cIdx);
+            }
+          }
+
+          var meshIdx = null;
+          if (obj.isMesh) {
+            meshIdx = buildMeshForObject(obj);
+          }
+
+          if (meshIdx === null && childNodeIndices.length === 0) return null;
+
+          var node = {
+            name: obj.name || ('Node_' + gltf.nodes.length)
+          };
+
+          var p = obj.position;
+          var q = obj.quaternion;
+          var s = obj.scale;
+          if (p.x !== 0 || p.y !== 0 || p.z !== 0) {
+            node.translation = [p.x, p.y, p.z];
+          }
+          if (q.x !== 0 || q.y !== 0 || q.z !== 0 || q.w !== 1) {
+            node.rotation = [q.x, q.y, q.z, q.w];
+          }
+          if (s.x !== 1 || s.y !== 1 || s.z !== 1) {
+            node.scale = [s.x, s.y, s.z];
+          }
+
+          if (meshIdx !== null) node.mesh = meshIdx;
+          if (childNodeIndices.length > 0) node.children = childNodeIndices;
+
+          var nodeIdx = gltf.nodes.length;
+          gltf.nodes.push(node);
+          return nodeIdx;
+        }
+
+        var rootNodeIdx = processNode(rootGroup);
+        if (rootNodeIdx !== null) {
+          gltf.scenes[0].nodes.push(rootNodeIdx);
+        }
+
+        if (gltf.images.length === 0) {
+          delete gltf.images;
+          delete gltf.textures;
+          delete gltf.samplers;
+        }
+
+        gltf.buffers[0].byteLength = binByteOffset;
+
+        var jsonStr = JSON.stringify(gltf);
+        var jsonEncoder = new TextEncoder();
+        var rawJsonBytes = jsonEncoder.encode(jsonStr);
+        var jsonPad = (4 - (rawJsonBytes.byteLength % 4)) % 4;
+        var jsonChunkLen = rawJsonBytes.byteLength + jsonPad;
+        var jsonChunkBytes = new Uint8Array(jsonChunkLen);
+        jsonChunkBytes.set(rawJsonBytes, 0);
+        for (var jp = 0; jp < jsonPad; jp++) {
+          jsonChunkBytes[rawJsonBytes.byteLength + jp] = 0x20;
+        }
+
+        var totalByteLength = 12 + 8 + jsonChunkLen + 8 + binByteOffset;
+        var glbBuffer = new ArrayBuffer(totalByteLength);
+        var view = new DataView(glbBuffer);
+        var outBytes = new Uint8Array(glbBuffer);
+
+        view.setUint32(0, 0x46546C67, true); // 'glTF'
+        view.setUint32(4, 2, true);          // version 2
+        view.setUint32(8, totalByteLength, true);
+
+        view.setUint32(12, jsonChunkLen, true);
+        view.setUint32(16, 0x4E4F534A, true); // 'JSON'
+        outBytes.set(jsonChunkBytes, 20);
+
+        var binHeaderOffset = 20 + jsonChunkLen;
+        view.setUint32(binHeaderOffset, binByteOffset, true);
+        view.setUint32(binHeaderOffset + 4, 0x004E4942, true); // 'BIN\0'
+
+        var writeCursor = binHeaderOffset + 8;
+        for (var bc = 0; bc < binChunks.length; bc++) {
+          outBytes.set(binChunks[bc], writeCursor);
+          writeCursor += binChunks[bc].byteLength;
+        }
+
+        return glbBuffer;
+      }
+
+      // =======================================================================
+      // 3. MAIN APPLICATION INITIALIZER
+      // =======================================================================
+      function initApp() {
+        try {
+          if (!window.THREE || !THREE.OrbitControls) {
+            throw new Error('Three.js 또는 OrbitControls 애드온을 찾을 수 없습니다.');
+          }
+
+          var container = document.getElementById('canvas-container');
+          var scene = new THREE.Scene();
+          scene.background = new THREE.Color(0xc8dff4);
+          scene.fog = new THREE.FogExp2(0xc8dff4, 0.0012);
+
+          var camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.5, 1200);
+          // Default view showcases the NW corner open 1F-3F piloti terrace, stairs, columns, canopy & Gwanghwa Wall LED
+          camera.position.set(-54, 15, -56);
+
+          var renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+          renderer.setSize(window.innerWidth, window.innerHeight);
+          renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+          renderer.outputEncoding = THREE.sRGBEncoding;
+          renderer.toneMapping = THREE.ACESFilmicToneMapping;
+          renderer.toneMappingExposure = 1.04;
+          renderer.shadowMap.enabled = true;
+          renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+          container.appendChild(renderer.domElement);
+
+          var controls = new THREE.OrbitControls(camera, renderer.domElement);
+          controls.enableDamping = true;
+          controls.dampingFactor = 0.065;
+          controls.maxDistance = 360;
+          controls.minDistance = 6;
+          controls.target.set(-14, 11, -22);
+
+          // Lights
+          var hemiLight = new THREE.HemisphereLight(0xe0f2fe, 0x64748b, 0.94);
+          scene.add(hemiLight);
+
+          var sunLight = new THREE.DirectionalLight(0xfff7e6, 1.85);
+          sunLight.position.set(-72, 118, -64);
+          sunLight.castShadow = true;
+          sunLight.shadow.mapSize.width = 2048;
+          sunLight.shadow.mapSize.height = 2048;
+          sunLight.shadow.camera.near = 10;
+          sunLight.shadow.camera.far = 320;
+          var sd = 75;
+          sunLight.shadow.camera.left = -sd;
+          sunLight.shadow.camera.right = sd;
+          sunLight.shadow.camera.top = sd;
+          sunLight.shadow.camera.bottom = -sd;
+          sunLight.shadow.bias = -0.0005;
+          scene.add(sunLight);
+
+          var fillLight = new THREE.DirectionalLight(0xbfdbfe, 0.58);
+          fillLight.position.set(85, 55, 70);
+          scene.add(fillLight);
+
+          // Pure Museum Export Group vs Plaza/Road Guide Group
+          var museumGroup = new THREE.Group();
+          museumGroup.name = 'National_Museum_of_Korean_History_v3';
+          scene.add(museumGroup);
+
+          var guideGroup = new THREE.Group();
+          guideGroup.name = 'Plaza_Road_Guide_Not_Exported';
+          scene.add(guideGroup);
+
+          var maxAniso = Math.min(renderer.capabilities.getMaxAnisotropy(), 8);
+          var dynamicTextures = [];
+          var emissiveMaterials = [];
+
+          // Straight Korean Government Agency Gothic Fonts (NO Gungseo / NO Serif)
+          var GOV_KR_FONT = '"IBM Plex Sans KR", "Noto Sans KR", "Malgun Gothic", sans-serif';
+          var GOV_EN_FONT = '"Oswald", "IBM Plex Sans KR", "Noto Sans KR", sans-serif';
+
+          function registerEmissive(mat, nightVal) {
+            mat.userData.nightEmissive = nightVal;
+            emissiveMaterials.push(mat);
+            return mat;
+          }
+
+          function createCanvasTexture(w, h, drawFn, repX, repY) {
+            var canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            var ctx = canvas.getContext('2d');
+            drawFn(ctx, w, h);
+            var tex = new THREE.CanvasTexture(canvas);
+            tex.encoding = THREE.sRGBEncoding;
+            tex.anisotropy = maxAniso;
+            if (repX && repY) {
+              tex.wrapS = THREE.RepeatWrapping;
+              tex.wrapT = THREE.RepeatWrapping;
+              tex.repeat.set(repX, repY);
+            }
+            tex.needsUpdate = true;
+            dynamicTextures.push({ tex: tex, ctx: ctx, w: w, h: h, drawFn: drawFn });
+            return tex;
+          }
+
+          // ===================================================================
+          // 4. KOREAN GOVERNMENT TAEGEUK EMBLEM & GEOMETRY HELPERS
+          // ===================================================================
+          function drawGovTaegeuk(ctx, cx, cy, r) {
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(0, 0, r * 1.08, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.rotate(-0.52);
+            ctx.fillStyle = '#CD2E3A';
+            ctx.beginPath();
+            ctx.arc(0, 0, r, Math.PI, 0, false);
+            ctx.arc(r * 0.5, 0, r * 0.5, 0, Math.PI, false);
+            ctx.arc(-r * 0.5, 0, r * 0.5, 0, Math.PI, true);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.fillStyle = '#0047A0';
+            ctx.beginPath();
+            ctx.arc(0, 0, r, 0, Math.PI, false);
+            ctx.arc(-r * 0.5, 0, r * 0.5, Math.PI, 0, false);
+            ctx.arc(r * 0.5, 0, r * 0.5, Math.PI, 0, true);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+          }
+
+          function addBox(parent, w, h, d, x, y, z, mat, name) {
+            var mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+            mesh.position.set(x, y, z);
+            mesh.castShadow = true;
+            mesh.receiveShadow = true;
+            if (name) mesh.name = name;
+            parent.add(mesh);
+            return mesh;
+          }
+
+          function addPlane(parent, w, h, x, y, z, rotY, mat, name) {
+            var mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+            mesh.position.set(x, y, z);
+            mesh.rotation.y = rotY;
+            mesh.receiveShadow = true;
+            if (name) mesh.name = name;
+            parent.add(mesh);
+            return mesh;
+          }
+
+          function createExtrudedSolid(points2D, yMin, yMax, material) {
+            var shape = new THREE.Shape();
+            shape.moveTo(points2D[0].x, -points2D[0].z);
+            for (var i = 1; i < points2D.length; i++) {
+              shape.lineTo(points2D[i].x, -points2D[i].z);
+            }
+            shape.closePath();
+
+            var depth = Math.max(0.01, yMax - yMin);
+            var geo = new THREE.ExtrudeGeometry(shape, { depth: depth, bevelEnabled: false, curveSegments: 32 });
+            geo.rotateX(-Math.PI / 2);
+            geo.translate(0, yMin, 0);
+            geo.computeVertexNormals();
+
+            var mesh = new THREE.Mesh(geo, material);
+            mesh.castShadow = true;
+            mesh.receiveShadow = true;
+            return mesh;
+          }
+
+          function createExactSignMesh(opts) {
+            var worldW = opts.worldW;
+            var worldH = opts.worldH;
+            var depth = opts.depth || 0.25;
+            var basePx = opts.basePx || 2048;
+            var cw, ch;
+            if (worldW >= worldH) {
+              cw = basePx;
+              ch = Math.max(128, Math.round(basePx * (worldH / worldW)));
+            } else {
+              ch = basePx;
+              cw = Math.max(128, Math.round(basePx * (worldW / worldH)));
+            }
+
+            var tex = createCanvasTexture(cw, ch, opts.drawFn);
+            var frontMat = registerEmissive(new THREE.MeshStandardMaterial({
+              map: tex,
+              transparent: !!opts.transparent,
+              roughness: 0.35,
+              metalness: opts.metalness || 0.15,
+              emissiveMap: tex,
+              emissive: 0xffffff,
+              emissiveIntensity: opts.emissiveIntensity || 0.08
+            }), opts.nightEmissive || 0.65);
+
+            var sideMat = new THREE.MeshStandardMaterial({
+              color: opts.frameColor || 0x475569,
+              roughness: 0.45,
+              metalness: 0.35
+            });
+
+            var geo = new THREE.BoxGeometry(worldW, worldH, depth);
+            var mats = opts.doubleSided
+              ? [sideMat, sideMat, sideMat, sideMat, frontMat, frontMat]
+              : [sideMat, sideMat, sideMat, sideMat, frontMat, sideMat];
+
+            var mesh = new THREE.Mesh(geo, mats);
+            mesh.position.set(opts.x, opts.y, opts.z);
+            if (opts.rotY) mesh.rotation.y = opts.rotY;
+            mesh.castShadow = true;
+            mesh.receiveShadow = true;
+            if (opts.name) mesh.name = opts.name;
+            opts.parent.add(mesh);
+            return mesh;
+          }
+
+          function createOutwardCurvedRibbon(points2D, yMin, yMax, material) {
+            var n = points2D.length;
+            var arcLens = [0];
+            var totalLen = 0;
+            for (var i = 1; i < n; i++) {
+              var dx = points2D[i].x - points2D[i - 1].x;
+              var dz = points2D[i].z - points2D[i - 1].z;
+              totalLen += Math.hypot(dx, dz);
+              arcLens.push(totalLen);
+            }
+            if (totalLen < 1e-6) totalLen = 1;
+
+            var positions = [];
+            var uvs = [];
+            var indices = [];
+
+            for (var j = 0; j < n; j++) {
+              var p = points2D[j];
+              var u = arcLens[j] / totalLen;
+              positions.push(p.x, yMin, p.z);
+              uvs.push(u, 0);
+              positions.push(p.x, yMax, p.z);
+              uvs.push(u, 1);
+            }
+
+            for (var k = 0; k < n - 1; k++) {
+              var a = k * 2;
+              var b = k * 2 + 1;
+              var c = (k + 1) * 2;
+              var d = (k + 1) * 2 + 1;
+              indices.push(a, b, c, b, d, c);
+            }
+
+            var geo = new THREE.BufferGeometry();
+            geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+            geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+            geo.setIndex(indices);
+            geo.computeVertexNormals();
+
+            var mesh = new THREE.Mesh(geo, material);
+            mesh.castShadow = false;
+            mesh.receiveShadow = false;
+            return mesh;
+          }
+
+          function buildNWArcPoints(radius, northStartX, westEndZ, segments) {
+            var cx = -21.25, cz = -29.75;
+            var pts = [];
+            pts.push({ x: northStartX, z: cz - radius });
+            pts.push({ x: cx, z: cz - radius });
+            for (var s = 1; s <= segments; s++) {
+              var ang = (Math.PI * 1.5) - (s / segments) * (Math.PI * 0.5);
+              pts.push({
+                x: cx + Math.cos(ang) * radius,
+                z: cz + Math.sin(ang) * radius
+              });
+            }
+            pts.push({ x: cx - radius, z: westEndZ });
+            return pts;
+          }
+
+          // ===================================================================
+          // 5. ARCHITECTURAL TEXTURES & MATERIALS
+          // ===================================================================
+          // Light-Grey Granite Ashlar Stone Blocks (#989da2 with crisp stone joint grid)
+          var graniteTex = createCanvasTexture(512, 512, function (ctx, w, h) {
+            ctx.fillStyle = '#a3a8ad';
+            ctx.fillRect(0, 0, w, h);
+            for (var i = 0; i < 2200; i++) {
+              var gx = (i * 73) % w;
+              var gy = (i * 137) % h;
+              ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.08)' : 'rgba(30,41,59,0.08)';
+              ctx.fillRect(gx, gy, 2, 2);
+            }
+            ctx.strokeStyle = 'rgba(51, 65, 85, 0.45)';
+            ctx.lineWidth = 2;
+            var rowH = 32;
+            var colW = 96;
+            for (var y = 0; y <= h; y += rowH) {
+              ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+              var offset = ((y / rowH) % 2) * (colW / 2);
+              for (var x = -offset; x <= w; x += colW) {
+                ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + rowH); ctx.stroke();
+              }
+            }
+          }, 3, 2);
+
+          var matGranite = new THREE.MeshStandardMaterial({
+            map: graniteTex, roughness: 0.68, metalness: 0.06
+          });
+          var matGraniteSolid = new THREE.MeshStandardMaterial({
+            color: 0xa3a8ad, roughness: 0.72
+          });
+
+          // Horizontal Aluminum Louver & Spandrel Band Texture (for West 2F-3F & Upper Floors)
+          var louverStripTex = createCanvasTexture(512, 256, function (ctx, w, h) {
+            ctx.fillStyle = '#c4cac8';
+            ctx.fillRect(0, 0, w, h);
+            var g = ctx.createLinearGradient(0, 0, 0, h);
+            g.addColorStop(0, '#364d54');
+            g.addColorStop(0.5, '#5b7d85');
+            g.addColorStop(1, '#2c4046');
+            ctx.fillStyle = g;
+            ctx.fillRect(0, 14, w, h - 28);
+            ctx.fillStyle = '#bcc4c1';
+            for (var lx = 0; lx < w; lx += 14) {
+              ctx.fillRect(lx, 12, 7, h - 24);
+            }
+            ctx.fillStyle = '#d4dad8';
+            ctx.fillRect(0, 0, w, 14);
+            ctx.fillRect(0, h - 14, w, 14);
+          }, 3, 1);
+
+          var matLouverBand = new THREE.MeshStandardMaterial({
+            map: louverStripTex, roughness: 0.42, metalness: 0.28
+          });
+
+          var upperFacadeTex = createCanvasTexture(1024, 1024, function (ctx, w, h) {
+            ctx.fillStyle = '#c4cac8';
+            ctx.fillRect(0, 0, w, h);
+            var floors = 5;
+            var fh = h / floors;
+            for (var f = 0; f < floors; f++) {
+              var fy = f * fh;
+              var g = ctx.createLinearGradient(0, fy, 0, fy + fh);
+              g.addColorStop(0, '#364d54');
+              g.addColorStop(0.5, '#5b7d85');
+              g.addColorStop(1, '#2c4046');
+              ctx.fillStyle = g;
+              ctx.fillRect(0, fy + 16, w, fh - 26);
+
+              ctx.fillStyle = '#bcc4c1';
+              for (var lx = 0; lx < w; lx += 14) {
+                ctx.fillRect(lx, fy + 14, 7, fh - 22);
+              }
+              ctx.fillStyle = '#d4dad8';
+              ctx.fillRect(0, fy, w, 16);
+              ctx.fillStyle = '#8b9693';
+              ctx.fillRect(0, fy + 14, w, 4);
+              ctx.fillRect(0, fy + fh - 10, w, 10);
+            }
+          }, 2, 1);
+
+          var matUpperLouver = new THREE.MeshStandardMaterial({
+            map: upperFacadeTex, roughness: 0.42, metalness: 0.28
+          });
+
+          // Translucent Frosted Glass Curtain Wall (North x = -11 to -1)
+          var frostedGlassTex = createCanvasTexture(512, 512, function (ctx, w, h) {
+            var g = ctx.createLinearGradient(0, 0, 0, h);
+            g.addColorStop(0, '#96b0ad');
+            g.addColorStop(0.5, '#b1c7c4');
+            g.addColorStop(1, '#85a19e');
+            ctx.fillStyle = g;
+            ctx.fillRect(0, 0, w, h);
+            ctx.strokeStyle = '#5c706e';
+            ctx.lineWidth = 4;
+            for (var x = 0; x <= w; x += 64) {
+              ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+            }
+            ctx.lineWidth = 8;
+            ctx.beginPath(); ctx.moveTo(0, h * 0.5); ctx.lineTo(w, h * 0.5); ctx.stroke();
+            ctx.strokeRect(2, 2, w - 4, h - 4);
+          }, 2, 1);
+
+          var matFrostedGlass = new THREE.MeshStandardMaterial({
+            map: frostedGlassTex, roughness: 0.28, metalness: 0.35
+          });
+
+          // Recessed Interior Dark-Tinted Curtain Wall behind the Open 2F-3F Piloti Galleries
+          var darkRecessedWallTex = createCanvasTexture(512, 512, function (ctx, w, h) {
+            ctx.fillStyle = '#253136';
+            ctx.fillRect(0, 0, w, h);
+            for (var r = 0; r < 2; r++) {
+              for (var c = 0; c < 4; c++) {
+                ctx.fillStyle = '#151e22';
+                ctx.fillRect(14 + c * 124, 22 + r * 246, 98, 184);
+                ctx.strokeStyle = '#64748b';
+                ctx.lineWidth = 4;
+                ctx.strokeRect(14 + c * 124, 22 + r * 246, 98, 184);
+              }
+            }
+            // Warm interior gallery glow strip
+            ctx.fillStyle = 'rgba(253, 230, 138, 0.22)';
+            ctx.fillRect(0, 24, w, 18);
+            ctx.fillRect(0, 270, w, 18);
+            ctx.fillStyle = '#94a3b8';
+            ctx.fillRect(0, h * 0.48, w, 14);
+          }, 2, 1);
+
+          var matRecessedPilotiWall = new THREE.MeshStandardMaterial({
+            map: darkRecessedWallTex, roughness: 0.45, metalness: 0.25
+          });
+
+          // Aluminum-clad Square Piloti Column Texture (with crisp horizontal panel joints)
+          var pilotiColTex = createCanvasTexture(128, 512, function (ctx, w, h) {
+            ctx.fillStyle = '#d3d8d6';
+            ctx.fillRect(0, 0, w, h);
+            ctx.strokeStyle = '#64748b';
+            ctx.lineWidth = 4;
+            ctx.strokeRect(2, 2, w - 4, h - 4);
+            for (var y = 64; y < h; y += 64) {
+              ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+            }
+          });
+
+          var matPilotiCol = new THREE.MeshStandardMaterial({
+            map: pilotiColTex, roughness: 0.35, metalness: 0.4
+          });
+
+          var matGlassCurtain = new THREE.MeshStandardMaterial({
+            color: 0x73969e, roughness: 0.22, metalness: 0.55
+          });
+          var matCanopyMetal = new THREE.MeshStandardMaterial({
+            color: 0xcbd2d0, roughness: 0.38, metalness: 0.35
+          });
+          var matSlabTrim = new THREE.MeshStandardMaterial({
+            color: 0xd9e0dd, roughness: 0.5, metalness: 0.2
+          });
+          var matSoffitDark = new THREE.MeshStandardMaterial({
+            color: 0x263034, roughness: 0.72
+          });
+          var matTerraceDeck = new THREE.MeshStandardMaterial({
+            color: 0x7c8288, roughness: 0.75
+          });
+
+          // ===================================================================
+          // 6. BUILD 대한민국역사박물관 v3 (TRUE RECESSED 1F-3F PILOTI & CANOPY)
+          // ===================================================================
+          function buildMuseum() {
+            // -----------------------------------------------------------------
+            // A. B1 UNDERGROUND LEVEL (y = -4.5m to 0.0m)
+            //    Exact 48m x 65m footprint & granite ashlar wall extending straight down
+            // -----------------------------------------------------------------
+            addBox(museumGroup, 14.0, 4.5, 65.0, -17.0, -2.25, 0.0, matGranite, 'B1_West_Main_Wing');
+            addBox(museumGroup, 18.0, 4.5, 14.5, -1.0, -2.25, -25.25, matGranite, 'B1_North_Connector');
+            addBox(museumGroup, 16.0, 4.5, 18.5, 16.0, -2.25, -23.25, matGranite, 'B1_NE_Core_Tower');
+            addBox(museumGroup, 13.0, 4.5, 40.0, 17.5, -2.25, 6.0, matGranite, 'B1_East_Colonnade_Wing');
+            addBox(museumGroup, 21.0, 4.5, 10.0, 0.5, -2.25, 21.0, matGranite, 'B1_SE_Stepped_Wing');
+            addBox(museumGroup, 21.0, 4.5, 34.0, 0.5, -2.25, -1.0, matGraniteSolid, 'B1_Courtyard_Slab');
+            addBox(museumGroup, 48.1, 0.16, 65.1, 0.0, -0.10, 0.0, matSlabTrim, 'B1_Ground_Reveal_Joint');
+
+            // -----------------------------------------------------------------
+            // B. 1F GRANITE BASE (y = 0.0m to 4.8m) WITH RECESSED NW ENTRANCE & STAIRS
+            // -----------------------------------------------------------------
+            // 1) West Main 1F Granite Base (z = -16.0 to +32.5, stopping at z = -16 to leave NW corner open!)
+            addBox(museumGroup, 14.0, 4.8, 48.5, -17.0, 2.4, 8.25, matGranite, '1F_West_Granite_Base');
+            // Recessed West Main Entrance Doors (x = -24, z = -4 to +6)
+            addBox(museumGroup, 0.35, 3.8, 10.0, -24.08, 1.9, 1.0, matGlassCurtain, 'West_Main_Entrance_Doors');
+            addBox(museumGroup, 3.2, 0.42, 10.8, -25.4, 4.35, 1.0, matCanopyMetal, 'West_Entrance_Canopy');
+
+            // 2) NW Corner Thick Square Granite Pier (1.9m x 1.9m x 4.8m) at (-23.05, -31.55)
+            //    Wall behind it is recessed 6m inward so the corner stairs & 2F terrace are completely open!
+            addBox(museumGroup, 1.9, 4.8, 1.9, -23.05, 2.4, -31.55, matGranite, '1F_NW_Corner_Granite_Pier');
+
+            // 3) Recessed 1F Core Wall behind the NW Open Corner Entrance (recessed 6m inward)
+            addBox(museumGroup, 14.0, 4.8, 10.5, -11.0, 2.4, -21.25, matGranite, '1F_NW_Recessed_Inner_Wall');
+            addBox(museumGroup, 6.0, 4.8, 10.5, -13.0, 2.4, -21.25, matRecessedPilotiWall, '1F_NW_Entrance_Glass_Wall');
+
+            // 4) Wide Wood/Stone Grand Staircase climbing from Ground (y = 0) up to 2F Terrace (y = 4.8m)
+            var matWoodStair = new THREE.MeshStandardMaterial({ color: 0x8c5828, roughness: 0.72 });
+            var matStoneLanding = new THREE.MeshStandardMaterial({ color: 0x9ca3af, roughness: 0.75 });
+            for (var st = 0; st < 12; st++) {
+              var sy = 0.2 + st * 0.4;
+              var sz = -29.8 + st * 0.65;
+              addBox(museumGroup, 5.2, 0.4, 0.72, -19.2, sy, sz, matWoodStair, 'NW_Grand_Stair_Step_' + st);
+            }
+            addBox(museumGroup, 5.6, 0.35, 3.2, -19.2, 4.62, -20.6, matStoneLanding, 'NW_2F_Stair_Top_Landing');
+
+            // 5) North Facade 1F Granite Base (x = -11.0 to +24.0, z = -32.5 to -18.0)
+            addBox(museumGroup, 35.0, 4.8, 14.5, 6.5, 2.4, -25.25, matGranite, '1F_North_Granite_Base');
+            // Recessed North Glass Entrance Vestibule (x = -4 to +2) + Projecting Silver-Grey Canopy + Guard Booth
+            addBox(museumGroup, 6.0, 3.8, 0.35, -1.0, 1.9, -32.58, matGlassCurtain, 'North_Entrance_Vestibule');
+            addBox(museumGroup, 6.8, 0.42, 2.8, -1.0, 4.35, -33.7, matCanopyMetal, 'North_Entrance_Canopy');
+            addBox(museumGroup, 2.3, 2.5, 1.8, 3.2, 1.25, -33.5, matGlassCurtain, 'North_Security_Guard_Booth');
+
+            // Dark Green Government Plaque next to North Entrance ("대한민국역사박물관")
+            createExactSignMesh({
+              parent: museumGroup,
+              name: 'North_Entrance_Green_Plaque',
+              worldW: 2.2,
+              worldH: 0.75,
+              depth: 0.12,
+              basePx: 640,
+              x: -5.4,
+              y: 2.2,
+              z: -32.58,
+              rotY: Math.PI,
+              frameColor: 0x0f5132,
+              nightEmissive: 0.45,
+              drawFn: function (ctx, w, h) {
+                ctx.fillStyle = '#0f5132';
+                ctx.fillRect(0, 0, w, h);
+                ctx.strokeStyle = '#a7f3d0';
+                ctx.lineWidth = 6;
+                ctx.strokeRect(4, 4, w - 8, h - 8);
+                drawGovTaegeuk(ctx, 72, h * 0.5, 36);
+                ctx.fillStyle = '#ffffff';
+                ctx.textAlign = 'left';
+                ctx.textBaseline = 'middle';
+                ctx.font = '900 44px ' + GOV_KR_FONT;
+                ctx.fillText('대한민국역사박물관', 126, h * 0.42);
+                ctx.fillStyle = '#d1fae5';
+                ctx.font = '600 18px ' + GOV_KR_FONT;
+                ctx.fillText('NATIONAL MUSEUM OF KOREAN HISTORY', 128, h * 0.74);
+              }
+            });
+
+            // 6) East Facade 1F Granite Base (x = +11 to +24, z = -18 to +22) + Guard Booth
+            addBox(museumGroup, 13.0, 4.8, 40.0, 17.5, 2.4, 2.0, matGranite, '1F_East_Granite_Base');
+            addBox(museumGroup, 2.2, 2.4, 2.0, 25.4, 1.2, 16.5, matGlassCurtain, 'East_Guard_Booth');
+
+            // 7) SE Low-Rise Stepped Wing 1F Granite Base (x = -10 to +24, z = +16 to +26)
+            addBox(museumGroup, 34.0, 4.8, 10.0, 7.0, 2.4, 21.0, matGranite, '1F_SE_Granite_Base');
+            addBox(museumGroup, 34.3, 0.42, 10.3, 7.0, 4.85, 21.0, matSlabTrim, '1F_SE_Granite_Cornice');
+
+            // 8) Central Courtyard Lawn (중정)
+            addBox(museumGroup, 21.0, 0.35, 34.0, 0.5, 0.175, -1.0,
+              new THREE.MeshStandardMaterial({ color: 0x4b7744, roughness: 0.9 }), 'Courtyard_Green_Terrace');
+
+            // -----------------------------------------------------------------
+            // C. 2F–3F DOUBLE-HEIGHT OPEN-AIR PILOTI COLONNADES (y = 4.8m to 13.8m)
+            //    5.8m deep open-air void so you can see completely through the columns!
+            // -----------------------------------------------------------------
+            // 1) NW Corner Open-Air Piloti Gallery Terrace (x = -24 to -11 on N, z = -32.5 to -16 on W)
+            //    2F Terrace Deck Slab at y = 4.8m
+            addBox(museumGroup, 13.0, 0.45, 16.5, -17.5, 4.8, -24.25, matTerraceDeck, 'NW_2F_Open_Terrace_Deck');
+            //    Recessed 2F-3F Interior Cafe/Lobby Curtain Wall (5.8m inward from N & W facades!)
+            addBox(museumGroup, 7.2, 9.0, 10.7, -14.6, 9.3, -21.35, matRecessedPilotiWall, 'NW_2F3F_Recessed_Cafe_Core');
+
+            //    Tall Slender Silver-Grey Square Piloti Columns (0.85m x 0.85m, y = 4.8m to 13.8m)
+            var nwPilotiCols = [
+              [-23.15, -31.65], // NW Corner Column directly above 1F corner pier!
+              [-17.2, -31.65],  // North edge column 1
+              [-11.5, -31.65],  // North edge column 2 (adjacent to frosted glass box)
+              [-23.15, -24.0],  // West edge column 1
+              [-23.15, -16.5]   // West edge column 2
+            ];
+            nwPilotiCols.forEach(function (pt, idx) {
+              addBox(museumGroup, 0.85, 9.0, 0.85, pt[0], 9.3, pt[1], matPilotiCol, 'NW_2F3F_Piloti_Col_' + idx);
+            });
+
+            //    2F Open Terrace Glass Balustrade Railings (y = 4.8m to 5.95m)
+            addBox(museumGroup, 11.5, 1.15, 0.14, -17.3, 5.4, -31.65, matGlassCurtain, 'NW_Terrace_GlassRail_North');
+            addBox(museumGroup, 0.14, 1.15, 15.0, -23.15, 5.4, -24.1, matGlassCurtain, 'NW_Terrace_GlassRail_West');
+
+            //    Warm Recessed Ceiling Downlights under NW Piloti Soffit (y = 13.52m)
+            var matDownlight = registerEmissive(new THREE.MeshBasicMaterial({ color: 0xfef3c7 }), 1.0);
+            [[-20.5, -29.2], [-15.0, -29.2], [-20.5, -21.0]].forEach(function (dl, idx) {
+              addBox(museumGroup, 0.65, 0.08, 0.65, dl[0], 13.52, dl[1], matDownlight, 'NW_Soffit_Downlight_' + idx);
+            });
+
+            // 2) North Facade Center Frosted Glass Curtain Wall Box (x = -11 to -1, z = -32.5)
+            addBox(museumGroup, 10.0, 9.0, 14.5, -6.0, 9.3, -25.25, matFrostedGlass, 'North_2F3F_FrostedGlass_Box');
+
+            // 3) North Facade East Open-Air Piloti Gallery (x = -1 to +24, z = -32.5, 5.8m deep void!)
+            //    Recessed 2F-3F Interior Core Wall (recessed 5.8m inward to z = -26.7)
+            addBox(museumGroup, 25.0, 9.0, 8.7, 11.5, 9.3, -22.35, matRecessedPilotiWall, 'North_East_2F3F_Recessed_Core');
+            //    5 Slender Silver-Grey Piloti Columns along North perimeter (z = -31.65)
+            [-0.4, 5.5, 11.4, 17.3, 23.15].forEach(function (nx, idx) {
+              addBox(museumGroup, 0.85, 9.0, 0.85, nx, 9.3, -31.65, matPilotiCol, 'North_East_Piloti_Col_' + idx);
+            });
+            //    2F Terrace Glass Balustrade along North East Colonnade
+            addBox(museumGroup, 23.6, 1.15, 0.14, 11.4, 5.4, -31.65, matGlassCurtain, 'North_East_Terrace_GlassRail');
+            //    Warm Ceiling Downlights in North East Piloti Gallery
+            [2.5, 8.5, 14.5, 20.5].forEach(function (dlx, idx) {
+              addBox(museumGroup, 0.65, 0.08, 0.65, dlx, 13.52, -29.2, matDownlight, 'North_East_Downlight_' + idx);
+            });
+
+            // 4) West Facade 2F–3F Horizontal Band Wall (x = -24, z = -16.0 to +32.5)
+            //    Grey stone & horizontal silver-grey aluminum louver/spandrel bands
+            addBox(museumGroup, 14.0, 4.4, 48.5, -17.0, 7.0, 8.25, matLouverBand, '2F_West_Horizontal_Louver_Wall');
+            addBox(museumGroup, 14.0, 4.4, 48.5, -17.0, 11.4, 8.25, matLouverBand, '3F_West_Horizontal_Louver_Wall');
+            //    Projecting Horizontal Spandrel Canopy Ledges on West Facade (y = 4.8m, 9.2m)
+            addBox(museumGroup, 14.8, 0.45, 49.2, -17.2, 4.8, 8.25, matCanopyMetal, 'West_2F_Horizontal_Ledge');
+            addBox(museumGroup, 14.8, 0.45, 49.2, -17.2, 9.2, 8.25, matCanopyMetal, 'West_3F_Horizontal_Ledge');
+
+            // 5) East Facade 2F–3F Open-Air Piloti Colonnade (x = +24, z = -32.5 to +14, 5.5m deep void!)
+            addBox(museumGroup, 7.5, 9.0, 32.0, 14.75, 9.3, -2.0, matRecessedPilotiWall, 'East_2F3F_Recessed_Core');
+            for (var epz = -25.0; epz <= 13.5; epz += 6.4) {
+              addBox(museumGroup, 0.85, 9.0, 0.85, 23.15, 9.3, epz, matPilotiCol, 'East_2F3F_Piloti_Col');
+            }
+            addBox(museumGroup, 0.14, 1.15, 38.0, 23.15, 5.4, -5.5, matGlassCurtain, 'East_2F_Terrace_GlassRail');
+
+            // -----------------------------------------------------------------
+            // D. 3F/4F CONTINUOUS CANTILEVERED CANOPY SLAB (y = 13.6m to 14.4m)
+            //    Overhanging the 1F-3F piloti columns (+0.65m overhang) around perimeter
+            // -----------------------------------------------------------------
+            // West + North + East Continuous Perimeter Canopy Slab (+0.65m overhang -> 49.3m x 66.3m ring)
+            addBox(museumGroup, 15.3, 0.8, 66.3, -17.0, 14.0, 0.0, matCanopyMetal, '4F_West_Cantilever_Canopy_Slab');
+            addBox(museumGroup, 49.3, 0.8, 15.8, 0.0, 14.0, -25.25, matCanopyMetal, '4F_North_Cantilever_Canopy_Slab');
+            addBox(museumGroup, 14.3, 0.8, 48.0, 17.5, 14.0, -2.5, matCanopyMetal, '4F_East_Cantilever_Canopy_Slab');
+
+            // Dark Architectural Soffit Underside above Piloti Colonnades (y = 13.58m)
+            addBox(museumGroup, 48.0, 0.08, 6.2, 0.0, 13.58, -29.8, matSoffitDark, 'North_Piloti_Ceiling_Soffit');
+            addBox(museumGroup, 6.2, 0.08, 16.5, -21.2, 13.58, -24.25, matSoffitDark, 'NW_West_Piloti_Ceiling_Soffit');
+            addBox(museumGroup, 6.0, 0.08, 46.5, 21.2, 13.58, -3.0, matSoffitDark, 'East_Piloti_Ceiling_Soffit');
+
+            // SE Stepped Low-Rise Wing 2F-3F & 4F-5F (y = 4.8m to 22.0m)
+            addBox(museumGroup, 33.4, 4.4, 9.6, 7.0, 7.0, 21.0, matLouverBand, '2F_SE_Stepped_Louver');
+            addBox(museumGroup, 34.0, 0.45, 10.2, 7.0, 9.3, 21.0, matCanopyMetal, '2F3F_SE_Canopy_Band');
+            addBox(museumGroup, 33.4, 4.4, 9.6, 7.0, 11.6, 21.0, matLouverBand, '3F_SE_Stepped_Louver');
+            addBox(museumGroup, 34.6, 0.65, 10.8, 7.0, 14.0, 21.0, matCanopyMetal, '4F_SE_Cantilever_Canopy');
+            addBox(museumGroup, 33.6, 7.6, 9.8, 7.0, 18.2, 21.0, matUpperLouver, '4F5F_SE_Stepped_Upper');
+            addBox(museumGroup, 34.2, 0.55, 10.4, 7.0, 22.0, 21.0, matSlabTrim, 'SE_Wing_Roof_Trim');
+
+            // -----------------------------------------------------------------
+            // E. UPPER MASSING 4F–8F (y = 14.4m to 35.8m) WITH ROUNDED NW CORNER
+            // -----------------------------------------------------------------
+            var nwBuildingPts = buildNWArcPoints(2.42, 8.0, 32.5, 24);
+            var upperBuildingPoly = nwBuildingPts.concat([
+              { x: -10.0, z: 32.5 },
+              { x: -10.0, z: -18.0 },
+              { x: 8.0, z: -18.0 }
+            ]);
+            var upperMassMesh = createExtrudedSolid(upperBuildingPoly, 14.4, 33.5, matUpperLouver);
+            upperMassMesh.name = '4F8F_West_And_North_Main_Wing';
+            museumGroup.add(upperMassMesh);
+
+            // Northeast Core Tower (8F-9F, y = 14.4m to 35.8m)
+            addBox(museumGroup, 16.0, 21.4, 18.5, 16.0, 25.1, -23.25, matUpperLouver, 'NE_Core_Tower_8F9F');
+            addBox(museumGroup, 16.4, 0.55, 18.9, 16.0, 35.8, -23.25, matSlabTrim, 'NE_Tower_Roof_Trim');
+
+            // East 5F Colonnade Wing Upper Floors (y = 14.4m to 22.0m)
+            addBox(museumGroup, 13.0, 7.6, 30.0, 17.5, 18.2, 1.0, matUpperLouver, '4F5F_East_Colonnade_Wing');
+            addBox(museumGroup, 13.4, 0.55, 30.4, 17.5, 22.0, 1.0, matSlabTrim, 'East_Wing_Roof_Trim');
+
+            // 8F Roof Parapet Cap (y = 33.5m to 34.1m)
+            var roofCapMesh = createExtrudedSolid(upperBuildingPoly, 33.5, 34.1, matSlabTrim);
+            roofCapMesh.name = '8F_Roof_Parapet_Cap';
+            museumGroup.add(roofCapMesh);
+
+            // -----------------------------------------------------------------
+            // F. ROOFTOP GARDEN, HVAC & SOLAR PV PANELS
+            // -----------------------------------------------------------------
+            addBox(museumGroup, 16.0, 0.35, 11.0, -1.0, 34.25, -25.25,
+              new THREE.MeshStandardMaterial({ color: 0x5c8a47, roughness: 0.88 }), 'Roof_Garden_North');
+
+            var matHvac = new THREE.MeshStandardMaterial({ color: 0xd1d5db, roughness: 0.5, metalness: 0.3 });
+            for (var hz = -12; hz <= 8; hz += 6.5) {
+              addBox(museumGroup, 5.2, 1.8, 3.8, -17.0, 35.0, hz, matHvac, 'Roof_HVAC');
+            }
+
+            var solarTex = createCanvasTexture(256, 256, function (ctx, w, h) {
+              ctx.fillStyle = '#1e3a8a';
+              ctx.fillRect(0, 0, w, h);
+              ctx.strokeStyle = '#93c5fd';
+              ctx.lineWidth = 3;
+              for (var x = 0; x <= w; x += 32) {
+                ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+              }
+              for (var y = 0; y <= h; y += 32) {
+                ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+              }
+            });
+            var matSolar = new THREE.MeshStandardMaterial({ map: solarTex, roughness: 0.25, metalness: 0.65 });
+            for (var sz = 14; sz <= 28; sz += 4.5) {
+              var sp = addBox(museumGroup, 9.6, 0.15, 2.8, -17.0, 34.7, sz, matSolar, 'Solar_Panel_SW');
+              sp.rotation.x = 0.26;
+            }
+            for (var esz = -8; esz <= 12; esz += 4.5) {
+              var esp = addBox(museumGroup, 7.2, 0.15, 2.8, 17.5, 22.6, esz, matSolar, 'Solar_Panel_East');
+              esp.rotation.x = 0.26;
+            }
+
+            // -----------------------------------------------------------------
+            // G. AUTHENTIC KOREAN GOVERNMENT GOTHIC SIGNAGE
+            // -----------------------------------------------------------------
+            // 1) West Rooftop Government Sign ("문화체육관광부 / 대한민국역사박물관" + 3D Taegeuk)
+            createExactSignMesh({
+              parent: museumGroup,
+              name: 'West_Rooftop_Gov_Sign',
+              worldW: 24.0,
+              worldH: 3.4,
+              depth: 0.35,
+              basePx: 2048,
+              x: -23.85,
+              y: 35.8,
+              z: 14.5,
+              rotY: -Math.PI / 2,
+              frameColor: 0x94a3b8,
+              nightEmissive: 0.65,
+              drawFn: function (ctx, w, h) {
+                ctx.fillStyle = '#dde3e1';
+                ctx.fillRect(0, 0, w, h);
+                ctx.strokeStyle = '#64748b';
+                ctx.lineWidth = 4;
+                ctx.strokeRect(2, 2, w - 4, h - 4);
+
+                ctx.fillStyle = '#1e293b';
+                ctx.textAlign = 'right';
+                ctx.textBaseline = 'middle';
+                ctx.font = '700 40px ' + GOV_KR_FONT;
+                ctx.fillText('NATIONAL MUSEUM OF', w * 0.435, h * 0.36);
+                ctx.fillText('KOREAN HISTORY', w * 0.435, h * 0.67);
+
+                drawGovTaegeuk(ctx, w * 0.495, h * 0.50, 82);
+
+                ctx.fillStyle = '#0f172a';
+                ctx.textAlign = 'left';
+                ctx.textBaseline = 'middle';
+                ctx.font = '700 42px ' + GOV_KR_FONT;
+                ctx.fillText('문화체육관광부', w * 0.555, h * 0.29);
+                ctx.font = '900 90px ' + GOV_KR_FONT;
+                ctx.fillText('대한민국역사박물관', w * 0.555, h * 0.68);
+              }
+            });
+
+            var medalTex = createCanvasTexture(256, 256, function (ctx, w, h) {
+              drawGovTaegeuk(ctx, w / 2, h / 2, w * 0.46);
+            });
+            var medalMesh = new THREE.Mesh(
+              new THREE.CylinderGeometry(1.0, 1.0, 0.3, 32),
+              new THREE.MeshStandardMaterial({ map: medalTex, roughness: 0.3 })
+            );
+            medalMesh.rotation.z = Math.PI / 2;
+            medalMesh.position.set(-24.08, 35.8, 14.6);
+            medalMesh.name = 'Taegeuk_3D_Medallion';
+            museumGroup.add(medalMesh);
+
+            // 2) North Top-Left Architectural CI Logo ("대한/민국 | 역사박물관")
+            createExactSignMesh({
+              parent: museumGroup,
+              name: 'North_Top_CI_Logo',
+              worldW: 15.0,
+              worldH: 3.0,
+              depth: 0.35,
+              basePx: 1600,
+              x: 15.5,
+              y: 33.4,
+              z: -32.68,
+              rotY: Math.PI,
+              frameColor: 0x334155,
+              nightEmissive: 0.78,
+              drawFn: function (ctx, w, h) {
+                ctx.fillStyle = '#1e334a';
+                ctx.fillRect(0, 0, w, h);
+                ctx.strokeStyle = '#cbd5e1';
+                ctx.lineWidth = 6;
+                ctx.strokeRect(3, 3, w - 6, h - 6);
+
+                drawGovTaegeuk(ctx, 145, h * 0.5, 86);
+
+                ctx.fillStyle = '#f8fafc';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.font = '900 84px ' + GOV_KR_FONT;
+                ctx.fillText('대한', 330, h * 0.32);
+                ctx.fillText('민국', 330, h * 0.70);
+
+                ctx.fillStyle = '#e2e8f0';
+                ctx.fillRect(435, 36, 8, h - 72);
+
+                ctx.fillStyle = '#ffffff';
+                ctx.textAlign = 'left';
+                ctx.font = '900 122px ' + GOV_KR_FONT;
+                ctx.fillText('역사박물관', 475, h * 0.44);
+
+                ctx.fillStyle = '#cbd5e1';
+                ctx.font = '700 32px ' + GOV_KR_FONT;
+                ctx.fillText('National Museum of Korean History', 478, h * 0.80);
+              }
+            });
+
+            // 3) West Facade 3-Part Exhibition Banner (mounted on 4F-6F, y = 22.8m)
+            createExactSignMesh({
+              parent: museumGroup,
+              name: 'West_Triple_Exhibition_Banner',
+              worldW: 28.5,
+              worldH: 12.6,
+              depth: 0.3,
+              basePx: 2048,
+              x: -24.18,
+              y: 22.8,
+              z: 14.2,
+              rotY: -Math.PI / 2,
+              frameColor: 0x94a3b8,
+              nightEmissive: 0.45,
+              drawFn: function (ctx, w, h) {
+                var bg = ctx.createLinearGradient(0, 0, w, h);
+                bg.addColorStop(0, '#e2e8f0');
+                bg.addColorStop(0.5, '#f5d0fe');
+                bg.addColorStop(1, '#dbeafe');
+                ctx.fillStyle = bg;
+                ctx.fillRect(0, 0, w, h);
+
+                var ribbonColors = ['rgba(59,130,246,0.22)', 'rgba(236,72,153,0.22)', 'rgba(245,158,11,0.22)'];
+                ribbonColors.forEach(function (rc, idx) {
+                  ctx.fillStyle = rc;
+                  ctx.beginPath();
+                  ctx.moveTo(w * (0.1 + idx * 0.12), h);
+                  ctx.bezierCurveTo(w * 0.35, h * 0.4, w * 0.65, h * 0.6, w * (0.75 + idx * 0.08), 0);
+                  ctx.lineTo(w * (0.85 + idx * 0.08), 0);
+                  ctx.lineTo(w * (0.2 + idx * 0.12), h);
+                  ctx.closePath();
+                  ctx.fill();
+                });
+
+                ctx.fillStyle = '#1e1b4b';
+                ctx.textAlign = 'left';
+                ctx.textBaseline = 'top';
+                ctx.font = '700 108px ' + GOV_EN_FONT;
+                ctx.fillText('2026', 64, 96);
+                ctx.fillText('KOREA', 64, 218);
+                ctx.fillText('ART FESTIVAL', 64, 340);
+
+                ctx.fillStyle = '#1d4ed8';
+                ctx.font = '700 52px ' + GOV_KR_FONT;
+                ctx.fillText('9.1.–9.30.', 64, 496);
+                ctx.font = '900 60px ' + GOV_KR_FONT;
+                ctx.fillText('대한민국 미술축제', 64, 574);
+
+                ctx.fillStyle = '#18181b';
+                ctx.fillRect(w * 0.35, 92, w * 0.13, h - 184);
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 4;
+                ctx.strokeRect(w * 0.35 + 14, 106, w * 0.13 - 28, h - 212);
+                ctx.fillStyle = '#f8fafc';
+                ctx.font = '700 32px ' + GOV_EN_FONT;
+                ctx.fillText('KOREA ART', w * 0.365, 164);
+
+                ctx.fillStyle = '#0f172a';
+                ctx.font = '700 64px ' + GOV_EN_FONT;
+                ctx.fillText('Busan Biennale', w * 0.50, 124);
+                ctx.font = '900 60px ' + GOV_KR_FONT;
+                ctx.fillText('부산비엔날레', w * 0.50, 208);
+                ctx.fillStyle = '#334155';
+                ctx.font = '700 44px ' + GOV_KR_FONT;
+                ctx.fillText('8.29.–11.1.', w * 0.50, 294);
+
+                ctx.fillStyle = '#5c4b28';
+                ctx.fillRect(w * 0.65, 92, w * 0.13, h - 184);
+                ctx.fillStyle = '#fde68a';
+                ctx.textAlign = 'center';
+                ctx.font = '700 44px ' + GOV_EN_FONT;
+                ctx.fillText('26.8.25.–', w * 0.715, 635);
+                ctx.fillText('26.11.15.', w * 0.715, 700);
+
+                ctx.textAlign = 'left';
+                ctx.fillStyle = '#0f172a';
+                ctx.font = '700 64px ' + GOV_EN_FONT;
+                ctx.fillText('Jeju Biennale', w * 0.80, 124);
+                ctx.font = '900 60px ' + GOV_KR_FONT;
+                ctx.fillText('제주비엔날레', w * 0.80, 208);
+                ctx.fillStyle = '#334155';
+                ctx.font = '700 44px ' + GOV_KR_FONT;
+                ctx.fillText('8.25.–11.15.', w * 0.80, 294);
+
+                drawGovTaegeuk(ctx, w * 0.82, h - 110, 32);
+                ctx.fillStyle = '#0f172a';
+                ctx.font = '700 30px ' + GOV_KR_FONT;
+                ctx.fillText('문화체육관광부', w * 0.846, h - 126);
+                ctx.font = '700 26px ' + GOV_KR_FONT;
+                ctx.fillText('예술경영지원센터', w * 0.846, h - 86);
+              }
+            });
+
+            // 4) Northeast Corner Granite Monument Sign ("대한민국역사박물관")
+            createExactSignMesh({
+              parent: museumGroup,
+              name: 'NE_Granite_Monument_Sign',
+              worldW: 4.6,
+              worldH: 2.1,
+              depth: 0.85,
+              basePx: 1024,
+              x: 26.8,
+              y: 1.05,
+              z: -30.2,
+              rotY: Math.PI,
+              doubleSided: true,
+              frameColor: 0x2c3035,
+              nightEmissive: 0.45,
+              drawFn: function (ctx, w, h) {
+                ctx.fillStyle = '#272b30';
+                ctx.fillRect(0, 0, w, h);
+                ctx.strokeStyle = '#64748b';
+                ctx.lineWidth = 8;
+                ctx.strokeRect(4, 4, w - 8, h - 8);
+
+                drawGovTaegeuk(ctx, 136, h * 0.48, 62);
+
+                ctx.fillStyle = '#f8fafc';
+                ctx.textAlign = 'left';
+                ctx.textBaseline = 'middle';
+                ctx.font = '900 74px ' + GOV_KR_FONT;
+                ctx.fillText('대한민국역사박물관', 228, h * 0.41);
+
+                ctx.fillStyle = '#cbd5e1';
+                ctx.font = '700 24px ' + GOV_KR_FONT;
+                ctx.fillText('NATIONAL MUSEUM OF KOREAN CONTEMPORARY HISTORY', 230, h * 0.68);
+              }
+            });
+
+            // 5) Road Address Plaque ('세종대로 198')
+            createExactSignMesh({
+              parent: museumGroup,
+              name: 'Road_Address_Plaque',
+              worldW: 1.6,
+              worldH: 1.1,
+              depth: 0.12,
+              basePx: 512,
+              x: -24.15,
+              y: 3.1,
+              z: -14.0,
+              rotY: -Math.PI / 2,
+              frameColor: 0x1e3a8a,
+              nightEmissive: 0.4,
+              drawFn: function (ctx, w, h) {
+                ctx.fillStyle = '#1d4ed8';
+                ctx.fillRect(0, 0, w, h);
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 12;
+                ctx.strokeRect(10, 10, w - 20, h - 20);
+
+                ctx.fillStyle = '#ffffff';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.font = '900 76px ' + GOV_KR_FONT;
+                ctx.fillText('세종대로', w / 2, h * 0.34);
+                ctx.font = '900 94px ' + GOV_EN_FONT;
+                ctx.fillText('198', w / 2, h * 0.66);
+                ctx.font = '700 30px ' + GOV_KR_FONT;
+                ctx.fillText('Sejong-daero', w / 2, h * 0.87);
+              }
+            });
+
+            // 6) Recessed NW 2F Piloti Cafe Sign ("아이갓에브리씽")
+            createExactSignMesh({
+              parent: museumGroup,
+              name: 'Cafe_I_Got_Everything_Sign',
+              worldW: 3.8,
+              worldH: 0.9,
+              depth: 0.14,
+              basePx: 1024,
+              x: -14.6,
+              y: 8.6,
+              z: -26.75,
+              rotY: Math.PI,
+              frameColor: 0x334155,
+              nightEmissive: 0.6,
+              drawFn: function (ctx, w, h) {
+                ctx.fillStyle = '#f8fafc';
+                ctx.fillRect(0, 0, w, h);
+                ctx.fillStyle = '#ea580c';
+                ctx.fillRect(0, 0, 26, h);
+                ctx.fillStyle = '#1e293b';
+                ctx.textAlign = 'left';
+                ctx.textBaseline = 'middle';
+                ctx.font = '900 66px ' + GOV_KR_FONT;
+                ctx.fillText('아이갓에브리씽', 64, h * 0.44);
+                ctx.fillStyle = '#ea580c';
+                ctx.font = '700 34px ' + GOV_KR_FONT;
+                ctx.fillText('I GOT EVERYTHING · 대한민국역사박물관점', 66, h * 0.78);
+              }
+            });
+
+            // -----------------------------------------------------------------
+            // H. CURVED L-SHAPED GWANGHWA WALL LED MEDIA FACADE (y = 14.4m ~ 23.6m)
+            //    Wraps from North facade (x = -11) around rounded NW corner (R = 2.75m)
+            //    onto West facade (z = -12) with non-mirrored UV & MeshBasicMaterial
+            // -----------------------------------------------------------------
+            var ledTex1 = createCanvasTexture(2048, 512, function (ctx, w, h) {
+              var sky = ctx.createLinearGradient(0, 0, w, h);
+              sky.addColorStop(0, '#091124');
+              sky.addColorStop(0.30, '#1d4ed8');
+              sky.addColorStop(0.54, '#7e22ce');
+              sky.addColorStop(0.80, '#be185d');
+              sky.addColorStop(1, '#f59e0b');
+              ctx.fillStyle = sky;
+              ctx.fillRect(0, 0, w, h);
+
+              for (var i = 0; i < 7; i++) {
+                ctx.strokeStyle = ['#14b8a6', '#ef4444', '#facc15', '#38bdf8', '#a855f7'][i % 5];
+                ctx.lineWidth = 7;
+                ctx.beginPath();
+                ctx.moveTo(0, h * (0.48 + i * 0.06));
+                ctx.bezierCurveTo(w * 0.32, h * 0.18, w * 0.68, h * 0.82, w, h * (0.42 + i * 0.05));
+                ctx.stroke();
+              }
+
+              // Gyeongbokgung Gwanghwamun Silhouette (North Wing)
+              ctx.fillStyle = '#1e1b4b';
+              ctx.fillRect(w * 0.22, h * 0.56, w * 0.22, h * 0.44);
+              ctx.fillStyle = '#312e81';
+              ctx.beginPath();
+              ctx.moveTo(w * 0.19, h * 0.58);
+              ctx.quadraticCurveTo(w * 0.33, h * 0.49, w * 0.47, h * 0.58);
+              ctx.lineTo(w * 0.44, h * 0.64);
+              ctx.lineTo(w * 0.22, h * 0.64);
+              ctx.closePath();
+              ctx.fill();
+
+              ctx.fillStyle = '#1e1b4b';
+              ctx.beginPath();
+              ctx.moveTo(w * 0.22, h * 0.45);
+              ctx.quadraticCurveTo(w * 0.33, h * 0.36, w * 0.44, h * 0.45);
+              ctx.lineTo(w * 0.41, h * 0.52);
+              ctx.lineTo(w * 0.25, h * 0.52);
+              ctx.closePath();
+              ctx.fill();
+
+              ctx.fillStyle = '#14b8a6';
+              ctx.fillRect(w * 0.25, h * 0.52, w * 0.16, 10);
+              ctx.fillStyle = '#ef4444';
+              ctx.fillRect(w * 0.25, h * 0.64, w * 0.16, 8);
+
+              // Seoul Night Skyline (West Wing)
+              var towers = [
+                { x: 0.55, y: 0.34, bw: 0.05, c: '#0f172a' },
+                { x: 0.62, y: 0.24, bw: 0.06, c: '#1e293b' },
+                { x: 0.70, y: 0.36, bw: 0.055, c: '#0f172a' },
+                { x: 0.78, y: 0.28, bw: 0.055, c: '#1e293b' },
+                { x: 0.86, y: 0.38, bw: 0.06, c: '#0f172a' }
+              ];
+              towers.forEach(function (tw) {
+                ctx.fillStyle = tw.c;
+                ctx.fillRect(w * tw.x, h * tw.y, w * tw.bw, h * (1 - tw.y));
+                ctx.fillStyle = '#fde047';
+                for (var wy = h * tw.y + 16; wy < h - 24; wy += 22) {
+                  for (var wx = w * tw.x + 10; wx < w * (tw.x + tw.bw) - 10; wx += 16) {
+                    ctx.fillRect(wx, wy, 7, 9);
+                  }
+                }
+              });
+
+              // North Wing Title Card
+              ctx.fillStyle = 'rgba(9, 17, 36, 0.84)';
+              ctx.fillRect(36, 34, 480, 104);
+              ctx.fillStyle = '#38bdf8';
+              ctx.fillRect(36, 34, 10, 104);
+              ctx.fillStyle = '#ffffff';
+              ctx.textAlign = 'left';
+              ctx.textBaseline = 'middle';
+              ctx.font = '900 38px ' + GOV_KR_FONT;
+              ctx.fillText('광화벽화 · 서울의 빛', 64, 68);
+              ctx.fillStyle = '#bae6fd';
+              ctx.font = '700 22px ' + GOV_KR_FONT;
+              ctx.fillText('대한민국역사박물관 미디어파사드', 64, 110);
+
+              // West Wing Title Card
+              ctx.fillStyle = 'rgba(9, 17, 36, 0.84)';
+              ctx.fillRect(w - 536, 34, 500, 104);
+              ctx.fillStyle = '#f59e0b';
+              ctx.fillRect(w - 46, 34, 10, 104);
+              ctx.fillStyle = '#ffffff';
+              ctx.textAlign = 'right';
+              ctx.font = '900 38px ' + GOV_KR_FONT;
+              ctx.fillText('광화벽화 · 서울의 빛', w - 64, 68);
+              ctx.fillStyle = '#fde68a';
+              ctx.font = '700 22px ' + GOV_KR_FONT;
+              ctx.fillText('역사와 미래를 잇는 빛의 파노라마', w - 64, 110);
+            });
+
+            var ledTex2 = createCanvasTexture(2048, 512, function (ctx, w, h) {
+              var g = ctx.createLinearGradient(0, 0, w, h);
+              g.addColorStop(0, '#070d19');
+              g.addColorStop(0.35, '#1e3a8a');
+              g.addColorStop(0.68, '#0f766e');
+              g.addColorStop(1, '#312e81');
+              ctx.fillStyle = g;
+              ctx.fillRect(0, 0, w, h);
+
+              var waveSpecs = [
+                { c: 'rgba(239, 68, 68, 0.72)', y0: 0.34, y1: 0.68, lw: 16 },
+                { c: 'rgba(56, 189, 248, 0.78)', y0: 0.50, y1: 0.28, lw: 18 },
+                { c: 'rgba(250, 204, 21, 0.74)', y0: 0.66, y1: 0.54, lw: 14 },
+                { c: 'rgba(168, 85, 247, 0.68)', y0: 0.78, y1: 0.40, lw: 14 }
+              ];
+              waveSpecs.forEach(function (ws) {
+                ctx.strokeStyle = ws.c;
+                ctx.lineWidth = ws.lw;
+                ctx.beginPath();
+                ctx.moveTo(0, h * ws.y0);
+                ctx.bezierCurveTo(w * 0.33, h * (ws.y0 - 0.24), w * 0.66, h * (ws.y1 + 0.24), w, h * ws.y1);
+                ctx.stroke();
+              });
+
+              var orbs = [
+                { x: 0.12, y: 0.48, r: 92, c: '#ef4444' },
+                { x: 0.28, y: 0.62, r: 112, c: '#38bdf8' },
+                { x: 0.46, y: 0.38, r: 104, c: '#facc15' },
+                { x: 0.62, y: 0.62, r: 116, c: '#ec4899' },
+                { x: 0.78, y: 0.40, r: 102, c: '#22c55e' },
+                { x: 0.90, y: 0.56, r: 94, c: '#a855f7' }
+              ];
+              orbs.forEach(function (o) {
+                var rg = ctx.createRadialGradient(w * o.x - 18, h * o.y - 18, 10, w * o.x, h * o.y, o.r);
+                rg.addColorStop(0, '#ffffff');
+                rg.addColorStop(0.38, o.c);
+                rg.addColorStop(1, 'rgba(15,23,42,0.02)');
+                ctx.fillStyle = rg;
+                ctx.beginPath();
+                ctx.arc(w * o.x, h * o.y, o.r, 0, Math.PI * 2);
+                ctx.fill();
+              });
+
+              ctx.fillStyle = 'rgba(7, 13, 25, 0.84)';
+              ctx.fillRect(42, 184, 540, 144);
+              ctx.fillStyle = '#38bdf8';
+              ctx.fillRect(42, 184, 12, 144);
+              ctx.fillStyle = '#ffffff';
+              ctx.textAlign = 'left';
+              ctx.textBaseline = 'middle';
+              ctx.font = '900 44px ' + GOV_KR_FONT;
+              ctx.fillText('역사의 물결 · 대한민국', 74, 234);
+              ctx.fillStyle = '#93c5fd';
+              ctx.font = '700 24px ' + GOV_KR_FONT;
+              ctx.fillText('대한민국 근현대사 디지털 미디어아트', 74, 290);
+
+              ctx.fillStyle = 'rgba(7, 13, 25, 0.84)';
+              ctx.fillRect(w - 582, 184, 540, 144);
+              ctx.fillStyle = '#facc15';
+              ctx.fillRect(w - 54, 184, 12, 144);
+              ctx.fillStyle = '#ffffff';
+              ctx.textAlign = 'right';
+              ctx.font = '900 44px ' + GOV_KR_FONT;
+              ctx.fillText('역사의 물결 · 대한민국', w - 74, 234);
+              ctx.fillStyle = '#fde68a';
+              ctx.font = '700 24px ' + GOV_EN_FONT;
+              ctx.fillText('NATIONAL MUSEUM OF KOREAN HISTORY', w - 74, 290);
+            });
+
+            // Dark Architectural Bezel Frame (R = 2.62m, y = 14.35m ~ 23.65m)
+            var bezelPts = buildNWArcPoints(2.62, -10.85, -11.85, 32);
+            var bezelMesh = createOutwardCurvedRibbon(
+              bezelPts,
+              14.35,
+              23.65,
+              new THREE.MeshStandardMaterial({ color: 0x182232, roughness: 0.45, metalness: 0.35, side: THREE.DoubleSide })
+            );
+            bezelMesh.name = 'NW_LED_Bezel_Frame';
+            museumGroup.add(bezelMesh);
+
+            // Luminous Gwanghwa Wall LED Screen (R = 2.75m, y = 14.4m ~ 23.6m, x = -11 on N to z = -12 on W)
+            var ledPts = buildNWArcPoints(2.75, -11.0, -12.0, 32);
+            var ledMat = new THREE.MeshBasicMaterial({
+              map: ledTex1,
+              toneMapped: false,
+              side: THREE.DoubleSide
+            });
+
+            var ledScreenMesh = createOutwardCurvedRibbon(ledPts, 14.4, 23.6, ledMat);
+            ledScreenMesh.name = 'NW_Curved_LED_GwanghwaWall';
+            museumGroup.add(ledScreenMesh);
+
+            document.querySelectorAll('[data-led]').forEach(function (btn) {
+              btn.addEventListener('click', function () {
+                var id = btn.getAttribute('data-led');
+                ledMat.map = id === '1' ? ledTex1 : ledTex2;
+                ledMat.needsUpdate = true;
+                document.querySelectorAll('[data-led]').forEach(function (b) {
+                  b.classList.toggle('active', b === btn);
+                });
+              });
+            });
+          }
+
+          // ===================================================================
+          // 7. PLAZA, ROADS & 48m × 65m SCALE GUIDE (EXCLUDED FROM GLB)
+          // ===================================================================
+          var groundMat = null;
+          var groundPlane = null;
+
+          function buildGuides() {
+            var plazaTex = createCanvasTexture(1024, 1024, function (ctx, w, h) {
+              ctx.fillStyle = '#94a3b8';
+              ctx.fillRect(0, 0, w, h);
+
+              ctx.fillStyle = '#334155';
+              ctx.fillRect(0, 0, w * 0.24, h);
+              ctx.strokeStyle = '#facc15';
+              ctx.lineWidth = 4;
+              ctx.beginPath();
+              ctx.moveTo(w * 0.12, 0);
+              ctx.lineTo(w * 0.12, h);
+              ctx.stroke();
+
+              ctx.fillStyle = '#334155';
+              ctx.fillRect(w * 0.72, 0, w * 0.14, h);
+
+              ctx.fillStyle = '#4d7c3f';
+              ctx.fillRect(w * 0.26, h * 0.25, w * 0.10, h * 0.52);
+
+              ctx.fillStyle = '#cbd5e1';
+              ctx.fillRect(w * 0.26, h * 0.54, w * 0.10, h * 0.18);
+            });
+
+            groundMat = new THREE.MeshStandardMaterial({
+              map: plazaTex, roughness: 0.9, side: THREE.DoubleSide, transparent: false, opacity: 1.0
+            });
+            groundPlane = new THREE.Mesh(new THREE.PlaneGeometry(160, 160), groundMat);
+            groundPlane.rotation.x = -Math.PI / 2;
+            groundPlane.position.y = -0.02;
+            groundPlane.receiveShadow = true;
+            guideGroup.add(groundPlane);
+
+            // 48m x 65m Skyview Aspect Ratio Bounding Frame
+            var boxPts = [
+              new THREE.Vector3(-24, 0.08, -32.5),
+              new THREE.Vector3(24, 0.08, -32.5),
+              new THREE.Vector3(24, 0.08, 32.5),
+              new THREE.Vector3(-24, 0.08, 32.5),
+              new THREE.Vector3(-24, 0.08, -32.5)
+            ];
+            var lineGeo = new THREE.BufferGeometry().setFromPoints(boxPts);
+            guideGroup.add(new THREE.Line(lineGeo, new THREE.LineBasicMaterial({ color: 0x0284c7 })));
+
+            var matBlueParasol = new THREE.MeshStandardMaterial({ color: 0x1d63b8, roughness: 0.65, side: THREE.DoubleSide });
+            var matSteelPole = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.35, metalness: 0.75 });
+            var matWoodPlanter = new THREE.MeshStandardMaterial({ color: 0x6b4423, roughness: 0.8 });
+            var matFoliage = new THREE.MeshStandardMaterial({ color: 0x2f6f31, roughness: 0.85 });
+
+            [8.0, 15.0, 22.0].forEach(function (pz) {
+              addBox(guideGroup, 0.16, 3.4, 0.16, -29.5, 1.7, pz, matSteelPole);
+              var canopy = new THREE.Mesh(new THREE.ConeGeometry(2.8, 1.1, 4), matBlueParasol);
+              canopy.position.set(-29.5, 3.6, pz);
+              canopy.rotation.y = Math.PI / 4;
+              guideGroup.add(canopy);
+              addBox(guideGroup, 1.8, 0.45, 0.65, -27.5, 0.225, pz + 1.8, matWoodPlanter);
+              addBox(guideGroup, 1.4, 0.8, 1.4, -32.2, 0.4, pz - 1.5, matWoodPlanter);
+              var bush = new THREE.Mesh(new THREE.DodecahedronGeometry(0.95, 1), matFoliage);
+              bush.position.set(-32.2, 1.25, pz - 1.5);
+              guideGroup.add(bush);
+            });
+
+            addBox(guideGroup, 0.16, 15.5, 0.16, -26.5, 7.75, -2.0, matSteelPole);
+            var flagTex = createCanvasTexture(300, 200, function (ctx, w, h) {
+              ctx.fillStyle = '#ffffff';
+              ctx.fillRect(0, 0, w, h);
+              drawGovTaegeuk(ctx, w / 2, h / 2, 46);
+              ctx.fillStyle = '#0f172a';
+              ctx.fillRect(36, 28, 32, 8);
+              ctx.fillRect(36, 40, 32, 8);
+              ctx.fillRect(w - 68, 28, 32, 8);
+              ctx.fillRect(w - 68, 40, 32, 8);
+              ctx.fillRect(36, h - 48, 32, 8);
+              ctx.fillRect(36, h - 36, 32, 8);
+              ctx.fillRect(w - 68, h - 48, 32, 8);
+              ctx.fillRect(w - 68, h - 36, 32, 8);
+            });
+            addPlane(guideGroup, 2.7, 1.8, -25.1, 14.3, -2.0, 0,
+              new THREE.MeshStandardMaterial({ map: flagTex, side: THREE.DoubleSide, roughness: 0.6 }));
+
+            [[-35, -26], [-35, -14], [-35, 2], [-35, 28], [-12, -37], [6, -37], [20, -37]].forEach(function (tp) {
+              addBox(guideGroup, 0.45, 4.2, 0.45, tp[0], 2.1, tp[1], matWoodPlanter);
+              var crown = new THREE.Mesh(new THREE.DodecahedronGeometry(2.6, 1), matFoliage);
+              crown.position.set(tp[0], 5.6, tp[1]);
+              guideGroup.add(crown);
+            });
+          }
+
+          // ===================================================================
+          // 8. CAMERA PRESETS, DISPLAY TOGGLES & BULLETPROOF GLB DOWNLOAD
+          // ===================================================================
+          var camPresets = {
+            nwPiloti:    { pos: [-54, 15, -56],  target: [-14, 11, -22] },
+            overview:    { pos: [-78, 38, -74],  target: [0, 14, -4] },
+            northPiloti: { pos: [8, 12, -56],    target: [8, 9, -28] },
+            west:        { pos: [-68, 24, 14],   target: [-20, 18, 10] },
+            sePiloti:    { pos: [64, 20, 42],    target: [14, 11, 12] },
+            sky:         { pos: [0, 118, 0.5],   target: [0, 0, 0] },
+            b1:          { pos: [-58, -10, 56],  target: [0, -1, 0], ground: 'semi' }
+          };
+
+          var camAnim = null;
+
+          function setGroundMode(mode) {
+            document.querySelectorAll('[data-ground]').forEach(function (b) {
+              b.classList.toggle('active', b.getAttribute('data-ground') === mode);
+            });
+            if (!groundPlane || !groundMat) return;
+            if (mode === 'show') {
+              groundPlane.visible = true;
+              groundMat.transparent = false;
+              groundMat.opacity = 1.0;
+              groundMat.needsUpdate = true;
+            } else if (mode === 'semi') {
+              groundPlane.visible = true;
+              groundMat.transparent = true;
+              groundMat.opacity = 0.28;
+              groundMat.needsUpdate = true;
+            } else {
+              groundPlane.visible = false;
+            }
+          }
+
+          function moveCamera(key) {
+            var p = camPresets[key];
+            if (!p) return;
+            if (p.ground) setGroundMode(p.ground);
+            camAnim = {
+              startPos: camera.position.clone(),
+              endPos: new THREE.Vector3(p.pos[0], p.pos[1], p.pos[2]),
+              startTarget: controls.target.clone(),
+              endTarget: new THREE.Vector3(p.target[0], p.target[1], p.target[2]),
+              t: 0
+            };
+            document.querySelectorAll('[data-cam]').forEach(function (b) {
+              b.classList.toggle('active', b.getAttribute('data-cam') === key);
+            });
+          }
+
+          document.querySelectorAll('[data-cam]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+              moveCamera(btn.getAttribute('data-cam'));
+            });
+          });
+
+          document.querySelectorAll('[data-ground]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+              setGroundMode(btn.getAttribute('data-ground'));
+            });
+          });
+
+          function setLightMode(mode) {
+            document.querySelectorAll('[data-light]').forEach(function (b) {
+              b.classList.toggle('active', b.getAttribute('data-light') === mode);
+            });
+            if (mode === 'day') {
+              scene.background.setHex(0xc8dff4);
+              scene.fog.color.setHex(0xc8dff4);
+              sunLight.intensity = 1.85;
+              hemiLight.intensity = 0.94;
+              fillLight.intensity = 0.58;
+              emissiveMaterials.forEach(function (m) { m.emissiveIntensity = 0.08; });
+            } else {
+              scene.background.setHex(0x0b132b);
+              scene.fog.color.setHex(0x0b132b);
+              sunLight.intensity = 0.25;
+              hemiLight.intensity = 0.28;
+              fillLight.intensity = 0.16;
+              emissiveMaterials.forEach(function (m) {
+                m.emissiveIntensity = m.userData.nightEmissive || 0.7;
+              });
+            }
+          }
+
+          document.querySelectorAll('[data-light]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+              setLightMode(btn.getAttribute('data-light'));
+            });
+          });
+
+          var hudEl = document.getElementById('hud');
+          var toggleHudBtn = document.getElementById('toggle-hud-btn');
+          document.getElementById('hud-header').addEventListener('click', function () {
+            hudEl.classList.toggle('collapsed');
+            toggleHudBtn.textContent = hudEl.classList.contains('collapsed') ? '▸' : '▾';
+          });
+
+          var toastEl = document.getElementById('toast');
+          var toastTimer = null;
+          var activeBlobUrl = null;
+
+          function showDownloadToast(fileName, sizeMB, blobUrl) {
+            toastEl.innerHTML = '';
+            var span = document.createElement('span');
+            span.textContent = '✅ ' + fileName + ' 내보내기 완료 (' + sizeMB + ' MB)';
+            var link = document.createElement('a');
+            link.href = blobUrl;
+            link.download = fileName;
+            link.textContent = '[직접 저장]';
+            toastEl.appendChild(span);
+            toastEl.appendChild(link);
+            toastEl.classList.add('show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(function () {
+              toastEl.classList.remove('show');
+            }, 6500);
+          }
+
+          var exportBtn = document.getElementById('export-btn');
+          var exportStatus = document.getElementById('export-status');
+
+          exportBtn.addEventListener('click', function () {
+            exportBtn.disabled = true;
+            exportStatus.className = '';
+            exportStatus.textContent = 'GLB 2.0 바이너리 패키징 중...';
+
+            setTimeout(function () {
+              try {
+                var fileName = 'national_museum_korean_history_v3.glb';
+                var glbArrayBuffer = buildGLB2Binary(museumGroup);
+                var blob = new Blob([glbArrayBuffer], { type: 'model/gltf-binary' });
+                var sizeMB = (blob.size / (1024 * 1024)).toFixed(2);
+
+                if (activeBlobUrl) {
+                  URL.revokeObjectURL(activeBlobUrl);
+                }
+                activeBlobUrl = URL.createObjectURL(blob);
+
+                var a = document.createElement('a');
+                a.style.display = 'none';
+                a.href = activeBlobUrl;
+                a.download = fileName;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+
+                exportStatus.textContent = '✅ ' + fileName + ' 내보내기 완료 (' + sizeMB + ' MB)';
+                showDownloadToast(fileName, sizeMB, activeBlobUrl);
+              } catch (ex) {
+                console.error('GLB Export Error:', ex);
+                exportStatus.className = 'err';
+                exportStatus.textContent = '❌ 오류: ' + (ex && ex.message ? ex.message : String(ex));
+              } finally {
+                exportBtn.disabled = false;
+              }
+            }, 30);
+          });
+
+          function updateStats() {
+            var meshes = 0, tris = 0;
+            museumGroup.traverse(function (o) {
+              if (o.isMesh && o.geometry) {
+                meshes++;
+                var g = o.geometry;
+                tris += g.index ? g.index.count / 3 : (g.attributes.position ? g.attributes.position.count / 3 : 0);
+              }
+            });
+            document.getElementById('stats-val').textContent = meshes + '개 / ' + Math.round(tris).toLocaleString();
+          }
+
+          // ===================================================================
+          // 9. BUILD SCENE IMMEDIATELY & REFRESH TEXTURES WHEN WEB FONT LOADS
+          // ===================================================================
+          buildMuseum();
+          buildGuides();
+          updateStats();
+
+          if (document.fonts && document.fonts.ready) {
+            document.fonts.ready.then(function () {
+              dynamicTextures.forEach(function (item) {
+                item.ctx.clearRect(0, 0, item.w, item.h);
+                item.drawFn(item.ctx, item.w, item.h);
+                item.tex.needsUpdate = true;
+              });
+            }).catch(function () {});
+          }
+
+          window.addEventListener('resize', function () {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+          });
+
+          function animate() {
+            requestAnimationFrame(animate);
+            if (camAnim) {
+              camAnim.t = Math.min(1, camAnim.t + 0.055);
+              var ease = 1 - Math.pow(1 - camAnim.t, 3);
+              camera.position.lerpVectors(camAnim.startPos, camAnim.endPos, ease);
+              controls.target.lerpVectors(camAnim.startTarget, camAnim.endTarget, ease);
+              if (camAnim.t >= 1) camAnim = null;
+            }
+            controls.update();
+            renderer.render(scene, camera);
+          }
+
+          animate();
+
+          var overlay = document.getElementById('loading-overlay');
+          if (overlay) {
+            overlay.style.opacity = '0';
+            setTimeout(function () {
+              overlay.style.display = 'none';
+            }, 350);
+          }
+        } catch (err) {
+          console.error(err);
+          showFatalError(err && err.message ? err.message : String(err));
+        }
+      }
+
+      loadThreeDependencies()
+        .then(initApp)
+        .catch(function (err) {
+          console.error(err);
+          showFatalError(err && err.message ? err.message : 'Three.js 라이브러리 로드 실패');
+        });
+    })();
+  </script>
+</body>
+</html>

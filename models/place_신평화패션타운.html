@@ -1,0 +1,1986 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>동대문 평화시장 통합 9개 상가 3D 모델링 & GLB 추출기</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Jua&family=Nanum+Brush+Script&family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      font-family: 'Noto Sans KR', 'Malgun Gothic', -apple-system, sans-serif;
+      background: #0f172a; color: #f8fafc;
+      user-select: none; -webkit-user-select: none;
+    }
+    #canvas-container { width: 100%; height: 100%; position: relative; }
+    canvas { display: block; width: 100%; height: 100%; }
+
+    /* Loading Overlay */
+    #loading-overlay {
+      position: fixed; inset: 0; z-index: 100;
+      background: rgba(15, 23, 42, 0.96);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 14px; transition: opacity 0.4s ease;
+    }
+    .spinner {
+      width: 48px; height: 48px; border-radius: 50%;
+      border: 4px solid rgba(255,255,255,0.14);
+      border-top-color: #38bdf8;
+      animation: spin 0.85s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Dark Glassmorphism HUD */
+    #hud {
+      position: fixed; top: 14px; left: 14px; z-index: 25;
+      width: 340px; max-width: calc(100vw - 28px); max-height: calc(100vh - 28px);
+      background: rgba(15, 23, 42, 0.86);
+      backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      border-radius: 16px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+      display: flex; flex-direction: column; overflow: hidden;
+    }
+    #hud-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 14px;
+      background: rgba(30, 41, 59, 0.78);
+      border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+      cursor: pointer; flex-shrink: 0;
+    }
+    .hud-title { font-size: 14.5px; font-weight: 900; letter-spacing: -0.02em; color: #f8fafc; }
+    .hud-badge {
+      display: inline-block; margin-top: 3px; padding: 2px 7px; border-radius: 6px;
+      background: rgba(56, 189, 248, 0.16); border: 1px solid rgba(56, 189, 248, 0.35);
+      font-size: 10.5px; font-weight: 700; color: #7dd3fc;
+    }
+    #toggle-hud-btn {
+      background: rgba(255,255,255,0.08); border: none; color: #cbd5e1;
+      width: 28px; height: 28px; border-radius: 8px; cursor: pointer;
+      font-size: 13px; display: flex; align-items: center; justify-content: center;
+    }
+    #toggle-hud-btn:hover { background: rgba(255,255,255,0.18); color: #fff; }
+    #hud-body {
+      padding: 12px 14px; display: flex; flex-direction: column; gap: 11px;
+      overflow-y: auto; scrollbar-width: thin; scrollbar-color: #475569 transparent;
+    }
+    #hud.collapsed #hud-body { display: none; }
+
+    /* GLB Export Button */
+    #export-btn {
+      width: 100%; padding: 12px 14px; border: none; border-radius: 12px;
+      background: linear-gradient(135deg, #0ea5e9 0%, #2563eb 100%);
+      color: #ffffff; font-family: inherit; font-size: 14px; font-weight: 900;
+      cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;
+      box-shadow: 0 6px 18px rgba(37, 99, 235, 0.42);
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+    #export-btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
+    #export-btn:active { transform: translateY(0); }
+    #export-btn:disabled { opacity: 0.65; cursor: wait; }
+    #export-status {
+      font-size: 11px; color: #38bdf8; text-align: center; min-height: 15px; margin-top: 4px;
+    }
+
+    .sec-label {
+      font-size: 10.5px; font-weight: 700; color: #94a3b8;
+      text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 5px;
+    }
+    .cam-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 5px; }
+    .btn-pill {
+      padding: 7.5px 6px; border-radius: 9px;
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      background: rgba(30, 41, 59, 0.74);
+      color: #e2e8f0; font-family: inherit; font-size: 11px; font-weight: 700;
+      cursor: pointer; transition: all 0.15s ease; text-align: center;
+    }
+    .btn-pill:hover { background: rgba(56, 189, 248, 0.2); border-color: #38bdf8; color: #fff; }
+    .btn-pill.active { background: rgba(14, 165, 233, 0.32); border-color: #38bdf8; color: #fff; }
+
+    .seg-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+    .toggle-col { display: flex; flex-direction: column; gap: 6px; }
+
+    .badge-box {
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      border-radius: 10px; padding: 8px 10px;
+      display: flex; flex-direction: column; gap: 3px;
+      font-size: 11px; color: #cbd5e1;
+    }
+    .badge-line { display: flex; justify-content: space-between; align-items: center; }
+    .badge-val { font-weight: 700; color: #38bdf8; }
+
+    /* Building HTML Labels */
+    #labels-layer { position: fixed; inset: 0; pointer-events: none; z-index: 12; overflow: hidden; }
+    .bldg-label {
+      position: absolute; transform: translate(-50%, -100%);
+      background: rgba(15, 23, 42, 0.84); color: #f8fafc;
+      border: 1px solid rgba(56, 189, 248, 0.52);
+      padding: 3px 8px; border-radius: 999px;
+      font-size: 11px; font-weight: 900; white-space: nowrap;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.35);
+      transition: opacity 0.2s;
+    }
+
+    /* Toast & Bottom-Right Hint */
+    #toast {
+      position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%) translateY(20px);
+      background: rgba(15, 23, 42, 0.94); color: #f8fafc;
+      border: 1px solid rgba(56, 189, 248, 0.5);
+      padding: 10px 18px; border-radius: 999px; font-size: 12.5px; font-weight: 700;
+      opacity: 0; pointer-events: none; transition: all 0.3s ease; z-index: 50;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+    }
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    #hint-bar {
+      position: fixed; bottom: 12px; right: 14px; z-index: 15;
+      display: flex; flex-direction: column; align-items: flex-end; gap: 5px;
+      pointer-events: none;
+    }
+    .hint-pill {
+      background: rgba(15, 23, 42, 0.78); backdrop-filter: blur(8px);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      padding: 5px 12px; border-radius: 999px;
+      font-size: 11px; color: #cbd5e1;
+    }
+    .hint-pill strong { color: #38bdf8; }
+    @media (max-width: 640px) {
+      #hint-bar { display: none; }
+      #hud { width: 296px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="loading-overlay">
+    <div class="spinner"></div>
+    <div style="font-size: 15px; font-weight: 900;">동대문 평화시장 통합 9개 상가 3D 생성 중...</div>
+    <div style="font-size: 12px; color: #94a3b8;">170m × 154m 스카이뷰 정밀 비율 · 맥스타일/벨포스트 파라메트릭 곡면 · B1(-4.5m)</div>
+  </div>
+
+  <div id="canvas-container"></div>
+  <div id="labels-layer"></div>
+
+  <div id="hud">
+    <div id="hud-header">
+      <div>
+        <div class="hud-title">동대문 평화시장 통합 블록 3D</div>
+        <div class="hud-badge">170m × 154m | 9개 동 | B1(-4.5m)</div>
+      </div>
+      <button id="toggle-hud-btn" title="패널 접기/펼치기">▾</button>
+    </div>
+    <div id="hud-body">
+      <div>
+        <button id="export-btn">
+          <span>⬇</span><span>GLB 파일 다운로드 (.glb)</span>
+        </button>
+        <div id="export-status"></div>
+      </div>
+
+      <div>
+        <div class="sec-label">카메라 프리셋 (8종)</div>
+        <div class="cam-grid">
+          <button class="btn-pill active" data-cam="sky">1. 스카이뷰 (170×154)</button>
+          <button class="btn-pill" data-cam="maxtyle">2. 맥스타일 곡선&타워</button>
+          <button class="btn-pill" data-cam="cu">3. 신평화 북서 (CU)</button>
+          <button class="btn-pill" data-cam="north">4. 신평화 북측 상가길</button>
+          <button class="btn-pill" data-cam="east">5. 동측 (Yogo·수협·광희)</button>
+          <button class="btn-pill" data-cam="nph">6. 남평화상가 (NPH)</button>
+          <button class="btn-pill" data-cam="belpost">7. 제일평화 & 벨포스트</button>
+          <button class="btn-pill" data-cam="b1">8. 지하 1층(B1) 단면</button>
+        </div>
+      </div>
+
+      <div class="toggle-col">
+        <div>
+          <div class="sec-label">지표면 / 도로 가이드 (GLB 미포함)</div>
+          <div class="seg-row">
+            <button class="btn-pill active" data-ground="show">표시</button>
+            <button class="btn-pill" data-ground="semi">반투명</button>
+            <button class="btn-pill" data-ground="hide">숨김</button>
+          </div>
+        </div>
+        <div>
+          <div class="sec-label">조명 모드</div>
+          <div class="seg-row">
+            <button class="btn-pill active" data-light="day">주간</button>
+            <button class="btn-pill" data-light="sunset">노을</button>
+            <button class="btn-pill" data-light="night">야간</button>
+          </div>
+        </div>
+        <div class="cam-grid">
+          <button class="btn-pill active" id="toggle-grid-btn">치수 격자: ON</button>
+          <button class="btn-pill active" id="toggle-labels-btn">건물 라벨: ON</button>
+        </div>
+      </div>
+
+      <div class="badge-box">
+        <div class="badge-line"><span>스카이뷰 실측 비율</span><span class="badge-val">170m × 154m (1.10:1)</span></div>
+        <div class="badge-line"><span>지하 1층 (B1) 기초</span><span class="badge-val">-4.5m ~ 0.0m</span></div>
+        <div class="badge-line"><span>메시 / 삼각형</span><span class="badge-val" id="stats-val">계산 중...</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+  <div id="hint-bar">
+    <div class="hint-pill">블록 치수: <strong>170m × 154m</strong> · <strong>B1: -4.5m</strong></div>
+    <div class="hint-pill">좌클릭: 회전 · 우클릭: 이동 · 휠: 확대/축소</div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+
+    // =========================================================================
+    // 1. SCENE, RENDERER, CAMERA & LIGHTING
+    // =========================================================================
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xc8dff4);
+    scene.fog = new THREE.FogExp2(0xc8dff4, 0.0009);
+
+    const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.5, 1800);
+    // Strict North-Up Skyview (North = -Z at top of screen)
+    camera.position.set(0, 265, 2);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.04;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    container.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.065;
+    controls.maxDistance = 620;
+    controls.minDistance = 8;
+    controls.target.set(0, 0, 0);
+
+    const hemiLight = new THREE.HemisphereLight(0xe0f2fe, 0x64748b, 0.95);
+    scene.add(hemiLight);
+
+    const sunLight = new THREE.DirectionalLight(0xfff7e6, 1.85);
+    sunLight.position.set(115, 195, -95);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.width = 2048;
+    sunLight.shadow.mapSize.height = 2048;
+    sunLight.shadow.camera.near = 20;
+    sunLight.shadow.camera.far = 520;
+    const sd = 145;
+    sunLight.shadow.camera.left = -sd;
+    sunLight.shadow.camera.right = sd;
+    sunLight.shadow.camera.top = sd;
+    sunLight.shadow.camera.bottom = -sd;
+    sunLight.shadow.bias = -0.0004;
+    scene.add(sunLight);
+
+    const fillLight = new THREE.DirectionalLight(0xbfdbfe, 0.55);
+    fillLight.position.set(-120, 75, 115);
+    scene.add(fillLight);
+
+    // =========================================================================
+    // 2. EXPORT GROUP (ONLY 9 BUILDINGS) vs GUIDE GROUP (EXCLUDED FROM GLB)
+    // =========================================================================
+    const exportGroup = new THREE.Group();
+    exportGroup.name = 'Dongdaemun_Pyeonghwa_Complex';
+    scene.add(exportGroup);
+
+    const guideGroup = new THREE.Group();
+    guideGroup.name = 'Preview_Guide_Not_Exported';
+    scene.add(guideGroup);
+
+    const scaleGridGroup = new THREE.Group();
+    scaleGridGroup.name = 'Scale_Grid_170x154';
+    guideGroup.add(scaleGridGroup);
+
+    const maxAniso = Math.min(renderer.capabilities.getMaxAnisotropy(), 8);
+    function makeCanvasTex(w, h, drawFn, repX = 1, repY = 1) {
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      const ctx = c.getContext('2d');
+      drawFn(ctx, w, h);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = maxAniso;
+      if (repX !== 1 || repY !== 1) {
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(repX, repY);
+      }
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    const emissiveMats = [];
+    function regEmissive(mat, nightVal = 0.65) {
+      mat.userData.nightEmissive = nightVal;
+      emissiveMats.push(mat);
+      return mat;
+    }
+
+    // =========================================================================
+    // 3. PARAMETRIC CURVED SURFACE & EXTRUDED SOLID HELPERS
+    // =========================================================================
+    /**
+     * Builds a smooth curved wall strip along 2D points [{x, z}, ...]
+     * with exact arc-length parameterized UV (u: 0..1, v: 0..1).
+     */
+    function createCurvedWallStrip(points2D, yMin, yMax, material, flipNormal = false) {
+      const n = points2D.length;
+      const arcLens = [0];
+      let totalLen = 0;
+      for (let i = 1; i < n; i++) {
+        const dx = points2D[i].x - points2D[i - 1].x;
+        const dz = points2D[i].z - points2D[i - 1].z;
+        totalLen += Math.hypot(dx, dz);
+        arcLens.push(totalLen);
+      }
+      if (totalLen < 1e-6) totalLen = 1;
+
+      const positions = [];
+      const uvs = [];
+      const indices = [];
+
+      for (let i = 0; i < n; i++) {
+        const p = points2D[i];
+        const u = arcLens[i] / totalLen;
+        positions.push(p.x, yMin, p.z);
+        uvs.push(u, 0);
+        positions.push(p.x, yMax, p.z);
+        uvs.push(u, 1);
+      }
+
+      for (let i = 0; i < n - 1; i++) {
+        const a = i * 2;
+        const b = i * 2 + 1;
+        const c = (i + 1) * 2;
+        const d = (i + 1) * 2 + 1;
+        if (!flipNormal) {
+          indices.push(a, c, b, b, c, d);
+        } else {
+          indices.push(a, b, c, b, d, c);
+        }
+      }
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      geo.setIndex(indices);
+      geo.computeVertexNormals();
+
+      const mesh = new THREE.Mesh(geo, material);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      return mesh;
+    }
+
+    /**
+     * Offsets a 2D polyline outward along averaged segment normals.
+     */
+    function offsetPolyline2D(points2D, dist) {
+      const n = points2D.length;
+      const out = [];
+      for (let i = 0; i < n; i++) {
+        let nx = 0, nz = 0;
+        if (i > 0) {
+          const dx = points2D[i].x - points2D[i - 1].x;
+          const dz = points2D[i].z - points2D[i - 1].z;
+          const l = Math.hypot(dx, dz) || 1;
+          nx += -dz / l; nz += dx / l;
+        }
+        if (i < n - 1) {
+          const dx = points2D[i + 1].x - points2D[i].x;
+          const dz = points2D[i + 1].z - points2D[i].z;
+          const l = Math.hypot(dx, dz) || 1;
+          nx += -dz / l; nz += dx / l;
+        }
+        const nl = Math.hypot(nx, nz) || 1;
+        out.push({ x: points2D[i].x + (nx / nl) * dist, z: points2D[i].z + (nz / nl) * dist });
+      }
+      return out;
+    }
+
+    /**
+     * Extrudes a 2D polygon [{x, z}, ...] from yMin to yMax into a watertight solid.
+     * Uses Shape(x, -z) rotated by -PI/2 around X so (x, y_shape, z_ext) -> (x, yMin + z_ext, z).
+     */
+    function createExtrudedSolid(points2D, yMin, yMax, material) {
+      const shape = new THREE.Shape();
+      shape.moveTo(points2D[0].x, -points2D[0].z);
+      for (let i = 1; i < points2D.length; i++) {
+        shape.lineTo(points2D[i].x, -points2D[i].z);
+      }
+      shape.closePath();
+
+      const depth = Math.max(0.01, yMax - yMin);
+      const geo = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false, curveSegments: 32 });
+      geo.rotateX(-Math.PI / 2);
+      geo.translate(0, yMin, 0);
+      geo.computeVertexNormals();
+
+      const mesh = new THREE.Mesh(geo, material);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      return mesh;
+    }
+
+    /**
+     * Samples a smooth Catmull-Rom or Cubic Bezier 2D curve into [{x, z}, ...]
+     */
+    function sampleSpline2D(ctrlPts, segments = 64) {
+      const curve = new THREE.SplineCurve(ctrlPts.map((p) => new THREE.Vector2(p.x, p.z)));
+      return curve.getPoints(segments).map((v) => ({ x: v.x, z: v.y }));
+    }
+
+    function addBox(parent, w, h, d, x, y, z, mat, name = '') {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+      m.position.set(x, y, z);
+      m.castShadow = true;
+      m.receiveShadow = true;
+      if (name) m.name = name;
+      parent.add(m);
+      return m;
+    }
+
+    function addPlane(parent, w, h, x, y, z, rotY, mat, name = '') {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+      m.position.set(x, y, z);
+      m.rotation.y = rotY;
+      m.receiveShadow = true;
+      if (name) m.name = name;
+      parent.add(m);
+      return m;
+    }
+
+    // Shared architectural materials
+    const matRoofGrey = new THREE.MeshStandardMaterial({ color: 0xb4bbc3, roughness: 0.85, metalness: 0.05 });
+    const matParapet = new THREE.MeshStandardMaterial({ color: 0x9aa2ab, roughness: 0.72, metalness: 0.12 });
+    const matDarkBase = new THREE.MeshStandardMaterial({ color: 0x3b3f47, roughness: 0.82 });
+    const matMauve = new THREE.MeshStandardMaterial({ color: 0x6a5256, roughness: 0.68, metalness: 0.12 });
+    const matLouver = new THREE.MeshStandardMaterial({ color: 0x9aa1a8, roughness: 0.45, metalness: 0.45 });
+    const matRedFin = new THREE.MeshStandardMaterial({ color: 0xa8383b, roughness: 0.45, metalness: 0.25 });
+    const matWhiteSpire = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.4, metalness: 0.2 });
+    const matGreenAwning = new THREE.MeshStandardMaterial({ color: 0x11553b, roughness: 0.82, side: THREE.DoubleSide });
+    const matBlackAwning = new THREE.MeshStandardMaterial({ color: 0x22262c, roughness: 0.78, side: THREE.DoubleSide });
+    const matBrownAwning = new THREE.MeshStandardMaterial({ color: 0x4b362a, roughness: 0.82, side: THREE.DoubleSide });
+    const matPinkAwning = new THREE.MeshStandardMaterial({ color: 0xc44b73, roughness: 0.78, side: THREE.DoubleSide });
+    const matOrangeGate = regEmissive(new THREE.MeshStandardMaterial({
+      color: 0xe8782b, roughness: 0.42, emissive: 0xe8782b, emissiveIntensity: 0.05
+    }), 0.55);
+
+    // =========================================================================
+    // 4. ROAD & SKYVIEW 170m x 154m GUIDE PLANE (NOT EXPORTED)
+    // =========================================================================
+    const roadTex = makeCanvasTex(1024, 1024, (ctx, w, h) => {
+      ctx.fillStyle = '#334155'; ctx.fillRect(0, 0, w, h);
+      const toX = (x) => (x + 140) / 280 * w;
+      const toZ = (z) => (z + 140) / 280 * h;
+
+      // Sidewalk block pad
+      ctx.fillStyle = '#475569';
+      ctx.beginPath();
+      ctx.moveTo(toX(-86), toZ(-78));
+      ctx.lineTo(toX(85), toZ(-78));
+      ctx.lineTo(toX(85), toZ(59));
+      ctx.arc(toX(65.75), toZ(58.5), (19.5 / 280) * w, 0, Math.PI, false);
+      ctx.lineTo(toX(-32), toZ(29));
+      ctx.quadraticCurveTo(toX(-70), toZ(-12), toX(-66), toZ(-56));
+      ctx.lineTo(toX(-86), toZ(-56));
+      ctx.closePath();
+      ctx.fill();
+
+      // Cheonggyecheon-ro (North along z = -88)
+      ctx.fillStyle = '#1e293b'; ctx.fillRect(0, toZ(-98), w, toZ(-78) - toZ(-98));
+      // Cheonggyecheon Stream
+      ctx.fillStyle = '#1e3a5f'; ctx.fillRect(0, toZ(-122), w, toZ(-102) - toZ(-122));
+
+      // Majang-ro 1-gil (East along x = +94)
+      ctx.fillStyle = '#1e293b'; ctx.fillRect(toX(85), 0, toX(104) - toX(85), h);
+
+      // Jangchungdan-ro / Euljiro Curved SW Avenue
+      ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 54;
+      ctx.beginPath();
+      ctx.moveTo(toX(-92), toZ(-78));
+      ctx.bezierCurveTo(toX(-86), toZ(-12), toX(-54), toZ(38), toX(38), toZ(92));
+      ctx.lineTo(toX(104), toZ(92));
+      ctx.stroke();
+
+      // Yellow road centerlines
+      ctx.strokeStyle = '#eab308'; ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(0, toZ(-88)); ctx.lineTo(w, toZ(-88));
+      ctx.moveTo(toX(94), 0); ctx.lineTo(toX(94), h);
+      ctx.moveTo(toX(-92), toZ(-78));
+      ctx.bezierCurveTo(toX(-86), toZ(-12), toX(-54), toZ(38), toX(38), toZ(92));
+      ctx.stroke();
+
+      // Inner alleys
+      ctx.strokeStyle = '#3b4758'; ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.moveTo(toX(-84), toZ(-56.5)); ctx.lineTo(toX(66), toZ(-56.5));
+      ctx.moveTo(toX(-40), toZ(-21)); ctx.lineTo(toX(84), toZ(-21));
+      ctx.moveTo(toX(44), toZ(-55)); ctx.lineTo(toX(44), toZ(48));
+      ctx.stroke();
+    });
+
+    const groundMat = new THREE.MeshStandardMaterial({
+      map: roadTex, roughness: 0.92, side: THREE.DoubleSide, transparent: false, opacity: 1.0
+    });
+    const groundPlane = new THREE.Mesh(new THREE.PlaneGeometry(280, 280), groundMat);
+    groundPlane.rotation.x = -Math.PI / 2;
+    groundPlane.position.y = -0.02;
+    groundPlane.receiveShadow = true;
+    guideGroup.add(groundPlane);
+
+    // 170m x 154m Skyview Scale Bounding Box (X: -85..+85, Z: -77..+77)
+    const bboxPts = [
+      new THREE.Vector3(-85, 0.12, -77),
+      new THREE.Vector3(85, 0.12, -77),
+      new THREE.Vector3(85, 0.12, 77),
+      new THREE.Vector3(-85, 0.12, 77),
+      new THREE.Vector3(-85, 0.12, -77)
+    ];
+    scaleGridGroup.add(new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints(bboxPts),
+      new THREE.LineBasicMaterial({ color: 0xfacc15 })
+    ));
+    // 10m subtle grid lines inside 170x154
+    const gridPts = [];
+    for (let x = -80; x <= 80; x += 20) {
+      gridPts.push(new THREE.Vector3(x, 0.06, -77), new THREE.Vector3(x, 0.06, 77));
+    }
+    for (let z = -70; z <= 70; z += 20) {
+      gridPts.push(new THREE.Vector3(-85, 0.06, z), new THREE.Vector3(85, 0.06, z));
+    }
+    scaleGridGroup.add(new THREE.LineSegments(
+      new THREE.BufferGeometry().setFromPoints(gridPts),
+      new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.25 })
+    ));
+
+    // =========================================================================
+    // 5. SHARED HIGH-RES SHOP STRIP TEXTURE GENERATOR
+    // =========================================================================
+    function createShopStripTex(shops) {
+      return makeCanvasTex(2048, 512, (ctx, w, h) => {
+        const signH = 232;
+        const intY = signH, intH = h - signH;
+        ctx.fillStyle = '#242830';
+        ctx.fillRect(0, 0, w, h);
+
+        const totalW = shops.reduce((s, sh) => s + (sh.w || 1), 0);
+        let curX = 0;
+
+        shops.forEach((sh) => {
+          const sw = ((sh.w || 1) / totalW) * w;
+
+          if (sh.type === 'cu') {
+            // Exact BGF Nice to CU (#652D90 purple + #A6CE39 lime)
+            ctx.fillStyle = '#652D90';
+            ctx.fillRect(curX, 0, sw, signH);
+            ctx.fillStyle = 'rgba(255,255,255,0.12)';
+            ctx.fillRect(curX, 0, sw, 14);
+            const pillY = signH * 0.34, pillH = signH * 0.36;
+            ctx.fillStyle = '#A6CE39';
+            ctx.beginPath(); ctx.roundRect(curX + sw * 0.05, pillY, sw * 0.16, pillH, pillH / 2); ctx.fill();
+            ctx.fillStyle = '#652D90';
+            ctx.font = '900 30px "Noto Sans KR", sans-serif';
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText('Nice to', curX + sw * 0.13, pillY + pillH / 2 + 2);
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '900 94px "Noto Sans KR", sans-serif';
+            ctx.fillText('CU', curX + sw * 0.29, pillY + pillH / 2 + 2);
+            ctx.fillStyle = '#A6CE39';
+            ctx.beginPath(); ctx.roundRect(curX + sw * 0.39, pillY + 6, sw * 0.48, pillH - 12, (pillH - 12) / 2); ctx.fill();
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath(); ctx.arc(curX + sw * 0.92, pillY + pillH / 2, 24, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#652D90';
+            ctx.font = '700 13px "Noto Sans KR", sans-serif';
+            ctx.fillText('신평화점', curX + sw * 0.92, pillY + pillH / 2 + 1);
+          } else if (sh.type === 'lotto') {
+            ctx.fillStyle = '#475e78'; ctx.fillRect(curX, 0, sw, signH);
+            ctx.fillStyle = '#d9383a'; ctx.fillRect(curX, signH - 42, sw, 42);
+            ctx.fillStyle = '#ffffff'; ctx.font = '900 22px "Noto Sans KR", sans-serif';
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText('Lotto 6/45 · 연금복권720+ · 스피또', curX + sw / 2, signH - 21);
+            const ex = curX + sw * 0.17, ey = signH * 0.42;
+            ['#ef4444', '#f59e0b', '#10b981', '#3b82f6'].forEach((c, i) => {
+              const ang = (i * Math.PI) / 2 + Math.PI / 4;
+              ctx.fillStyle = c;
+              ctx.beginPath(); ctx.arc(ex + Math.cos(ang) * 14, ey + Math.sin(ang) * 14, 14, 0, Math.PI * 2); ctx.fill();
+            });
+            ctx.fillStyle = '#ffffff'; ctx.font = '900 50px "Noto Sans KR", sans-serif'; ctx.textAlign = 'left';
+            ctx.fillText('복권판매점', curX + sw * 0.28, ey + 4);
+          } else if (sh.type === 'pharmacy') {
+            ctx.fillStyle = '#dff5ec'; ctx.fillRect(curX, 0, sw, signH);
+            ctx.fillStyle = '#0f766e'; ctx.fillRect(curX, signH - 18, sw, 18);
+            const cx = curX + sw * 0.48, cy = signH * 0.46;
+            ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(cx, cy, 42, 0, Math.PI * 2); ctx.fill();
+            ctx.lineWidth = 7; ctx.strokeStyle = '#dc2626'; ctx.stroke();
+            ctx.fillStyle = '#dc2626'; ctx.font = '900 46px "Noto Sans KR", sans-serif';
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('약', cx, cy + 2);
+            ctx.fillStyle = '#115e59'; ctx.font = '900 46px "Noto Sans KR", sans-serif';
+            ctx.textAlign = 'right'; ctx.fillText('신평화', cx - 50, cy + 3);
+            ctx.textAlign = 'left'; ctx.fillText('약국', cx + 50, cy + 3);
+          } else {
+            ctx.fillStyle = sh.bg || '#2563eb'; ctx.fillRect(curX, 0, sw, signH);
+            if (sh.topBar) { ctx.fillStyle = sh.topBar; ctx.fillRect(curX, 0, sw, 44); }
+            if (sh.botBar) { ctx.fillStyle = sh.botBar; ctx.fillRect(curX, signH - 38, sw, 38); }
+            if (sh.rightBlock) { ctx.fillStyle = sh.rightBlock; ctx.fillRect(curX + sw * 0.72, 0, sw * 0.28, signH); }
+            ctx.strokeStyle = 'rgba(0,0,0,0.45)'; ctx.lineWidth = 3;
+            ctx.strokeRect(curX + 1.5, 1.5, sw - 3, signH - 3);
+
+            ctx.fillStyle = sh.fg || '#ffffff';
+            ctx.font = sh.font || '900 48px "Noto Sans KR", sans-serif';
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            const tx = sh.rightBlock ? curX + sw * 0.36 : curX + sw / 2;
+            const ty = sh.sub ? signH * 0.44 : signH * 0.52;
+            if (sh.stroke) { ctx.lineWidth = 5; ctx.strokeStyle = sh.stroke; ctx.strokeText(sh.name, tx, ty, sw * 0.88); }
+            ctx.fillText(sh.name, tx, ty, sw * 0.88);
+            if (sh.sub) {
+              ctx.fillStyle = sh.subFg || 'rgba(255,255,255,0.9)';
+              ctx.font = '700 20px "Noto Sans KR", sans-serif';
+              ctx.fillText(sh.sub, tx, signH * 0.82, sw * 0.9);
+            }
+          }
+
+          // 1F Shop Interior
+          if (sh.type === 'cu') {
+            ctx.fillStyle = '#f8fafc'; ctx.fillRect(curX + 4, intY, sw - 8, intH);
+            for (let i = 0; i < 6; i++) {
+              const fx = curX + 12 + i * ((sw - 24) / 6), fw = (sw - 24) / 6 - 5;
+              ctx.fillStyle = i % 2 === 0 ? '#dbeafe' : '#fef3c7';
+              ctx.fillRect(fx, intY + 16, fw, intH - 36);
+              ctx.strokeStyle = '#334155'; ctx.lineWidth = 2; ctx.strokeRect(fx, intY + 16, fw, intH - 36);
+              for (let r = 0; r < 4; r++) {
+                ctx.fillStyle = ['#ef4444', '#3b82f6', '#22c55e', '#f59e0b'][r];
+                ctx.fillRect(fx + 5, intY + 30 + r * 48, fw - 10, 24);
+              }
+            }
+            ctx.fillStyle = '#652D90'; ctx.fillRect(curX + sw * 0.35, intY + intH - 110, sw * 0.16, 90);
+            ctx.fillStyle = '#A6CE39'; ctx.font = '900 32px "Noto Sans KR", sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText('2+1', curX + sw * 0.43, intY + intH - 64);
+          } else {
+            ctx.fillStyle = '#1e242b'; ctx.fillRect(curX + 2, intY, sw - 4, intH);
+            const lg = ctx.createLinearGradient(0, intY, 0, intY + intH);
+            lg.addColorStop(0, 'rgba(255,244,214,0.42)');
+            lg.addColorStop(0.55, 'rgba(226,232,240,0.14)');
+            lg.addColorStop(1, 'rgba(15,23,42,0.58)');
+            ctx.fillStyle = lg; ctx.fillRect(curX + 4, intY + 4, sw - 8, intH - 8);
+            const rCols = ['#e2e8f0', '#38bdf8', '#f43f5e', '#facc15', '#334155', '#a78bfa', '#34d399'];
+            const cnt = Math.max(3, Math.floor(sw / 34));
+            for (let i = 0; i < cnt; i++) {
+              const gx = curX + 10 + i * ((sw - 20) / cnt), gw = ((sw - 20) / cnt) - 3;
+              ctx.fillStyle = rCols[(i + sh.name.length) % rCols.length];
+              ctx.fillRect(gx, intY + 72, gw, 118);
+            }
+          }
+          curX += sw;
+        });
+      });
+    }
+
+    // =========================================================================
+    // 1. 신평화 패션타운 (X: -85.0 ~ +82.9 [167.9m], Z: -77.0 ~ -57.7 [19.3m], 8.7:1)
+    // =========================================================================
+    function buildShinpyeonghwa() {
+      const grp = new THREE.Group();
+      grp.name = '01_Shinpyeonghwa_Fashion_Town';
+      exportGroup.add(grp);
+
+      const xMin = -85.0, xMax = 82.9, zMin = -77.0, zMax = -57.7;
+      const W = xMax - xMin, D = zMax - zMin;
+      const cx = (xMin + xMax) / 2, cz = (zMin + zMax) / 2;
+
+      // B1 (-4.5 to 0) matching 1F exterior wall color
+      addBox(grp, W, 4.5, D, cx, -2.25, cz, matDarkBase, 'SPH_B1_Main');
+      addBox(grp, 22.0, 4.5, D + 0.1, -74.0, -2.25, cz, matMauve, 'SPH_B1_WestMauve');
+      addBox(grp, 10.0, 4.5, 1.1, -33.0, -2.25, zMin - 0.5, matMauve, 'Gate5_B1');
+      addBox(grp, 10.0, 4.5, 1.1, 48.0, -2.25, zMin - 0.5, matMauve, 'Gate3_B1');
+
+      // 1F Core (0 to 4.5)
+      addBox(grp, W, 4.5, D, cx, 2.25, cz, matDarkBase, 'SPH_1F_Core');
+
+      // 2F-4F Silver ACP + 3 Blue Ribbon Windows (4.5 to 16.5)
+      const upperTex = makeCanvasTex(1024, 512, (ctx, w, h) => {
+        ctx.fillStyle = '#c4cbd4'; ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = 'rgba(71,85,105,0.3)'; ctx.lineWidth = 2;
+        for (let x = 0; x <= w; x += 32) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+        for (let y = 0; y <= h; y += 42) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+        [0.16, 0.48, 0.78].forEach((ry) => {
+          const y = h * ry, wh = h * 0.135;
+          const g = ctx.createLinearGradient(0, y, 0, y + wh);
+          g.addColorStop(0, '#1e4a76'); g.addColorStop(0.5, '#3b7bb8'); g.addColorStop(1, '#265888');
+          ctx.fillStyle = g; ctx.fillRect(0, y, w, wh);
+          ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 3; ctx.strokeRect(0, y, w, wh);
+          for (let x = 0; x <= w; x += 32) { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + wh); ctx.stroke(); }
+        });
+      }, 3, 1);
+      const uMat = new THREE.MeshStandardMaterial({ map: upperTex, roughness: 0.45, metalness: 0.25 });
+      const uSide = new THREE.MeshStandardMaterial({ color: 0xc4cbd4, roughness: 0.55, metalness: 0.2 });
+      addBox(grp, W, 12.0, D, cx, 10.5, cz, [uSide, uSide, matRoofGrey, matRoofGrey, uMat, uMat], 'SPH_Upper');
+
+      // Roof Parapet
+      addBox(grp, W, 0.85, 0.7, cx, 16.92, zMin + 0.35, matParapet);
+      addBox(grp, W, 0.85, 0.7, cx, 16.92, zMax - 0.35, matParapet);
+      addBox(grp, 0.7, 0.85, D, xMin + 0.35, 16.92, cz, matParapet);
+      addBox(grp, 0.7, 0.85, D, xMax - 0.35, 16.92, cz, matParapet);
+
+      // West Corner Dark Brown Bay + Silver Vertical Louvers (X: -85 to -63)
+      addBox(grp, 22.2, 12.6, D + 0.35, -74.0, 10.8, cz, matMauve, 'SPH_WestCorner_Mauve');
+      for (let lx = -84.6; lx <= -63.4; lx += 1.45) addBox(grp, 0.2, 12.4, 0.4, lx, 10.8, zMin - 0.3, matLouver);
+      for (let lz = zMin + 0.5; lz <= zMax - 0.5; lz += 1.45) addBox(grp, 0.4, 12.4, 0.2, xMin - 0.3, 10.8, lz, matLouver);
+
+      // NW Corner Title: 신평화 패션타운 FASHION TOWN
+      const nwTex = makeCanvasTex(1024, 256, (ctx, w, h) => {
+        ctx.clearRect(0, 0, w, h);
+        ctx.fillStyle = '#e2e8f0'; ctx.strokeStyle = '#3f2e32'; ctx.lineWidth = 10;
+        ctx.font = '900 108px "Black Han Sans", "Noto Sans KR", sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.strokeText('신평화 패션타운', w / 2, h * 0.40); ctx.fillText('신평화 패션타운', w / 2, h * 0.40);
+        ctx.font = '900 54px "Noto Sans KR", sans-serif'; ctx.lineWidth = 6;
+        ctx.strokeText('FASHION TOWN', w / 2, h * 0.80); ctx.fillText('FASHION TOWN', w / 2, h * 0.80);
+      });
+      addPlane(grp, 19, 4.4, -74, 13.8, zMin - 0.58, Math.PI,
+        new THREE.MeshStandardMaterial({ map: nwTex, transparent: true, roughness: 0.4 }));
+
+      // West Face Vertical Orange Pill Sign: 신 평 화
+      const wPillTex = makeCanvasTex(256, 768, (ctx, w, h) => {
+        ctx.fillStyle = '#e8782b'; ctx.beginPath(); ctx.roundRect(10, 10, w - 20, h - 20, 48); ctx.fill();
+        ctx.strokeStyle = '#c25915'; ctx.lineWidth = 10; ctx.stroke();
+        ctx.fillStyle = '#3b2318'; ctx.font = '900 150px "Black Han Sans", "Noto Sans KR", sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('신', w / 2, h * 0.22); ctx.fillText('평', w / 2, h * 0.50); ctx.fillText('화', w / 2, h * 0.78);
+      });
+      addBox(grp, 0.75, 7.0, 2.5, xMin - 0.65, 13.2, cz,
+        regEmissive(new THREE.MeshStandardMaterial({ map: wPillTex, roughness: 0.4 }), 0.55), 'West_Orange_Pill');
+
+      // GATE 5 (X = -33) & GATE 3 (X = +48) Burgundy Towers + 6 Portholes + 5 Red Fins
+      [-33, 48].forEach((gx, idx) => {
+        addBox(grp, 10.2, 13.0, 1.1, gx, 11.0, zMin - 0.45, matMauve, `Gate${idx === 0 ? 5 : 3}_Tower`);
+        const pGlass = regEmissive(new THREE.MeshStandardMaterial({ color: 0x255b8a, roughness: 0.2, metalness: 0.6 }), 0.35);
+        const pRing = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.35, metalness: 0.6 });
+        [-3.2, 3.2].forEach((ox) => {
+          [7.2, 11.0, 14.8].forEach((oy) => {
+            const ring = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.05, 0.22, 24), pRing);
+            ring.rotation.x = Math.PI / 2; ring.position.set(gx + ox, oy, zMin - 1.02); grp.add(ring);
+            const gl = new THREE.Mesh(new THREE.CylinderGeometry(0.88, 0.88, 0.26, 24), pGlass);
+            gl.rotation.x = Math.PI / 2; gl.position.set(gx + ox, oy, zMin - 1.04); grp.add(gl);
+          });
+        });
+        for (let i = 0; i < 5; i++) {
+          const fx = gx - 1.6 + i * 0.8;
+          addBox(grp, 0.16, 12.0, 0.5, fx, 10.8, zMin - 1.15, matRedFin);
+          addBox(grp, 0.14, 2.2, 0.2, fx, 20.0, zMin - 1.0, matWhiteSpire);
+        }
+        const topTex = makeCanvasTex(512, 256, (ctx, w, h) => {
+          ctx.fillStyle = '#d98a8e'; ctx.fillRect(0, 0, w, h);
+          ctx.strokeStyle = '#a8383b'; ctx.lineWidth = 10; ctx.strokeRect(5, 5, w - 10, h - 10);
+          ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#881337'; ctx.lineWidth = 6;
+          ctx.font = '900 84px "Black Han Sans", "Noto Sans KR", sans-serif';
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.strokeText('신평화', w / 2, h * 0.34); ctx.fillText('신평화', w / 2, h * 0.34);
+          ctx.font = '900 32px "Noto Sans KR", sans-serif'; ctx.fillStyle = '#4c0519';
+          ctx.fillText('SHIN PYUNG HWA', w / 2, h * 0.68); ctx.fillText('FASHION TOWN', w / 2, h * 0.87);
+        });
+        addBox(grp, 4.8, 2.5, 0.65, gx, 17.9, zMin - 1.05,
+          regEmissive(new THREE.MeshStandardMaterial({ map: topTex, roughness: 0.45 }), 0.45));
+      });
+
+      // Rooftop MG 새마을금고 + 신평화 Sign (East of GATE 5)
+      const mgTex = makeCanvasTex(1024, 384, (ctx, w, h) => {
+        ctx.fillStyle = '#e2e8f0'; ctx.fillRect(0, 0, w, h * 0.58);
+        ctx.fillStyle = '#334155'; ctx.font = '900 112px "Black Han Sans", "Noto Sans KR", sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('신평화 패션타운', w / 2, h * 0.30);
+        ctx.fillStyle = '#94a3b8'; ctx.fillRect(0, h * 0.60, w, h * 0.40);
+        const ex = w * 0.24, ey = h * 0.80;
+        ctx.fillStyle = '#0284c7'; ctx.beginPath(); ctx.arc(ex - 16, ey + 6, 26, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#10b981'; ctx.beginPath(); ctx.arc(ex + 16, ey + 6, 26, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(ex, ey - 14, 24, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ffffff'; ctx.font = '900 68px "Noto Sans KR", sans-serif'; ctx.textAlign = 'left';
+        ctx.fillText('MG 새마을금고', ex + 64, ey + 4);
+      });
+      addBox(grp, 15.5, 5.2, 0.9, -18, 19.5, zMin + 0.6,
+        regEmissive(new THREE.MeshStandardMaterial({ map: mgTex, roughness: 0.45 }), 0.45), 'Rooftop_MG_Sign');
+
+      // GATE 4 Fashion Billboard (X = +12)
+      addBox(grp, 11.0, 12.2, 0.7, 12, 10.6, zMin - 0.3, matMauve);
+      const g4Tex = makeCanvasTex(512, 768, (ctx, w, h) => {
+        const g = ctx.createLinearGradient(0, 0, w, h); g.addColorStop(0, '#c7d2fe'); g.addColorStop(1, '#64748b');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = '#1e293b'; ctx.beginPath(); ctx.ellipse(w * 0.36, h * 0.45, 72, 185, -0.08, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#334155'; ctx.beginPath(); ctx.ellipse(w * 0.66, h * 0.46, 76, 195, 0.06, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ffffff'; ctx.font = '900 34px "Noto Sans KR", sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('新平和服装城', w / 2, h * 0.84);
+        ctx.font = '700 26px "Noto Sans KR", sans-serif';
+        ctx.fillText('新平和ファッション・タウン', w / 2, h * 0.91);
+      });
+      addPlane(grp, 8.2, 10.2, 12, 10.8, zMin - 0.7, Math.PI, new THREE.MeshStandardMaterial({ map: g4Tex, roughness: 0.45 }));
+
+      // NE Corner Red-Fin Tower & Tall Orange Vertical Blade Sign
+      for (let i = 0; i < 5; i++) {
+        addBox(grp, 0.15, 12.0, 0.4, 78.2 + i * 0.85, 10.8, zMin - 0.5, matRedFin);
+        addBox(grp, 0.13, 2.0, 0.18, 78.2 + i * 0.85, 19.0, zMin - 0.45, matWhiteSpire);
+      }
+      const neBladeTex = makeCanvasTex(256, 1024, (ctx, w, h) => {
+        ctx.fillStyle = '#e68028'; ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = '#9a3412'; ctx.lineWidth = 10; ctx.strokeRect(5, 5, w - 10, h - 10);
+        ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(w / 2, 85, 52, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#1e3a8a'; ctx.font = '900 28px "Noto Sans KR", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('新平和', w / 2, 85);
+        ctx.fillStyle = '#29170b'; ctx.font = '900 105px "Black Han Sans", "Noto Sans KR", sans-serif';
+        ['신','평','화'].forEach((c, i) => ctx.fillText(c, w / 2, 230 + i * 135));
+        ctx.font = '900 72px "Noto Sans KR", sans-serif';
+        ['패','션','타','운'].forEach((c, i) => ctx.fillText(c, w / 2, 650 + i * 86));
+      });
+      addBox(grp, 1.2, 10.2, 1.2, xMax + 0.7, 11.8, zMin - 0.6,
+        regEmissive(new THREE.MeshStandardMaterial({ map: neBladeTex, roughness: 0.4 }), 0.55), 'NE_Blade_Sign');
+
+      // East Facade Cylindrical Crown Tower + Fashion Billboard + 5-Color Floor Guide + GATE 1/2
+      const crownTex = makeCanvasTex(1024, 256, (ctx, w, h) => {
+        ctx.fillStyle = '#e5a3a6'; ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = '#7f1d1d'; ctx.font = '900 96px "Black Han Sans", "Noto Sans KR", sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('신평화 패션타운   신평화 패션타운', w / 2, h / 2);
+      });
+      const crownCyl = new THREE.Mesh(
+        new THREE.CylinderGeometry(4.0, 4.0, 4.8, 32),
+        regEmissive(new THREE.MeshStandardMaterial({ map: crownTex, roughness: 0.5 }), 0.4)
+      );
+      crownCyl.position.set(xMax - 4.2, 19.3, cz); grp.add(crownCyl);
+      const capMat = new THREE.MeshStandardMaterial({ color: 0xd97828, roughness: 0.45 });
+      const cap1 = new THREE.Mesh(new THREE.CylinderGeometry(4.6, 4.6, 0.75, 32), capMat); cap1.position.set(xMax - 4.2, 22.0, cz); grp.add(cap1);
+      const cap2 = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 3.8, 1.0, 32), capMat); cap2.position.set(xMax - 4.2, 22.8, cz); grp.add(cap2);
+
+      const eastDirTex = makeCanvasTex(512, 768, (ctx, w, h) => {
+        ctx.fillStyle = '#cbd5e1'; ctx.fillRect(0, 0, w, h * 0.70);
+        ctx.fillStyle = '#eab308'; ctx.beginPath(); ctx.ellipse(w * 0.38, h * 0.38, 70, 160, -0.06, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#3b82f6'; ctx.beginPath(); ctx.ellipse(w * 0.65, h * 0.40, 68, 155, 0.05, 0, Math.PI * 2); ctx.fill();
+        const dirY = h * 0.72, dirH = h * 0.28, cw = w / 5;
+        [
+          { c: '#dc2626', t: '신평화', s: '패션타운' }, { c: '#eab308', t: 'B1', s: '속옷·양말' },
+          { c: '#ec4899', t: '1F', s: '스포츠·잡화' }, { c: '#16a34a', t: '2F', s: '남성·여성' }, { c: '#2563eb', t: '3F', s: '여성의류' }
+        ].forEach((col, i) => {
+          ctx.fillStyle = col.c; ctx.fillRect(i * cw, dirY, cw - 2, dirH);
+          ctx.fillStyle = i === 1 ? '#1e293b' : '#ffffff'; ctx.textAlign = 'center';
+          ctx.font = '900 32px "Noto Sans KR", sans-serif'; ctx.fillText(col.t, i * cw + cw / 2, dirY + 46);
+          ctx.font = '700 18px "Noto Sans KR", sans-serif'; ctx.fillText(col.s, i * cw + cw / 2, dirY + 110);
+        });
+      });
+      addPlane(grp, 14.5, 11.8, xMax + 0.1, 10.5, cz, Math.PI / 2, new THREE.MeshStandardMaterial({ map: eastDirTex, roughness: 0.45 }));
+
+      const east1FTex = createShopStripTex([
+        { name: '삼신의류부자재', bg: '#1e3a8a', fg: '#ffffff', w: 1.0 },
+        { name: '신평화 2 GATE', bg: '#e8782b', fg: '#ffffff', w: 0.9 },
+        { name: '제일상사', bg: '#1d4ed8', fg: '#ffffff', sub: '부자재', w: 1.4 },
+        { name: '신평화 1 GATE', bg: '#e8782b', fg: '#ffffff', w: 1.0 },
+        { name: 'MG 새마을금고', bg: '#94a3b8', fg: '#ffffff', sub: '동대문지점', w: 1.4 }
+      ]);
+      addPlane(grp, D - 0.2, 4.45, xMax + 0.08, 2.22, cz, Math.PI / 2, new THREE.MeshStandardMaterial({ map: east1FTex, roughness: 0.5 }));
+      const eAwn = addBox(grp, 1.7, 0.12, D - 1.2, xMax + 0.85, 2.45, cz, matGreenAwning); eAwn.rotation.z = -0.32;
+
+      // North 1F Continuous Storefronts (4 high-res 2048px segments, exact West-to-East order)
+      const northSegs = [
+        [
+          { name: 'Nice to CU', type: 'cu', w: 4.2 },
+          { name: 'SKETCH MARKET', bg: '#f1f5f9', fg: '#1e293b', w: 1.6 },
+          { name: '빨강양말', bg: '#facc15', fg: '#ec4899', stroke: '#ffffff', font: '900 56px "Jua", sans-serif', w: 1.7 },
+          { name: '한미타올(주)', bg: '#1d4ed8', fg: '#ffffff', w: 1.7 },
+          { name: 'Maykids 메이키즈', bg: '#f08a6c', fg: '#ffffff', topBar: '#ffffff', w: 1.6 },
+          { name: '다인스포츠', bg: '#2563eb', fg: '#ffffff', topBar: '#f59e0b', botBar: '#facc15', w: 1.6 },
+          { name: '도레미 수선&리폼', bg: '#818cf8', fg: '#ffffff', w: 1.5 },
+          { name: '아람스포츠', bg: '#334155', fg: '#f87171', w: 1.5 },
+          { name: '용문스포츠', bg: '#38bdf8', fg: '#fef08a', w: 1.5 },
+          { name: 'Hallmark TOWEL', bg: '#d6d3c4', fg: '#1e3a2f', botBar: '#dc2626', w: 1.5 },
+          { name: '청계체육사', bg: '#3b82f6', fg: '#ffffff', w: 1.4 }
+        ],
+        [
+          { name: '보림양행', bg: '#3b5978', fg: '#ffffff', w: 1.4 },
+          { name: '엠스포츠', bg: '#eab308', fg: '#1d4ed8', w: 1.5 },
+          { name: '현대상사', bg: '#7c8ce0', fg: '#ffffff', w: 1.4 },
+          { name: '현대 비니루상사', bg: '#ea580c', fg: '#ffffff', w: 1.5 },
+          { name: '대산모자', bg: '#f8fafc', fg: '#dc2626', w: 1.5 },
+          { name: '우산·양산·장갑', bg: '#38bdf8', fg: '#ffffff', w: 1.5 },
+          { name: '단체복 전문 대안스포츠', bg: '#ea580c', fg: '#1e3a8a', stroke: '#ffffff', botBar: '#1e293b', w: 1.6 },
+          { name: '볼카노 스포츠', bg: '#94a3b8', fg: '#ffffff', w: 1.5 },
+          { name: '동원스포츠', bg: '#e2e8f0', fg: '#334155', w: 1.5 },
+          { name: '한영스포츠', bg: '#1e3a8a', fg: '#ffffff', w: 1.5 }
+        ],
+        [
+          { name: '세종', bg: '#0284c7', fg: '#fde047', w: 1.5 },
+          { name: 'Hello Socks', bg: '#27272a', fg: '#ffffff', font: '700 48px "Nanum Brush Script", cursive', w: 1.4 },
+          { name: '무한타올', bg: '#b59d82', fg: '#3b2314', w: 1.4 },
+          { name: '짚신신고 양말신고', bg: '#be123c', fg: '#ffffff', topBar: '#f8fafc', w: 1.5 },
+          { name: '디텍스', bg: '#d9534f', fg: '#fef08a', w: 1.5 },
+          { name: '홍문상사', bg: '#374999', fg: '#ffffff', w: 1.4 },
+          { name: '대경트레이딩', bg: '#34a0a4', fg: '#ffffff', w: 1.4 },
+          { name: 'A-MARK', bg: '#46729c', fg: '#ffffff', w: 1.4 },
+          { name: '신평화 약국', type: 'pharmacy', w: 1.7 },
+          { name: 'SOMANG', bg: '#9333ea', fg: '#ffffff', w: 1.4 },
+          { name: 'Somang', bg: '#f472b6', fg: '#ffffff', font: '700 50px "Nanum Brush Script", cursive', w: 1.4 },
+          { name: 'Somang', bg: '#a5b4fc', fg: '#7c3aed', font: '700 50px "Nanum Brush Script", cursive', w: 1.4 },
+          { name: 'Pleats', bg: '#c5ca3e', fg: '#1e293b', w: 1.5 }
+        ],
+        [
+          { name: 'BIARRITZ', bg: '#33363b', fg: '#f8fafc', font: '700 44px Georgia, serif', w: 1.4 },
+          { name: '복권판매점', type: 'lotto', w: 1.9 },
+          { name: '하나공인', bg: '#facc15', fg: '#1d4ed8', w: 1.6 },
+          { name: '진광스포츠', bg: '#2563eb', fg: '#ffffff', w: 1.5 },
+          { name: '삼보레포츠', bg: '#be3455', fg: '#ffffff', w: 1.5 },
+          { name: '단체복 전문', bg: '#e14d5a', fg: '#ffffff', w: 1.5 },
+          { name: '알파고', bg: '#eab308', fg: '#1e293b', rightBlock: '#dc2626', w: 1.5 },
+          { name: '영신타올', bg: '#d87093', fg: '#ffffff', w: 1.4 },
+          { name: '세나포레', bg: '#f8fafc', fg: '#334155', w: 1.4 }
+        ]
+      ];
+      const segW = W / 4;
+      northSegs.forEach((seg, i) => {
+        const sx = xMin + i * segW + segW / 2;
+        const tex = createShopStripTex(seg);
+        const mat = regEmissive(new THREE.MeshStandardMaterial({
+          map: tex, roughness: 0.55, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: 0.04
+        }), 0.45);
+        addPlane(grp, segW, 4.45, sx, 2.225, zMin - 0.08, Math.PI, mat, `North_1F_Seg_${i}`);
+      });
+
+      // West Face CU Wrap + 7 GATE + MG ATM Booth
+      const cuWrapTex = createShopStripTex([{ name: 'Nice to CU', type: 'cu', w: 1 }]);
+      addPlane(grp, 9.5, 4.45, xMin - 0.1, 2.225, zMin + 4.75, -Math.PI / 2,
+        regEmissive(new THREE.MeshStandardMaterial({ map: cuWrapTex, roughness: 0.5 }), 0.55), 'West_CU_Wrap');
+      const g7Tex = createShopStripTex([{ name: '신평화패션타운 7 GATE', bg: '#d45a38', fg: '#ffffff', sub: '지하1층·1층 출입구', w: 2 }]);
+      addPlane(grp, 9.6, 4.45, xMin - 0.1, 2.225, zMax - 4.8, -Math.PI / 2, new THREE.MeshStandardMaterial({ map: g7Tex, roughness: 0.55 }));
+      addBox(grp, 2.2, 2.9, 2.4, xMin + 1.5, 1.45, zMax + 1.3, new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.35 }), 'MG_ATM_Booth');
+
+      // Awnings
+      const cuAwn = addBox(grp, 11.5, 0.12, 2.0, xMin + 5.75, 2.45, zMin - 1.0, matBlackAwning); cuAwn.rotation.x = -0.28;
+      const cuAwnW = addBox(grp, 1.8, 0.12, 9.5, xMin - 0.9, 2.45, zMin + 4.75, matBlackAwning); cuAwnW.rotation.z = 0.28;
+      const gAwn = addBox(grp, W - 15.5, 0.12, 2.0, cx + 3.8, 2.45, zMin - 1.0, matGreenAwning); gAwn.rotation.x = -0.28;
+      const bAwn = addBox(grp, 4.0, 0.12, 2.0, xMax - 2.0, 2.45, zMin - 1.0, matBrownAwning); bAwn.rotation.x = -0.28;
+
+      // 3D Orange GATE 5, 4, 3 Canopies
+      [{ x: -33, num: 5 }, { x: 12, num: 4 }, { x: 48, num: 3 }].forEach((g) => {
+        const gTex = makeCanvasTex(512, 160, (ctx, w, h) => {
+          ctx.fillStyle = '#e8782b'; ctx.fillRect(0, 0, w, h);
+          ctx.fillStyle = '#3b1e0a'; ctx.font = '900 54px "Black Han Sans", "Noto Sans KR", sans-serif';
+          ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+          ctx.fillText('신평화 패션타운', 22, h * 0.42);
+          ctx.fillStyle = '#ffffff'; ctx.font = '700 22px "Noto Sans KR", sans-serif';
+          ctx.fillText('SHIN PYUNG HWA FASHION TOWN', 24, h * 0.78);
+          ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(w - 64, h * 0.46, 44, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 5; ctx.stroke();
+          ctx.fillStyle = '#1e293b'; ctx.font = '900 42px "Noto Sans KR", sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText(String(g.num), w - 64, h * 0.40);
+          ctx.font = '700 14px "Noto Sans KR", sans-serif'; ctx.fillText('GATE', w - 64, h * 0.68);
+        });
+        const gMat = regEmissive(new THREE.MeshStandardMaterial({ map: gTex, roughness: 0.4 }), 0.55);
+        addBox(grp, 6.8, 2.1, 1.6, g.x, 3.5, zMin - 0.85, [matOrangeGate, matOrangeGate, matOrangeGate, matOrangeGate, gMat, gMat]);
+      });
+
+      // Yellow SPH cube signs & zone arrows
+      const sphTex = makeCanvasTex(128, 128, (ctx, w, h) => {
+        ctx.fillStyle = '#facc15'; ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = '#1e293b'; ctx.font = '900 42px "Noto Sans KR", sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('SPH', w / 2, h / 2);
+      });
+      const sphMat = new THREE.MeshStandardMaterial({ map: sphTex, roughness: 0.45 });
+      [-58, -42, -16, 2, 26, 38, 64].forEach((sx) => addBox(grp, 1.3, 1.2, 1.0, sx, 5.15, zMin - 0.55, sphMat));
+
+      // South Alley 8 GATE + Pink Awnings
+      const g8Tex = makeCanvasTex(512, 160, (ctx, w, h) => {
+        ctx.fillStyle = '#b0727a'; ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = '#ffffff'; ctx.font = '900 54px "Black Han Sans", "Noto Sans KR", sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('신평화패션타운 8 GATE', w / 2, h * 0.46);
+      });
+      addBox(grp, 7.6, 2.0, 1.2, -62, 3.4, zMax + 0.6, new THREE.MeshStandardMaterial({ map: g8Tex, roughness: 0.45 }));
+      const pAwn = addBox(grp, 48, 0.12, 1.6, -30, 2.4, zMax + 0.8, matPinkAwning); pAwn.rotation.x = 0.28;
+    }
+
+    // =========================================================================
+    // 2. Yogo 건물 (X: +65.9 ~ +82.9 [17.0m], Z: -57.2 ~ -46.6 [10.6m], H: 14.5m)
+    // =========================================================================
+    function buildYogo() {
+      const grp = new THREE.Group();
+      grp.name = '02_Yogo_Building';
+      exportGroup.add(grp);
+
+      const W = 17.0, D = 10.6, H = 14.5;
+      const cx = (65.9 + 82.9) / 2, cz = (-57.2 + -46.6) / 2;
+      const matOrange = new THREE.MeshStandardMaterial({ color: 0xd9532f, roughness: 0.55 });
+
+      addBox(grp, W, 4.5, D, cx, -2.25, cz, matOrange, 'Yogo_B1');
+      addBox(grp, W, H, D, cx, H / 2, cz, matOrange, 'Yogo_Main');
+
+      const yTex = makeCanvasTex(512, 1024, (ctx, w, h) => {
+        ctx.fillStyle = '#D9532F'; ctx.fillRect(0, 0, w, h);
+        const drawW = (y, wh, t, sub, isYogo) => {
+          ctx.fillStyle = '#4e8580'; ctx.fillRect(34, y, w - 68, wh);
+          ctx.strokeStyle = '#1f2937'; ctx.lineWidth = 6; ctx.strokeRect(34, y, w - 68, wh);
+          ctx.beginPath(); ctx.moveTo(w / 2, y); ctx.lineTo(w / 2, y + wh); ctx.stroke();
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          if (isYogo) {
+            ctx.fillStyle = '#f97316'; ctx.strokeStyle = '#7c2d12'; ctx.lineWidth = 8;
+            ctx.font = '900 132px "Black Han Sans", sans-serif';
+            ctx.strokeText('Yogo', w / 2, y + wh * 0.64); ctx.fillText('Yogo', w / 2, y + wh * 0.64);
+          } else {
+            ctx.fillStyle = 'rgba(255,255,255,0.88)'; ctx.font = '900 50px "Noto Sans KR", sans-serif';
+            ctx.fillText(t, w / 2, y + wh * 0.45);
+            if (sub) { ctx.font = '700 26px "Noto Sans KR", sans-serif'; ctx.fillText(sub, w / 2, y + wh * 0.72); }
+          }
+        };
+        drawW(40, 185, '다이뻐', '', false);
+        drawW(265, 220, 'Yogo', '', true);
+        drawW(525, 215, '임대문의', '010-5213-5930', false);
+        ctx.fillStyle = '#272422'; ctx.fillRect(20, 775, w - 40, 249);
+      });
+      addPlane(grp, D, H, 82.96, H / 2, cz, Math.PI / 2,
+        regEmissive(new THREE.MeshStandardMaterial({ map: yTex, roughness: 0.45 }), 0.4));
+      const yAwn = addBox(grp, 1.8, 0.12, D - 0.5, 83.8, 2.9, cz,
+        new THREE.MeshStandardMaterial({ color: 0x9b1c2c, roughness: 0.78, side: THREE.DoubleSide }));
+      yAwn.rotation.z = -0.32;
+    }
+
+    // =========================================================================
+    // 3. Sh수협은행 & GS25 (X: +42.2 ~ +82.9 [40.7m], Z: -45.3 ~ -29.2 [16.1m], H: 13.0m)
+    // =========================================================================
+    function buildSuhyupGS25() {
+      const grp = new THREE.Group();
+      grp.name = '03_Suhyup_Bank_GS25';
+      exportGroup.add(grp);
+
+      const W = 40.7, D = 16.1, H = 13.0;
+      const cx = (42.2 + 82.9) / 2, cz = (-45.3 + -29.2) / 2;
+      const matSteelB1 = new THREE.MeshStandardMaterial({ color: 0x7e858c, roughness: 0.5, metalness: 0.35 });
+      const matWhiteBeam = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.6 });
+
+      addBox(grp, W, 4.5, D, cx, -2.25, cz, matSteelB1, 'Suhyup_B1');
+
+      const sTex = makeCanvasTex(1024, 512, (ctx, w, h) => {
+        ctx.fillStyle = '#d4dae2'; ctx.fillRect(0, 0, w, h * 0.72);
+        ctx.fillStyle = '#2A4078'; ctx.fillRect(0, 0, w, h * 0.13);
+        ctx.fillRect(0, 0, w * 0.08, h * 0.72);
+        ctx.strokeStyle = 'rgba(71,85,105,0.24)'; ctx.lineWidth = 2;
+        for (let x = 0; x <= w; x += 32) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h * 0.72); ctx.stroke(); }
+        for (let y = 0; y <= h * 0.72; y += 32) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+        [0.21, 0.46].forEach((ry) => {
+          ctx.fillStyle = '#243647'; ctx.fillRect(w * 0.09, h * ry, w * 0.88, h * 0.13);
+        });
+        ctx.fillStyle = '#7e858c'; ctx.fillRect(0, h * 0.72, w, h * 0.28);
+        for (let i = 0; i < 6; i++) {
+          const wx = w * 0.24 + i * (w * 0.12);
+          ctx.fillStyle = '#18222c'; ctx.fillRect(wx, h * 0.78, w * 0.10, h * 0.20);
+          ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.font = '700 14px "Noto Sans KR", sans-serif';
+          ctx.textAlign = 'center'; ctx.fillText('Sh 수협은행', wx + w * 0.05, h * 0.88);
+        }
+      });
+      const sMat = new THREE.MeshStandardMaterial({ map: sTex, roughness: 0.45, metalness: 0.25 });
+      addBox(grp, W, H, D, cx, H / 2, cz, [sMat, sMat, matRoofGrey, matSteelB1, sMat, sMat], 'Suhyup_Main');
+
+      // Rooftop Steel Pergola Frame (~15.2m)
+      addBox(grp, W - 3, 0.7, 0.7, cx, H + 1.8, cz + 5.5, matWhiteBeam);
+      addBox(grp, W - 3, 0.7, 0.7, cx, H + 1.8, cz - 5.5, matWhiteBeam);
+      for (let bx = 45; bx <= 80; bx += 7) {
+        addBox(grp, 0.55, 1.8, 0.55, bx, H + 0.9, cz + 5.5, matWhiteBeam);
+        addBox(grp, 0.55, 1.8, 0.55, bx, H + 0.9, cz - 5.5, matWhiteBeam);
+        addBox(grp, 0.45, 0.45, 11.6, bx, H + 1.8, cz, matWhiteBeam);
+      }
+
+      // Sh수협은행 Official Cobalt Blue (#005BAC) Fascia
+      const shTex = makeCanvasTex(1024, 160, (ctx, w, h) => {
+        ctx.fillStyle = '#005BAC'; ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = '#ffffff'; ctx.textBaseline = 'middle';
+        ctx.font = '900 44px "Noto Sans KR", sans-serif'; ctx.textAlign = 'left'; ctx.fillText('Sh BANK', 28, h / 2);
+        const ex = w * 0.33, ey = h / 2;
+        ctx.beginPath(); ctx.arc(ex, ey, 34, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#005BAC'; ctx.font = '900 42px "Noto Sans KR", sans-serif'; ctx.textAlign = 'center'; ctx.fillText('S', ex, ey + 2);
+        ctx.fillStyle = '#ffffff'; ctx.font = '900 62px "Noto Sans KR", sans-serif'; ctx.textAlign = 'left';
+        ctx.fillText('Sh 수협은행', ex + 46, ey + 2);
+        ctx.font = '700 20px "Noto Sans KR", sans-serif'; ctx.textAlign = 'right';
+        ctx.fillText('서울동대문금융본부 동대문금융센터', w - 22, h / 2);
+      });
+      const shMat = regEmissive(new THREE.MeshStandardMaterial({
+        map: shTex, roughness: 0.35, emissiveMap: shTex, emissive: 0xffffff, emissiveIntensity: 0.08
+      }), 0.78);
+      addBox(grp, 24, 1.65, 0.45, 68, 4.1, -29.0, shMat, 'Suhyup_South_Sign');
+      addBox(grp, 0.45, 1.65, 9.5, 83.1, 4.1, -34.8, shMat, 'Suhyup_East_Sign');
+
+      // Central Granite Portal
+      const pTex = makeCanvasTex(512, 256, (ctx, w, h) => {
+        ctx.fillStyle = '#475569'; ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = '#1e293b'; ctx.fillRect(48, 86, w - 96, h - 86);
+        ctx.fillStyle = '#ffffff'; ctx.font = '900 44px "Noto Sans KR", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('Sh 수협은행', w / 2, 44);
+      });
+      addBox(grp, 6.8, 4.2, 0.8, 53.5, 2.1, -28.9, new THREE.MeshStandardMaterial({ map: pTex, roughness: 0.4 }));
+
+      // GS25 Official Blue + Cyan Fascia & Vertical Blade Sign
+      const gsTex = makeCanvasTex(512, 160, (ctx, w, h) => {
+        ctx.fillStyle = '#f8fafc'; ctx.fillRect(0, 0, w * 0.42, h);
+        ctx.fillStyle = '#1e293b'; ctx.font = '900 30px "Noto Sans KR", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('지하1층', w * 0.21, h * 0.38);
+        ctx.font = '700 16px "Noto Sans KR", sans-serif'; ctx.fillText('본가네 · 진수식당', w * 0.21, h * 0.72);
+        ctx.fillStyle = '#0068B7'; ctx.fillRect(w * 0.42, 0, w * 0.58, h);
+        ctx.fillStyle = '#00AEEF'; ctx.fillRect(w * 0.42, h - 18, w * 0.58, 18);
+        ctx.fillStyle = '#ffffff'; ctx.font = '900 84px "Noto Sans KR", sans-serif';
+        ctx.fillText('GS25', w * 0.71, h * 0.48);
+      });
+      const gsMat = regEmissive(new THREE.MeshStandardMaterial({
+        map: gsTex, roughness: 0.35, emissiveMap: gsTex, emissive: 0xffffff, emissiveIntensity: 0.08
+      }), 0.82);
+      addBox(grp, 0.4, 1.55, 6.0, 83.05, 4.1, -42.2, gsMat, 'GS25_East_Sign');
+      addBox(grp, 6.8, 1.55, 0.4, 46.2, 4.1, -29.0, gsMat, 'GS25_SW_Sign');
+
+      const gsVTex = makeCanvasTex(192, 768, (ctx, w, h) => {
+        ctx.fillStyle = '#0068B7'; ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = '#00AEEF'; ctx.fillRect(0, h * 0.48, w, 16);
+        ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.font = '900 44px "Noto Sans KR", sans-serif'; ctx.fillText('Sh', w / 2, 70);
+        ctx.font = '900 34px "Noto Sans KR", sans-serif';
+        ['수','협','은','행'].forEach((c, i) => ctx.fillText(c, w / 2, 130 + i * 54));
+        ctx.font = '900 58px "Noto Sans KR", sans-serif'; ctx.fillText('GS', w / 2, 480); ctx.fillText('25', w / 2, 550);
+      });
+      addBox(grp, 0.7, 7.6, 1.3, 83.4, 8.8, -44.2,
+        regEmissive(new THREE.MeshStandardMaterial({ map: gsVTex, roughness: 0.35 }), 0.72), 'GS25_Blade');
+
+      // Orange Parking Cones in front of Suhyup
+      const coneMat = new THREE.MeshStandardMaterial({ color: 0xea580c, roughness: 0.45 });
+      for (let px = 48; px <= 76; px += 7) {
+        const cone = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.28, 0.85, 12), coneMat);
+        cone.position.set(px, 0.425, -26.5); grp.add(cone);
+      }
+    }
+
+    // =========================================================================
+    // 4. 남평화상가 NPH (서관 X:-39.9..+13.0 Z:-55.4..-23.2 + 동관 X:+13.0..+40.6 Z:-53.5..-27.3)
+    // =========================================================================
+    function buildNPH() {
+      const grp = new THREE.Group();
+      grp.name = '04_NPH_Nampyeonghwa';
+      exportGroup.add(grp);
+
+      const H = 15.5;
+      const matB1South = new THREE.MeshStandardMaterial({ color: 0x8a8782, roughness: 0.8 });
+      const matB1West = new THREE.MeshStandardMaterial({ color: 0x6e554d, roughness: 0.78 });
+      const matB1East = new THREE.MeshStandardMaterial({ color: 0xb8b4aa, roughness: 0.85 });
+      const matCoral = new THREE.MeshStandardMaterial({ color: 0xd95240, roughness: 0.48 });
+      const matWall = new THREE.MeshStandardMaterial({ color: 0xd9dce2, roughness: 0.65 });
+
+      // West Wing (52.9m x 32.2m)
+      const wW = 52.9, wD = 32.2, wCx = (-39.9 + 13.0) / 2, wCz = (-55.4 + -23.2) / 2;
+      addBox(grp, wW, 4.5, wD, wCx, -2.25, wCz, [matB1South, matB1West, matB1South, matB1South, matB1South, matB1South], 'NPH_West_B1');
+      addBox(grp, wW, H, wD, wCx, H / 2, wCz, [matWall, matWall, matRoofGrey, matWall, matWall, matWall], 'NPH_West_Main');
+
+      // East Wing (27.6m x 26.2m)
+      const eW = 27.6, eD = 26.2, eCx = (13.0 + 40.6) / 2, eCz = (-53.5 + -27.3) / 2;
+      addBox(grp, eW, 4.5, eD, eCx, -2.25, eCz, [matB1East, matB1South, matB1South, matB1South, matB1South, matB1South], 'NPH_East_B1');
+      addBox(grp, eW, H, eD, eCx, H / 2, eCz, [matWall, matWall, matRoofGrey, matWall, matWall, matWall], 'NPH_East_Main');
+      addBox(grp, 10, 3.0, eD, 35.6, H + 1.5, eCz, matB1East, 'NPH_East_StairCoreTop');
+
+      // Coral Red Fascia Beams + Blue-Green Striped Awnings
+      const bgTex = makeCanvasTex(512, 128, (ctx, w, h) => {
+        for (let x = 0; x < w; x += 16) {
+          ctx.fillStyle = (x / 16) % 2 === 0 ? '#1A6EA8' : '#289672';
+          ctx.fillRect(x, 0, 16, h);
+        }
+      }, 6, 1);
+      const awnMat = new THREE.MeshStandardMaterial({ map: bgTex, roughness: 0.8, side: THREE.DoubleSide });
+
+      addBox(grp, wW + 0.4, 1.0, 1.2, wCx, 4.1, -22.7, matCoral);
+      const awnW = addBox(grp, wW - 1.0, 0.12, 2.2, wCx, 3.25, -21.9, awnMat); awnW.rotation.x = 0.28;
+
+      addBox(grp, eW + 0.4, 1.0, 1.2, eCx, 4.1, -26.8, matCoral);
+      const awnE = addBox(grp, eW - 1.0, 0.12, 2.2, eCx, 3.25, -26.0, awnMat); awnE.rotation.x = 0.28;
+
+      // Central Rooftop Black Perforated LED Crown (~21.5m)
+      const ledTex = makeCanvasTex(512, 256, (ctx, w, h) => {
+        ctx.fillStyle = '#181c22'; ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = 'rgba(255,255,255,0.06)';
+        for (let x = 8; x < w; x += 14) for (let y = 8; y < h; y += 14) ctx.fillRect(x, y, 4, 4);
+        ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+        ctx.font = '900 108px "Black Han Sans", sans-serif';
+        ctx.fillStyle = '#7ac943'; ctx.fillText('N', 66, h * 0.44);
+        ctx.fillStyle = '#ffffff'; ctx.fillText('p', 146, h * 0.46);
+        ctx.fillStyle = '#f15a24'; ctx.fillText('H', 214, h * 0.44);
+        ctx.fillStyle = '#ffffff'; ctx.font = '900 40px "Noto Sans KR", sans-serif';
+        ctx.fillText('패션남평화', 296, h * 0.42);
+        ctx.font = '700 26px "Noto Sans KR", sans-serif'; ctx.fillStyle = '#cbd5e1';
+        ctx.fillText('南平和商街', 304, h * 0.72);
+      });
+      const ledMat = regEmissive(new THREE.MeshStandardMaterial({
+        map: ledTex, roughness: 0.4, emissiveMap: ledTex, emissive: 0xffffff, emissiveIntensity: 0.15
+      }), 0.92);
+      addBox(grp, 20, 5.8, 2.0, -10, 18.4, -24.1, [matDarkBase, matDarkBase, matDarkBase, matDarkBase, ledMat, matDarkBase], 'NPH_LED_Crown');
+
+      // West Wing South Mural: N.P.H Store + BOYS + WE CAN FLY! NPH + Made in Korea
+      const wMuralTex = makeCanvasTex(1536, 512, (ctx, w, h) => {
+        ctx.fillStyle = '#fdf2f8'; ctx.fillRect(0, 0, w, h);
+        // Left: N.P.H Store & BOYS
+        ctx.fillStyle = '#fbcfe8'; ctx.fillRect(0, 0, w * 0.42, h * 0.32);
+        ctx.fillStyle = '#e2e8f0'; ctx.fillRect(0, h * 0.32, w * 0.42, h * 0.68);
+        ctx.fillStyle = '#1e293b'; ctx.font = '700 50px "Nanum Brush Script", cursive'; ctx.textAlign = 'center';
+        ctx.fillText('N.P.H Store', w * 0.15, h * 0.23);
+        ctx.font = '700 22px "Noto Sans KR", sans-serif'; ctx.fillStyle = '#be185d';
+        ctx.fillText('Fashion NamPyeongHwa', w * 0.32, h * 0.23);
+        ctx.fillStyle = '#1e293b'; ctx.beginPath(); ctx.roundRect(w * 0.14, h * 0.44, 180, 230, 26); ctx.fill();
+        ctx.fillStyle = '#ffffff'; ctx.font = '900 58px "Black Han Sans", sans-serif'; ctx.fillText('BOYS', w * 0.14 + 90, h * 0.64);
+        // Center: WE CAN FLY! NPH
+        ctx.fillStyle = '#f3d5de'; ctx.fillRect(w * 0.42, 0, w * 0.36, h);
+        ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(w * 0.54, h * 0.72, 105, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#f472b6'; ctx.beginPath(); ctx.arc(w * 0.66, h * 0.66, 115, 0, Math.PI * 2); ctx.fill();
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 8;
+        ctx.font = '900 52px "Noto Sans KR", sans-serif';
+        ctx.strokeText('WE CAN FLY!', w * 0.60, h * 0.26); ctx.fillText('WE CAN FLY!', w * 0.60, h * 0.26);
+        ctx.font = '900 170px "Black Han Sans", sans-serif'; ctx.lineWidth = 12;
+        ctx.strokeText('NPH', w * 0.60, h * 0.66); ctx.fillText('NPH', w * 0.60, h * 0.66);
+        // Right: Pink plaid + Made in Korea
+        ctx.fillStyle = '#ec4899';
+        ctx.beginPath(); ctx.moveTo(w * 0.78, h); ctx.lineTo(w * 0.90, h * 0.22); ctx.lineTo(w, h); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#ffffff'; ctx.font = '700 44px "Nanum Brush Script", cursive'; ctx.textAlign = 'left';
+        ctx.fillText('Made in Korea', w * 0.80, h - 38);
+      });
+      addPlane(grp, wW, 10.8, wCx, 10.0, -23.12, 0, new THREE.MeshStandardMaterial({ map: wMuralTex, roughness: 0.48 }));
+
+      // East Wing South Mural: Bags B1·1F & Clothes
+      const eMuralTex = makeCanvasTex(1024, 512, (ctx, w, h) => {
+        ctx.fillStyle = '#fdf2f8'; ctx.fillRect(0, 0, w, h);
+        [{ x: w * 0.14, t: 'Bags', s: 'B1·1F' }, { x: w * 0.56, t: 'Clothes', s: '2F·3F' }].forEach((p) => {
+          ctx.fillStyle = '#f8fafc'; ctx.fillRect(p.x, 72, 240, 290);
+          ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 6; ctx.strokeRect(p.x, 72, 240, 290);
+          ctx.fillStyle = '#a8a29e'; ctx.beginPath(); ctx.roundRect(p.x + 68, 118, 104, 84, 16); ctx.fill();
+          ctx.fillStyle = '#44403c'; ctx.font = '700 44px "Nanum Brush Script", cursive'; ctx.textAlign = 'center';
+          ctx.fillText(p.t, p.x + 120, 258);
+          ctx.font = '700 24px "Noto Sans KR", sans-serif'; ctx.fillText(p.s, p.x + 120, 310);
+        });
+      });
+      addPlane(grp, eW, 10.8, eCx, 10.0, -27.22, 0, new THREE.MeshStandardMaterial({ map: eMuralTex, roughness: 0.48 }));
+
+      // East Wall Mural + 3D Zig-Zag Exterior Concrete Staircase + SE Vertical NPH Pylon
+      const eastMuralTex = makeCanvasTex(1024, 768, (ctx, w, h) => {
+        ctx.fillStyle = '#e6dfcc'; ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = '#b94a48'; ctx.fillRect(w * 0.34, h * 0.46, w * 0.28, h * 0.32);
+        ctx.strokeStyle = '#7f1d1d'; ctx.lineWidth = 14;
+        ctx.beginPath(); ctx.arc(w * 0.48, h * 0.46, 56, Math.PI, 0); ctx.stroke();
+        ctx.fillStyle = '#60a5fa'; ctx.fillRect(w * 0.70, h * 0.36, 90, 210);
+        ctx.fillStyle = '#9ca3af'; ctx.fillRect(0, h * 0.84, w, h * 0.16);
+      });
+      addPlane(grp, eD, 18.2, 40.68, 9.1, eCz, Math.PI / 2, new THREE.MeshStandardMaterial({ map: eastMuralTex, roughness: 0.7 }));
+      const matStair = new THREE.MeshStandardMaterial({ color: 0x6b7280, roughness: 0.8 });
+      for (let fl = 0; fl < 3; fl++) {
+        const by = 1.8 + fl * 4.2;
+        addBox(grp, 2.0, 0.38, 3.8, 41.6, by, -36.5, matStair);
+        const f = addBox(grp, 1.6, 0.38, 5.8, 41.5, by + 2.0, -40.5, matStair);
+        f.rotation.x = fl % 2 === 0 ? 0.62 : -0.62;
+      }
+      const pylonTex = makeCanvasTex(256, 1024, (ctx, w, h) => {
+        ctx.fillStyle = '#18181b'; ctx.fillRect(0, 0, w, h);
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.font = '900 54px "Black Han Sans", sans-serif'; ctx.fillStyle = '#7ac943'; ctx.fillText('NpH', w / 2, 76);
+        ctx.fillStyle = '#ffffff'; ctx.font = '700 28px "Noto Sans KR", sans-serif'; ctx.fillText('패션남평화', w / 2, 134);
+        ctx.font = '900 148px "Black Han Sans", sans-serif'; ['N','P','H'].forEach((c, i) => ctx.fillText(c, w / 2, 300 + i * 210));
+        ctx.font = '700 32px "Noto Sans KR", sans-serif'; ctx.fillText('南平和商街', w / 2, 920);
+      });
+      addBox(grp, 1.1, 11.8, 2.2, 41.2, 11.2, -28.0,
+        regEmissive(new THREE.MeshStandardMaterial({ map: pylonTex, roughness: 0.4 }), 0.65), 'NPH_SE_Pylon');
+
+      // West Blue Glass Curtain Wall + Coral Canopy (2번 출입구)
+      const wGlassTex = makeCanvasTex(512, 512, (ctx, w, h) => {
+        const g = ctx.createLinearGradient(0, 0, w, h); g.addColorStop(0, '#365f70'); g.addColorStop(1, '#2b4d5c');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 6;
+        for (let x = 0; x <= w; x += 64) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+        for (let y = 0; y <= h; y += 85) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+      });
+      addPlane(grp, wD - 1.5, 11.0, -39.98, 10.2, wCz, -Math.PI / 2,
+        new THREE.MeshStandardMaterial({ map: wGlassTex, roughness: 0.25, metalness: 0.55 }));
+      addBox(grp, 2.0, 1.1, 13, -40.9, 4.1, -32, matCoral, 'NPH_West_Canopy');
+    }
+
+    // =========================================================================
+    // 5. 맥스타일 MAXTYLE — [64분할 파라메트릭 볼록 곡면 포디움 + 48분할 곡면 18층 픽셀 타워!]
+    // =========================================================================
+    function buildMaxtyle() {
+      const grp = new THREE.Group();
+      grp.name = '05_Maxtyle_Curved_Landmark';
+      exportGroup.add(grp);
+
+      // Exact Skyview Curved SW Convex Arc (64 smooth segments)
+      const swCurveCtrl = [
+        { x: -63.6, z: -54.7 },
+        { x: -67.8, z: -25.0 },
+        { x: -56.5, z: 4.0 },
+        { x: -38.0, z: 23.5 },
+        { x: -31.0, z: 27.0 }
+      ];
+      const swArc = sampleSpline2D(swCurveCtrl, 64);
+
+      // Full Closed Podium Footprint Polygon (CCW/CW watertight)
+      const podiumPoly = [
+        ...swArc,
+        { x: -19.5, z: 31.5 },
+        { x: -11.5, z: 22.5 },
+        { x: -41.5, z: -20.0 },
+        { x: -45.9, z: -54.7 }
+      ];
+
+      const matB1Charcoal = new THREE.MeshStandardMaterial({ color: 0x3f434a, roughness: 0.78 });
+      const matPodiumSide = new THREE.MeshStandardMaterial({ color: 0x9aa0a6, roughness: 0.52, metalness: 0.22 });
+      const matBasalt = new THREE.MeshStandardMaterial({ color: 0x45423f, roughness: 0.78, metalness: 0.08 });
+
+      // 1. B1 Foundation (-4.5 to 0) matching exact curved footprint!
+      grp.add(createExtrudedSolid(podiumPoly, -4.5, 0.0, matB1Charcoal));
+
+      // 2. Podium Structural Core (0 to 33.5m)
+      grp.add(createExtrudedSolid(podiumPoly, 0.0, 33.5, matPodiumSide));
+
+      // 3. Curved 1F Retail Storefronts along SW Arc (Y: 0 ~ 5.2m)
+      const sw1FTex = createShopStripTex([
+        { name: '서문 GATE 2', bg: '#7c2d12', fg: '#ffffff', w: 1.1 },
+        { name: 'W1200', bg: '#f8fafc', fg: '#334155', w: 1.3 },
+        { name: 'II JEWELRY', bg: '#27272a', fg: '#e2e8f0', font: '700 48px Georgia, serif', w: 1.6 },
+        { name: '케이365 금거래소', bg: '#ea580c', fg: '#ffffff', w: 1.7 },
+        { name: '커피앤캔', bg: '#991b1b', fg: '#ffffff', w: 1.5 },
+        { name: '엠씨티 인터내셔널', bg: '#334155', fg: '#ffffff', botBar: '#b91c1c', w: 1.7 },
+        { name: 'O.Tres', bg: '#18181b', fg: '#f8fafc', w: 1.3 }
+      ]);
+      const swArc1F = offsetPolyline2D(swArc, 0.18);
+      grp.add(createCurvedWallStrip(swArc1F, 0.0, 5.2,
+        regEmissive(new THREE.MeshStandardMaterial({ map: sw1FTex, roughness: 0.48, side: THREE.DoubleSide }), 0.45), true));
+
+      // 4. Curved 2F-8F Grey Metal Panel Podium Skin + 7F-8F Continuous Ribbon Window (Y: 5.2 ~ 33.5m)
+      const podiumSkinTex = makeCanvasTex(2048, 512, (ctx, w, h) => {
+        ctx.fillStyle = '#9EA4AA'; ctx.fillRect(0, 0, w, h);
+        // Subtle architectural panel grid
+        ctx.strokeStyle = 'rgba(51,65,85,0.28)'; ctx.lineWidth = 2;
+        for (let x = 0; x <= w; x += 32) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+        for (let y = 0; y <= h; y += 36) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+        // 7F-8F Continuous Curved Dark Ribbon Window Band
+        ctx.fillStyle = '#2b3e4f'; ctx.fillRect(0, h * 0.12, w, h * 0.09);
+        ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 2;
+        for (let x = 0; x <= w; x += 24) { ctx.beginPath(); ctx.moveTo(x, h * 0.12); ctx.lineTo(x, h * 0.21); ctx.stroke(); }
+        // Metallic "maxtyle 맥스타일" lettering on NW curved upper fascia
+        ctx.fillStyle = '#f1f5f9'; ctx.strokeStyle = '#334155'; ctx.lineWidth = 5;
+        ctx.font = '700 54px "Noto Sans KR", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.strokeText('maxtyle 맥스타일', w * 0.22, h * 0.065);
+        ctx.fillText('maxtyle 맥스타일', w * 0.22, h * 0.065);
+        // White vertical notice banner on Southern curve (south of elevators)
+        ctx.fillStyle = '#f8fafc'; ctx.fillRect(w * 0.68, h * 0.26, w * 0.12, h * 0.44);
+        ctx.fillStyle = '#334155'; ctx.font = '700 20px "Noto Sans KR", sans-serif';
+        ctx.fillText('맥스타일 관리단 안내', w * 0.74, h * 0.48);
+      });
+      const swArcSkin = offsetPolyline2D(swArc, 0.2);
+      grp.add(createCurvedWallStrip(swArcSkin, 5.2, 33.5,
+        new THREE.MeshStandardMaterial({ map: podiumSkinTex, roughness: 0.48, metalness: 0.24, side: THREE.DoubleSide }), true));
+
+      // 5. Curved Protruding Giant LED Media Billboard on NW Curve (Y: 14 ~ 27.5m)
+      const ledArcSlice = swArc.slice(7, 20);
+      const ledFrontArc = offsetPolyline2D(ledArcSlice, 1.35);
+      const maxLedTex = makeCanvasTex(512, 512, (ctx, w, h) => {
+        const g = ctx.createLinearGradient(0, 0, w, h);
+        g.addColorStop(0, '#0ea5e9'); g.addColorStop(0.5, '#6366f1'); g.addColorStop(1, '#ec4899');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = '#111827'; ctx.lineWidth = 24; ctx.strokeRect(12, 12, w - 24, h - 24);
+        ctx.fillStyle = '#ffffff'; ctx.font = '900 54px "Noto Sans KR", sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('SUGAR BUBBLE', w / 2, h * 0.70);
+        ctx.font = '700 28px "Noto Sans KR", sans-serif';
+        ctx.fillText('maxtyle DONGDAEMUN', w / 2, h * 0.83);
+      });
+      grp.add(createCurvedWallStrip(ledFrontArc, 14.0, 27.5,
+        regEmissive(new THREE.MeshStandardMaterial({
+          map: maxLedTex, roughness: 0.25, emissiveMap: maxLedTex, emissive: 0xffffff, emissiveIntensity: 0.28, side: THREE.DoubleSide
+        }), 0.95), true));
+
+      // 6. Rooftop Curved Parapet & Green Terrace Trees along Podium Roof (Y = 33.5m)
+      const matBush = new THREE.MeshStandardMaterial({ color: 0x3b6e38, roughness: 0.88 });
+      for (let i = 6; i < swArc.length - 6; i += 7) {
+        const p = swArc[i];
+        const bush = new THREE.Mesh(new THREE.DodecahedronGeometry(2.3, 1), matBush);
+        bush.position.set(p.x + 3.5, 34.8, p.z - 2.0);
+        grp.add(bush);
+      }
+
+      // 7. Twin Cylindrical Glass Exterior Elevators on SW Curve (Y: 0 ~ 39.0m)
+      const elevGlass = new THREE.MeshStandardMaterial({ color: 0x5c8599, roughness: 0.16, metalness: 0.65, transparent: true, opacity: 0.84 });
+      const elevRing = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.35, metalness: 0.65 });
+      [{ x: -57.2, z: 2.2 }, { x: -54.2, z: 6.2 }].forEach((ep) => {
+        const cyl = new THREE.Mesh(new THREE.CylinderGeometry(1.75, 1.75, 39.0, 24), elevGlass);
+        cyl.position.set(ep.x, 19.5, ep.z); grp.add(cyl);
+        for (let ry = 3.5; ry <= 38.5; ry += 3.5) {
+          const ring = new THREE.Mesh(new THREE.CylinderGeometry(1.88, 1.88, 0.22, 24), elevRing);
+          ring.position.set(ep.x, ry, ep.z); grp.add(ring);
+        }
+      });
+
+      // 8. SE Straight 9-Story Glass Curtain Wall Wing (Y: 0 ~ 37.5m) + Triangular Overhang Roof
+      const seWingPoly = [
+        { x: -31.0, z: 27.0 },
+        { x: -19.5, z: 31.5 },
+        { x: -11.5, z: 22.5 },
+        { x: -23.0, z: 18.0 }
+      ];
+      const seGlassTex = makeCanvasTex(512, 512, (ctx, w, h) => {
+        ctx.fillStyle = '#5e8296'; ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 6;
+        for (let x = 0; x <= w; x += 64) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+        for (let y = 0; y <= h; y += 56) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+      });
+      grp.add(createExtrudedSolid(seWingPoly, 0.0, 37.5, new THREE.MeshStandardMaterial({ map: seGlassTex, roughness: 0.25, metalness: 0.52 })));
+      // White guard/parking booth at 1F SE wing
+      addBox(grp, 3.2, 2.8, 2.2, -24.5, 1.4, 30.2, matWhiteSpire, 'Maxtyle_GuardBooth');
+
+      // 9. East Alley 1F Storefronts (facing NPH): Xena, 조슈아66, 매머드커피 (MAMMOTH COFFEE)
+      const mammothTex = createShopStripTex([
+        { name: 'Xena · 조슈아66', bg: '#f8fafc', fg: '#1e293b', w: 1.8 },
+        { name: '매머드커피', bg: '#ffffff', fg: '#ea580c', botBar: '#78350f', sub: 'MAMMOTH COFFEE', w: 2.2 },
+        { name: 'ssemzie', bg: '#e2e8f0', fg: '#334155', w: 1.5 }
+      ]);
+      const eastAlleyPts = [{ x: -45.7, z: -53.5 }, { x: -41.7, z: -21.5 }];
+      grp.add(createCurvedWallStrip(eastAlleyPts, 0.0, 4.8,
+        regEmissive(new THREE.MeshStandardMaterial({ map: mammothTex, roughness: 0.48, side: THREE.DoubleSide }), 0.5), false));
+
+      // 10. Signature 18-Story Dark Basalt Prow Blade (Y: 0 ~ 68m) + White Spire (68 ~ 76m)
+      const basaltTex = makeCanvasTex(512, 1024, (ctx, w, h) => {
+        ctx.fillStyle = '#484542'; ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = 'rgba(0,0,0,0.28)'; ctx.lineWidth = 2;
+        for (let x = 0; x <= w; x += 32) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+        for (let y = 0; y <= h; y += 32) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+        ctx.fillStyle = '#94a3b8';
+        for (let i = 0; i < 42; i++) {
+          ctx.fillRect(((i * 73) % 12) * 38 + 20, ((i * 97) % 26) * 36 + 30, 14, 48);
+        }
+      });
+      const basaltBladePoly = [
+        { x: -63.6, z: -54.7 },
+        { x: -45.9, z: -54.7 },
+        { x: -44.8, z: -43.0 },
+        { x: -64.8, z: -43.0 }
+      ];
+      grp.add(createExtrudedSolid(basaltBladePoly, 0.0, 68.0, new THREE.MeshStandardMaterial({ map: basaltTex, roughness: 0.72 })));
+      addBox(grp, 0.85, 8.0, 0.85, -62.5, 72.0, -53.6, matWhiteSpire, 'Maxtyle_White_Spire');
+
+      // 11. 18-Story Curved Pixel-Mosaic Upper Tower (Y: 33.5 ~ 66.5m, 48 smooth segments!)
+      const towerCurveCtrl = [
+        { x: -64.4, z: -44.0 },
+        { x: -65.5, z: -26.0 },
+        { x: -57.5, z: -9.5 },
+        { x: -47.0, z: -4.5 }
+      ];
+      const towerArc = sampleSpline2D(towerCurveCtrl, 48);
+      const towerPoly = [...towerArc, { x: -42.5, z: -18.0 }, { x: -45.2, z: -44.0 }];
+
+      const pixelTex = makeCanvasTex(1024, 1024, (ctx, w, h) => {
+        const cols = ['#f8fafc', '#e2e8f0', '#cbd5e1', '#94a3b8', '#475569', '#334155'];
+        const step = 28;
+        for (let x = 0; x < w; x += step) {
+          for (let y = 0; y < h; y += step) {
+            const idx = Math.abs(Math.floor(Math.sin(x * 12.9 + y * 78.2) * 43758)) % cols.length;
+            ctx.fillStyle = cols[idx];
+            ctx.fillRect(x, y, step - 2, step - 2);
+          }
+        }
+      });
+      const pixelMat = new THREE.MeshStandardMaterial({ map: pixelTex, roughness: 0.24, metalness: 0.55, side: THREE.DoubleSide });
+      grp.add(createExtrudedSolid(towerPoly, 33.5, 66.5, matPodiumSide));
+      grp.add(createCurvedWallStrip(offsetPolyline2D(towerArc, 0.22), 33.5, 66.5, pixelMat, true));
+    }
+
+    // =========================================================================
+    // 6. 신한은행 & K-그랜드호텔 (X: -4.9 ~ +14.6 [19.5m], Z: +16.6 ~ +39.6 [23.0m], H: 19.0m)
+    // =========================================================================
+    function buildShinhanBank() {
+      const grp = new THREE.Group();
+      grp.name = '06_Shinhan_Bank_KGrandHotel';
+      exportGroup.add(grp);
+
+      const W = 19.5, D = 23.0, H = 19.0;
+      const cx = (-4.9 + 14.6) / 2, cz = (16.6 + 39.6) / 2;
+      const matTileB1 = new THREE.MeshStandardMaterial({ color: 0xdcdad5, roughness: 0.72 });
+
+      addBox(grp, W, 4.5, D, cx, -2.25, cz, matTileB1, 'Shinhan_B1');
+
+      const tileTex = makeCanvasTex(512, 512, (ctx, w, h) => {
+        ctx.fillStyle = '#DCDAD5'; ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = 'rgba(100,116,139,0.22)'; ctx.lineWidth = 1.5;
+        for (let x = 0; x <= w; x += 16) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+        for (let y = 0; y <= h; y += 16) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+        for (let r = 0; r < 4; r++) {
+          const wy = 44 + r * 84;
+          for (let c = 0; c < 5; c++) {
+            ctx.fillStyle = '#2d3748'; ctx.fillRect(28 + c * 92, wy, 56, 38);
+            ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2; ctx.strokeRect(28 + c * 92, wy, 56, 38);
+          }
+        }
+        ctx.fillStyle = '#1e3a8a'; ctx.font = '900 18px "Noto Sans KR", sans-serif'; ctx.textAlign = 'right';
+        ctx.fillText('K-GRAND HOTEL', w - 24, 246);
+        ctx.fillStyle = '#1e293b'; ctx.fillRect(14, h * 0.78, w - 28, h * 0.22);
+        ctx.fillStyle = '#93c5fd'; ctx.font = '700 18px "Noto Sans KR", sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('신한 공인중개사사무소', w * 0.5, h * 0.90);
+      });
+      const tileMat = new THREE.MeshStandardMaterial({ map: tileTex, roughness: 0.6 });
+      addBox(grp, W, H, D, cx, H / 2, cz, [tileMat, tileMat, matRoofGrey, matTileB1, tileMat, tileMat], 'Shinhan_Main');
+
+      // Official Shinhan Bank Royal Blue (#0046FF) Fascia
+      const shinhanTex = makeCanvasTex(1024, 160, (ctx, w, h) => {
+        ctx.fillStyle = '#0046FF'; ctx.fillRect(0, 0, w, h);
+        const ex = w * 0.22, ey = h / 2;
+        ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(ex, ey, 34, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#0046FF'; ctx.font = '900 38px "Noto Sans KR", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('S', ex, ey + 2);
+        ctx.fillStyle = '#ffffff'; ctx.textAlign = 'left';
+        ctx.font = '900 66px "Noto Sans KR", sans-serif'; ctx.fillText('신한은행', ex + 48, ey + 2);
+        ctx.font = '700 32px "Noto Sans KR", sans-serif'; ctx.fillText('Shinhan Bank', ex + 310, ey + 6);
+      });
+      const shinhanMat = regEmissive(new THREE.MeshStandardMaterial({
+        map: shinhanTex, roughness: 0.35, emissiveMap: shinhanTex, emissive: 0xffffff, emissiveIntensity: 0.08
+      }), 0.8);
+      addBox(grp, 17.5, 1.7, 0.45, cx, 4.4, 39.8, shinhanMat, 'Shinhan_Front_Sign');
+
+      const bladeTex = makeCanvasTex(160, 512, (ctx, w, h) => {
+        ctx.fillStyle = '#0046FF'; ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(w / 2, 68, 32, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ffffff'; ctx.font = '900 44px "Noto Sans KR", sans-serif'; ctx.textAlign = 'center';
+        ['신','한','은','행'].forEach((c, i) => ctx.fillText(c, w / 2, 160 + i * 76));
+      });
+      addBox(grp, 0.7, 6.8, 1.2, -5.25, 13.0, 38.6,
+        regEmissive(new THREE.MeshStandardMaterial({ map: bladeTex, roughness: 0.35 }), 0.72), 'Shinhan_Blade');
+    }
+
+    // =========================================================================
+    // 7. 제일평화시장 (본관 X:-4.9..+42.2 Z:-18.6..+16.6, 남타워 X:+14.6..+42.2 Z:+16.6..+39.6, 타공메쉬)
+    // =========================================================================
+    function buildJeilPyeonghwa() {
+      const grp = new THREE.Group();
+      grp.name = '07_Jeil_Pyeonghwa_Market';
+      exportGroup.add(grp);
+
+      const matB1Stone = new THREE.MeshStandardMaterial({ color: 0x9e9689, roughness: 0.75 });
+
+      const jTex = makeCanvasTex(1024, 1024, (ctx, w, h) => {
+        ctx.fillStyle = '#B8AE9F'; ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = 'rgba(71,85,105,0.22)'; ctx.lineWidth = 2;
+        for (let x = 0; x <= w; x += 48) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+        for (let y = 0; y <= h; y += 48) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+        [0.14, 0.48, 0.80].forEach((rx) => {
+          ctx.fillStyle = '#4b6b7c'; ctx.fillRect(w * rx, 80, w * 0.08, h - 180);
+        });
+        ctx.fillStyle = '#927038'; ctx.strokeStyle = '#423015'; ctx.lineWidth = 4;
+        ctx.font = '900 72px "Black Han Sans", "Noto Sans KR", sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.strokeText('제일평화 第一平和', w / 2, 54);
+        ctx.fillText('제일평화 第一平和', w / 2, 54);
+      });
+      const jMat = new THREE.MeshStandardMaterial({ map: jTex, roughness: 0.58 });
+
+      // North/Central Main Hall (47.1m x 35.2m, H: 25.0m)
+      const mW = 47.1, mD = 35.2, mCx = (-4.9 + 42.2) / 2, mCz = (-18.6 + 16.6) / 2;
+      addBox(grp, mW, 4.5, mD, mCx, -2.25, mCz, matB1Stone, 'Jeil_Main_B1');
+      addBox(grp, mW, 25.0, mD, mCx, 12.5, mCz, [jMat, jMat, matRoofGrey, matB1Stone, jMat, jMat], 'Jeil_Main_Hall');
+
+      // South Beige Stone Tower (27.6m x 23.0m, H: 29.0m)
+      const tW = 27.6, tD = 23.0, tCx = (14.6 + 42.2) / 2, tCz = (16.6 + 39.6) / 2;
+      addBox(grp, tW, 4.5, tD, tCx, -2.25, tCz, matB1Stone, 'Jeil_SouthTower_B1');
+      addBox(grp, tW, 29.0, tD, tCx, 14.5, tCz, [jMat, jMat, matRoofGrey, matB1Stone, jMat, jMat], 'Jeil_South_Tower');
+
+      // SE Perforated Metal Mesh Podium (X: +18.0..+47.2 [29.2m], Z: +34.0..+46.8 [12.8m], H: 12.5m)
+      const pW = 29.2, pD = 12.8, pCx = (18.0 + 47.2) / 2, pCz = (34.0 + 46.8) / 2;
+      addBox(grp, pW, 4.5, pD, pCx, -2.25, pCz, matB1Stone, 'Jeil_MeshPodium_B1');
+      const meshTex = makeCanvasTex(1024, 512, (ctx, w, h) => {
+        ctx.fillStyle = '#94999e'; ctx.fillRect(0, 0, w, h * 0.72);
+        ctx.strokeStyle = '#64748b'; ctx.lineWidth = 3;
+        for (let x = 0; x <= w; x += 24) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h * 0.72); ctx.stroke(); }
+        for (let y = 0; y <= h * 0.72; y += 24) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+        ctx.fillStyle = '#1f242c'; ctx.fillRect(0, h * 0.72, w, h * 0.28);
+        ctx.fillStyle = '#14532d'; ctx.fillRect(0, h * 0.72, w, 24);
+        ctx.fillStyle = '#c8a96e'; ctx.font = '900 44px "Noto Sans KR", sans-serif'; ctx.textAlign = 'left';
+        ctx.fillText('제일평화', 36, h * 0.83);
+        ctx.fillStyle = '#facc15'; ctx.fillRect(w - 280, h * 0.76, 260, 56);
+        ctx.fillStyle = '#dc2626'; ctx.font = '900 32px "Noto Sans KR", sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('광희명품수선', w - 150, h * 0.82);
+      });
+      addBox(grp, pW, 12.5, pD, pCx, 6.25, pCz,
+        new THREE.MeshStandardMaterial({ map: meshTex, roughness: 0.55, metalness: 0.3 }), 'Jeil_Mesh_Podium');
+
+      // Steel V-Truss Column at SE Corner
+      const matTruss = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.4, metalness: 0.7 });
+      const v1 = addBox(grp, 0.45, 11.5, 0.45, 46.8, 6.0, 46.8, matTruss); v1.rotation.z = 0.22;
+      const v2 = addBox(grp, 0.45, 11.5, 0.45, 44.5, 6.0, 46.8, matTruss); v2.rotation.z = -0.22;
+    }
+
+    // =========================================================================
+    // 8. 광희패션몰 (북측 클래식 6층 X:+46.1..+83.6 Z:-19.0..+15.0 + 남측 4층 별관 Z:+15.0..+36.6)
+    // =========================================================================
+    function buildKwangheeMall() {
+      const grp = new THREE.Group();
+      grp.name = '08_Kwanghee_Fashion_Mall';
+      exportGroup.add(grp);
+
+      const matCream = new THREE.MeshStandardMaterial({ color: 0xd9cbb5, roughness: 0.65 });
+      const matGold = new THREE.MeshStandardMaterial({ color: 0x9e8242, roughness: 0.42, metalness: 0.45 });
+
+      // North Classical 6F Wing (37.5m x 34.0m, H: 25.5m)
+      const nW = 37.5, nD = 34.0, nCx = (46.1 + 83.6) / 2, nCz = (-19.0 + 15.0) / 2;
+      addBox(grp, nW, 4.5, nD, nCx, -2.25, nCz, matCream, 'Kwanghee_North_B1');
+
+      const klassTex = makeCanvasTex(1024, 1024, (ctx, w, h) => {
+        ctx.fillStyle = '#D9CBB5'; ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = '#cbbba2';
+        for (let x = 24; x < w; x += 128) {
+          ctx.fillRect(x, 0, 28, h * 0.80);
+          ctx.strokeStyle = 'rgba(100,85,65,0.3)'; ctx.lineWidth = 2; ctx.strokeRect(x, 0, 28, h * 0.80);
+        }
+        [0.14, 0.52, 0.78].forEach((ry) => { ctx.fillStyle = '#bfa98a'; ctx.fillRect(0, h * ry, w, 18); });
+        for (let x = 70; x < w - 40; x += 128) { ctx.fillStyle = '#2c2926'; ctx.fillRect(x, 42, 46, 56); }
+        ctx.fillStyle = '#6E1B26'; ctx.fillRect(0, h * 0.80, w, h * 0.055);
+        ctx.fillStyle = '#e5c17b'; ctx.font = '700 22px Georgia, serif'; ctx.textAlign = 'center';
+        for (let x = 128; x < w; x += 256) ctx.fillText('Kwanghee Fashion Mall', x, h * 0.835);
+        ctx.fillStyle = '#e2e8f0'; ctx.fillRect(0, h * 0.855, w, h * 0.145);
+        ctx.strokeStyle = '#334155'; ctx.lineWidth = 6;
+        for (let x = 0; x <= w; x += 64) { ctx.beginPath(); ctx.moveTo(x, h * 0.855); ctx.lineTo(x, h); ctx.stroke(); }
+      });
+      const klassMat = new THREE.MeshStandardMaterial({ map: klassTex, roughness: 0.6 });
+      addBox(grp, nW, 25.5, nD, nCx, 12.75, nCz, [klassMat, klassMat, matRoofGrey, matCream, klassMat, klassMat], 'Kwanghee_Classical_Wing');
+
+      // Gold Portals (6 GATE NE corner & Central East Grand Entrance)
+      addBox(grp, 1.3, 5.0, 7.5, 84.0, 2.5, -14.5, matGold, 'Kwanghee_6GATE');
+      addBox(grp, 1.6, 7.2, 7.5, 84.2, 3.6, 2.0, matGold, 'Kwanghee_Central_Portal');
+
+      // South 4F Annex (35.2m x 21.6m, H: 18.0m)
+      const sW = 35.2, sD = 21.6, sCx = (48.4 + 83.6) / 2, sCz = (15.0 + 36.6) / 2;
+      addBox(grp, sW, 4.5, sD, sCx, -2.25, sCz, matCream, 'Kwanghee_South_B1');
+
+      const sWingTex = makeCanvasTex(1024, 512, (ctx, w, h) => {
+        ctx.fillStyle = '#D9CBB5'; ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = '#d4af37'; ctx.fillRect(w * 0.28, 52, 54, 54);
+        ctx.fillStyle = '#3b2f1e'; ctx.font = '900 62px "Black Han Sans", "Noto Sans KR", sans-serif';
+        ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText('광희패션몰', w * 0.35, 80);
+        ctx.fillStyle = '#181a1f'; ctx.fillRect(w * 0.24, 138, w * 0.36, 200);
+        ctx.fillStyle = '#f8fafc'; ctx.fillRect(w * 0.64, 150, w * 0.16, 180);
+        ctx.strokeStyle = '#334155'; ctx.lineWidth = 3; ctx.strokeRect(w * 0.66, 166, w * 0.12, 148);
+        ctx.fillStyle = '#0f172a'; ctx.fillRect(20, 48, 190, 290);
+        ctx.fillStyle = '#38bdf8'; ctx.font = '900 22px "Noto Sans KR", sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText("3F Men's wear", 115, 250); ctx.fillText('www.belpost.cn', 115, 290);
+        ctx.fillStyle = '#9e8242'; ctx.fillRect(0, 354, w, 24);
+        ctx.fillStyle = '#14532d'; ctx.fillRect(w * 0.24, 378, w * 0.18, 134);
+        ctx.fillStyle = '#334155'; ctx.fillRect(w * 0.44, 378, w * 0.20, 44);
+        ctx.fillStyle = '#ffffff'; ctx.font = '700 24px "Noto Sans KR", sans-serif';
+        ctx.fillText('지하 숙녀복 매장', w * 0.54, 400);
+      });
+      addBox(grp, sW, 18.0, sD, sCx, 9.0, sCz,
+        [new THREE.MeshStandardMaterial({ map: sWingTex, roughness: 0.58 }), matCream, matRoofGrey, matCream, matCream, matCream], 'Kwanghee_South_Annex');
+    }
+
+    // =========================================================================
+    // 9. 벨포스트 BELPOST — [48분할 완벽한 반원/말굽형 곡면 코너 (X:+47.9..+83.6, Z:+36.6..+76.4)]
+    // =========================================================================
+    function buildBelpost() {
+      const grp = new THREE.Group();
+      grp.name = '09_Belpost_Curved_Corner';
+      exportGroup.add(grp);
+
+      const H = 17.5;
+      const cx = 65.75, cz = 58.5, R = 17.85;
+      const matBeige = new THREE.MeshStandardMaterial({ color: 0xcfc9be, roughness: 0.55, metalness: 0.15 });
+      const matB1Beige = new THREE.MeshStandardMaterial({ color: 0xbcb6ab, roughness: 0.72 });
+
+      // Generate 48-segment semicircular southern horseshoe arc (West -> South -> East)
+      const arcPts = [];
+      const segs = 48;
+      for (let i = 0; i <= segs; i++) {
+        const ang = Math.PI - (i / segs) * Math.PI; // PI (West) -> PI/2 (South, Z=76.35) -> 0 (East)
+        arcPts.push({ x: cx + Math.cos(ang) * R, z: cz + Math.sin(ang) * R });
+      }
+      const belPoly = [
+        { x: cx - R, z: 36.6 },
+        ...arcPts,
+        { x: cx + R, z: 36.6 }
+      ];
+
+      // B1 (-4.5 to 0) & Structural Core (0 to 17.5m)
+      grp.add(createExtrudedSolid(belPoly, -4.5, 0.0, matB1Beige));
+      grp.add(createExtrudedSolid(belPoly, 0.0, H, matBeige));
+
+      // Curved Facade Skin (Warm Beige Horizontal Reveal Panels + Crimson BELPOST + GRAND OPEN + 1F Shops)
+      const belTex = makeCanvasTex(2048, 512, (ctx, w, h) => {
+        ctx.fillStyle = '#CFC9BE'; ctx.fillRect(0, 0, w, h * 0.74);
+        ctx.strokeStyle = 'rgba(51,65,85,0.45)'; ctx.lineWidth = 4;
+        for (let y = 52; y < h * 0.74; y += 64) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+        for (let x = 0; x <= w; x += 128) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h * 0.74); ctx.stroke(); }
+
+        ctx.fillStyle = '#C93B3B'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.font = '900 72px "Black Han Sans", sans-serif';
+        ctx.fillText('✕ BELPOST', w * 0.50, 44);
+        ctx.font = '900 42px "Noto Sans KR", sans-serif';
+        ctx.fillText('2F, 3F 남성 정장·캐주얼', w * 0.24, 44);
+        ctx.fillText('✕ BELPOST', w * 0.78, 44);
+
+        ctx.fillStyle = '#60a5fa'; ctx.fillRect(w * 0.56, 92, 220, 260);
+        ctx.fillStyle = '#ffffff'; ctx.font = '900 34px "Noto Sans KR", sans-serif';
+        ctx.fillText('BELPOST', w * 0.56 + 110, 160);
+        ctx.font = '700 26px "Noto Sans KR", sans-serif';
+        ctx.fillText('GRAND OPEN', w * 0.56 + 110, 215);
+
+        ctx.fillStyle = '#272a30'; ctx.fillRect(0, h * 0.74, w, h * 0.26);
+        ctx.fillStyle = '#7f1d1d'; ctx.fillRect(0, h * 0.74, w, 18); // Burgundy awning strip
+        const shops = ['상상포스트', '베스트원', '벨포스트', 'G&G', 'BELPOST'];
+        shops.forEach((s, i) => {
+          const sx = i * (w / 5);
+          ctx.fillStyle = '#e2e8f0'; ctx.fillRect(sx + 18, h * 0.81, w / 5 - 36, h * 0.17);
+          ctx.fillStyle = '#18181b'; ctx.font = '900 28px "Noto Sans KR", sans-serif';
+          ctx.fillText(s, sx + w / 10, h * 0.785);
+        });
+      });
+
+      const belSkinPts = [{ x: cx - R, z: 36.6 }, ...arcPts, { x: cx + R, z: 36.6 }];
+      grp.add(createCurvedWallStrip(offsetPolyline2D(belSkinPts, 0.16), 0.0, H,
+        regEmissive(new THREE.MeshStandardMaterial({
+          map: belTex, roughness: 0.48, emissiveMap: belTex, emissive: 0xffffff, emissiveIntensity: 0.04, side: THREE.DoubleSide
+        }), 0.48), true));
+
+      // Rooftop Curved Silver Tubular Steel Pipe Railings (Y: 17.5 ~ 19.6m)
+      const pipeMat = new THREE.MeshStandardMaterial({ color: 0xd1d5db, roughness: 0.35, metalness: 0.7 });
+      [18.3, 19.2].forEach((py) => {
+        const torus = new THREE.Mesh(new THREE.TorusGeometry(R + 0.25, 0.18, 10, 48, Math.PI), pipeMat);
+        torus.rotation.x = Math.PI / 2;
+        torus.position.set(cx, py, cz);
+        grp.add(torus);
+      });
+    }
+
+    // =========================================================================
+    // 6. FLOATING BUILDING LABELS (HTML OVERLAY, NOT IN GLB)
+    // =========================================================================
+    const labelDefs = [
+      { text: '신평화 패션타운 (CU)', pos: new THREE.Vector3(-1, 21, -67) },
+      { text: 'Yogo', pos: new THREE.Vector3(74, 17, -52) },
+      { text: 'Sh수협은행 · GS25', pos: new THREE.Vector3(62, 17, -37) },
+      { text: '남평화상가 (NPH)', pos: new THREE.Vector3(-5, 23, -39) },
+      { text: '맥스타일 (MAXTYLE)', pos: new THREE.Vector3(-56, 72, -32) },
+      { text: '신한은행 · K그랜드', pos: new THREE.Vector3(5, 22, 28) },
+      { text: '제일평화시장', pos: new THREE.Vector3(24, 32, 18) },
+      { text: '광희패션몰', pos: new THREE.Vector3(65, 29, 4) },
+      { text: '벨포스트 (BELPOST)', pos: new THREE.Vector3(66, 22, 58) }
+    ];
+    const labelsLayer = document.getElementById('labels-layer');
+    const labelEls = labelDefs.map((ld) => {
+      const el = document.createElement('div');
+      el.className = 'bldg-label';
+      el.textContent = ld.text;
+      labelsLayer.appendChild(el);
+      return { el, pos: ld.pos };
+    });
+    let showLabels = true;
+
+    function updateLabels() {
+      if (!showLabels) { labelsLayer.style.display = 'none'; return; }
+      labelsLayer.style.display = 'block';
+      const w = window.innerWidth, h = window.innerHeight;
+      labelEls.forEach(({ el, pos }) => {
+        const v = pos.clone().project(camera);
+        if (v.z > 1) { el.style.opacity = '0'; return; }
+        el.style.opacity = '1';
+        el.style.left = `${(v.x * 0.5 + 0.5) * w}px`;
+        el.style.top = `${(-v.y * 0.5 + 0.5) * h}px`;
+      });
+    }
+
+    // =========================================================================
+    // 7. CAMERA PRESETS, DISPLAY TOGGLES & GLB EXPORTER
+    // =========================================================================
+    const camPresets = {
+      sky:     { pos: [0, 265, 2],       target: [0, 0, 0] },
+      maxtyle: { pos: [-118, 28, 32],    target: [-46, 24, -14] },
+      cu:      { pos: [-118, 22, -104],  target: [-72, 10, -68] },
+      north:   { pos: [-8, 18, -135],    target: [-2, 8, -74] },
+      east:    { pos: [152, 34, -8],     target: [72, 12, -12] },
+      nph:     { pos: [-6, 18, 12],      target: [-6, 10, -24] },
+      belpost: { pos: [115, 32, 124],    target: [56, 12, 48] },
+      b1:      { pos: [-125, -16, 115],  target: [0, -2, 0], groundMode: 'semi' }
+    };
+
+    let camAnim = null;
+    function setGroundMode(mode) {
+      document.querySelectorAll('[data-ground]').forEach((b) => b.classList.toggle('active', b.dataset.ground === mode));
+      if (mode === 'show') {
+        groundPlane.visible = true; groundMat.transparent = false; groundMat.opacity = 1.0; groundMat.needsUpdate = true;
+      } else if (mode === 'semi') {
+        groundPlane.visible = true; groundMat.transparent = true; groundMat.opacity = 0.32; groundMat.needsUpdate = true;
+      } else {
+        groundPlane.visible = false;
+      }
+    }
+
+    function moveCamera(key) {
+      const p = camPresets[key];
+      if (!p) return;
+      if (p.groundMode) setGroundMode(p.groundMode);
+      camAnim = {
+        startPos: camera.position.clone(), endPos: new THREE.Vector3(...p.pos),
+        startTarget: controls.target.clone(), endTarget: new THREE.Vector3(...p.target),
+        t: 0
+      };
+      document.querySelectorAll('[data-cam]').forEach((b) => b.classList.toggle('active', b.dataset.cam === key));
+    }
+    document.querySelectorAll('[data-cam]').forEach((b) => b.addEventListener('click', () => moveCamera(b.dataset.cam)));
+    document.querySelectorAll('[data-ground]').forEach((b) => b.addEventListener('click', () => setGroundMode(b.dataset.ground)));
+
+    // Lighting Modes: day / sunset / night
+    function setLightMode(mode) {
+      document.querySelectorAll('[data-light]').forEach((b) => b.classList.toggle('active', b.dataset.light === mode));
+      if (mode === 'day') {
+        scene.background.setHex(0xc8dff4); scene.fog.color.setHex(0xc8dff4);
+        sunLight.color.setHex(0xfff7e6); sunLight.intensity = 1.85; sunLight.position.set(115, 195, -95);
+        hemiLight.intensity = 0.95; fillLight.intensity = 0.55;
+        emissiveMats.forEach((m) => { m.emissiveIntensity = 0.05; });
+      } else if (mode === 'sunset') {
+        scene.background.setHex(0xd98a6c); scene.fog.color.setHex(0xd98a6c);
+        sunLight.color.setHex(0xff9e5e); sunLight.intensity = 1.65; sunLight.position.set(-150, 52, 65);
+        hemiLight.intensity = 0.55; fillLight.intensity = 0.35;
+        emissiveMats.forEach((m) => { m.emissiveIntensity = (m.userData.nightEmissive || 0.6) * 0.45; });
+      } else {
+        scene.background.setHex(0x0b132b); scene.fog.color.setHex(0x0b132b);
+        sunLight.color.setHex(0x93c5fd); sunLight.intensity = 0.24;
+        hemiLight.intensity = 0.26; fillLight.intensity = 0.16;
+        emissiveMats.forEach((m) => { m.emissiveIntensity = m.userData.nightEmissive || 0.65; });
+      }
+    }
+    document.querySelectorAll('[data-light]').forEach((b) => b.addEventListener('click', () => setLightMode(b.dataset.light)));
+
+    const hudEl = document.getElementById('hud');
+    const toggleHudBtn = document.getElementById('toggle-hud-btn');
+    document.getElementById('hud-header').addEventListener('click', () => {
+      hudEl.classList.toggle('collapsed');
+      toggleHudBtn.textContent = hudEl.classList.contains('collapsed') ? '▸' : '▾';
+    });
+
+    const gridBtn = document.getElementById('toggle-grid-btn');
+    gridBtn.addEventListener('click', () => {
+      scaleGridGroup.visible = !scaleGridGroup.visible;
+      gridBtn.classList.toggle('active', scaleGridGroup.visible);
+      gridBtn.textContent = `치수 격자: ${scaleGridGroup.visible ? 'ON' : 'OFF'}`;
+    });
+
+    const labelsBtn = document.getElementById('toggle-labels-btn');
+    labelsBtn.addEventListener('click', () => {
+      showLabels = !showLabels;
+      labelsBtn.classList.toggle('active', showLabels);
+      labelsBtn.textContent = `건물 라벨: ${showLabels ? 'ON' : 'OFF'}`;
+    });
+
+    const toastEl = document.getElementById('toast');
+    let toastTimer = null;
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove('show'), 3200);
+    }
+
+    // Binary .GLB Export (ONLY exportGroup!)
+    const exportBtn = document.getElementById('export-btn');
+    const exportStatus = document.getElementById('export-status');
+    exportBtn.addEventListener('click', () => {
+      exportBtn.disabled = true;
+      exportStatus.textContent = 'GLB 바이너리 패키징 중...';
+      const exporter = new GLTFExporter();
+      exporter.parse(
+        exportGroup,
+        (result) => {
+          const blob = new Blob([result], { type: 'model/gltf-binary' });
+          const sizeMB = (blob.size / (1024 * 1024)).toFixed(2);
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'dongdaemun_pyeonghwa_complex.glb';
+          document.body.appendChild(a); a.click(); document.body.removeChild(a);
+          setTimeout(() => URL.revokeObjectURL(url), 5000);
+          exportStatus.textContent = `완료: dongdaemun_pyeonghwa_complex.glb (${sizeMB} MB)`;
+          showToast(`GLB 다운로드 완료 (${sizeMB} MB)`);
+          exportBtn.disabled = false;
+        },
+        (err) => {
+          console.error('GLB Export Error:', err);
+          exportStatus.textContent = '추출 오류 발생';
+          showToast('GLB 추출 중 오류가 발생했습니다.');
+          exportBtn.disabled = false;
+        },
+        { binary: true, onlyVisible: true }
+      );
+    });
+
+    function updateStats() {
+      let meshes = 0, tris = 0;
+      exportGroup.traverse((o) => {
+        if (o.isMesh && o.geometry) {
+          meshes++;
+          const g = o.geometry;
+          tris += g.index ? g.index.count / 3 : (g.attributes.position ? g.attributes.position.count / 3 : 0);
+        }
+      });
+      document.getElementById('stats-val').textContent = `${meshes.toLocaleString()} / ${Math.round(tris).toLocaleString()}`;
+    }
+
+    // =========================================================================
+    // 8. INITIALIZE ALL 9 BUILDINGS & ANIMATION LOOP
+    // =========================================================================
+    async function init() {
+      try {
+        await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 1500))]);
+      } catch (e) {}
+
+      buildShinpyeonghwa();
+      buildYogo();
+      buildSuhyupGS25();
+      buildNPH();
+      buildMaxtyle();
+      buildShinhanBank();
+      buildJeilPyeonghwa();
+      buildKwangheeMall();
+      buildBelpost();
+      updateStats();
+
+      const ov = document.getElementById('loading-overlay');
+      ov.style.opacity = '0';
+      setTimeout(() => { ov.style.display = 'none'; }, 400);
+    }
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    function animate() {
+      requestAnimationFrame(animate);
+      if (camAnim) {
+        camAnim.t = Math.min(1, camAnim.t + 0.055);
+        const ease = 1 - Math.pow(1 - camAnim.t, 3);
+        camera.position.lerpVectors(camAnim.startPos, camAnim.endPos, ease);
+        controls.target.lerpVectors(camAnim.startTarget, camAnim.endTarget, ease);
+        if (camAnim.t >= 1) camAnim = null;
+      }
+      controls.update();
+      updateLabels();
+      renderer.render(scene, camera);
+    }
+
+    init();
+    animate();
+  </script>
+</body>
+</html>
