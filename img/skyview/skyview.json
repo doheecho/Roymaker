@@ -1951,6 +1951,14 @@
   "width": 20.333,
   "depth": 32.667
  },
+ "models/place_세종대왕동상.glb": {
+  "file": "img/skyview/place_세종대왕동상.webp",
+  "hash": "ab62266b89",
+  "minX": -13.001,
+  "minZ": -22.001,
+  "width": 26.083,
+  "depth": 34.083
+ },
  "models/place_센트라스101.glb": {
   "file": "img/skyview/place_센트라스101.webp",
   "hash": "2cd3668545",
