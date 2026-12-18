@@ -3103,6 +3103,14 @@
   "width": 88.632,
   "depth": 116.358
  },
+ "models/place_현대해상광화문.glb": {
+  "file": "img/skyview/place_현대해상광화문.webp",
+  "hash": "bead6f707a",
+  "minX": -56,
+  "minZ": -70,
+  "width": 93.34,
+  "depth": 135
+ },
  "models/place_홈플러스익스프레스.glb": {
   "file": "img/skyview/place_홈플러스익스프레스.webp",
   "hash": "84f8a3a012",
