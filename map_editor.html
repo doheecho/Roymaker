@@ -4698,6 +4698,31 @@
         rerenderOnBlur(lnField.querySelector("input"));
         panelBody.appendChild(lnField);
         panelBody.appendChild(fieldText("출구 번호(exitNo)", place.exitNo ?? "", (v) => { place.exitNo = v.trim() || undefined; }, { note: "적으면 게임 안내 팝업에 '○번 출구'로 보여요(비워도 돼요)." }));
+        const swWrap = document.createElement("div");
+        swWrap.className = "field";
+        const swLbl = document.createElement("label");
+        swLbl.textContent = "도로 자동 정렬";
+        swWrap.appendChild(swLbl);
+        const swRow = document.createElement("div");
+        swRow.style.cssText = "display:flex;gap:6px;flex-wrap:wrap;margin-top:4px;";
+        const swSnap = document.createElement("button");
+        swSnap.type = "button";
+        swSnap.textContent = "🚇 위치 맞추기";
+        swSnap.style.cssText = "flex:1;padding:7px 10px;border-radius:6px;border:1px solid #8a5fa0;background:#7a4f92;color:#fff;font-size:13px;font-weight:600;cursor:pointer;";
+        swSnap.addEventListener("click", () => alignSubwayToRoad(place, { flip: false }));
+        const swFlip = document.createElement("button");
+        swFlip.type = "button";
+        swFlip.textContent = "⇄ 반대편";
+        swFlip.style.cssText = "padding:7px 10px;border-radius:6px;border:1px solid #4a4f5b;background:#3a3f4b;color:#e8eaf0;font-size:13px;cursor:pointer;";
+        swFlip.addEventListener("click", () => alignSubwayToRoad(place, { flip: true }));
+        swRow.appendChild(swSnap);
+        swRow.appendChild(swFlip);
+        swWrap.appendChild(swRow);
+        const swNote = document.createElement("div");
+        swNote.className = "note";
+        swNote.textContent = "가장 가까운 도로 가장자리에서 5m 떨어진 자리로 옮기고, 출입구 긴 변이 도로와 나란하게·앞이 찻길 쪽을 보게 돌려요(1층). 지금 놓인 쪽을 유지하고, ⇄ 반대편은 길 건너편으로 옮겨요.";
+        swWrap.appendChild(swNote);
+        panelBody.appendChild(swWrap);
       }
       if (place.type === "버스정류장") {
         const normCur = place.stopId ? normalizeStopId(place.stopId) : "";
@@ -6256,6 +6281,32 @@
     renderPanel();
     window.__refreshPlaceElevation?.();
     toast(flip ? "🚏 도로 반대편(가장자리 2.5m)으로 옮기고 방향을 맞췄어요." : "🚏 가장 가까운 도로 가장자리(2.5m)에 위치·방향을 맞췄어요.");
+  }
+  // 🚇 지하철역 출입구를 가장 가까운 도로 가장자리(5m)에 붙이고, 긴 변이 도로와 나란하게·앞이 찻길 쪽을 보게 돌린다
+  // (🚇 지하철역 추가로 놓을 때와 같은 기준). 모델은 이미 정한 것이 있으면 그대로 둔다.
+  const SUBWAY_EDGE_OFFSET = 5;
+  function alignSubwayToRoad(place, { flip = false } = {}) {
+    if (!place) return;
+    const hit = findNearestRoadForBusStop(place.x, place.z, 36);
+    if (!hit) { toast("근처(36m 이내)에 도로가 없어 위치를 맞출 수 없어요."); return; }
+    const nx = -hit.dz, nz = hit.dx; // 도로 진행 방향의 오른쪽 법선
+    const curSide = (place.x - hit.x) * nx + (place.z - hit.z) * nz >= 0 ? 1 : -1;
+    const side = flip ? -curSide : curSide;
+    const off = hit.half + SUBWAY_EDGE_OFFSET;
+    const hd = Math.atan2(hit.dx, hit.dz) * 180 / Math.PI;
+    let rot = side < 0 ? hd - 90 : hd + 90;
+    rot = ((rot + 540) % 360) - 180;
+    checkpoint();
+    place.x = Math.round((hit.x + nx * side * off) * 10) / 10;
+    place.z = Math.round((hit.z + nz * side * off) * 10) / 10;
+    place.rotationDeg = Math.round(rot * 10) / 10;
+    place.floors = 1;
+    if (!place.model) place.model = subwayModelFor(place.line);
+    updatePlaceVisual(place.id);
+    updateSky(place.id);
+    renderPanel();
+    window.__refreshPlaceElevation?.();
+    toast(flip ? "🚇 도로 반대편(가장자리 5m)으로 옮기고 방향을 맞췄어요." : "🚇 가장 가까운 도로 가장자리(5m)에 위치·방향을 맞췄어요.");
   }
   const addButtons = {
     "add-place": document.getElementById("addPlaceBtn"),
