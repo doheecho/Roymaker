@@ -2647,6 +2647,14 @@
   "width": 23.333,
   "depth": 24.083
  },
+ "models/place_평화시장.glb": {
+  "file": "img/skyview/place_평화시장.webp",
+  "hash": "d2001c4d7b",
+  "minX": -257.9,
+  "minZ": -12.3,
+  "width": 515.66,
+  "depth": 134.286
+ },
  "models/place_풍림아이원106.glb": {
   "file": "img/skyview/place_풍림아이원106.webp",
   "hash": "6d918f580c",
@@ -3038,6 +3046,14 @@
   "minZ": -35.515,
   "width": 61.242,
   "depth": 67.48
+ },
+ "models/place_흥인지문공원.glb": {
+  "file": "img/skyview/place_흥인지문공원.webp",
+  "hash": "3fab129509",
+  "minX": -67.201,
+  "minZ": -99.39,
+  "width": 130.678,
+  "depth": 196.785
  },
  "models/villas_kr.glb": {
   "file": "img/skyview/villas_kr.webp",
