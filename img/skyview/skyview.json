@@ -1655,6 +1655,14 @@
   "width": 155.621,
   "depth": 171.966
  },
+ "models/place_남평화상가.glb": {
+  "file": "img/skyview/place_남평화상가.webp",
+  "hash": "2e0e647404",
+  "minX": -86.781,
+  "minZ": -78.978,
+  "width": 171.781,
+  "depth": 155.9
+ },
  "models/place_대림독서실.glb": {
   "file": "img/skyview/place_대림독서실.webp",
   "hash": "83162b3427",
