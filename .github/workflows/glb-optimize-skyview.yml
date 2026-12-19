@@ -11,6 +11,7 @@ on:
     branches: [main]
     paths:
       - "models/**.glb"
+      - "!models/valued/**"
   workflow_dispatch:
     inputs:
       skyview_force:
