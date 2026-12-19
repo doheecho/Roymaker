@@ -3175,6 +3175,22 @@
   "width": 130.678,
   "depth": 196.785
  },
+ "models/valued/place_경복궁_광화문.glb": {
+  "file": "img/skyview/valued/place_경복궁_광화문.webp",
+  "hash": "e18a090c68",
+  "minX": -81.5,
+  "minZ": -11.6,
+  "width": 163,
+  "depth": 71.1
+ },
+ "models/valued/place_경복궁_근정전.glb": {
+  "file": "img/skyview/valued/place_경복궁_근정전.webp",
+  "hash": "4fdcf76856",
+  "minX": -30.875,
+  "minZ": -29.475,
+  "width": 61.75,
+  "depth": 59.667
+ },
  "models/villas_kr.glb": {
   "file": "img/skyview/villas_kr.webp",
   "hash": "1d83c0c736",
