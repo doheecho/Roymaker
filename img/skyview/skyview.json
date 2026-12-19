@@ -1191,6 +1191,14 @@
   "width": 59.833,
   "depth": 59.667
  },
+ "models/place_경복궁_건춘문.glb": {
+  "file": "img/skyview/place_경복궁_건춘문.webp",
+  "hash": "57800a6d02",
+  "minX": -6.139,
+  "minZ": -20.736,
+  "width": 12.333,
+  "depth": 41.5
+ },
  "models/place_경복궁_경회루.glb": {
   "file": "img/skyview/place_경복궁_경회루.webp",
   "hash": "32b9a0fd2c",
