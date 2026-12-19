@@ -3183,6 +3183,14 @@
   "width": 163,
   "depth": 71.1
  },
+ "models/valued/place_경복궁_근정문.glb": {
+  "file": "img/skyview/valued/place_경복궁_근정문.webp",
+  "hash": "ceb61ae107",
+  "minX": -15.6,
+  "minZ": -7.818,
+  "width": 31.25,
+  "depth": 16.667
+ },
  "models/valued/place_경복궁_근정전.glb": {
   "file": "img/skyview/valued/place_경복궁_근정전.webp",
   "hash": "4fdcf76856",
@@ -3190,6 +3198,38 @@
   "minZ": -29.475,
   "width": 61.75,
   "depth": 59.667
+ },
+ "models/valued/place_경복궁_용성문.glb": {
+  "file": "img/skyview/valued/place_경복궁_용성문.webp",
+  "hash": "e5f687e2d3",
+  "minX": -7.43,
+  "minZ": -4.524,
+  "width": 14.917,
+  "depth": 9.083
+ },
+ "models/valued/place_경복궁_유화문.glb": {
+  "file": "img/skyview/valued/place_경복궁_유화문.webp",
+  "hash": "0ae3620c3d",
+  "minX": -8.526,
+  "minZ": -6.088,
+  "width": 17.083,
+  "depth": 12.333
+ },
+ "models/valued/place_경복궁_협생문.glb": {
+  "file": "img/skyview/valued/place_경복궁_협생문.webp",
+  "hash": "d543e2cbce",
+  "minX": -3.77,
+  "minZ": -3.332,
+  "width": 7.583,
+  "depth": 6.667
+ },
+ "models/valued/place_경복궁_흥례문.glb": {
+  "file": "img/skyview/valued/place_경복궁_흥례문.webp",
+  "hash": "b91f6d4176",
+  "minX": -12.387,
+  "minZ": -8.015,
+  "width": 24.833,
+  "depth": 16
  },
  "models/villas_kr.glb": {
   "file": "img/skyview/villas_kr.webp",
