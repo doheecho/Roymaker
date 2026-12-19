@@ -129,13 +129,26 @@ function hashFile(file) {
   return crypto.createHash("md5").update(fs.readFileSync(file)).digest("hex").slice(0, 10);
 }
 
+function collectGlbs(dir) {
+  const out = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      out.push(...collectGlbs(full));
+    } else if (entry.isFile() && entry.name.toLowerCase().endsWith(".glb") && !SKIP.has(entry.name)) {
+      out.push(full);
+    }
+  }
+  return out;
+}
+
 async function main() {
   const args = process.argv.slice(2);
   const force = args.includes("--force");
   const explicit = args.filter((a) => !a.startsWith("--"));
   let files = explicit.length
     ? explicit.map((f) => path.resolve(ROOT, f))
-    : fs.readdirSync(MODELS_DIR).filter((f) => f.toLowerCase().endsWith(".glb") && !SKIP.has(f)).map((f) => path.join(MODELS_DIR, f));
+    : collectGlbs(MODELS_DIR);
 
   fs.mkdirSync(OUT_DIR, { recursive: true });
   const index = fs.existsSync(INDEX_FILE) ? JSON.parse(fs.readFileSync(INDEX_FILE, "utf8")) : {};
@@ -153,7 +166,9 @@ async function main() {
   for (const file of files) {
     const key = path.relative(ROOT, file).split(path.sep).join("/");
     const hash = hashFile(file);
-    const out = path.join(OUT_DIR, path.basename(file).replace(/\.glb$/i, ".webp"));
+    const relFromModels = path.relative(MODELS_DIR, file);
+    const relWebp = (!relFromModels.startsWith("..") ? relFromModels : path.basename(file)).replace(/\.glb$/i, ".webp");
+    const out = path.join(OUT_DIR, relWebp);
     if (!force && index[key] && index[key].hash === hash && fs.existsSync(out)) continue;
     todo.push({ file, key, hash, out });
   }
@@ -179,6 +194,7 @@ async function main() {
     const url = `${base}/${key.split("/").map(encodeURIComponent).join("/")}`;
     try {
       const r = await page.evaluate(([u, a, b]) => window.renderModel(u, a, b), [url, MAX_PX, MAX_PX_PER_UNIT]);
+      fs.mkdirSync(path.dirname(out), { recursive: true });
       fs.writeFileSync(out, Buffer.from(r.dataUrl.split(",")[1], "base64"));
       index[key] = {
         file: path.relative(ROOT, out).split(path.sep).join("/"),

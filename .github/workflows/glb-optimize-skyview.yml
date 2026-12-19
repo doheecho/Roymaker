@@ -9,9 +9,9 @@ name: GLB 최적화 + 스카이뷰
 on:
   push:
     branches: [main]
+# - models/valued/ 폴더의 .glb는 optimize_glb.py --new에서 최적화 제외되지만, 스카이뷰는 자동으로 생성된다.
     paths:
       - "models/**.glb"
-      - "!models/valued/**"
   workflow_dispatch:
     inputs:
       skyview_force:
