@@ -69,7 +69,7 @@ const STAT_INFO = {
 const NEGATIVE_STATS = new Set(["delinquency"]);
 
 const CONDITION_ICONS = { hunger: "🍚", staminaNow: "🔋", stress: "😵", wallet: "💰" };
-const CONDITION_LABELS = { hunger: "허기", staminaNow: "기력", stress: "스트레스", wallet: "용돈" };
+const CONDITION_LABELS = { hunger: "배고픔", staminaNow: "기력", stress: "스트레스", wallet: "용돈" };
 const SCHOOL_ICON = "🏫";
 
 const HOME_FALLBACK = { lat: 37.5495, lng: 127.0203 };
@@ -92,7 +92,7 @@ const EVENT_COOLDOWN_MIN = 6;
 const MAX_EVENTS_PER_DAY = 3;
 const HOTPLACE_SEARCH_RADIUS_M = 900;
 
-const LOW_HUNGER = 30;
+const HIGH_HUNGER = 70; // 0 = 배부름, 100 = 매우 배고픔 (70 이상이면 배고픔 페널티·뛰기 불가)
 const LOW_ENERGY = 20;
 const LOW_STAMINA_RUN_LOCK = 15;
 const FREE_DAY_START_MIN = 7 * 60 + 30; // 07:30 내 방에서 하루 시작
@@ -185,7 +185,6 @@ const state = {
   neulbom: null,
   events: [],
   phone: null,
-  safetyEducated: false,
   taekwondoDobokGiven: false,
   examLastFinishedAt: 0,
   examMonthKey: null,
@@ -203,8 +202,10 @@ const state = {
   dayInitializedDay: 0,
   statsAtStart: null,
   breakfastDone: false,
+  lunchDone: false,
   dinnerDone: false,
   partyDone: false,
+  ownedItems: [],
   outdoors: false,
   worldBusy: false,
   completedBlockIds: [],
@@ -1151,15 +1152,10 @@ async function runEventObject(event, clock) {
 
   logLine(`${minutesToClock(clock)} ${event.title}`);
 
-  const options = event.choices.map((choice) => {
-    const locked = choice.safety && !state.safetyEducated;
-    return {
-      label: locked ? `🔒 ${choice.label}` : choice.label,
-      value: choice,
-      disabled: locked,
-      hint: locked ? event.requiresSafety : null,
-    };
-  });
+  const options = event.choices.map((choice) => ({
+    label: choice.label,
+    value: choice,
+  }));
   const choice = await presentChoice("event-panel", event.title, options, {
     body: fillTemplate(event.text, vars),
     tone: "event",
@@ -2477,42 +2473,41 @@ function renderStats(character) {
 
   const statsEl = document.getElementById("stats");
   statsEl.innerHTML = "";
+  // 신체 · 학습 · 성격 · 비행 4개 능력치를 아이콘·막대기 없이 한 줄에 표시
+  const inlineBar = document.createElement("div");
+  inlineBar.className = "stat-inline-bar";
   STAT_GROUPS.forEach((group) => {
     const avg = groupAverage(character, group);
-    const row = document.createElement("div");
-    row.className = "stat-row group-row";
-    row.innerHTML = `
-      <span class="icon">${group.icon}</span>
-      <span class="label">${group.label}</span>
-      <span class="bar"><span style="width:${Math.min(avg, 100)}%"></span></span>
-      <span class="value">${avg}</span>
-    `;
-    statsEl.appendChild(row);
+    const item = document.createElement("span");
+    item.className = "stat-inline-item";
+    item.innerHTML = `${group.label} <strong>${avg}</strong>`;
+    inlineBar.appendChild(item);
   });
   const delinquency = character.stats.delinquency ?? 0;
-  if (delinquency > 0) {
-    const warn = document.createElement("p");
-    warn.className = "stat-warn";
-    warn.textContent = `😈 비행화 ${delinquency}`;
-    statsEl.appendChild(warn);
-  }
+  const delItem = document.createElement("span");
+  delItem.className = `stat-inline-item${delinquency > 0 ? " warn" : ""}`;
+  delItem.innerHTML = `비행 <strong>${delinquency}</strong>`;
+  inlineBar.appendChild(delItem);
+  statsEl.appendChild(inlineBar);
+
   const more = document.createElement("button");
   more.type = "button";
   more.className = "stat-more";
-  more.textContent = "📊 전체 능력치 보기";
+  more.textContent = "전체 능력치 보기";
   more.addEventListener("click", () => showView("status"));
   statsEl.appendChild(more);
 
   const condEl = document.getElementById("condition");
+  const hunger = character.condition.hunger;
+  const hungerWarning = hunger >= HIGH_HUNGER;
   const stress = character.condition.stress;
   const stressWarning = stress >= STRESS_ILLNESS_THRESHOLD;
   condEl.innerHTML = `
     <div class="condition-row">
-      <span class="condition-badge">${CONDITION_ICONS.hunger} 허기 ${character.condition.hunger}</span>
+      <span class="condition-badge${hungerWarning ? " warning" : ""}">${CONDITION_ICONS.hunger} 배고픔 ${hunger}</span>
       <span class="condition-badge">${CONDITION_ICONS.staminaNow} 기력 ${character.condition.staminaNow}</span>
       <span class="condition-badge${stressWarning ? " warning" : ""}">${CONDITION_ICONS.stress} 스트레스 ${stress}</span>
-      <span class="condition-badge">${CONDITION_ICONS.wallet} ${character.wallet}원</span>
-      ${state.safetyEducated ? '<span class="condition-badge good" title="창의적 체험활동 안전 교육 이수 — 수상한 어른에게 슬기롭게 대처할 수 있다">🦺 안전교육 이수</span>' : ""}
+      <span class="condition-badge">${CONDITION_ICONS.wallet} 용돈 ${character.wallet.toLocaleString()}원</span>
     </div>
   `;
   renderStatusView();
@@ -2540,7 +2535,7 @@ function groupAverage(character, group) {
 function conditionComment(character) {
   const c = character.condition;
   if (c.stress >= 70) return "😵 스트레스가 많이 쌓였어요. 오늘은 일정을 줄이고 쉬게 해 주세요.";
-  if (c.hunger <= LOW_HUNGER) return "🍚 배가 고파요. 배고프면 능력치가 절반만 자라요.";
+  if (c.hunger >= HIGH_HUNGER) return "🍚 배가 고파요. 배고프면 능력치가 절반만 자라요.";
   if (c.staminaNow <= LOW_ENERGY) return "🔋 기력이 바닥났어요. 지치면 능력치가 절반만 자라요.";
   if ((character.stats.delinquency ?? 0) >= 10) return "😈 요즘 행동이 조금 걱정돼요. 바른 선택을 할 수 있게 도와주세요.";
   if (c.stress <= 20) return "😊 컨디션 최고! 오늘은 무엇이든 잘 배울 수 있을 것 같아요.";
@@ -2564,7 +2559,7 @@ function renderStatusView() {
     <div class="status-info">
       <p class="status-name">${character.name} <span class="muted">초등학교 ${character.grade}학년</span></p>
       <p class="muted">${formatGameDate(gameDateForDay(state.day))} · Day ${state.day} · 💰 ${character.wallet}원</p>
-      <p class="status-cond">🍚 허기 ${character.condition.hunger} · 🔋 기력 ${character.condition.staminaNow} · 😵 스트레스 ${character.condition.stress}${state.safetyEducated ? " · 🦺 안전교육 이수" : ""}</p>
+      <p class="status-cond">🍚 배고픔 ${character.condition.hunger} · 🔋 기력 ${character.condition.staminaNow} · 😵 스트레스 ${character.condition.stress}</p>
       <p class="status-comment">${conditionComment(character)}</p>
       <p class="muted">가장 자신 있는 능력: <strong>${STAT_ICONS[best]} ${STAT_LABELS[best]} ${character.stats[best]}</strong> · 더 키워야 할 능력: <strong>${STAT_ICONS[worst]} ${STAT_LABELS[worst]} ${character.stats[worst]}</strong></p>
       <p class="muted">${dreamSummaryText()}${bestFriendSummaryText()}</p>
@@ -2618,6 +2613,7 @@ function statDelta(before, after) {
 function buildSaveData() {
   return {
     version: 2,
+    hungerScaleV2: true, // 0=배부름, 100=배고픔 척도
     day: state.day,
     stats: state.character.stats,
     condition: state.character.condition,
@@ -2625,7 +2621,6 @@ function buildSaveData() {
     trust: state.character.trust ?? 0, // 신뢰도 — 아직 능력치 16종에는 없는 값(§13-5 재이 이벤트에서 오른다)
     jaeiNextDay: state.jaeiNextDay ?? 0, // 재이(§13-5)가 다시 나올 수 있는 날 — 데려다주면 5일 뒤
     registrations: state.registrations,
-    safetyEducated: state.safetyEducated,
     taekwondoDobokGiven: state.taekwondoDobokGiven,
     examLastFinishedAt: state.examLastFinishedAt,
     examMonthKey: state.examMonthKey,
@@ -2638,8 +2633,10 @@ function buildSaveData() {
     insaHistory: state.insaHistory ?? [],
     statHistory: state.statHistory ?? [],
     wardrobe: state.wardrobe,
+    ownedItems: Array.isArray(state.ownedItems) ? state.ownedItems : [],
     dayClock: state.dayClock ?? FREE_DAY_START_MIN,
     breakfastDone: !!state.breakfastDone,
+    lunchDone: !!state.lunchDone,
     dinnerDone: !!state.dinnerDone,
     partyDone: !!state.partyDone,
     completedBlockIds: Array.isArray(state.completedBlockIds) ? state.completedBlockIds : [],
@@ -2656,11 +2653,14 @@ function applySaveData(data) {
   state.day = data.day;
   Object.assign(state.character.stats, data.stats);
   Object.assign(state.character.condition, data.condition);
+  // 구 세이브(허기 100=배부름)를 새 척도(배고픔 0=배부름, 100=배고픔)로 1회 자동 변환
+  if (!data.hungerScaleV2 && Number.isFinite(state.character.condition.hunger)) {
+    state.character.condition.hunger = Math.max(0, Math.min(100, 100 - state.character.condition.hunger));
+  }
   state.character.wallet = data.wallet;
   state.character.trust = data.trust ?? 0; // 옛 저장에는 없으니 0으로 시작한다
   state.jaeiNextDay = data.jaeiNextDay ?? 0;
   state.registrations = data.registrations ?? { active: {}, pending: {} };
-  state.safetyEducated = !!data.safetyEducated;
   state.taekwondoDobokGiven = !!data.taekwondoDobokGiven;
   state.examLastFinishedAt = data.examLastFinishedAt ?? 0;
   state.examMonthKey = data.examMonthKey ?? null;
@@ -2674,8 +2674,10 @@ function applySaveData(data) {
   state.insaHistory = data.insaHistory ?? [];
   state.statHistory = data.statHistory ?? [];
   state.wardrobe = data.wardrobe ?? { owned: [], equipped: { set: null, top: null, bot: null, shoe: null, etc: null } };
+  state.ownedItems = Array.isArray(data.ownedItems) ? data.ownedItems : [];
   state.dayClock = Number.isFinite(data.dayClock) ? data.dayClock : FREE_DAY_START_MIN;
   state.breakfastDone = !!data.breakfastDone;
+  state.lunchDone = !!data.lunchDone;
   state.dinnerDone = !!data.dinnerDone;
   state.partyDone = !!data.partyDone;
   state.completedBlockIds = Array.isArray(data.completedBlockIds) ? data.completedBlockIds : [];
@@ -3056,6 +3058,30 @@ function showTravelConfirm(dest) {
   yes.focus();
 }
 
+function showTravelBackdrop(destination) {
+  const el = document.getElementById("travel-backdrop");
+  const img = document.getElementById("travel-backdrop-img");
+  const badge = document.getElementById("travel-backdrop-badge");
+  document.body.classList.add("travel-fullscreen");
+  if (!el) return;
+  if (badge) badge.textContent = `${destination.icon ?? "✈️"} ${destination.name}`;
+  if (img) {
+    img.hidden = false;
+    img.alt = `${destination.name} 여행 배경`;
+    img.onerror = () => {
+      img.hidden = true;
+    };
+    img.src = `img/travel/travel_${destination.id}.png`;
+  }
+  el.hidden = false;
+}
+
+function hideTravelBackdrop() {
+  document.body.classList.remove("travel-fullscreen");
+  const el = document.getElementById("travel-backdrop");
+  if (el) el.hidden = true;
+}
+
 function startTravel(destination) {
   if (state.dayRunning) return;
   state.dayRunning = true;
@@ -3064,7 +3090,7 @@ function startTravel(destination) {
   document.getElementById("travel-btn").disabled = true;
   syncRoomTravelButton();
   renderShop();
-  showView("map");
+  showTravelBackdrop(destination);
   runTravel(destination);
 }
 
@@ -3223,10 +3249,10 @@ function applyAcademyScheduleThisWeek() {
   );
 }
 
-// 배고프거나(허기 ≤ 30) 지치면(기력 ≤ 20) 능력치 성장이 절반으로 줄어든다
+// 배고프거나(배고픔 ≥ 70) 지치면(기력 ≤ 20) 능력치 성장이 절반으로 줄어든다
 function growthMultiplier() {
   const c = state.character.condition;
-  return c.hunger <= LOW_HUNGER || c.staminaNow <= LOW_ENERGY ? 0.5 : 1;
+  return c.hunger >= HIGH_HUNGER || c.staminaNow <= LOW_ENERGY ? 0.5 : 1;
 }
 
 // 효과를 적용하고 실제로 적용된 값을 돌려준다 (로그는 이 값으로 찍는다)
@@ -3264,9 +3290,7 @@ function appliedText(applied) {
 }
 
 function effectText(effect) {
-  return Object.entries(effect)
-    .map(([key, amount]) => `${STAT_LABELS[key] ?? (key === "hunger" ? "허기" : key)} +${amount}`)
-    .join(" · ");
+  return signedEffectText(effect);
 }
 
 function signedEffectText(effect) {
@@ -3302,46 +3326,157 @@ function renderActivityInfo() {
 
 function showShopFeedback(text) {
   const el = document.getElementById("shop-feedback");
+  if (!el) return;
   el.hidden = false;
   el.textContent = text;
 }
 
 function renderShop() {
   const el = document.getElementById("shop-items");
+  if (!el) return;
   el.innerHTML = "";
 
-  state.items.forEach((item) => {
-    const li = document.createElement("li");
-    const disabled = state.dayRunning || state.character.wallet < item.price;
+  let hasAny = false;
 
-    const itemRow = document.createElement("div");
-    itemRow.className = "item-row";
-    itemRow.innerHTML = `
-      <span class="item-icon">${item.icon ?? "🎁"}</span>
-      <span><strong>${item.name}</strong> — ${item.price}원<br><span class="muted">${item.description} (${effectText(item.effect)})</span></span>
-    `;
-
-    const buyBtn = document.createElement("button");
-    buyBtn.type = "button";
-    buyBtn.className = "shop-buy-btn";
-    buyBtn.textContent = "구매";
-    buyBtn.disabled = disabled;
-    buyBtn.addEventListener("click", () => {
-      if (state.dayRunning || state.character.wallet < item.price) return;
-      state.character.wallet -= item.price;
-      applyEffect(item.effect, { modifier: false });
-      renderStats(state.character);
-      renderShop();
-      saveGame();
-      showShopFeedback(`${item.icon ?? ""} ${item.name}을(를) 샀다! ${effectText(item.effect)} (잔액 ${state.character.wallet}원)`);
+  // 1) 보유 중인 소비 아이템 (각 상점에서 구매한 아이템)
+  const ownedIds = Array.isArray(state.ownedItems) ? state.ownedItems : [];
+  if (ownedIds.length > 0) {
+    const counts = {};
+    ownedIds.forEach((id) => {
+      counts[id] = (counts[id] ?? 0) + 1;
     });
+    const ownedEntries = Object.entries(counts)
+      .map(([id, count]) => ({ item: state.items.find((x) => x.id === id), count }))
+      .filter((x) => x.item);
 
-    li.appendChild(itemRow);
-    li.appendChild(buyBtn);
-    el.appendChild(li);
-  });
-  if (typeof renderClothingShop === "function") renderClothingShop(el);
-  window.renderDecorShop?.(el); // 방 꾸미기·시즌 한정(collection.js)
+    if (ownedEntries.length > 0) {
+      hasAny = true;
+      const head = document.createElement("li");
+      head.className = "inv-section-title";
+      head.textContent = "🎒 사용 가능한 아이템";
+      el.appendChild(head);
+
+      ownedEntries.forEach(({ item, count }) => {
+        const li = document.createElement("li");
+        const itemRow = document.createElement("div");
+        itemRow.className = "item-row";
+        itemRow.innerHTML = `
+          <span class="item-icon">${item.icon ?? "🎁"}</span>
+          <span><strong>${item.name}</strong> × ${count}<br><span class="muted">${item.description} (${effectText(item.effect)})</span></span>
+        `;
+
+        const useBtn = document.createElement("button");
+        useBtn.type = "button";
+        useBtn.className = "shop-buy-btn";
+        useBtn.textContent = "사용";
+        useBtn.disabled = !!state.dayRunning;
+        useBtn.addEventListener("click", () => {
+          if (state.dayRunning) return;
+          const idx = state.ownedItems.indexOf(item.id);
+          if (idx < 0) return;
+          state.ownedItems.splice(idx, 1);
+          applyEffect(item.effect, { modifier: false });
+          renderStats(state.character);
+          renderShop();
+          saveGame();
+          showShopFeedback(`${item.icon ?? ""} ${item.name}을(를) 사용했다! (${effectText(item.effect)})`);
+        });
+
+        li.append(itemRow, useBtn);
+        el.appendChild(li);
+      });
+    }
+  }
+
+  // 2) 보유 중인 옷 · 코디 아이템 (착용/벗기)
+  const ownedClothIds = new Set(state.wardrobe?.owned ?? []);
+  const ownedClothes = (state.clothing ?? []).filter(
+    (c) => ownedClothIds.has(c.id) || (typeof ownsClothing === "function" && ownsClothing(c))
+  );
+  if (ownedClothes.length > 0) {
+    hasAny = true;
+    const head = document.createElement("li");
+    head.className = "inv-section-title";
+    head.textContent = "👕 보유 중인 옷 · 액세서리";
+    el.appendChild(head);
+
+    ownedClothes.forEach((item) => {
+      const worn = state.wardrobe?.equipped?.[item.slot] === item.id;
+      const li = document.createElement("li");
+      const row = document.createElement("div");
+      row.className = "item-row";
+      const icon = (typeof WARDROBE_SLOTS !== "undefined"
+        ? WARDROBE_SLOTS.find((s) => s.id === item.slot)?.label.split(" ")[0]
+        : null) ?? "👕";
+      const eff = Object.keys(item.effect ?? {}).length ? ` (${signedEffectText(item.effect)})` : "";
+      row.innerHTML = `<span class="item-icon">${icon}</span><span><strong></strong>${worn ? " · 착용 중" : ""}<br><span class="muted"></span></span>`;
+      row.querySelector("strong").textContent = item.name;
+      row.querySelector(".muted").textContent = `${item.description ?? ""}${eff}`;
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "shop-buy-btn";
+      btn.textContent = worn ? "벗기" : "착용";
+      btn.disabled = !!state.dayRunning;
+      btn.addEventListener("click", () => {
+        if (state.dayRunning) return;
+        if (typeof equipClothing === "function") equipClothing(item.id);
+        renderShop();
+        showShopFeedback(worn ? `${icon} ${item.name}을(를) 벗었어요.` : `${icon} ${item.name}을(를) 착용했어요!`);
+      });
+      li.append(row, btn);
+      el.appendChild(li);
+    });
+  }
+
+  // 3) 보유 중인 방 꾸미기 아이템 (배치/숨기기)
+  const decorOwned = state.collection?.decor?.owned ?? [];
+  const decorHidden = state.collection?.decor?.hidden ?? [];
+  const decorDefs = window.COLL?.defs?.decor ?? [];
+  const ownedDecor = decorOwned
+    .map((id) => decorDefs.find((d) => d.id === id))
+    .filter(Boolean);
+  if (ownedDecor.length > 0) {
+    hasAny = true;
+    const head = document.createElement("li");
+    head.className = "inv-section-title";
+    head.textContent = "🛋️ 보유 중인 방 꾸미기";
+    el.appendChild(head);
+
+    ownedDecor.forEach((d) => {
+      const hidden = decorHidden.includes(d.id);
+      const li = document.createElement("li");
+      const row = document.createElement("div");
+      row.className = "item-row";
+      row.innerHTML = `<span class="item-icon">${d.icon ?? "🎁"}</span><span><strong>${d.name}</strong>${hidden ? "" : " · 배치 중"}<br><span class="muted">${d.spot === "hat" ? "로이가 방에서 써요" : "내 방 장식"}</span></span>`;
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "shop-buy-btn";
+      btn.textContent = hidden ? "배치" : "치우기";
+      btn.disabled = !!state.dayRunning;
+      btn.addEventListener("click", () => {
+        if (state.dayRunning) return;
+        const arr = state.collection.decor.hidden;
+        const idx = arr.indexOf(d.id);
+        if (idx >= 0) arr.splice(idx, 1);
+        else arr.push(d.id);
+        window.renderRoomDecor?.();
+        saveGame();
+        renderShop();
+        showShopFeedback(hidden ? `${d.icon ?? "🎁"} ${d.name}을(를) 내 방에 놓았어요.` : `${d.icon ?? "🎁"} ${d.name}을(를) 잠시 치웠어요.`);
+      });
+      li.append(row, btn);
+      el.appendChild(li);
+    });
+  }
+
+  if (!hasAny) {
+    const empty = document.createElement("li");
+    empty.className = "inv-empty-note";
+    empty.textContent = "아직 가지고 있는 아이템이 없어요. 외출해서 동네 상점에서 아이템을 구매해 보세요!";
+    el.appendChild(empty);
+  }
 }
 
 function minutesToRow(min) {
@@ -3559,7 +3694,7 @@ function rangeForSpec(spec, rowStartMin, day) {
 function createChip(icon, label, spec, extraClass, tooltip = "") {
   const chip = document.createElement("div");
   chip.className = `chip${extraClass ? ` ${extraClass}` : ""}`;
-  chip.innerHTML = `<span class="chip-icon">${icon}</span><span>${label}</span>`;
+  chip.innerHTML = `<span class="chip-icon">${icon}</span><span class="chip-label">${label}</span>`;
   if (tooltip) chip.title = tooltip;
   makeDraggable(chip, spec);
   return chip;
@@ -3878,7 +4013,7 @@ function showDiary({ delta, gotSick }) {
   }
   const c = state.character.condition;
   document.getElementById("diary-condition").textContent =
-    `🍚 허기 ${c.hunger} · 🔋 기력 ${c.staminaNow} · 😵 스트레스 ${c.stress} · 💰 ${state.character.wallet}원`;
+    `🍚 배고픔 ${c.hunger} · 🔋 기력 ${c.staminaNow} · 😵 스트레스 ${c.stress} · 💰 ${state.character.wallet}원`;
 
   overlay.hidden = false;
   overlay.scrollTop = 0;
@@ -4283,7 +4418,7 @@ function applyAcademyEffects(academy) {
   const category = state.categoryMap[academy.categoryId];
   const applied = applyEffect(category.growth);
   state.character.condition.staminaNow = Math.max(0, state.character.condition.staminaNow - category.staminaCost);
-  state.character.condition.hunger = Math.max(0, state.character.condition.hunger - 15);
+  state.character.condition.hunger = Math.min(100, state.character.condition.hunger + 15);
   addStress(ACADEMY_STRESS);
   renderStats(state.character);
 
@@ -4294,7 +4429,7 @@ function applyAcademyEffects(academy) {
 // 운영시간 밖에 간 경우 — 자율학습
 function applyAutonomousStudy(academy) {
   const applied = applyEffect(AUTONOMOUS_STUDY_EFFECT);
-  state.character.condition.hunger = Math.max(0, state.character.condition.hunger - 10);
+  state.character.condition.hunger = Math.min(100, state.character.condition.hunger + 10);
   addStress(AUTONOMOUS_STUDY_STRESS);
   renderStats(state.character);
   logLine(`${academy.name} — 수업 시간이 아니라 자율학습을 했다 (${appliedText(applied)})`);
@@ -4319,7 +4454,7 @@ function triggerIllness() {
   diary("너무 무리했는지 몸살이 나서 남은 일정을 못 하고 집에 왔다.");
 }
 
-// 허기 회복은 이제 아침밥/저녁밥(serveBreakfast/serveDinner/lateDinnerTalk)이 맡는다 — 여기서는 잠들기 전 기력·스트레스만 추가로 회복
+// 배고픔 해소는 아침밥/저녁밥·간식(doHomeMeal/serveBreakfast/serveDinner/lateDinnerTalk)이 맡는다 — 여기서는 잠들기 전 기력·스트레스만 추가로 회복
 function applyEndOfDay(stressRecovery) {
   state.character.condition.staminaNow = Math.min(100, state.character.condition.staminaNow + 10);
   state.character.condition.stress = Math.max(0, state.character.condition.stress - stressRecovery);
@@ -4411,17 +4546,11 @@ async function runSchoolBlock(block, clock, dow, wasLate = false) {
       renderStats(state.character);
       logLine(`${segLabel} — ${topic} (${appliedText(applied)})`);
       learned.push(`${subject.label} 시간엔 ${topic}`);
-      if (topic === "안전 교육" && !state.safetyEducated) {
-        state.safetyEducated = true;
-        renderStats(state.character);
-        logLine("🦺 안전 교육을 잘 들었다! 이제 수상한 어른을 만나도 슬기롭게 대처할 수 있다");
-        diary("안전 교육 시간에 모르는 어른이 같이 가자고 하면 크게 싫다고 말하고 사람 많은 곳으로 가야 한다고 배웠다.");
-      }
     } else if (seg.type === "lunch") {
-      state.character.condition.hunger = Math.max(state.character.condition.hunger, 80);
+      state.character.condition.hunger = Math.min(state.character.condition.hunger, 20);
       ateLunch = true;
       renderStats(state.character);
-      logLine(`${minutesToClock(seg.startMin)} 점심시간 — 급식을 먹고 허기를 회복했다 (허기 ${state.character.condition.hunger})`);
+      logLine(`${minutesToClock(seg.startMin)} 점심시간 — 급식을 먹고 배고픔을 달랬다 (배고픔 ${state.character.condition.hunger})`);
     } else if (seg.type === "reading") {
       logLine(`${minutesToClock(seg.startMin)} 자율독서시간 — 조용히 책을 읽었다`);
     }
@@ -4471,7 +4600,7 @@ async function runAfterschoolBlock(block, clock) {
     applied = applyEffect(course.growth);
     state.character.condition.staminaNow = Math.max(0, state.character.condition.staminaNow - course.staminaCost);
   }
-  state.character.condition.hunger = Math.max(0, state.character.condition.hunger - 10);
+  state.character.condition.hunger = Math.min(100, state.character.condition.hunger + 10);
   addStress(AFTERSCHOOL_STRESS);
   renderStats(state.character);
   diary(`방과후 ${name} 수업이 재미있었다.`);
@@ -4501,13 +4630,13 @@ async function runCareBlock(block, clock) {
   const effect = applyEffect(slot.effect ? { ...slot.effect } : scaleGrowth(program?.growthPerHour, hours));
   const c = state.character.condition;
   c.staminaNow = Math.max(0, c.staminaNow - Math.round((program?.staminaPerHour ?? 2) * hours));
-  c.hunger = Math.max(0, c.hunger - Math.round(5 * hours));
-  if (slot.lunch) c.hunger = Math.max(c.hunger, 80);
-  if (slot.snackHunger) c.hunger = Math.min(100, c.hunger + slot.snackHunger);
+  c.hunger = Math.min(100, c.hunger + Math.round(5 * hours));
+  if (slot.lunch) c.hunger = Math.min(c.hunger, 20);
+  if (slot.snackHunger) c.hunger = Math.max(0, c.hunger - slot.snackHunger);
   addStress(Math.round((slot.stressPerHour ?? 2) * hours));
   renderStats(state.character);
 
-  const extras = [slot.lunch ? "점심 제공" : null, slot.snackHunger ? `저녁 간식 (허기 +${slot.snackHunger})` : null].filter(Boolean);
+  const extras = [slot.lunch ? "점심 제공" : null, slot.snackHunger ? `저녁 간식 (배고픔 -${slot.snackHunger})` : null].filter(Boolean);
   const effectNote = Object.keys(effect).length ? ` — ${appliedText(effect)}` : "";
   diary(program ? `늘봄교실 ${slot.name} 시간에 ${josa(program.name, "을/를")} 했다.` : `늘봄교실 ${slot.name}에서 시간을 보냈다.`);
   logLine(`${label} 끝${effectNote}${extras.length ? ` · ${extras.join(" · ")}` : ""}`);
@@ -4572,9 +4701,10 @@ function halfGrowth(growth) {
   return out;
 }
 
-// ── 아침밥 · 저녁밥 (2026-11 추가) ──
+// ── 아침밥 · 저녁밥 · 간식 ──
 const DINNER_MIN = 19 * 60;
-const MEAL_EFFECT = { hunger: 45, staminaNow: 20, stress: -15 };
+const MEAL_EFFECT = { hunger: -45, staminaNow: 20, stress: -15 };
+const SNACK_EFFECT = { hunger: -22, staminaNow: 10, stress: -8 };
 const LATE_DINNER_DILIGENCE_PENALTY = 1;
 
 async function serveBreakfast() {
@@ -5144,7 +5274,7 @@ async function runTravel(destination) {
 
   const effect = destination.category === "far" ? TRAVEL_EFFECT_FAR : TRAVEL_EFFECT_NEAR;
   const applied = applyEffect(effect);
-  state.character.condition.hunger = 100;
+  state.character.condition.hunger = 0;
   state.character.condition.staminaNow = 100;
   renderStats(state.character);
   logLine(`✈️ 즐거운 여행을 마치고 집으로 돌아왔다 (${appliedText(applied)})`);
@@ -5157,6 +5287,7 @@ async function runTravel(destination) {
 
   // 잠잘 때처럼 화면이 어두워지며 "집으로 무사히 돌아왔다…" 문구와 함께 내 방으로 돌아온다
   await screenFade("집으로 무사히 돌아왔다…", () => {
+    hideTravelBackdrop();
     if (typeof hideScene === "function") hideScene();
     document.getElementById("event-panel").hidden = true;
     renderDayHeader();
@@ -5226,6 +5357,7 @@ function ensureTodayInitialized() {
   state.statsAtStart = { ...state.character.stats };
   refreshDream({ silent: true }); // 능력치가 자라면서 꿈이 생기거나 바뀐다(하루에 한 번만 본다)
   state.breakfastDone = false;
+  state.lunchDone = false;
   state.dinnerDone = false;
   state.partyDone = false;
   state.outdoors = false;
@@ -5313,19 +5445,17 @@ function renderHomeHub() {
   if (!state.character) return;
   const clockEl = document.getElementById("home-clock");
   const nextEl = document.getElementById("home-next-schedule");
-  const bfBtn = document.getElementById("home-breakfast-btn");
   const clock = state.dayClock ?? FREE_DAY_START_MIN;
   if (clockEl) clockEl.textContent = `${clockIconFor(clock)} ${minutesToClock(clock)}`;
   if (nextEl) {
     const goal = nextScheduledGoal3D();
-    const hungry = (state.character.condition.hunger ?? 100) <= LOW_HUNGER;
+    const hungry = (state.character.condition.hunger ?? 0) >= HIGH_HUNGER;
     if (goal) {
       nextEl.textContent = `다음 일정: ${goal.timeText} ${goal.label}${hungry ? " · 🍚 배고픔" : ""}`;
     } else {
       nextEl.textContent = hungry ? "🍚 배가 고파요 (뛰기 불가)" : "오늘 남은 일정 없음 · 자유시간";
     }
   }
-  if (bfBtn) bfBtn.hidden = !!state.breakfastDone;
   const busy = !!state.worldBusy || !!state.dayRunning;
   document.querySelectorAll("#home-hub-menu button").forEach((b) => {
     b.disabled = busy;
@@ -5333,12 +5463,12 @@ function renderHomeHub() {
   syncRoomTravelButton();
 }
 
-async function checkHomePendingEvents({ forceBeforeSleep = false } = {}) {
+async function checkHomePendingEvents({ forceBeforeSleep = false, skipDinner = false } = {}) {
   if ((state.libraryHoursToday ?? 0) > 0 && !state.libraryPraiseChecked && !state.outdoors) {
     state.libraryPraiseChecked = true;
     if (Math.random() < LIBRARY_PRAISE_CHANCE) await libraryPraise();
   }
-  if (!state.dinnerDone && (forceBeforeSleep || state.dayClock >= DINNER_MIN)) {
+  if (!skipDinner && !state.dinnerDone && (forceBeforeSleep || state.dayClock >= DINNER_MIN)) {
     state.dinnerDone = true;
     await serveDinner();
   }
@@ -5352,27 +5482,63 @@ async function checkHomePendingEvents({ forceBeforeSleep = false } = {}) {
   }
 }
 
-async function runHomeChore(activity) {
+const HOME_CHORE_TASKS = [
+  {
+    name: "부엌 설거지",
+    doing: "엄마의 부엌 설거지를 돕는 중",
+    done: "엄마의 부엌 설거지를 도와드렸어! 그릇들이 반짝반짝해졌어~",
+    diary: "엄마의 부엌 설거지를 도와드렸다.",
+  },
+  {
+    name: "바닥 청소",
+    doing: "집안 바닥 청소를 돕는 중",
+    done: "바닥 청소를 도와드렸어! 먼지 하나 없이 깨끗해졌어~",
+    diary: "집안 바닥 청소를 도와드렸다.",
+  },
+  {
+    name: "침실 침구 정리",
+    doing: "침실 침구 정리를 돕는 중",
+    done: "침실 침구 정리를 도와드렸어! 이불이 반듯하게 펴져서 기분 좋아~",
+    diary: "침실 침구 정리를 도와드렸다.",
+  },
+  {
+    name: "빨래 개기",
+    doing: "빨래 개는 것을 돕는 중",
+    done: "빨래 개는 것을 도와드렸어! 차곡차곡 예쁘게 접었지~",
+    diary: "빨래 개는 것을 도와드렸다.",
+  },
+  {
+    name: "로이 방 청소",
+    doing: "로이 방 청소를 하는 중",
+    done: "내 방 청소를 깔끔하게 끝냈어! 책상도 정리돼서 속이 시원해~",
+    diary: "내 방 청소를 깨끗하게 했다.",
+  },
+];
+
+const HOME_CHORE_EFFECT = { diligence: 1, wallet: 500, staminaNow: -4, hunger: 5, stress: -2 };
+
+async function runHomeChore() {
+  const task = pickRandom(HOME_CHORE_TASKS);
   const start = state.dayClock;
-  const end = start + activity.durationMin;
-  await waitUntil(start, end, `${activity.icon} ${activity.name} 하는 중`, WAIT_PHASE_MS, { id: "chore" });
-  applyActivityEffects(activity);
-  const doneSet = new Set(state.completedBlockIds ?? []);
-  planFor(state.day).forEach((b) => {
-    if (b.kind === "activity" && b.activityId === activity.id) doneSet.add(b.id);
-  });
-  state.completedBlockIds = [...doneSet];
-  await presentChoice("event-panel", `${activity.icon} ${activity.name}`, [{ label: "▶", value: true }], {
-    body: `${activity.name} 끝! 집이 깔끔해졌어~`,
+  const end = Math.min(BEDTIME_MIN, start + 30);
+  await waitUntil(start, end, `🧹 ${task.doing}`, WAIT_PHASE_MS, { id: "chores" });
+  const applied = applyEffect(HOME_CHORE_EFFECT);
+  renderStats(state.character);
+  logLine(`🧹 집안일 돕기(${task.name}) 완료 — ${appliedText(applied)}`);
+  diary(task.diary);
+  await presentChoice("event-panel", `🧹 집안일 돕기 · ${task.name}`, [{ label: "▶", value: true }], {
+    body: `"${task.done}"\n(${appliedText(applied)})`,
     speaker: "iroi",
   });
   return end;
 }
 
-async function finishFreeDayAndSleep({ gotSick = false } = {}) {
+async function finishFreeDayAndSleep({ gotSick = false, skipDinner = false } = {}) {
   ensureTodayInitialized();
   if (!gotSick) {
-    await checkHomePendingEvents({ forceBeforeSleep: true });
+    if (!skipDinner) {
+      await checkHomePendingEvents({ forceBeforeSleep: true });
+    }
     logLine(`${minutesToClock(state.dayClock)} 잠자리에 들었다`);
   }
   const stressRecovery = planFor(state.day).length === 0 ? NO_SCHEDULE_STRESS_RECOVERY : DAILY_STRESS_RECOVERY;
@@ -5384,17 +5550,90 @@ async function finishFreeDayAndSleep({ gotSick = false } = {}) {
   showDiary({ delta, gotSick });
 }
 
-async function doHomeBreakfast() {
-  if (state.worldBusy || state.dayRunning || state.breakfastDone) return;
+const FRIDGE_SNACKS = [
+  { icon: "🍪", name: "스타벅스 과자" },
+  { icon: "🥤", name: "미숫가루" },
+  { icon: "🥛", name: "검은콩두유" },
+  { icon: "🥛", name: "뚜레주르 우유" },
+  { icon: "🍠", name: "투썸플레이스 고구마" },
+  { icon: "🌰", name: "투썸플레이스 알밤" },
+];
+
+function homeMealSlotFor(day, clockMin) {
+  const dow = weekdayOf(day);
+  const isWeekend = dow === 0 || dow === 6;
+  if (!isWeekend) {
+    if (clockMin < 8 * 60) return { type: "mom", meal: "breakfast", label: "아침밥" };
+    if (clockMin >= 18 * 60) return { type: "mom", meal: "dinner", label: "저녁밥" };
+    return { type: "snack", label: "간식" };
+  }
+  if (clockMin < 10 * 60) return { type: "mom", meal: "breakfast", label: "아침밥" };
+  if (clockMin >= 11 * 60 && clockMin < 14 * 60) return { type: "mom", meal: "lunch", label: "점심밥" };
+  if (clockMin >= 17 * 60 && clockMin < 20 * 60) return { type: "mom", meal: "dinner", label: "저녁밥" };
+  return { type: "snack", label: "간식" };
+}
+
+async function doHomeMeal() {
+  if (state.worldBusy || state.dayRunning) return;
   ensureTodayInitialized();
   state.worldBusy = true;
   renderHomeHub();
   try {
-    await serveBreakfast();
-    state.breakfastDone = true;
-    state.dayClock = Math.min(BEDTIME_MIN, state.dayClock + 15);
-    saveGame();
+    const slot = homeMealSlotFor(state.day, state.dayClock);
+    if (slot.type === "mom") {
+      const doneKey = slot.meal === "breakfast" ? "breakfastDone" : slot.meal === "lunch" ? "lunchDone" : "dinnerDone";
+      if (state[doneKey]) {
+        await presentChoice("event-panel", `🍚 ${slot.label}`, [{ label: "▶", value: true }], {
+          body: `"방금 ${slot.label}을 먹어서 아직 배가 불러!"`,
+          speaker: "iroi",
+        });
+        return;
+      }
+      await presentChoice("event-panel", `🍚 ${slot.label}`, [{ label: "▶", value: true }], {
+        body: `"엄마 배고파요 밥주세요~"`,
+        speaker: "iroi",
+      });
+      await presentChoice("event-panel", `🍚 ${slot.label}`, [{ label: "▶", value: true }], {
+        body: `"그래 로이야 배고프지? 밥먹자~"`,
+        speaker: "mom",
+      });
+      const applied = applyEffect(MEAL_EFFECT, { modifier: false });
+      state[doneKey] = true;
+      state.dayClock = Math.min(BEDTIME_MIN, state.dayClock + 15);
+      renderStats(state.character);
+      logLine(`🍚 엄마가 차려주신 ${slot.label}을 먹었다 (${appliedText(applied)})`);
+      diary(`집에서 엄마가 차려주신 ${slot.label}을 맛있게 먹었다.`);
+      await presentChoice("event-panel", `🍚 ${slot.label}`, [{ label: "▶", value: true }], {
+        body: `"와 진짜 맛있어! 완전배불러~ 고마워요 엄마!"\n(${appliedText(applied)})`,
+        speaker: "iroi",
+      });
+      saveGame();
+    } else {
+      const options = [
+        { label: "🎲 냉장고에서 랜덤 간식 꺼내기", value: "random" },
+        ...FRIDGE_SNACKS.map((s, idx) => ({ label: `${s.icon} ${s.name}`, value: idx })),
+        { label: "↩️ 다음에 먹을래", value: "cancel" },
+      ];
+      const pick = await presentChoice("event-panel", "🧊 냉장고 간식", options, {
+        body: "지금은 엄마가 안 계셔서 혼자 냉장고에서 간식을 꺼내 먹어야 해! 뭘 먹을까?",
+        speaker: "iroi",
+        instant: true,
+      });
+      if (pick === null || pick === "cancel") return;
+      const snack = pick === "random" ? pickRandom(FRIDGE_SNACKS) : FRIDGE_SNACKS[pick];
+      const applied = applyEffect(SNACK_EFFECT, { modifier: false });
+      state.dayClock = Math.min(BEDTIME_MIN, state.dayClock + 10);
+      renderStats(state.character);
+      logLine(`${snack.icon} 냉장고에서 ${snack.name}을(를) 혼자 먹었다 (${appliedText(applied)})`);
+      diary(`냉장고에서 ${josa(snack.name, "을/를")} 꺼내서 혼자 맛있게 먹었다.`);
+      await presentChoice("event-panel", `${snack.icon} ${snack.name}`, [{ label: "▶", value: true }], {
+        body: `"와, ${snack.name} 진짜 맛있다! 혼자 챙겨 먹으니까 든든하네~"\n(${appliedText(applied)})`,
+        speaker: "iroi",
+      });
+      saveGame();
+    }
   } finally {
+    if (typeof hideScene === "function") hideScene();
     state.worldBusy = false;
     renderHomeHub();
   }
@@ -5410,13 +5649,12 @@ async function openHomeActivities() {
   state.worldBusy = true;
   renderHomeHub();
   try {
-    const chores = state.activities.filter((a) => a.location === "home");
     const canParty = PARTY_WEEKDAYS.includes(weekdayOf(state.day)) && state.dayClock >= PARTY_MIN && !state.partyDone;
     const options = [
       { label: "📚 숙제 하기 (60분)", value: "homework" },
       { label: "📖 독서 하기 (60분)", value: "reading" },
       { label: "🎮 게임 하기 (60분)", value: "game" },
-      ...chores.map((a) => ({ label: `${a.icon} ${a.name}`, value: `chore:${a.id}` })),
+      { label: "🧹 집안일 돕기 (30분)", value: "chore" },
       { label: "🛋️ 그냥 1시간 쉬기", value: "idle" },
     ];
     if (canParty) options.push({ label: "🎉 엄마한테 파티하자고 말하기", value: "party" });
@@ -5444,9 +5682,8 @@ async function openHomeActivities() {
       triggerErrandCandidate = true;
     } else if (pick === "party") {
       state.dayClock = await askForParty(state.dayClock);
-    } else if (pick.startsWith("chore:")) {
-      const act = chores.find((a) => a.id === pick.slice(6));
-      if (act) state.dayClock = await runHomeChore(act);
+    } else if (pick === "chore") {
+      state.dayClock = await runHomeChore();
     }
 
     if (state.character.condition.stress >= STRESS_ILLNESS_THRESHOLD) {
@@ -5501,16 +5738,30 @@ async function triggerHomeBedtime() {
   state.worldBusy = true;
   renderHomeHub();
   try {
-    const ok = await presentChoice("event-panel", "😴 잠자기", [
-      { label: "😴 오늘 하루 마치고 잠자기", value: true },
-      { label: "↩️ 아직 안 잘래", value: false },
+    const pick = await presentChoice("event-panel", "😴 잠자기", [
+      { label: "😪 한 시간만 낮잠을 잔다", value: "nap" },
+      { label: "🌙 저녁까지 쭉 잔다 (오늘 하루 종료)", value: "sleep" },
+      { label: "↩️ 아직 안 잘래", value: "cancel" },
     ], {
-      body: `${minutesToClock(state.dayClock)} · 오늘 하루를 마무리하고 일기를 쓸까?`,
+      body: `${minutesToClock(state.dayClock)} · 어떻게 잘까?`,
       speaker: "iroi",
       instant: true,
     });
-    if (!ok) return;
-    await finishFreeDayAndSleep();
+    if (!pick || pick === "cancel") return;
+    if (pick === "nap") {
+      state.dayClock = Math.min(BEDTIME_MIN, state.dayClock + 60);
+      renderHomeHub();
+      saveGame();
+      await presentChoice("event-panel", "😪 낮잠", [{ label: "▶", value: true }], {
+        body: `음냐… 한 시간 자고 일어났더니 ${minutesToClock(state.dayClock)}이야!`,
+        speaker: "iroi",
+      });
+      if (state.dayClock >= BEDTIME_MIN) {
+        await finishFreeDayAndSleep({ skipDinner: true });
+      }
+      return;
+    }
+    await finishFreeDayAndSleep({ skipDinner: true });
   } finally {
     if (typeof hideScene === "function") hideScene();
     state.worldBusy = false;
@@ -5540,7 +5791,7 @@ async function goOutTo3D() {
   state.worldBusy = true;
   renderHomeHub();
   try {
-    // 하루 첫 외출 시 아침밥을 아직 안 먹었다면 엄마가 아침밥을 차려 주신다
+    // 하루 첫 외출 시 아침밥을 아직 안 먹었다면 엄마가 아침밥을 차려 주신다 (집에서 이미 먹었으면 겹치지 않음)
     if (!state.breakfastDone) {
       await serveBreakfast();
       state.breakfastDone = true;
@@ -5617,7 +5868,7 @@ async function returnHomeFrom3D({ forcedBedtime = false, gotSick = false } = {})
       return;
     }
 
-    // 19시 초과 귀가 시 늦은 저녁밥 분기, 19시 이하 귀가는 자동 체크
+    // 19시 초과 귀가 시 늦은 저녁밥 분기, 19시 이하 귀가는 자동 체크 (이미 저녁을 먹었으면 겹치지 않음)
     if (state.dayClock > DINNER_MIN && !state.dinnerDone) {
       state.dinnerDone = true;
       await lateDinnerTalk();
@@ -5644,11 +5895,8 @@ async function returnHomeFrom3D({ forcedBedtime = false, gotSick = false } = {})
 
 function wireHomeHub() {
   document.getElementById("home-goout-btn")?.addEventListener("click", goOutTo3D);
-  document.getElementById("home-breakfast-btn")?.addEventListener("click", doHomeBreakfast);
+  document.getElementById("home-meal-btn")?.addEventListener("click", doHomeMeal);
   document.getElementById("home-activity-btn")?.addEventListener("click", openHomeActivities);
-  document.getElementById("home-schedule-btn")?.addEventListener("click", () => {
-    if (!state.worldBusy && !state.dayRunning) showView("schedule");
-  });
   document.getElementById("home-phone-btn")?.addEventListener("click", openHomePhone);
   document.getElementById("home-sleep-btn")?.addEventListener("click", triggerHomeBedtime);
 }
@@ -5676,7 +5924,7 @@ window.isWorld3DPaused = function isWorld3DPaused() {
   return false;
 };
 
-// 3D 자유 외출 중 현실 2초마다 게임 1분 경과 + 이동 허기/기력 소모 + 22:00 자동 귀가·몸살 체크
+// 3D 자유 외출 중 현실 2초마다 게임 1분 경과 + 이동 배고픔/기력 변화 + 22:00 자동 귀가·몸살 체크
 window.advanceFreeRoamMinute = function advanceFreeRoamMinute({ moving = false, running = false } = {}) {
   if (!state.character || state.worldBusy || window.isErrandActive?.()) return null;
   ensureTodayInitialized();
@@ -5686,7 +5934,7 @@ window.advanceFreeRoamMinute = function advanceFreeRoamMinute({ moving = false, 
     state.runDrainMin = (state.runDrainMin ?? 0) + 1;
     if (state.runDrainMin >= 10) {
       state.runDrainMin -= 10;
-      state.character.condition.hunger = Math.max(0, state.character.condition.hunger - 2);
+      state.character.condition.hunger = Math.min(100, state.character.condition.hunger + 2);
       state.character.condition.staminaNow = Math.max(0, state.character.condition.staminaNow - 1);
       condChanged = true;
     }
@@ -5694,7 +5942,7 @@ window.advanceFreeRoamMinute = function advanceFreeRoamMinute({ moving = false, 
     state.walkDrainMin = (state.walkDrainMin ?? 0) + 1;
     if (state.walkDrainMin >= 10) {
       state.walkDrainMin -= 10;
-      state.character.condition.hunger = Math.max(0, state.character.condition.hunger - 1);
+      state.character.condition.hunger = Math.min(100, state.character.condition.hunger + 1);
       condChanged = true;
     }
   }
@@ -5756,10 +6004,10 @@ window.on3DHomeApproach = async function on3DHomeApproach() {
 // ── 2단계: 3D 근거리 장소 트리거 ↔ 기존 이벤트(학교·학원·도서관·핫플레이스·편의점·공원·극동미라주) ──
 // ════════════════════════════════════════════════════════════════════════════
 const CONVENIENCE_MENU_3D = [
-  { icon: "🍙", name: "삼각김밥", price: 1200, minutes: 5, effect: { hunger: 25 }, reaction: "든든하다! 이제 다시 힘내서 뛰어다닐 수 있겠어~" },
-  { icon: "🍜", name: "컵라면", price: 1500, minutes: 10, effect: { hunger: 35, stress: -4 }, reaction: "뜨끈한 국물 최고! 배가 꽉 찼어~" },
-  { icon: "🧃", name: "시원한 음료수", price: 1000, minutes: 5, effect: { staminaNow: 15, hunger: 10 }, reaction: "시원하다! 기운이 펄펄 나네~" },
-  { icon: "🍦", name: "아이스크림", price: 1000, minutes: 5, effect: { stress: -8, hunger: 10 }, reaction: "달콤해~ 기분이 확 좋아졌어!" },
+  { icon: "🍙", name: "삼각김밥", price: 1200, minutes: 5, effect: { hunger: -25 }, reaction: "든든하다! 이제 다시 힘내서 뛰어다닐 수 있겠어~" },
+  { icon: "🍜", name: "컵라면", price: 1500, minutes: 10, effect: { hunger: -35, stress: -4 }, reaction: "뜨끈한 국물 최고! 배가 꽉 찼어~" },
+  { icon: "🧃", name: "시원한 음료수", price: 1000, minutes: 5, effect: { staminaNow: 15, hunger: -10 }, reaction: "시원하다! 기운이 펄펄 나네~" },
+  { icon: "🍦", name: "아이스크림", price: 1000, minutes: 5, effect: { stress: -8, hunger: -10 }, reaction: "달콤해~ 기분이 확 좋아졌어!" },
 ];
 
 async function visitConvenience3D(trig, clock) {
@@ -6528,8 +6776,8 @@ function roomTalkLines() {
   const c = state.character.condition;
   const st = state.character.stats;
   const lines = [];
-  if (c.hunger <= 50) lines.push("엄마 배고파..");
-  if (c.hunger >= 100) lines.push("어휴... 배가 너무 부른데?");
+  if (c.hunger >= 50) lines.push("엄마 배고파..");
+  if (c.hunger <= 5) lines.push("어휴... 배가 너무 부른데?");
   if ((st.delinquency ?? 0) >= 20) lines.push("공부하기 싫다. 맨날 놀고 싶다.");
   else if ((st.delinquency ?? 0) >= 10) lines.push("쳇.. 재미없어.");
   if (c.stress >= 50) lines.push("너무 머리 아파요.. 힘들어요 엄마..");
@@ -6702,20 +6950,20 @@ window.grantAdventureReward = grantAdventureReward;
 // 비행화 높으면 불량배가 늘어나는 식) 읽어가는 값들
 function getAdventureStatContext() {
   const c = state.character;
-  if (!c) return { day: state.day ?? 1, insa: 0, social: 0, stress: 0, delinquency: 0, hunger: 100, staminaNow: 100, wallet: 0, clockMin: FREE_DAY_START_MIN, outdoors: false, nextGoal: null, lowHunger: LOW_HUNGER, lowStaminaRunLock: LOW_STAMINA_RUN_LOCK };
+  if (!c) return { day: state.day ?? 1, insa: 0, social: 0, stress: 0, delinquency: 0, hunger: 20, staminaNow: 100, wallet: 0, clockMin: FREE_DAY_START_MIN, outdoors: false, nextGoal: null, highHunger: HIGH_HUNGER, lowStaminaRunLock: LOW_STAMINA_RUN_LOCK };
   return {
     day: state.day ?? 1,
     insa: c.stats.insa ?? 0,
     social: c.stats.social ?? 0,
     stress: c.condition.stress ?? 0,
     delinquency: c.stats.delinquency ?? 0,
-    hunger: c.condition.hunger ?? 100,
+    hunger: c.condition.hunger ?? 20,
     staminaNow: c.condition.staminaNow ?? 100,
     wallet: c.wallet ?? 0,
     clockMin: state.dayClock ?? FREE_DAY_START_MIN,
     outdoors: !!state.outdoors,
     nextGoal: nextScheduledGoal3D(),
-    lowHunger: LOW_HUNGER,
+    highHunger: HIGH_HUNGER,
     lowStaminaRunLock: LOW_STAMINA_RUN_LOCK,
   };
 }
@@ -6728,7 +6976,7 @@ window.getEquippedOutfit = function getEquippedOutfit() {
 };
 
 // 거리 모험에서 친구를 만나 놀았을 때 반영 — 스트레스가 풀리고 사회성·인싸력이 조금 오른다.
-// 사회성·인싸력은 다른 활동과 똑같이 기본 성장 배율(허기·기력에 따라 깎이는)을 그대로 적용한다.
+// 사회성·인싸력은 다른 활동과 똑같이 기본 성장 배율(배고픔·기력에 따라 깎이는)을 그대로 적용한다.
 function grantFriendHangout() {
   const applied = applyEffect({ stress: -15, social: 2, insa: 1 });
   renderStats(state.character);
@@ -6746,7 +6994,7 @@ const JAEI_COOLDOWN_DAYS = 5; // 집에 데려다주면 이만큼 날이 지나�
 // 하루 한 번뿐인 큰 선행이라 성장 배율을 적용하지 않는다(modifier: false) — 배고프거나 지쳤다고 깎이지 않게.
 const JAEI_REWARD = { social: 4, selfEsteem: 4, stamina: 2, delinquency: -4 };
 const JAEI_TRUST = 10; // 신뢰(능력치 16종 밖 — character.trust에 따로 쌓는다, 아직 화면에는 안 나온다)
-const JAEI_SNACK = { hunger: 20 }; // 재이 엄마가 주는 간식
+const JAEI_SNACK = { hunger: -20 }; // 재이 엄마가 주는 간식
 // TODO(사장님 설정): 재이 엄마가 주는 선물 — 정해지면 여기 효과(능력치·아이템)를 넣는다. 지금은 대사만 나온다.
 const JAEI_GIFT = { name: "선물 상자", effect: null };
 const JAEI_TAXI_MONEY = 20000; // "혼자 갈 수 있어요" — 택시 타고 가라며 주는 돈
@@ -7446,7 +7694,7 @@ async function main() {
   wireAppFullscreen();
   document.getElementById("sleep-btn").addEventListener("click", sleepAndAdvance);
   document.getElementById("rest-day-btn")?.addEventListener("click", restWholeDay);
-  document.getElementById("new-game-btn").addEventListener("click", async () => {
+  document.getElementById("new-game-btn")?.addEventListener("click", async () => {
     if (state.dayRunning) return;
     const ghOn = (() => {
       try {
@@ -7473,9 +7721,12 @@ async function main() {
     location.reload();
   });
   if (restored) {
-    document.getElementById("save-note").textContent = fromCloud
-      ? `☁️ 클라우드에 저장된 진행 상황(Day ${state.day})을 불러왔어요.`
-      : `💾 이 기기에 저장된 진행 상황(Day ${state.day})을 불러왔어요.`;
+    const saveNoteEl = document.getElementById("save-note");
+    if (saveNoteEl) {
+      saveNoteEl.textContent = fromCloud
+        ? `☁️ 클라우드에 저장된 진행 상황(Day ${state.day})을 불러왔어요.`
+        : `💾 이 기기에 저장된 진행 상황(Day ${state.day})을 불러왔어요.`;
+    }
   }
   // 깃허브 자동 저장이 연결돼 있으면, 깃허브 쪽이 더 최신일 때 불러온다(게임 시작은 막지 않음)
   if (typeof initGitHubSave === "function") initGitHubSave();

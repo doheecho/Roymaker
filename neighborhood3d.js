@@ -11313,9 +11313,9 @@ function runLockReason() {
   if (fallenFriend?.state === "escort" || fallenFriend?.state === "resting") return "escort";
   const ctx = window.getAdventureStatContext?.();
   if (!ctx) return null;
-  const lowH = ctx.lowHunger ?? 30;
+  const highH = ctx.highHunger ?? 70;
   const lowS = ctx.lowStaminaRunLock ?? 15;
-  if (ctx.hunger <= lowH) return "hunger";
+  if (ctx.hunger >= highH) return "hunger";
   if (ctx.staminaNow <= lowS) return "stamina";
   return null;
 }
@@ -11331,7 +11331,7 @@ function syncRunLockState(notify = false) {
     runBtnEl.title = flyMode
       ? `비행 고속 이동 (뛰기 ${flySpeedMult}배속)`
       : reason === "hunger"
-      ? "배가 고파서 뛸 수 없어요 (허기 30 이하)"
+      ? "배가 고파서 뛸 수 없어요 (배고픔 70 이상)"
       : reason === "stamina"
       ? "기력이 부족해서 뛸 수 없어요"
       : reason === "escort"
@@ -12896,7 +12896,7 @@ function setMoveMode(mode) {
       syncRunLockState(false);
       showToast(
         reason === "hunger"
-          ? "🍚 배가 고파서 뛸 수 없어요! (허기 30 이하)"
+          ? "🍚 배가 고파서 뛸 수 없어요! (배고픔 70 이상)"
           : "🔋 기력이 부족해서 뛸 수 없어요!",
         2400
       );
