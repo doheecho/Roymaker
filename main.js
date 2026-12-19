@@ -3,9 +3,9 @@ const CSV_TYPE_ALIASES = { 우리집: "H", 학교: "school", 학원: "A", 공원
 
 // 능력치 3분류 (신체능력 · 학습능력 · 성격/인성)
 const STAT_GROUPS = [
-  { id: "body", label: "신체능력", icon: "🏃", stats: ["stamina", "power", "agility", "dexterity"] },
-  { id: "study", label: "학습능력", icon: "📚", stats: ["language", "math", "perception", "logic", "focus", "expression"] },
-  { id: "character", label: "성격/인성", icon: "💖", stats: ["social", "diligence", "insa", "selfEsteem", "digital", "delinquency"] },
+  { id: "body", label: "신체능력", shortLabel: "신체", icon: "🏃", stats: ["stamina", "power", "agility", "dexterity"] },
+  { id: "study", label: "학습능력", shortLabel: "학습", icon: "📚", stats: ["language", "math", "perception", "logic", "focus", "expression"] },
+  { id: "character", label: "성격/인성", shortLabel: "성격", icon: "💖", stats: ["social", "diligence", "insa", "selfEsteem", "digital", "delinquency"] },
 ];
 
 const STAT_LABELS = {
@@ -135,7 +135,7 @@ const STRESS_ILLNESS_RELIEF = 40;
 const DAY_TIMELINE_START_MIN = 7 * 60;
 const DAY_TIMELINE_END_MIN = 21 * 60;
 const ROW_MIN = 30;
-const ROW_PX = 30;
+const ROW_PX = 15;
 const TOTAL_ROWS = (DAY_TIMELINE_END_MIN - DAY_TIMELINE_START_MIN) / ROW_MIN;
 
 const KEY_TO_DIR = {
@@ -2480,7 +2480,7 @@ function renderStats(character) {
     const avg = groupAverage(character, group);
     const item = document.createElement("span");
     item.className = "stat-inline-item";
-    item.innerHTML = `${group.label} <strong>${avg}</strong>`;
+    item.innerHTML = `${group.shortLabel ?? group.label} <strong>${avg}</strong>`;
     inlineBar.appendChild(item);
   });
   const delinquency = character.stats.delinquency ?? 0;
@@ -3058,6 +3058,25 @@ function showTravelConfirm(dest) {
   yes.focus();
 }
 
+const TRAVEL_BG_FILENAMES = {
+  austria: "travel_austria.png",
+  danang: "travel_danang.png",
+  germany: "travel_germany.png",
+  guam: "travel_guam.png",
+  iceland: "travel_icelands.png",
+  india: "travel_india.png",
+  italy: "travel_italy.png",
+  jeju: "travel_jeju.png",
+  madagascar: "travel_madagaskar.png",
+  osaka: "travel_osaka.png",
+  sapporo: "travel_sapporo.png",
+  shanghai: "travel_shanghai.png",
+  spain: "travel_spain.png",
+  greatbritain: "travel_uk.png",
+  usa: "travel_usa.png",
+  yangyang: "travel_yangyang.png",
+};
+
 function showTravelBackdrop(destination) {
   const el = document.getElementById("travel-backdrop");
   const img = document.getElementById("travel-backdrop-img");
@@ -3071,7 +3090,8 @@ function showTravelBackdrop(destination) {
     img.onerror = () => {
       img.hidden = true;
     };
-    img.src = `img/travel/travel_${destination.id}.png`;
+    const file = TRAVEL_BG_FILENAMES[destination.id] ?? `travel_${destination.id}.png`;
+    img.src = `img/travel/${file}`;
   }
   el.hidden = false;
 }
@@ -3739,96 +3759,115 @@ function paletteSelect(label, groups, selected, onChange) {
 
 function renderPalette() {
   const el = document.getElementById("schedule-palette");
+  if (!el) return;
   el.innerHTML = "";
+
+  const filter = state.ui.paletteFilter ?? null;
+  document.querySelectorAll("#schedule-filter-bar .schedule-filter-btn").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.filter === filter);
+  });
+
+  if (!filter) {
+    el.hidden = true;
+    return;
+  }
+  el.hidden = false;
 
   const days = plannerDays();
   const schoolDays = days.filter((d) => isWeekday(d) && !vacationOf(d));
   const vacationDays = days.filter((d) => isWeekday(d) && vacationOf(d));
-  const school = paletteGroup(el, "🏫 학교 수업");
 
-  if (days.some((d) => isWeekday(d) && !vacationOf(d))) {
-    school.row.appendChild(
-      createChip(SCHOOL_ICON, "정규수업", { kind: "school" }, "chip-school", "08:30 등교 (08:50 넘으면 지각)\n월·금 12:50 하교 / 화·수·목 13:40 하교")
-    );
-  }
+  if (filter === "school" || filter === "all") {
+    const school = paletteGroup(el, "🏫 학교 수업");
 
-  if (schoolDays.length) {
-    const course = afterschoolCourseById(state.ui.afterschoolCourse);
-    school.row.appendChild(
-      createChip(
-        course?.icon ?? "🎒",
-        "방과후 수업",
-        { kind: "afterschool" },
-        "chip-afterschool",
-        `${course?.name ?? ""}\n마지막 수업 20분 뒤 시작 · 40분 + 10분 휴식 + 40분\n${course ? signedEffectText(course.growth) : ""}`
-      )
-    );
-  }
+    if (days.some((d) => isWeekday(d) && !vacationOf(d))) {
+      school.row.appendChild(
+        createChip(SCHOOL_ICON, "정규수업", { kind: "school" }, "chip-school", "08:30 등교 (08:50 넘으면 지각)\n월·금 12:50 하교 / 화·수·목 13:40 하교")
+      );
+    }
 
-  const careSlots = (state.neulbom?.slots ?? []).filter((slot) => (slot.vacationOnly ? vacationDays.length : schoolDays.length));
-  careSlots.forEach((slot) => {
-    const timeText = slot.start ? `${slot.start}–${slot.end}` : `~${slot.end}`;
-    school.row.appendChild(
-      createChip(slot.icon, slot.name, { kind: "care", careSlot: slot.id }, "chip-care", `${timeText}\n${slot.description ?? ""}`)
-    );
-  });
-
-  if (schoolDays.length || vacationDays.length) {
-    const opts = document.createElement("div");
-    opts.className = "palette-options";
-    if (schoolDays.length && state.afterschoolCourses.length) {
-      opts.appendChild(
-        paletteSelect(
-          "방과후 과목",
-          (state.afterschoolGroups ?? []).map((g) => ({ label: g.label, items: g.courses })),
-          state.ui.afterschoolCourse,
-          (value) => {
-            state.ui.afterschoolCourse = value;
-            renderPalette();
-          }
+    if (schoolDays.length) {
+      const course = afterschoolCourseById(state.ui.afterschoolCourse);
+      school.row.appendChild(
+        createChip(
+          course?.icon ?? "🎒",
+          "방과후 수업",
+          { kind: "afterschool" },
+          "chip-afterschool",
+          `${course?.name ?? ""}\n마지막 수업 20분 뒤 시작 · 40분 + 10분 휴식 + 40분\n${course ? signedEffectText(course.growth) : ""}`
         )
       );
     }
-    if (careSlots.length && state.neulbom) {
-      opts.appendChild(
-        paletteSelect("늘봄 프로그램", state.neulbom.programs, state.ui.careProgram, (value) => {
-          state.ui.careProgram = value;
-        })
+
+    const careSlots = (state.neulbom?.slots ?? []).filter((slot) => (slot.vacationOnly ? vacationDays.length : schoolDays.length));
+    careSlots.forEach((slot) => {
+      const timeText = slot.start ? `${slot.start}–${slot.end}` : `~${slot.end}`;
+      school.row.appendChild(
+        createChip(slot.icon, slot.name, { kind: "care", careSlot: slot.id }, "chip-care", `${timeText}\n${slot.description ?? ""}`)
       );
+    });
+
+    if (schoolDays.length || vacationDays.length) {
+      const opts = document.createElement("div");
+      opts.className = "palette-options";
+      if (schoolDays.length && state.afterschoolCourses.length) {
+        opts.appendChild(
+          paletteSelect(
+            "방과후 과목",
+            (state.afterschoolGroups ?? []).map((g) => ({ label: g.label, items: g.courses })),
+            state.ui.afterschoolCourse,
+            (value) => {
+              state.ui.afterschoolCourse = value;
+              renderPalette();
+            }
+          )
+        );
+      }
+      if (careSlots.length && state.neulbom) {
+        opts.appendChild(
+          paletteSelect("늘봄 프로그램", state.neulbom.programs, state.ui.careProgram, (value) => {
+            state.ui.careProgram = value;
+          })
+        );
+      }
+      school.group.appendChild(opts);
     }
-    school.group.appendChild(opts);
   }
 
-  const acts = paletteGroup(el, "🧹 활동");
-  state.activities.forEach((activity) => {
-    const hoursText = activity.hours ? `\n운영 ${activity.hours.open}~${activity.hours.close}` : "";
-    acts.row.appendChild(
-      createChip(
-        activity.icon,
-        activity.name,
-        { kind: "activity", activityId: activity.id, durationMin: activity.durationMin },
-        "chip-activity",
-        `${activity.durationMin}분${hoursText}\n${signedEffectText(activity.effect)}`
-      )
-    );
-  });
+  if (filter === "academy" || filter === "all") {
+    const acads = paletteGroup(el, "🏢 학원 수업 — 등록하지 않아도 운영시간 안이면 언제든 수업을 듣는다. 각 수업은 60분 진행한다.");
+    state.academies
+      .filter((a) => a.location.etaMinFromHome != null)
+      .forEach((academy) => {
+        const category = state.categoryMap[academy.categoryId];
+        const hoursText = academy.hours ? `운영 ${academy.hours.open}~${academy.hours.close}` : "운영시간 미정";
+        acads.row.appendChild(
+          createChip(
+            category.icon ?? "🏫",
+            academy.name,
+            { kind: "academy", academyId: academy.id },
+            "chip-academy",
+            `${category.label} · 수업 ${ACADEMY_LESSON_MIN}분\n${hoursText}\n${signedEffectText(category.growth)}`
+          )
+        );
+      });
+  }
 
-  const acads = paletteGroup(el, "🏢 학원 — 등록하지 않아도 운영시간 안이면 언제든 수업을 듣는다. 각 수업은 60분 진행한다.");
-  state.academies
-    .filter((a) => a.location.etaMinFromHome != null)
-    .forEach((academy) => {
-      const category = state.categoryMap[academy.categoryId];
-      const hoursText = academy.hours ? `운영 ${academy.hours.open}~${academy.hours.close}` : "운영시간 미정";
-      acads.row.appendChild(
+  if (filter === "activity" || filter === "all") {
+    const acts = paletteGroup(el, "🧹 개인 활동");
+    state.activities.forEach((activity) => {
+      const hoursText = activity.hours ? `\n운영 ${activity.hours.open}~${activity.hours.close}` : "";
+      acts.row.appendChild(
         createChip(
-          category.icon ?? "🏫",
-          academy.name,
-          { kind: "academy", academyId: academy.id },
-          "chip-academy",
-          `${category.label} · 수업 ${ACADEMY_LESSON_MIN}분\n${hoursText}\n${signedEffectText(category.growth)}`
+          activity.icon,
+          activity.name,
+          { kind: "activity", activityId: activity.id, durationMin: activity.durationMin },
+          "chip-activity",
+          `${activity.durationMin}분${hoursText}\n${signedEffectText(activity.effect)}`
         )
       );
     });
+  }
 }
 
 function blockDisplay(block, day = state.day) {
@@ -3937,10 +3976,10 @@ function renderTimetable() {
     const dow = weekdayOf(state.day);
     note.textContent =
       dow === 1
-        ? "📋 월요일 — 이번 주(월~금) 일정을 짜는 날이에요. 요일 칸에 항목을 끌어다 놓으세요."
+        ? "월요일: 이번주 일정을 짜는 날이에요. 요일 칸에 항목을 끌어다 놓으세요."
         : dow >= 2 && dow <= 5
-        ? "✏️ 이번 주 계획대로 진행해요. 오늘과 남은 요일 일정은 아직 고칠 수 있어요(지난 요일은 잠김)."
-        : "🌤️ 주말이에요 — 오늘 하루 일정만 짜요. 월요일이 되면 새 한 주 일정을 짠다.";
+        ? "이번 주 계획대로 진행해요. 오늘과 남은 요일 일정은 아직 고칠 수 있어요(지난 요일은 잠김)."
+        : "주말이에요 — 오늘 하루 일정만 짜요. 월요일이 되면 새 한 주 일정을 짭니다.";
   }
   document.getElementById("start-day-btn").textContent = `🚪 오늘(${WEEKDAY_LABELS[weekdayOf(state.day)]}) 외출하기`;
   const travelBtn = document.getElementById("travel-btn");
@@ -7399,23 +7438,161 @@ window.runStreetFriendHangout3D = async function runStreetFriendHangout3D({ frie
   }
 };
 
-// 화면 설명 팝업 — 각 화면 제목 옆 "설명보기" 버튼
+const HELP_VIEW_META = {
+  home: { tpl: "help-home", title: "🏠 내 방" },
+  schedule: { tpl: "help-schedule", title: "📅 이번 주 일정 짜기" },
+  status: { tpl: "help-status", title: "📊 능력치" },
+  shop: { tpl: "help-shop", title: "🎒 아이템 보기" },
+  map: { tpl: "help-map", title: "🗺️ 지도 보기" },
+  academy: { tpl: "help-academy", title: "🏫 학원 정보" },
+  activity: { tpl: "help-activity", title: "🧹 활동 정보" },
+  exam: { tpl: "help-exam", title: "📝 월말 시험" },
+  badges: { tpl: "help-badges", title: "🏅 배지·도감" },
+  album: { tpl: "help-album", title: "📖 앨범" },
+  neighborhood: { tpl: "help-neighborhood3d", title: "⚔️ 거리 모험" },
+};
+
+// 화면 설명 팝업 — 최상단 "설명보기" 버튼이 현재 열려 있는 모듈의 설명을 띄운다
 function wireHelp() {
   const modal = document.getElementById("help-modal");
   if (!modal) return;
   const close = () => {
     modal.hidden = true;
   };
+  const openFor = (tplId, title) => {
+    const tpl = document.getElementById(tplId);
+    document.getElementById("help-title").textContent = title ?? "설명";
+    document.getElementById("help-body").innerHTML = tpl ? tpl.innerHTML : "<p>이 화면에 대한 설명이 아직 준비 중이에요.</p>";
+    modal.hidden = false;
+    document.getElementById("help-close").focus();
+  };
+  document.getElementById("top-help-btn")?.addEventListener("click", () => {
+    const currentView = document.getElementById("main-view")?.dataset.view || "home";
+    const meta = HELP_VIEW_META[currentView] ?? HELP_VIEW_META.home;
+    openFor(meta.tpl, meta.title);
+  });
   document.querySelectorAll(".help-btn[data-help]").forEach((btn) => {
     btn.addEventListener("click", () => {
-      const tpl = document.getElementById(`help-${btn.dataset.help}`);
-      document.getElementById("help-title").textContent = btn.dataset.title ?? "설명";
-      document.getElementById("help-body").innerHTML = tpl ? tpl.innerHTML : "";
-      modal.hidden = false;
-      document.getElementById("help-close").focus();
+      openFor(`help-${btn.dataset.help}`, btn.dataset.title ?? "설명");
     });
   });
   document.getElementById("help-close").addEventListener("click", close);
+  modal.addEventListener("click", (ev) => {
+    if (ev.target === modal) close();
+  });
+  window.addEventListener("keydown", (ev) => {
+    if (ev.key === "Escape" && !modal.hidden) close();
+  });
+}
+
+// ── 설정 모달 (메뉴 배치 등) ──
+const MENU_VISIBILITY_KEY = "roymaker-hidden-menus-v1";
+const DEFAULT_HIDDEN_MENUS = ["exam", "activity"];
+const MENU_CONFIG_ITEMS = [
+  { view: "home", label: "내 방" },
+  { view: "schedule", label: "주간 일정" },
+  { view: "shop", label: "아이템 보기" },
+  { view: "map", label: "지도 보기" },
+  { view: "academy", label: "학원 정보" },
+  { view: "activity", label: "활동 정보" },
+  { view: "exam", label: "월말시험" },
+  { view: "badges", label: "배지 · 도감" },
+  { view: "album", label: "앨범" },
+  { view: "neighborhood", label: "거리 모험" },
+];
+
+function loadHiddenMenus() {
+  try {
+    const raw = localStorage.getItem(MENU_VISIBILITY_KEY);
+    if (!raw) return new Set(DEFAULT_HIDDEN_MENUS);
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed)) return new Set(parsed);
+  } catch (err) {
+    // ignore storage errors
+  }
+  return new Set(DEFAULT_HIDDEN_MENUS);
+}
+
+function saveHiddenMenus(set) {
+  try {
+    localStorage.setItem(MENU_VISIBILITY_KEY, JSON.stringify([...set]));
+  } catch (err) {
+    // ignore storage errors
+  }
+}
+
+function applyMenuVisibility(hiddenSet) {
+  document.querySelectorAll(".nav-buttons .nav-btn[data-view]").forEach((btn) => {
+    btn.hidden = hiddenSet.has(btn.dataset.view);
+  });
+}
+
+function wireSettings() {
+  const modal = document.getElementById("settings-modal");
+  const titleEl = document.getElementById("settings-title");
+  const bodyEl = document.getElementById("settings-body");
+  const backBtn = document.getElementById("settings-back-btn");
+  const hiddenMenus = loadHiddenMenus();
+  applyMenuVisibility(hiddenMenus);
+  if (!modal || !bodyEl) return;
+
+  const close = () => {
+    modal.hidden = true;
+  };
+
+  const renderMenuLayout = () => {
+    if (titleEl) titleEl.textContent = "📋 메뉴 배치";
+    if (backBtn) backBtn.hidden = false;
+    bodyEl.innerHTML = "";
+    const desc = document.createElement("p");
+    desc.className = "settings-desc";
+    desc.textContent = "메뉴를 누르면 숨김(-) / 표시가 전환됩니다.";
+    bodyEl.appendChild(desc);
+
+    const list = document.createElement("div");
+    list.className = "settings-list";
+    MENU_CONFIG_ITEMS.forEach((item) => {
+      const isHidden = hiddenMenus.has(item.view);
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `settings-menu-item${isHidden ? " is-hidden" : ""}`;
+      btn.innerHTML = `<span>${item.label}${isHidden ? " -" : ""}</span><span class="settings-menu-state">${isHidden ? "숨김" : "표시"}</span>`;
+      btn.addEventListener("click", () => {
+        if (hiddenMenus.has(item.view)) hiddenMenus.delete(item.view);
+        else hiddenMenus.add(item.view);
+        saveHiddenMenus(hiddenMenus);
+        applyMenuVisibility(hiddenMenus);
+        renderMenuLayout();
+      });
+      list.appendChild(btn);
+    });
+    bodyEl.appendChild(list);
+  };
+
+  const renderMainMenu = () => {
+    if (titleEl) titleEl.textContent = "⚙️ 설정";
+    if (backBtn) backBtn.hidden = true;
+    bodyEl.innerHTML = "";
+    const list = document.createElement("div");
+    list.className = "settings-list";
+
+    const menuLayoutBtn = document.createElement("button");
+    menuLayoutBtn.type = "button";
+    menuLayoutBtn.className = "settings-item";
+    menuLayoutBtn.innerHTML = `<span>📋 메뉴 배치</span><span class="settings-menu-state">›</span>`;
+    menuLayoutBtn.addEventListener("click", renderMenuLayout);
+    list.appendChild(menuLayoutBtn);
+
+    bodyEl.appendChild(list);
+  };
+
+  document.getElementById("settings-btn")?.addEventListener("click", () => {
+    renderMainMenu();
+    modal.hidden = false;
+    document.getElementById("settings-close")?.focus();
+  });
+  backBtn?.addEventListener("click", renderMainMenu);
+  document.getElementById("settings-close")?.addEventListener("click", close);
   modal.addEventListener("click", (ev) => {
     if (ev.target === modal) close();
   });
@@ -7441,6 +7618,13 @@ function wireScheduleEditor() {
   document.getElementById("start-day-btn").addEventListener("click", () => {
     if (state.dayRunning || state.worldBusy) return;
     goOutTo3D();
+  });
+  document.querySelectorAll("#schedule-filter-bar .schedule-filter-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const next = btn.dataset.filter;
+      state.ui.paletteFilter = state.ui.paletteFilter === next ? null : next;
+      renderPalette();
+    });
   });
 }
 
@@ -7680,6 +7864,7 @@ async function main() {
   wireDialogKeys();
   wireNav();
   wireHelp();
+  wireSettings();
   wireSlots();
   wireTravel();
   wireRoomTravel();
