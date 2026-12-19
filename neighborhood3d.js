@@ -19488,9 +19488,9 @@ function updateKarina(dt) {
 // ════════════════════════════════════════════════════════════════════════════
 const STRANGER_MODEL_FILES = ["char_stranger.glb", "char_man1.glb"];
 const STRANGER_LOITER_WALK_SPEED = 0.24; // Unsteady_Walk 느린 서성임 속도
-const STRANGER_MEET_RADIUS = 0.65; // 근거리 접근 시 이벤트 활성화
+const STRANGER_MEET_RADIUS = 0.7; // 근거리 접근 시 이벤트 활성화
 const STRANGER_DESPAWN_DIST = 42;
-const STRANGER_RESPAWN_SEC = [70, 140];
+const STRANGER_RESPAWN_SEC = [18, 35];
 const STRANGER_CHASE_SEC = 10;
 const STRANGER_CHASE_RATIO = 0.75;
 const STRANGER_CHASE_MOVE_DELAY = 0.5; // 로이가 이동 시작한 뒤 0.5초 후 추격 시작
@@ -19500,7 +19500,7 @@ const STRANGER_CATCH_DIST = 0.2;
 const STRANGER_STAND_CLIPS = ["Idle_02", "Personalized_Gesture", "Stand_and_Drink"];
 let strangerNpc = null;
 let strangerLoading = false;
-let strangerRespawnCd = 20;
+let strangerRespawnCd = 5;
 let strangerChaseResolve = null;
 
 function pickFirstAvailableClip(c, names, fallback = "Idle") {
@@ -19539,14 +19539,13 @@ function pickStrangerLoiterMode(n) {
 }
 
 function spawnStranger() {
-  const spot = findSidewalkSpot(10, 28, 80);
+  const spot = findSidewalkSpot(7, 18, 90);
   if (!spot) return false;
   const n = strangerNpc;
   n.path = spot.path;
-  n.d = Math.random() * spot.path.len;
+  n.d = spot.d;
   n.dir = Math.random() < 0.5 ? 1 : -1;
-  const q = pointAlongPolyline(n.path.pts, n.d);
-  n.c.root.position.set(q.x, groundHeightAt(q.x, q.z), q.z);
+  n.c.root.position.set(spot.x, spot.y ?? groundHeightAt(spot.x, spot.z), spot.z);
   n.c.root.scale.setScalar(CHAR_SCALE);
   n.c.root.visible = true;
   n.state = "wander";
@@ -19590,7 +19589,7 @@ function updateStranger(dt) {
   c.mixer.update(dt);
   if (n.state === "off") {
     strangerRespawnCd -= dt;
-    if (strangerRespawnCd <= 0 && !currentErrand && !flyMode && busFlowState?.phase !== "riding" && !spawnStranger()) strangerRespawnCd = 5;
+    if (strangerRespawnCd <= 0 && !currentErrand && !flyMode && busFlowState?.phase !== "riding" && !spawnStranger()) strangerRespawnCd = 3;
     return;
   }
   const dRoy = Math.hypot(cp.x - r.position.x, cp.z - r.position.z);
@@ -19602,9 +19601,9 @@ function updateStranger(dt) {
     if (n.loiterMode === "walk") {
       n.d += STRANGER_LOITER_WALK_SPEED * n.dir * dt;
       if (n.d <= 0 || n.d >= n.path.len) { n.dir *= -1; n.d = Math.min(n.path.len, Math.max(0, n.d)); }
-      const q = pointAlongPolyline(n.path.pts, n.d);
+      const q = pathPose(n.path, n.d, 0);
       const mx = q.x - r.position.x, mz = q.z - r.position.z;
-      r.position.set(q.x, groundHeightAt(q.x, q.z), q.z);
+      r.position.set(q.x, q.y, q.z);
       if (Math.hypot(mx, mz) > 1e-4) r.rotation.y = Math.atan2(mx, mz);
     }
     playEventCharClip(c, n.loiterClip || "Idle");
@@ -19704,7 +19703,7 @@ window.start3DStrangerChase = function start3DStrangerChase() {
   n.delayLeft = STRANGER_CHASE_MOVE_DELAY;
   n.chaseActive = false;
   // 도망칠 때 근처에 경찰관이 없으면 순찰 경찰을 주변 보도에 등장시켜 구조 기회를 준다
-  if (policeNpc && policeNpc.state === "off") spawnPoliceOfficer(10, 26);
+  if (policeNpc && policeNpc.state === "off") spawnPoliceOfficer(8, 20);
   if (moveMode !== "run") setMoveMode("run");
   showBottomToast(`😨 "거기 서!" — 🏃 빨리 도망쳐! (10초 · 경찰 아저씨를 찾아도 돼요!)`, 2000);
   return new Promise((resolve) => { strangerChaseResolve = resolve; });
@@ -19722,13 +19721,13 @@ const TEACHER_SPECS = [
   { gender: "female", files: ["char_teacherwoman.glb", "char_woman5_glasses.glb"] },
 ];
 const TEACHER_WALK_SPEED = 0.45;
-const TEACHER_MEET_RADIUS = 0.65;
+const TEACHER_MEET_RADIUS = 0.7;
 const TEACHER_DESPAWN_DIST = 45;
-const TEACHER_RESPAWN_SEC = [110, 190];
+const TEACHER_RESPAWN_SEC = [35, 65];
 const teacherPool = {}; // gender -> c
 let teacherLoading = false;
 let activeTeacher = null; // { c, gender, state: "off"|"walk"|"talk", path, d, dir, cd }
-let teacherRespawnCd = 50;
+let teacherRespawnCd = 12;
 
 function ensureTeachersLoaded() {
   if (teacherLoading) return;
@@ -19743,17 +19742,15 @@ function ensureTeachersLoaded() {
 function spawnTeacher() {
   const readyGenders = Object.keys(teacherPool);
   if (!readyGenders.length) return false;
-  const spot = findSidewalkSpot(12, 32, 70);
+  const spot = findSidewalkSpot(8, 22, 90);
   if (!spot) return false;
   const gender = readyGenders[Math.floor(Math.random() * readyGenders.length)];
   const c = teacherPool[gender];
-  const d = Math.random() * spot.path.len;
-  const q = pointAlongPolyline(spot.path.pts, d);
-  c.root.position.set(q.x, groundHeightAt(q.x, q.z), q.z);
+  c.root.position.set(spot.x, spot.y ?? groundHeightAt(spot.x, spot.z), spot.z);
   c.root.scale.setScalar(CHAR_SCALE);
   c.root.visible = true;
   playEventCharClip(c, "Walking");
-  activeTeacher = { c, gender, state: "walk", path: spot.path, d, dir: Math.random() < 0.5 ? 1 : -1, cd: 0 };
+  activeTeacher = { c, gender, state: "walk", path: spot.path, d: spot.d, dir: Math.random() < 0.5 ? 1 : -1, cd: 0 };
   return true;
 }
 
@@ -19769,7 +19766,7 @@ function updateTeachers(dt) {
   if (!activeTeacher) {
     teacherRespawnCd -= dt;
     if (teacherRespawnCd <= 0 && !currentErrand && !flyMode && busFlowState?.phase !== "riding" && !spawnTeacher()) {
-      teacherRespawnCd = 15;
+      teacherRespawnCd = 5;
     }
     return;
   }
@@ -19781,9 +19778,9 @@ function updateTeachers(dt) {
     if (is3DWorldPaused()) return;
     n.d += TEACHER_WALK_SPEED * n.dir * dt;
     if (n.d <= 0 || n.d >= n.path.len) { n.dir *= -1; n.d = Math.min(n.path.len, Math.max(0, n.d)); }
-    const q = pointAlongPolyline(n.path.pts, n.d);
+    const q = pathPose(n.path, n.d, 0);
     const mx = q.x - r.position.x, mz = q.z - r.position.z;
-    r.position.set(q.x, groundHeightAt(q.x, q.z), q.z);
+    r.position.set(q.x, q.y, q.z);
     if (Math.hypot(mx, mz) > 1e-4) r.rotation.y = Math.atan2(mx, mz);
     playEventCharClip(c, "Walking");
     n.cd = Math.max(0, (n.cd || 0) - dt);
@@ -19811,21 +19808,20 @@ function updateTeachers(dt) {
 const POLICE_MODEL_FILES = ["char_roy_police.glb"];
 const POLICE_WALK_SPEED = 0.52;
 const POLICE_DESPAWN_DIST = 45;
-const POLICE_RESPAWN_SEC = [40, 80];
+const POLICE_RESPAWN_SEC = [15, 30];
 let policeNpc = null; // { c, state: "off"|"patrol"|"help", path, d, dir, helpT }
 let policeLoading = false;
-let policeRespawnCd = 15;
+let policeRespawnCd = 8;
 
-function spawnPoliceOfficer(minD = 10, maxD = 30) {
+function spawnPoliceOfficer(minD = 8, maxD = 22) {
   if (!policeNpc) return false;
-  const spot = findSidewalkSpot(minD, maxD, 80);
+  const spot = findSidewalkSpot(minD, maxD, 90);
   if (!spot) return false;
   const n = policeNpc;
   n.path = spot.path;
-  n.d = Math.random() * spot.path.len;
+  n.d = spot.d;
   n.dir = Math.random() < 0.5 ? 1 : -1;
-  const q = pointAlongPolyline(n.path.pts, n.d);
-  n.c.root.position.set(q.x, groundHeightAt(q.x, q.z), q.z);
+  n.c.root.position.set(spot.x, spot.y ?? groundHeightAt(spot.x, spot.z), spot.z);
   n.c.root.scale.setScalar(CHAR_SCALE);
   n.c.root.visible = true;
   n.state = "patrol";
@@ -19873,9 +19869,9 @@ function updatePoliceOfficer(dt) {
   if (is3DWorldPaused()) return;
   n.d += POLICE_WALK_SPEED * n.dir * dt;
   if (n.d <= 0 || n.d >= n.path.len) { n.dir *= -1; n.d = Math.min(n.path.len, Math.max(0, n.d)); }
-  const q = pointAlongPolyline(n.path.pts, n.d);
+  const q = pathPose(n.path, n.d, 0);
   const mx = q.x - r.position.x, mz = q.z - r.position.z;
-  r.position.set(q.x, groundHeightAt(q.x, q.z), q.z);
+  r.position.set(q.x, q.y, q.z);
   if (Math.hypot(mx, mz) > 1e-4) r.rotation.y = Math.atan2(mx, mz);
   playEventCharClip(c, "Walking");
 }
