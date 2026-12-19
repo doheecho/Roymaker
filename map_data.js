@@ -406,7 +406,7 @@ export const PLACES = [
   { id: 523, name: "DDP", floors: 15, type: "상가", x: -1925.7, z: -2153.2, model: "models/place_DDP.glb", rotationDeg: -2.1, scaleRatio: 1.5 },
   { id: 524, name: "", floors: 15, type: "상가", x: -2123.9, z: -2423.5, model: "models/place_두타몰.glb", rotationDeg: -5.1, scaleRatio: 1.3 },
   { id: 525, name: "", floors: 15, type: "상가", x: -2227.1, z: -2453.9, model: "models/place_동현아.glb", rotationDeg: -4, scaleRatio: 1.3 },
-  { id: 526, name: "", floors: 15, type: "상가", x: -2095.6, z: -3014.2, model: "models/place_흥인지문.glb", rotationDeg: 20.4, scaleRatio: 1.5 },
+  { id: 526, name: "", floors: 15, type: "상가", x: -2018.2, z: -2867.9, model: "models/place_흥인지문.glb", rotationDeg: 20.4, scaleRatio: 1.5 },
   { id: 527, name: "충무아트센터", floors: 15, type: "아파트", x: -1307.9, z: -1969.8, model: "models/place_충무아트센터.glb", scaleRatio: 1.5 },
   { id: 528, name: "", floors: 15, type: "식당", x: 1662.9, z: -1116.8, model: "models/place_스시도쿠.glb", rotationDeg: 4.2, scaleRatio: 1.5 },
   { id: 529, name: "", floors: 15, type: "식당", x: 1840.8, z: -1024.8, model: "models/place_서울숲삼부101.glb", scaleRatio: 1.4 },
@@ -1141,6 +1141,9 @@ export const ROAD_SEGMENTS = [
   { a: [-6610.7, -3400.2], b: [-6604.2, -3525.4], width: 15, sidewalk: 10 },
   { a: [-6604.2, -3525.4], b: [-6636.6, -3618], width: 15, curve: [-6606.5, -3574.8], sidewalk: 10 },
   { a: [-6636.6, -3618], b: [-6732.9, -3653.9], width: 25, curve: [-6679, -3639.4], sidewalk: 15, signalA: false },
+  { a: [-2094.9, -2908.7], b: [-1928.3, -2959.8], width: 30, curve: [-2014.4, -2939.5], sidewalk: 10 },
+  { a: [-1928.3, -2959.8], b: [-1605.4, -3048.3], width: 30, sidewalk: 10 },
+  { a: [-1605.4, -3048.3], b: [-1175.7, -3219.3], width: 30, sidewalk: 10 },
 ];
 
 // ── 가로수(TREES) ──
