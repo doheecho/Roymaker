@@ -21417,9 +21417,40 @@ const BGM_SEASON_FILES = {
   winter: "sound/ost_winter.m4a",
 };
 const BGM_FUNNY_FILE = "sound/ost_funny.m4a";
+const AUDIO_VOL_KEY = "roymaker-audio-volumes-v1";
 let bgmAudio = null;
 let bgmMode = "ost"; // "ost" | "funny"
 let bgmCurrentSrc = "";
+let audioVols = { master: 100, bgm: 60, sfx: 80 };
+
+function loadAudioVolumes() {
+  try {
+    const raw = localStorage.getItem(AUDIO_VOL_KEY);
+    if (!raw) return;
+    const p = JSON.parse(raw);
+    if (typeof p.master === "number") audioVols.master = Math.max(0, Math.min(100, p.master));
+    if (typeof p.bgm === "number") audioVols.bgm = Math.max(0, Math.min(100, p.bgm));
+    if (typeof p.sfx === "number") audioVols.sfx = Math.max(0, Math.min(100, p.sfx));
+  } catch (err) { /* ignore */ }
+}
+
+function applyAudioVolumes() {
+  const m = audioVols.master / 100;
+  const b = (audioVols.bgm / 100) * 0.5;
+  const s = audioVols.sfx / 100;
+  if (bgmAudio) bgmAudio.volume = Math.max(0, Math.min(1, m * b));
+  if (audioMaster && audioCtx) {
+    audioMaster.gain.setTargetAtTime(Math.max(0, Math.min(1, m * s)), audioCtx.currentTime, 0.03);
+  }
+}
+
+window.set3DAudioVolumes = function set3DAudioVolumes(vols) {
+  if (!vols) return;
+  if (typeof vols.master === "number") audioVols.master = Math.max(0, Math.min(100, vols.master));
+  if (typeof vols.bgm === "number") audioVols.bgm = Math.max(0, Math.min(100, vols.bgm));
+  if (typeof vols.sfx === "number") audioVols.sfx = Math.max(0, Math.min(100, vols.sfx));
+  applyAudioVolumes();
+};
 
 function desiredBgmSrc() {
   if (bgmMode === "funny") return BGM_FUNNY_FILE;
@@ -21438,12 +21469,13 @@ function syncNeighborhoodBgm() {
     pauseNeighborhoodBgm();
     return;
   }
+  loadAudioVolumes();
   const src = desiredBgmSrc();
   if (!bgmAudio) {
     bgmAudio = new Audio();
     bgmAudio.loop = true;
-    bgmAudio.volume = 0.3;
   }
+  applyAudioVolumes();
   if (bgmCurrentSrc !== src) {
     bgmCurrentSrc = src;
     bgmAudio.src = src;

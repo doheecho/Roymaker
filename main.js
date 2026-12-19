@@ -1632,6 +1632,19 @@ function spokenTime(clock) {
   return m === 0 ? `${h}시` : m === 30 ? `${h}시 반` : `${h}시 ${m}분`;
 }
 
+function estimateDistanceFromHomeM() {
+  if (state.outdoors) {
+    const p3 = window.get3DCharacterPos?.();
+    if (p3 && Number.isFinite(p3.rx) && Number.isFinite(p3.rz)) {
+      return Math.round(Math.hypot(p3.rx, p3.rz));
+    }
+  }
+  if (state.charPos && state.positions?.home) {
+    return Math.round(distanceMeters(state.charPos, state.positions.home));
+  }
+  return 400;
+}
+
 async function eveningComeHomeCall(contact, clock) {
   const parent = contact.portrait ?? contact.id;
   const parentName = contact.name;
@@ -1644,17 +1657,43 @@ async function eveningComeHomeCall(contact, clock) {
       name: parentName,
       text: parentName === "엄마" ? "엄마 아빠 다 집에 왔어. 얼른 조심히 들어와~ 차 조심하고!" : "아빠 집에 왔어. 너무 늦었다, 얼른 조심히 들어오렴. 길 건널 때 꼭 좌우 살피고!",
     },
-    { speaker: "iroi", name: null, text: "네, 금방 들어갈게요!", reply: "끊기" },
   ];
   for (const line of lines) {
-    await presentChoice("event-panel", `📞 ${parentName}`, [{ label: line.reply ?? "▶", value: true }], {
+    await presentChoice("event-panel", `📞 ${parentName}`, [{ label: "▶", value: true }], {
       body: `"${line.text}"`,
       tone: "phone",
       speaker: line.speaker,
       speakerName: line.name ?? undefined,
     });
   }
+
+  const replyChoice = await presentChoice("event-panel", `📞 ${parentName}`, [
+    { label: "😊 네 알겠어요", value: "ok" },
+    { label: "🚗 데리러 와주세요", value: "pickup" },
+  ], {
+    body: `${parentName}께 어떻게 대답할까?`,
+    tone: "phone",
+    speaker: "iroi",
+    instant: true,
+  });
+
   state.calledToday.add(contact.id);
+
+  if (replyChoice === "pickup") {
+    const placeText = where ? `${where} 근처` : "여기";
+    await presentChoice("event-panel", `📞 ${parentName}`, [{ label: "▶", value: true }], {
+      body: `"${parentName}, 저 ${placeText}(으)로 데리러 와주실 수 있어요?"`,
+      tone: "phone",
+      speaker: "iroi",
+    });
+    return parentPickupCall(contact, clock, { where: placeText });
+  }
+
+  await presentChoice("event-panel", `📞 ${parentName}`, [{ label: "끊기", value: true }], {
+    body: `"네 알겠어요, 금방 들어갈게요!"`,
+    tone: "phone",
+    speaker: "iroi",
+  });
   logLine(`📱 ${minutesToClock(clock)} ${parentName}한테 전화했더니 얼른 조심히 들어오라고 하셨다`);
   diary(`늦게까지 밖에 있다가 ${parentName}한테 전화했더니 얼른 조심히 들어오라고 하셨다.`);
   return state.phone?.callMinutes ?? 2;
@@ -1956,32 +1995,45 @@ async function openPhone(clock) {
   return state.phone?.callMinutes ?? 2;
 }
 
-// 📞 "데리러 와 주세요" — 부모님 차(알티마)가 지금 있는 자리로 와서 집까지 태워다 준다.
-// 3D 거리에서 실제로 도로를 따라 달려오고, 집 앞에 서면 그대로 집으로 들어간다.
-async function parentPickupCall(contact, clock) {
-  logLine(`📱 ${contact.name}에게 전화해서 데리러 와 달라고 했다`);
+// 📞 "데리러 와 주세요" — 집에서 현재 위치까지의 대략적 거리를 산정해 기다린 뒤,
+// 부모님 차(알티마)가 도로를 따라 와서 집까지 태워다 준다.
+async function parentPickupCall(contact, clock, { where = null } = {}) {
+  const distM = estimateDistanceFromHomeM();
+  const waitMin = Math.max(4, Math.min(25, Math.round(distM / 180) + 3));
+  const driveMin = Math.max(3, Math.min(20, Math.round(distM / 220) + 2));
+  const distText = distM >= 1000 ? `약 ${(distM / 1000).toFixed(1)}km` : `약 ${distM}m`;
+  const placeText = where || nearbyPlaceName() || "여기";
+
+  logLine(`📱 ${contact.name}에게 전화해서 ${placeText}(으)로 데리러 와 달라고 했다 (집에서 ${distText} · 대기 ${waitMin}분)`);
   await presentChoice("event-panel", `📞 ${contact.name}`, [{ label: "기다릴게요!", value: true }], {
-    body: `"그래, 금방 갈게. 거기 가만히 있어~"\n(차를 타고 오시는 중… 길에서 기다리자)`,
+    body: `"그래, ${placeText}에 그대로 있어! 집에서 지금 바로 차 끌고 갈게~"\n(집에서 ${distText} · 약 ${waitMin}분 기다리는 중…)`,
     tone: "phone",
     speaker: contact.portrait ?? contact.id,
     speakerName: contact.name,
   });
-  const arrived = await window.startParentPickupRide({ parent: contact.name });
-  if (!arrived) {
-    // 차가 들어올 길을 못 찾았을 때 — 그냥 걸어서 집으로 (게임이 멈추지 않게)
-    logLine("🚗 차가 들어올 수 있는 길이 없어서 걸어서 집으로 왔다");
-    await presentChoice("event-panel", `📞 ${contact.name}`, [{ label: "알겠어요", value: true }], {
-      body: `"여기는 차가 못 들어가는 곳이네… 큰길까지 걸어 나오렴!"`,
-      tone: "phone",
-      speaker: contact.portrait ?? contact.id,
-      speakerName: contact.name,
+
+  // 집에서 차를 타고 오는 대기 시간 경과
+  state.dayClock = Math.min(BEDTIME_MIN, (state.dayClock ?? clock) + waitMin);
+  window.syncNeighborhoodClock?.(state.dayClock);
+  await quickFade(`🚗 ${contact.name} 차를 기다리는 중… (${waitMin}분 경과)`, () => {
+    renderHomeHub();
+  });
+
+  let arrived = false;
+  if (state.outdoors && typeof window.startParentPickupRide === "function") {
+    arrived = await window.startParentPickupRide({ parent: contact.name });
+  }
+  if (!arrived && state.outdoors) {
+    // 차가 들어올 길을 못 찾았을 때도 차를 타고 집으로 바로 복귀시켜 준다
+    await quickFade(`🚗 ${contact.name} 차를 타고 집으로 가는 중…`, () => {
+      state.outdoors = false;
+      showView("home");
     });
-    return state.phone?.callMinutes ?? 2;
   }
   const applied = applyEffect({ stress: -6, staminaNow: 8 });
   renderStats(state.character);
   recordMemory(`🚗 ${contact.name} 차를 타고 집에 왔다`, "event");
-  logLine(`🚗 ${contact.name} 차를 타고 집에 돌아왔다 — ${appliedText(applied)}`);
+  logLine(`🚗 ${contact.name} 차를 타고 집에 돌아왔다 (이동 ${driveMin}분) — ${appliedText(applied)}`);
   diary(`${contact.name}가 차로 데리러 와서 같이 집에 왔다. 편하고 좋았다.`);
   await presentChoice("event-panel", `🚗 ${contact.name} 차`, [{ label: "집에 왔다!", value: true }], {
     body: `"오늘 재밌었어? 집에 다 왔다~"\n(${appliedText(applied)})`,
@@ -1989,7 +2041,7 @@ async function parentPickupCall(contact, clock) {
     speaker: contact.portrait ?? contact.id,
     speakerName: contact.name,
   });
-  return 15; // 차로 오는 데 걸린 시간
+  return driveMin;
 }
 
 async function runPlaceMemory(pe, clock) {
@@ -7548,9 +7600,11 @@ function wireHelp() {
   });
 }
 
-// ── 설정 모달 (메뉴 배치 등) ──
+// ── 설정 모달 (메뉴 배치 · 음량 등) ──
 const MENU_VISIBILITY_KEY = "roymaker-hidden-menus-v1";
+const AUDIO_VOLUMES_KEY = "roymaker-audio-volumes-v1";
 const DEFAULT_HIDDEN_MENUS = ["exam", "activity"];
+const DEFAULT_AUDIO_VOLUMES = { master: 100, bgm: 60, sfx: 80 };
 const MENU_CONFIG_ITEMS = [
   { view: "home", label: "내 방" },
   { view: "schedule", label: "주간 일정" },
@@ -7584,9 +7638,34 @@ function saveHiddenMenus(set) {
   }
 }
 
+function loadAudioVolumes() {
+  try {
+    const raw = localStorage.getItem(AUDIO_VOLUMES_KEY);
+    if (!raw) return { ...DEFAULT_AUDIO_VOLUMES };
+    const p = JSON.parse(raw);
+    return {
+      master: typeof p.master === "number" ? Math.max(0, Math.min(100, p.master)) : DEFAULT_AUDIO_VOLUMES.master,
+      bgm: typeof p.bgm === "number" ? Math.max(0, Math.min(100, p.bgm)) : DEFAULT_AUDIO_VOLUMES.bgm,
+      sfx: typeof p.sfx === "number" ? Math.max(0, Math.min(100, p.sfx)) : DEFAULT_AUDIO_VOLUMES.sfx,
+    };
+  } catch (err) {
+    return { ...DEFAULT_AUDIO_VOLUMES };
+  }
+}
+
+function saveAudioVolumes(vols) {
+  try {
+    localStorage.setItem(AUDIO_VOLUMES_KEY, JSON.stringify(vols));
+  } catch (err) {
+    // ignore storage errors
+  }
+}
+
 function applyMenuVisibility(hiddenSet) {
   document.querySelectorAll(".nav-buttons .nav-btn[data-view]").forEach((btn) => {
-    btn.hidden = hiddenSet.has(btn.dataset.view);
+    const shouldHide = hiddenSet.has(btn.dataset.view);
+    btn.hidden = shouldHide;
+    btn.style.display = shouldHide ? "none" : "";
   });
 }
 
@@ -7595,41 +7674,99 @@ function wireSettings() {
   const titleEl = document.getElementById("settings-title");
   const bodyEl = document.getElementById("settings-body");
   const backBtn = document.getElementById("settings-back-btn");
-  const hiddenMenus = loadHiddenMenus();
+  let hiddenMenus = loadHiddenMenus();
+  let audioVols = loadAudioVolumes();
   applyMenuVisibility(hiddenMenus);
+  window.set3DAudioVolumes?.(audioVols);
   if (!modal || !bodyEl) return;
 
   const close = () => {
     modal.hidden = true;
   };
 
-  const renderMenuLayout = () => {
+  const renderMenuLayout = (draftSet) => {
+    const draft = draftSet ?? new Set(hiddenMenus);
     if (titleEl) titleEl.textContent = "📋 메뉴 배치";
     if (backBtn) backBtn.hidden = false;
     bodyEl.innerHTML = "";
     const desc = document.createElement("p");
     desc.className = "settings-desc";
-    desc.textContent = "메뉴를 누르면 숨김(-) / 표시가 전환됩니다.";
+    desc.textContent = "메뉴를 눌러 숨김(-) / 표시를 고른 뒤 아래 저장 버튼을 누르세요.";
     bodyEl.appendChild(desc);
 
     const list = document.createElement("div");
     list.className = "settings-list";
     MENU_CONFIG_ITEMS.forEach((item) => {
-      const isHidden = hiddenMenus.has(item.view);
+      const isHidden = draft.has(item.view);
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = `settings-menu-item${isHidden ? " is-hidden" : ""}`;
       btn.innerHTML = `<span>${item.label}${isHidden ? " -" : ""}</span><span class="settings-menu-state">${isHidden ? "숨김" : "표시"}</span>`;
       btn.addEventListener("click", () => {
-        if (hiddenMenus.has(item.view)) hiddenMenus.delete(item.view);
-        else hiddenMenus.add(item.view);
-        saveHiddenMenus(hiddenMenus);
-        applyMenuVisibility(hiddenMenus);
-        renderMenuLayout();
+        if (draft.has(item.view)) draft.delete(item.view);
+        else draft.add(item.view);
+        renderMenuLayout(draft);
       });
       list.appendChild(btn);
     });
     bodyEl.appendChild(list);
+
+    const saveBtn = document.createElement("button");
+    saveBtn.type = "button";
+    saveBtn.className = "settings-save-btn";
+    saveBtn.textContent = "💾 저장";
+    saveBtn.addEventListener("click", () => {
+      hiddenMenus = new Set(draft);
+      saveHiddenMenus(hiddenMenus);
+      applyMenuVisibility(hiddenMenus);
+      close();
+    });
+    bodyEl.appendChild(saveBtn);
+  };
+
+  const renderVolumeSettings = () => {
+    if (titleEl) titleEl.textContent = "🔊 음량";
+    if (backBtn) backBtn.hidden = false;
+    bodyEl.innerHTML = "";
+    const desc = document.createElement("p");
+    desc.className = "settings-desc";
+    desc.textContent = "슬라이더를 움직여 일괄·배경음악·효과음 크기를 조절할 수 있어요.";
+    bodyEl.appendChild(desc);
+
+    const rows = [
+      { key: "master", label: "🔈 일괄 음량" },
+      { key: "bgm", label: "🎵 배경음악 (BGM)" },
+      { key: "sfx", label: "🔔 효과음 (SFX)" },
+    ];
+    rows.forEach(({ key, label }) => {
+      const row = document.createElement("div");
+      row.className = "settings-volume-row";
+      const head = document.createElement("div");
+      head.className = "settings-volume-head";
+      const valSpan = document.createElement("span");
+      valSpan.className = "settings-volume-val";
+      valSpan.textContent = `${audioVols[key]}%`;
+      head.innerHTML = `<span>${label}</span>`;
+      head.appendChild(valSpan);
+
+      const input = document.createElement("input");
+      input.type = "range";
+      input.min = "0";
+      input.max = "100";
+      input.step = "5";
+      input.value = String(audioVols[key]);
+      input.className = "settings-slider";
+      input.setAttribute("aria-label", label);
+      input.addEventListener("input", () => {
+        audioVols[key] = Number(input.value);
+        valSpan.textContent = `${audioVols[key]}%`;
+        saveAudioVolumes(audioVols);
+        window.set3DAudioVolumes?.(audioVols);
+      });
+
+      row.append(head, input);
+      bodyEl.appendChild(row);
+    });
   };
 
   const renderMainMenu = () => {
@@ -7643,8 +7780,15 @@ function wireSettings() {
     menuLayoutBtn.type = "button";
     menuLayoutBtn.className = "settings-item";
     menuLayoutBtn.innerHTML = `<span>📋 메뉴 배치</span><span class="settings-menu-state">›</span>`;
-    menuLayoutBtn.addEventListener("click", renderMenuLayout);
+    menuLayoutBtn.addEventListener("click", () => renderMenuLayout(new Set(hiddenMenus)));
     list.appendChild(menuLayoutBtn);
+
+    const volumeBtn = document.createElement("button");
+    volumeBtn.type = "button";
+    volumeBtn.className = "settings-item";
+    volumeBtn.innerHTML = `<span>🔊 음량</span><span class="settings-menu-state">›</span>`;
+    volumeBtn.addEventListener("click", renderVolumeSettings);
+    list.appendChild(volumeBtn);
 
     bodyEl.appendChild(list);
   };
