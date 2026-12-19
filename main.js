@@ -7272,8 +7272,8 @@ window.canMeetStreetFriend3D = function canMeetStreetFriend3D() {
   return !(rec && rec.day === state.day && rec.n >= STREET_FRIEND_PER_DAY);
 };
 
-// 거리의 낯선 사람(3D)과 마주칠 수 있나 — 하루 2번까지
-const STRANGER_3D_PER_DAY = 2;
+// 거리의 낯선 사람(3D)과 마주칠 수 있나 — 하루 5번까지
+const STRANGER_3D_PER_DAY = 5;
 window.canMeetStranger3D = function canMeetStranger3D() {
   if (!state.character || !state.outdoors || state.worldBusy || state.dayRunning || window.isErrandActive?.()) return false;
   const rec = state.stranger3DToday;
