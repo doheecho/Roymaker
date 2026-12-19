@@ -849,7 +849,7 @@
  },
  "models/char_stranger.glb": {
   "file": "img/skyview/char_stranger.webp",
-  "hash": "5d52dc8d22",
+  "hash": "7576b9c2bc",
   "minX": -0.537,
   "minZ": -0.301,
   "width": 1.083,
@@ -857,7 +857,7 @@
  },
  "models/char_teacherman.glb": {
   "file": "img/skyview/char_teacherman.webp",
-  "hash": "41dac0d312",
+  "hash": "81062de777",
   "minX": -0.53,
   "minZ": -0.18,
   "width": 1.083,
@@ -865,7 +865,7 @@
  },
  "models/char_teacherwoman.glb": {
   "file": "img/skyview/char_teacherwoman.webp",
-  "hash": "c41085edae",
+  "hash": "36f1bb565c",
   "minX": -0.436,
   "minZ": -0.179,
   "width": 0.917,
