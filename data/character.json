@@ -33,7 +33,7 @@
     "delinquency": 0
   },
   "condition": {
-    "hunger": 80,
+    "hunger": 20,
     "staminaNow": 100,
     "stress": 0
   },

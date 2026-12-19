@@ -177,7 +177,7 @@
         "icon": "🥛",
         "effect": {
           "staminaNow": 5,
-          "hunger": 8
+          "hunger": -8
         }
       },
       {
@@ -185,7 +185,7 @@
         "name": "빵",
         "icon": "🍞",
         "effect": {
-          "hunger": 15,
+          "hunger": -15,
           "staminaNow": 3
         }
       },
@@ -195,7 +195,7 @@
         "icon": "🥤",
         "effect": {
           "staminaNow": 8,
-          "hunger": 10
+          "hunger": -10
         }
       },
       {
@@ -212,7 +212,7 @@
         "icon": "🍪",
         "effect": {
           "stress": -6,
-          "hunger": 6
+          "hunger": -6
         }
       },
       {
@@ -221,7 +221,7 @@
         "icon": "🍌",
         "effect": {
           "staminaNow": 8,
-          "hunger": 8
+          "hunger": -8
         }
       }
     ]

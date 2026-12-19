@@ -49,9 +49,9 @@
     "icon": "🍪",
     "price": 1000,
     "effect": {
-      "hunger": 30
+      "hunger": -30
     },
-    "description": "허기를 바로 채워주는 간식"
+    "description": "배고픔을 바로 줄여주는 간식"
   },
   {
     "id": "comic_set",

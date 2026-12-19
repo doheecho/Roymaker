@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Gaegu:wght@400;700&family=Gowun+Dodum&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261218s">
+<link rel="stylesheet" href="style.css?v=20261219a">
 </head>
 <body>
   <header>
@@ -38,14 +38,13 @@
       <nav class="nav-buttons">
         <button type="button" class="nav-btn active" data-view="home">🏠 내 방</button>
         <button type="button" class="nav-btn" data-view="schedule">📅 주간 일정</button>
-        <button type="button" class="nav-btn" data-view="status">📊 능력치</button>
-        <button type="button" class="nav-btn" data-view="academy">🏫 학원정보</button>
-        <button type="button" class="nav-btn" data-view="activity">🧹 활동정보</button>
-        <button type="button" class="nav-btn" data-view="map">🗺️ 지도</button>
-        <button type="button" class="nav-btn" data-view="shop">🛍️ 상점</button>
-        <button type="button" class="nav-btn" data-view="exam">📝 월말시험</button>
-        <button type="button" class="nav-btn" data-view="album">📖 앨범</button>
+        <button type="button" class="nav-btn" data-view="shop">🎒 아이템 보기</button>
+        <button type="button" class="nav-btn" data-view="map">🗺️ 지도 보기</button>
+        <button type="button" class="nav-btn" data-view="academy">🏫 학원 정보</button>
+        <button type="button" class="nav-btn" data-view="activity">🧹 활동 정보</button>
+        <button type="button" class="nav-btn" data-view="exam" hidden>📝 월말시험</button>
         <button type="button" class="nav-btn" data-view="badges">🏅 배지·도감</button>
+        <button type="button" class="nav-btn" data-view="album">📖 앨범</button>
         <button type="button" class="nav-btn" data-view="neighborhood">⚔️ 거리 모험</button>
       </nav>
     </section>
@@ -70,13 +69,12 @@
           </div>
           <div id="home-hub-menu" class="room-hub-menu" aria-label="집에서 할 일">
             <button type="button" id="home-goout-btn" class="room-hub-btn primary">🚪 외출하기</button>
-            <button type="button" id="home-breakfast-btn" class="room-hub-btn meal">🍚 아침밥 먹기</button>
             <button type="button" id="home-activity-btn" class="room-hub-btn">📚 집안활동</button>
-            <button type="button" id="home-schedule-btn" class="room-hub-btn">📋 일정</button>
             <button type="button" id="home-phone-btn" class="room-hub-btn">📱 휴대전화</button>
+            <button type="button" id="home-meal-btn" class="room-hub-btn meal">🍚 밥먹기</button>
+            <button type="button" id="wardrobe-btn" class="room-hub-btn">👕 옷장</button>
             <button type="button" id="home-sleep-btn" class="room-hub-btn sleep">😴 잠자기</button>
           </div>
-          <button type="button" id="wardrobe-btn" class="wardrobe-btn">👕 옷장</button>
           <button type="button" id="room-travel-btn" class="room-travel-btn">✈️ 여행 가기</button>
           <aside id="wardrobe-panel" class="wardrobe-panel" hidden aria-label="옷장">
             <div class="wardrobe-head">
@@ -129,11 +127,6 @@
         <div id="status-profile" class="status-profile"></div>
         <p id="status-delta-note" class="muted"></p>
         <div id="status-groups" class="status-groups"></div>
-        <div class="status-actions">
-          <p class="muted">진행 상황은 하루가 끝날 때마다 이 브라우저에 자동 저장된다.</p>
-          <p id="save-note" class="muted"></p>
-          <button type="button" id="new-game-btn" class="new-game-btn">🔄 새 게임 (저장 지우기)</button>
-        </div>
       </div>
 
       <div id="view-academy" class="view" hidden>
@@ -204,10 +197,10 @@
 
       <div id="view-shop" class="view" hidden>
         <div class="view-head">
-          <h2>🛍️ 상점</h2>
-          <button type="button" class="help-btn" data-help="shop" data-title="🛍️ 상점">❓ 설명보기</button>
+          <h2>🎒 아이템 보기</h2>
+          <button type="button" class="help-btn" data-help="shop" data-title="🎒 아이템 보기">❓ 설명보기</button>
         </div>
-        <template id="help-shop"><p>용돈으로 물건을 사면 바로 효과가 적용된다. 하루 일정이 진행 중일 때는 살 수 없다.</p></template>
+        <template id="help-shop"><p>동네 상점에서 산 아이템과 옷·방 꾸미기 소품을 모아 보는 곳이다. 착용하거나 사용할 수 있는 아이템은 여기에서 바로 쓰거나 입을 수 있다.</p></template>
         <p id="shop-feedback" class="muted" hidden></p>
         <ul id="shop-items"></ul>
       </div>
@@ -268,7 +261,7 @@
             <button type="button" class="help-btn" data-help="neighborhood3d" data-title="⚔️ 거리 모험">❓ 설명보기</button>
           </span>
         </div>
-        <template id="help-neighborhood3d"><p>이로이가 사는 <b>진짜 동네(금호파크힐스 단지 주변)</b>를 자유롭게 걸어다니며 <b>학교·학원·도서관·편의점·분식집·공원·극동미라주</b>를 직접 방문하고, <b>신금호역</b>에서 지하철(450원)을 타고 압구정·대치·강동·노원 등 원거리 장소에도 다녀올 수 있다. 거리에서 마주치는 <b>불량배·수상한 어른·친구</b>와는 선택지 이벤트가 열리며, 오른쪽 위 <b>📱 휴대전화</b>로 언제든 전화할 수 있다. 화면 <b>왼쪽 절반</b>을 터치·드래그하거나 방향키(←↑↓→)·WASD로 이동하고, <b>오른쪽 절반</b> 드래그로 360° 시점을 돌린다. 허기가 30 이하이거나 기력이 15 이하이면 뛸 수 없으니 편의점·간식으로 회복하자. <b>113동 우리집</b> 앞으로 돌아오면 집에 들어갈 수 있다.</p><p>현실 2초마다 게임 시각이 1분씩 흐르며 아침·낮·노을·밤 조명과 행인·차량 밀도가 자연스럽게 바뀐다. <b>🔊 소리</b> 버튼으로 동네 소리를 켜고 끌 수 있고, 버스정류장에서 마을·지선버스를 기다려 탑승·하차할 수도 있다. 큰길을 걷다 <b>골목 입구</b>에서 차가 나오면 멈춰서 좌우를 살피자 — 잘 멈추면 용돈을 받는다!</p></template>
+        <template id="help-neighborhood3d"><p>이로이가 사는 <b>진짜 동네(금호파크힐스 단지 주변)</b>를 자유롭게 걸어다니며 <b>학교·학원·도서관·편의점·분식집·공원·극동미라주</b>를 직접 방문하고, <b>신금호역</b>에서 지하철(450원)을 타고 압구정·대치·강동·노원 등 원거리 장소에도 다녀올 수 있다. 거리에서 마주치는 <b>불량배·수상한 어른·친구</b>와는 선택지 이벤트가 열리며, 오른쪽 위 <b>📱 휴대전화</b>로 언제든 전화할 수 있다. 화면 <b>왼쪽 절반</b>을 터치·드래그하거나 방향키(←↑↓→)·WASD로 이동하고, <b>오른쪽 절반</b> 드래그로 360° 시점을 돌린다. 배고픔이 70 이상이거나 기력이 15 이하이면 뛸 수 없으니 편의점·간식으로 달래자. <b>113동 우리집</b> 앞으로 돌아오면 집에 들어갈 수 있다.</p><p>현실 2초마다 게임 시각이 1분씩 흐르며 아침·낮·노을·밤 조명과 행인·차량 밀도가 자연스럽게 바뀐다. <b>🔊 소리</b> 버튼으로 동네 소리를 켜고 끌 수 있고, 버스정류장에서 마을·지선버스를 기다려 탑승·하차할 수도 있다. 큰길을 걷다 <b>골목 입구</b>에서 차가 나오면 멈춰서 좌우를 살피자 — 잘 멈추면 용돈을 받는다!</p></template>
         <div id="neighborhood3d-wrap">
           <div id="neighborhood3d-top-zone"></div>
           <canvas id="neighborhood3d-canvas"></canvas>
@@ -437,6 +430,10 @@
       <button type="button" id="sleep-btn" class="sleep-btn">😴 잠자기</button>
     </article>
   </div>
+  <div id="travel-backdrop" class="travel-backdrop" hidden>
+    <img id="travel-backdrop-img" class="travel-backdrop-img" alt="">
+    <div id="travel-backdrop-badge" class="travel-backdrop-badge"></div>
+  </div>
   <div id="sleep-fade" class="sleep-fade" hidden><span>Zzz…</span></div>
 
   <script src="https://dapi.kakao.com/v2/maps/sdk.js?appkey=8d5cf5d494acc41a8002c036c0249f9a&libraries=services"></script>
@@ -453,9 +450,9 @@
       }
     }
   </script>
-  <script type="module" src="neighborhood3d.js?v=20261218s"></script>
-  <script src="main.js?v=20261216a"></script>
-  <script src="collection.js?v=20261215a"></script>
+  <script type="module" src="neighborhood3d.js?v=20261219a"></script>
+  <script src="main.js?v=20261219a"></script>
+  <script src="collection.js?v=20261219a"></script>
   <script src="subway.js?v=20261218s"></script>
   <script>
     if ("serviceWorker" in navigator) {

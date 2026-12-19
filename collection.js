@@ -353,7 +353,7 @@ window.runLandmarkTrip = async function runLandmarkTrip(id, clock) {
   }
   const end = Math.min(BEDTIME_MIN, clock + 60);
   await waitUntil(clock, end, `${l.name} 구경 중`, WAIT_PHASE_MS, null);
-  applyEffect({ staminaNow: -8, hunger: -8 }, { modifier: false });
+  applyEffect({ staminaNow: -8, hunger: 8 }, { modifier: false });
   state.dayClock = end;
   await visitLandmark(l, { walked: false });
   return end;
@@ -449,8 +449,8 @@ window.onShopPurchase = function onShopPurchase(storeName) {
   const n = c.shops[storeName];
   let bonus = "";
   if (n === 3) {
-    applyEffect({ hunger: 5, stress: -3 }, { modifier: false });
-    bonus = `"또 왔구나! 사탕 하나 더 줄게~" (단골 ${n}번째 · 허기 +5)`;
+    applyEffect({ hunger: -5, stress: -3 }, { modifier: false });
+    bonus = `"또 왔구나! 사탕 하나 더 줄게~" (단골 ${n}번째 · 배고픔 -5)`;
   } else if (n >= 5 && n % 5 === 0) {
     applyEffect({ wallet: 500 }, { modifier: false });
     bonus = `"우리 단골 로이! 오늘은 500원 깎아 줄게." (단골 ${n}번째 · 용돈 +500원)`;
@@ -670,7 +670,7 @@ window.collectionHomeTick = async function collectionHomeTick() {
         await runBirthdayInvite(item.friendId);
       } else if (item.type === "goodDeedGift") {
         const gifts = [
-          ["👵 옆집 할머니", "로이가 착한 일을 많이 한다는 소문을 들었다며 귤 한 봉지를 주셨다!", { hunger: 15, selfEsteem: 2 }],
+          ["👵 옆집 할머니", "로이가 착한 일을 많이 한다는 소문을 들었다며 귤 한 봉지를 주셨다!", { hunger: -15, selfEsteem: 2 }],
           ["🏪 가게 사장님", "\"동네에서 로이 칭찬이 자자하더라!\" 하시며 문화상품권을 주셨다!", { wallet: 3000, selfEsteem: 2 }],
           ["👮 경찰 아저씨", "착한 어린이 표창장을 주셨다! 학교에서 친구들이 박수를 쳐 줬다.", { selfEsteem: 3, insa: 2 }],
         ];
@@ -709,7 +709,7 @@ async function runBirthdayInvite(fid) {
   if (pick === "go") {
     state.character.wallet -= 3000;
     addFriendAffinity(fid, 15);
-    const applied = applyEffect({ social: 2, insa: 1, stress: -10, hunger: 20 }, { modifier: false });
+    const applied = applyEffect({ social: 2, insa: 1, stress: -10, hunger: -20 }, { modifier: false });
     state.dayClock = Math.min(BEDTIME_MIN, state.dayClock + 120);
     renderStats(state.character);
     recordMemory(`🎂 ${f.name}의 생일 파티에 갔다`, "friend");
