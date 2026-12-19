@@ -11788,12 +11788,18 @@ function updateErrand() {
 }
 
 // 심부름 또는 다음 일정 목적지에 해당하는 라벨 뒤에서 주황 빛이 점멸한다.
-// 예전엔 0.35~0.70으로 깜빡여서 흐릿했다 — 0.70~1.0으로 올려 가장 어두울 때도 또렷하게 보이게 한다.
+// 단, 목적지 300m 안에 도달하면 태양(광원) 효과는 끄고 목적지 라벨(goalBeacons)만 점멸하게 한다.
+const GOAL_SUN_HIDE_DIST_M = 300;
 function updateErrandHighlights() {
   const activeIds = missionActiveIds();
   const t = performance.now() / 300;
+  const hideDist = GOAL_SUN_HIDE_DIST_M * WORLD_SCALE;
   Object.entries(placeHighlights).forEach(([id, sprite]) => {
-    const active = activeIds.has(Number(id));
+    let active = activeIds.has(Number(id));
+    if (active && character) {
+      const d = Math.hypot(character.position.x - sprite.position.x, character.position.z - sprite.position.z);
+      if (d <= hideDist) active = false;
+    }
     sprite.visible = active;
     if (active) sprite.material.opacity = 0.7 + 0.3 * Math.sin(t) ** 2;
   });
@@ -13851,7 +13857,9 @@ function animate() {
   updateStreetFriend(dt); // 길에서 친구 만나기 — 어린이 행인과 마주치면 무작위로
   updateFallenFriend(dt); // 배 아파 누워 있는 친구 돕기 — 다가가면 시작된다
   updateKarina(dt); // 산타카리나 — 보도를 혼자 걸어다닌다
-  updateStranger(dt); // 낯선 사람 — 마주치면 수상한 어른 이벤트, 도망가면 추격
+  updateStranger(dt); // 낯선 사람 — 서성이다 마주치면 수상한 어른 이벤트, 도망가면 추격
+  updateTeachers(dt); // 학교 선생님(남/여) — 일반 행인보다 낮은 빈도로 산책, 마주치면 인사
+  updatePoliceOfficer(dt); // 동네 순찰 경찰(char_roy_police.glb) — 도망 중 만나면 구조!
   updateGeumbukCrowd(dt);
   updateSchoolZone(dt);
   updateSound(dt);
@@ -19473,36 +19481,63 @@ function updateKarina(dt) {
 }
 
 // ════════════════════════════════════════════════════════════════════════════
-// ── 낯선 사람(stranger) — 보도를 걷다가 로이와 마주치면 "수상한 어른" 이벤트 ──
-// 이벤트는 main.js(events.json의 stranger)가 띄운다. 거기서 "🏃 도망간다"를 고르면 main.js가
-// window.start3DStrangerChase()를 불러 여기서 추격을 돌린다: 10초 동안 뛰어서 따라오고, 잡히면 "caught",
-// 끝까지 도망치면 "escaped"를 돌려준다(결과 대사·능력치는 main.js가 처리).
-// 모델: models/char_stranger.glb가 있으면 그걸, 없으면 어른 남자 행인 모델을 쓴다.
+// ── 낯선 사람(stranger) — 보도에 서성이다(Unsteady_Walk / Idle_02 / Personalized_Gesture / Stand_and_Drink)
+// 로이가 가까이 오면 "수상한 어른" 이벤트가 열린다.
+// "🏃 도망간다"를 고르면 로이가 움직이기 시작한 뒤 0.5초 후부터 10초 동안 추격한다.
+// 10초 버티면 "escaped", 잡히면 "caught", 도망 중 순찰 경찰과 만나면 "police"를 돌려준다.
 // ════════════════════════════════════════════════════════════════════════════
 const STRANGER_MODEL_FILES = ["char_stranger.glb", "char_man1.glb"];
-const STRANGER_WALK_SPEED = 0.5; // 월드/초 — 보통 행인 걸음
-const STRANGER_MEET_RADIUS = 0.55; // 이 안으로 가까워지면 말을 건다(약 3.7m)
-const STRANGER_DESPAWN_DIST = 40; // 로이에게서 이만큼 멀어지면 치우고 나중에 다시 등장
-const STRANGER_RESPAWN_SEC = [70, 140]; // 다시 나타날 때까지(초)
+const STRANGER_LOITER_WALK_SPEED = 0.24; // Unsteady_Walk 느린 서성임 속도
+const STRANGER_MEET_RADIUS = 0.65; // 근거리 접근 시 이벤트 활성화
+const STRANGER_DESPAWN_DIST = 42;
+const STRANGER_RESPAWN_SEC = [70, 140];
 const STRANGER_CHASE_SEC = 10;
-const STRANGER_CHASE_RATIO = 0.75; // 로이가 지금 낼 수 있는 속도(뛰기, 막혔으면 걷기)의 이만큼 — 계속 달리면 도망칠 수 있고 벽에 막히거나 멈추면 잡힌다
-const STRANGER_CHASE_DELAY = 1.5; // "도망간다"를 고른 뒤 낯선 사람이 이만큼 서서 소리치다 쫓아온다(로이가 출발할 틈)
-const STRANGER_LEAVE_SPEED = WALK_SPEED * 0.8;
+const STRANGER_CHASE_RATIO = 0.75;
+const STRANGER_CHASE_MOVE_DELAY = 0.5; // 로이가 이동 시작한 뒤 0.5초 후 추격 시작
+const STRANGER_CHASE_STILL_FALLBACK = 3.0; // 전혀 안 움직이고 서 있어도 3초 뒤에는 추격 시작
+const STRANGER_LEAVE_SPEED = WALK_SPEED * 0.85;
 const STRANGER_CATCH_DIST = 0.2;
-let strangerNpc = null; // { c, state: "wander"|"talk"|"chase"|"leave", path, d, dir, cd }
+const STRANGER_STAND_CLIPS = ["Idle_02", "Personalized_Gesture", "Stand_and_Drink"];
+let strangerNpc = null;
 let strangerLoading = false;
-let strangerRespawnCd = 25;
+let strangerRespawnCd = 20;
 let strangerChaseResolve = null;
 
-function loadStrangerChar() {
-  const tryLoad = (i) => (i >= STRANGER_MODEL_FILES.length
+function pickFirstAvailableClip(c, names, fallback = "Idle") {
+  for (const name of names) {
+    if (c?.actions?.[name]) return name;
+  }
+  return c?.actions?.[fallback] ? fallback : Object.keys(c?.actions || {})[0];
+}
+
+function loadFirstModel(files) {
+  const tryLoad = (i) => (i >= files.length
     ? Promise.resolve(null)
-    : gltfLoader.loadAsync(`models/${STRANGER_MODEL_FILES[i]}?v=${CHAR_ASSET_VERSION}`).then(
-      () => loadEventCharacter(STRANGER_MODEL_FILES[i], { extra: true }),
+    : gltfLoader.loadAsync(`models/${files[i]}?v=${CHAR_ASSET_VERSION}`).then(
+      () => loadEventCharacter(files[i], { extra: true }),
       () => tryLoad(i + 1)
     ));
   return tryLoad(0);
 }
+
+function loadStrangerChar() {
+  return loadFirstModel(STRANGER_MODEL_FILES);
+}
+
+function pickStrangerLoiterMode(n) {
+  if (Math.random() < 0.35) {
+    n.loiterMode = "walk";
+    n.loiterClip = pickFirstAvailableClip(n.c, ["Unsteady_Walk", "Walking"], "Walking");
+    n.loiterT = 4 + Math.random() * 5;
+  } else {
+    n.loiterMode = "stand";
+    const desired = STRANGER_STAND_CLIPS[Math.floor(Math.random() * STRANGER_STAND_CLIPS.length)];
+    n.loiterClip = pickFirstAvailableClip(n.c, [desired, "Idle_02", "Idle"], "Idle");
+    n.loiterT = 5 + Math.random() * 6;
+  }
+  playEventCharClip(n.c, n.loiterClip);
+}
+
 function spawnStranger() {
   const spot = findSidewalkSpot(10, 28, 80);
   if (!spot) return false;
@@ -19515,7 +19550,7 @@ function spawnStranger() {
   n.c.root.scale.setScalar(CHAR_SCALE);
   n.c.root.visible = true;
   n.state = "wander";
-  playEventCharClip(n.c, "Walking");
+  pickStrangerLoiterMode(n);
   return true;
 }
 function hideStranger() {
@@ -19562,21 +19597,24 @@ function updateStranger(dt) {
   if (n.state === "wander") {
     if (dRoy > STRANGER_DESPAWN_DIST) { hideStranger(); return; }
     if (is3DWorldPaused()) return;
-    n.d += STRANGER_WALK_SPEED * n.dir * dt;
-    if (n.d <= 0 || n.d >= n.path.len) { n.dir *= -1; n.d = Math.min(n.path.len, Math.max(0, n.d)); }
-    const q = pointAlongPolyline(n.path.pts, n.d);
-    const mx = q.x - r.position.x, mz = q.z - r.position.z;
-    r.position.set(q.x, groundHeightAt(q.x, q.z), q.z);
-    if (Math.hypot(mx, mz) > 1e-4) r.rotation.y = Math.atan2(mx, mz);
-    playEventCharClip(c, "Walking");
+    n.loiterT = (n.loiterT || 0) - dt;
+    if (n.loiterT <= 0) pickStrangerLoiterMode(n);
+    if (n.loiterMode === "walk") {
+      n.d += STRANGER_LOITER_WALK_SPEED * n.dir * dt;
+      if (n.d <= 0 || n.d >= n.path.len) { n.dir *= -1; n.d = Math.min(n.path.len, Math.max(0, n.d)); }
+      const q = pointAlongPolyline(n.path.pts, n.d);
+      const mx = q.x - r.position.x, mz = q.z - r.position.z;
+      r.position.set(q.x, groundHeightAt(q.x, q.z), q.z);
+      if (Math.hypot(mx, mz) > 1e-4) r.rotation.y = Math.atan2(mx, mz);
+    }
+    playEventCharClip(c, n.loiterClip || "Idle");
     n.cd = Math.max(0, (n.cd || 0) - dt);
     if (dRoy < STRANGER_MEET_RADIUS && !n.cd && canMeetStranger()) {
       n.state = "talk";
       faceEachOther(character, r);
-      playEventCharClip(c, "Idle");
+      playEventCharClip(c, pickFirstAvailableClip(c, ["Idle_02", "Idle"], "Idle"));
       window.noteStranger3DMet?.();
       Promise.resolve(window.on3DNpcEncounter?.("stranger")).catch(() => {}).finally(() => {
-        // 추격 중이면 추격이 끝날 때 떠난다
         if (strangerNpc && strangerNpc.state === "talk") strangerNpc.state = "leave";
       });
     }
@@ -19588,16 +19626,40 @@ function updateStranger(dt) {
   }
   if (n.state === "chase") {
     if (is3DWorldPaused()) return;
+    // 도망치다 순찰 경찰 캐릭터를 만나면 즉시 구조!
+    if (policeNpc && policeNpc.state === "patrol" && policeNpc.c.root.visible) {
+      const pr = policeNpc.c.root;
+      const dPolice = Math.hypot(cp.x - pr.position.x, cp.z - pr.position.z);
+      if (dPolice < 1.25) {
+        faceEachOther(character, pr);
+        playEventCharClip(policeNpc.c, pickFirstAvailableClip(policeNpc.c, ["Idle_02", "Idle"], "Idle"));
+        policeNpc.state = "help";
+        policeNpc.helpT = 5;
+        endStrangerChase("police");
+        return;
+      }
+    }
+    const ux = (cp.x - r.position.x) / (dRoy || 1), uz = (cp.z - r.position.z) / (dRoy || 1);
+    if (!n.chaseActive) {
+      r.rotation.y = Math.atan2(ux, uz);
+      playEventCharClip(c, pickFirstAvailableClip(c, ["Idle_02", "Idle"], "Idle"));
+      n.waitT = (n.waitT || 0) + dt;
+      if (!n.royMoved) {
+        const moved = Math.hypot(cp.x - n.royStartX, cp.z - n.royStartZ);
+        if (moved > 0.08 || n.waitT >= STRANGER_CHASE_STILL_FALLBACK) {
+          n.royMoved = true;
+          n.delayLeft = STRANGER_CHASE_MOVE_DELAY;
+        }
+        return;
+      }
+      n.delayLeft -= dt;
+      if (n.delayLeft > 0) return;
+      n.chaseActive = true;
+    }
     n.chaseT -= dt;
     const sec = Math.ceil(Math.max(0, n.chaseT));
     if (sec !== n.lastSec) { n.lastSec = sec; if (sec > 0) showBottomToast(`🏃 도망쳐! 낯선 사람이 쫓아온다 · ${sec}초`, 1200); }
     if (n.chaseT <= 0) { endStrangerChase("escaped"); return; }
-    const ux = (cp.x - r.position.x) / (dRoy || 1), uz = (cp.z - r.position.z) / (dRoy || 1);
-    if (STRANGER_CHASE_SEC - n.chaseT < STRANGER_CHASE_DELAY) { // 잠깐 서서 "거기 서!" 하다가 출발
-      r.rotation.y = Math.atan2(ux, uz);
-      playEventCharClip(c, "Idle");
-      return;
-    }
     if (dRoy < STRANGER_CATCH_DIST) { endStrangerChase("caught"); return; }
     const royMax = runLockReason() ? WALK_SPEED : RUN_SPEED;
     const step = Math.min(dRoy, royMax * STRANGER_CHASE_RATIO * dt);
@@ -19611,7 +19673,6 @@ function updateStranger(dt) {
     return;
   }
   if (n.state === "leave") {
-    // 로이 반대쪽으로 빠르게 걸어가다 멀어지면 사라진다
     const ux = (r.position.x - cp.x) / (dRoy || 1), uz = (r.position.z - cp.z) / (dRoy || 1);
     moveNpcWithCollision(r, ux * STRANGER_LEAVE_SPEED * dt, uz * STRANGER_LEAVE_SPEED * dt);
     r.rotation.y = Math.atan2(ux, uz);
@@ -19624,26 +19685,200 @@ function endStrangerChase(outcome) {
   const n = strangerNpc;
   if (!n) return;
   n.state = outcome === "caught" ? "caught" : "leave";
-  if (outcome === "caught") playEventCharClip(n.c, "Idle");
+  if (outcome === "caught") playEventCharClip(n.c, pickFirstAvailableClip(n.c, ["Idle_02", "Idle"], "Idle"));
   const res = strangerChaseResolve;
   strangerChaseResolve = null;
   res?.(outcome);
 }
-// main.js가 "🏃 도망간다"를 고르면 부른다 — 3D 낯선 사람이 없으면 null(그쪽에서 무작위로 정한다)
+// main.js가 "🏃 도망간다"를 고르면 부른다 — 로이가 이동 시작 후 0.5초 뒤부터 10초간 추격
 window.start3DStrangerChase = function start3DStrangerChase() {
   const n = strangerNpc;
   if (!n || !character || (n.state !== "talk" && n.state !== "wander")) return Promise.resolve(null);
   n.state = "chase";
   n.chaseT = STRANGER_CHASE_SEC;
   n.lastSec = null;
+  n.royStartX = character.position.x;
+  n.royStartZ = character.position.z;
+  n.royMoved = false;
+  n.waitT = 0;
+  n.delayLeft = STRANGER_CHASE_MOVE_DELAY;
+  n.chaseActive = false;
+  // 도망칠 때 근처에 경찰관이 없으면 순찰 경찰을 주변 보도에 등장시켜 구조 기회를 준다
+  if (policeNpc && policeNpc.state === "off") spawnPoliceOfficer(10, 26);
   if (moveMode !== "run") setMoveMode("run");
-  showBottomToast(`😨 "거기 서!" — 🏃 빨리 도망쳐! (${STRANGER_CHASE_SEC}초)`, 1600);
+  showBottomToast(`😨 "거기 서!" — 🏃 빨리 도망쳐! (10초 · 경찰 아저씨를 찾아도 돼요!)`, 2000);
   return new Promise((resolve) => { strangerChaseResolve = resolve; });
 };
-// 잡힌 뒤 결과 대사가 끝나면 main.js가 불러서 낯선 사람을 떠나보낸다(주변 어른이 구해 줌)
 window.finish3DStrangerEncounter = function finish3DStrangerEncounter() {
   if (strangerNpc && strangerNpc.state !== "off") { strangerNpc.state = "leave"; strangerNpc.cd = 30; }
+  if (policeNpc && policeNpc.state === "help") { policeNpc.state = "patrol"; }
 };
+
+// ════════════════════════════════════════════════════════════════════════════
+// ── 학교 선생님(남/여) — 일반 행인보다 낮은 빈도로 산책, 마주치면 반갑게 인사 ──
+// ════════════════════════════════════════════════════════════════════════════
+const TEACHER_SPECS = [
+  { gender: "male", files: ["char_teacherman.glb", "char_man2_gentleman.glb"] },
+  { gender: "female", files: ["char_teacherwoman.glb", "char_woman5_glasses.glb"] },
+];
+const TEACHER_WALK_SPEED = 0.45;
+const TEACHER_MEET_RADIUS = 0.65;
+const TEACHER_DESPAWN_DIST = 45;
+const TEACHER_RESPAWN_SEC = [110, 190];
+const teacherPool = {}; // gender -> c
+let teacherLoading = false;
+let activeTeacher = null; // { c, gender, state: "off"|"walk"|"talk", path, d, dir, cd }
+let teacherRespawnCd = 50;
+
+function ensureTeachersLoaded() {
+  if (teacherLoading) return;
+  teacherLoading = true;
+  TEACHER_SPECS.forEach((spec) => {
+    loadFirstModel(spec.files).then((c) => {
+      if (c) teacherPool[spec.gender] = c;
+    });
+  });
+}
+
+function spawnTeacher() {
+  const readyGenders = Object.keys(teacherPool);
+  if (!readyGenders.length) return false;
+  const spot = findSidewalkSpot(12, 32, 70);
+  if (!spot) return false;
+  const gender = readyGenders[Math.floor(Math.random() * readyGenders.length)];
+  const c = teacherPool[gender];
+  const d = Math.random() * spot.path.len;
+  const q = pointAlongPolyline(spot.path.pts, d);
+  c.root.position.set(q.x, groundHeightAt(q.x, q.z), q.z);
+  c.root.scale.setScalar(CHAR_SCALE);
+  c.root.visible = true;
+  playEventCharClip(c, "Walking");
+  activeTeacher = { c, gender, state: "walk", path: spot.path, d, dir: Math.random() < 0.5 ? 1 : -1, cd: 0 };
+  return true;
+}
+
+function hideTeacher() {
+  if (activeTeacher?.c?.root) activeTeacher.c.root.visible = false;
+  activeTeacher = null;
+  teacherRespawnCd = TEACHER_RESPAWN_SEC[0] + Math.random() * (TEACHER_RESPAWN_SEC[1] - TEACHER_RESPAWN_SEC[0]);
+}
+
+function updateTeachers(dt) {
+  if (!character) return;
+  ensureTeachersLoaded();
+  if (!activeTeacher) {
+    teacherRespawnCd -= dt;
+    if (teacherRespawnCd <= 0 && !currentErrand && !flyMode && busFlowState?.phase !== "riding" && !spawnTeacher()) {
+      teacherRespawnCd = 15;
+    }
+    return;
+  }
+  const n = activeTeacher, c = n.c, cp = character.position, r = c.root;
+  c.mixer.update(dt);
+  const dRoy = Math.hypot(cp.x - r.position.x, cp.z - r.position.z);
+  if (n.state === "walk") {
+    if (dRoy > TEACHER_DESPAWN_DIST) { hideTeacher(); return; }
+    if (is3DWorldPaused()) return;
+    n.d += TEACHER_WALK_SPEED * n.dir * dt;
+    if (n.d <= 0 || n.d >= n.path.len) { n.dir *= -1; n.d = Math.min(n.path.len, Math.max(0, n.d)); }
+    const q = pointAlongPolyline(n.path.pts, n.d);
+    const mx = q.x - r.position.x, mz = q.z - r.position.z;
+    r.position.set(q.x, groundHeightAt(q.x, q.z), q.z);
+    if (Math.hypot(mx, mz) > 1e-4) r.rotation.y = Math.atan2(mx, mz);
+    playEventCharClip(c, "Walking");
+    n.cd = Math.max(0, (n.cd || 0) - dt);
+    const canTalk = !currentErrand && !flyMode && !knockdownState && !dancing && !is3DWorldPaused()
+      && busFlowState?.phase !== "riding" && !(strangerNpc && strangerNpc.state === "chase");
+    if (dRoy < TEACHER_MEET_RADIUS && !n.cd && canTalk) {
+      n.state = "talk";
+      faceEachOther(character, r);
+      playEventCharClip(c, pickFirstAvailableClip(c, ["Idle_02", "Idle"], "Idle"));
+      Promise.resolve(window.on3DTeacherEncounter?.(n.gender)).catch(() => {}).finally(() => {
+        if (activeTeacher === n) {
+          n.state = "walk";
+          n.cd = 45;
+        }
+      });
+    }
+  } else if (n.state === "talk") {
+    r.rotation.y = Math.atan2(cp.x - r.position.x, cp.z - r.position.z);
+  }
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// ── 동네 순찰 경찰(char_roy_police.glb) — 보도를 순찰하며 낯선 사람 추격 중 구조 ──
+// ════════════════════════════════════════════════════════════════════════════
+const POLICE_MODEL_FILES = ["char_roy_police.glb"];
+const POLICE_WALK_SPEED = 0.52;
+const POLICE_DESPAWN_DIST = 45;
+const POLICE_RESPAWN_SEC = [40, 80];
+let policeNpc = null; // { c, state: "off"|"patrol"|"help", path, d, dir, helpT }
+let policeLoading = false;
+let policeRespawnCd = 15;
+
+function spawnPoliceOfficer(minD = 10, maxD = 30) {
+  if (!policeNpc) return false;
+  const spot = findSidewalkSpot(minD, maxD, 80);
+  if (!spot) return false;
+  const n = policeNpc;
+  n.path = spot.path;
+  n.d = Math.random() * spot.path.len;
+  n.dir = Math.random() < 0.5 ? 1 : -1;
+  const q = pointAlongPolyline(n.path.pts, n.d);
+  n.c.root.position.set(q.x, groundHeightAt(q.x, q.z), q.z);
+  n.c.root.scale.setScalar(CHAR_SCALE);
+  n.c.root.visible = true;
+  n.state = "patrol";
+  playEventCharClip(n.c, "Walking");
+  return true;
+}
+
+function hidePoliceOfficer() {
+  if (!policeNpc) return;
+  policeNpc.c.root.visible = false;
+  policeNpc.state = "off";
+  policeRespawnCd = POLICE_RESPAWN_SEC[0] + Math.random() * (POLICE_RESPAWN_SEC[1] - POLICE_RESPAWN_SEC[0]);
+}
+
+function updatePoliceOfficer(dt) {
+  if (!character) return;
+  if (!policeNpc) {
+    if (policeLoading) return;
+    policeLoading = true;
+    loadFirstModel(POLICE_MODEL_FILES).then((c) => {
+      if (!c) return;
+      policeNpc = { c, state: "off" };
+    });
+    return;
+  }
+  const n = policeNpc, c = n.c, cp = character.position, r = c.root;
+  c.mixer.update(dt);
+  if (n.state === "off") {
+    policeRespawnCd -= dt;
+    if (policeRespawnCd <= 0 && !currentErrand && !flyMode && busFlowState?.phase !== "riding" && !spawnPoliceOfficer()) {
+      policeRespawnCd = 8;
+    }
+    return;
+  }
+  const dRoy = Math.hypot(cp.x - r.position.x, cp.z - r.position.z);
+  if (n.state === "help") {
+    r.rotation.y = Math.atan2(cp.x - r.position.x, cp.z - r.position.z);
+    if (!is3DWorldPaused()) {
+      n.helpT = (n.helpT || 0) - dt;
+      if (n.helpT <= 0) n.state = "patrol";
+    }
+    return;
+  }
+  if (dRoy > POLICE_DESPAWN_DIST) { hidePoliceOfficer(); return; }
+  if (is3DWorldPaused()) return;
+  n.d += POLICE_WALK_SPEED * n.dir * dt;
+  if (n.d <= 0 || n.d >= n.path.len) { n.dir *= -1; n.d = Math.min(n.path.len, Math.max(0, n.d)); }
+  const q = pointAlongPolyline(n.path.pts, n.d);
+  const mx = q.x - r.position.x, mz = q.z - r.position.z;
+  r.position.set(q.x, groundHeightAt(q.x, q.z), q.z);
+  if (Math.hypot(mx, mz) > 1e-4) r.rotation.y = Math.atan2(mx, mz);
+  playEventCharClip(c, "Walking");
+}
 
 // ════════════════════════════════════════════════════════════════════════════
 // ── 금북초등학교 등교~하교 시간(08:30~16:30) 교정·운동장 활동 군중 & 축구 경기 ──
@@ -21173,6 +21408,57 @@ function updateSound(dt) {
     else signalBeepTimer = 0.4;
   }
 }
+// ── 계절별 3D 모험 OST + 친구 이벤트 funny BGM ──
+const BGM_SEASON_FILES = {
+  spring: "sound/ost_spring.m4a",
+  summer: "sound/ost_summer.m4a",
+  autumn: "sound/ost_fall.m4a",
+  fall: "sound/ost_fall.m4a",
+  winter: "sound/ost_winter.m4a",
+};
+const BGM_FUNNY_FILE = "sound/ost_funny.m4a";
+let bgmAudio = null;
+let bgmMode = "ost"; // "ost" | "funny"
+let bgmCurrentSrc = "";
+
+function desiredBgmSrc() {
+  if (bgmMode === "funny") return BGM_FUNNY_FILE;
+  const season = window.getAdventureStatContext?.()?.season || "spring";
+  return BGM_SEASON_FILES[season] || BGM_SEASON_FILES.spring;
+}
+
+function pauseNeighborhoodBgm() {
+  if (bgmAudio && !bgmAudio.paused) {
+    try { bgmAudio.pause(); } catch (err) { /* ignore */ }
+  }
+}
+
+function syncNeighborhoodBgm() {
+  if (!soundOn || document.hidden || !rafId || !isNeighborhoodViewActive()) {
+    pauseNeighborhoodBgm();
+    return;
+  }
+  const src = desiredBgmSrc();
+  if (!bgmAudio) {
+    bgmAudio = new Audio();
+    bgmAudio.loop = true;
+    bgmAudio.volume = 0.3;
+  }
+  if (bgmCurrentSrc !== src) {
+    bgmCurrentSrc = src;
+    bgmAudio.src = src;
+    bgmAudio.currentTime = 0;
+  }
+  if (bgmAudio.paused) {
+    bgmAudio.play().catch(() => {});
+  }
+}
+
+window.set3DBgmMode = function set3DBgmMode(mode) {
+  bgmMode = mode === "funny" ? "funny" : "ost";
+  syncNeighborhoodBgm();
+};
+
 function updateSoundBtn() {
   if (!soundBtnEl) return;
   soundBtnEl.textContent = soundOn ? "🔊 소리" : "🔇 소리";
@@ -21185,9 +21471,11 @@ function setSoundOn(on) {
   if (on) {
     ensureAudio();
     audioCtx?.resume?.();
+    syncNeighborhoodBgm();
   } else {
     audioCtx?.suspend?.();
     stopBusAnnouncement();
+    pauseNeighborhoodBgm();
   }
   updateSoundBtn();
 }
@@ -21195,6 +21483,7 @@ function resumeSoundIfOn() {
   if (!soundOn || document.hidden) return;
   ensureAudio();
   if (audioCtx && audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+  syncNeighborhoodBgm();
 }
 function wireSoundControls() {
   soundBtnEl = document.getElementById("neighborhood3d-sound-btn");
@@ -21216,6 +21505,7 @@ function wireSoundControls() {
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) {
       stopBusAnnouncement();
+      pauseNeighborhoodBgm();
       if (audioCtx) audioCtx.suspend().catch(() => {});
     } else if (rafId && isNeighborhoodViewActive()) {
       resumeSoundIfOn();
@@ -21819,6 +22109,7 @@ function pauseNeighborhood3D() {
   flyUpBtnEl?.classList.remove("pressed");
   flyDownBtnEl?.classList.remove("pressed");
   stopBusAnnouncement();
+  pauseNeighborhoodBgm();
   if (audioCtx && audioCtx.state === "running") audioCtx.suspend().catch(() => {});
 }
 
