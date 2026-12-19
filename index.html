@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Gaegu:wght@400;700&family=Gowun+Dodum&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261219a">
+<link rel="stylesheet" href="style.css?v=20261219b">
 </head>
 <body>
   <header>
@@ -23,6 +23,8 @@
     <div class="save-buttons">
       <button type="button" id="save-btn" class="save-btn">💾 저장</button>
       <button type="button" id="load-btn" class="save-btn">📂 불러오기</button>
+      <button type="button" id="top-help-btn" class="save-btn">❓ 설명보기</button>
+      <button type="button" id="settings-btn" class="save-btn">⚙️ 설정</button>
     </div>
   </header>
 
@@ -41,7 +43,7 @@
         <button type="button" class="nav-btn" data-view="shop">🎒 아이템 보기</button>
         <button type="button" class="nav-btn" data-view="map">🗺️ 지도 보기</button>
         <button type="button" class="nav-btn" data-view="academy">🏫 학원 정보</button>
-        <button type="button" class="nav-btn" data-view="activity">🧹 활동 정보</button>
+        <button type="button" class="nav-btn" data-view="activity" hidden>🧹 활동 정보</button>
         <button type="button" class="nav-btn" data-view="exam" hidden>📝 월말시험</button>
         <button type="button" class="nav-btn" data-view="badges">🏅 배지·도감</button>
         <button type="button" class="nav-btn" data-view="album">📖 앨범</button>
@@ -94,21 +96,27 @@
             <section class="wardrobe-section"><h4>🎒 기타</h4><div class="wardrobe-list" data-slot="etc"></div></section>
           </aside>
         </div>
+        <template id="help-home"><p>이로이의 방이다. 이로이를 클릭하면 기분이나 상태에 따라 말을 걸어 준다. 오른쪽 위 메뉴에서 <b>외출하기</b>(3D 동네 탐험), <b>집안활동</b>(숙제·독서·게임·집안일 돕기), <b>휴대전화</b>, <b>밥먹기</b>(엄마 밥·냉장고 간식), <b>옷장</b>, <b>잠자기</b>(낮잠·저녁까지 자기)를 고를 수 있다.</p></template>
       </div>
 
       <div id="view-schedule" class="view" hidden>
-        <div class="view-head">
-          <h2>📅 이번 주 일정 짜기</h2>
-          <button type="button" class="help-btn" data-help="schedule" data-title="📅 이번 주 일정 짜기">❓ 설명보기</button>
+        <div class="view-head schedule-head-inline">
+          <h2 id="schedule-heading">📅 이번 주 일정 짜기 <span class="schedule-head-sep">-</span> <span id="planner-note" class="planner-note-inline"></span></h2>
         </div>
         <template id="help-schedule"><p>매주 월요일에 월~금 한 주 일정을 짠다. 아래 항목을 원하는 <strong>요일 칸</strong>의 시간으로 끌어다 놓으면 된다.
           등교일엔 정규수업(08:30~, 월·금 12:50 / 화·수·목 13:40 하교)과 이번 주에 등록한 학원 수업이 기본으로 들어가 있다.
           08:50이 넘어서 학교에 도착하면 지각이다. 방과후 수업은 과목을, 돌봄은 프로그램을 고른 뒤 놓는다.
           지난 요일은 잠기고, <strong>오늘과 남은 요일은 일과를 시작하기 전까지 고칠 수 있다.</strong>
           "일과 시작"을 누르면 오늘 일정이 지도에서 진행되고, 일정이 다 끝나면 집에서 무엇을 할지(밖에서 놀기·숙제·독서·게임·잠자기) 고른다.</p></template>
-        <p id="planner-note" class="planner-note"></p>
 
-        <div id="schedule-palette" class="chip-row"></div>
+        <div id="schedule-filter-bar" class="schedule-filter-bar" role="group" aria-label="일정 항목 필터">
+          <button type="button" class="schedule-filter-btn" data-filter="school">🏫 학교 수업</button>
+          <button type="button" class="schedule-filter-btn" data-filter="academy">🏢 학원 수업</button>
+          <button type="button" class="schedule-filter-btn" data-filter="activity">🧹 개인 활동</button>
+          <button type="button" class="schedule-filter-btn" data-filter="all">📋 모두 보기</button>
+        </div>
+
+        <div id="schedule-palette" class="chip-row" hidden></div>
 
         <div id="timetable-wrap">
           <div id="timetable"></div>
@@ -124,6 +132,7 @@
 
       <div id="view-status" class="view" hidden>
         <h2>📊 능력치</h2>
+        <template id="help-status"><p>이로이의 16가지 세부 능력치와 현재 컨디션, 장래희망, 단짝 친구 정보를 한눈에 볼 수 있는 화면이다.</p></template>
         <div id="status-profile" class="status-profile"></div>
         <p id="status-delta-note" class="muted"></p>
         <div id="status-groups" class="status-groups"></div>
@@ -134,7 +143,6 @@
           <h2>🏫 학원정보</h2>
           <span class="view-head-btns">
             <button type="button" id="apply-academy-week-btn" class="help-btn academy-apply-btn">📅 학원일정 등록하기</button>
-            <button type="button" class="help-btn" data-help="academy" data-title="🏫 학원정보">❓ 설명보기</button>
           </span>
         </div>
         <p id="academy-apply-note" class="planner-note" hidden></p>
@@ -150,9 +158,8 @@
       <div id="view-activity" class="view" hidden>
         <div class="view-head">
           <h2>🧹 활동정보</h2>
-          <button type="button" class="help-btn" data-help="activity" data-title="🧹 활동정보">❓ 설명보기</button>
         </div>
-        <template id="help-activity"><p>집이나 동네에서 할 수 있는 방과후 활동들이다. 돈을 벌거나(집안일), 쉬면서 능력치를 올릴 수 있다(나들이).</p></template>
+        <template id="help-activity"><p>집이나 동네에서 할 수 있는 방과후 활동들이다. 돈을 벌거나, 쉬면서 능력치를 올릴 수 있다.</p></template>
         <ul id="activities-info"></ul>
       </div>
 
@@ -161,6 +168,7 @@
           <h2>🗺️ 지도</h2>
           <button type="button" id="map-return-3d-btn" class="help-btn map-return-3d-btn" hidden>↩️ 3D로 돌아가기</button>
         </div>
+        <template id="help-map"><p>금호동 우리집 주변 실제 지도다. 학교·학원·공원 위치와 이로이의 현재 위치를 확인할 수 있고, 오른쪽 아래 이로이 얼굴 버튼을 누르면 내 위치로 돌아온다.</p></template>
         <div class="map-wrap">
           <div id="map"></div>
           <p id="map-live-loc" class="map-live-loc" hidden></p>
@@ -198,7 +206,6 @@
       <div id="view-shop" class="view" hidden>
         <div class="view-head">
           <h2>🎒 아이템 보기</h2>
-          <button type="button" class="help-btn" data-help="shop" data-title="🎒 아이템 보기">❓ 설명보기</button>
         </div>
         <template id="help-shop"><p>동네 상점에서 산 아이템과 옷·방 꾸미기 소품을 모아 보는 곳이다. 착용하거나 사용할 수 있는 아이템은 여기에서 바로 쓰거나 입을 수 있다.</p></template>
         <p id="shop-feedback" class="muted" hidden></p>
@@ -208,7 +215,6 @@
       <div id="view-exam" class="view" hidden>
         <div class="view-head">
           <h2>📝 월말 시험</h2>
-          <button type="button" class="help-btn" data-help="exam" data-title="📝 월말 시험">❓ 설명보기</button>
         </div>
         <template id="help-exam"><p>아래 <b>이로이놀이터</b>에서 <b>한자공부</b>와 <b>코딩 사고 놀이</b> 게임을 해 보자! 끝나면 "시험 끝내기"를 눌러서 결과를 받는다 — 각 과목에서 이번에 올라간 <b>최고 라운드</b>에 따라 능력치와 용돈을 받는다. 한 달에 한 번만 볼 수 있다.</p></template>
         <p id="exam-note" class="muted"></p>
@@ -224,7 +230,6 @@
       <div id="view-album" class="view" hidden>
         <div class="view-head">
           <h2>📖 앨범</h2>
-          <button type="button" class="help-btn" data-help="album" data-title="📖 앨범">❓ 설명보기</button>
         </div>
         <template id="help-album"><p>로이가 자라는 동안 있었던 일이 쌓이는 곳이다. <b>월말 시험</b>을 볼 때마다 그달의 모습(제일 높은 능력치 셋·장래희망·단짝·그때 입던 옷)이 한 장으로 묶여 남는다. 아래쪽 <b>요즘 있었던 일</b>에는 아직 묶이지 않은 최근 기록이 보인다.</p></template>
         <div id="album-head" class="album-head"></div>
@@ -236,7 +241,6 @@
       <div id="view-badges" class="view" hidden>
         <div class="view-head">
           <h2>🏅 배지·도감</h2>
-          <button type="button" class="help-btn" data-help="badges" data-title="🏅 배지·도감">❓ 설명보기</button>
         </div>
         <template id="help-badges"><p>로이가 모은 것들이 모이는 곳이다. <b>배지</b>는 능력치가 자라거나, 동네 장소에 도장을 찍거나, 서울 명소·문화유산에 다녀오거나, 신호를 잘 지키거나, 친구와 친해지면 받는다. 받은 배지 하나를 <b>대표 칭호</b>로 달면 내 방에 보인다.</p><p><b>📮 동네 도감</b>은 거리 모험에서 실제 동네 장소 가까이 가면 도장이 찍히고 퀴즈가 나온다. <b>🏯 서울 명소</b> 중 흥인지문·숭례문·DDP·왕십리역은 거리 모험에서 직접 찾아갈 수 있고(🧭 찾아가기를 누르면 길잡이 이름표가 깜빡인다), 경복궁·창덕궁 같은 곳은 신금호역에서 지하철을 타고 간다. 동네 곳곳에 <b>길고양이</b>와 <b>보물상자</b>도 숨어 있다.</p></template>
         <div id="collection-tabs" class="coll-tabs"></div>
@@ -258,7 +262,6 @@
               </div>
             </span>
             <button type="button" id="neighborhood3d-fullscreen-btn" class="help-btn">⛶ 전체화면</button>
-            <button type="button" class="help-btn" data-help="neighborhood3d" data-title="⚔️ 거리 모험">❓ 설명보기</button>
           </span>
         </div>
         <template id="help-neighborhood3d"><p>이로이가 사는 <b>진짜 동네(금호파크힐스 단지 주변)</b>를 자유롭게 걸어다니며 <b>학교·학원·도서관·편의점·분식집·공원·극동미라주</b>를 직접 방문하고, <b>신금호역</b>에서 지하철(450원)을 타고 압구정·대치·강동·노원 등 원거리 장소에도 다녀올 수 있다. 거리에서 마주치는 <b>불량배·수상한 어른·친구</b>와는 선택지 이벤트가 열리며, 오른쪽 위 <b>📱 휴대전화</b>로 언제든 전화할 수 있다. 화면 <b>왼쪽 절반</b>을 터치·드래그하거나 방향키(←↑↓→)·WASD로 이동하고, <b>오른쪽 절반</b> 드래그로 360° 시점을 돌린다. 배고픔이 70 이상이거나 기력이 15 이하이면 뛸 수 없으니 편의점·간식으로 달래자. <b>113동 우리집</b> 앞으로 돌아오면 집에 들어갈 수 있다.</p><p>현실 2초마다 게임 시각이 1분씩 흐르며 아침·낮·노을·밤 조명과 행인·차량 밀도가 자연스럽게 바뀐다. <b>🔊 소리</b> 버튼으로 동네 소리를 켜고 끌 수 있고, 버스정류장에서 마을·지선버스를 기다려 탑승·하차할 수도 있다. 큰길을 걷다 <b>골목 입구</b>에서 차가 나오면 멈춰서 좌우를 살피자 — 잘 멈추면 용돈을 받는다!</p></template>
@@ -415,6 +418,17 @@
     </div>
   </div>
 
+  <div id="settings-modal" class="help-modal" hidden>
+    <div class="help-card settings-card" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+      <div class="settings-head">
+        <h3 id="settings-title">⚙️ 설정</h3>
+        <button type="button" id="settings-back-btn" class="settings-back-btn" hidden>← 설정 목록</button>
+      </div>
+      <div id="settings-body" class="settings-body"></div>
+      <button type="button" id="settings-close" class="help-close">닫기</button>
+    </div>
+  </div>
+
   <div id="diary-overlay" class="diary-overlay" hidden>
     <article class="diary-note" aria-labelledby="diary-title">
       <header class="diary-head">
@@ -451,7 +465,7 @@
     }
   </script>
   <script type="module" src="neighborhood3d.js?v=20261219a"></script>
-  <script src="main.js?v=20261219a"></script>
+  <script src="main.js?v=20261219b"></script>
   <script src="collection.js?v=20261219a"></script>
   <script src="subway.js?v=20261218s"></script>
   <script>
