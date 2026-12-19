@@ -19488,7 +19488,7 @@ function updateKarina(dt) {
 // ════════════════════════════════════════════════════════════════════════════
 const STRANGER_MODEL_FILES = ["char_stranger.glb", "char_man1.glb"];
 const STRANGER_LOITER_WALK_SPEED = 0.24; // Unsteady_Walk 느린 서성임 속도
-const STRANGER_MEET_RADIUS = 0.7; // 근거리 접근 시 이벤트 활성화
+const STRANGER_MEET_RADIUS = 0.45; // 약 1m 근거리 접근 시 자동 이벤트 발동
 const STRANGER_DESPAWN_DIST = 42;
 const STRANGER_RESPAWN_SEC = [18, 35];
 const STRANGER_CHASE_SEC = 10;
@@ -19569,9 +19569,10 @@ function moveNpcWithCollision(root, dx, dz) {
   root.position.y = groundHeightAt(root.position.x, root.position.z, root.position.y);
 }
 function canMeetStranger() {
+  const jaeiBusy = !!(jaei && (jaei.state === "talking" || jaei.state === "following" || jaei.state === "arrived"));
   return !currentErrand && !flyMode && !knockdownState && !dancing && !is3DWorldPaused()
     && busFlowState?.phase !== "riding" && !streetFriend
-    && !(jaei && jaei.state !== "idle" && jaei.state !== "done" && jaei.state !== "left")
+    && !jaeiBusy
     && (!window.canMeetStranger3D || window.canMeetStranger3D());
 }
 function updateStranger(dt) {
