@@ -1156,55 +1156,87 @@ async function runEventObject(event, clock) {
     label: choice.label,
     value: choice,
   }));
-  const choice = await presentChoice("event-panel", event.title, options, {
-    body: fillTemplate(event.text, vars),
-    tone: "event",
-    speaker: event.speaker ?? "iroi",
-  });
+  const isFriendEvent = state.outdoors && (event.id === "friend_meet" || event.id === "poor_friend");
+  if (isFriendEvent) window.set3DBgmMode?.("funny");
+  try {
+    const choice = await presentChoice("event-panel", event.title, options, {
+      body: fillTemplate(event.text, vars),
+      tone: "event",
+      speaker: event.speaker ?? "iroi",
+    });
 
-  if (event.id === "stranger") {
-    state.recentStranger = {
-      pos: state.charPos ? { ...state.charPos } : null,
-      pos3d: state.outdoors ? window.get3DCharacterPos?.() ?? null : null,
-      called: new Set(),
-    };
-  }
-
-  let result = choice.result;
-  // "🏃 도망간다"(낯선 사람): 3D 거리에서는 패널을 닫고 진짜로 10초 추격을 돌려 잡혔는지 본다.
-  // 추격 동안은 3D 세계가 멈추면 안 되니 worldBusy를 잠깐 내린다. 3D 낯선 사람이 없으면(지도 산책 등) 반반.
-  if (choice.chase) {
-    let outcome = null;
-    if (state.outdoors && window.start3DStrangerChase) {
-      const wasBusy = state.worldBusy;
-      state.worldBusy = false;
-      try { outcome = await window.start3DStrangerChase(); } finally { state.worldBusy = wasBusy; }
+    if (event.id === "stranger") {
+      state.recentStranger = {
+        pos: state.charPos ? { ...state.charPos } : null,
+        pos3d: state.outdoors ? window.get3DCharacterPos?.() ?? null : null,
+        called: new Set(),
+      };
     }
-    if (!outcome) outcome = Math.random() < 0.5 ? "caught" : "escaped";
-    result = outcome === "caught" ? choice.chase.caught : choice.chase.escaped;
-  }
-  if (choice.check) {
-    const stat = state.character.stats[choice.check.stat] ?? 0;
-    const chance = Math.min(0.9, Math.max(0.1, stat / (choice.check.threshold * 2)));
-    result = Math.random() < chance ? choice.success : choice.fail;
-  }
 
-  const effect = nonZeroEffect(resolveEffect(result.effect, vars));
-  const applied = applyEffect(effect);
-  window.onEventResolved?.(event, result); // 배지: 낯선 사람 피하기·착한 일(collection.js)
-  renderStats(state.character);
-  const effectNote = Object.keys(applied).length ? ` (${appliedText(applied)})` : "";
-  const what = event.title.replace(/^[^가-힣]+/u, "").trim();
-  const how = fillTemplate(result.text, vars).replace(/^[^가-힣"0-9A-Za-z]+/u, "").trim();
-  diary(`${/[.!?…]$/.test(what) ? what : `${what}.`} ${how}`);
-  logLine(`${choice.label.replace(/^[^\s가-힣A-Za-z0-9"]+\s/, "")} → ${fillTemplate(result.text, vars)}${effectNote}`);
-  await presentChoice("event-panel", result.crisis ? "⚠️ 위기 발생" : "결과", [{ label: "계속 걷기", value: true }], {
-    body: `${fillTemplate(result.text, vars)}${effectNote}`,
-    tone: result.crisis ? "danger" : "event",
-    speaker: result.speaker ?? event.resultSpeaker ?? "iroi",
-  });
-  if (event.id === "stranger") window.finish3DStrangerEncounter?.(); // 3D 낯선 사람은 이제 떠난다
-  return result.minutes ?? 0;
+    let result = choice.result;
+    // "🏃 도망간다"(낯선 사람): 3D 거리에서는 패널을 닫고 진짜로 10초 추격을 돌려 잡혔는지/경찰에게 구조됐는지 본다.
+    // 추격 동안은 3D 세계가 멈추면 안 되니 worldBusy를 잠깐 내린다. 3D 낯선 사람이 없으면(지도 산책 등) 반반.
+    if (choice.chase) {
+      let outcome = null;
+      if (state.outdoors && window.start3DStrangerChase) {
+        const wasBusy = state.worldBusy;
+        state.worldBusy = false;
+        try { outcome = await window.start3DStrangerChase(); } finally { state.worldBusy = wasBusy; }
+      }
+      if (!outcome) outcome = Math.random() < 0.5 ? "caught" : "escaped";
+      if (event.id === "stranger" && state.recentStranger && state.outdoors) {
+        state.recentStranger.pos3d = window.get3DCharacterPos?.() ?? state.recentStranger.pos3d;
+      }
+      if (outcome === "police") {
+        await presentChoice("event-panel", "👮 경찰 아저씨!", [{ label: "▶", value: true }], {
+          body: `"경찰아저씨! 이상한 사람이 쫓아와요 도와주세요!"`,
+          tone: "danger",
+          speaker: "iroi",
+        });
+        await presentChoice("event-panel", "👮 경찰 아저씨", [{ label: "▶", value: true }], {
+          body: `"그래? 많이 놀랐겠구나 아저씨가 도와줄게 이제 안전할거야."`,
+          tone: "event",
+          speaker: "police_man",
+        });
+        await presentChoice("event-panel", "🕴️ 수상한 어른", [{ label: "▶", value: true }], {
+          body: `"에잇... 도망쳐야겠다."`,
+          tone: "event",
+          speaker: "stranger",
+        });
+        result = {
+          text: "경찰 아저씨가 도와주셔서 다행히 안전하게 도망칠 수 있었다.",
+          effect: { selfEsteem: 3, stress: 5 },
+          minutes: 5,
+        };
+      } else {
+        result = outcome === "caught" ? choice.chase.caught : choice.chase.escaped;
+      }
+    }
+    if (choice.check) {
+      const stat = state.character.stats[choice.check.stat] ?? 0;
+      const chance = Math.min(0.9, Math.max(0.1, stat / (choice.check.threshold * 2)));
+      result = Math.random() < chance ? choice.success : choice.fail;
+    }
+
+    const effect = nonZeroEffect(resolveEffect(result.effect, vars));
+    const applied = applyEffect(effect);
+    window.onEventResolved?.(event, result); // 배지: 낯선 사람 피하기·착한 일(collection.js)
+    renderStats(state.character);
+    const effectNote = Object.keys(applied).length ? ` (${appliedText(applied)})` : "";
+    const what = event.title.replace(/^[^가-힣]+/u, "").trim();
+    const how = fillTemplate(result.text, vars).replace(/^[^가-힣"0-9A-Za-z]+/u, "").trim();
+    diary(`${/[.!?…]$/.test(what) ? what : `${what}.`} ${how}`);
+    logLine(`${choice.label.replace(/^[^\s가-힣A-Za-z0-9"]+\s/, "")} → ${fillTemplate(result.text, vars)}${effectNote}`);
+    await presentChoice("event-panel", result.crisis ? "⚠️ 위기 발생" : "결과", [{ label: "계속 걷기", value: true }], {
+      body: `${fillTemplate(result.text, vars)}${effectNote}`,
+      tone: result.crisis ? "danger" : "event",
+      speaker: result.speaker ?? event.resultSpeaker ?? "iroi",
+    });
+    if (event.id === "stranger") window.finish3DStrangerEncounter?.(); // 3D 낯선 사람은 이제 떠난다
+    return result.minutes ?? 0;
+  } finally {
+    if (isFriendEvent) window.set3DBgmMode?.("ost");
+  }
 }
 
 async function runEventById(eventId, clock) {
@@ -6989,9 +7021,11 @@ window.grantAdventureReward = grantAdventureReward;
 // 비행화 높으면 불량배가 늘어나는 식) 읽어가는 값들
 function getAdventureStatContext() {
   const c = state.character;
-  if (!c) return { day: state.day ?? 1, insa: 0, social: 0, stress: 0, delinquency: 0, hunger: 20, staminaNow: 100, wallet: 0, clockMin: FREE_DAY_START_MIN, outdoors: false, nextGoal: null, highHunger: HIGH_HUNGER, lowStaminaRunLock: LOW_STAMINA_RUN_LOCK };
+  const season = seasonForDay(state.day ?? 1);
+  if (!c) return { day: state.day ?? 1, season, insa: 0, social: 0, stress: 0, delinquency: 0, hunger: 20, staminaNow: 100, wallet: 0, clockMin: FREE_DAY_START_MIN, outdoors: false, nextGoal: null, highHunger: HIGH_HUNGER, lowStaminaRunLock: LOW_STAMINA_RUN_LOCK };
   return {
     day: state.day ?? 1,
+    season,
     insa: c.stats.insa ?? 0,
     social: c.stats.social ?? 0,
     stress: c.condition.stress ?? 0,
@@ -7199,6 +7233,31 @@ window.noteStranger3DMet = function noteStranger3DMet() {
   state.stranger3DToday = rec;
 };
 
+// 거리에서 선생님(남/여)과 마주쳤을 때 대화
+window.on3DTeacherEncounter = async function on3DTeacherEncounter(gender = "female") {
+  if (!state.character || state.worldBusy || window.isErrandActive?.()) return;
+  ensureTodayInitialized();
+  const speaker = gender === "male" ? "teacher_man" : "teacher_woman";
+  const heading = "👩‍🏫 선생님";
+  const goal = nextScheduledGoal3D();
+  const iroiReply = goal
+    ? `네 선생님~ 저 지금 ${goal.label} 하러 가고 있어요!`
+    : "네 선생님~ 그냥 돌아다니고 있어요 선생님~";
+  state.worldBusy = true;
+  try {
+    await sayLines3D([
+      { who: speaker, text: "어 로이야, 어디 가니??" },
+      { who: "iroi", text: iroiReply },
+      { who: speaker, text: "그래 로이야~ 너무 늦지 않게 들어가고 학교에서 보자~~" },
+    ], heading);
+    logLine("🏫 동네에서 선생님을 만나 반갑게 인사했다");
+    diary("동네에서 학교 선생님을 만나서 반갑게 인사를 드렸다.");
+  } finally {
+    state.worldBusy = false;
+    renderHomeHub();
+  }
+};
+
 // 마주쳤을 때 — { choice: "play" | "later" | "ignore", friendId, name } (대화를 못 띄우면 null)
 // ── 넘어져 누워 있는 친구 돕기 (3D 거리 모험, neighborhood3d.js updateFallenFriend) ──
 // 길에 gf/bf 친구가 누워 있고(SideLying_Reach_Help · Prone_Reach_Help), 다가가면 시작된다.
@@ -7339,6 +7398,7 @@ window.runStreetFriendMeet3D = async function runStreetFriendMeet3D({ gender, pa
   const who = `friend_${friend.id}`;
   const heading = `${friend.icon ?? "🧒"} ${friend.name}`;
   state.worldBusy = true;
+  window.set3DBgmMode?.("funny");
   try {
     await sayLines3D([
       { who: "iroi", text: `어?? ${nameWithI(friend.name)}잖아? 안녕 어디가고있어??` },
@@ -7380,6 +7440,7 @@ window.runStreetFriendMeet3D = async function runStreetFriendMeet3D({ gender, pa
     saveGame();
     return { choice: "ignore", friendId: friend.id, name: friend.name };
   } finally {
+    window.set3DBgmMode?.("ost");
     state.worldBusy = false;
     renderHomeHub();
   }
@@ -7393,6 +7454,7 @@ window.runStreetFriendHangout3D = async function runStreetFriendHangout3D({ frie
   const who = friend ? `friend_${friend.id}` : "iroi";
   const heading = `🌳 ${parkName}`;
   state.worldBusy = true;
+  window.set3DBgmMode?.("funny");
   try {
     await sayLines3D([{ who, text: `${parkName} 도착! 우리 신나게 놀자~`, reply: "놀자!" }], heading);
     await window.startHangoutDance3D?.();
@@ -7426,6 +7488,7 @@ window.runStreetFriendHangout3D = async function runStreetFriendHangout3D({ frie
     }
     saveGame();
   } finally {
+    window.set3DBgmMode?.("ost");
     window.stopHangoutDance3D?.();
     if (typeof hideScene === "function") hideScene();
     state.worldBusy = false;
