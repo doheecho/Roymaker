@@ -1351,6 +1351,14 @@
   "width": 31.75,
   "depth": 28
  },
+ "models/place_국립현대미술관.glb": {
+  "file": "img/skyview/place_국립현대미술관.webp",
+  "hash": "296e509cbe",
+  "minX": -85.852,
+  "minZ": -103.723,
+  "width": 181.675,
+  "depth": 199.039
+ },
  "models/place_굿모닝시티.glb": {
   "file": "img/skyview/place_굿모닝시티.webp",
   "hash": "9dbf5f1f37",
@@ -2046,6 +2054,14 @@
   "minZ": -19.344,
   "width": 40.833,
   "depth": 38.667
+ },
+ "models/place_서울시청.glb": {
+  "file": "img/skyview/place_서울시청.webp",
+  "hash": "6a4c20f932",
+  "minX": -68,
+  "minZ": -94,
+  "width": 144.087,
+  "depth": 190.792
  },
  "models/place_설내옥.glb": {
   "file": "img/skyview/place_설내옥.webp",
