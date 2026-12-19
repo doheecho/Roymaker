@@ -175,6 +175,15 @@ def optimize_one(path, texture_size):
     return True
 
 
+def is_excluded_path(path):
+    """models/valued/ 폴더 안의 파일은 최적화 대상에서 제외한다."""
+    parts = os.path.normpath(path).replace("\\", "/").split("/")
+    for i in range(len(parts) - 1):
+        if parts[i] == "models" and parts[i + 1] == "valued":
+            return True
+    return False
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("files", nargs="*", help="최적화할 .glb 파일 경로(들)")
@@ -182,7 +191,7 @@ def main():
     parser.add_argument("--new", action="store_true", help="--dir 안에서 아직 최적화 안 된 .glb만 처리(이미 된 건 다시 압축하지 않음)")
     parser.add_argument("--dir", default="models", help="--all일 때 뒤질 폴더 (기본: models)")
     parser.add_argument("--texture-size", type=int, default=1024, help="텍스처 최대 한 변 픽셀 (기본: 1024)")
-    parser.add_argument("--force", action="store_true", help="기본 제외 목록(mom.glb 등)도 처리")
+    parser.add_argument("--force", action="store_true", help="기본 제외 목록(mom.glb, models/valued 등)도 처리")
     args = parser.parse_args()
 
     if not check_gltf_transform_available():
@@ -194,15 +203,20 @@ def main():
     if args.new:
         for name in sorted(os.listdir(args.dir)):
             full = os.path.join(args.dir, name)
-            if name.endswith(".glb") and name not in DEFAULT_SKIP and not is_already_optimized(full):
+            if os.path.isdir(full):
+                continue
+            if name.endswith(".glb") and name not in DEFAULT_SKIP and not is_excluded_path(full) and not is_already_optimized(full):
                 targets.append(full)
         if not targets:
             print("최적화할 새 glb가 없다 — 모두 이미 최적화돼 있다.")
             sys.exit(0)
     if args.all:
         for name in sorted(os.listdir(args.dir)):
-            if name.endswith(".glb"):
-                targets.append(os.path.join(args.dir, name))
+            full = os.path.join(args.dir, name)
+            if os.path.isdir(full):
+                continue
+            if name.endswith(".glb") and (args.force or not is_excluded_path(full)):
+                targets.append(full)
 
     if not targets:
         parser.print_help()
@@ -214,6 +228,10 @@ def main():
         if not os.path.exists(path):
             print(f"{path}: 파일이 없다")
             failed += 1
+            continue
+        if is_excluded_path(path) and not args.force:
+            print(f"{path}\n  건너뜀(최적화 제외 폴더: models/valued)")
+            skipped += 1
             continue
         print(f"{path}")
         if base in DEFAULT_SKIP and not args.force:
