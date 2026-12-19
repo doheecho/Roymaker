@@ -419,7 +419,7 @@ export const PLACES = [
   { id: 536, name: "", floors: 15, type: "식당", x: 1695.5, z: -1088.8, model: "models/place_블루라군.glb", rotationDeg: -1.8, scaleRatio: 1.4 },
   { id: 537, name: "", floors: 15, type: "식당", x: 1883, z: -818.7, model: "models/place_서울숲삼부상가.glb" },
   { id: 538, name: "숭례문", floors: 15, type: "기타", x: -6748.4, z: -899.2, model: "models/place_숭례문.glb", rotationDeg: -111.5, scaleRatio: 1.5 },
-  { id: 539, name: "광화문", floors: 15, type: "", x: -6529.3, z: -3716.4, model: "models/place_광화문.glb", rotationDeg: 0.7, scaleRatio: 1.5 },
+  { id: 539, name: "광화문", floors: 15, type: "", x: -6529.3, z: -3716.4, model: "models/place_광화문6.glb", rotationDeg: 0.7, scaleRatio: 1.5 },
   { id: 540, name: "근정전", floors: 15, type: "", x: -6522.2, z: -4137, model: "models/place_근정전.glb", rotationDeg: -3.2, scaleRatio: 1.5 },
   { id: 541, name: "금남시장", floors: 15, type: "상가", x: -255.4, z: 1034.5, model: "models/place_금남시장.glb", rotationDeg: -2.6 },
   { id: 542, name: "장충체육관", floors: 5, type: "기타", x: -2407.1, z: -656.1, model: "models/place_장충체육관.glb", scaleRatio: 1.5 },
