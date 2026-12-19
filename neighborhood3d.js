@@ -17,7 +17,8 @@ import * as TS from "./terrain_shapes.js?v=20261207b";
 import { BG_HOUSES, BG_HOUSE_TINTS } from "./bg_houses_data.js?v=20261207a";
 import { buildBgHouses, bakeGlbGeometry } from "./bg_houses.js?v=20261212b";
 import { createCityFill } from "./city_fill.js?v=20261212c";
-import { createWalkCollision } from "./walk_collision.js?v=20261214a";
+import { createWalkCollision } from "./walk_collision.js?v=20261220a";
+import { createGlbSurface } from "./glb_surface.js?v=20261220a";
 import { buildAptComplexes, getLowAptKit } from "./apt_complexes.js?v=20261211a";
 
 let bgHouseSystem = null;
@@ -13224,13 +13225,37 @@ function fenceHitMoving(curX, curZ, x, z, onlyFortress = false) {
   return false;
 }
 // ── 걷기 충돌(건물·담·난간 + 차) ──
+// ── GLB 윗면 밟기(경복궁 월대·기단·계단, 성벽 위) ──
+// 모델 안의 "누운 면"을 밟을 수 있는 바닥으로 색인해 둔다. 지형(getTerrainY)과 물은 뺀다 —
+// 지형 단차는 TERRAIN_STEP_MAX 규칙이, 물은 수영이 맡는다.
+let glbSurface = null;
+function initGlbSurface() {
+  if (glbSurface || !scene) return;
+  glbSurface = createGlbSurface({
+    scene,
+    worldScale: WORLD_SCALE,
+    isExcluded: (o) => {
+      if (waterMeshes.includes(o)) return true;
+      for (let q = o; q; q = q.parent) if (q === glbTerrain) return true;
+      return false;
+    },
+  });
+}
+// 벽을 어느 바닥 기준으로 자를지 walk_collision.js에 알려 준다.
+// (계단 챌면은 아래 디딤판 기준이라 안 잘리고, 월대 위 난간은 월대 기준이라 제대로 잘린다)
+function glbSurfaceBelow(x, z, y) {
+  if (!glbSurface) initGlbSurface();
+  return glbSurface ? glbSurface.topBelow(x, z, y) : null;
+}
 let walkCollision = null;
 function initWalkCollision() {
   if (walkCollision || !scene) return;
+  initGlbSurface();
   walkCollision = createWalkCollision({
     scene,
     worldScale: WORLD_SCALE,
     groundHeightAt: (x, z) => groundHeightAt(x, z),
+    surfaceBelow: glbSurfaceBelow,
     // 지형(산·언덕 경사면)과 물은 벽이 아니다 — 지형 단차는 TERRAIN_STEP_MAX 규칙이 맡는다
     isExcluded: (o) => {
       if (waterMeshes.includes(o)) return true;
@@ -13254,11 +13279,18 @@ function blockedByVehicle(x, z, footRaw) {
   }
   return false;
 }
+// 발이 "지금 밟고 선 바닥"에서 몇 m 떠 있나 — 프레임마다 한 번만 잰다.
+// (월대·기단·계단 디딤판 위에 서 있으면 0이라, 바로 앞 챌면에 걸리지 않는다)
+let royFootRaw = 0;
+function updateRoyFootHeight() {
+  if (!character) { royFootRaw = 0; return; }
+  const standY = walkSurfaceAt(character.position.x, character.position.z, character.position.y).y;
+  royFootRaw = Math.max(0, (character.position.y - standY) / WORLD_SCALE);
+}
 function walkBlockedAt(x, z) {
-  const footRaw = jumping ? Math.max(0, (character.position.y - groundHeightAt(x, z, character.position.y)) / WORLD_SCALE) : 0;
-  if (blockedByVehicle(x, z, footRaw)) return true;
+  if (blockedByVehicle(x, z, royFootRaw)) return true;
   if (!walkCollision) initWalkCollision();
-  return !!walkCollision && walkCollision.blocked(x, z, footRaw);
+  return !!walkCollision && walkCollision.blocked(x, z, royFootRaw, character?.position.y ?? null);
 }
 
 // 방향키·WASD·화면 왼쪽 절반 터치 조이스틱은 모두 "지금 카메라가 보는 방향(camYaw)"을 기준으로 움직인다.
@@ -13269,6 +13301,7 @@ function updateMovement(dt) {
   characterMoving = false;
   if (knockdownImmunity > 0) knockdownImmunity = Math.max(0, knockdownImmunity - dt);
   if (!character || dancing) return;
+  updateRoyFootHeight();
   if (flyLanding) return;
   if (knockdownState) {
     knockdownTimer += dt;
@@ -13510,10 +13543,23 @@ function swimSurfaceAt(x, z) {
   return sy;
 }
 // 발 높이 기준 바닥 — 물속이면 수면, 다리 위·땅이면 그 바닥. { y, water }
+// 여기에 GLB 윗면(경복궁 월대·기단·계단 디딤판, 성벽 위)도 바닥 후보로 넣는다.
+// 지금 발 높이에서 한 걸음에 오를 수 있는 턱(TERRAIN_STEP_MAX) 이하인 것만 고르기 때문에,
+//  · 계단은 걸어가면 한 단씩 올라가고
+//  · 그보다 높은 턱은 점프로 발이 떠야(refY가 올라가야) 비로소 올라설 수 있고
+//  · 땅에서 걷는 중에 지붕으로 순간이동하지 않는다.
 function walkSurfaceAt(x, z, refY) {
   const g = groundHeightAt(x, z, refY);
+  let y = g;
+  if (!glbSurface) initGlbSurface();
+  if (glbSurface) {
+    // refY(지금 발 높이)가 없는 호출은 지면 기준으로만 한 단 올라설 수 있다고 본다
+    const base = refY == null ? g : Math.max(refY, g);
+    const top = glbSurface.topAt(x, z, base, TERRAIN_STEP_MAX);
+    if (top !== null && top > y) y = top;
+  }
   const sw = swimSurfaceAt(x, z);
-  return sw !== null && g < sw ? { y: sw, water: true } : { y: g, water: false };
+  return sw !== null && y < sw ? { y: sw, water: true } : { y, water: false };
 }
 // 수영 동작은 엉덩이가 앞으로 미끄러져 나가는(루트 모션) 동작이라, 반복할 때마다 뒤로 "툭" 돌아간다 —
 // 이동은 코드가 하니 엉덩이의 앞뒤·좌우 이동만 첫 프레임 값으로 고정한다(높이는 그대로).
@@ -13824,7 +13870,11 @@ function animate() {
   const ridingNow = busFlowState?.phase === "riding";
   const rideDt = ridingNow ? dt * busSpeedMultiplier : dt;
   updateMovement(dt);
-  if (character && !flyMode) { if (!walkCollision && ready) initWalkCollision(); walkCollision?.update(dt, character.position.x, character.position.z); }
+  if (character && !flyMode) {
+    if (!walkCollision && ready) initWalkCollision();
+    walkCollision?.update(dt, character.position.x, character.position.z);
+    glbSurface?.update(dt, character.position.x, character.position.z);
+  }
   updateAnimTestChars(dt);
   updateFreeRoamClock(ridingNow ? dt * BUS_RIDE_CLOCK_SLOWDOWN * busSpeedMultiplier : dt);
   updateHomeReturnTrigger();
@@ -19562,7 +19612,7 @@ function hideStranger() {
 function moveNpcWithCollision(root, dx, dz) {
   const x = root.position.x, z = root.position.z;
   const nx = x + dx, nz = z + dz;
-  const hit = (a, b) => !!walkCollision && walkCollision.blocked(a, b, 0);
+  const hit = (a, b) => !!walkCollision && walkCollision.blocked(a, b, 0, root.position.y);
   if (!hit(nx, nz) || hit(x, z)) root.position.set(nx, root.position.y, nz);
   else if (!hit(nx, z)) root.position.x = nx;
   else if (!hit(x, nz)) root.position.z = nz;
@@ -21698,6 +21748,11 @@ async function initNeighborhood3D() {
     window.__nbDebug = {
       scene, camera, renderer, getTerrainY, groundHeightAt, keys,
       getCharacter: () => character,
+      // GLB 윗면 밟기 점검용 — 지형 높이와 "실제로 밟는 높이"가 어떻게 다른지 본다
+      getWalkSurface: (x, z, refY = null) => walkSurfaceAt(x, z, refY),
+      getGlbTop: (x, z, refY, reach = TERRAIN_STEP_MAX) => (glbSurface ? glbSurface.topAt(x, z, refY, reach) : null),
+      getFootRaw: () => royFootRaw,
+      isWalkBlocked: (x, z) => walkBlockedAt(x, z),
       getMom: () => mom,
       getSidewalkTaperSpots: () => sidewalkTaperSpots.slice(),
       // 행인 횡단 상태(작은 길 무단 횡단 점검용)

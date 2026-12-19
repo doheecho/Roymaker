@@ -6,11 +6,17 @@
 //   솟지 않으니 안 잘리고(옹벽은 지금처럼 단차 규칙이 맡는다), 위에 난간이 있으면 그 난간만 잡힌다.
 // · 칸마다 "어느 높이들이 막혔나"를 비트로 적어 둔다 — 몸이 차지하는 높이(발~머리)에 걸린 것만 막는다.
 //   그래서 나뭇잎·문주 윗보·고가 밑처럼 머리 위에만 있는 것은 안 막고, 점프로 발이 울타리·담보다 높이 뜨면 넘어간다.
+// · 벽을 어느 바닥 기준으로 자를지는 glb_surface.js가 알려 주는 "그 벽 밑동 바로 아래 윗면"을 쓴다.
+//   계단 챌면은 아래 디딤판 기준이 되어 안 잘리고(그래서 디딤판에 서 있으면 안 막힌다),
+//   월대·기단 위 난간은 그 단 기준이 되어 제대로 잘린다.
+// · 칸마다 "그 칸에서 가장 높은 벽 꼭대기"도 적어 둔다 — 발이 그 꼭대기보다 높으면(성벽 위에
+//   올라섰을 때처럼) 그 칸은 더 이상 막지 않는다. 안 그러면 성벽 위에 올라가 놓고 가장자리에서
+//   자기 발밑 벽에 막혀 못 걷는다.
 // · 로이 둘레만 필요할 때 계산한다(칸 묶음 단위). 도시 채우기처럼 나중에 생기는 메시가 있어서
 //   정적 메시 수가 바뀌면 계산해 둔 것을 버리고 다시 한다.
 import * as THREE from "three";
 
-export function createWalkCollision({ scene, worldScale, groundHeightAt, isExcluded = () => false }) {
+export function createWalkCollision({ scene, worldScale, groundHeightAt, surfaceBelow = null, isExcluded = () => false }) {
   const WS = worldScale;
   const CELL = 0.4 * WS; // 칸 한 변(실제 0.4m)
   const CH = 48; // 칸 묶음 한 변의 칸 수
@@ -133,9 +139,17 @@ export function createWalkCollision({ scene, worldScale, groundHeightAt, isExclu
     }
     return e[2];
   }
+  // 벽 밑동(yBase) 바로 아래에 있는 바닥. GLB 윗면(월대·기단·계단 디딤판)이 있으면 그것을 쓴다.
+  const SIDE_TOL = 0.15 * WS;
+  function sideGround(x, z, yBase) {
+    const terr = groundCached(x, z);
+    if (!surfaceBelow) return terr;
+    const top = surfaceBelow(x, z, yBase + SIDE_TOL);
+    return top !== null && top > terr ? top : terr;
+  }
   // 삼각형 하나를 칸 묶음 grid에 찍는다
   const _n = new THREE.Vector3(), _e1 = new THREE.Vector3(), _e2 = new THREE.Vector3();
-  function stampTri(grid, ox, oz, a, b, c) {
+  function stampTri(grid, tops, ox, oz, a, b, c) {
     _e1.subVectors(b, a); _e2.subVectors(c, a);
     _n.crossVectors(_e1, _e2);
     const len = _n.length();
@@ -147,8 +161,8 @@ export function createWalkCollision({ scene, worldScale, groundHeightAt, isExclu
     const hl = Math.hypot(_n.x, _n.z) || 1;
     const off = 0.5 * WS;
     const ox1 = (_n.x / hl) * off, oz1 = (_n.z / hl) * off;
-    const g = Math.max(groundCached(mx + ox1, mz + oz1), groundCached(mx - ox1, mz - oz1));
     const ymin = Math.min(a.y, b.y, c.y), ymax = Math.max(a.y, b.y, c.y);
+    const g = Math.max(sideGround(mx + ox1, mz + oz1, ymin), sideGround(mx - ox1, mz - oz1, ymin));
     for (let li = 0; li < LEVELS.length; li++) {
       const y = g + LEVELS[li] * WS;
       if (y < ymin || y > ymax) continue;
@@ -169,12 +183,14 @@ export function createWalkCollision({ scene, worldScale, groundHeightAt, isExclu
         if (ix < 0 || iz < 0 || ix >= CH || iz >= CH) continue;
         const k = iz * CH + ix;
         grid[k] |= 1 << li;
+        if (ymax > tops[k]) tops[k] = ymax; // 이 칸에서 가장 높은 벽 꼭대기
       }
     }
   }
 
   function buildChunk(cx, cz) {
     const grid = new Uint8Array(CH * CH);
+    const tops = new Float32Array(CH * CH).fill(-Infinity);
     const ox = cx * CHW, oz = cz * CHW;
     const ex = ox + CHW, ez = oz + CHW;
     const key = cx + "," + cz;
@@ -190,41 +206,53 @@ export function createWalkCollision({ scene, worldScale, groundHeightAt, isExclu
           if (Math.max(b[i * 4 + 2] - b[i * 4], b[i * 4 + 3] - b[i * 4 + 1]) < MIN_FOOTPRINT) continue;
           mesh.getMatrixAt(i, _m);
           _m.premultiply(mesh.matrixWorld);
-          for (let t = 0; t < n; t++) { triVerts(g, t, _m, _a, _b, _c); stampTri(grid, ox, oz, _a, _b, _c); }
+          for (let t = 0; t < n; t++) { triVerts(g, t, _m, _a, _b, _c); stampTri(grid, tops, ox, oz, _a, _b, _c); }
         }
       } else {
         const list = buckets(mesh).get(key);
         if (!list) continue;
-        for (const t of list) { triVerts(g, t, mesh.matrixWorld, _a, _b, _c); stampTri(grid, ox, oz, _a, _b, _c); }
+        for (const t of list) { triVerts(g, t, mesh.matrixWorld, _a, _b, _c); stampTri(grid, tops, ox, oz, _a, _b, _c); }
       }
     }
-    return grid;
+    return { grid, tops };
   }
 
-  function levelAt(x, z) {
+  function chunkAt(x, z) {
     const cx = Math.floor(x / CHW), cz = Math.floor(z / CHW);
     const key = cx + "," + cz;
-    let grid = chunks.get(key);
-    if (!grid) {
+    let ck = chunks.get(key);
+    if (!ck) {
       if (!meshes) meshes = collectMeshes();
-      grid = buildChunk(cx, cz);
-      chunks.set(key, grid);
+      ck = buildChunk(cx, cz);
+      chunks.set(key, ck);
     }
     const ix = Math.floor((x - cx * CHW) / CELL), iz = Math.floor((z - cz * CHW) / CELL);
-    return grid[iz * CH + ix];
+    return { ck, k: iz * CH + ix };
+  }
+  function levelAt(x, z) {
+    const { ck, k } = chunkAt(x, z);
+    return ck.grid[k];
   }
 
   const R = 0.18 * WS; // 몸 반지름(실제 약 18cm)
   const OFFS = [[0, 0], [R, 0], [-R, 0], [0, R], [0, -R]];
-  // footHeightRaw: 지금 발이 바닥에서 몇 m(실제) 떠 있나 — 몸이 차지하는 높이(발+0.1 ~ 발+키)에 걸린 칸만 막는다
-  function blocked(x, z, footHeightRaw = 0) {
+  // footHeightRaw: 지금 발이 "밟고 선 바닥"에서 몇 m(실제) 떠 있나 — 몸이 차지하는 높이(발+0.1 ~
+  //   발+키)에 걸린 칸만 막는다.
+  // footWorldY: 발의 실제 높이(월드). 발이 그 칸 벽 꼭대기보다 높으면(성벽·월대 위에 올라섰거나
+  //   점프로 턱을 넘어 그 위에 섰으면) 그 칸은 더 이상 막지 않는다 — 안 그러면 올라가 놓고
+  //   제 발밑 벽에 갇힌다.
+  const TOP_EPS = 0.05 * WS;
+  function blocked(x, z, footHeightRaw = 0, footWorldY = null) {
     let mask = 0;
     for (let li = 0; li < LEVELS.length; li++) {
       if (LEVELS[li] >= footHeightRaw + 0.1 && LEVELS[li] <= footHeightRaw + BODY) mask |= 1 << li;
     }
     if (!mask) return false;
     for (const [dx, dz] of OFFS) {
-      if (levelAt(x + dx, z + dz) & mask) return true;
+      const { ck, k } = chunkAt(x + dx, z + dz);
+      if (!(ck.grid[k] & mask)) continue;
+      if (footWorldY !== null && footWorldY >= ck.tops[k] - TOP_EPS) continue;
+      return true;
     }
     return false;
   }
