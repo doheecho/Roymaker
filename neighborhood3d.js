@@ -4384,22 +4384,51 @@ function getGroundZoneTexture(kind) {
       g.fillRect(rnd() * 256, rnd() * 256, 1.4, 1.4);
     }
   } else {
-    // 박석: 크기·모양이 제각각인 돌을 맞물려 깐 바닥. 줄눈이 넓고 밝다
-    g.fillStyle = "#cfcdc6";          // 줄눈(밝은 회백)
+    // 박석(薄石): 크기·모양이 제각각인 돌을 맞물려 깐 바닥.
+    // 멀리서도 "돌을 깔았다"가 분명히 보이도록 줄눈을 짙게 깔고, 돌마다 밝기를 넓게 흩뜨린 뒤
+    // 위쪽 모서리는 밝게·아래쪽은 어둡게 칠해 도톰한 느낌을 준다.
+    g.fillStyle = "#6f6d67";          // 줄눈(짙은 회색) — 돌 사이가 또렷하게 갈라져 보인다
     g.fillRect(0, 0, 256, 256);
-    const cols = ["#b4b2ab", "#bdbbb3", "#a9a79f", "#c2bfb6", "#aeaca4", "#b8b5ac"];
+    const cols = ["#a9a69d", "#b6b3aa", "#9c998f", "#c0bcb2", "#aeaba1", "#b9b6ac", "#939087", "#c7c3b8"];
     const N = 7, cell = 256 / N;
     const jx = [], jz = [];
-    for (let r = 0; r <= N; r++) { jx.push([]); jz.push([]); for (let q = 0; q <= N; q++) { jx[r].push(q * cell + (rnd() - 0.5) * cell * 0.55); jz[r].push(r * cell + (rnd() - 0.5) * cell * 0.55); } }
+    for (let r = 0; r <= N; r++) {
+      jx.push([]); jz.push([]);
+      for (let q = 0; q <= N; q++) {
+        jx[r].push(q * cell + (rnd() - 0.5) * cell * 0.6);
+        jz[r].push(r * cell + (rnd() - 0.5) * cell * 0.6);
+      }
+    }
     for (let r = 0; r < N; r++) for (let q = 0; q < N; q++) {
-      g.fillStyle = cols[Math.floor(rnd() * cols.length)];
-      g.beginPath();
-      g.moveTo(jx[r][q], jz[r][q]);
-      g.lineTo(jx[r][q + 1], jz[r][q + 1]);
-      g.lineTo(jx[r + 1][q + 1], jz[r + 1][q + 1]);
-      g.lineTo(jx[r + 1][q], jz[r + 1][q]);
-      g.closePath();
-      g.fill();
+      const ax = jx[r][q], az = jz[r][q];
+      const bx = jx[r][q + 1], bz = jz[r][q + 1];
+      const cx2 = jx[r + 1][q + 1], cz2 = jz[r + 1][q + 1];
+      const dx = jx[r + 1][q], dz2 = jz[r + 1][q];
+      const base = cols[Math.floor(rnd() * cols.length)];
+      const path = () => {
+        g.beginPath(); g.moveTo(ax, az); g.lineTo(bx, bz); g.lineTo(cx2, cz2); g.lineTo(dx, dz2); g.closePath();
+      };
+      // 돌 몸통 — 위가 밝고 아래가 어두운 결(도톰해 보이게)
+      const grad = g.createLinearGradient(0, az, 0, cz2);
+      grad.addColorStop(0, base);
+      grad.addColorStop(1, "rgba(0,0,0,0.001)");
+      path(); g.fillStyle = base; g.fill();
+      path(); g.fillStyle = grad; g.globalAlpha = 1; g.fill();
+      path(); g.fillStyle = "rgba(0,0,0,0.13)"; g.globalAlpha = 0.5; g.fill(); g.globalAlpha = 1;
+      path(); g.fillStyle = base; g.globalAlpha = 0.72; g.fill(); g.globalAlpha = 1;
+      // 돌 테두리 — 줄눈 쪽으로 한 번 더 어둡게 눌러 경계를 또렷하게
+      path(); g.strokeStyle = "rgba(60,58,54,0.55)"; g.lineWidth = 2.2; g.stroke();
+      // 윗 모서리 하이라이트
+      g.beginPath(); g.moveTo(ax, az); g.lineTo(bx, bz);
+      g.strokeStyle = "rgba(255,255,250,0.30)"; g.lineWidth = 1.6; g.stroke();
+      // 돌 표면 잔 알갱이
+      for (let k = 0; k < 10; k++) {
+        const t1 = rnd(), t2 = rnd();
+        const px = ax + (bx - ax) * t1 + (dx - ax) * t2;
+        const pz = az + (bz - az) * t1 + (dz2 - az) * t2;
+        g.fillStyle = rnd() < 0.5 ? "rgba(255,255,255,0.20)" : "rgba(40,38,34,0.20)";
+        g.fillRect(px, pz, 1.6, 1.6);
+      }
     }
   }
   const tex = new THREE.CanvasTexture(c);
@@ -4467,6 +4496,60 @@ function buildGroundZones() {
     scene.add(mesh);
     console.info(`[바닥] ${zone.name || kind} — 삼각형 ${fine.length}개`);
   });
+}
+
+// ── 궁궐 관람객이 돌아다닐 길 ──────────────────────────────────────
+// 경복궁은 관광지라 길가보다 사람이 많고, 보도만 따라 줄지어 걷는 게 아니라 마당 전체를
+// 자유롭게 돌아다닌다. 그래서 바닥 구역(흙마당·박석) 안을 가로지르는 길을 무작위로 여럿
+// 깔아 둔다 — 행인은 pedPaths 위에서 생기므로, 길이 그물처럼 깔리면 마당 전체에 퍼진다.
+// 가운데 어도(kind:"palace")에도 길을 하나 깔아 사람이 걸어 다니게 한다.
+const PALACE_PATHS_PER_ZONE = 22;  // 구역 하나에 까는 가로지르기 길 수
+function buildPalaceVisitorPaths() {
+  const sampleStep = 3.2 * WORLD_SCALE;
+  const pushPath = (ptsW, width) => {
+    if (ptsW.length < 2) return;
+    const cum = [0];
+    for (let i = 1; i < ptsW.length; i++) cum.push(cum[i - 1] + Math.hypot(ptsW[i][0] - ptsW[i - 1][0], ptsW[i][1] - ptsW[i - 1][1]));
+    pedPaths.push({
+      pts: ptsW, ys: ptsW.map(([x, z]) => getTerrainY(x, z) + GROUND_ZONE_Y),
+      cum, len: cum[cum.length - 1], w: width,
+    });
+  };
+  const sampleLine = (ax, az, bx, bz) => {           // raw 좌표 두 점을 잇는 폴리라인(월드)
+    const n = Math.max(2, Math.ceil(Math.hypot(bx - ax, bz - az) * WORLD_SCALE / sampleStep));
+    const out = [];
+    for (let i = 0; i <= n; i++) {
+      const t = i / n;
+      out.push([(ax + (bx - ax) * t) * WORLD_SCALE, (az + (bz - az) * t) * WORLD_SCALE]);
+    }
+    return out;
+  };
+  let made = 0;
+  for (const zone of GROUND_ZONES) {
+    const xs = zone.pts.map((q) => q[0]), zs = zone.pts.map((q) => q[1]);
+    const minX = Math.min(...xs), maxX = Math.max(...xs), minZ = Math.min(...zs), maxZ = Math.max(...zs);
+    const inside = () => {                            // 구역 안 아무 점이나
+      for (let t = 0; t < 40; t++) {
+        const x = minX + Math.random() * (maxX - minX);
+        const z = minZ + Math.random() * (maxZ - minZ);
+        if (pointInPolygon(x * WORLD_SCALE, z * WORLD_SCALE, zone.pts.map(([a, b]) => [a * WORLD_SCALE, b * WORLD_SCALE]))) return [x, z];
+      }
+      return null;
+    };
+    for (let i = 0; i < PALACE_PATHS_PER_ZONE; i++) {
+      const a = inside(), b = inside();
+      if (!a || !b) continue;
+      if (Math.hypot(b[0] - a[0], b[1] - a[1]) < 12) continue;  // 너무 짧은 건 건너뛴다
+      pushPath(sampleLine(a[0], a[1], b[0], b[1]), 6);
+      made++;
+    }
+  }
+  for (const seg of ROAD_SEGMENTS) {                  // 어도 가운데를 따라 한 줄
+    if (seg.kind !== "palace") continue;
+    pushPath(sampleLine(seg.a[0], seg.a[1], seg.b[0], seg.b[1]), seg.width || 8);
+    made++;
+  }
+  if (made) console.info(`[궁궐] 관람객이 다닐 길 ${made}줄 깔았다`);
 }
 
 function buildParks() {
@@ -6570,6 +6653,7 @@ function buildRoads() {
   deckRailPosts = [];
   buildRoadSidewalks(); // (다리 보도 행인 길은 buildRoadRibbon이 pedPaths에 더하므로 보도를 먼저 만든다 — 여기서 pedPaths를 비운다)
   ROAD_SEGMENTS.forEach(buildRoadRibbon);
+  buildPalaceVisitorPaths(); // 궁궐 마당을 가로지르는 관람객 길(보도를 비운 뒤라 여기서 더한다)
   buildDeckRailPosts();
   buildLaneDashes();
   buildJunctionFillers();
@@ -10566,15 +10650,6 @@ function placeScaleRatio(place) {
 const SHARED_PLACE_MODEL_PATHS = new Set(["models/asset_버스정류장.glb", ...Object.values(SUBWAY_LINE_MODELS), SUBWAY_DEFAULT_MODEL, ...SUBWAY_EXTRA_MODELS]);
 const sharedPlaceModelCache = {}; // path → 원본 gltf.scene(절대 직접 쓰지 않고 clone()만 꺼내 쓴다)
 
-// ── 닫힌 문을 통과할 수 있게 하는 장소 모델 ──
-// 경복궁 GLB는 문이 모두 닫힌 채로 모델링되어 있는데, 문짝만 따로 끌 수가 없다.
-// 모델마다 사정이 다르다 — 근정문행각은 문짝이 'CorridorRight_RedPlank_Doors_And_WestEnd',
-// 'EastWing_NorthEnd_TealDoor'처럼 다른 구조물과 한 노드로 묶여 있고, 광화문은 문짝 노드에
-// 이름 자체가 없다(재질 이름도 전부 비어 있다). 그래서 "문만" 골라내는 길이 없다.
-// => 이 패턴에 걸리는 모델은 **벽 충돌만** 끈다. 밟는 면(월대·기단·계단·성벽 위)을 만드는
-//    glb_surface.js는 이 표시를 보지 않으므로, 걸어 올라가고 위를 걸어 다니는 것은 그대로다.
-//    대신 문뿐 아니라 담·벽도 지나갈 수 있게 되는 건 감수한다.
-const WALL_PASSTHROUGH_MODEL_RE = /place_경복궁_/;
 function loadPlaceModelInto(entry) {
   entry.loading = true;
   const modelPath = entry.place.model;
@@ -10638,7 +10713,6 @@ function onPlaceModelReady(entry, gltf) {
         : MODEL_FLOOR_OVERRIDE[entry.place.id] ?? (anchorFloorY != null ? anchorFloorY : Math.max(0, box.min.y));
       model.position.y -= floorY;
       if (entry.place.terrain !== "baked") model.position.y += MODEL_Y_LIFT_OVERRIDE[entry.place.id] ?? DEFAULT_MODEL_Y_LIFT;
-      if (WALL_PASSTHROUGH_MODEL_RE.test(entry.place.model || "")) model.userData.noWallCollide = true;
       entry.group.add(model);
       markShadowCandidatesDirty(); // 새 건물이 붙었으니 그림자 후보 목록을 다시 모은다
       entry.group.updateMatrixWorld(true);
@@ -12367,7 +12441,8 @@ const ANIM_LIB_EXTRA = "char_roy_rise2.glb"; // 춤·수영·넘어지기 등 20
 // 기본 묶음(rise1) 말고 "필요할 때만" 받는 추가 동작 묶음들 — 춤추기·친구와 놀기에서 같이 쓴다.
 // 2026-12-13에 rise3~5(각 20개)를 더했다. 새 묶음을 올리면 여기 파일명만 추가하면 된다
 // (animations.csv의 "묶음" 번호 n = char_roy_rise{n}.glb).
-const ANIM_LIB_EXTRAS = ["char_roy_rise2.glb", "char_roy_rise3.glb", "char_roy_rise4.glb", "char_roy_rise5.glb"];
+const ANIM_LIB_EXTRAS = ["char_roy_rise2.glb", "char_roy_rise3.glb", "char_roy_rise4.glb", "char_roy_rise5.glb", "char_roy_rise6.glb"];
+// rise6: 계단 오르기·벽타기·낙하 동작. 같은 이름(Walking·Running)이 겹치면 앞 묶음 것을 쓰므로 기본 걷기는 그대로다.
 // 예전 코드가 부르던 이름 → 새 모델의 동작 이름. 호출부를 전부 고치지 않으려고 별칭으로 둔다.
 const ACTION_ALIASES = { Idle_02: "Idle", Wave_for_Help_4: "Wave_for_Help_1" };
 
@@ -12530,6 +12605,9 @@ function ensurePalaceInfoEls() {
     btn, panel,
     title: document.getElementById("neighborhood3d-info-title"),
     body: document.getElementById("neighborhood3d-info-body"),
+    say: document.getElementById("neighborhood3d-info-say"),
+    marquee: document.getElementById("neighborhood3d-info-marquee"),
+    marqueeText: document.getElementById("neighborhood3d-info-marquee-text"),
     close: document.getElementById("neighborhood3d-info-close"),
   };
   btn.addEventListener("click", () => {
@@ -12539,12 +12617,30 @@ function ensurePalaceInfoEls() {
   palaceInfoEls.close?.addEventListener("click", () => closePalaceInfo());
   return palaceInfoEls;
 }
+// 문화재 앞에 서면 로이가 먼저 한마디 한다 — 올 때마다 다른 말이 나오게 여러 개 중에 고른다
+const ROY_HERITAGE_LINES = [
+  (n) => `우와~ 여긴 ${n} 이구나?? 엄청 웅장한데?`,
+  (n) => `${n}! 엄청 크고 멋있는데?`,
+  (n) => `여기가 ${n}이야? 여기에 조선시대의 왕이 사셨겠지?`,
+  (n) => `${n} 처음 봐! 지붕 기와가 진짜 멋있다~`,
+  (n) => `${n}... 옛날 사람들은 어떻게 이런 걸 지었을까?`,
+  (n) => `우와, ${n} 앞에 서니까 내가 엄청 작아 보여!`,
+  (n) => `${n}이래! 단청 색깔이 진짜 예쁘다~`,
+  (n) => `${n}... 여기서 임금님이 걸어 다니셨을까?`,
+];
+let palaceInfoSayTimer = null;
 function openPalaceInfo(spot) {
   const els = ensurePalaceInfoEls();
   if (!els) return;
+  if (palaceInfoSayTimer) { clearTimeout(palaceInfoSayTimer); palaceInfoSayTimer = null; }
   els.title.textContent = spot.title;
-  els.body.textContent = spot.body;
-  els.body.scrollTop = 0;
+  const say = ROY_HERITAGE_LINES[Math.floor(Math.random() * ROY_HERITAGE_LINES.length)](spot.title);
+  els.say.textContent = `로이 : ${say}`;
+  // 설명은 로이 말이 끝난 뒤 옆으로 흘러가며 보여 준다. 글자가 길수록 천천히 지나가게 한다.
+  els.marquee.hidden = true;
+  els.marqueeText.textContent = spot.body.replace(/\s*\n\s*/g, "  ·  ");
+  els.marqueeText.style.animationDuration = `${Math.max(22, Math.round(els.marqueeText.textContent.length / 7))}s`;
+  palaceInfoSayTimer = setTimeout(() => { if (palaceInfoOpenId === spot.place.id) els.marquee.hidden = false; }, 2600);
   els.panel.hidden = false;
   els.btn.hidden = true;
   palaceInfoOpenId = spot.place.id;
@@ -12974,21 +13070,11 @@ function setFlyMode(on, { silent = false } = {}) {
   flyDescend = false;
   flyUpBtnEl?.classList.remove("pressed");
   flyDownBtnEl?.classList.remove("pressed");
-  if (character) {
-    // 착지는 "지금 발 아래 가장 높은 바닥"에 한다 — 밑에 GLB(월대·기단·성벽·지붕)가 있으면
-    // 지형까지 뚫고 내려가지 않고 그 맨 위에 내려선다. 하늘에서 내려오는 중이라
-    // 발 높이(position.y)가 높으므로 walkSurfaceAt이 그 아래 제일 높은 층을 골라 준다.
-    character.position.y = walkSurfaceAt(character.position.x, character.position.z, character.position.y).y;
-    character.rotation.x = 0;
-  }
+  if (character) character.rotation.x = 0;
   if (actions["Running"]) actions["Running"].timeScale = 1;
   if (actions["Swim_Forward"]) actions["Swim_Forward"].timeScale = 1;
-  // 착지 동작(Dive_Down_and_Land)을 한 번 하고, 끝날 때까지는 제자리에 있는다
-  if (character && actions["Dive_Down_and_Land"] && !knockdownState) {
-    flyLanding = true;
-    if (!playKnockdownClip("Dive_Down_and_Land", { timeScale: 1.2, onFinished: () => { flyLanding = false; } })) flyLanding = false;
-    setTimeout(() => { flyLanding = false; }, 4000); // 혹시 끝 신호를 놓쳐도 멈춰 있지 않게
-  }
+  // 하늘에서 지상까지 실제로 내려온다(아래 startFlyDescent) — 떨어지는 동안은 못 움직인다
+  if (character && !knockdownState) startFlyDescent();
   const restoreMode = preFlyMoveMode || "walk";
   preFlyMoveMode = null;
   applyFlyCameraRange(false);
@@ -13002,6 +13088,46 @@ function setFlyMode(on, { silent = false } = {}) {
 
 // ─── 자동차 충돌 넘어지기 · 일어나기 액션 ──────────────────────────────────
 let flyLanding = false; // 비행을 끝내고 착지 동작 중(끝날 때까지 못 움직인다)
+// ── 비행 끝내기: 하늘에서 지상까지 떨어져 내려온다 ──
+// 두 가지 중 하나가 무작위로 나온다.
+//   급강하(dive): Dive_Down_and_Land_1 자세로 빠르게 떨어진다
+//   천천히(fall): Fall1 자세로 느리게 내려온다
+// 둘 다 땅에 닿는 순간 Dive_Down_and_Land_2 로 착지한다.
+let flyDescent = null; // { mode: "dive"|"fall", velY }
+function startFlyDescent() {
+  const surf = walkSurfaceAt(character.position.x, character.position.z, character.position.y).y;
+  if (character.position.y <= surf + 0.05) { // 이미 땅이면 그냥 내려놓는다
+    character.position.y = surf;
+    return;
+  }
+  const dive = Math.random() < 0.5;
+  const clip = dive ? "Dive_Down_and_Land_1" : "Fall1";
+  flyDescent = { mode: dive ? "dive" : "fall", velY: dive ? -0.9 : -0.12 };
+  flyLanding = true;
+  if (actions[clip]) playAction(clip, { loop: true });
+  else if (actions["Dive_Down_and_Land"]) playAction("Dive_Down_and_Land", { loop: true });
+  // 혹시 끝 신호를 놓쳐도 영영 멈춰 있지 않게
+  setTimeout(() => { if (flyDescent) { flyDescent = null; flyLanding = false; } }, 12000);
+}
+function finishFlyDescent() {
+  flyDescent = null;
+  const land = actions["Dive_Down_and_Land_2"] ? "Dive_Down_and_Land_2" : "Dive_Down_and_Land";
+  if (!playKnockdownClip(land, { timeScale: 1.1, onFinished: () => { flyLanding = false; } })) flyLanding = false;
+  setTimeout(() => { flyLanding = false; }, 4000);
+}
+function updateFlyDescent(dt) {
+  if (!flyDescent || !character) return false;
+  const grav = flyDescent.mode === "dive" ? 5.2 : 0.9;   // 월드 단위/초^2
+  const maxDown = flyDescent.mode === "dive" ? -5.5 : -0.95;
+  flyDescent.velY = Math.max(maxDown, flyDescent.velY - grav * dt);
+  character.position.y += flyDescent.velY * dt;
+  const surf = walkSurfaceAt(character.position.x, character.position.z, character.position.y);
+  if (character.position.y <= surf.y) {
+    character.position.y = surf.y;
+    finishFlyDescent();
+  }
+  return true;
+}
 let knockdownState = null; // null | "falling" | "lying" | "standing"
 let knockdownTimer = 0;
 let knockdownImmunity = 0;
@@ -13563,15 +13689,20 @@ function updateRoyFootHeight() {
   const standY = walkSurfaceAt(character.position.x, character.position.z, character.position.y).y;
   royFootRaw = Math.max(0, (character.position.y - standY) / WORLD_SCALE);
 }
-// 무릎 높이(실제 0.45m)까지는 걸어서 그냥 올라선다. 계단처럼 생긴 모델을 알아보는 게 아니라
-// "낮으면 올라선다"는 규칙이라, 경복궁 기단 한 단·연석·월대 디딤판처럼 생김새가 제각각인
-// 낮은 턱을 전부 넘을 수 있다. 그보다 높은 턱은 지금처럼 점프로만 올라간다.
-const STEP_OVER = 0.45 * WORLD_SCALE;
+// 턱 높이를 세 단계로 나눈다. 계단처럼 생긴 모델을 알아보는 게 아니라 "얼마나 높냐"로만
+// 판단하기 때문에, 생김새가 제각각인 경복궁 기단·연석·월대 디딤판에도 그대로 통한다.
+//   ~ 무릎(0.45m)  : 걸음을 멈추지 않고 그냥 올라선다
+//   ~ 허리(0.95m)  : Climb_Stairs 동작으로 천천히 기어오른다(속도도 같이 늦춘다)
+//   그 위          : 막힌다 — 점프로만 올라간다
+const STEP_WALK_UP = 0.45 * WORLD_SCALE;  // 무릎
+const STEP_CLIMB_UP = 0.95 * WORLD_SCALE; // 허리
+const STAIR_CLIMB_SPEED = WALK_SPEED * 0.45; // 기어오를 때 속도(실제 m/s)
+let royStairClimb = false;   // 지금 허리 높이 턱을 기어오르는 중인가
 function walkBlockedAt(x, z) {
   if (blockedByVehicle(x, z, royFootRaw)) return true;
   if (!walkCollision) initWalkCollision();
-  // 점프 중에는 발이 이미 떠 있으니 무릎 보정을 더하지 않는다(발 높이로만 판단)
-  const stepUp = jumping ? 0 : STEP_OVER;
+  // 점프 중에는 발이 이미 떠 있으니 턱 보정을 더하지 않는다(발 높이로만 판단)
+  const stepUp = jumping ? 0 : STEP_CLIMB_UP;
   return !!walkCollision && walkCollision.blocked(x, z, royFootRaw, character?.position.y ?? null, stepUp);
 }
 
@@ -13583,6 +13714,7 @@ function updateMovement(dt) {
   characterMoving = false;
   if (knockdownImmunity > 0) knockdownImmunity = Math.max(0, knockdownImmunity - dt);
   if (!character || dancing) return;
+  if (flyDescent) { updateFlyDescent(dt); return; } // 하늘에서 떨어지는 중
   updateRoyFootHeight();
   if (flyLanding) return;
   if (knockdownState) {
@@ -13705,6 +13837,22 @@ function updateMovement(dt) {
     moveDirZ = jumpLaunchDirZ;
     moveSpeed = jumpLaunchSpeed;
   }
+  // 바로 앞 바닥이 지금보다 얼마나 높은지 — 무릎보다 높으면 기어오르기(느리게 + Climb_Stairs)
+  royStairClimb = false;
+  if (moveSpeed > 0 && !jumping && character) {
+    const aheadX = character.position.x + moveDirX * 0.55 * WORLD_SCALE;
+    const aheadZ = character.position.z + moveDirZ * 0.55 * WORLD_SCALE;
+    const here = walkSurfaceAt(character.position.x, character.position.z, character.position.y).y;
+    const ahead = walkSurfaceAt(aheadX, aheadZ, character.position.y).y;
+    const rise = ahead - here;
+    if (rise > STEP_WALK_UP) {
+      royStairClimb = true;
+      moveSpeed = Math.min(moveSpeed, STAIR_CLIMB_SPEED);
+    } else if (rise > 0.08 * WORLD_SCALE) {
+      // 낮은 계단이라도 뛰어 오르면 몸이 바닥을 따라가지 못해 모델에 파묻힌다 — 걷는 속도로 늦춘다
+      moveSpeed = Math.min(moveSpeed, WALK_SPEED * royMoveBonus.walk);
+    }
+  }
   if (moveSpeed > 0) {
     const curX = character.position.x;
     const curZ = character.position.z;
@@ -13784,7 +13932,7 @@ function updateMovement(dt) {
     // 않게, 한 프레임에 따라갈 수 있는 높이 변화량 자체를 한 번 더 못박는다 — 정상적인 경사로는
     // 이보다 훨씬 천천히 바뀌어서 그대로 부드럽고, 비정상적으로 큰 단차만 이 속도로 눌러 걸러진다.
     const dy = (targetGroundY - character.position.y) * Math.min(1, dt * 14);
-    const maxStep = GROUND_FOLLOW_MAX_RATE * dt;
+    const maxStep = (royStairClimb ? GROUND_FOLLOW_MAX_RATE * 2.5 : GROUND_FOLLOW_MAX_RATE) * dt;
     character.position.y += Math.max(-maxStep, Math.min(maxStep, dy));
   }
   if (royInWater && actions["Swim_Idle"]) {
@@ -13801,7 +13949,9 @@ function updateMovement(dt) {
   } else if (moving) {
     // 아픈 친구를 부축하는 동안에는 둘 다 절뚝절뚝 천천히 걷는다
     const limp = fallenFriend?.state === "escort" && actions["Limping_Walk_inplace"];
-    playAction(limp ? "Limping_Walk_inplace" : moveMode === "run" ? "Running" : "Walking");
+    // 허리 높이 턱을 기어오르는 중에는 계단 오르기 동작(없으면 걷기)
+    const climbing = royStairClimb && !limp && actions["Climb_Stairs"];
+    playAction(climbing ? "Climb_Stairs" : limp ? "Limping_Walk_inplace" : moveMode === "run" ? "Running" : "Walking");
   } else if (animTestRoyPose && actions[animTestRoyPose]) {
     // 🎬 동작 테스트에서 고른 동작은 서 있는 동안 로이도 부른 사람들과 같이 한다
     playAction(animTestRoyPose);
