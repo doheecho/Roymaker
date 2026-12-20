@@ -1207,6 +1207,14 @@
   "width": 39.833,
   "depth": 40.417
  },
+ "models/place_경복궁_건순당.glb": {
+  "file": "img/skyview/place_경복궁_건순당.webp",
+  "hash": "de513bb4af",
+  "minX": -23.05,
+  "minZ": -3.279,
+  "width": 42.917,
+  "depth": 6.75
+ },
  "models/place_경복궁_건춘문.glb": {
   "file": "img/skyview/place_경복궁_건춘문.webp",
   "hash": "57800a6d02",
@@ -1311,6 +1319,14 @@
   "width": 26.417,
   "depth": 26.333
  },
+ "models/place_경복궁_사정전동행각.glb": {
+  "file": "img/skyview/place_경복궁_사정전동행각.webp",
+  "hash": "96bbf9691b",
+  "minX": -3.52,
+  "minZ": -17.45,
+  "width": 7.083,
+  "depth": 36.583
+ },
  "models/place_경복궁_서행각.glb": {
   "file": "img/skyview/place_경복궁_서행각.webp",
   "hash": "5ce771dfbb",
@@ -1318,6 +1334,14 @@
   "minZ": -21.3,
   "width": 7.75,
   "depth": 40.917
+ },
+ "models/place_경복궁_수경당.glb": {
+  "file": "img/skyview/place_경복궁_수경당.webp",
+  "hash": "95dfcd9d29",
+  "minX": -3.819,
+  "minZ": -19.66,
+  "width": 7.583,
+  "depth": 41.333
  },
  "models/place_경복궁_수정전.glb": {
   "file": "img/skyview/place_경복궁_수정전.webp",
@@ -1350,6 +1374,14 @@
   "minZ": -4.524,
   "width": 14.917,
   "depth": 9.083
+ },
+ "models/place_경복궁_용신당.glb": {
+  "file": "img/skyview/place_경복궁_용신당.webp",
+  "hash": "d3fdc6bd7e",
+  "minX": -3.505,
+  "minZ": -17.912,
+  "width": 9.167,
+  "depth": 36.667
  },
  "models/place_경복궁_월화문.glb": {
   "file": "img/skyview/place_경복궁_월화문.webp",
@@ -1415,6 +1447,14 @@
   "width": 7.583,
   "depth": 6.667
  },
+ "models/place_경복궁_협선당.glb": {
+  "file": "img/skyview/place_경복궁_협선당.webp",
+  "hash": "c14247b801",
+  "minX": -3.505,
+  "minZ": -17.915,
+  "width": 9.167,
+  "depth": 36.667
+ },
  "models/place_경복궁_흥례문.glb": {
   "file": "img/skyview/place_경복궁_흥례문.webp",
   "hash": "4c293f1f22",
@@ -1422,6 +1462,22 @@
   "minZ": -8.015,
   "width": 24.833,
   "depth": 16
+ },
+ "models/place_경복궁_흥례문동행각.glb": {
+  "file": "img/skyview/place_경복궁_흥례문동행각.webp",
+  "hash": "a163541116",
+  "minX": -47.023,
+  "minZ": -37.63,
+  "width": 41.482,
+  "depth": 74.96
+ },
+ "models/place_경복궁_흥례문서행각.glb": {
+  "file": "img/skyview/place_경복궁_흥례문서행각.webp",
+  "hash": "9aeeec10ce",
+  "minX": 5.608,
+  "minZ": -37.63,
+  "width": 41.417,
+  "depth": 53.75
  },
  "models/place_경복궁_흥례문행각.glb": {
   "file": "img/skyview/place_경복궁_흥례문행각.webp",
