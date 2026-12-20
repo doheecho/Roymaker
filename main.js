@@ -3166,6 +3166,7 @@ function showTravelBackdrop(destination) {
   const img = document.getElementById("travel-backdrop-img");
   const badge = document.getElementById("travel-backdrop-badge");
   document.body.classList.add("travel-fullscreen");
+  syncMainBgm();
   if (!el) return;
   if (badge) badge.textContent = `${destination.icon ?? "✈️"} ${destination.name}`;
   if (img) {
@@ -3184,6 +3185,7 @@ function hideTravelBackdrop() {
   document.body.classList.remove("travel-fullscreen");
   const el = document.getElementById("travel-backdrop");
   if (el) el.hidden = true;
+  syncMainBgm();
 }
 
 function startTravel(destination) {
@@ -6801,6 +6803,8 @@ function showView(name) {
       requestAnimationFrame(recenter);
     }
   }
+
+  syncMainBgm();
 }
 
 // 메인 화면(내 방) — 들어올 때마다 안경 쓴/안 쓴 이로이 중 하나를 무작위로 보여준다
@@ -7732,6 +7736,78 @@ function applyMenuVisibility(hiddenSet) {
   });
 }
 
+const MAIN_BGM_FILES = {
+  main: "sound/ost_main.m4a",
+  picnic: "sound/ost_picnic.m4a",
+};
+let mainBgmAudio = null;
+let mainBgmSrc = "";
+let mainBgmWired = false;
+
+function isAppSoundEnabled() {
+  try {
+    return localStorage.getItem("roymaker-nb-sound") !== "0";
+  } catch (err) {
+    return true;
+  }
+}
+
+function applyMainBgmVolume(vols) {
+  if (!mainBgmAudio) return;
+  const v = vols || loadAudioVolumes();
+  const m = (v.master ?? 100) / 100;
+  const b = ((v.bgm ?? 60) / 100) * 0.5;
+  mainBgmAudio.volume = Math.max(0, Math.min(1, m * b));
+}
+
+function pauseMainBgm() {
+  if (mainBgmAudio && !mainBgmAudio.paused) {
+    try {
+      mainBgmAudio.pause();
+    } catch (err) {
+      // ignore pause errors
+    }
+  }
+}
+
+function syncMainBgm() {
+  if (document.hidden || !isAppSoundEnabled()) {
+    pauseMainBgm();
+    return;
+  }
+  const inTravel = document.body.classList.contains("travel-fullscreen");
+  const view = document.getElementById("main-view")?.dataset.view || "home";
+  if (!inTravel && view === "neighborhood") {
+    pauseMainBgm();
+    return;
+  }
+  const src = inTravel ? MAIN_BGM_FILES.picnic : MAIN_BGM_FILES.main;
+  if (!mainBgmAudio) {
+    mainBgmAudio = new Audio();
+    mainBgmAudio.loop = true;
+  }
+  applyMainBgmVolume();
+  if (mainBgmSrc !== src) {
+    mainBgmSrc = src;
+    mainBgmAudio.src = src;
+    mainBgmAudio.currentTime = 0;
+  }
+  if (mainBgmAudio.paused) {
+    mainBgmAudio.play().catch(() => {});
+  }
+}
+window.syncMainBgm = syncMainBgm;
+
+function wireMainBgm() {
+  if (mainBgmWired) return;
+  mainBgmWired = true;
+  const wake = () => syncMainBgm();
+  window.addEventListener("pointerdown", wake, { passive: true });
+  window.addEventListener("keydown", wake, { passive: true });
+  document.addEventListener("visibilitychange", syncMainBgm);
+  syncMainBgm();
+}
+
 function wireSettings() {
   const modal = document.getElementById("settings-modal");
   const titleEl = document.getElementById("settings-title");
@@ -7743,6 +7819,7 @@ function wireSettings() {
   let pedCount = loadPedCount();
   applyMenuVisibility(hiddenMenus);
   window.set3DAudioVolumes?.(audioVols);
+  applyMainBgmVolume(audioVols);
   window.set3DViewDistance?.(viewDistanceM);
   window.set3DPedMaxCount?.(pedCount);
   if (!modal || !bodyEl) return;
@@ -7829,6 +7906,7 @@ function wireSettings() {
         valSpan.textContent = `${audioVols[key]}%`;
         saveAudioVolumes(audioVols);
         window.set3DAudioVolumes?.(audioVols);
+        applyMainBgmVolume(audioVols);
       });
 
       row.append(head, input);
@@ -8209,6 +8287,7 @@ async function main() {
   wireNav();
   wireHelp();
   wireSettings();
+  wireMainBgm();
   wireSlots();
   wireTravel();
   wireRoomTravel();

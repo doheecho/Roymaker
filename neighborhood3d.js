@@ -22136,7 +22136,7 @@ function pauseNeighborhoodBgm() {
 }
 
 function syncNeighborhoodBgm() {
-  if (!soundOn || document.hidden || !rafId || !isNeighborhoodViewActive()) {
+  if (!soundOn || document.hidden || !rafId || !isNeighborhoodViewActive() || document.body.classList.contains("travel-fullscreen")) {
     pauseNeighborhoodBgm();
     return;
   }
@@ -22180,6 +22180,7 @@ function setSoundOn(on) {
     stopBusAnnouncement();
     pauseNeighborhoodBgm();
   }
+  window.syncMainBgm?.();
   updateSoundBtn();
 }
 function resumeSoundIfOn() {
