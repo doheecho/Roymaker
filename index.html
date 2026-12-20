@@ -308,6 +308,14 @@
               <button type="button" id="neighborhood3d-fly-land" class="neighborhood3d-fly-land-btn" title="땅으로 내려오기 (Shift+F)" aria-label="땅으로 내려오기">🛬 착지</button>
             </div>
           </div>
+          <button type="button" id="neighborhood3d-info-btn" class="neighborhood3d-info-btn" hidden>📜 안내 보기</button>
+          <div id="neighborhood3d-info-panel" class="nb-info-panel" hidden>
+            <div class="nb-info-head">
+              <span class="nb-info-title" id="neighborhood3d-info-title"></span>
+              <button type="button" class="nb-info-close" id="neighborhood3d-info-close" aria-label="안내 닫기">✕</button>
+            </div>
+            <div class="nb-info-body" id="neighborhood3d-info-body"></div>
+          </div>
           <button type="button" id="neighborhood3d-busstop-btn" class="neighborhood3d-busstop-btn" hidden>🚏<br>BUS STOP</button>
           <div class="neighborhood3d-bus-speed-group" id="neighborhood3d-bus-speed-group" hidden>
             <button type="button" class="neighborhood3d-bus-speed-btn neighborhood3d-bus-voice-btn active" id="neighborhood3d-bus-voice-btn" title="정류장 음성안내 켜짐 (X1·X2 전용)" aria-label="정류장 음성안내">🔊</button>

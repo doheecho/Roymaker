@@ -37,14 +37,17 @@ export function createWalkCollision({ scene, worldScale, groundHeightAt, surface
   const _box = new THREE.Box3();
 
   // 정적 메시(고정된 것) + userData.collide 표시가 달린 묶음(거리에 따라 불러오는 건물) 안의 메시
+  // userData.noWallCollide 가 달린 가지(경복궁처럼 닫힌 문을 통과시키는 모델)는 벽으로 치지 않는다.
+  // glb_surface.js는 이 표시를 무시하므로 월대·계단·성벽 위를 밟는 것은 그대로 된다.
   function walkCandidates(fn) {
-    const rec = (o, flagged) => {
+    const rec = (o, flagged, passThrough) => {
       if (!o.visible) return;
       const f = flagged || !!o.userData?.collide;
-      if (o.isMesh && !o.isSkinnedMesh && (f || o.matrixAutoUpdate === false) && !o.userData?.noCollide) fn(o);
-      for (const c of o.children) rec(c, f);
+      const p = passThrough || !!o.userData?.noWallCollide;
+      if (!p && o.isMesh && !o.isSkinnedMesh && (f || o.matrixAutoUpdate === false) && !o.userData?.noCollide) fn(o);
+      for (const c of o.children) rec(c, f, p);
     };
-    rec(scene, false);
+    rec(scene, false, false);
   }
   function collectMeshes() {
     const out = [];

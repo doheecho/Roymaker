@@ -10431,6 +10431,15 @@ function placeScaleRatio(place) {
 const SHARED_PLACE_MODEL_PATHS = new Set(["models/asset_버스정류장.glb", ...Object.values(SUBWAY_LINE_MODELS), SUBWAY_DEFAULT_MODEL, ...SUBWAY_EXTRA_MODELS]);
 const sharedPlaceModelCache = {}; // path → 원본 gltf.scene(절대 직접 쓰지 않고 clone()만 꺼내 쓴다)
 
+// ── 닫힌 문을 통과할 수 있게 하는 장소 모델 ──
+// 경복궁 GLB는 문이 모두 닫힌 채로 모델링되어 있는데, 문짝만 따로 끌 수가 없다.
+// 모델마다 사정이 다르다 — 근정문행각은 문짝이 'CorridorRight_RedPlank_Doors_And_WestEnd',
+// 'EastWing_NorthEnd_TealDoor'처럼 다른 구조물과 한 노드로 묶여 있고, 광화문은 문짝 노드에
+// 이름 자체가 없다(재질 이름도 전부 비어 있다). 그래서 "문만" 골라내는 길이 없다.
+// => 이 패턴에 걸리는 모델은 **벽 충돌만** 끈다. 밟는 면(월대·기단·계단·성벽 위)을 만드는
+//    glb_surface.js는 이 표시를 보지 않으므로, 걸어 올라가고 위를 걸어 다니는 것은 그대로다.
+//    대신 문뿐 아니라 담·벽도 지나갈 수 있게 되는 건 감수한다.
+const WALL_PASSTHROUGH_MODEL_RE = /place_경복궁_/;
 function loadPlaceModelInto(entry) {
   entry.loading = true;
   const modelPath = entry.place.model;
@@ -10494,6 +10503,7 @@ function onPlaceModelReady(entry, gltf) {
         : MODEL_FLOOR_OVERRIDE[entry.place.id] ?? (anchorFloorY != null ? anchorFloorY : Math.max(0, box.min.y));
       model.position.y -= floorY;
       if (entry.place.terrain !== "baked") model.position.y += MODEL_Y_LIFT_OVERRIDE[entry.place.id] ?? DEFAULT_MODEL_Y_LIFT;
+      if (WALL_PASSTHROUGH_MODEL_RE.test(entry.place.model || "")) model.userData.noWallCollide = true;
       entry.group.add(model);
       markShadowCandidatesDirty(); // 새 건물이 붙었으니 그림자 후보 목록을 다시 모은다
       entry.group.updateMatrixWorld(true);
@@ -12333,6 +12343,134 @@ let animTestCsvPromise = null;
 const animTestModelCache = new Map(); // glb → Promise<gltf>
 const animTestLibCache = new Map(); // 묶음 번호 → Promise<clips[]>
 
+// ── 경복궁 건물 안내 ──────────────────────────────────────────────
+// palace_info.csv(탭 구분)에 적어 둔 설명을, 로이가 그 건물 반경 안에 들어오면 창으로 띄운다.
+// · 한 건물당 한 번만 저절로 뜬다(나갔다 다시 와도 또 뜨지 않는다). 다시 보고 싶으면
+//   반경 안에 있는 동안 왼쪽 위 "📜 안내 보기" 버튼을 누른다.
+// · 창이 떠 있어도 걸어 다닐 수 있고, 건물에서 멀어지면 저절로 닫힌다.
+// · 본문이 비어 있는 줄은 건너뛴다 — CSV를 채우는 대로 하나씩 살아난다.
+let palaceInfoEls = null;          // { btn, panel, title, body, close }
+let palaceInfoPromise = null;      // CSV 읽기(한 번만)
+let palaceInfoSpots = null;        // [{ place, radius, title, body }]
+let palaceInfoNearId = null;       // 지금 반경 안에 있는 장소 id
+let palaceInfoOpenId = null;       // 지금 창에 띄워 둔 장소 id
+const palaceInfoAutoShown = new Set(); // 이번 접속에 저절로 띄운 적 있는 장소
+let palaceInfoTimer = 0;           // 0.2초에 한 번만 검사한다
+
+const PALACE_INFO_DEFAULT_RADIUS = 35; // 실제 m
+function loadPalaceInfoCsv() {
+  if (!palaceInfoPromise) {
+    palaceInfoPromise = fetch(`palace_info.csv?v=${ASSET_VERSION}`)
+      .then((r) => (r.ok ? r.text() : ""))
+      .then(parseTsvCsv)
+      .catch(() => []);
+  }
+  return palaceInfoPromise;
+}
+function buildPalaceInfoSpots(rows) {
+  const byId = new Map(PLACES.map((p) => [String(p.id), p]));
+  const spots = [];
+  for (const r of rows) {
+    const body = (r["본문"] || "").trim();
+    if (!body) continue; // 아직 안 채운 줄
+    const place = byId.get((r["장소id"] || "").trim())
+      || PLACES.find((p) => p.name && p.name === (r["이름"] || "").trim());
+    if (!place) continue;
+    const radius = Number(r["반경"]) > 0 ? Number(r["반경"]) : PALACE_INFO_DEFAULT_RADIUS;
+    spots.push({
+      place,
+      radius: radius * WORLD_SCALE,
+      title: (r["제목"] || "").trim() || place.name || "",
+      body: body.replace(/\\n/g, "\n"),  // CSV에 적은 \n 을 진짜 줄바꿈으로
+    });
+  }
+  return spots;
+}
+function ensurePalaceInfoEls() {
+  if (palaceInfoEls) return palaceInfoEls;
+  const panel = document.getElementById("neighborhood3d-info-panel");
+  const btn = document.getElementById("neighborhood3d-info-btn");
+  if (!panel || !btn) return null;
+  palaceInfoEls = {
+    btn, panel,
+    title: document.getElementById("neighborhood3d-info-title"),
+    body: document.getElementById("neighborhood3d-info-body"),
+    close: document.getElementById("neighborhood3d-info-close"),
+  };
+  btn.addEventListener("click", () => {
+    const spot = palaceInfoSpots?.find((sp) => sp.place.id === palaceInfoNearId);
+    if (spot) openPalaceInfo(spot);
+  });
+  palaceInfoEls.close?.addEventListener("click", () => closePalaceInfo());
+  return palaceInfoEls;
+}
+function openPalaceInfo(spot) {
+  const els = ensurePalaceInfoEls();
+  if (!els) return;
+  els.title.textContent = spot.title;
+  els.body.textContent = spot.body;
+  els.body.scrollTop = 0;
+  els.panel.hidden = false;
+  els.btn.hidden = true;
+  palaceInfoOpenId = spot.place.id;
+}
+function closePalaceInfo() {
+  const els = ensurePalaceInfoEls();
+  if (!els) return;
+  els.panel.hidden = true;
+  palaceInfoOpenId = null;
+  // 아직 그 건물 앞에 서 있으면 다시 열 수 있게 버튼을 돌려 둔다
+  els.btn.hidden = palaceInfoNearId === null;
+}
+function hidePalaceInfoUi() {
+  const els = ensurePalaceInfoEls();
+  if (!els) return;
+  els.panel.hidden = true;
+  els.btn.hidden = true;
+  palaceInfoOpenId = null;
+  palaceInfoNearId = null;
+}
+function updatePalaceInfo(dt) {
+  palaceInfoTimer -= dt;
+  if (palaceInfoTimer > 0) return;
+  palaceInfoTimer = 0.2;
+  if (!character || flyMode || is3DWorldPaused() || busFlowState?.phase === "riding") {
+    if (palaceInfoNearId !== null) hidePalaceInfoUi();
+    return;
+  }
+  if (!palaceInfoSpots) {
+    if (palaceInfoSpots !== null) return;
+    palaceInfoSpots = [];               // 두 번 읽지 않게 먼저 비워 둔다
+    loadPalaceInfoCsv().then((rows) => { palaceInfoSpots = buildPalaceInfoSpots(rows); });
+    return;
+  }
+  const cx = character.position.x, cz = character.position.z;
+  let near = null, bestD = Infinity;
+  for (const sp of palaceInfoSpots) {
+    const d = Math.hypot(sp.place.x * WORLD_SCALE - cx, sp.place.z * WORLD_SCALE - cz);
+    if (d <= sp.radius && d < bestD) { bestD = d; near = sp; }
+  }
+  const nearId = near?.place.id ?? null;
+  if (nearId === palaceInfoNearId) return;
+  palaceInfoNearId = nearId;
+  const els = ensurePalaceInfoEls();
+  if (!els) return;
+  if (nearId === null) {
+    els.panel.hidden = true;            // 멀어지면 창도 버튼도 닫는다
+    els.btn.hidden = true;
+    palaceInfoOpenId = null;
+    return;
+  }
+  if (!palaceInfoAutoShown.has(nearId)) {
+    palaceInfoAutoShown.add(nearId);
+    openPalaceInfo(near);               // 처음 도착: 저절로 뜬다
+  } else if (palaceInfoOpenId !== nearId) {
+    els.panel.hidden = true;
+    els.btn.hidden = false;             // 두 번째부터는 버튼만
+    palaceInfoOpenId = null;
+  }
+}
+
 function parseTsvCsv(text) {
   const lines = text.split(/\r?\n/).filter((l) => l.trim() && !l.startsWith("#"));
   const head = (lines.shift() || "").split("\t");
@@ -12702,7 +12840,10 @@ function setFlyMode(on, { silent = false } = {}) {
   flyUpBtnEl?.classList.remove("pressed");
   flyDownBtnEl?.classList.remove("pressed");
   if (character) {
-    character.position.y = groundHeightAt(character.position.x, character.position.z);
+    // 착지는 "지금 발 아래 가장 높은 바닥"에 한다 — 밑에 GLB(월대·기단·성벽·지붕)가 있으면
+    // 지형까지 뚫고 내려가지 않고 그 맨 위에 내려선다. 하늘에서 내려오는 중이라
+    // 발 높이(position.y)가 높으므로 walkSurfaceAt이 그 아래 제일 높은 층을 골라 준다.
+    character.position.y = walkSurfaceAt(character.position.x, character.position.z, character.position.y).y;
     character.rotation.x = 0;
   }
   if (actions["Running"]) actions["Running"].timeScale = 1;
@@ -13873,6 +14014,7 @@ function animate() {
   if (character && !flyMode) {
     if (!walkCollision && ready) initWalkCollision();
     walkCollision?.update(dt, character.position.x, character.position.z);
+    updatePalaceInfo(dt);
     glbSurface?.update(dt, character.position.x, character.position.z);
   }
   updateAnimTestChars(dt);
