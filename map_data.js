@@ -420,7 +420,7 @@ export const PLACES = [
   { id: 537, name: "", floors: 15, type: "식당", x: 1883, z: -818.7, model: "models/place_서울숲삼부상가.glb" },
   { id: 538, name: "숭례문", floors: 15, type: "기타", x: -6748.4, z: -899.2, model: "models/place_숭례문.glb", rotationDeg: -111.5, scaleRatio: 1.5 },
   { id: 539, name: "광화문", floors: 15, type: "", x: -6531.7, z: -3687, model: "models/place_경복궁_광화문.glb", rotationDeg: -0.6, scaleRatio: 1.5 },
-  { id: 540, name: "근정전", floors: 15, type: "", x: -6523.4, z: -4159.4, model: "models/valued/place_경복궁_근정전.glb", rotationDeg: -0.6, scaleRatio: 1.5 },
+  { id: 540, name: "근정전", floors: 15, type: "", x: -6526.1, z: -4145.9, model: "models/valued/place_경복궁_근정전.glb", rotationDeg: -0.6, scaleRatio: 1.5 },
   { id: 541, name: "금남시장", floors: 15, type: "상가", x: -255.4, z: 1034.5, model: "models/place_금남시장.glb", rotationDeg: -2.6 },
   { id: 542, name: "장충체육관", floors: 5, type: "기타", x: -2407.1, z: -656.1, model: "models/place_장충체육관.glb", scaleRatio: 1.5 },
   { id: 543, name: "대한민국역사박물관", floors: 15, type: "박물관", x: -6395, z: -3331.9, model: "models/place_대한민국역사박물관.glb", rotationDeg: 1, scaleRatio: 1.7 },
@@ -492,6 +492,13 @@ export const PLACES = [
   { id: 609, name: "천추전", floors: 3, type: "", x: -6563, z: -4243.2, model: "models/place_경복궁_천추전.glb", rotationDeg: -0.6, scaleRatio: 1.5 },
   { id: 612, name: "융문루", floors: 3, type: "", x: -6621.3, z: -4084, model: "models/place_경복궁_융문루.glb", rotationDeg: -0.6, scaleRatio: 1.6 },
   { id: 613, name: "향오문", floors: 3, type: "", x: -6517.5, z: -4269.6, model: "models/place_경복궁_향오문.glb", rotationDeg: -0.6, scaleRatio: 1.5 },
+  { id: 614, name: "사정문", floors: 3, type: "", x: -6521.5, z: -4217.6, model: "models/place_경복궁_사정문.glb", rotationDeg: -0.6, scaleRatio: 1.6 },
+  { id: 615, name: "사정문행각", floors: 3, type: "", x: -6521.1, z: -4204.7, model: "models/place_경복궁_사정문행각.glb", rotationDeg: -0.6, scaleRatio: 1.6 },
+  { id: 616, name: "흥례문행각", floors: 3, type: "", x: -6535.6, z: -3824.1, model: "models/place_경복궁_흥례문행각.glb", rotationDeg: -0.6, scaleRatio: 1.6 },
+  { id: 617, name: "기별청", floors: 3, type: "", x: -6609.4, z: -3998.9, model: "models/place_경복궁_기별청.glb", rotationDeg: -0.6, scaleRatio: 1.6 },
+  { id: 618, name: "서행각", floors: 3, type: "", x: -6382, z: -4299.6, model: "models/place_경복궁_서행각.glb", rotationDeg: -0.6, scaleRatio: 1.5 },
+  { id: 619, name: "연소당", floors: 3, type: "", x: -6367, z: -4284.6, model: "models/place_경복궁_연소당.glb", rotationDeg: -0.6, scaleRatio: 1.5 },
+  { id: 620, name: "청심당", floors: 3, type: "", x: -6352, z: -4269.6, model: "models/place_경복궁_청심당.glb", rotationDeg: -0.6, scaleRatio: 1.5 },
 ];
 
 // 2026-11-21 갱신: 금호파크힐스 단지 주변(위 네 상수로 폭을 정하던 구간 중 old raw 기준
@@ -1165,8 +1172,6 @@ export const ROAD_SEGMENTS = [
   { a: [-1605.4, -3048.3], b: [-1189.9, -3213.6], width: 30, sidewalk: 10 },
   { a: [-1152.7, -2684.4], b: [-1189.9, -3213.6], width: 25, sidewalk: 10 },
   { a: [-1189.9, -3213.6], b: [-1175.7, -3219.3], width: 30, sidewalk: 10 },
-  // ── 경복궁 어도(御道) — 광화문에서 근정전까지 가운데를 지나는 넓은 판석 길.
-  // kind:"palace" 이면 차·차선·교차로 표시 없이 판석 포장으로만 그린다(road_markings.js).
   { a: [-6531, -3700], b: [-6535, -3878], width: 9, kind: "palace" },
   { a: [-6535, -3878], b: [-6530, -4010], width: 9, kind: "palace" },
   { a: [-6530, -4010], b: [-6524, -4146], width: 9, kind: "palace" },
@@ -1382,6 +1387,6 @@ export const FILL_ZONES = [
 export const GROUND_ZONES = [
   { name: "광화문 앞마당", kind: "dirt", pts: [[-6600, -3700], [-6465, -3700], [-6465, -3872], [-6600, -3872]] },
   { name: "흥례문 앞마당", kind: "dirt", pts: [[-6600, -3896], [-6465, -3896], [-6465, -4000], [-6600, -4000]] },
-  { name: "근정전 조정(박석)", kind: "bakseok", pts: [[-6585, -4022], [-6472, -4022], [-6472, -4140], [-6585, -4140]] },
+  { name: "근정전 조정(박석)", kind: "bakseok", pts: [[-6606.9, -4022.9], [-6453.6, -4020.4], [-6452.4, -4199.8], [-6601.5, -4203.1]] },
 ];
 
