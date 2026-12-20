@@ -244,17 +244,28 @@ export function createWalkCollision({ scene, worldScale, groundHeightAt, surface
   // footWorldY: 발의 실제 높이(월드). 발이 그 칸 벽 꼭대기보다 높으면(성벽·월대 위에 올라섰거나
   //   점프로 턱을 넘어 그 위에 섰으면) 그 칸은 더 이상 막지 않는다 — 안 그러면 올라가 놓고
   //   제 발밑 벽에 갇힌다.
+  // stepUp: 무릎 높이만큼은 그냥 걸어서 올라선다(월드 단위). 계단처럼 생긴 모델을 일일이
+  //   알아보지 않아도, "낮으면 올라선다"는 규칙 하나로 턱·디딤판·연석을 모두 넘는다.
+  //   단, 올라설 바닥이 실제로 있는 곳만 — 밟을 데가 없는 낮은 난간을 뚫고 가지 않게
+  //   surfaceBelow 로 그 자리에 디딜 면이 있는지 확인한다.
   const TOP_EPS = 0.05 * WS;
-  function blocked(x, z, footHeightRaw = 0, footWorldY = null) {
+  function blocked(x, z, footHeightRaw = 0, footWorldY = null, stepUp = 0) {
     let mask = 0;
     for (let li = 0; li < LEVELS.length; li++) {
       if (LEVELS[li] >= footHeightRaw + 0.1 && LEVELS[li] <= footHeightRaw + BODY) mask |= 1 << li;
     }
     if (!mask) return false;
     for (const [dx, dz] of OFFS) {
-      const { ck, k } = chunkAt(x + dx, z + dz);
+      const px = x + dx, pz = z + dz;
+      const { ck, k } = chunkAt(px, pz);
       if (!(ck.grid[k] & mask)) continue;
-      if (footWorldY !== null && footWorldY >= ck.tops[k] - TOP_EPS) continue;
+      if (footWorldY !== null) {
+        if (footWorldY >= ck.tops[k] - TOP_EPS) continue;        // 이미 그 위에 올라서 있다
+        if (stepUp > 0 && ck.tops[k] <= footWorldY + stepUp && surfaceBelow) {
+          const top = surfaceBelow(px, pz, footWorldY + stepUp);  // 올라설 바닥이 있나
+          if (top !== null && top > footWorldY + TOP_EPS) continue;
+        }
+      }
       return true;
     }
     return false;

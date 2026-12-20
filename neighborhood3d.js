@@ -144,7 +144,7 @@ function rawToLatLng(rx, rz) {
 }
 
 // "춤추기"를 누르면 이 중 하나를 무작위로 고른다(걷기·달리기 같은 이동 동작은 제외).
-// 이름은 동작 묶음(char_roy_rise1~5.glb)에 들어 있는 클립 이름 그대로다 —
+// 이름은 동작 묶음(char_roy_rise1~6.glb)에 들어 있는 클립 이름 그대로다 —
 // animations.csv에서 "춤목록" 칸이 O인 줄과 같아야 한다(춤을 더하거나 뺄 때 둘 다 고칠 것).
 // rise2~5는 춤추기를 누를 때 비로소 받는다(loadAnimLibraryExtra).
 const DANCE_POOL = [
@@ -13563,10 +13563,16 @@ function updateRoyFootHeight() {
   const standY = walkSurfaceAt(character.position.x, character.position.z, character.position.y).y;
   royFootRaw = Math.max(0, (character.position.y - standY) / WORLD_SCALE);
 }
+// 무릎 높이(실제 0.45m)까지는 걸어서 그냥 올라선다. 계단처럼 생긴 모델을 알아보는 게 아니라
+// "낮으면 올라선다"는 규칙이라, 경복궁 기단 한 단·연석·월대 디딤판처럼 생김새가 제각각인
+// 낮은 턱을 전부 넘을 수 있다. 그보다 높은 턱은 지금처럼 점프로만 올라간다.
+const STEP_OVER = 0.45 * WORLD_SCALE;
 function walkBlockedAt(x, z) {
   if (blockedByVehicle(x, z, royFootRaw)) return true;
   if (!walkCollision) initWalkCollision();
-  return !!walkCollision && walkCollision.blocked(x, z, royFootRaw, character?.position.y ?? null);
+  // 점프 중에는 발이 이미 떠 있으니 무릎 보정을 더하지 않는다(발 높이로만 판단)
+  const stepUp = jumping ? 0 : STEP_OVER;
+  return !!walkCollision && walkCollision.blocked(x, z, royFootRaw, character?.position.y ?? null, stepUp);
 }
 
 // 방향키·WASD·화면 왼쪽 절반 터치 조이스틱은 모두 "지금 카메라가 보는 방향(camYaw)"을 기준으로 움직인다.

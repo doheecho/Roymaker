@@ -110,3 +110,23 @@
 98	5	춤추기	춤추기	데님 팝 댄스		Denim_Pop_Dance	O	
 99	5	춤추기	춤추기	빠른 번개		Fast_Lightning	O	
 100	5	춤추기	춤추기	오마이갓 그루브		OMG_Groove	O	
+101	6	걷기 & 달리기	걷기	걷기1	기본	Walking		
+102	6	걷기 & 달리기	달리기	달리기	기본	Running		
+103	6	몸의 움직임	등반	벽을 오르는 것		climbing_up_wall		
+104	6	몸의 움직임	등반	벽을 내려가기		climbing_down_wall		
+105	6	몸의 움직임	등반	계단 오르기		Climb_Stairs		
+106	6	몸의 움직임	등반	등반 시도와 추락		Climb_Attempt_and_Fall		
+107	6	몸의 움직임	자유 낙하	등반 시도 및 추락 1		Climb_Attempt_and_Fall_1		
+108	6	몸의 움직임	자유 낙하	등반 시도 및 추락 2		Climb_Attempt_and_Fall_2		
+109	6	몸의 움직임	자유 낙하	추락 1		Fall1		
+110	6	몸의 움직임	자유 낙하	급강하 후 착지 1		Dive_Down_and_Land_1		
+111	6	몸의 움직임	자유 낙하	급강하 후 착지 2		Dive_Down_and_Land_2		
+112	6	싸우는	펀치 또는 킥하기	펀치 콤보 5		Punch_Combo_5		
+113	6	싸우는	펀치 또는 킥하기	펀치 콤보 4		Punch_Combo_4		
+114	6	싸우는	펀치 또는 킥하기	펀치 콤보 3		Punch_Combo_3		
+115	6	싸우는	펀치 또는 킥하기	펀치 콤보 2		Punch_Combo_2		
+116	6	싸우는	펀치 또는 킥하기	펀치 콤보 1		Punch_Combo_1		
+117	6	싸우는	펀치 또는 킥하기	펀치 콤보		Punch_Combo		
+118	6	싸우는	펀치 또는 킥하기	쿵푸 펀치		Kung_Fu_Punch		
+119	6	몸의 움직임	등반	사다리 오르기 완료		Ladder_Climb_Finish		
+120	6	몸의 움직임	등반	사다리 오르기 시작		Ladder_Mount_Start		
