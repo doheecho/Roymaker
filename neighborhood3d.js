@@ -12905,6 +12905,13 @@ function renderAnimTestPanel(view) {
   };
   head.append(
     mk("🧑 부를 사람 고르기", `nb-animtest-tab${view === "people" ? " active" : ""}`, () => renderAnimTestPanel("people")),
+    mk(`🛠 운영자모드${adminMode ? " ON" : ""}`, `nb-animtest-tab nb-animtest-admin${adminMode ? " active" : ""}`, () => {
+      adminMode = !adminMode;
+      showBottomToast(adminMode
+        ? "🛠 운영자모드 ON — 벽에 막히면 타고 오르고(순발력이 낮으면 미끄러져요), 높은 턱에서는 타고 내려가요"
+        : "🛠 운영자모드 OFF", 3200);
+      renderAnimTestPanel(view);
+    }),
     mk("💃 동작 고르기", `nb-animtest-tab${view === "moves" ? " active" : ""}`, () => renderAnimTestPanel("moves")),
     mk("🧍 진형", `nb-animtest-tab${view === "formation" ? " active" : ""}`, () => renderAnimTestPanel("formation")),
   );
@@ -13132,6 +13139,7 @@ let knockdownState = null; // null | "falling" | "lying" | "standing"
 let knockdownTimer = 0;
 let knockdownImmunity = 0;
 let knockdownWantStand = false;
+let knockdownStandMsg = null; // 일어날 때 띄울 안내문(없으면 자동차 조심 기본 문구)
 let knockVelX = 0;
 let knockVelZ = 0;
 
@@ -13204,7 +13212,8 @@ function triggerStandUp() {
   if (knockdownState !== "lying") return;
   knockdownState = "standing";
   knockdownWantStand = false;
-  showToast("🚗 항상 도로에서는 자동차를 조심해야해요!", 3500);
+  showToast(knockdownStandMsg || "🚗 항상 도로에서는 자동차를 조심해야해요!", 3500);
+  knockdownStandMsg = null;
   knockdownTimer = 0;
   syncKnockdownButton();
   // 일어나기는 Stand_Up3(rise4) — 아직 안 받았으면 예전 Stand_Up1로
@@ -13706,6 +13715,93 @@ function walkBlockedAt(x, z) {
   return !!walkCollision && walkCollision.blocked(x, z, royFootRaw, character?.position.y ?? null, stepUp);
 }
 
+// ── 🛠 운영자모드: 벽 타고 오르내리기 ───────────────────────────────
+// 켜 두면 GLB 벽에 막혔을 때 climbing_up_wall 로 기어오르고, 높은 데서 내려올 때는
+// climbing_down_wall 로 타고 내려간다. 순발력이 낮으면 올라가다 미끄러져 떨어진다.
+let adminMode = false;
+const CLIMB_MAX_RAW = 8;        // 이보다 높은 벽은 못 탄다(실제 m)
+const CLIMB_UP_SPEED = 1.1;     // 올라가는 속도(실제 m/s)
+const CLIMB_DOWN_SPEED = 1.7;
+const CLIMB_AGILITY_SAFE = 20;  // 순발력이 이 값을 넘으면 안 미끄러진다
+const CLIMB_FAIL_CHANCE = 0.7;  // 순발력이 낮을 때 미끄러질 확률
+let royClimb = null; // { mode:"up"|"down"|"slip", y0, y1, destX, destZ, failY, velY }
+function royAgility() {
+  const v = Number(window.getRoyAgility?.());
+  return Number.isFinite(v) ? v : 10;
+}
+// 앞쪽에 탈 수 있는 벽이 있나 — 벽 너머 윗면을 찾아 돌려준다
+function wallTopAhead(dirX, dirZ) {
+  if (!glbSurface || !character) return null;
+  const foot = character.position.y;
+  for (let d = 0.35; d <= 1.3; d += 0.3) {
+    const x = character.position.x + dirX * d * WORLD_SCALE;
+    const z = character.position.z + dirZ * d * WORLD_SCALE;
+    const top = glbSurface.topAt(x, z, foot + CLIMB_MAX_RAW * WORLD_SCALE, 0);
+    if (top !== null && top > foot + STEP_CLIMB_UP && top <= foot + CLIMB_MAX_RAW * WORLD_SCALE) {
+      return { y: top, x: character.position.x + dirX * (d + 0.5) * WORLD_SCALE, z: character.position.z + dirZ * (d + 0.5) * WORLD_SCALE };
+    }
+  }
+  return null;
+}
+function startWallClimbUp(dirX, dirZ) {
+  const t = wallTopAhead(dirX, dirZ);
+  if (!t) return false;
+  const y0 = character.position.y;
+  const weak = royAgility() <= CLIMB_AGILITY_SAFE && Math.random() < CLIMB_FAIL_CHANCE;
+  royClimb = {
+    mode: "up", y0, y1: t.y, destX: t.x, destZ: t.z,
+    // 미끄러질 사람은 중간 어디쯤에서 손을 놓친다
+    failY: weak ? y0 + (t.y - y0) * (0.35 + Math.random() * 0.4) : null,
+    velY: 0,
+  };
+  character.rotation.y = Math.atan2(dirX, dirZ);
+  if (actions["climbing_up_wall"]) playAction("climbing_up_wall");
+  return true;
+}
+function startWallClimbDown(destY, destX, destZ) {
+  royClimb = { mode: "down", y0: character.position.y, y1: destY, destX, destZ, failY: null, velY: 0 };
+  if (actions["climbing_down_wall"]) playAction("climbing_down_wall");
+  return true;
+}
+function startClimbSlip() {
+  royClimb = { mode: "slip", velY: 0 };
+  if (actions["Climb_Attempt_and_Fall"]) playAction("Climb_Attempt_and_Fall", { loop: false });
+}
+function finishClimbFall() {
+  royClimb = null;
+  // 차에 치였을 때와 같은 "누워 있다가 일어나기" 흐름을 그대로 쓴다
+  knockdownState = "lying";
+  knockdownTimer = 0;
+  knockdownWantStand = false;
+  knockVelX = 0;
+  knockVelZ = 0;
+  knockdownStandMsg = "⚡ 순발력이 낮아서 올라가던 도중 떨어졌어요. 순발력을 키우기 위해서 더 운동을 해야해요.";
+  if (actions["Climb_Attempt_and_Fall_2"]) playKnockdownClip("Climb_Attempt_and_Fall_2", { timeScale: 1 });
+  syncKnockdownButton();
+  showToast("⚡ 순발력이 낮아서 올라가던 도중 떨어졌어요! '🧍 일어나기' 버튼을 눌러 일어나세요", 600000);
+}
+function updateWallClimb(dt) {
+  if (!royClimb || !character) return false;
+  if (royClimb.mode === "slip") {
+    royClimb.velY -= 9.0 * dt;                       // 손을 놓쳐 떨어진다
+    character.position.y += royClimb.velY * dt;
+    const g = walkSurfaceAt(character.position.x, character.position.z, character.position.y).y;
+    if (character.position.y <= g) { character.position.y = g; finishClimbFall(); }
+    return true;
+  }
+  const up = royClimb.mode === "up";
+  const spd = (up ? CLIMB_UP_SPEED : CLIMB_DOWN_SPEED) * WORLD_SCALE;
+  character.position.y += (up ? spd : -spd) * dt;
+  if (up && royClimb.failY !== null && character.position.y >= royClimb.failY) { startClimbSlip(); return true; }
+  const done = up ? character.position.y >= royClimb.y1 : character.position.y <= royClimb.y1;
+  if (done) {
+    character.position.y = royClimb.y1;
+    if (royClimb.destX !== undefined) { character.position.x = royClimb.destX; character.position.z = royClimb.destZ; }
+    royClimb = null;
+  }
+  return true;
+}
+
 // 방향키·WASD·화면 왼쪽 절반 터치 조이스틱은 모두 "지금 카메라가 보는 방향(camYaw)"을 기준으로 움직인다.
 const TERRAIN_STEP_MAX = 1.0 * WORLD_SCALE; // 한 걸음에 오르내릴 수 있는 땅 높이 차(raw 1m) — 경사로는 되고 옹벽은 안 된다
 const GROUND_FOLLOW_MAX_RATE = 2.0; // 초당 따라갈 수 있는 최대 높이 변화(world 단위) — 정상 경사로보다 훨씬 빨라서 안 느려지고, 끊긴 타일의 순간 단차만 눌러 걸러진다
@@ -13715,6 +13811,7 @@ function updateMovement(dt) {
   if (knockdownImmunity > 0) knockdownImmunity = Math.max(0, knockdownImmunity - dt);
   if (!character || dancing) return;
   if (flyDescent) { updateFlyDescent(dt); return; } // 하늘에서 떨어지는 중
+  if (royClimb) { updateWallClimb(dt); return; }    // 벽을 타는 중
   updateRoyFootHeight();
   if (flyLanding) return;
   if (knockdownState) {
@@ -13877,6 +13974,14 @@ function updateMovement(dt) {
           return (curInParkHills || parkHillsWalkHeightAt(x, z) !== null) || Math.abs(t.y - t0) <= TERRAIN_STEP_MAX || (t.water && t.y < t0);
         };
       if (!ok(nx, nz)) {
+        // 운영자모드: 아래로 뚝 떨어지는 턱이면 벽을 타고 내려간다
+        if (adminMode && !jumping) {
+          const tDown = walkSurfaceAt(nx, nz, refY);
+          if (!tDown.water && tDown.y < t0 - TERRAIN_STEP_MAX && t0 - tDown.y <= CLIMB_MAX_RAW * WORLD_SCALE) {
+            startWallClimbDown(tDown.y, nx, nz);
+            return;
+          }
+        }
         if (ok(nx, curZ)) nz = curZ;
         else if (ok(curX, nz)) nx = curX;
         else { nx = curX; nz = curZ; }
@@ -13897,6 +14002,9 @@ function updateMovement(dt) {
       const hit = (x, z) => walkBlockedAt(x, z);
       // 이미 막힌 자리에 서 있으면(처음 놓인 곳·차가 다가온 경우) 빠져나가는 건 막지 않는다
       if (!hit(curX, curZ) && hit(nx, nz)) {
+        const bothBlocked = (nx === curX || hit(nx, curZ)) && (nz === curZ || hit(curX, nz));
+        // 운영자모드: 정면이 완전히 막혔고 탈 수 있는 벽이면 기어오른다
+        if (adminMode && bothBlocked && !jumping && startWallClimbUp(moveDirX, moveDirZ)) return;
         if (nx !== curX && !hit(nx, curZ)) nz = curZ;
         else if (nz !== curZ && !hit(curX, nz)) nx = curX;
         else { nx = curX; nz = curZ; }
@@ -22185,6 +22293,11 @@ async function initNeighborhood3D() {
       getWalkSurface: (x, z, refY = null) => walkSurfaceAt(x, z, refY),
       getGlbTop: (x, z, refY, reach = TERRAIN_STEP_MAX) => (glbSurface ? glbSurface.topAt(x, z, refY, reach) : null),
       getFootRaw: () => royFootRaw,
+      // 🛠 운영자모드 벽타기 점검용
+      setAdminMode: (on) => { adminMode = !!on; },
+      getClimbState: () => (royClimb ? { ...royClimb } : null),
+      tryClimbUp: (dx, dz) => startWallClimbUp(dx, dz),
+      getKnockdown: () => knockdownState,
       isWalkBlocked: (x, z) => walkBlockedAt(x, z),
       getMom: () => mom,
       getSidewalkTaperSpots: () => sidewalkTaperSpots.slice(),

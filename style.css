@@ -2830,3 +2830,7 @@ body.travel-fullscreen #event-panel {
   from { transform: translateX(0); }
   to { transform: translateX(-100%); }
 }
+
+/* 🛠 운영자모드 탭 — 켜져 있으면 한눈에 보이게 */
+.nb-animtest-admin { border-color: #c98a3a !important; }
+.nb-animtest-admin.active { background: #c98a3a !important; color: #1a1205 !important; }
