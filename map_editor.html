@@ -1760,7 +1760,7 @@
   // 교차로 노면표시(교차로 안 차선 비우기·정지선·횡단보도)는 게임과 같은 road_markings.js로 계산한다
   let RM = null;
   try {
-    RM = await import("./road_markings.js?v=20261206a");
+    RM = await import("./road_markings.js?v=20261220a");
   } catch (err) {
     console.warn("road_markings.js를 못 불러와서 교차로 표시 없이 그려요", err);
   }

@@ -8,9 +8,9 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
-import * as MAP_DATA from "./map_data.js?v=20261218s";
+import * as MAP_DATA from "./map_data.js?v=20261220a";
 import { RIVERS, RIVER_BANK_ABOVE, RIVER_BED_BELOW } from "./river_data.js?v=20261207c";
-import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D, isElevatedRoad, roadOneway } from "./road_markings.js?v=20261206a";
+import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D, isElevatedRoad, roadOneway } from "./road_markings.js?v=20261220a";
 import { FENCE_TYPES, DEFAULT_FENCE_TYPE } from "./fence_types.js?v=20261218a";
 import { TERRAIN_ALIGN, TERRAIN_GLB_FILE } from "./terrain_align.js?v=20261205a";
 import * as TS from "./terrain_shapes.js?v=20261207b";
@@ -66,6 +66,8 @@ const WATERS = Array.isArray(MAP_DATA.WATERS) ? MAP_DATA.WATERS : [];
 // 맵 에디터 "🏘️ 자동 주택가 구역" — 자동 주택가(빌라·상가·골목·전봇대 등)는 이 구역 안에만 생긴다.
 // style "town" = 주택가(city_fill.js), "oldapt" = 15층 구축 대단지(apt_complexes.js 단지로 넘김), "empty" = 비우기
 const FILL_ZONES = (Array.isArray(MAP_DATA.FILL_ZONES) ? MAP_DATA.FILL_ZONES : []).filter((z) => z && Array.isArray(z.pts) && z.pts.length >= 3);
+// 바닥 구역: 궁궐 마당처럼 "이 범위 안은 흙바닥/박석" 하고 바닥 재질만 바꾸는 다각형
+const GROUND_ZONES = (Array.isArray(MAP_DATA.GROUND_ZONES) ? MAP_DATA.GROUND_ZONES : []).filter((z) => z && Array.isArray(z.pts) && z.pts.length >= 3);
 const NO_FILL_ZONES = [...(Array.isArray(MAP_DATA.NO_FILL_ZONES) ? MAP_DATA.NO_FILL_ZONES : []), ...FILL_ZONES.filter((z) => z.style === "empty")];
 
 // 🏢 사무 구역(FILL_ZONES style "office")을 채우는 범용 사무 건물 20종(office_types.js, tools/make_offices) —
@@ -773,6 +775,7 @@ async function buildStaticScene() {
 
   // 움직이지 않는 것들(도로·보도·신호등·가로등·나무·바닥)은 만든 뒤 위치 계산을 고정해 매 프레임 비용을 줄인다
   let before = new Set(scene.children);
+  buildGroundZones(); // 궁궐 마당 흙바닥·박석 — 공원·도로보다 먼저 깔아 밑에 깔리게 한다
   buildParks();
   buildParkHillsGreenGround(); // 금호파크힐스 단지·주변 녹지 빈 땅에 구글 위성사진 대신 공원 수풀/잔디 텍스처 적용
   buildRoads();
@@ -4351,6 +4354,121 @@ function makeParkFoliageMaterial() {
 // (y≈0.005~0.006)보다는 아래에 깔아서 도로가 공원 위를 지나가도 도로가 보이게 한다.
 // pts(다각형, map_editor.html의 "🌳 공원 구역(다각형)")가 있으면 그 모양대로, 없으면(예전 데이터)
 // 가로세로 직사각형(x,z,w,d,rotationDeg)으로 깐다.
+// ── 바닥 구역(GROUND_ZONES) ──────────────────────────────────────
+// 다각형으로 범위를 그려 두면 그 안의 바닥 재질이 바뀐다. 경복궁처럼 "가운데는 판석 길,
+// 좌우는 흙마당, 근정전 앞은 박석" 하고 꾸밀 때 쓴다.
+//   dirt   : 흙마당(마사토) — 광화문~흥례문 좌우처럼 다져진 흙바닥
+//   bakseok: 박석(薄石) — 근정전 조정에 깐 울퉁불퉁한 돌바닥. 어도보다 밝고 결이 거칠다
+// 길(어도)은 도로로 그린다(ROAD_SEGMENTS 에 kind:"palace") — 여기는 "면"만 맡는다.
+// 평평하게 만들어 두면 conformToTerrain이 지형에 붙여 주므로 높이는 신경 쓰지 않는다.
+const GROUND_ZONE_TILE_RAW = { dirt: 9, bakseok: 6 };
+const groundZoneTextures = {};
+function getGroundZoneTexture(kind) {
+  if (groundZoneTextures[kind]) return groundZoneTextures[kind];
+  const c = document.createElement("canvas");
+  c.width = c.height = 256;
+  const g = c.getContext("2d");
+  let seed = kind === "dirt" ? 51217 : 7731;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  if (kind === "dirt") {
+    // 마사토 흙마당: 밝은 모래흙 바탕에 잔 알갱이와 옅은 얼룩
+    g.fillStyle = "#c8b79a";
+    g.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 260; i++) { // 옅은 얼룩(밟혀 다져진 자리)
+      g.fillStyle = `rgba(${150 + rnd() * 40 | 0}, ${132 + rnd() * 36 | 0}, ${104 + rnd() * 30 | 0}, 0.18)`;
+      const r = 10 + rnd() * 34;
+      g.beginPath(); g.arc(rnd() * 256, rnd() * 256, r, 0, Math.PI * 2); g.fill();
+    }
+    for (let i = 0; i < 2600; i++) { // 잔 알갱이
+      g.fillStyle = rnd() < 0.5 ? "rgba(255,248,232,0.5)" : "rgba(108,92,70,0.42)";
+      g.fillRect(rnd() * 256, rnd() * 256, 1.4, 1.4);
+    }
+  } else {
+    // 박석: 크기·모양이 제각각인 돌을 맞물려 깐 바닥. 줄눈이 넓고 밝다
+    g.fillStyle = "#cfcdc6";          // 줄눈(밝은 회백)
+    g.fillRect(0, 0, 256, 256);
+    const cols = ["#b4b2ab", "#bdbbb3", "#a9a79f", "#c2bfb6", "#aeaca4", "#b8b5ac"];
+    const N = 7, cell = 256 / N;
+    const jx = [], jz = [];
+    for (let r = 0; r <= N; r++) { jx.push([]); jz.push([]); for (let q = 0; q <= N; q++) { jx[r].push(q * cell + (rnd() - 0.5) * cell * 0.55); jz[r].push(r * cell + (rnd() - 0.5) * cell * 0.55); } }
+    for (let r = 0; r < N; r++) for (let q = 0; q < N; q++) {
+      g.fillStyle = cols[Math.floor(rnd() * cols.length)];
+      g.beginPath();
+      g.moveTo(jx[r][q], jz[r][q]);
+      g.lineTo(jx[r][q + 1], jz[r][q + 1]);
+      g.lineTo(jx[r + 1][q + 1], jz[r + 1][q + 1]);
+      g.lineTo(jx[r + 1][q], jz[r + 1][q]);
+      g.closePath();
+      g.fill();
+    }
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.anisotropy = 4;
+  groundZoneTextures[kind] = tex;
+  return tex;
+}
+const groundZoneMats = {};
+function groundZoneMaterial(kind) {
+  if (!groundZoneMats[kind]) {
+    groundZoneMats[kind] = new THREE.MeshStandardMaterial({ map: getGroundZoneTexture(kind), roughness: 1 });
+  }
+  return groundZoneMats[kind];
+}
+const GROUND_ZONE_Y = 0.012;     // 지형 바로 위 — 도로(0.03)보다 낮아서 어도가 그 위에 덮인다
+const GROUND_ZONE_EDGE_RAW = 6;  // 삼각형 한 변이 이보다 길면 쪼갠다(지형 굴곡을 따라가게)
+// 삼각형을 변 길이가 짧아질 때까지 반씩 쪼갠다 — 공용 conformToTerrain에 맡기면 궁궐 마당처럼
+// 큰 사각형 하나가 수만 개로 불어나 첫 로딩이 멈춘다. 여기서 필요한 만큼만 나누고 높이도 직접 굽는다.
+function splitTriRaw(a, b, c, maxEdge, out) {
+  const ab = Math.hypot(a[0] - b[0], a[1] - b[1]);
+  const bc = Math.hypot(b[0] - c[0], b[1] - c[1]);
+  const ca = Math.hypot(c[0] - a[0], c[1] - a[1]);
+  const longest = Math.max(ab, bc, ca);
+  if (longest <= maxEdge || out.length > 20000) { out.push([a, b, c]); return; }
+  const mid = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+  if (longest === ab) { const m = mid(a, b); splitTriRaw(a, m, c, maxEdge, out); splitTriRaw(m, b, c, maxEdge, out); }
+  else if (longest === bc) { const m = mid(b, c); splitTriRaw(a, m, c, maxEdge, out); splitTriRaw(a, b, m, maxEdge, out); }
+  else { const m = mid(c, a); splitTriRaw(a, b, m, maxEdge, out); splitTriRaw(m, b, c, maxEdge, out); }
+}
+function buildGroundZones() {
+  GROUND_ZONES.forEach((zone) => {
+    const kind = zone.kind === "bakseok" ? "bakseok" : "dirt";
+    const raw = zone.pts.map(([x, z]) => [x, z]);
+    const contour = raw.map(([x, z]) => new THREE.Vector2(x, z));
+    if (THREE.ShapeUtils.isClockWise(contour)) { contour.reverse(); raw.reverse(); }
+    const tris = THREE.ShapeUtils.triangulateShape(contour, []);
+    if (!tris.length) return;
+    const fine = [];
+    tris.forEach(([ia, ib, ic]) => splitTriRaw(raw[ia], raw[ib], raw[ic], GROUND_ZONE_EDGE_RAW, fine));
+    const tile = GROUND_ZONE_TILE_RAW[kind];
+    const positions = [], uvs = [];
+    const yCache = new Map();
+    const yAt = (x, z) => {                       // 같은 꼭짓점은 한 번만 지형을 묻는다
+      const k = x.toFixed(2) + "," + z.toFixed(2);
+      let y = yCache.get(k);
+      if (y === undefined) { y = getTerrainY(x * WORLD_SCALE, z * WORLD_SCALE); yCache.set(k, y); }
+      return y;
+    };
+    fine.forEach((t) => t.forEach(([x, z]) => {
+      positions.push(x * WORLD_SCALE, yAt(x, z) + GROUND_ZONE_Y, z * WORLD_SCALE);
+      uvs.push(x / tile, z / tile);
+    }));
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+    geo.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+    geo.computeVertexNormals();
+    const mesh = new THREE.Mesh(geo, groundZoneMaterial(kind));
+    mesh.receiveShadow = true;
+    mesh.renderOrder = -1;
+    mesh.userData.noCollide = true;    // 바닥 그림일 뿐 — 벽·밟는 면 계산에서 뺀다
+    mesh.userData.noConform = true;    // 높이를 직접 구워 넣었다
+    mesh.userData.noTerrainTess = true;
+    scene.add(mesh);
+    console.info(`[바닥] ${zone.name || kind} — 삼각형 ${fine.length}개`);
+  });
+}
+
 function buildParks() {
   const mat = makeParkFoliageMaterial();
   const TILE_RAW = 24;
@@ -4555,7 +4673,9 @@ const ROAD_SURFACE = 0x4a4a4e;
 const ROAD_SURFACE_ALLEY = 0x7a7a7e;
 const LANE_YELLOW = 0xf2c438;
 const LANE_WHITE = 0xf2f2f2;
-const PAVING_TILE_RAW = { walk: 3, school: 2.4 }; // 포장 무늬 한 장이 덮는 길이(raw m)
+const PAVING_TILE_RAW = { walk: 3, school: 2.4, palace: 4.5 }; // palace = 궁궐 어도 판석(크다)
+// 사람만 다니는 길 — 차도 차선도 교차로 노면표시도 없다
+function isFootRoadKind(kind) { return kind === "walk" || kind === "palace"; } // 포장 무늬 한 장이 덮는 길이(raw m)
 // rank는 도로끼리 겹칠 때(또는 교차로에서) 어느 쪽이 위에 보일지 정하는 우선순위다 — 차로가 많은(=더
 // 중요한) 도로일수록 높고, 보행용 도로가 가장 낮다(사용자 지정, 2026-11-22).
 // 지형(GLB) 높이 샘플은 raw 1m 격자 보간이라 실제 지형 표면과 최대 raw 0.17m 안팎 오차가 난다
@@ -4582,9 +4702,24 @@ function getPavingTexture(kind) {
   const c = document.createElement("canvas");
   c.width = c.height = 256;
   const g = c.getContext("2d");
-  let seed = kind === "walk" ? 4242 : 777;
+  let seed = kind === "walk" ? 4242 : kind === "palace" ? 90312 : 777;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  if (kind === "walk") {
+  if (kind === "palace") {
+    // 궁궐 어도(御道): 큰 화강암 판석을 줄눈 맞춰 깐 길 — 광화문~근정문 가운데 길
+    g.fillStyle = "#8f8c82";          // 줄눈
+    g.fillRect(0, 0, 256, 256);
+    const cols = ["#c3bdb0", "#cac4b6", "#b9b2a4", "#d0cabc", "#bdb6a8", "#c7c1b3"];
+    const rowH = 52;
+    for (let r = 0, y = 0; y < 256; r++, y += rowH) {
+      let x = r % 2 ? -34 : -12;      // 줄마다 어긋나게
+      while (x < 256) {
+        const w = 56 + Math.floor(rnd() * 46); // 판석마다 너비가 조금씩 다르다
+        g.fillStyle = cols[Math.floor(rnd() * cols.length)];
+        g.fillRect(x + 2, y + 2, w - 4, rowH - 4);
+        x += w;
+      }
+    }
+  } else if (kind === "walk") {
     // 단지 안 길: 베이지 직사각 블록(2:1)을 엇갈려 깐 포장
     g.fillStyle = "#b9a77f";
     g.fillRect(0, 0, 256, 256);
@@ -4622,7 +4757,7 @@ function getPavingTexture(kind) {
 const roadSurfaceMats = {};
 function roadSurfaceMaterial(surface) {
   if (roadSurfaceMats[surface]) return roadSurfaceMats[surface];
-  const mat = surface === "walk" || surface === "school"
+  const mat = surface === "walk" || surface === "school" || surface === "palace"
     ? new THREE.MeshStandardMaterial({ map: getPavingTexture(surface), roughness: 1, side: THREE.DoubleSide })
     : new THREE.MeshStandardMaterial({ color: surface === "alley" ? ROAD_SURFACE_ALLEY : ROAD_SURFACE, side: THREE.DoubleSide });
   roadSurfaceMats[surface] = mat;
@@ -4722,7 +4857,7 @@ function markBridgeApproaches() {
       const E = br[bw];
       if (!inBank(E)) return;
       ROAD_SEGMENTS.forEach((sg) => {
-        if (sg === br || isElevatedRoad(sg) || sg.bridgeApproach || roadLook(sg).kind === "walk") return;
+        if (sg === br || isElevatedRoad(sg) || sg.bridgeApproach || isFootRoadKind(roadLook(sg).kind)) return;
         const which = Math.hypot(sg.a[0] - E[0], sg.a[1] - E[1]) < 3 ? "a" : Math.hypot(sg.b[0] - E[0], sg.b[1] - E[1]) < 3 ? "b" : null;
         if (which) sg.bridgeApproach = { which, bridge: br, bridgeEnd: bw };
       });
@@ -4739,7 +4874,7 @@ function autoBridgeRiverCrossings() {
   const out = [];
   let made = 0, pieces = 0;
   for (const seg of ROAD_SEGMENTS) {
-    if (seg.bridge || isElevatedRoad(seg) || roadLook(seg).kind === "walk") { out.push(seg); continue; }
+    if (seg.bridge || isElevatedRoad(seg) || isFootRoadKind(roadLook(seg).kind)) { out.push(seg); continue; }
     const P = (t) => (seg.curve ? quadBezierPoint(seg.a, seg.curve, seg.b, t) : [seg.a[0] + (seg.b[0] - seg.a[0]) * t, seg.a[1] + (seg.b[1] - seg.a[1]) * t]);
     const poly = roadPolyline(seg);
     let L = 0;
@@ -21102,7 +21237,7 @@ function buildAlleyMouths() {
   if (!carRoads) return;
   carRoads.forEach((r) => {
     const seg = ROAD_SEGMENTS[r.i];
-    if (roadLook(seg).kind === "walk" || r.w > 10 || r.L < ALLEY_CAR_START_RAW + 14) return;
+    if (isFootRoadKind(roadLook(seg).kind) || r.w > 10 || r.L < ALLEY_CAR_START_RAW + 14) return;
     ["a", "b"].forEach((which) => {
       if (signalArms.has(`${r.i}:${which}`)) return; // 신호등 있는 입구는 빼기
       const E = which === "a" ? r.pts[0] : r.pts[r.pts.length - 1];

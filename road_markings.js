@@ -74,7 +74,8 @@ export function bikeStyle(seg) {
   return BIKE_STYLES.includes(seg?.bikeStyle) ? seg.bikeStyle : "bike";
 }
 export function roadKind(seg) {
-  return seg.kind === "walk" || seg.kind === "school" || seg.kind === "expressway" || seg.kind === "bike" ? seg.kind : "car";
+  // palace = 궁궐 어도(御道) — 경복궁 가운데를 지나는 넓은 판석 보행길. 차는 안 다닌다.
+  return seg.kind === "walk" || seg.kind === "school" || seg.kind === "expressway" || seg.kind === "bike" || seg.kind === "palace" ? seg.kind : "car";
 }
 export function roadOneway(seg) {
   const o = Number(seg.oneway);
@@ -106,6 +107,7 @@ export function roadLook(seg) {
   const kind = roadKind(seg);
   const w = seg.width;
   if (kind === "walk") return { kind, surface: "walk", center: null, lanes: 0, perDir: 0, laneW: w, rank: 0 };
+  if (kind === "palace") return { kind, surface: "palace", center: null, lanes: 0, perDir: 0, laneW: w, rank: 0 };
   if (kind === "bike") {
     const bs = bikeStyle(seg);
     // 산책로만이면 보행로 포장, 나머지는 자전거도로 노면(가운데 띠는 buildBikeLanes가 그린다)
@@ -128,7 +130,8 @@ export function roadLook(seg) {
 }
 // 교차로 노면표시(정지선·차선 비우기)를 하는 길 — 8m 미만 골목길과 보행용 도로는 아니다
 export function isMarkedRoad(seg) {
-  return roadKind(seg) !== "walk" && seg.width >= MARKED_MIN_WIDTH;
+  const k = roadKind(seg);
+  return k !== "walk" && k !== "palace" && seg.width >= MARKED_MIN_WIDTH;
 }
 
 function quadPoint(a, c, b, t) {
