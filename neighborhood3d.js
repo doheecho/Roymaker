@@ -12564,6 +12564,7 @@ let palaceInfoPromise = null;      // CSV 읽기(한 번만)
 let palaceInfoSpots = null;        // [{ place, radius, title, body }]
 let palaceInfoNearId = null;       // 지금 반경 안에 있는 장소 id
 let palaceInfoOpenId = null;       // 지금 창에 띄워 둔 장소 id
+let palaceInfoGreeting = false;    // 로이 대사(대화창)를 띄워 둔 동안
 const palaceInfoAutoShown = new Set(); // 이번 접속에 저절로 띄운 적 있는 장소
 let palaceInfoTimer = 0;           // 0.2초에 한 번만 검사한다
 
@@ -12605,9 +12606,6 @@ function ensurePalaceInfoEls() {
     btn, panel,
     title: document.getElementById("neighborhood3d-info-title"),
     body: document.getElementById("neighborhood3d-info-body"),
-    say: document.getElementById("neighborhood3d-info-say"),
-    marquee: document.getElementById("neighborhood3d-info-marquee"),
-    marqueeText: document.getElementById("neighborhood3d-info-marquee-text"),
     close: document.getElementById("neighborhood3d-info-close"),
   };
   btn.addEventListener("click", () => {
@@ -12615,6 +12613,9 @@ function ensurePalaceInfoEls() {
     if (spot) openPalaceInfo(spot);
   });
   palaceInfoEls.close?.addEventListener("click", () => closePalaceInfo());
+  // 화면 왼쪽 절반은 조이스틱이라, 설명창 안에서 끄는 동작을 조이스틱으로 넘기지 않는다
+  ["pointerdown", "touchstart", "wheel"].forEach((ev) =>
+    panel.addEventListener(ev, (e) => e.stopPropagation(), { passive: true }));
   return palaceInfoEls;
 }
 // 문화재 앞에 서면 로이가 먼저 한마디 한다 — 올 때마다 다른 말이 나오게 여러 개 중에 고른다
@@ -12628,22 +12629,31 @@ const ROY_HERITAGE_LINES = [
   (n) => `${n}이래! 단청 색깔이 진짜 예쁘다~`,
   (n) => `${n}... 여기서 임금님이 걸어 다니셨을까?`,
 ];
-let palaceInfoSayTimer = null;
-function openPalaceInfo(spot) {
+function showPalaceInfoPanel(spot) {
   const els = ensurePalaceInfoEls();
   if (!els) return;
-  if (palaceInfoSayTimer) { clearTimeout(palaceInfoSayTimer); palaceInfoSayTimer = null; }
   els.title.textContent = spot.title;
-  const say = ROY_HERITAGE_LINES[Math.floor(Math.random() * ROY_HERITAGE_LINES.length)](spot.title);
-  els.say.textContent = `로이 : ${say}`;
-  // 설명은 로이 말이 끝난 뒤 옆으로 흘러가며 보여 준다. 글자가 길수록 천천히 지나가게 한다.
-  els.marquee.hidden = true;
-  els.marqueeText.textContent = spot.body.replace(/\s*\n\s*/g, "  ·  ");
-  els.marqueeText.style.animationDuration = `${Math.max(22, Math.round(els.marqueeText.textContent.length / 7))}s`;
-  palaceInfoSayTimer = setTimeout(() => { if (palaceInfoOpenId === spot.place.id) els.marquee.hidden = false; }, 2600);
+  els.body.textContent = spot.body;
+  els.body.scrollTop = 0;   // 늘 처음부터 — 내용이 짧으면 스크롤바도 안 생긴다
   els.panel.hidden = false;
   els.btn.hidden = true;
   palaceInfoOpenId = spot.place.id;
+}
+// 처음 도착했을 때: 보통 대화창으로 로이가 한마디 하고(▶를 누르면) 설명창이 뜬다.
+// 다시 볼 때(📜 버튼)는 대사 없이 설명창만 연다.
+function openPalaceInfo(spot, { greet = false } = {}) {
+  if (!greet || typeof window.showRoyLine3D !== "function") { showPalaceInfoPanel(spot); return; }
+  const say = ROY_HERITAGE_LINES[Math.floor(Math.random() * ROY_HERITAGE_LINES.length)](spot.title);
+  palaceInfoOpenId = spot.place.id; // 대사 보는 동안 또 뜨지 않게 미리 잡아 둔다
+  palaceInfoGreeting = true;
+  Promise.resolve(window.showRoyLine3D(`🏯 ${spot.title}`, `"${say}"`))
+    .catch(() => {})
+    .finally(() => {
+      palaceInfoGreeting = false;
+      // ▶를 누르는 사이에 멀어졌으면 설명창은 띄우지 않는다
+      if (palaceInfoNearId === spot.place.id) showPalaceInfoPanel(spot);
+      else palaceInfoOpenId = null;
+    });
 }
 function closePalaceInfo() {
   const els = ensurePalaceInfoEls();
@@ -12665,6 +12675,7 @@ function updatePalaceInfo(dt) {
   palaceInfoTimer -= dt;
   if (palaceInfoTimer > 0) return;
   palaceInfoTimer = 0.2;
+  if (palaceInfoGreeting) return;  // 로이가 한마디 하는 중(대화창 때문에 월드가 멈춰 있다)
   if (!character || flyMode || is3DWorldPaused() || busFlowState?.phase === "riding") {
     if (palaceInfoNearId !== null) hidePalaceInfoUi();
     return;
@@ -12694,7 +12705,7 @@ function updatePalaceInfo(dt) {
   }
   if (!palaceInfoAutoShown.has(nearId)) {
     palaceInfoAutoShown.add(nearId);
-    openPalaceInfo(near);               // 처음 도착: 저절로 뜬다
+    openPalaceInfo(near, { greet: true }); // 처음 도착: 로이 대사 → 설명창
   } else if (palaceInfoOpenId !== nearId) {
     els.panel.hidden = true;
     els.btn.hidden = false;             // 두 번째부터는 버튼만

@@ -2793,6 +2793,9 @@ body.travel-fullscreen #event-panel {
 .nb-info-body {
   padding: 12px 14px 14px;
   overflow-y: auto;
+  overscroll-behavior: contain;  /* 끝까지 스크롤해도 뒤 화면이 같이 안 움직이게 */
+  touch-action: pan-y;           /* 손가락으로 위아래로 끌어 다시 볼 수 있게(왼쪽 조이스틱에 안 뺏기게) */
+  -webkit-overflow-scrolling: touch;
   font-family: "Gowun Dodum", sans-serif;
   font-size: 13.5px;
   line-height: 1.75;
@@ -2801,34 +2804,6 @@ body.travel-fullscreen #event-panel {
   word-break: keep-all;
 }
 
-/* 로이 대사 한 줄 + 설명이 옆으로 흘러가는 띠 */
-.nb-info-say {
-  padding: 12px 14px 10px;
-  font-family: "Jua", sans-serif;
-  font-size: 15px;
-  line-height: 1.55;
-  color: #ffe9bf;
-  word-break: keep-all;
-}
-.nb-info-marquee {
-  position: relative;
-  overflow: hidden;
-  border-top: 1px solid rgba(255, 255, 255, 0.14);
-  padding: 9px 0;
-  white-space: nowrap;
-}
-.nb-info-marquee[hidden] { display: none; }
-.nb-info-marquee > span {
-  display: inline-block;
-  padding-left: 100%;
-  font-family: "Gowun Dodum", sans-serif;
-  font-size: 13.5px;
-  color: #e7ebf2;
-  animation: nb-info-scroll linear infinite;
-}
-@keyframes nb-info-scroll {
-  from { transform: translateX(0); }
-  to { transform: translateX(-100%); }
 }
 
 /* 🛠 운영자모드 탭 — 켜져 있으면 한눈에 보이게 */

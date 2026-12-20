@@ -6035,6 +6035,15 @@ window.setFreeRoamClock = function setFreeRoamClock(clockMin) {
 
 // 대화창·인트로·장면창·일기·모달이 떠 있는 동안엔 3D 이동과 자동 시계를 일시 정지한다
 // (단, 정류장 10m 이탈로 닫히는 busStopArrival 선택창과, 엄마 심부름 도보 이동 중에는 자유롭게 이동할 수 있어야 한다)
+// 3D 동네에서 로이가 한마디 하게 한다 — 문화재 앞 감탄사처럼 선택지 없는 대사 한 줄.
+// 보통 대화창(아래쪽 이로이 얼굴 + 대사 + ▶)을 그대로 쓴다. ▶를 누르면 약속이 끝난다.
+window.showRoyLine3D = function showRoyLine3D(heading, body) {
+  if (!state.character) return Promise.resolve();
+  return presentChoice("event-panel", heading, [{ label: "▶", value: true }], {
+    body, speaker: "iroi",
+  });
+};
+
 window.isWorld3DPaused = function isWorld3DPaused() {
   const evPanel = document.getElementById("event-panel");
   if (evPanel && !evPanel.hidden && evPanel.dataset.dismissKey !== "busStopArrival") return true;
