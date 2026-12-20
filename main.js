@@ -7670,6 +7670,60 @@ function saveAudioVolumes(vols) {
   }
 }
 
+const VIEW_DISTANCE_KEY = "roymaker-view-distance-m-v1";
+const VIEW_DISTANCE_OPTIONS = [
+  { value: 100, label: "100m" },
+  { value: 150, label: "150m" },
+  { value: 300, label: "300m" },
+  { value: 500, label: "500m" },
+  { value: 1000, label: "1km" },
+];
+const DEFAULT_VIEW_DISTANCE_M = 300;
+
+const PED_COUNT_KEY = "roymaker-ped-count-v1";
+const PED_COUNT_OPTIONS = [15, 20, 30, 40];
+const DEFAULT_PED_COUNT = 30;
+
+function loadViewDistanceM() {
+  try {
+    const v = Number(localStorage.getItem(VIEW_DISTANCE_KEY));
+    if (VIEW_DISTANCE_OPTIONS.some((o) => o.value === v)) return v;
+  } catch (err) {
+    // ignore storage errors
+  }
+  return DEFAULT_VIEW_DISTANCE_M;
+}
+
+function saveViewDistanceM(meters) {
+  try {
+    localStorage.setItem(VIEW_DISTANCE_KEY, String(meters));
+  } catch (err) {
+    // ignore storage errors
+  }
+}
+
+function formatViewDistanceLabel(meters) {
+  return VIEW_DISTANCE_OPTIONS.find((o) => o.value === meters)?.label ?? `${meters}m`;
+}
+
+function loadPedCount() {
+  try {
+    const v = Number(localStorage.getItem(PED_COUNT_KEY));
+    if (PED_COUNT_OPTIONS.includes(v)) return v;
+  } catch (err) {
+    // ignore storage errors
+  }
+  return DEFAULT_PED_COUNT;
+}
+
+function savePedCount(count) {
+  try {
+    localStorage.setItem(PED_COUNT_KEY, String(count));
+  } catch (err) {
+    // ignore storage errors
+  }
+}
+
 function applyMenuVisibility(hiddenSet) {
   document.querySelectorAll(".nav-buttons .nav-btn[data-view]").forEach((btn) => {
     const shouldHide = hiddenSet.has(btn.dataset.view);
@@ -7685,8 +7739,12 @@ function wireSettings() {
   const backBtn = document.getElementById("settings-back-btn");
   let hiddenMenus = loadHiddenMenus();
   let audioVols = loadAudioVolumes();
+  let viewDistanceM = loadViewDistanceM();
+  let pedCount = loadPedCount();
   applyMenuVisibility(hiddenMenus);
   window.set3DAudioVolumes?.(audioVols);
+  window.set3DViewDistance?.(viewDistanceM);
+  window.set3DPedMaxCount?.(pedCount);
   if (!modal || !bodyEl) return;
 
   const close = () => {
@@ -7778,6 +7836,62 @@ function wireSettings() {
     });
   };
 
+  const renderViewDistanceSettings = () => {
+    if (titleEl) titleEl.textContent = "👁️ 시야";
+    if (backBtn) backBtn.hidden = false;
+    bodyEl.innerHTML = "";
+    const desc = document.createElement("p");
+    desc.className = "settings-desc";
+    desc.textContent = "선택한 거리 안의 건물과 이름이 모두 표시돼요. (기본값: 300m)";
+    bodyEl.appendChild(desc);
+
+    const grid = document.createElement("div");
+    grid.className = "settings-choice-grid";
+    VIEW_DISTANCE_OPTIONS.forEach(({ value, label }) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `settings-choice-btn${viewDistanceM === value ? " active" : ""}`;
+      btn.textContent = label;
+      btn.setAttribute("aria-pressed", viewDistanceM === value ? "true" : "false");
+      btn.addEventListener("click", () => {
+        viewDistanceM = value;
+        saveViewDistanceM(viewDistanceM);
+        window.set3DViewDistance?.(viewDistanceM);
+        renderViewDistanceSettings();
+      });
+      grid.appendChild(btn);
+    });
+    bodyEl.appendChild(grid);
+  };
+
+  const renderPedCountSettings = () => {
+    if (titleEl) titleEl.textContent = "🚶 등장인물 수";
+    if (backBtn) backBtn.hidden = false;
+    bodyEl.innerHTML = "";
+    const desc = document.createElement("p");
+    desc.className = "settings-desc";
+    desc.textContent = "한 화면에 최대로 등장하는 동네 인물 수를 정할 수 있어요. (기본값: 30명)";
+    bodyEl.appendChild(desc);
+
+    const grid = document.createElement("div");
+    grid.className = "settings-choice-grid";
+    PED_COUNT_OPTIONS.forEach((count) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `settings-choice-btn${pedCount === count ? " active" : ""}`;
+      btn.textContent = `${count}명`;
+      btn.setAttribute("aria-pressed", pedCount === count ? "true" : "false");
+      btn.addEventListener("click", () => {
+        pedCount = count;
+        savePedCount(pedCount);
+        window.set3DPedMaxCount?.(pedCount);
+        renderPedCountSettings();
+      });
+      grid.appendChild(btn);
+    });
+    bodyEl.appendChild(grid);
+  };
+
   const renderMainMenu = () => {
     if (titleEl) titleEl.textContent = "⚙️ 설정";
     if (backBtn) backBtn.hidden = true;
@@ -7798,6 +7912,20 @@ function wireSettings() {
     volumeBtn.innerHTML = `<span>🔊 음량</span><span class="settings-menu-state">›</span>`;
     volumeBtn.addEventListener("click", renderVolumeSettings);
     list.appendChild(volumeBtn);
+
+    const viewBtn = document.createElement("button");
+    viewBtn.type = "button";
+    viewBtn.className = "settings-item";
+    viewBtn.innerHTML = `<span>👁️ 시야</span><span class="settings-menu-state">${formatViewDistanceLabel(viewDistanceM)} ›</span>`;
+    viewBtn.addEventListener("click", renderViewDistanceSettings);
+    list.appendChild(viewBtn);
+
+    const pedBtn = document.createElement("button");
+    pedBtn.type = "button";
+    pedBtn.className = "settings-item";
+    pedBtn.innerHTML = `<span>🚶 등장인물 수</span><span class="settings-menu-state">${pedCount}명 ›</span>`;
+    pedBtn.addEventListener("click", renderPedCountSettings);
+    list.appendChild(pedBtn);
 
     bodyEl.appendChild(list);
   };

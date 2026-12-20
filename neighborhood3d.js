@@ -19,7 +19,7 @@ import { buildBgHouses, bakeGlbGeometry } from "./bg_houses.js?v=20261212b";
 import { createCityFill } from "./city_fill.js?v=20261212c";
 import { createWalkCollision } from "./walk_collision.js?v=20261220a";
 import { createGlbSurface } from "./glb_surface.js?v=20261220a";
-import { buildAptComplexes, getLowAptKit } from "./apt_complexes.js?v=20261211a";
+import { buildAptComplexes, getLowAptKit } from "./apt_complexes.js?v=20261220a";
 
 let bgHouseSystem = null;
 let cityFill = null; // 캐릭터 주변을 실제 성동구처럼 자동으로 채우는 시스템(city_fill.js)
@@ -547,22 +547,65 @@ const allLabelSprites = [];
 const LABEL_FONT_SIZE = 46; // 캔버스에 그리는 실제 글자 크기(px) — 아래 padY와 함께 캔버스 전체 높이를 이룬다
 const LABEL_PAD_Y = 14;
 const LABEL_TARGET_FONT_PX = 14; // 화면에 보일 때 글자 높이의 목표 픽셀 크기 — HUD의 font-size:14px과 맞춘다
-// 행당동 쪽 건물이 늘면서 라벨이 지도에 너무 많이 쌓이고, 실제 glb도 전부 한꺼번에 불러오면
-// 버벅여서, 둘 다 캐릭터와 가까운(약 300m) 곳만 — 라벨은 보이게, glb는 그때 가서 불러오게 —
-// 바꿨다. 300m는 실측 미터라 WORLD_SCALE을 곱해 둔다.
-const VISIBLE_RANGE_M = 300;
-const LABEL_VISIBLE_RANGE = VISIBLE_RANGE_M * WORLD_SCALE;
+const VIEW_DISTANCE_KEY = "roymaker-view-distance-m-v1";
+const VIEW_DISTANCE_CHOICES_M = [100, 150, 300, 500, 1000];
+const DEFAULT_VISIBLE_RANGE_M = 300;
+let visibleRangeM = (() => {
+  try {
+    const v = Number(localStorage.getItem(VIEW_DISTANCE_KEY));
+    if (VIEW_DISTANCE_CHOICES_M.includes(v)) return v;
+  } catch (err) { /* ignore */ }
+  return DEFAULT_VISIBLE_RANGE_M;
+})();
+function labelVisibleRange() {
+  return visibleRangeM * WORLD_SCALE;
+}
+function currentFillRangeWorld() {
+  const coarse = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
+  if (visibleRangeM === DEFAULT_VISIBLE_RANGE_M) return coarse ? 44 : 58;
+  return visibleRangeM * WORLD_SCALE;
+}
+function normalFogCamForViewDistance(m) {
+  if (m === DEFAULT_VISIBLE_RANGE_M) {
+    return { fogNear: NORMAL_FOG_NEAR, fogFar: NORMAL_FOG_FAR, camFar: NORMAL_CAM_FAR, skyScale: 1 };
+  }
+  if (m <= 100) return { fogNear: 14, fogFar: 100, camFar: 220, skyScale: 1 };
+  if (m <= 150) return { fogNear: 18, fogFar: 130, camFar: 250, skyScale: 1 };
+  if (m <= 500) return { fogNear: 48, fogFar: 240, camFar: 380, skyScale: 1.35 };
+  return { fogNear: 95, fogFar: 380, camFar: 540, skyScale: 1.85 };
+}
 // 7(102·106·107·108 커뮤니티동)은 glb 하나가 네 동을 다 덮고 있는데, 로딩/가시성 기준점은
 // 그 glb를 올려 둔 107동 자리 하나뿐이다. 가장 먼 모서리인 106동 쪽은 그 기준점에서 약
 // 323m 떨어져 있어서 기본 300m 범위를 살짝 넘어 — 106동 쪽에 서면 주변은 다 보이는데 이
 // 건물(모델+플레이스홀더)만 통째로 사라진다. 이 동만 범위를 여유 있게 늘려서 해결한다.
 const VISIBLE_RANGE_OVERRIDE_M = { 7: 400, 244: 550, 245: 550 };
 function visibleRangeFor(id) {
-  if (VISIBLE_RANGE_OVERRIDE_M[id] != null) return VISIBLE_RANGE_OVERRIDE_M[id] * WORLD_SCALE;
+  if (VISIBLE_RANGE_OVERRIDE_M[id] != null) return Math.max(visibleRangeM, VISIBLE_RANGE_OVERRIDE_M[id]) * WORLD_SCALE;
   const pl = PLACES.find((p) => p.id === id);
-  if (pl && isParkHillsCommunityBaseModel(pl)) return 550 * WORLD_SCALE;
-  return VISIBLE_RANGE_M * WORLD_SCALE;
+  if (pl && isParkHillsCommunityBaseModel(pl)) return Math.max(visibleRangeM, 550) * WORLD_SCALE;
+  return visibleRangeM * WORLD_SCALE;
 }
+function applyViewDistanceToScene() {
+  const fillR = currentFillRangeWorld();
+  bgHouseSystem?.setViewRange?.(fillR);
+  cityFill?.setViewRange?.(fillR);
+  aptComplexSystem?.setViewRange?.(visibleRangeM === DEFAULT_VISIBLE_RANGE_M ? null : fillR);
+  if (typeof applyFlyCameraRange === "function") applyFlyCameraRange(!!flyMode);
+  if (character) {
+    updatePlaceVisibility();
+    updateLabelVisibility();
+    bgHouseSystem?.updateVisibility?.(character.position);
+    aptComplexSystem?.updateVisibility?.(character.position);
+    cityFill?.update?.(character.position);
+  }
+  modelStreamTimer = MODEL_STREAM_CHECK_INTERVAL;
+}
+window.set3DViewDistance = function set3DViewDistance(meters) {
+  const v = Number(meters);
+  if (!VIEW_DISTANCE_CHOICES_M.includes(v)) return;
+  visibleRangeM = v;
+  applyViewDistanceToScene();
+};
 function makeLabelSprite(text, scale = 0.05) {
   if (!labelTextureCache[text]) {
     const canvas = document.createElement("canvas");
@@ -660,7 +703,7 @@ function updateLabelVisibility() {
     }
     const dx = cp.x - sprite.position.x;
     const dz = cp.z - sprite.position.z;
-    sprite.visible = Math.hypot(dx, dz) <= LABEL_VISIBLE_RANGE;
+    sprite.visible = Math.hypot(dx, dz) <= labelVisibleRange();
   });
 }
 
@@ -701,9 +744,10 @@ function buildFlatGround(scene) {
 async function buildStaticScene() {
   scene = new THREE.Scene();
   scene.background = new THREE.Color(0xbfe3ff);
-  scene.fog = new THREE.Fog(0xbfe3ff, 20, 180);
+  const initView = normalFogCamForViewDistance(visibleRangeM);
+  scene.fog = new THREE.Fog(0xbfe3ff, initView.fogNear, initView.fogFar);
 
-  camera = new THREE.PerspectiveCamera(55, 1, 0.1, 300);
+  camera = new THREE.PerspectiveCamera(55, 1, 0.1, initView.camFar);
 
   hemiLight = new THREE.HemisphereLight(0xffffff, 0x8d9a7a, 1.1);
   scene.add(hemiLight);
@@ -820,9 +864,7 @@ async function buildStaticScene() {
     villaGlbUrl: "models/villas_kr.glb?v=20261211a", // 필로티 빌라 12종(형태 3 × 외벽 4) — 빌라 자리에 무작위로
     noFillZones: NO_FILL_ZONES,
   });
-  // 휴대폰처럼 터치 화면이면 배경 건물을 조금 덜 멀리까지 그린다(과부하 방지)
-  const coarse = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
-  const fillRange = coarse ? 44 : 58;
+  const fillRange = currentFillRangeWorld();
   bgHouseSystem.setViewRange(fillRange);
   // 위성사진으로 분류한 토지 이용 마스크로 주변을 실제 동네처럼(저층 주택가·상가·숲·가로수·전봇대·주차 차량) 자동 채움
   createCityFill({
@@ -859,7 +901,10 @@ async function buildStaticScene() {
     officeKit: FILL_ZONES.some((z) => z.style === "office" || ((!z.style || z.style === "town") && z.offices)) ? loadOfficeKit() : null, // 🏢 사무 구역·사무 빌딩 섞은 주택가 건물 20종
     timeListeners, // 거리 디테일: 밤에 가게 셔터 내리기
     getHour: () => ((worldHour % 24) + 24) % 24,
-  }).then((cf) => { cityFill = cf; }).catch((e) => console.warn("[cityFill]", e));
+  }).then((cf) => {
+    cityFill = cf;
+    cityFill.setViewRange(currentFillRangeWorld());
+  }).catch((e) => console.warn("[cityFill]", e));
   aptComplexSystem = buildAptComplexes({
     scene,
     getTerrainY,
@@ -875,9 +920,11 @@ async function buildStaticScene() {
     buildingFootprints: BUILDING_FOOTPRINT_OVERRIDE,
     typeStyles: TYPE_STYLE,
   });
+  aptComplexSystem?.setViewRange?.(visibleRangeM === DEFAULT_VISIBLE_RANGE_M ? null : fillRange);
   freezeStaticObjects(scene.children.filter((o) => !before.has(o)));
   // 하늘·차·행인(움직임)은 고정하지 않는다
   buildSky();
+  applyFlyCameraRange(!!flyMode);
   buildCars();
   buildPedestrians();
   buildRiverParkBikes();
@@ -6822,10 +6869,6 @@ function buildApartmentCluster(place, px, pz, floors, parent = scene) {
 // 나가면 다시 지워서 메모리를 돌려준다. 두 거리 사이에 여유를 둔 건 경계에서 왔다 갔다 할 때마다
 // 불러오고 지우기를 반복하지 않게 하는 히스테리시스다. 로딩 전/지워진 동안은 건물이 아예 안 보이면
 // 어색하니, 모델 없는 동과 같은 임시 매싱(placeholder)을 세워 두고 모델이 뜨면 숨긴다.
-const MODEL_LOAD_RANGE = LABEL_VISIBLE_RANGE;
-const MODEL_UNLOAD_RANGE = MODEL_LOAD_RANGE * 1.3;
-// 가시성(visibleRangeFor)과 같은 이유로, 107동(id 7) glb의 로딩/언로딩 거리도 그 동만 늘려야
-// 한다 — 안 그러면 모델은 영영 안 불려오거나(300m 밖에서 로드 시도) 보이자마자 지워진다.
 function modelLoadRangeFor(id) {
   return visibleRangeFor(id);
 }
@@ -6911,6 +6954,7 @@ function updatePlaceGroupCulling() {
   for (const entry of modelStreamEntries) {
     const g = entry.group;
     if (!g) continue;
+    if (entry.inRange === false) { g.visible = false; continue; }
     // 테두리 구는 건물 좌표에서 바로 만든다 — Box3.setFromObject는 그룹 전체를 훑어서
     // 매 프레임 쓰기엔 너무 비싸다(그렇게 했다가 오히려 FPS가 반 토막 났다).
     // 반지름은 넉넉하게. 크게 잡으면 덜 걸러질 뿐 화면이 잘못되지는 않는다.
@@ -13028,16 +13072,17 @@ function syncFlyControls() {
 }
 
 function applyFlyCameraRange(on) {
+  const normal = normalFogCamForViewDistance(visibleRangeM);
   if (camera) {
-    camera.far = on ? FLY_CAM_FAR : NORMAL_CAM_FAR;
+    camera.far = on ? Math.max(FLY_CAM_FAR, normal.camFar) : normal.camFar;
     camera.updateProjectionMatrix();
   }
   if (scene?.fog) {
-    scene.fog.near = on ? FLY_FOG_NEAR : NORMAL_FOG_NEAR;
-    scene.fog.far = on ? FLY_FOG_FAR : NORMAL_FOG_FAR;
+    scene.fog.near = on ? FLY_FOG_NEAR : normal.fogNear;
+    scene.fog.far = on ? Math.max(FLY_FOG_FAR, normal.fogFar) : normal.fogFar;
   }
   if (skyMesh) {
-    skyMesh.scale.setScalar(on ? 2.4 : 1);
+    skyMesh.scale.setScalar(on ? 2.4 : normal.skyScale);
   }
   if (!on && camDistance > CAM_DIST_MAX) {
     camDistance = CAM_DIST_MAX;
@@ -17161,8 +17206,35 @@ function updateCars(totalDt) {
 // 다시 보낸다. 그중 몇 명은 "수상한 사람"(검은 코트·모자·선글라스) — 캐릭터가 다가가면 멈춰 서서 쳐다본다
 // (안내·이벤트는 나중에 따로 만든다). 부담이 크면 PED_COUNT를 줄이거나 0으로 두면 된다.
 // ════════════════════════════════════════════════════════════════════════════
-const PED_COUNT = 30;
+const PED_COUNT = 40; // 최대 설정값(40명)까지 담을 수 있도록 풀 크기를 40으로 확보
 const PED_SUSPICIOUS = 2; // 위 인원 중 수상한 사람 수
+const PED_COUNT_KEY = "roymaker-ped-count-v1";
+const PED_COUNT_CHOICES = [15, 20, 30, 40];
+const DEFAULT_PED_MAX_COUNT = 30;
+let pedMaxCount = (() => {
+  try {
+    const v = Number(localStorage.getItem(PED_COUNT_KEY));
+    if (PED_COUNT_CHOICES.includes(v)) return v;
+  } catch (err) { /* ignore */ }
+  return DEFAULT_PED_MAX_COUNT;
+})();
+function currentAllowedNormalPeds() {
+  const activeMax = Math.max(1, Math.min(PED_COUNT, pedMaxCount));
+  const normalMax = Math.max(1, activeMax - PED_SUSPICIOUS);
+  return Math.round(normalMax * pedDensity(worldHour));
+}
+window.set3DPedMaxCount = function set3DPedMaxCount(count) {
+  const v = Number(count);
+  if (!PED_COUNT_CHOICES.includes(v)) return;
+  pedMaxCount = v;
+  const allowed = currentAllowedNormalPeds();
+  peds.forEach((ped) => {
+    if (ped.type !== "suspicious" && ped.slot >= allowed && ped.active && !ped.talking) {
+      ped.active = false;
+    }
+  });
+  pedRespawnTimer = 1;
+};
 const PED_SPAWN_MAX = 30;
 const PED_DESPAWN = 42;
 const SUSPICIOUS_WATCH_RANGE = 3.2; // 이 안으로 오면 멈춰 서서 캐릭터를 쳐다본다
@@ -17867,9 +17939,10 @@ function updateBusStopPassengers(cp) {
       const alightCount = worldHour >= 6 && worldHour < 22 ? (Math.random() < 0.45 ? 2 : 1) : 1;
       const exitDoor = busDoorWorldPos(car, true);
       let spawned = 0;
+      const allowedNow = currentAllowedNormalPeds();
       for (let k = 0; k < peds.length && spawned < alightCount; k++) {
         const p = peds[k];
-        if (p.type === "suspicious" || p.talking) continue;
+        if (p.type === "suspicious" || p.talking || p.slot >= allowedNow) continue;
         // 비활성 슬롯 우선, 없으면 아주 먼 행인 슬롯 재사용
         const distFromChar = p.active ? Math.hypot(p.x - cp.x, p.z - cp.z) : Infinity;
         if (p.active && distFromChar < PED_SPAWN_MAX * 0.85) continue;
@@ -17908,12 +17981,11 @@ function updatePedestrians(dt) {
   pedRespawnTimer += dt;
   if (pedRespawnTimer > 0.6) {
     pedRespawnTimer = 0;
-    const normalSlots = peds.filter((q) => q.type !== "suspicious").length;
-    const allowed = Math.round(normalSlots * pedDensity(worldHour));
+    const allowed = currentAllowedNormalPeds();
     peds.forEach((ped) => {
       const dist = Math.hypot(ped.x - cp.x, ped.z - cp.z);
       if (ped.type !== "suspicious" && ped.slot >= allowed) {
-        // 지금 시간엔 이만큼 다니지 않는다 — 안 보이는 사람부터 조용히 사라진다(눈앞에서 갑자기 없어지지 않게)
+        // 지금 시간·설정 인원 밖 — 안 보이는 사람부터 조용히 사라진다(눈앞에서 갑자기 없어지지 않게)
         if (ped.active && safeToHide(ped.x, ped.z)) ped.active = false;
         return;
       }
