@@ -1,0 +1,1313 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>경복궁 동십자각 (Dongsipjagak) v1 — 3D 모델러 & GLB</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/exporters/GLTFExporter.js"></script>
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      font-family: 'Noto Sans KR', 'Inter', sans-serif;
+      background: #2f3136; color: #f5f0e6;
+    }
+    #canvas-container { width: 100%; height: 100%; position: relative; }
+    canvas { display: block; width: 100%; height: 100%; outline: none; }
+    .hud-glass {
+      background: rgba(18, 20, 25, 0.86);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(226, 192, 128, 0.28);
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.48);
+    }
+    .gold-text { color: #e5c384; }
+    .preset-btn {
+      transition: all 0.18s ease;
+      border: 1px solid rgba(229, 195, 132, 0.16);
+      background: rgba(255, 255, 255, 0.04);
+    }
+    .preset-btn:hover {
+      background: rgba(229, 195, 132, 0.18);
+      border-color: rgba(229, 195, 132, 0.55);
+    }
+    .preset-btn.active {
+      background: linear-gradient(135deg, rgba(188, 142, 74, 0.62), rgba(128, 86, 36, 0.78));
+      border-color: #f3d9a4;
+      color: #ffffff;
+    }
+    .custom-scroll::-webkit-scrollbar { width: 5px; }
+    .custom-scroll::-webkit-scrollbar-track { background: transparent; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: rgba(229, 195, 132, 0.35); border-radius: 999px; }
+  </style>
+</head>
+<body>
+  <div id="canvas-container"></div>
+
+  <!-- 좌상단 타이틀 & 실시간 3D 동기화 나침반 -->
+  <div class="fixed top-3 left-3 right-3 sm:right-auto z-30 flex items-start gap-2.5 pointer-events-none">
+    <div class="hud-glass rounded-xl px-3.5 py-2.5 pointer-events-auto flex items-center gap-3 max-w-full">
+      <div class="relative w-12 h-12 rounded-full bg-black/55 border border-[#e5c384]/45 flex items-center justify-center shrink-0" title="실시간 방위 나침반 (N = 북쪽 -Z, S = 남쪽 +Z, E = 동측 아치협문 +X)">
+        <div id="compass-dial" class="w-full h-full relative flex items-center justify-center">
+          <span class="absolute top-0.5 text-[9px] font-bold text-red-400 leading-none">N</span>
+          <span class="absolute bottom-0.5 text-[8px] font-semibold text-amber-300 leading-none">S</span>
+          <span class="absolute right-1 text-[8px] font-medium text-stone-400 leading-none">E</span>
+          <span class="absolute left-1 text-[8px] font-medium text-stone-400 leading-none">W</span>
+          <svg class="w-4 h-4" viewBox="0 0 24 24">
+            <polygon points="12,2 15,12 12,10 9,12" fill="#f87171"/>
+            <polygon points="12,22 15,12 12,14 9,12" fill="#cbd5e1"/>
+          </svg>
+        </div>
+      </div>
+
+      <div class="min-w-0">
+        <h1 class="text-sm sm:text-base font-semibold text-stone-100 leading-tight truncate">
+          경복궁 동십자각 (Dongsipjagak) v1
+        </h1>
+        <div class="text-[11px] text-stone-300 mt-0.5 truncate">
+          사모지붕·절병통 · 전돌 여장 · 동측 아치 협문 · B1F 연장
+        </div>
+        <div id="mesh-stats" class="text-[10px] gold-text mt-0.5">모델 빌드 중...</div>
+      </div>
+
+      <button id="toggle-hud-btn"
+        class="ml-auto px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/15 border border-white/10 text-xs text-stone-200 shrink-0">
+        메뉴
+      </button>
+    </div>
+  </div>
+
+  <!-- 우측 컨트롤 HUD -->
+  <aside id="hud-panel" class="fixed top-20 sm:top-3 right-3 z-30 w-[calc(100%-1.5rem)] sm:w-80 max-h-[calc(100vh-5.75rem)] sm:max-h-[calc(100vh-1.5rem)] hud-glass rounded-2xl p-3.5 overflow-y-auto custom-scroll flex flex-col gap-3.5">
+    <!-- GLB 내보내기 -->
+    <div>
+      <button id="export-glb-btn"
+        class="w-full py-2.5 px-4 rounded-xl font-semibold text-sm text-[#1a120a] bg-gradient-to-r from-[#f2daa8] via-[#ddb676] to-[#c4924c] hover:brightness-110 active:scale-[0.99] transition shadow-lg shadow-[#c4924c]/25 flex items-center justify-center gap-2">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3"/>
+        </svg>
+        <span>GLB 모델 내보내기 (.glb)</span>
+      </button>
+      <div id="export-status" class="text-[11px] text-center text-stone-400 mt-1">
+        Gyeongbokgung_Dongsipjagak_v1.glb
+      </div>
+    </div>
+
+    <!-- 8개 카메라 프리셋 -->
+    <div>
+      <div class="text-[11px] font-semibold uppercase tracking-wider gold-text mb-1.5 flex justify-between">
+        <span>카메라 시점 (8 Presets)</span>
+        <span class="text-[10px] text-stone-400 font-normal">드래그/휠 조작</span>
+      </div>
+      <div id="preset-list" class="grid grid-cols-2 gap-1.5">
+        <button data-preset="south" class="preset-btn text-left px-2.5 py-2 rounded-lg text-xs text-stone-200">1. 정면 (남)</button>
+        <button data-preset="se45" class="preset-btn active text-left px-2.5 py-2 rounded-lg text-xs text-stone-100">2. 남동 45° (부감)</button>
+        <button data-preset="east" class="preset-btn text-left px-2.5 py-2 rounded-lg text-xs text-stone-200">3. 동측 (아치협문)</button>
+        <button data-preset="north" class="preset-btn text-left px-2.5 py-2 rounded-lg text-xs text-stone-200">4. 북면 (후면)</button>
+        <button data-preset="west" class="preset-btn text-left px-2.5 py-2 rounded-lg text-xs text-stone-200">5. 서측면</button>
+        <button data-preset="skyview" class="preset-btn text-left px-2.5 py-2 rounded-lg text-xs text-stone-200">6. 스카이뷰 (정사영)</button>
+        <button data-preset="roof" class="preset-btn text-left px-2.5 py-2 rounded-lg text-xs text-stone-200">7. 사모지붕·절병통</button>
+        <button data-preset="nehigh" class="preset-btn text-left px-2.5 py-2 rounded-lg text-xs text-stone-200">8. 고부감 (북동)</button>
+      </div>
+    </div>
+
+    <!-- 환경 및 검사 컨트롤 -->
+    <div>
+      <div class="text-[11px] font-semibold uppercase tracking-wider gold-text mb-1.5">환경 및 검사 옵션</div>
+      <div class="grid grid-cols-2 gap-1.5 mb-2 text-xs">
+        <button id="env-studio-btn" class="preset-btn active py-2 px-2 rounded-lg text-center">블렌더 스튜디오</button>
+        <button id="env-day-btn" class="preset-btn py-2 px-2 rounded-lg text-center">광화문 주간</button>
+      </div>
+      <div class="flex flex-col gap-1.5 text-xs">
+        <label class="flex items-center gap-2.5 p-2 rounded-lg bg-white/5 border border-white/10 cursor-pointer hover:bg-white/10">
+          <input type="checkbox" id="toggle-b1-xray" class="accent-[#e5c384]" />
+          <span>지하 1층(B1F) 투시 (지반 숨김)</span>
+        </label>
+        <label class="flex items-center gap-2.5 p-2 rounded-lg bg-white/5 border border-white/10 cursor-pointer hover:bg-white/10">
+          <input type="checkbox" id="toggle-grid" checked class="accent-[#e5c384]" />
+          <span>방위 그리드 표시</span>
+        </label>
+      </div>
+    </div>
+  </aside>
+
+  <!-- 토스트 메시지 -->
+  <div id="toast-box" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 hud-glass px-4 py-2 rounded-full text-xs text-stone-100 opacity-0 pointer-events-none transition-opacity duration-300"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =======================================================================
+      // 1. 기본 상수, 씬, 카메라, 렌더러 초기화
+      //    좌표계 (첨부 파일명 100% 일치):
+      //      +Z = South (정면 1남), -Z = North (정면 5북),
+      //      +X = East (정면 7동 · 돌출 계단부 · 붉은 아치 협문), -X = West (정면 3서)
+      //    스카이뷰 비율:
+      //      사모지붕 처마 11.8m × 11.8m, 본 석축 9.4m × 9.4m,
+      //      동측 돌출 테라스 +2.6m (Z: ±3.15m), 타원 교통섬 ~17.6m × 19.6m
+      // =======================================================================
+      const B1_Y = -5.5;       // 지하 1층(B1F) 연장 깊이
+      const ISLAND_H = 0.68;   // 교통섬 연석 높이
+      const BAST_HALF = 4.70;  // 본 화강암 석축 반폭 (9.4m × 9.4m)
+      const Y_MOLD_BOT = 5.05; // 석축 상부 갑석 몰딩 시작
+      const Y_MOLD_TOP = 5.65; // 상부 배수구 석벽 시작
+      const Y_DECK = 6.25;     // 누각 내부 전돌 마당 바닥
+      const Y_PAR_BOT = 6.72;  // 전돌 여장 시작
+      const Y_PAR_TOP = 7.92;  // 여장 두겁석 최상단
+
+      const container = document.getElementById('canvas-container');
+      const scene = new THREE.Scene();
+
+      function createDaySkyTex() {
+        const c = document.createElement('canvas');
+        c.width = 32; c.height = 256;
+        const ctx = c.getContext('2d');
+        const g = ctx.createLinearGradient(0, 0, 0, 256);
+        g.addColorStop(0.0, '#5a94d4');
+        g.addColorStop(0.48, '#a9cdf0');
+        g.addColorStop(0.82, '#e2eef8');
+        g.addColorStop(1.0, '#d8e0e8');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 32, 256);
+        const t = new THREE.CanvasTexture(c);
+        t.encoding = THREE.sRGBEncoding;
+        return t;
+      }
+      const daySkyTex = createDaySkyTex();
+      const studioBgColor = new THREE.Color(0x3a3a3a);
+      scene.background = studioBgColor;
+
+      const camera = new THREE.PerspectiveCamera(38, window.innerWidth / window.innerHeight, 0.2, 480);
+      camera.position.set(19.5, 13.8, 19.8);
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.06;
+      renderer.outputEncoding = THREE.sRGBEncoding;
+      container.appendChild(renderer.domElement);
+
+      const controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.065;
+      controls.maxPolarAngle = Math.PI * 0.65;
+      controls.minDistance = 4.5;
+      controls.maxDistance = 140;
+      controls.target.set(0.4, 7.6, 0);
+
+      // 조명
+      const hemiLight = new THREE.HemisphereLight(0xf3f7fd, 0x5c5750, 0.94);
+      scene.add(hemiLight);
+
+      const sunLight = new THREE.DirectionalLight(0xfff7ec, 1.82);
+      sunLight.position.set(28, 42, 30);
+      sunLight.castShadow = true;
+      sunLight.shadow.mapSize.set(2048, 2048);
+      sunLight.shadow.camera.near = 5;
+      sunLight.shadow.camera.far = 130;
+      const sc = 20;
+      sunLight.shadow.camera.left = -sc;
+      sunLight.shadow.camera.right = sc;
+      sunLight.shadow.camera.top = sc;
+      sunLight.shadow.camera.bottom = -sc;
+      sunLight.shadow.bias = -0.0004;
+      scene.add(sunLight);
+
+      const fillLight = new THREE.DirectionalLight(0xc2d5ee, 0.74);
+      fillLight.position.set(-30, 24, -30);
+      scene.add(fillLight);
+
+      // GLB 내보내기 루트 그룹
+      const modelRoot = new THREE.Group();
+      modelRoot.name = 'Gyeongbokgung_Dongsipjagak_v1';
+      scene.add(modelRoot);
+
+      // 지반 & 방위 그리드 (GLB 내보내기 제외)
+      const groundPlane = new THREE.Mesh(
+        new THREE.PlaneGeometry(160, 160),
+        new THREE.MeshStandardMaterial({ color: 0x45474a, roughness: 0.94 })
+      );
+      groundPlane.rotation.x = -Math.PI / 2;
+      groundPlane.position.y = -0.02;
+      groundPlane.receiveShadow = true;
+      scene.add(groundPlane);
+
+      const gridGroup = new THREE.Group();
+      const gridHelper = new THREE.GridHelper(60, 24, 0x777777, 0x4f4f4f);
+      gridHelper.position.y = 0.01;
+      gridGroup.add(gridHelper);
+      scene.add(gridGroup);
+
+      // B1F 투시 토글 시 숨길 교통섬 메쉬 목록
+      const islandSurfaceMeshes = [];
+
+      // =======================================================================
+      // 2. 지오메트리 병합 및 기본 도형 유틸리티 (Three.js r128 GLTFExporter 완벽 호환)
+      // =======================================================================
+      function mergeBufferGeometries(geoms) {
+        if (!geoms || geoms.length === 0) return null;
+        let totalVerts = 0;
+        const normalized = [];
+
+        for (let i = 0; i < geoms.length; i++) {
+          let g = geoms[i];
+          if (!g || !g.attributes.position) continue;
+          if (g.index) g = g.toNonIndexed();
+          if (!g.attributes.normal) g.computeVertexNormals();
+          const count = g.attributes.position.count;
+          if (!g.attributes.uv) {
+            g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(count * 2), 2));
+          }
+          totalVerts += count;
+          normalized.push(g);
+        }
+
+        const posArr = new Float32Array(totalVerts * 3);
+        const normArr = new Float32Array(totalVerts * 3);
+        const uvArr = new Float32Array(totalVerts * 2);
+
+        let vOff = 0;
+        for (let i = 0; i < normalized.length; i++) {
+          const g = normalized[i];
+          const count = g.attributes.position.count;
+          posArr.set(g.attributes.position.array, vOff * 3);
+          normArr.set(g.attributes.normal.array, vOff * 3);
+          uvArr.set(g.attributes.uv.array, vOff * 2);
+          vOff += count;
+          g.dispose();
+        }
+
+        const merged = new THREE.BufferGeometry();
+        merged.setAttribute('position', new THREE.BufferAttribute(posArr, 3));
+        merged.setAttribute('normal', new THREE.BufferAttribute(normArr, 3));
+        merged.setAttribute('uv', new THREE.BufferAttribute(uvArr, 2));
+        return merged;
+      }
+
+      function addMerged(geoms, mat, parent, name = '', cast = true, recv = true) {
+        const g = mergeBufferGeometries(geoms);
+        if (!g) return null;
+        const m = new THREE.Mesh(g, mat);
+        m.castShadow = cast;
+        m.receiveShadow = recv;
+        if (name) m.name = name;
+        parent.add(m);
+        return m;
+      }
+
+      function makeBox(w, h, d, x, y, z, rx = 0, ry = 0, rz = 0) {
+        const g = new THREE.BoxGeometry(w, h, d);
+        if (rx) g.rotateX(rx);
+        if (ry) g.rotateY(ry);
+        if (rz) g.rotateZ(rz);
+        g.translate(x, y, z);
+        return g;
+      }
+
+      function makeCyl(rt, rb, h, segs, x, y, z, rx = 0, ry = 0, rz = 0) {
+        const g = new THREE.CylinderGeometry(rt, rb, h, segs);
+        if (rx) g.rotateX(rx);
+        if (ry) g.rotateY(ry);
+        if (rz) g.rotateZ(rz);
+        g.translate(x, y, z);
+        return g;
+      }
+
+      function makeSphere(r, wSeg, hSeg, x, y, z, sx = 1, sy = 1, sz = 1, rx = 0, ry = 0, rz = 0) {
+        const g = new THREE.SphereGeometry(r, wSeg, hSeg);
+        g.scale(sx, sy, sz);
+        if (rx) g.rotateX(rx);
+        if (ry) g.rotateY(ry);
+        if (rz) g.rotateZ(rz);
+        g.translate(x, y, z);
+        return g;
+      }
+
+      // =======================================================================
+      // 3. 고해상도 프로시저럴 캔버스 텍스처
+      // =======================================================================
+      function makeTex(w, h, drawFn, rx = 1, ry = 1) {
+        const c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        const ctx = c.getContext('2d');
+        drawFn(ctx, w, h);
+        const t = new THREE.CanvasTexture(c);
+        t.encoding = THREE.sRGBEncoding;
+        t.wrapS = THREE.RepeatWrapping;
+        t.wrapT = THREE.RepeatWrapping;
+        t.repeat.set(rx, ry);
+        t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+        return t;
+      }
+
+      // 3-1. 따뜻한 베이지-회백 화강암 장대석 석축 (본 축대 & 동측 돌출부 & B1F)
+      const bastionStoneTex = makeTex(1024, 512, (ctx, w, h) => {
+        ctx.fillStyle = '#c8c0b4';
+        ctx.fillRect(0, 0, w, h);
+        const rows = 8, cols = 6;
+        const bh = h / rows, bw = w / cols;
+        let s = 41;
+        const rnd = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
+        for (let r = 0; r < rows; r++) {
+          const off = (r % 2) * (bw * 0.5);
+          for (let c = -1; c <= cols; c++) {
+            const v = 198 + Math.floor((rnd() - 0.5) * 20);
+            ctx.fillStyle = `rgb(${v + 4},${v},${v - 8})`;
+            ctx.fillRect(c * bw + off + 2, r * bh + 2, bw - 4, bh - 4);
+            // 자연 풍화 얼룩
+            ctx.fillStyle = `rgba(112,102,88,${(rnd() * 0.14).toFixed(3)})`;
+            ctx.fillRect(c * bw + off + 2, r * bh + bh * 0.45, bw - 4, bh * 0.48);
+          }
+        }
+      }, 1, 1);
+
+      // 3-2. 십자(+) 투조/꽃담 전돌 여장 텍스처 (`동십자각_정면1남`~`정면8남동` 완벽 재현!)
+      const brickParapetTex = makeTex(1024, 192, (ctx, w, h) => {
+        ctx.fillStyle = '#605c55';
+        ctx.fillRect(0, 0, w, h);
+        // 가로 전돌 벽돌 줄눈
+        const bRows = 9, bCols = 22;
+        const rh = h / bRows, cw = w / bCols;
+        let s = 53;
+        const rnd = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
+        for (let r = 0; r < bRows; r++) {
+          const off = (r % 2) * (cw * 0.5);
+          for (let c = -1; c <= bCols; c++) {
+            const v = 96 + Math.floor((rnd() - 0.5) * 18);
+            ctx.fillStyle = `rgb(${v + 4},${v + 2},${v - 2})`;
+            ctx.fillRect(c * cw + off + 1.5, r * rh + 1.5, cw - 3, rh - 3);
+          }
+        }
+
+        // 3단 지그재그 십자(+) 꽃담 투조 문양 (밝은 회백/어두운 구멍 교차)
+        const patternCols = 11;
+        const stepX = w / patternCols;
+        const rowYs = [h * 0.22, h * 0.50, h * 0.78];
+
+        rowYs.forEach((ry, ri) => {
+          const xOff = (ri % 2) * (stepX * 0.5);
+          for (let i = 0; i < patternCols; i++) {
+            const cx = xOff + (i + 0.5) * stepX;
+            if (cx < 26 || cx > w - 26) continue;
+            // 어두운 그림자 테두리
+            ctx.fillStyle = '#33312e';
+            ctx.fillRect(cx - 18, ry - 7, 36, 14);
+            ctx.fillRect(cx - 8, ry - 15, 16, 30);
+            // 십자(+) 중앙 밝은 화강석/회반죽 또는 어두운 투조 포인트
+            const isLight = ((i + ri) % 2 === 0);
+            ctx.fillStyle = isLight ? '#b4b5b2' : '#262422';
+            ctx.fillRect(cx - 14, ry - 4.5, 28, 9);
+            ctx.fillRect(cx - 5, ry - 11, 10, 22);
+          }
+        });
+      }, 1, 1);
+
+      // 3-3. 청회색 정방형 전돌/박석 바닥 텍스처 (동측 돌출 테라스 & 누각 상부 마당)
+      const blueTileFloorTex = makeTex(512, 512, (ctx, w, h) => {
+        ctx.fillStyle = '#7e8992';
+        ctx.fillRect(0, 0, w, h);
+        const n = 8, sz = w / n;
+        let s = 89;
+        const rnd = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
+        for (let r = 0; r < n; r++) {
+          for (let c = 0; c < n; c++) {
+            const v = 138 + Math.floor((rnd() - 0.5) * 20);
+            ctx.fillStyle = `rgb(${v - 4},${v + 2},${v + 10})`;
+            ctx.fillRect(c * sz + 2, r * sz + 2, sz - 4, sz - 4);
+          }
+        }
+      }, 2, 2);
+
+      // 3-4. 교통섬 잔디밭 텍스처 (`동십자각_부감1남`~`고부감9스카이뷰` 연두-올리브 톤)
+      const lawnTex = makeTex(512, 512, (ctx, w, h) => {
+        ctx.fillStyle = '#9aa36c';
+        ctx.fillRect(0, 0, w, h);
+        let s = 29;
+        const rnd = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
+        for (let i = 0; i < 4200; i++) {
+          const x = rnd() * w, y = rnd() * h, rad = 2 + rnd() * 10;
+          ctx.fillStyle = rnd() > 0.5 ? `rgba(176,184,118,${(rnd() * 0.25).toFixed(2)})` : `rgba(116,126,76,${(rnd() * 0.22).toFixed(2)})`;
+          ctx.beginPath(); ctx.arc(x, y, rad, 0, Math.PI * 2); ctx.fill();
+        }
+      }, 2, 2);
+
+      // 3-5. 동측 아치 협문 붉은 목재 쌍여닫이 판문 텍스처 (`동십자각_정면7동`, `고부감7동`)
+      const archDoorTex = makeTex(256, 512, (ctx, w, h) => {
+        ctx.fillStyle = '#8b3224';
+        ctx.fillRect(0, 0, w, h);
+        for (let x = 0; x < w; x += 26) {
+          ctx.fillStyle = 'rgba(40,12,8,0.28)';
+          ctx.fillRect(x, 0, 2, h);
+        }
+        ctx.fillStyle = '#2d0c08';
+        ctx.fillRect(w / 2 - 3, 0, 6, h);
+        // 중앙 흑철 잠금 장석
+        ctx.fillStyle = '#222427';
+        ctx.fillRect(w / 2 - 22, h * 0.48, 44, 52);
+        ctx.fillStyle = '#484a4f';
+        ctx.fillRect(w / 2 - 4, h * 0.50, 8, 22);
+        // 하단 징(쇠못) 1줄
+        for (let c = 0; c < 8; c++) {
+          ctx.fillStyle = '#2a2826';
+          ctx.beginPath(); ctx.arc(18 + c * 31, h * 0.90, 4, 0, Math.PI * 2); ctx.fill();
+        }
+      }, 1, 1);
+
+      // 3-6. 중앙 1×1칸 방 4짝 분합문 창호 + 하단 주홍/녹색 머름 (`동십자각_고부감1남`, `고부감3서`)
+      const innerChamberTex = makeTex(512, 640, (ctx, w, h) => {
+        ctx.fillStyle = '#7b241d'; // 주홍 목재 틀
+        ctx.fillRect(0, 0, w, h);
+
+        // 하부 머름(22%): 주홍 틀 안 4개 청록 사각 궁판
+        const dadoH = h * 0.21;
+        const dadoY = h - dadoH - 12;
+        const leaves = 4, pad = 16, gap = 8;
+        const lw = (w - pad * 2 - (leaves - 1) * gap) / leaves;
+
+        for (let i = 0; i < leaves; i++) {
+          const lx = pad + i * (lw + gap);
+          // 하부 녹색 머름 궁판
+          ctx.fillStyle = '#4f7a58';
+          ctx.fillRect(lx + 4, dadoY + 12, lw - 8, dadoH - 20);
+          ctx.strokeStyle = '#33543a'; ctx.lineWidth = 3;
+          ctx.strokeRect(lx + 6, dadoY + 14, lw - 12, dadoH - 24);
+
+          // 상부 4짝 세살 분합문 창호
+          const wy = 18, wh = dadoY - wy - 12;
+          ctx.fillStyle = '#4c7555';
+          ctx.fillRect(lx, wy, lw, wh);
+          ctx.fillStyle = '#c8d2cb';
+          ctx.fillRect(lx + 6, wy + 6, lw - 12, wh - 12);
+
+          ctx.strokeStyle = '#68826e'; ctx.lineWidth = 2;
+          for (let c = 1; c < 4; c++) {
+            const gx = lx + 6 + ((lw - 12) / 4) * c;
+            ctx.beginPath(); ctx.moveTo(gx, wy + 6); ctx.lineTo(gx, wy + wh - 6); ctx.stroke();
+          }
+          for (let r = 1; r < 11; r++) {
+            const gy = wy + 6 + ((wh - 12) / 11) * r;
+            ctx.beginPath(); ctx.moveTo(lx + 6, gy); ctx.lineTo(lx + lw - 6, gy); ctx.stroke();
+          }
+        }
+      }, 1, 1);
+
+      // 3-7. 창방 단청 & 다포 공포대 텍스처 (`동십자각_부감1남`, `부감2남서`)
+      const changbangTex = makeTex(1024, 160, (ctx, w, h) => {
+        ctx.fillStyle = '#5da086';
+        ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = '#5a1e18';
+        ctx.fillRect(0, 0, w, 14); ctx.fillRect(0, h - 14, w, 14);
+        ctx.fillStyle = '#db6846';
+        ctx.fillRect(0, 14, w, 10); ctx.fillRect(0, h - 24, w, 10);
+
+        const units = 3, uw = w / units;
+        const stripes = ['#cc4434', '#e8c04e', '#2d689e', '#3c8f68', '#e57248', '#f2eee4'];
+        for (let u = 0; u < units; u++) {
+          const x0 = u * uw;
+          for (let s = 0; s < stripes.length; s++) {
+            ctx.fillStyle = stripes[s];
+            ctx.fillRect(x0 + s * 11, 24, 11, h - 48);
+            ctx.fillRect(x0 + uw - (s + 1) * 11, 24, 11, h - 48);
+          }
+          ctx.strokeStyle = '#2d5c4a'; ctx.lineWidth = 4;
+          ctx.strokeRect(x0 + 72, 34, uw - 144, h - 68);
+        }
+      }, 1, 1);
+
+      const dapoBandTex = makeTex(1024, 256, (ctx, w, h) => {
+        ctx.fillStyle = '#c45b3b'; // 주홍-황토 공포 바탕
+        ctx.fillRect(0, 0, w, h);
+        const brackets = 10, bw = w / brackets;
+        for (let i = 0; i < brackets; i++) {
+          const bx = i * bw, cx = bx + bw / 2;
+          for (let row = 0; row < 4; row++) {
+            const ry = 18 + row * 56;
+            ctx.fillStyle = row % 2 === 0 ? '#5ea287' : '#e69478';
+            ctx.fillRect(bx + 4, ry, bw - 8, 22);
+            ctx.fillStyle = '#f0f3ee';
+            ctx.fillRect(bx + 6, ry + 22, bw - 12, 5);
+          }
+          ctx.fillStyle = '#47846c';
+          ctx.beginPath(); ctx.arc(cx, h * 0.56, bw * 0.22, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#e8c456';
+          ctx.beginPath(); ctx.arc(cx, h * 0.56, bw * 0.10, 0, Math.PI * 2); ctx.fill();
+        }
+      }, 1, 1);
+
+      // 3-8. 사실적 3D 사모지붕 기와 표면 & 수막새 텍스처
+      const kiwaSurfaceTex = makeTex(512, 1024, (ctx, w, h) => {
+        ctx.fillStyle = '#3d4550';
+        ctx.fillRect(0, 0, w, h);
+        let s = 113;
+        const rnd = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
+        const courses = 14, ch = h / courses;
+        for (let r = 0; r < courses; r++) {
+          const y = r * ch, v = Math.floor((rnd() - 0.5) * 12);
+          const g = ctx.createLinearGradient(0, y, 0, y + ch);
+          g.addColorStop(0.0, `rgb(${45 + v},${51 + v},${60 + v})`);
+          g.addColorStop(0.16, `rgb(${66 + v},${74 + v},${85 + v})`);
+          g.addColorStop(0.80, `rgb(${57 + v},${64 + v},${74 + v})`);
+          g.addColorStop(0.95, `rgb(${78 + v},${86 + v},${98 + v})`);
+          g.addColorStop(1.0, `rgb(${28 + v},${32 + v},${38 + v})`);
+          ctx.fillStyle = g;
+          ctx.fillRect(0, y, w, ch);
+        }
+      }, 1, 1);
+
+      const sumaksaeTex = makeTex(256, 256, (ctx, w, h) => {
+        ctx.fillStyle = '#39414c'; ctx.fillRect(0, 0, w, h);
+        const cx = w / 2, cy = h / 2;
+        ctx.strokeStyle = '#606a78'; ctx.lineWidth = 14;
+        ctx.beginPath(); ctx.arc(cx, cy, 108, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = '#535d6b';
+        for (let i = 0; i < 8; i++) {
+          const a = (i / 8) * Math.PI * 2;
+          ctx.save(); ctx.translate(cx + Math.cos(a) * 52, cy + Math.sin(a) * 52); ctx.rotate(a);
+          ctx.beginPath(); ctx.ellipse(0, 0, 26, 15, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+        }
+        ctx.fillStyle = '#646f7d'; ctx.beginPath(); ctx.arc(cx, cy, 24, 0, Math.PI * 2); ctx.fill();
+      }, 1, 1);
+
+      // =======================================================================
+      // 4. 공통 재질 라이브러리
+      // =======================================================================
+      const matBastion = new THREE.MeshStandardMaterial({ map: bastionStoneTex, roughness: 0.86, metalness: 0.03 });
+      const matStoneTrim = new THREE.MeshStandardMaterial({ color: 0xcbc6bd, roughness: 0.80, metalness: 0.03 });
+      const matCurbGrey = new THREE.MeshStandardMaterial({ color: 0xc4c6c8, roughness: 0.82, metalness: 0.03 });
+      const matLawn = new THREE.MeshStandardMaterial({ map: lawnTex, roughness: 0.94 });
+      const matBrickParapet = new THREE.MeshStandardMaterial({ map: brickParapetTex, roughness: 0.88 });
+      const matBlueTile = new THREE.MeshStandardMaterial({ map: blueTileFloorTex, roughness: 0.82, metalness: 0.04 });
+      const matArchDoor = new THREE.MeshStandardMaterial({ map: archDoorTex, roughness: 0.72 });
+      const matPlinthLight = new THREE.MeshStandardMaterial({ color: 0xcfd1d3, roughness: 0.78, metalness: 0.04 });
+      const matColRed = new THREE.MeshStandardMaterial({ color: 0x82261e, roughness: 0.64 });
+      const matInnerChamber = new THREE.MeshStandardMaterial({ map: innerChamberTex, roughness: 0.72 });
+      const matChangbang = new THREE.MeshStandardMaterial({ map: changbangTex, roughness: 0.62 });
+      const matDapoBand = new THREE.MeshStandardMaterial({ map: dapoBandTex, roughness: 0.64 });
+      const matDapoGreen = new THREE.MeshStandardMaterial({ color: 0x5aa085, roughness: 0.64 });
+      const matDapoPink = new THREE.MeshStandardMaterial({ color: 0xd9867d, roughness: 0.64 });
+      const matDapoOrange = new THREE.MeshStandardMaterial({ color: 0xd66642, roughness: 0.64 });
+      const matKiwa = new THREE.MeshStandardMaterial({ map: kiwaSurfaceTex, color: 0xbfc8d4, roughness: 0.46, metalness: 0.20, side: THREE.DoubleSide });
+      const matKiwaDark = new THREE.MeshStandardMaterial({ color: 0x2d333b, roughness: 0.48, metalness: 0.22 });
+      const matSumaksae = new THREE.MeshStandardMaterial({ map: sumaksaeTex, color: 0xc8d1db, roughness: 0.48, metalness: 0.20 });
+      const matPlasterWhite = new THREE.MeshStandardMaterial({ color: 0xdedfda, roughness: 0.76 });
+      const matJeolbyeong = new THREE.MeshStandardMaterial({ color: 0xd6d1c7, roughness: 0.72, metalness: 0.05 });
+
+      // =======================================================================
+      // 5. 타원형 교통섬(화강암 연석 + 잔디밭) — 스카이뷰(`고부감9스카이뷰.jpg`) 윤곽 일치!
+      // =======================================================================
+      function buildTrafficIsland() {
+        const g = new THREE.Group();
+        g.name = 'Dongsipjagak_Traffic_Island';
+
+        // 스카이뷰의 자연스러운 비대칭 둥근 타원형 윤곽 (2D Shape: X -> X, Y -> -Z after rotateX(-PI/2))
+        function makeIslandShape(inset = 0) {
+          const pts = [
+            [-6.4,  7.4], [-3.8,  9.0], [ 0.2,  9.5], [ 4.2,  9.1], [ 6.8,  7.3],
+            [ 8.2,  4.0], [ 9.0, -0.2], [ 8.7, -4.4], [ 7.1, -7.5], [ 4.1, -9.1],
+            [ 0.2, -9.5], [-3.8, -9.1], [-6.8, -7.2], [-8.0, -3.8], [-8.2,  0.4],
+            [-7.7,  4.2]
+          ];
+          const s = new THREE.Shape();
+          const scaled = pts.map(([px, py]) => {
+            const len = Math.hypot(px, py) || 1;
+            const factor = Math.max(0.2, (len - inset) / len);
+            return [px * factor, py * factor];
+          });
+          s.moveTo(scaled[0][0], scaled[0][1]);
+          for (let i = 1; i < scaled.length; i++) s.lineTo(scaled[i][0], scaled[i][1]);
+          s.closePath();
+          return s;
+        }
+
+        // 외곽 화강암 연석 블록 (Y: 0 ~ 0.68)
+        const curbGeo = new THREE.ExtrudeGeometry(makeIslandShape(0), { depth: ISLAND_H, bevelEnabled: false });
+        curbGeo.rotateX(-Math.PI / 2);
+        const curbMesh = new THREE.Mesh(curbGeo, matCurbGrey);
+        curbMesh.castShadow = true; curbMesh.receiveShadow = true;
+        curbMesh.name = 'Island_Granite_Curb';
+        g.add(curbMesh);
+        islandSurfaceMeshes.push(curbMesh);
+
+        // 내부 잔디밭 (연석보다 0.85m 안쪽, Y = 0.69 살짝 볼록)
+        const lawnGeo = new THREE.ShapeGeometry(makeIslandShape(0.85));
+        lawnGeo.rotateX(-Math.PI / 2);
+        const uv = lawnGeo.attributes.uv;
+        for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) + 10) / 20, (uv.getY(i) + 10) / 20);
+        const lawnMesh = new THREE.Mesh(lawnGeo, matLawn);
+        lawnMesh.position.y = ISLAND_H + 0.02;
+        lawnMesh.receiveShadow = true;
+        lawnMesh.name = 'Island_Grass_Lawn';
+        g.add(lawnMesh);
+        islandSurfaceMeshes.push(lawnMesh);
+
+        modelRoot.add(g);
+      }
+
+      // =======================================================================
+      // 6. 화강암 석축 축대, 갑석 몰딩, 8개 배수구(석루조), 십자 투조 전돌 여장,
+      //    동측 돌출 테라스·3단 계단·붉은 아치 협문 & 지하 1층(B1F) 수직 연장
+      // =======================================================================
+      function buildStoneBastionAndEastGate() {
+        const g = new THREE.Group();
+        g.name = 'Dongsipjagak_Stone_Bastion_And_B1F';
+
+        const trimGeoms = [];
+        const parapetBrickGeoms = [];
+        const spoutGeoms = [];
+        const darkCapGeoms = [];
+
+        const W = BAST_HALF * 2; // 9.40m
+
+        // 6-1. 본 화강암 석축 (Y = -5.5 [B1F] ~ +5.05 [상부 몰딩 하단])
+        const mainH = Y_MOLD_BOT - B1_Y; // 10.55m
+        const mainBastion = new THREE.Mesh(new THREE.BoxGeometry(W, mainH, W), matBastion);
+        mainBastion.position.set(0, B1_Y + mainH / 2, 0);
+        mainBastion.castShadow = true; mainBastion.receiveShadow = true;
+        mainBastion.name = 'MainBastion_With_B1F';
+        g.add(mainBastion);
+
+        // 6-2. 상부 2단 돌출 갑석 몰딩 (Y = 5.05 ~ 5.65)
+        trimGeoms.push(makeBox(W + 0.44, 0.20, W + 0.44, 0, 5.15, 0));
+        trimGeoms.push(makeBox(W + 0.28, 0.22, W + 0.28, 0, 5.36, 0));
+        trimGeoms.push(makeBox(W + 0.40, 0.18, W + 0.40, 0, 5.56, 0));
+
+        // 6-3. 배수구 석벽 대역 (Y = 5.65 ~ 6.72) + 내부 전돌 마당 바닥 (Y = 6.25)
+        const upperBand = new THREE.Mesh(new THREE.BoxGeometry(W - 0.04, 1.07, W - 0.04), matStoneTrim);
+        upperBand.position.set(0, 5.65 + 0.535, 0);
+        upperBand.castShadow = true; upperBand.receiveShadow = true;
+        g.add(upperBand);
+
+        // 누각 내부 마당 청회색 전돌 바닥 (Y = 6.25 — 고부감 사진 완벽 일치!)
+        const innerFloor = new THREE.Mesh(new THREE.BoxGeometry(W - 1.15, 0.12, W - 1.15), matBlueTile);
+        innerFloor.position.set(0, Y_DECK, 0);
+        innerFloor.receiveShadow = true;
+        innerFloor.name = 'Courtyard_BlueTile_Floor';
+        g.add(innerFloor);
+
+        // 6-4. 8개 화강암 배수구(석루조 / 누혈) — 4면 각 2기씩 (`±2.15m`, `Y = 6.18`)
+        [-2.15, 2.15].forEach(off => {
+          // 남(+Z), 북(-Z)
+          [-1, 1].forEach(sz => {
+            const z = sz * (BAST_HALF + 0.18);
+            spoutGeoms.push(makeBox(0.46, 0.24, 0.48, off, 6.16, z));
+            spoutGeoms.push(makeSphere(0.18, 8, 6, off - 0.14, 6.18, z + sz * 0.14, 0.9, 1.0, 1.1));
+            spoutGeoms.push(makeSphere(0.18, 8, 6, off + 0.14, 6.18, z + sz * 0.14, 0.9, 1.0, 1.1));
+          });
+          // 서(-X), 동(+X)
+          [-1, 1].forEach(sx => {
+            const x = sx * (BAST_HALF + 0.18);
+            const zPos = (sx > 0) ? (off > 0 ? 3.25 : -3.25) : off; // 동측은 아치 협문 좌우 바깥쪽(`±3.25`) 배치!
+            spoutGeoms.push(makeBox(0.48, 0.24, 0.46, x, 6.16, zPos));
+            spoutGeoms.push(makeSphere(0.18, 8, 6, x + sx * 0.14, 6.18, zPos - 0.14, 1.1, 1.0, 0.9));
+            spoutGeoms.push(makeSphere(0.18, 8, 6, x + sx * 0.14, 6.18, zPos + 0.14, 1.1, 1.0, 0.9));
+          });
+        });
+
+        // 6-5. 4면 전돌 여장(Parapet: Y = 6.72 ~ 7.92) — 모서리 화강암 기둥 + 십자 투조 전돌 벽 + 두겁석
+        const parH = Y_PAR_TOP - Y_PAR_BOT - 0.18; // 1.02m
+        const parY = Y_PAR_BOT + parH / 2;
+        const parT = 0.52;
+        const edgePos = BAST_HALF - parT / 2 - 0.04; // 4.40
+
+        // 4모서리 화강암 기둥 (0.72 × 1.24 × 0.72)
+        [[-1, -1], [-1, 1], [1, -1], [1, 1]].forEach(([sx, sz]) => {
+          trimGeoms.push(makeBox(0.76, 1.24, 0.76, sx * (BAST_HALF - 0.38), Y_PAR_BOT + 0.62, sz * (BAST_HALF - 0.38)));
+        });
+
+        // 남/북/서 전폭 여장 전돌 벽 + 상단 화강암 두겁석
+        const fullSpan = W - 1.44; // 7.96m
+        // 남(+Z)
+        parapetBrickGeoms.push(makeBox(fullSpan, parH, parT - 0.08, 0, parY, edgePos));
+        trimGeoms.push(makeBox(W + 0.18, 0.18, parT + 0.18, 0, Y_PAR_TOP - 0.09, edgePos));
+        // 북(-Z)
+        parapetBrickGeoms.push(makeBox(fullSpan, parH, parT - 0.08, 0, parY, -edgePos));
+        trimGeoms.push(makeBox(W + 0.18, 0.18, parT + 0.18, 0, Y_PAR_TOP - 0.09, -edgePos));
+        // 서(-X)
+        parapetBrickGeoms.push(makeBox(parT - 0.08, parH, fullSpan, -edgePos, parY, 0));
+        trimGeoms.push(makeBox(parT + 0.18, 0.18, W + 0.18, -edgePos, Y_PAR_TOP - 0.09, 0));
+
+        // 동(+X) 여장은 중앙 아치 협문(Z: -1.04 ~ +1.04)을 비우고 좌·우 2분할!
+        [-1, 1].forEach(sz => {
+          const segLen = 2.94;
+          const zc = sz * (1.04 + segLen / 2);
+          parapetBrickGeoms.push(makeBox(parT - 0.08, parH, segLen, edgePos, parY, zc));
+          trimGeoms.push(makeBox(parT + 0.18, 0.18, segLen + 0.76, edgePos, Y_PAR_TOP - 0.09, zc + sz * 0.38));
+        });
+
+        // 6-6. 동측(+X) 돌출 계단 테라스 & 지하 1층(B1F) 수직 연장
+        //      X: +4.70 ~ +7.25 (깊이 2.55m), Z: -3.15 ~ +3.15 (폭 6.30m), 상판 Y = 4.85
+        const eastD = 2.55, eastW = 6.30, eastTop = 4.85;
+        const eastFullH = eastTop - B1_Y;
+        const eastBlock = new THREE.Mesh(new THREE.BoxGeometry(eastD, eastFullH, eastW), matBastion);
+        eastBlock.position.set(BAST_HALF + eastD / 2, B1_Y + eastFullH / 2, 0);
+        eastBlock.castShadow = true; eastBlock.receiveShadow = true;
+        eastBlock.name = 'East_Protruding_Bastion_With_B1F';
+        g.add(eastBlock);
+
+        // 동측 돌출 테라스 상면 청회색 전돌 바닥 (`동십자각_고부감7동`, `고부감9스카이뷰` 일치!)
+        const eastFloor = new THREE.Mesh(new THREE.BoxGeometry(eastD - 0.35, 0.10, eastW - 0.70), matBlueTile);
+        eastFloor.position.set(BAST_HALF + eastD / 2 - 0.08, eastTop + 0.05, 0);
+        eastFloor.receiveShadow = true;
+        g.add(eastFloor);
+
+        // 동측 돌출 테라스 남·북 난간벽 & 양끝 기둥 (`동십자각_부감7동` 정확 일치!)
+        [-1, 1].forEach(sz => {
+          const pz = sz * (eastW / 2 - 0.26);
+          trimGeoms.push(makeBox(eastD, 0.56, 0.52, BAST_HALF + eastD / 2, eastTop + 0.28, pz));
+          // 동쪽 모서리 기둥 & 서쪽 접속 기둥
+          trimGeoms.push(makeBox(0.56, 0.96, 0.56, BAST_HALF + eastD - 0.28, eastTop + 0.48, pz));
+          trimGeoms.push(makeBox(0.54, 0.96, 0.56, BAST_HALF + 0.27, eastTop + 0.48, pz));
+        });
+
+        // 3단 화강암 돌계단 (X: +4.70 ~ +5.82, Z: -1.04 ~ +1.04, Y: 4.85 -> 5.95)
+        const sSteps = 3, sDepth = 1.12, sH = (5.95 - eastTop) / sSteps;
+        for (let i = 0; i < sSteps; i++) {
+          const h = (sSteps - i) * sH;
+          const sx = BAST_HALF + (i + 0.5) * (sDepth / sSteps);
+          trimGeoms.push(makeBox(sDepth / sSteps + 0.02, h, 2.08, sx, eastTop + h / 2, 0));
+        }
+
+        // 6-7. 동측 중앙 붉은 아치 협문(Arched Gatehouse) — X = +4.46, Z = 0, Y = 5.95 ~ 8.75
+        const gw = 2.08, gh = 2.52, gd = 0.88;
+        const gShape = new THREE.Shape();
+        gShape.moveTo(-gw / 2, 0);
+        gShape.lineTo(gw / 2, 0);
+        gShape.lineTo(gw / 2, gh);
+        gShape.lineTo(-gw / 2, gh);
+        gShape.closePath();
+
+        // 반원 아치 문 구멍 (폭 1.12m, 직선부 1.48m + 반지름 0.56m = 총 높이 2.04m)
+        const archR = 0.56, archJamb = 1.48;
+        const hole = new THREE.Path();
+        hole.moveTo(-archR, 0);
+        hole.lineTo(-archR, archJamb);
+        hole.absarc(0, archJamb, archR, Math.PI, 0, true);
+        hole.lineTo(archR, 0);
+        hole.closePath();
+        gShape.holes.push(hole);
+
+        const gateGeo = new THREE.ExtrudeGeometry(gShape, { depth: gd, bevelEnabled: false, curveSegments: 18 });
+        gateGeo.rotateY(Math.PI / 2);
+        gateGeo.translate(BAST_HALF - 0.62, 5.95, 0);
+        const gateMesh = new THREE.Mesh(gateGeo, matStoneTrim);
+        gateMesh.castShadow = true; gateMesh.receiveShadow = true;
+        gateMesh.name = 'East_Arched_Gatehouse_Frame';
+        g.add(gateMesh);
+
+        // 아치 협문 내부 붉은 쌍여닫이 판문
+        const dShape = new THREE.Shape();
+        dShape.moveTo(-archR, 0);
+        dShape.lineTo(-archR, archJamb);
+        dShape.absarc(0, archJamb, archR, Math.PI, 0, true);
+        dShape.lineTo(archR, 0);
+        dShape.closePath();
+        const doorGeo = new THREE.ShapeGeometry(dShape, 18);
+        const dUv = doorGeo.attributes.uv;
+        const dTotalH = archJamb + archR;
+        for (let i = 0; i < dUv.count; i++) dUv.setXY(i, (dUv.getX(i) + archR) / (archR * 2), dUv.getY(i) / dTotalH);
+        const doorE = new THREE.Mesh(doorGeo, matArchDoor);
+        doorE.rotation.y = Math.PI / 2;
+        doorE.position.set(BAST_HALF - 0.04, 5.95, 0);
+        g.add(doorE);
+        const doorW = new THREE.Mesh(doorGeo, matArchDoor);
+        doorW.rotation.y = -Math.PI / 2;
+        doorW.position.set(BAST_HALF - 0.36, 5.95, 0);
+        g.add(doorW);
+
+        // 협문 상단 짙은 흑회색 우진각/모임 미니 지붕 덮개 (`동십자각_부감7동`, `고부감6북동`)
+        const gx = BAST_HALF - 0.18;
+        trimGeoms.push(makeBox(gd + 0.24, 0.14, gw + 0.28, gx, 5.95 + gh + 0.07, 0));
+        darkCapGeoms.push(makeBox(gd + 0.56, 0.12, gw + 0.62, gx, 5.95 + gh + 0.18, 0));
+        // 사다리꼴 지붕 경사
+        const capGeo = new THREE.CylinderGeometry(0.42, 0.92, 0.32, 4);
+        capGeo.rotateY(Math.PI / 4);
+        capGeo.scale(0.95, 1.0, 1.85);
+        capGeo.translate(gx, 5.95 + gh + 0.38, 0);
+        darkCapGeoms.push(capGeo);
+        darkCapGeoms.push(makeBox(0.14, 0.12, 1.05, gx, 5.95 + gh + 0.56, 0));
+
+        addMerged(trimGeoms, matStoneTrim, g, 'Bastion_Cornices_ParapetCaps_And_Stairs');
+        addMerged(parapetBrickGeoms, matBrickParapet, g, 'Bastion_CrossPattern_BrickParapets');
+        addMerged(spoutGeoms, matStoneTrim, g, 'Bastion_8_Stone_WaterSpouts');
+        addMerged(darkCapGeoms, matKiwaDark, g, 'East_Gatehouse_RoofCap');
+
+        modelRoot.add(g);
+      }
+
+      // =======================================================================
+      // 7. 상부 3×3칸 목조 누각
+      //    - 외곽 12기둥: 높은 원형 화강암 장초석(Y=6.25~7.45) + 주홍 원기둥(Y=7.45~9.75)
+      //    - 중앙 1×1칸 방: 하단 주홍/녹색 머름 + 4면 4짝 청자빛 세살 분합문
+      //    - 기둥 사이 아치형 낙양각(분홍·청록 조각) + 창방 단청 + 화려한 다포 공포
+      // =======================================================================
+      function buildWatchtowerPavilion() {
+        const g = new THREE.Group();
+        g.name = 'Dongsipjagak_Upper_Pavilion';
+
+        const plinthGeoms = [];
+        const redColGeoms = [];
+        const greenGeoms = [];
+        const pinkGeoms = [];
+        const orangeGeoms = [];
+
+        // 외곽 3×3칸 기둥 좌표 (중앙칸 넓고 양끝칸 좁음 — `정면1남`, `고부감1남` 정확 비율!)
+        const coords = [-2.85, -1.25, 1.25, 2.85];
+        const yFloor = Y_DECK;        // 6.25
+        const yPlinthTop = 7.45;      // 1.20m 높이의 화강암 장초석(실제 동십자각 시그니처!)
+        const yColTop = 9.72;         // 창방 하단
+        const colH = yColTop - yPlinthTop;
+
+        for (let ix = 0; ix < 4; ix++) {
+          for (let iz = 0; iz < 4; iz++) {
+            const isOuter = (ix === 0 || ix === 3 || iz === 0 || iz === 3);
+            const x = coords[ix], z = coords[iz];
+            if (isOuter) {
+              // 하단 정사각 초석 + 높은 원형 화강암 장초석
+              plinthGeoms.push(makeBox(0.68, 0.14, 0.68, x, yFloor + 0.07, z));
+              plinthGeoms.push(makeCyl(0.27, 0.30, yPlinthTop - yFloor, 14, x, (yFloor + yPlinthTop) / 2, z));
+              // 상부 주홍 원기둥
+              redColGeoms.push(makeCyl(0.24, 0.26, colH, 14, x, yPlinthTop + colH / 2, z));
+            } else {
+              // 중앙 1×1칸 방 모서리 기둥 4개
+              plinthGeoms.push(makeBox(0.46, 0.18, 0.46, x, yFloor + 0.09, z));
+              redColGeoms.push(makeBox(0.28, yColTop - yFloor, 0.28, x, (yFloor + yColTop) / 2, z));
+            }
+          }
+        }
+
+        // 중앙 1×1칸 방 (X: -1.25 ~ +1.25, Z: -1.25 ~ +1.25) — 4면 4짝 분합문 + 하부 머름
+        const roomW = 2.46, roomH = yColTop - yFloor - 0.12;
+        const roomMesh = new THREE.Mesh(new THREE.BoxGeometry(roomW, roomH, roomW), [
+          matInnerChamber, matInnerChamber, matColRed, matColRed, matInnerChamber, matInnerChamber
+        ]);
+        roomMesh.position.set(0, yFloor + roomH / 2 + 0.06, 0);
+        roomMesh.castShadow = true; roomMesh.receiveShadow = true;
+        roomMesh.name = 'Inner_Chamber_4Leaf_Doors';
+        g.add(roomMesh);
+
+        // 외곽 기둥 상부 기둥 사이 아치형 낙양각(분홍·청록 조각 장식 — `정면1남`, `부감2남서` 핵심 디테일!)
+        function pushNangyanggak(x0, z0, x1, z1) {
+          const dx = x1 - x0, dz = z1 - z0;
+          const len = Math.hypot(dx, dz);
+          const ang = Math.atan2(dx, dz);
+          const mx = (x0 + x1) / 2, mz = (z0 + z1) / 2;
+          // 상단 청록 가로 띠
+          greenGeoms.push(makeBox(0.16, 0.16, len - 0.42, mx, yColTop - 0.14, mz, 0, ang, 0));
+          // 양쪽 기둥 옆으로 곡선으로 내려오는 분홍/적색 조각 낙양각 날개
+          [0.24, 0.76].forEach(t => {
+            const px = x0 + dx * t, pz = z0 + dz * t;
+            pinkGeoms.push(makeBox(0.14, 0.62, 0.34, px, yColTop - 0.44, pz, 0, ang, 0));
+            pinkGeoms.push(makeBox(0.12, 0.56, 0.18, x0 + dx * (t < 0.5 ? 0.16 : 0.84), yColTop - 0.82, z0 + dz * (t < 0.5 ? 0.16 : 0.84), 0, ang, 0));
+          });
+        }
+        for (let i = 0; i < 3; i++) {
+          pushNangyanggak(coords[i], 2.85, coords[i + 1], 2.85);
+          pushNangyanggak(coords[i], -2.85, coords[i + 1], -2.85);
+          pushNangyanggak(-2.85, coords[i], -2.85, coords[i + 1]);
+          pushNangyanggak(2.85, coords[i], 2.85, coords[i + 1]);
+        }
+
+        // 창방 단청 (Y = 9.72 ~ 10.12) & 다포 공포대 (Y = 10.12 ~ 10.92)
+        const cbMesh = new THREE.Mesh(new THREE.BoxGeometry(6.32, 0.44, 6.32), matChangbang);
+        cbMesh.position.set(0, yColTop + 0.22, 0);
+        cbMesh.castShadow = true;
+        g.add(cbMesh);
+
+        const dapoCore = new THREE.Mesh(new THREE.BoxGeometry(6.65, 0.78, 6.65), matDapoBand);
+        dapoCore.position.set(0, yColTop + 0.82, 0);
+        dapoCore.castShadow = true;
+        g.add(dapoCore);
+
+        // 입체 3D 다포 공포 살미/첨차 돌출 (4면 각 7개 포 + 4모서리 화려한 대각 귀포)
+        const hx = 3.10;
+        for (let i = 0; i <= 6; i++) {
+          const p = -hx + (2 * hx * i) / 6;
+          [-1, 1].forEach(s => {
+            // 남/북
+            orangeGeoms.push(makeBox(0.28, 0.24, 0.72, p, yColTop + 0.44, s * (hx + 0.24)));
+            greenGeoms.push(makeBox(0.34, 0.24, 1.18, p, yColTop + 0.72, s * (hx + 0.46)));
+            pinkGeoms.push(makeBox(0.24, 0.22, 1.56, p, yColTop + 0.98, s * (hx + 0.68)));
+            // 동/서
+            orangeGeoms.push(makeBox(0.72, 0.24, 0.28, s * (hx + 0.24), yColTop + 0.44, p));
+            greenGeoms.push(makeBox(1.18, 0.24, 0.34, s * (hx + 0.46), yColTop + 0.72, p));
+            pinkGeoms.push(makeBox(1.56, 0.22, 0.24, s * (hx + 0.68), yColTop + 0.98, p));
+          });
+        }
+        // 4개 모서리 대각선 화려한 귀포 (날개형 쇠서 돌출)
+        [[-1, -1], [-1, 1], [1, -1], [1, 1]].forEach(([sx, sz]) => {
+          const ang = Math.atan2(sx, sz);
+          greenGeoms.push(makeBox(0.42, 0.74, 2.05, sx * (hx + 0.58), yColTop + 0.76, sz * (hx + 0.58), 0, ang, 0));
+          pinkGeoms.push(makeBox(0.26, 0.44, 2.52, sx * (hx + 0.78), yColTop + 0.98, sz * (hx + 0.78), 0, ang, 0));
+          orangeGeoms.push(makeBox(0.18, 0.28, 2.75, sx * (hx + 0.88), yColTop + 1.12, sz * (hx + 0.88), 0, ang, 0));
+        });
+
+        addMerged(plinthGeoms, matPlinthLight, g, 'Pavilion_Tall_Granite_Plinths');
+        addMerged(redColGeoms, matColRed, g, 'Pavilion_Vermilion_Columns');
+        addMerged(greenGeoms, matDapoGreen, g, 'Pavilion_Dapo_Green');
+        addMerged(pinkGeoms, matDapoPink, g, 'Pavilion_Nangyanggak_And_Dapo_Pink');
+        addMerged(orangeGeoms, matDapoOrange, g, 'Pavilion_Dapo_Orange');
+
+        modelRoot.add(g);
+      }
+
+      // =======================================================================
+      // 8. 4면 곡선 사모지붕 (Samo-jibung) + 중앙 절병통(Jeolbyeongtong)
+      //    - 실제 3D 암키와/수키와 평행 파형 굴곡 메시 (45° 추녀마루에 정확히 직교 클리핑!)
+      //    - 스카이뷰(`고부감9스카이뷰.jpg`)의 24골 평행 기와 패턴 및 안허리곡 100% 일치!
+      //    - 4개 흰색 양성바름 추녀마루 + 각 7잡상 + 용두 + 4모서리 토수
+      //    - 꼭대기 다단 조각 석조/토기 절병통(복련·병신·구연·보주·찰주)
+      // =======================================================================
+      function buildSamoRoofAndJeolbyeongtong() {
+        const g = new THREE.Group();
+        g.name = 'Dongsipjagak_SamoRoof_And_Jeolbyeongtong';
+
+        const waveDeckGeoms = [];
+        const sumaksaeGeoms = [];
+        const rafterGeoms = [];
+        const whiteRidgeGeoms = [];
+        const darkOrnGeoms = [];
+        const finialGeoms = [];
+
+        const eHalf = 5.90;    // 처마 외곽 11.8m × 11.8m
+        const inward = 0.56;   // 안허리곡 (스카이뷰 처마 중앙 오목 들어감)
+        const yEave = 10.65;   // 처마 중앙 높이
+        const yCorner = 12.18; // 4모서리 귀솟음 높이
+        const yApex = 14.58;   // 사모지붕 꼭대기 중앙 접합 높이
+
+        // 4면 100% 대칭 곡면 높이 함수 (|x| = |z| 대각선에서 완벽한 연속성 보장!)
+        function evalSamoY(x, z) {
+          const ax = Math.abs(x) / eHalf;
+          const az = Math.abs(z) / eHalf;
+          const maxA = Math.max(ax, az);
+          if (maxA < 1e-5) return yApex;
+          const uDiag = Math.min(ax, az) / maxA; // 0 = 동서남북 중앙선, 1 = 45° 추녀마루 대각선
+          const mEave = 1.0 - (inward / eHalf) * Math.cos(uDiag * Math.PI * 0.5);
+          const s = Math.min(1.0, maxA / mEave); // 0 = 꼭대기, 1 = 곡선 처마선
+          const v = 1.0 - s;                     // 0 = 처마선, 1 = 꼭대기
+          const yEdge = yEave + (yCorner - yEave) * Math.pow(uDiag, 2.3);
+          return yEdge + (yApex - yEdge) * (0.30 * v + 0.70 * Math.pow(v, 1.62));
+        }
+
+        // 남측 삼각형 지붕면 1개를 정밀 생성 후, 0°/90°/180°/270° 회전 복제하여 4면 완성!
+        const tileCols = 24;   // 한 변당 24골 (스카이뷰 기와 개수와 일치!)
+        const subPerTile = 4;  // 기와 1골당 4분할 -> 부드러운 3D 암키와/수키와 굴곡
+        const uSteps = tileCols * subPerTile;
+        const vSteps = 14;
+
+        function buildSouthTriangleSlope() {
+          const positions = [];
+          const uvs = [];
+          const indices = [];
+
+          for (let iv = 0; iv <= vSteps; iv++) {
+            const v = iv / vSteps; // 0 = 남측 처마선, 1 = 45° 추녀마루 대각선(z = |x|)
+            for (let iu = 0; iu <= uSteps; iu++) {
+              const u = (iu / uSteps) * 2 - 1; // -1 (서) ~ +1 (동)
+              const x = u * eHalf;
+              const ax = Math.abs(u);
+              const zEave = eHalf - inward * Math.cos(ax * Math.PI * 0.5);
+              const zHip = ax * eHalf;
+              const z = zEave + (zHip - zEave) * v;
+
+              const baseY = evalSamoY(x, z);
+              const phase = (iu % subPerTile) / subPerTile;
+              // 대각선 추녀마루 근처(v -> 1)에서는 기와 굴곡을 부드럽게 0으로 수렴시켜 양성바름 밑으로 깔끔히 마감
+              const fade = Math.min(1.0, (1.0 - v) * 6.0);
+              const wave = Math.cos(phase * Math.PI * 2) * 0.088 * fade;
+
+              positions.push(x, baseY + wave + 0.03, z);
+              uvs.push((iu / subPerTile) / 3.0, (zEave - z) / eHalf);
+            }
+          }
+
+          const stride = uSteps + 1;
+          for (let iv = 0; iv < vSteps; iv++) {
+            for (let iu = 0; iu < uSteps; iu++) {
+              const a = iv * stride + iu, b = a + 1, c = a + stride, d = c + 1;
+              indices.push(a, b, c, b, d, c);
+            }
+          }
+
+          const sg = new THREE.BufferGeometry();
+          sg.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+          sg.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+          sg.setIndex(indices);
+          sg.computeVertexNormals();
+          return sg;
+        }
+
+        const baseSouthGeo = buildSouthTriangleSlope();
+        [0, Math.PI / 2, Math.PI, Math.PI * 1.5].forEach(rotY => {
+          const cloned = baseSouthGeo.clone();
+          if (rotY) cloned.rotateY(rotY);
+          waveDeckGeoms.push(cloned);
+
+          // 처마 끝단 수막새 원판 & 하부 서까래(부연/연목)
+          for (let c = 1; c < tileCols; c++) {
+            const u = (c / tileCols) * 2 - 1;
+            const x = u * eHalf;
+            const ax = Math.abs(u);
+            const zEave = eHalf - inward * Math.cos(ax * Math.PI * 0.5);
+            const y0 = evalSamoY(x, zEave);
+
+            // 수막새
+            const cap = makeCyl(0.145, 0.145, 0.08, 8, x, y0 + 0.06, zEave + 0.04, Math.PI / 2, 0, 0);
+            if (rotY) cap.rotateY(rotY);
+            sumaksaeGeoms.push(cap);
+
+            // 처마 하부 서까래 (2단)
+            const zIn = zEave - 1.85;
+            if (zIn > Math.abs(x) * 0.7) {
+              const y1 = evalSamoY(x, zIn);
+              const rv = new THREE.Vector3(0, y1 - y0, zIn - zEave);
+              const rMid = new THREE.Vector3(x, (y0 + y1) / 2 - 0.24, (zEave + zIn) / 2);
+              const rc = new THREE.CylinderGeometry(0.075, 0.075, rv.length(), 6);
+              const rq = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), rv.clone().normalize());
+              rc.applyMatrix4(new THREE.Matrix4().compose(rMid, rq, new THREE.Vector3(1, 1, 1)));
+              if (rotY) rc.rotateY(rotY);
+              rafterGeoms.push(rc);
+            }
+          }
+        });
+        baseSouthGeo.dispose();
+
+        // 8-2. 4개 대각선 흰색 양성바름 추녀마루(Corner Hip Ridges) + 각 7잡상 + 용두 + 4모서리 토수!
+        [[-1, 1], [1, 1], [1, -1], [-1, -1]].forEach(([sx, sz]) => {
+          const segs = 12;
+          const thickW = 0.42, thickH = 0.46;
+
+          for (let i = 0; i < segs; i++) {
+            const t0 = 1.0 - i / segs;       // 1 = 모서리 처마, 0 = 꼭대기
+            const t1 = 1.0 - (i + 1) / segs;
+            const a = new THREE.Vector3(sx * eHalf * t0, evalSamoY(sx * eHalf * t0, sz * eHalf * t0), sz * eHalf * t0);
+            const b = new THREE.Vector3(sx * eHalf * t1, evalSamoY(sx * eHalf * t1, sz * eHalf * t1), sz * eHalf * t1);
+            const v = new THREE.Vector3().subVectors(b, a);
+            const mid = new THREE.Vector3().addVectors(a, b).multiplyScalar(0.5);
+            const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), v.normalize());
+
+            const wb = new THREE.BoxGeometry(thickW, thickH, v.length() + 0.08);
+            wb.applyMatrix4(new THREE.Matrix4().compose(mid.clone().add(new THREE.Vector3(0, thickH * 0.48, 0)), q, new THREE.Vector3(1, 1, 1)));
+            whiteRidgeGeoms.push(wb);
+
+            const db = new THREE.BoxGeometry(thickW * 0.72, thickH * 0.20, v.length() + 0.08);
+            db.applyMatrix4(new THREE.Matrix4().compose(mid.clone().add(new THREE.Vector3(0, thickH * 1.02, 0)), q, new THREE.Vector3(1, 1, 1)));
+            darkOrnGeoms.push(db);
+          }
+
+          // 추녀마루 위 7기 잡상(Japsang) + 상부 1기 대형 용두(Yongdu)
+          const jCount = 7;
+          for (let j = 0; j < jCount; j++) {
+            const t = 0.93 - j * 0.056; // 처마 끝단 쪽에서 위로 7기 배열
+            const jx = sx * eHalf * t, jz = sz * eHalf * t;
+            const jy = evalSamoY(jx, jz) + thickH * 1.24;
+            const isLead = (j === 0);
+            darkOrnGeoms.push(makeBox(isLead ? 0.22 : 0.16, isLead ? 0.44 : 0.30, isLead ? 0.22 : 0.16, jx, jy, jz));
+          }
+          // 잡상 행렬 뒤편 대형 용두
+          const ty = 0.51;
+          const yx = sx * eHalf * ty, yz = sz * eHalf * ty;
+          const yy = evalSamoY(yx, yz) + thickH * 1.38;
+          darkOrnGeoms.push(makeSphere(0.28, 8, 6, yx, yy, yz, 1.0, 1.15, 1.15));
+
+          // 처마 모서리 끝단 조각 토수(Tosu)
+          const outScale = 1.06;
+          darkOrnGeoms.push(makeSphere(0.28, 8, 6, sx * eHalf * outScale, yCorner - 0.08, sz * eHalf * outScale, 1.15, 0.85, 1.15));
+        });
+
+        // 8-3. 중앙 꼭대기 절병통(Jeolbyeongtong — 동십자각의 상징적 왕관 조형!)
+        //      사각 양성 받침 -> 팔각 연화 대좌 -> 풍만한 항아리형 병신 -> 상단 갓/보주 -> 뾰족 찰주!
+        const jy = yApex;
+        // 사각 양성 받침대(4개 추녀마루가 깔끔하게 결합되는 정점 캡)
+        finialGeoms.push(makeBox(1.12, 0.38, 1.12, 0, jy + 0.18, 0));
+        finialGeoms.push(makeCyl(0.46, 0.66, 0.36, 8, 0, jy + 0.52, 0, 0, Math.PI / 8, 0));
+        // 하부 잘록한 목(복련)
+        finialGeoms.push(makeCyl(0.32, 0.40, 0.24, 14, 0, jy + 0.80, 0));
+        // 풍만한 항아리형 몸체(병신)
+        finialGeoms.push(makeSphere(0.50, 16, 12, 0, jy + 1.12, 0, 1.0, 0.72, 1.0));
+        // 상부 좁아지는 목 + 연꽃 갓(상륜)
+        finialGeoms.push(makeCyl(0.22, 0.30, 0.24, 14, 0, jy + 1.48, 0));
+        finialGeoms.push(makeCyl(0.14, 0.34, 0.22, 14, 0, jy + 1.66, 0));
+        // 최상단 보주(구슬) & 뾰족한 찰주 침
+        finialGeoms.push(makeSphere(0.16, 12, 10, 0, jy + 1.84, 0, 1.0, 1.15, 1.0));
+        finialGeoms.push(makeCyl(0.03, 0.08, 0.42, 8, 0, jy + 2.14, 0));
+
+        addMerged(waveDeckGeoms, matKiwa, g, 'Roof_Samo_3D_Corrugated_Kiwa');
+        addMerged(sumaksaeGeoms, matSumaksae, g, 'Roof_Samo_3D_Sumaksae');
+        addMerged(rafterGeoms, matDapoGreen, g, 'Roof_Samo_Eave_Rafters');
+        addMerged(whiteRidgeGeoms, matPlasterWhite, g, 'Roof_Samo_White_Yangseong_Ridges');
+        addMerged(darkOrnGeoms, matKiwaDark, g, 'Roof_Samo_Japsang_Yongdu_Tosu');
+        addMerged(finialGeoms, matJeolbyeong, g, 'Roof_Crown_Jeolbyeongtong');
+
+        modelRoot.add(g);
+      }
+
+      // =======================================================================
+      // 9. 전체 모델 빌드 & 통계 업데이트
+      // =======================================================================
+      buildTrafficIsland();
+      buildStoneBastionAndEastGate();
+      buildWatchtowerPavilion();
+      buildSamoRoofAndJeolbyeongtong();
+
+      (function updateStats() {
+        let meshes = 0, tris = 0;
+        modelRoot.traverse(o => {
+          if (o.isMesh && o.geometry) {
+            meshes++;
+            tris += o.geometry.index ? o.geometry.index.count / 3 : o.geometry.attributes.position.count / 3;
+          }
+        });
+        document.getElementById('mesh-stats').textContent = `메시 ${meshes}개 · 삼각형 ${Math.round(tris).toLocaleString()}개`;
+      })();
+
+      // =======================================================================
+      // 10. 8개 카메라 프리셋, 환경 전환, B1F 투시, GLB 내보내기
+      // =======================================================================
+      const PRESETS = {
+        south:   { pos: [0, 8.2, 26.5],    target: [0.4, 8.0, 0] },
+        se45:    { pos: [19.5, 13.8, 19.8], target: [0.4, 7.6, 0] },
+        east:    { pos: [27.5, 8.2, 0],    target: [0.4, 7.8, 0] },
+        north:   { pos: [0, 8.2, -26.5],   target: [0.4, 8.0, 0] },
+        west:    { pos: [-26.5, 8.2, 0],   target: [0.4, 8.0, 0] },
+        skyview: { pos: [0.4, 33.5, 0.08], target: [0.4, 0, 0] },
+        roof:    { pos: [13.5, 16.5, 13.5], target: [0, 12.2, 0] },
+        nehigh:  { pos: [19.8, 16.5, -19.2], target: [0.4, 7.2, 0] }
+      };
+
+      let camAnim = null;
+      function moveToPreset(key) {
+        const p = PRESETS[key];
+        if (!p) return;
+        camAnim = {
+          sPos: camera.position.clone(), ePos: new THREE.Vector3(...p.pos),
+          sTgt: controls.target.clone(), eTgt: new THREE.Vector3(...p.target),
+          t: 0
+        };
+        document.querySelectorAll('#preset-list button').forEach(b => {
+          b.classList.toggle('active', b.dataset.preset === key);
+        });
+      }
+      document.querySelectorAll('#preset-list button').forEach(b => {
+        b.addEventListener('click', () => moveToPreset(b.dataset.preset));
+      });
+
+      const btnStudio = document.getElementById('env-studio-btn');
+      const btnDay = document.getElementById('env-day-btn');
+      function setEnvironment(mode) {
+        btnStudio.classList.toggle('active', mode === 'studio');
+        btnDay.classList.toggle('active', mode === 'day');
+        if (mode === 'studio') {
+          scene.background = studioBgColor;
+          scene.fog = null;
+          groundPlane.material.color.setHex(0x45474a);
+          sunLight.color.setHex(0xfff7ec); sunLight.intensity = 1.82;
+          hemiLight.intensity = 0.94;
+        } else {
+          scene.background = daySkyTex;
+          scene.fog = new THREE.FogExp2(0xd8e5f2, 0.0022);
+          groundPlane.material.color.setHex(0x6b6f75); // 동십자각 주변 도로 아스팔트 톤
+          sunLight.color.setHex(0xfff4e0); sunLight.intensity = 2.18;
+          hemiLight.intensity = 0.84;
+        }
+      }
+      btnStudio.addEventListener('click', () => setEnvironment('studio'));
+      btnDay.addEventListener('click', () => setEnvironment('day'));
+
+      document.getElementById('toggle-b1-xray').addEventListener('change', e => {
+        const hide = e.target.checked;
+        groundPlane.visible = !hide;
+        islandSurfaceMeshes.forEach(m => { m.visible = !hide; });
+      });
+
+      document.getElementById('toggle-grid').addEventListener('change', e => {
+        gridGroup.visible = e.target.checked;
+      });
+
+      document.getElementById('toggle-hud-btn').addEventListener('click', () => {
+        document.getElementById('hud-panel').classList.toggle('hidden');
+      });
+
+      function showToast(msg) {
+        const box = document.getElementById('toast-box');
+        box.textContent = msg;
+        box.style.opacity = '1';
+        clearTimeout(box._t);
+        box._t = setTimeout(() => { box.style.opacity = '0'; }, 3400);
+      }
+
+      // GLB 바이너리 내보내기
+      const exportBtn = document.getElementById('export-glb-btn');
+      const exportStatus = document.getElementById('export-status');
+      exportBtn.addEventListener('click', () => {
+        exportBtn.disabled = true;
+        exportStatus.textContent = 'GLB 파일 패키징 중...';
+        try {
+          const exporter = new THREE.GLTFExporter();
+          exporter.parse(
+            modelRoot,
+            (result) => {
+              const blob = new Blob([result], { type: 'model/gltf-binary' });
+              const url = URL.createObjectURL(blob);
+              const a = document.createElement('a');
+              a.href = url;
+              a.download = 'Gyeongbokgung_Dongsipjagak_v1.glb';
+              document.body.appendChild(a);
+              a.click();
+              document.body.removeChild(a);
+              URL.revokeObjectURL(url);
+              const mb = (blob.size / (1024 * 1024)).toFixed(2);
+              exportStatus.textContent = `내보내기 완료! (${mb} MB)`;
+              showToast(`Gyeongbokgung_Dongsipjagak_v1.glb 다운로드 완료 (${mb} MB)`);
+              exportBtn.disabled = false;
+            },
+            { binary: true }
+          );
+        } catch (err) {
+          exportStatus.textContent = '내보내기 오류 발생';
+          showToast('GLB 내보내기 중 오류가 발생했습니다.');
+          exportBtn.disabled = false;
+        }
+      });
+
+      const compassDial = document.getElementById('compass-dial');
+      const camDir = new THREE.Vector3();
+
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      function animate() {
+        requestAnimationFrame(animate);
+        if (camAnim) {
+          camAnim.t = Math.min(1, camAnim.t + 0.048);
+          const ease = 1 - Math.pow(1 - camAnim.t, 3);
+          camera.position.lerpVectors(camAnim.sPos, camAnim.ePos, ease);
+          controls.target.lerpVectors(camAnim.sTgt, camAnim.eTgt, ease);
+          if (camAnim.t >= 1) camAnim = null;
+        }
+        controls.update();
+
+        camera.getWorldDirection(camDir);
+        const azim = Math.atan2(camDir.x, -camDir.z);
+        compassDial.style.transform = `rotate(${(-azim * 180 / Math.PI).toFixed(1)}deg)`;
+
+        renderer.render(scene, camera);
+      }
+
+      window.onload = function () {
+        animate();
+      };
+    })();
+  </script>
+</body>
+</html>
