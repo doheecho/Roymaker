@@ -2739,6 +2739,32 @@ body.travel-fullscreen #event-panel {
   accent-color: var(--accent);
   cursor: pointer;
 }
+.settings-choice-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.settings-choice-btn {
+  padding: 11px 10px;
+  border-radius: 10px;
+  border: 2px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  font-family: "Jua", sans-serif;
+  font-size: 14.5px;
+  cursor: pointer;
+  transition: background 0.12s, border-color 0.12s, color 0.12s;
+}
+.settings-choice-btn:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.settings-choice-btn.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
 
 /* ── 경복궁 건물 안내 ── 건물 앞에 서면 뜨는 설명 카드 + 다시 열기 버튼 */
 .neighborhood3d-info-btn {

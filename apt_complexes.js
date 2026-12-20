@@ -2279,6 +2279,7 @@ export function buildAptComplexes({
 
   let enabled = true;
   let lastVisible = chunks.length;
+  let viewRangeOverride = null;
 
   function updateVisibility(charPos) {
     if (!enabled) {
@@ -2291,7 +2292,10 @@ export function buildAptComplexes({
     let visCount = 0;
     for (let i = 0; i < chunks.length; i++) {
       const c = chunks[i];
-      const maxRange = c.viewRange || APT_VIEW_RANGE;
+      const baseRange = c.viewRange || APT_VIEW_RANGE;
+      const maxRange = viewRangeOverride != null
+        ? (baseRange < APT_VIEW_RANGE ? Math.min(baseRange, viewRangeOverride) : viewRangeOverride)
+        : baseRange;
       const vis = Math.hypot(c.x - charPos.x, c.z - charPos.z) - c.r < maxRange;
       c.mesh.visible = vis;
       if (vis) visCount++;
@@ -2303,6 +2307,9 @@ export function buildAptComplexes({
     group,
     chunks,
     updateVisibility,
+    setViewRange(r) {
+      viewRangeOverride = Number.isFinite(r) && r > 0 ? r : null;
+    },
     setVisible(v) {
       enabled = !!v;
       group.visible = enabled;
