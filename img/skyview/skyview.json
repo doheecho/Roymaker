@@ -807,6 +807,14 @@
   "width": 1.25,
   "depth": 0.583
  },
+ "models/char_roy_rise6.glb": {
+  "file": "img/skyview/char_roy_rise6.webp",
+  "hash": "9c9f66d2b3",
+  "minX": -0.607,
+  "minZ": -0.281,
+  "width": 1.25,
+  "depth": 0.583
+ },
  "models/char_roy_secret1.glb": {
   "file": "img/skyview/char_roy_secret1.webp",
   "hash": "7a4fb0caa9",
