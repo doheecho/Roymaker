@@ -557,7 +557,7 @@
     <div class="dock-sub" data-cat="terrain"><button id="addShapeBtn" title="실제 지형 위에 평지(운동장 등)·경사로(진입로 등) 구역을 그립니다 — 지도를 차례로 눌러 꼭짓점을 찍고, 첫 점을 다시 누르거나 Enter로 끝. 높이가 다른 구역 가장자리엔 게임이 옹벽을 세웁니다">⛰ 평지·경사 구역</button> <button id="pickElevationBtn" title="누른 뒤 지도를 누르면 그 자리의 raw 좌표(x,z)와 실제 지형 고도를 클립보드에 복사합니다 — 제미나이에 새 건물 3D 모델링을 요청할 때 붙여넣으면 됩니다">📍 위치+고도 뽑기</button> <button id="addTerrainBtn" title="(지금 꺼 둔 예전 기능) 금호파크힐스 단지 높이 점 — 노란 점선 = 높이가 있는 구역">⛰ 단지 높이(꺼둠)</button> <button id="addGroundZoneBtn" title="바닥 재질을 바꿀 구역을 그립니다 — 지도를 차례로 눌러 꼭짓점을 찍고 첫 점(큰 원)·Enter로 완료. 오른쪽 패널에서 흙마당(마사토) / 박석(돌바닥)을 고르세요. 가운데를 지나는 판석 길(어도)은 🛣️ 도로 추가로 그린 뒤 도로 종류를 🏯 궁궐 어도로 바꾸면 됩니다">🏯 바닥 구역(흙·박석)</button></div>
     <div class="dock-sub" data-cat="place"><button id="addPlaceBtn">🏢 건물 추가</button> <button id="dupPlaceBtn" title="선택한 건물을 일정 거리 옆에 그대로 복사합니다 (Ctrl+D)" disabled>📋 건물 복사</button> <button id="addSubwayBtn" title="누른 뒤 도로를 클릭하면 누른 쪽 도로 가장자리에 지하철역 출입구가 놓입니다 — 가장 가까운 실제 역(data/subway_stations.tsv)의 역 이름·노선과 노선별 기본 모델이 자동으로 채워집니다. 같은 자리를 다시 누르면 반대편으로">🚇 지하철역 추가</button> <button id="addBusStopBtn" title="누른 뒤 도로를 클릭하면 같은 자리에서 우측 → 좌측 → 양쪽 순으로 버스정류장이 자동 배치됩니다 (도로 가장자리 2.5m · 1층 · asset_버스정류장.glb)">🚏 버스정류장 추가</button> <button id="addAptBtn" title="지도를 차례로 눌러 대형 구역을 그리세요(첫 점 클릭·Enter로 완료) — 15층 구축아파트 대단지, 5층 다세대 필로티 빌라 단지, 지상 주차·조경을 과부하 없는 InstancedMesh로 자동 생성합니다">🏢 아파트·빌라 단지</button> <button id="addFillZoneBtn" title="구역을 그리면 그 안에만 게임이 실제 성동구 주택가처럼 필로티 빌라(4·5층)·다가구·단독·연립·골목길·전봇대·주차 차를 자동으로 채웁니다. 오른쪽 패널에서 주택만 / 상가 섞기 / 5층 소규모 아파트 섞기 / 15층 구축 대단지 / 비우기를 고르세요. 지도를 차례로 눌러 꼭짓점을 찍고 첫 점·Enter로 완료. 위의 🛰️ 위성 주택가를 켜면 위성사진상 주택가(주황)가 보여요">🏘️ 자동 주택가 구역</button> <button id="addAreaZoneBtn" title="지도를 차례로 눌러(클릭-클릭-클릭) 구역을 그리고 이름(예: 금호파크힐스)을 붙이세요 — 집은 채우지 않고, 게임에서 이로이가 이 구역에 들어가면 '금호파크힐스에 도착했다' 메시지가 떠요. 첫 점·Enter로 완료">📛 구역 이름(도착 알림)</button> <button id="satDraftBtn" title="위성사진에서 저층 주택가로 보이는 곳(🛰️ 위성 주택가의 주황)을 큰길로 나눠 자동 주택가 구역 초안을 한꺼번에 만듭니다 — 초안은 구역 안에서도 위성상 주택가 칸만 채워요. 필요 없는 구역은 골라서 지우세요">🛰️ 위성 초안 만들기</button> <button id="satDraftClearBtn" title="위성 초안 구역(이름이 '위성 초안 N'인 것)을 모두 지웁니다 — 직접 그린 구역·이름을 바꾼 구역은 남아요">🧹 위성 초안 지우기</button></div>
     <div class="dock-sub" data-cat="nature"><button id="addParkBtn">🌳 공원 추가</button> <button id="addParkPolyBtn" title="지도를 차례로 눌러 공원 구역 꼭짓점을 찍습니다 — 가로세로 네모가 아니라 원하는 모양대로 그릴 수 있어요. 첫 점(큰 원) 클릭·Enter로 완료">🌳 공원 구역(다각형)</button> <button id="addTreeBtn">🌲 나무 추가</button></div>
-    <div class="dock-sub" data-cat="fence"><button id="addFenceBtn" title="누른 뒤 지도를 차례로 누르면 그 점들을 따라 울타리가 이어집니다(Esc나 버튼을 다시 누르면 끝)">🧱 울타리 추가</button> <button id="addFortressBtn" title="한양도성 성곽을 그립니다 — 지도를 차례로 누르면 성벽+내부 산책로가 이어집니다. 그린 뒤 성벽을 클릭할 때마다 내부(산책로) / 외부가 전환됩니다">🏯 한양도성 성곽</button> <button id="fortressSideBtn" title="새로 그릴 한양도성 성곽의 내부(산책로) 방향을 미리 바꿉니다">🧭 내부(산책로): 왼쪽</button></div>
+    <div class="dock-sub" data-cat="fence"><button id="addFenceBtn" title="누른 뒤 지도를 차례로 누르면 그 점들을 따라 울타리가 이어집니다(Esc나 버튼을 다시 누르면 끝)">🧱 울타리 추가</button> <button id="addFortressBtn" title="한양도성 성곽을 그립니다 — 지도를 차례로 누르면 성벽+내부 산책로가 이어집니다. 그린 뒤 성벽을 클릭할 때마다 내부(산책로) / 외부가 전환됩니다">🏯 한양도성 성곽</button> <button id="addGyeongbokWallBtn" title="경복궁 성곽(궁장)을 그립니다 — 건춘문 실측 너비 6.0m · 높이 5.4m 체성 + 3D 맞배 기와지붕. 지도를 차례로 누르면 이어집니다">🏯 경복궁 성곽</button> <button id="fortressSideBtn" title="새로 그릴 한양도성 성곽의 내부(산책로) 방향을 미리 바꿉니다">🧭 내부(산책로): 왼쪽</button></div>
     <div class="dock-sub" data-cat="water"><button id="addWaterBtn" title="지도를 차례로 눌러 물가(강이 차지할 영역)를 빙 둘러 그립니다 — 고도 구역처럼 점을 이어서 그려요. 첫 점을 다시 누르거나 Enter로 완료. 깊이·고수부지 폭은 오른쪽 패널에서(꼭짓점마다 따로도 가능). 강을 건너는 다리는 그 도로를 고른 뒤 패널의 '🌉 다리'를 켜세요.">💧 강 추가</button></div>
   </div>
   <div id="dockMain">
@@ -2400,7 +2400,7 @@
   // ── 울타리(FENCES): 종류별 색 선 + 기둥 간격 눈금. 고르면 양 끝 손잡이로 늘이고, 선을 끌면 통째로 옮긴다 ──
   let FT = null;
   try {
-    FT = await import("./fence_types.js?v=20261218a");
+    FT = await import("./fence_types.js?v=20261220a");
   } catch (err) {
     console.warn("fence_types.js를 못 불러왔어요", err);
   }
@@ -2430,8 +2430,11 @@
     handleB.addEventListener("pointerdown", (ev) => startFenceDrag(ev, node, "b"));
     wireHoverTip(hit, () => {
       const f = node.fence;
-      const baseTip = `${f.type === "hanyang_wall" ? "🏯" : "🧱"} ${(FENCE_TYPES[f.type] || {}).name || f.type} · ${fenceLen(f).toFixed(1)}m`;
-      return f.type === "hanyang_wall" ? `${baseTip} · 내부(산책로): ${f.innerSide === -1 ? "오른쪽" : "왼쪽"} (클릭하면 내부/외부 전환)` : baseTip;
+      const T = FENCE_TYPES[f.type] || {};
+      const baseTip = `${T.isFortress ? "🏯" : "🧱"} ${T.name || f.type} · ${fenceLen(f).toFixed(1)}m`;
+      if (T.hasInnerSide) return `${baseTip} · 내부(산책로): ${f.innerSide === -1 ? "오른쪽" : "왼쪽"} (클릭하면 내부/외부 전환)`;
+      if (T.fortressStyle === "gyeongbok") return `${baseTip} · 너비 ${(T.depth || 6).toFixed(1)}m · 맞배 기와지붕`;
+      return baseTip;
     });
     updateFenceVisual(node);
     return node;
@@ -2453,8 +2456,13 @@
     const bayPx = Math.hypot(bx - ax, by - ay) / n;
     node.posts.setAttribute("stroke-dasharray", `1.6 ${Math.max(0.5, bayPx - 1.6).toFixed(2)}`);
     node.posts.setAttribute("stroke-dashoffset", "0.8");
-    // 한양도성 성곽: 내부(산책로) 쪽에 황토색 평행 띠 + "내부(산책로)" 라벨을 표시해 방향을 한눈에 확인
-    if (T.isFortress && L > 0.2) {
+    // 성곽 보조 표시: 한양도성은 내부(산책로) 띠, 경복궁 성곽은 실측 너비(6.0m) 반투명 띠로 표시
+    if (T.hasInnerSide && L > 0.2) {
+      node.trail.style.stroke = "";
+      node.trail.style.strokeOpacity = "";
+      node.trail.style.strokeWidth = "";
+      node.trail.style.strokeDasharray = "";
+      node.trail.style.strokeLinecap = "";
       const ux = (f.b[0] - f.a[0]) / L, uz = (f.b[1] - f.a[1]) / L;
       const side = f.innerSide === -1 ? -1 : 1;
       const ix = -uz * side, iz = ux * side;
@@ -2468,6 +2476,19 @@
       node.sideTag.setAttribute("y", my.toFixed(1));
       node.sideTag.textContent = "산책로";
       node.sideTag.setAttribute("visibility", "visible");
+    } else if (T.fortressStyle === "gyeongbok" && L > 0.2) {
+      const [p0x, p0y] = rawToPx(f.a[0], f.a[1]);
+      const [p1x, p1y] = rawToPx(f.a[0] + (T.depth || 6.0), f.a[1]);
+      const widthPx = Math.max(6, Math.hypot(p1x - p0x, p1y - p0y));
+      node.trail.style.stroke = "#5e6a7c";
+      node.trail.style.strokeOpacity = "0.38";
+      node.trail.style.strokeWidth = `${widthPx.toFixed(1)}px`;
+      node.trail.style.strokeDasharray = "none";
+      node.trail.style.strokeLinecap = "butt";
+      node.trail.setAttribute("x1", ax.toFixed(1)); node.trail.setAttribute("y1", ay.toFixed(1));
+      node.trail.setAttribute("x2", bx.toFixed(1)); node.trail.setAttribute("y2", by.toFixed(1));
+      node.trail.setAttribute("visibility", "visible");
+      node.sideTag.setAttribute("visibility", "hidden");
     } else {
       node.trail.setAttribute("visibility", "hidden");
       node.sideTag.setAttribute("visibility", "hidden");
@@ -3325,7 +3346,7 @@
       if (!preview3d) {
         preview3dLoading = true;
         try {
-          const mod = await import("./editor_preview3d.js?v=20261218a");
+          const mod = await import("./editor_preview3d.js?v=20261220a");
           preview3d = mod.createShapePreview({
             host: document.getElementById("main"),
             before: sidePanelEl,
@@ -4504,6 +4525,33 @@
     if (selected && selected.kind === "fence" && selected.ref === startNode) renderPanel();
     toast(`🏯 연결된 한양도성 성곽 ${visited.size}개 토막의 내부(산책로)/외부를 모두 바꿨어요.`);
   }
+  function changeConnectedFortressType(startNode, nextType) {
+    const queue = [startNode];
+    const visited = new Set([startNode]);
+    const near = (p1, p2) => Math.hypot(p1[0] - p2[0], p1[1] - p2[1]) < 3.5;
+    while (queue.length) {
+      const cur = queue.shift();
+      const cf = cur.fence;
+      fenceNodes.forEach((other) => {
+        if (visited.has(other) || !FENCE_TYPES[other.fence.type]?.isFortress) return;
+        const of = other.fence;
+        if (near(cf.a, of.a) || near(cf.a, of.b) || near(cf.b, of.a) || near(cf.b, of.b)) {
+          visited.add(other);
+          queue.push(other);
+        }
+      });
+    }
+    visited.forEach((n) => {
+      n.fence.type = nextType;
+      if (nextType === "hanyang_wall" && n.fence.innerSide !== -1 && n.fence.innerSide !== 1) n.fence.innerSide = fortressInnerSide;
+      if (nextType !== "hanyang_wall") delete n.fence.innerSide;
+      updateFenceVisual(n);
+    });
+    fenceTypeForNew = nextType;
+    if (selected && selected.kind === "fence" && selected.ref === startNode) renderPanel();
+    const label = (FENCE_TYPES[nextType] || {}).name || nextType;
+    toast(`🏯 연결된 성곽 ${visited.size}개 토막을 모두 '${label}'(으)로 바꿨어요.`);
+  }
   function startFenceDrag(ev, node, which) {
     ev.stopPropagation();
     if (mode !== "select") return;
@@ -5533,6 +5581,7 @@
         f.type = sel.value;
         fenceTypeForNew = sel.value;
         if (f.type === "hanyang_wall" && f.innerSide !== -1 && f.innerSide !== 1) f.innerSide = fortressInnerSide;
+        if (f.type !== "hanyang_wall") delete f.innerSide;
         updateFenceVisual(node);
         renderPanel();
       });
@@ -5544,32 +5593,52 @@
       const info = document.createElement("p");
       info.className = "note";
       info.style.marginBottom = "10px";
-      info.textContent = T.isFortress
-        ? `길이 ${L.toFixed(1)}m · 여장(타) ${(L / n).toFixed(2)}m × ${n}칸 · 지형 고도에 맞춰 성벽 높이 자동 조절`
-        : `길이 ${L.toFixed(1)}m · 기둥 간격 ${(L / n).toFixed(2)}m × ${n}칸` + (T.height ? ` · 높이 ${f.base === false ? (T.height - (T.baseH || 0)).toFixed(2) : T.height}m` : "");
+      info.textContent = T.fortressStyle === "gyeongbok"
+        ? `길이 ${L.toFixed(1)}m · 너비 ${(T.depth || 6).toFixed(1)}m · 체성 ${(T.bodyH || 5.4).toFixed(1)}m + 맞배 기와지붕(${n}단) · 지형 고도에 맞춰 자동 배치`
+        : T.isFortress
+          ? `길이 ${L.toFixed(1)}m · 여장(타) ${(L / n).toFixed(2)}m × ${n}칸 · 지형 고도에 맞춰 성벽 높이 자동 조절`
+          : `길이 ${L.toFixed(1)}m · 기둥 간격 ${(L / n).toFixed(2)}m × ${n}칸` + (T.height ? ` · 높이 ${f.base === false ? (T.height - (T.baseH || 0)).toFixed(2) : T.height}m` : "");
       panelBody.appendChild(info);
       if (T.isFortress) {
         const sideBox = document.createElement("div");
         sideBox.className = "field";
         sideBox.style.cssText = "background:#f9f4e8; border:1px solid #d9c59a; border-radius:8px; padding:8px; margin-bottom:10px;";
-        const sideTitle = document.createElement("div");
-        sideTitle.style.cssText = "font-weight:700; margin-bottom:6px; color:#5a3d0c;";
-        sideTitle.textContent = `🏯 내부(산책로): ${f.innerSide === -1 ? "오른쪽" : "왼쪽"} · 반대쪽 = 외부 성벽`;
-        const flipBtn = document.createElement("button");
-        flipBtn.type = "button";
-        flipBtn.textContent = "🔄 내부(산책로) / 외부 전환";
-        flipBtn.style.cssText = "width:100%; padding:7px; font:inherit; font-weight:700; cursor:pointer; margin-bottom:6px;";
-        flipBtn.addEventListener("click", () => flipFortressSide(node));
-        const flipAllBtn = document.createElement("button");
-        flipAllBtn.type = "button";
-        flipAllBtn.textContent = "🔗 연결된 성곽 전체 뒤집기";
-        flipAllBtn.style.cssText = "width:100%; padding:6px; font:inherit; cursor:pointer;";
-        flipAllBtn.addEventListener("click", () => flipConnectedFortressSide(node));
-        const sideTip = document.createElement("p");
-        sideTip.className = "note";
-        sideTip.style.margin = "6px 0 0";
-        sideTip.textContent = "지도에서 선택한 성벽을 클릭할 때마다도 내부(황토색 산책로 띠) / 외부가 바로 바뀝니다.";
-        sideBox.append(sideTitle, flipBtn, flipAllBtn, sideTip);
+        if (T.hasInnerSide) {
+          const sideTitle = document.createElement("div");
+          sideTitle.style.cssText = "font-weight:700; margin-bottom:6px; color:#5a3d0c;";
+          sideTitle.textContent = `🏯 내부(산책로): ${f.innerSide === -1 ? "오른쪽" : "왼쪽"} · 반대쪽 = 외부 성벽`;
+          const flipBtn = document.createElement("button");
+          flipBtn.type = "button";
+          flipBtn.textContent = "🔄 내부(산책로) / 외부 전환";
+          flipBtn.style.cssText = "width:100%; padding:7px; font:inherit; font-weight:700; cursor:pointer; margin-bottom:6px;";
+          flipBtn.addEventListener("click", () => flipFortressSide(node));
+          const flipAllBtn = document.createElement("button");
+          flipAllBtn.type = "button";
+          flipAllBtn.textContent = "🔗 연결된 성곽 전체 뒤집기";
+          flipAllBtn.style.cssText = "width:100%; padding:6px; font:inherit; cursor:pointer; margin-bottom:6px;";
+          flipAllBtn.addEventListener("click", () => flipConnectedFortressSide(node));
+          sideBox.append(sideTitle, flipBtn, flipAllBtn);
+        } else {
+          const title = document.createElement("div");
+          title.style.cssText = "font-weight:700; margin-bottom:6px; color:#39465a;";
+          title.textContent = "🏯 경복궁 성곽(궁장) · 양면 대칭(산책로 없음)";
+          sideBox.appendChild(title);
+        }
+        const otherType = f.type === "gyeongbok_wall" ? "hanyang_wall" : "gyeongbok_wall";
+        const otherName = (FENCE_TYPES[otherType] || {}).name || otherType;
+        const swapAllBtn = document.createElement("button");
+        swapAllBtn.type = "button";
+        swapAllBtn.textContent = `🔁 연결된 성곽 전체 → ${otherName}`;
+        swapAllBtn.style.cssText = "width:100%; padding:6px; font:inherit; cursor:pointer;";
+        swapAllBtn.addEventListener("click", () => changeConnectedFortressType(node, otherType));
+        sideBox.appendChild(swapAllBtn);
+        if (T.hasInnerSide) {
+          const sideTip = document.createElement("p");
+          sideTip.className = "note";
+          sideTip.style.margin = "6px 0 0";
+          sideTip.textContent = "지도에서 선택한 성벽을 클릭할 때마다도 내부(황토색 산책로 띠) / 외부가 바로 바뀝니다.";
+          sideBox.appendChild(sideTip);
+        }
         panelBody.appendChild(sideBox);
       }
       if (T.baseH) {
@@ -6636,6 +6705,16 @@
     mode = mode === next ? "select" : next;
     Object.entries(addButtons).forEach(([key, btn]) => btn.classList.toggle("active", key === mode));
     if (mode !== "add-fillzone") document.getElementById("addAreaZoneBtn")?.classList.remove("active");
+    if (mode === "add-fence") {
+      const isHanyang = fenceTypeForNew === "hanyang_wall";
+      const isGyeongbok = fenceTypeForNew === "gyeongbok_wall";
+      addButtons["add-fence"].classList.toggle("active", !isHanyang && !isGyeongbok);
+      document.getElementById("addFortressBtn")?.classList.toggle("active", isHanyang);
+      document.getElementById("addGyeongbokWallBtn")?.classList.toggle("active", isGyeongbok);
+    } else {
+      document.getElementById("addFortressBtn")?.classList.remove("active");
+      document.getElementById("addGyeongbokWallBtn")?.classList.remove("active");
+    }
     svg.classList.toggle("mode-add", mode !== "select");
     statusText.textContent = MODE_HINT[mode] || "";
     if (mode !== "select") {
@@ -6682,26 +6761,42 @@
   addButtons["add-junction"].addEventListener("click", () => setMode("add-junction"));
   addButtons["add-zone"].addEventListener("click", () => setMode("add-zone"));
   addButtons["add-fence"].addEventListener("click", () => {
-    if (fenceTypeForNew === "hanyang_wall") fenceTypeForNew = (FT && FT.DEFAULT_FENCE_TYPE) || "parkhills_glass";
+    if (FENCE_TYPES[fenceTypeForNew]?.isFortress) fenceTypeForNew = (FT && FT.DEFAULT_FENCE_TYPE) || "parkhills_glass";
     document.getElementById("addFortressBtn")?.classList.remove("active");
+    document.getElementById("addGyeongbokWallBtn")?.classList.remove("active");
     setMode("add-fence");
   });
   const addFortressBtnEl = document.getElementById("addFortressBtn");
+  const addGyeongbokWallBtnEl = document.getElementById("addGyeongbokWallBtn");
   const fortressSideBtnEl = document.getElementById("fortressSideBtn");
   const syncFortressSideBtn = () => {
     if (fortressSideBtnEl) fortressSideBtnEl.textContent = `🧭 내부(산책로): ${fortressInnerSide === -1 ? "오른쪽" : "왼쪽"}`;
   };
   addFortressBtnEl?.addEventListener("click", () => {
     if (mode === "add-fence" && fenceTypeForNew === "hanyang_wall") {
-      setMode("add-fence"); // 이미 성곽 그리기 중이면 끄기
+      setMode("add-fence"); // 이미 한양도성 성곽 그리기 중이면 끄기
       addFortressBtnEl.classList.remove("active");
       return;
     }
     fenceTypeForNew = "hanyang_wall";
     if (mode !== "add-fence") setMode("add-fence");
     addButtons["add-fence"].classList.remove("active");
+    addGyeongbokWallBtnEl?.classList.remove("active");
     addFortressBtnEl.classList.add("active");
     toast(`🏯 한양도성 성곽 그리기 (내부 산책로: ${fortressInnerSide === -1 ? "오른쪽" : "왼쪽"}) — 그린 뒤 성벽을 클릭할 때마다 내부/외부가 전환됩니다.`);
+  });
+  addGyeongbokWallBtnEl?.addEventListener("click", () => {
+    if (mode === "add-fence" && fenceTypeForNew === "gyeongbok_wall") {
+      setMode("add-fence"); // 이미 경복궁 성곽 그리기 중이면 끄기
+      addGyeongbokWallBtnEl.classList.remove("active");
+      return;
+    }
+    fenceTypeForNew = "gyeongbok_wall";
+    if (mode !== "add-fence") setMode("add-fence");
+    addButtons["add-fence"].classList.remove("active");
+    addFortressBtnEl?.classList.remove("active");
+    addGyeongbokWallBtnEl.classList.add("active");
+    toast("🏯 경복궁 성곽 그리기 (너비 6.0m · 체성 5.4m + 맞배 기와지붕) — 지도를 차례로 누르면 이어지고, 끝내려면 Esc");
   });
   fortressSideBtnEl?.addEventListener("click", () => {
     fortressInnerSide = fortressInnerSide === -1 ? 1 : -1;
@@ -7338,7 +7433,9 @@
       pendingLayer.appendChild(el("circle", { cx: px, cy: py, r: 7, class: "pending-point" }));
       toast(fence.type === "hanyang_wall"
         ? `🏯 한양도성 성곽 ${fenceLen(fence).toFixed(1)}m 추가 (내부 산책로: ${fence.innerSide === -1 ? "오른쪽" : "왼쪽"}) — 계속 누르면 이어지고, 끝내려면 Esc`
-        : `울타리 ${fenceLen(fence).toFixed(1)}m 추가 — 계속 누르면 이어지고, 끝내려면 Esc·🧱 버튼`);
+        : fence.type === "gyeongbok_wall"
+          ? `🏯 경복궁 성곽 ${fenceLen(fence).toFixed(1)}m 추가 (너비 6.0m · 맞배 기와지붕) — 계속 누르면 이어지고, 끝내려면 Esc`
+          : `울타리 ${fenceLen(fence).toFixed(1)}m 추가 — 계속 누르면 이어지고, 끝내려면 Esc·🧱 버튼`);
       return; // 모드는 켜 둔다(꺾인 울타리를 연달아 그리기)
     }
     if (mode === "add-road") {

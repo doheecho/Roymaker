@@ -8,10 +8,10 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
-import * as MAP_DATA from "./map_data.js?v=20261220a";
+import * as MAP_DATA from "./map_data.js?v=20261220b";
 import { RIVERS, RIVER_BANK_ABOVE, RIVER_BED_BELOW } from "./river_data.js?v=20261207c";
 import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D, isElevatedRoad, roadOneway } from "./road_markings.js?v=20261220a";
-import { FENCE_TYPES, DEFAULT_FENCE_TYPE } from "./fence_types.js?v=20261218a";
+import { FENCE_TYPES, DEFAULT_FENCE_TYPE } from "./fence_types.js?v=20261220a";
 import { TERRAIN_ALIGN, TERRAIN_GLB_FILE } from "./terrain_align.js?v=20261205a";
 import * as TS from "./terrain_shapes.js?v=20261207b";
 import { BG_HOUSES, BG_HOUSE_TINTS } from "./bg_houses_data.js?v=20261207a";
@@ -3371,6 +3371,7 @@ function buildFences() {
   if (!FENCES.length) return;
   const W = WORLD_SCALE;
   const boxes = new Map(); // "종류:재질:청크" → [Matrix4]
+  const customTris = new Map(); // "종류:재질:청크" → { pos: number[], uv: number[] } (경복궁 성곽 3D 파형 지붕·박공 등)
   const unit = new THREE.BoxGeometry(1, 1, 1);
   const tmp = new THREE.Object3D();
   const shearM = new THREE.Matrix4(), rotM = new THREE.Matrix4(), sclM = new THREE.Matrix4();
@@ -3385,6 +3386,20 @@ function buildFences() {
     if (!boxes.has(key)) boxes.set(key, []);
     boxes.get(key).push(tmp.matrix.clone());
   };
+  const pushCustomTri = (typeKey, matName, chunk, ax, ay, az, bx, by, bz, cx, cy, cz, au = 0, av = 0, bu = 1, bv = 0, cu = 0, cv = 1) => {
+    const key = `${typeKey}:${matName}:${chunk}`;
+    let b = customTris.get(key);
+    if (!b) { b = { pos: [], uv: [] }; customTris.set(key, b); }
+    b.pos.push(ax, ay, az, bx, by, bz, cx, cy, cz);
+    b.uv.push(au, av, bu, bv, cu, cv);
+  };
+  const pushCustomQuad = (typeKey, matName, chunk, p0, p1, p2, p3, u0, v0, u1, v1, u2, v2, u3, v3) => {
+    pushCustomTri(typeKey, matName, chunk, p0[0], p0[1], p0[2], p1[0], p1[1], p1[2], p2[0], p2[1], p2[2], u0, v0, u1, v1, u2, v2);
+    pushCustomTri(typeKey, matName, chunk, p0[0], p0[1], p0[2], p2[0], p2[1], p2[2], p3[0], p3[1], p3[2], u0, v0, u2, v2, u3, v3);
+  };
+  // 경복궁 성곽 토막끼리 연결된 꼭짓점(모서리·직선 이음)을 미리 파악해 빈틈 없이 마감한다
+  const gyeongbokSegs = FENCES.filter((x) => x && x.a && x.b && FENCE_TYPES[x.type]?.fortressStyle === "gyeongbok");
+  const builtCornerKeys = new Set();
   FENCES.forEach((f) => {
     const T = FENCE_TYPES[f.type] || FENCE_TYPES[DEFAULT_FENCE_TYPE];
     const typeKey = FENCE_TYPES[f.type] ? f.type : DEFAULT_FENCE_TYPE;
@@ -3394,6 +3409,194 @@ function buildFences() {
     if (L < 0.3) return;
     const ux = dx / L, uz = dz / L;
     const yaw = Math.atan2(-uz, ux); // 로컬 +X가 진행 방향(a→b), 로컬 +Z가 왼쪽(-uz, +ux)
+
+    // ── 경복궁 성곽(궁장) 전용 빌더: 건춘문 실측 너비 6.0m · 높이 5.4m 체성 + 7.26m 3D 파형 맞배 기와지붕 + 흰 박공벽 + 용마루·망와 ──
+    if (T.isFortress && T.fortressStyle === "gyeongbok") {
+      const bodyW = T.depth || 6.0;
+      const bodyH = T.bodyH || 5.4;
+      const halfW = bodyW * 0.5;
+      const halfRoof = (T.roofW || 7.26) * 0.5;
+      const roofH = Math.max(0.8, (T.height || 6.84) - bodyH); // 1.44m
+      const eaveDrop = -0.05; // 처마 끝이 체성 상단보다 살짝 내려와 덮음
+      const lx = -uz, lz = ux; // 로컬 +Z (진행방향 왼쪽)
+      const n = Math.max(1, Math.round(L / (T.spacing || 7.5)));
+      const bay = L / n;
+
+      // 양 끝점(a, b)이 다른 경복궁 성곽과 이어지는지 확인
+      const findConn = (pt) => {
+        for (const o of gyeongbokSegs) {
+          if (o === f) continue;
+          const odx = o.b[0] - o.a[0], odz = o.b[1] - o.a[1];
+          const oL = Math.hypot(odx, odz);
+          if (oL < 0.3) continue;
+          if (Math.hypot(pt[0] - o.a[0], pt[1] - o.a[1]) < 2.5 || Math.hypot(pt[0] - o.b[0], pt[1] - o.b[1]) < 2.5) {
+            const dot = Math.abs((ux * odx + uz * odz) / oL);
+            return { connected: true, angled: dot < 0.985 };
+          }
+        }
+        return { connected: false, angled: false };
+      };
+      const connA = findConn(f.a);
+      const connB = findConn(f.b);
+
+      const topY = [], botY = [];
+      for (let k = 0; k <= n; k++) {
+        const t = k * bay;
+        const wx = (f.a[0] + ux * t) * W, wz = (f.a[1] + uz * t) * W;
+        const yC = getTerrainY(wx, wz);
+        const yL = getTerrainY(wx + lx * (halfW * 0.85) * W, wz + lz * (halfW * 0.85) * W);
+        const yR = getTerrainY(wx - lx * (halfW * 0.85) * W, wz - lz * (halfW * 0.85) * W);
+        topY.push(Math.max(yC, yL, yR) + bodyH * W);
+        botY.push(Math.min(yC, yL, yR) - 1.8 * W);
+      }
+
+      const toWorld = (alongRaw, acrossRaw, yWorld) => [
+        (f.a[0] + ux * alongRaw + lx * acrossRaw) * W,
+        yWorld,
+        (f.a[1] + uz * alongRaw + lz * acrossRaw) * W,
+      ];
+      const putWallBox = (matName, cxRaw, offRaw, yCenter, lenRaw, hWorld, depthRaw, slope = 0) => {
+        const wx = (f.a[0] + ux * cxRaw + lx * offRaw) * W;
+        const wz = (f.a[1] + uz * cxRaw + lz * offRaw) * W;
+        pushRawBox(typeKey, matName, wx, yCenter, wz, yaw, slope, lenRaw * W, hWorld, depthRaw * W);
+      };
+
+      // 흰 회반죽 박공벽 + 박공 내림마루 + 망와(자유 끝단 마감)
+      const addGableEnd = (alongRaw, yTop, dirSign, chunk) => {
+        const thick = 0.22;
+        const aOut = alongRaw + dirSign * 0.04;
+        const aIn = alongRaw - dirSign * thick;
+        const yBase = yTop - 0.02 * W;
+        const yPeak = yTop + (roofH - 0.02) * W;
+        // 삼각 박공벽 앞·뒤·밑면
+        const fL = toWorld(aOut, -halfW, yBase), fR = toWorld(aOut, halfW, yBase), fT = toWorld(aOut, 0, yPeak);
+        const bL = toWorld(aIn, -halfW, yBase), bR = toWorld(aIn, halfW, yBase), bT = toWorld(aIn, 0, yPeak);
+        if (dirSign > 0) {
+          pushCustomTri(typeKey, "gable", chunk, fL[0], fL[1], fL[2], fR[0], fR[1], fR[2], fT[0], fT[1], fT[2]);
+          pushCustomTri(typeKey, "gable", chunk, bR[0], bR[1], bR[2], bL[0], bL[1], bL[2], bT[0], bT[1], bT[2]);
+        } else {
+          pushCustomTri(typeKey, "gable", chunk, fR[0], fR[1], fR[2], fL[0], fL[1], fL[2], fT[0], fT[1], fT[2]);
+          pushCustomTri(typeKey, "gable", chunk, bL[0], bL[1], bL[2], bR[0], bR[1], bR[2], bT[0], bT[1], bT[2]);
+        }
+        // 박공 양측 내림마루(어두운 기와 마감선)
+        const gSegs = 5;
+        const rOut = alongRaw + dirSign * 0.24;
+        const rIn = alongRaw - dirSign * 0.06;
+        for (const side of [-1, 1]) {
+          for (let s = 0; s < gSegs; s++) {
+            const v0 = s / gSegs, v1 = (s + 1) / gSegs;
+            const c0 = side * halfRoof * (1 - v0), c1 = side * halfRoof * (1 - v1);
+            const hy0 = yTop + (eaveDrop + (roofH - eaveDrop) * (0.36 * v0 + 0.64 * Math.pow(v0, 1.55))) * W;
+            const hy1 = yTop + (eaveDrop + (roofH - eaveDrop) * (0.36 * v1 + 0.64 * Math.pow(v1, 1.55))) * W;
+            const lift = 0.22 * W;
+            const p0 = toWorld(rOut, c0, hy0 + lift), p1 = toWorld(rOut, c1, hy1 + lift);
+            const p2 = toWorld(rIn, c1, hy1 + lift), p3 = toWorld(rIn, c0, hy0 + lift);
+            pushCustomQuad(typeKey, "ridge", chunk, p0, p1, p2, p3, 0, 0, 1, 0, 1, 1, 0, 1);
+            const q0 = toWorld(rOut, c0, hy0), q1 = toWorld(rOut, c1, hy1);
+            pushCustomQuad(typeKey, "ridge", chunk, q0, q1, p1, p0, 0, 0, 1, 0, 1, 1, 0, 1);
+          }
+        }
+        // 용마루 끝단 둥근 망와(수막새형 원형 캡)
+        const mPos = alongRaw + dirSign * 0.06;
+        putWallBox("ridge", mPos, 0, yTop + (roofH + 0.42) * W, 0.34, 0.48 * W, 0.42, 0);
+        putWallBox("ridge", mPos, 0, yTop + (roofH + 0.72) * W, 0.28, 0.22 * W, 0.32, 0);
+      };
+
+      for (let k = 0; k < n; k++) {
+        const x0 = k * bay, x1 = (k + 1) * bay;
+        const cx = (x0 + x1) * 0.5;
+        const slope = (topY[k + 1] - topY[k]) / (bay * W);
+        const midTop = (topY[k] + topY[k + 1]) * 0.5;
+        const midBot = (botY[k] + botY[k + 1]) * 0.5;
+        const curBodyH = Math.max(1.2 * W, midTop - midBot);
+
+        // 1) 정다듬 화강석 체성 (너비 6.0m × 높이 5.4m + 지하 스커트 1.8m)
+        putWallBox("body", cx, 0, midBot + curBodyH * 0.5, bay + 0.08, curBodyH, bodyW, slope);
+
+        // 2) 3D 파형 맞배 기와지붕 (양면 완곡 + 기와골 요철, 전체 폭 7.26m)
+        const ext0 = (k === 0 && !connA.connected) ? 0.24 : 0.04;
+        const ext1 = (k === n - 1 && !connB.connected) ? 0.24 : 0.04;
+        const rx0 = x0 - ext0, rx1 = x1 + ext1;
+        const rLen = rx1 - rx0;
+        const chunkX = (f.a[0] + ux * cx) * W, chunkZ = (f.a[1] + uz * cx) * W;
+        const chunk = `${Math.floor(chunkX / FENCE_CHUNK)},${Math.floor(chunkZ / FENCE_CHUNK)}`;
+
+        const tileCols = Math.max(4, Math.round(rLen / 0.52));
+        const sub = 4;
+        const uSteps = tileCols * sub;
+        const vSegs = 4;
+        const waveAmp = 0.075 * W;
+
+        for (const side of [-1, 1]) {
+          // 격자 정점 미리 계산 후 쿼드 생성
+          const grid = [];
+          for (let iv = 0; iv <= vSegs; iv++) {
+            const v = iv / vSegs;
+            const across = side * halfRoof * (1 - v);
+            const curveY = (eaveDrop + (roofH - eaveDrop) * (0.36 * v + 0.64 * Math.pow(v, 1.55))) * W;
+            const row = [];
+            for (let iu = 0; iu <= uSteps; iu++) {
+              const u = iu / uSteps;
+              const along = rx0 + rLen * u;
+              const tBay = (along - x0) / bay;
+              const yBase = topY[k] + (topY[k + 1] - topY[k]) * tBay;
+              const phase = (iu % sub) / sub;
+              const wave = Math.cos(phase * Math.PI * 2) * waveAmp * (1 - 0.35 * v);
+              row.push(toWorld(along, across, yBase + curveY + wave + 0.04 * W));
+            }
+            grid.push(row);
+          }
+          for (let iv = 0; iv < vSegs; iv++) {
+            const v0 = iv / vSegs, v1 = (iv + 1) / vSegs;
+            for (let iu = 0; iu < uSteps; iu++) {
+              const u0 = (iu / uSteps) * (tileCols / 2.5);
+              const u1 = ((iu + 1) / uSteps) * (tileCols / 2.5);
+              const p00 = grid[iv][iu], p10 = grid[iv][iu + 1];
+              const p11 = grid[iv + 1][iu + 1], p01 = grid[iv + 1][iu];
+              if (side > 0) {
+                pushCustomQuad(typeKey, "roof", chunk, p00, p10, p11, p01, u0, v0, u1, v0, u1, v1, u0, v1);
+              } else {
+                pushCustomQuad(typeKey, "roof", chunk, p10, p00, p01, p11, u1, v0, u0, v0, u0, v1, u1, v1);
+              }
+            }
+          }
+        }
+
+        // 3) 2단 적새 용마루 (어두운 청회색 기와 마루)
+        putWallBox("ridge", cx, 0, midTop + (roofH + 0.14) * W, rLen + 0.04, 0.24 * W, 0.44, slope);
+        putWallBox("ridge", cx, 0, midTop + (roofH + 0.30) * W, rLen + 0.02, 0.16 * W, 0.28, slope);
+      }
+
+      // 4) 자유 끝단 박공 마감(흰 회반죽 삼각 박공 + 내림마루 + 망와) 및 꺾임 모서리 채움 기둥·지붕
+      const chunkA = `${Math.floor((f.a[0] * W) / FENCE_CHUNK)},${Math.floor((f.a[1] * W) / FENCE_CHUNK)}`;
+      const chunkB = `${Math.floor((f.b[0] * W) / FENCE_CHUNK)},${Math.floor((f.b[1] * W) / FENCE_CHUNK)}`;
+      if (!connA.connected) addGableEnd(0, topY[0], -1, chunkA);
+      if (!connB.connected) addGableEnd(L, topY[n], 1, chunkB);
+
+      // 꺾인 연결 꼭짓점(각도 > 10°): 6.0m × 6.0m 모서리 체성 기둥 + 모임지붕 캡으로 V자 빈틈 완전 제거
+      const addCornerFill = (pt, yTop, yBot, chunk) => {
+        const cKey = `${Math.round(pt[0])},${Math.round(pt[1])}`;
+        if (builtCornerKeys.has(cKey)) return;
+        builtCornerKeys.add(cKey);
+        const wx = pt[0] * W, wz = pt[1] * W;
+        const cH = Math.max(1.2 * W, yTop - yBot);
+        pushRawBox(typeKey, "body", wx, yBot + cH * 0.5, wz, 0, 0, bodyW * W, cH, bodyW * W);
+        const rH = halfRoof * W;
+        const apex = [wx, yTop + (roofH + 0.05) * W, wz];
+        const c0 = [wx - rH, yTop + eaveDrop * W, wz - rH];
+        const c1 = [wx + rH, yTop + eaveDrop * W, wz - rH];
+        const c2 = [wx + rH, yTop + eaveDrop * W, wz + rH];
+        const c3 = [wx - rH, yTop + eaveDrop * W, wz + rH];
+        pushCustomTri(typeKey, "roof", chunk, c0[0], c0[1], c0[2], c1[0], c1[1], c1[2], apex[0], apex[1], apex[2], 0, 0, 2, 0, 1, 1);
+        pushCustomTri(typeKey, "roof", chunk, c1[0], c1[1], c1[2], c2[0], c2[1], c2[2], apex[0], apex[1], apex[2], 0, 0, 2, 0, 1, 1);
+        pushCustomTri(typeKey, "roof", chunk, c2[0], c2[1], c2[2], c3[0], c3[1], c3[2], apex[0], apex[1], apex[2], 0, 0, 2, 0, 1, 1);
+        pushCustomTri(typeKey, "roof", chunk, c3[0], c3[1], c3[2], c0[0], c0[1], c0[2], apex[0], apex[1], apex[2], 0, 0, 2, 0, 1, 1);
+        pushRawBox(typeKey, "ridge", wx, yTop + (roofH + 0.34) * W, wz, 0, 0, 0.52 * W, 0.52 * W, 0.52 * W);
+      };
+      if (connA.connected && connA.angled) addCornerFill(f.a, topY[0], botY[0], chunkA);
+      if (connB.connected && connB.angled) addCornerFill(f.b, topY[n], botY[n], chunkB);
+      return;
+    }
 
     // ── 한양도성 성곽 전용 빌더: 지형 높낮이에 맞춰 체성 높이 자동 보정 + 3총안 여장 + 내부 산책로 ──
     if (T.isFortress) {
@@ -3538,16 +3741,23 @@ function buildFences() {
       }
     });
   });
-  boxes.forEach((mats, key) => {
-    const [typeKey, matName] = key.split(":");
+  const getFenceMat = (typeKey, matName) => {
     const matKey = `${typeKey}:${matName}`;
+    if (fenceMats.has(matKey)) return fenceMats.get(matKey);
     const def = FENCE_TYPES[typeKey].mats[matName] || { color: 0x888888 };
     const glass = def.opacity != null && def.opacity < 1;
-    const mat = fenceMats.get(matKey) || new THREE.MeshStandardMaterial({
+    const mat = new THREE.MeshStandardMaterial({
       color: def.color, roughness: def.roughness ?? 0.7, metalness: def.metalness ?? 0, map: def.tex ? fenceTexture(def.tex) : null,
-      transparent: glass, opacity: def.opacity ?? 1, depthWrite: !glass, side: glass ? THREE.DoubleSide : THREE.FrontSide,
+      transparent: glass, opacity: def.opacity ?? 1, depthWrite: !glass, side: (glass || def.doubleSide) ? THREE.DoubleSide : THREE.FrontSide,
     });
     fenceMats.set(matKey, mat);
+    return mat;
+  };
+  boxes.forEach((mats, key) => {
+    const [typeKey, matName] = key.split(":");
+    const def = FENCE_TYPES[typeKey].mats[matName] || { color: 0x888888 };
+    const glass = def.opacity != null && def.opacity < 1;
+    const mat = getFenceMat(typeKey, matName);
     const mesh = new THREE.InstancedMesh(unit, mat, mats.length);
     mats.forEach((m, i) => mesh.setMatrixAt(i, m));
     mesh.instanceMatrix.needsUpdate = true;
@@ -3559,6 +3769,22 @@ function buildFences() {
     scene.add(mesh);
     const viewRange = FENCE_TYPES[typeKey]?.isFortress ? FORTRESS_VIEW_RANGE : FENCE_VIEW_RANGE;
     fenceChunks.push({ mesh, x: mesh.boundingSphere.center.x, z: mesh.boundingSphere.center.z, r: mesh.boundingSphere.radius, viewRange });
+  });
+  customTris.forEach((bucket, key) => {
+    if (!bucket.pos.length) return;
+    const [typeKey, matName] = key.split(":");
+    const mat = getFenceMat(typeKey, matName);
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.Float32BufferAttribute(bucket.pos, 3));
+    geo.setAttribute("uv", new THREE.Float32BufferAttribute(bucket.uv, 2));
+    geo.computeVertexNormals();
+    geo.computeBoundingSphere();
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.castShadow = false;
+    mesh.receiveShadow = true;
+    scene.add(mesh);
+    const viewRange = FENCE_TYPES[typeKey]?.isFortress ? FORTRESS_VIEW_RANGE : FENCE_VIEW_RANGE;
+    fenceChunks.push({ mesh, x: geo.boundingSphere.center.x, z: geo.boundingSphere.center.z, r: geo.boundingSphere.radius, viewRange });
   });
   updateFenceVisibility();
 }
@@ -3702,6 +3928,45 @@ function fenceTexture(kind) {
       g.fillStyle = rnd() < 0.5 ? "rgba(96,68,30,0.16)" : "rgba(242,214,160,0.16)";
       g.fillRect(rnd() * 252, rnd() * 252, 2 + rnd() * 6, 2 + rnd() * 4);
     }
+  } else if (kind === "gyeongbok_body") {
+    // 경복궁 성곽(궁장) 체성: 건춘문 외곽 성곽과 1:1 매칭 — 9단×7열 정다듬 화강석 장대석(따뜻한 베이지 회색 + 또렷한 줄눈)
+    c.width = 512; c.height = 512;
+    g.fillStyle = "#6c675d"; g.fillRect(0, 0, 512, 512);
+    const rows = 9, cols = 7;
+    const rh = 512 / rows, bw = 512 / cols;
+    for (let r = 0; r < rows; r++) {
+      const off = (r % 2) * (bw * 0.5);
+      for (let col = -1; col <= cols; col++) {
+        const x = col * bw + off;
+        const y = r * rh;
+        const v = 176 + Math.floor((rnd() - 0.5) * 26);
+        const warm = 8 + Math.floor(rnd() * 8);
+        g.fillStyle = `rgb(${v + warm},${v + Math.floor(warm * 0.6)},${v - Math.floor(warm * 0.7)})`;
+        g.fillRect(x + 3, y + 3, bw - 6, rh - 6);
+        // 화강암 은은한 하단 풍화 그늘 및 석재 결
+        g.fillStyle = `rgba(82,76,66,${(0.06 + rnd() * 0.08).toFixed(3)})`;
+        g.fillRect(x + 3, y + rh * 0.58, bw - 6, rh * 0.36);
+        for (let d = 0; d < 8; d++) {
+          g.fillStyle = rnd() < 0.5 ? "rgba(40,36,30,0.08)" : "rgba(248,242,228,0.10)";
+          g.fillRect(x + 5 + rnd() * Math.max(4, bw - 12), y + 5 + rnd() * Math.max(4, rh - 10), 4 + rnd() * 8, 2 + rnd() * 4);
+        }
+      }
+    }
+  } else if (kind === "gyeongbok_kiwa") {
+    // 경복궁 성곽 3D 맞배 기와지붕용 짙은 청회색 기와 텍스처
+    c.width = 256; c.height = 256;
+    g.fillStyle = "#2b333e"; g.fillRect(0, 0, 256, 256);
+    const rows = 10, cols = 5;
+    const rh = 256 / rows, cw = 256 / cols;
+    for (let r = 0; r < rows; r++) {
+      for (let col = 0; col < cols; col++) {
+        const v = 46 + Math.floor((rnd() - 0.5) * 14);
+        g.fillStyle = `rgb(${v - 4},${v + 2},${v + 12})`;
+        g.fillRect(col * cw + 1, r * rh + 1, cw - 2, rh - 2);
+        g.fillStyle = "rgba(12,16,22,0.42)";
+        g.fillRect(col * cw, r * rh + rh - 3, cw, 3);
+      }
+    }
   } else {
     // 타공 흡음판: 흰 바탕(재질 색이 곱해짐)에 작은 구멍 격자와 가로 골
     c.width = 128; c.height = 64;
@@ -3713,6 +3978,10 @@ function fenceTexture(kind) {
   }
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
+  if (kind === "gyeongbok_kiwa") {
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+  }
   tex.anisotropy = 4;
   fenceTexCache[kind] = tex;
   return tex;
@@ -13656,10 +13925,11 @@ function spawnErrandMom() {
 const FENCE_COLLIDE_R = 0.3 * WORLD_SCALE; // 일반 울타리 선에서 이 거리 안쪽이면 못 지나간다
 const FORTRESS_COLLIDE_R = 0.78 * WORLD_SCALE; // 한양도성 성곽 체성 반두께
 const FENCE_COLLIDERS = FENCES.filter((f) => f.a && f.b).map((f) => {
-  const fortress = !!FENCE_TYPES[f.type]?.isFortress;
+  const T = FENCE_TYPES[f.type];
+  const fortress = !!T?.isFortress;
   return {
     x1: f.a[0] * WORLD_SCALE, z1: f.a[1] * WORLD_SCALE, x2: f.b[0] * WORLD_SCALE, z2: f.b[1] * WORLD_SCALE,
-    r: fortress ? FORTRESS_COLLIDE_R : FENCE_COLLIDE_R,
+    r: T?.collideR ? T.collideR * WORLD_SCALE : (fortress ? FORTRESS_COLLIDE_R : FENCE_COLLIDE_R),
     fortress,
   };
 });

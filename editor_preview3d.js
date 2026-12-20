@@ -106,6 +106,9 @@ export function createShapePreview(ctx) {
   const fenceMat = new THREE.MeshBasicMaterial({ color: 0xffd23f, side: THREE.DoubleSide, transparent: true, opacity: 0.8 });
   const fortMat = new THREE.MeshLambertMaterial({ color: 0xb9b6ac, side: THREE.DoubleSide });
   const fortTrailMat = new THREE.MeshBasicMaterial({ color: 0xc9964c, side: THREE.DoubleSide, transparent: true, opacity: 0.88, polygonOffset: true, polygonOffsetFactor: -1 });
+  const gbWallMat = new THREE.MeshLambertMaterial({ color: 0xb9b2a1, side: THREE.DoubleSide });
+  const gbRoofMat = new THREE.MeshLambertMaterial({ color: 0x2c3440, side: THREE.DoubleSide });
+  const gbGableMat = new THREE.MeshLambertMaterial({ color: 0xdeddd7, side: THREE.DoubleSide });
   const placeMat = new THREE.MeshLambertMaterial({ color: 0xf2efe8, transparent: true, opacity: 0.7 });
   const outlineMat = new THREE.LineBasicMaterial({ color: 0xffe14d, depthTest: false, transparent: true });
 
@@ -282,16 +285,51 @@ export function createShapePreview(ctx) {
       root.add(m);
     }
 
-    // ── 울타리(노란 띠, 1.2m) + 한양도성 성곽(회색 성벽 + 내부 황토 산책로) ──
+    // ── 울타리(노란 띠, 1.2m) + 한양도성 성곽(회색 성벽 + 내부 황토 산책로) + 경복궁 성곽(폭 6m 체성 + 7.26m 맞배 기와지붕) ──
     const fencePos = [];
     const fortPos = [];
     const fortTrailPos = [];
+    const gbWallPos = [];
+    const gbRoofPos = [];
+    const gbGablePos = [];
+    const pushQuad = (arr, a, b, c, d) => { arr.push(...a, ...b, ...c, ...a, ...c, ...d); };
     (ctx.getFences() || []).forEach((f) => {
       if (!f || !f.a || !f.b) return;
       if (!inBox(f.a[0], f.a[1], 10) && !inBox(f.b[0], f.b[1], 10)) return;
       const dx = f.b[0] - f.a[0], dz = f.b[1] - f.a[1];
       const L = Math.hypot(dx, dz);
       if (L < 0.2) return;
+      if (f.type === "gyeongbok_wall") {
+        const ux = dx / L, uz = dz / L;
+        const lx = -uz, lz = ux;
+        const hw = 3.0, hr = 3.63, bodyH = 5.4, roofH = 1.44;
+        const n = Math.max(1, Math.ceil(L / 7.5));
+        for (let k = 0; k < n; k++) {
+          const x0 = f.a[0] + (dx * k) / n, z0 = f.a[1] + (dz * k) / n;
+          const x1 = f.a[0] + (dx * (k + 1)) / n, z1 = f.a[1] + (dz * (k + 1)) / n;
+          const y0 = Math.max(heightAt(x0, z0), heightAt(x0 + lx * 2.5, z0 + lz * 2.5), heightAt(x0 - lx * 2.5, z0 - lz * 2.5));
+          const y1 = Math.max(heightAt(x1, z1), heightAt(x1 + lx * 2.5, z1 + lz * 2.5), heightAt(x1 - lx * 2.5, z1 - lz * 2.5));
+          const b0 = y0 - 1.5, b1 = y1 - 1.5;
+          const t0 = y0 + bodyH, t1 = y1 + bodyH;
+          const p0L = [x0 + lx * hw, t0, z0 + lz * hw], p0R = [x0 - lx * hw, t0, z0 - lz * hw];
+          const p1L = [x1 + lx * hw, t1, z1 + lz * hw], p1R = [x1 - lx * hw, t1, z1 - lz * hw];
+          const q0L = [x0 + lx * hw, b0, z0 + lz * hw], q0R = [x0 - lx * hw, b0, z0 - lz * hw];
+          const q1L = [x1 + lx * hw, b1, z1 + lz * hw], q1R = [x1 - lx * hw, b1, z1 - lz * hw];
+          pushQuad(gbWallPos, q0L, q1L, p1L, p0L);
+          pushQuad(gbWallPos, q1R, q0R, p0R, p1R);
+          if (k === 0) pushQuad(gbWallPos, q0R, q0L, p0L, p0R);
+          if (k === n - 1) pushQuad(gbWallPos, q1L, q1R, p1R, p1L);
+          // 맞배 기와지붕 양측 사면
+          const r0L = [x0 + lx * hr, t0 - 0.05, z0 + lz * hr], r0R = [x0 - lx * hr, t0 - 0.05, z0 - lz * hr];
+          const r1L = [x1 + lx * hr, t1 - 0.05, z1 + lz * hr], r1R = [x1 - lx * hr, t1 - 0.05, z1 - lz * hr];
+          const top0 = [x0, t0 + roofH, z0], top1 = [x1, t1 + roofH, z1];
+          pushQuad(gbRoofPos, r0L, r1L, top1, top0);
+          pushQuad(gbRoofPos, top0, top1, r1R, r0R);
+          if (k === 0) gbGablePos.push(...p0R, ...p0L, ...top0);
+          if (k === n - 1) gbGablePos.push(...p1L, ...p1R, ...top1);
+        }
+        return;
+      }
       if (f.type === "hanyang_wall") {
         const ux = dx / L, uz = dz / L;
         const side = f.innerSide === -1 ? -1 : 1;
@@ -336,6 +374,24 @@ export function createShapePreview(ctx) {
       const geo = new THREE.BufferGeometry();
       geo.setAttribute("position", new THREE.Float32BufferAttribute(fortTrailPos, 3));
       root.add(new THREE.Mesh(geo, fortTrailMat));
+    }
+    if (gbWallPos.length) {
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute("position", new THREE.Float32BufferAttribute(gbWallPos, 3));
+      geo.computeVertexNormals();
+      root.add(new THREE.Mesh(geo, gbWallMat));
+    }
+    if (gbRoofPos.length) {
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute("position", new THREE.Float32BufferAttribute(gbRoofPos, 3));
+      geo.computeVertexNormals();
+      root.add(new THREE.Mesh(geo, gbRoofMat));
+    }
+    if (gbGablePos.length) {
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute("position", new THREE.Float32BufferAttribute(gbGablePos, 3));
+      geo.computeVertexNormals();
+      root.add(new THREE.Mesh(geo, gbGableMat));
     }
 
     // ── 건물: 실제 3D 모델(없으면 종류별 크기 상자) + 이름 ──

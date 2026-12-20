@@ -112,6 +112,8 @@ export const FENCE_TYPES = {
     height: 4.45,
     depth: 1.35,
     isFortress: true,
+    hasInnerSide: true,
+    fortressStyle: "hanyang",
     mats: {
       body: { color: 0xffffff, tex: "hanyang_body", roughness: 0.92 },
       parapet: { color: 0xffffff, tex: "hanyang_parapet", roughness: 0.88 },
@@ -120,7 +122,29 @@ export const FENCE_TYPES = {
       planter: { color: 0xffffff, tex: "hanyang_planter", roughness: 0.95 },
       trail: { color: 0xffffff, tex: "hanyang_trail", roughness: 0.94 },
     },
-    parts: [], // 전용 성곽 빌더(buildHanyangWall)가 지형 고도에 맞춰 생성
+    parts: [], // 전용 성곽 빌더(neighborhood3d.js)가 지형 고도에 맞춰 생성
+  },
+  // 경복궁 성곽(궁장): 건춘문(scaleRatio 1.5) 외곽 성곽 실측 기준 —
+  // 너비 6.0m · 높이 5.4m 정다듬 화강석 체성 + 흰 회반죽 박공벽 + 폭 7.26m 3D 파형 맞배 기와지붕·용마루·망와.
+  gyeongbok_wall: {
+    name: "경복궁 성곽",
+    editorColor: "#7e8a9c",
+    spacing: 7.5, // 건춘문 성곽 1단(5.0 × 1.5 = 7.5m) 기준 간격
+    height: 6.84, // 체성 5.4m + 지붕 용마루 1.44m
+    bodyH: 5.4,
+    depth: 6.0,   // 건춘문 성곽 실측 너비 (4.0 × 1.5 = 6.0m)
+    roofW: 7.26,  // 맞배 기와지붕 전체 폭 (처마 양쪽 0.63m 돌출)
+    collideR: 3.1, // 체성 반두께 충돌 반경(raw m)
+    isFortress: true,
+    hasInnerSide: false,
+    fortressStyle: "gyeongbok",
+    mats: {
+      body: { color: 0xffffff, tex: "gyeongbok_body", roughness: 0.9 },
+      gable: { color: 0xdeddd7, roughness: 0.82 },
+      roof: { color: 0xc2ccd8, tex: "gyeongbok_kiwa", roughness: 0.44, metalness: 0.22, doubleSide: true },
+      ridge: { color: 0x2b3139, roughness: 0.46, metalness: 0.24 },
+    },
+    parts: [], // 전용 경복궁 성곽 빌더(neighborhood3d.js)가 지형 고도에 맞춰 생성
   },
 };
 export const DEFAULT_FENCE_TYPE = "parkhills_glass";
