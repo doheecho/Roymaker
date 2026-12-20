@@ -475,8 +475,8 @@ export const PLACES = [
   { id: 592, name: "신논현역", floors: 1, type: "지하철역", x: 66.9, z: 8800.8, model: "models/place_왕십리역3.glb", rotationDeg: 111.3, station: "신논현", line: "신분당선" },
   { id: 593, name: "흥례문", floors: 3, type: "", x: -6536.5, z: -3881.2, model: "models/place_경복궁_흥례문.glb", rotationDeg: -0.6, scaleRatio: 1.5 },
   { id: 594, name: "근정문", floors: 3, type: "", x: -6529.9, z: -4013.6, model: "models/place_경복궁_근정문.glb", rotationDeg: -0.6, scaleRatio: 1.6 },
-  { id: 595, name: "근정문행각", floors: 3, type: "", x: -6471.8, z: -4125.5, model: "models/place_경복궁_근정문행각좌.glb", rotationDeg: -180.6, scaleRatio: 1.6 },
-  { id: 596, name: "근정문행각", floors: 3, type: "", x: -6586.5, z: -4127.4, model: "models/place_경복궁_근정문행각우.glb", rotationDeg: -180.6, scaleRatio: 1.6 },
+  { id: 595, name: "근정문행각", floors: 3, type: "", x: -6586.6, z: -4104.3, model: "models/place_경복궁_근정문행각좌.glb", rotationDeg: -0.6, scaleRatio: 1.6 },
+  { id: 596, name: "근정문행각", floors: 3, type: "", x: -6471.4, z: -4103.2, model: "models/place_경복궁_근정문행각우.glb", rotationDeg: -0.6, scaleRatio: 1.6 },
   { id: 597, name: "수정전", floors: 3, type: "", x: -6657.2, z: -4228.1, model: "models/place_경복궁_수정전.glb", rotationDeg: -90.6, scaleRatio: 1.5 },
   { id: 598, name: "사정전", floors: 3, type: "", x: -6518.6, z: -4242, model: "models/place_경복궁_사정전.glb", rotationDeg: -0.6, scaleRatio: 1.5 },
   { id: 599, name: "용성문", floors: 3, type: "", x: -6605.1, z: -3803.4, model: "models/place_경복궁_용성문.glb", rotationDeg: -90.5, scaleRatio: 1.5 },
@@ -490,9 +490,7 @@ export const PLACES = [
   { id: 607, name: "강녕전", floors: 3, type: "", x: -6514.9, z: -4324.4, model: "models/place_경복궁_강녕전.glb", rotationDeg: -0.6, scaleRatio: 1.5 },
   { id: 608, name: "만춘전", floors: 3, type: "", x: -6472.8, z: -4243, model: "models/place_경복궁_만춘전.glb", rotationDeg: -0.6, scaleRatio: 1.5 },
   { id: 609, name: "천추전", floors: 3, type: "", x: -6563, z: -4243.2, model: "models/place_경복궁_천추전.glb", rotationDeg: -0.6, scaleRatio: 1.5 },
-  { id: 610, name: "월화문", floors: 3, type: "", x: -6586.3, z: -4019.3, model: "models/place_경복궁_월화문.glb", rotationDeg: -0.6, scaleRatio: 1.6 },
-  { id: 611, name: "일화문", floors: 3, type: "", x: -6473.4, z: -4018.1, model: "models/place_경복궁_일화문.glb", rotationDeg: -0.6, scaleRatio: 1.6 },
-  { id: 612, name: "융문루", floors: 3, type: "", x: -6438.4, z: -4146, model: "models/place_경복궁_융문루.glb", rotationDeg: -180.6, scaleRatio: 1.6 },
+  { id: 612, name: "융문루", floors: 3, type: "", x: -6621.3, z: -4084, model: "models/place_경복궁_융문루.glb", rotationDeg: -0.6, scaleRatio: 1.6 },
   { id: 613, name: "향오문", floors: 3, type: "", x: -6517.5, z: -4269.6, model: "models/place_경복궁_향오문.glb", rotationDeg: -0.6, scaleRatio: 1.5 },
 ];
 
