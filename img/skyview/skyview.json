@@ -1591,6 +1591,14 @@
   "width": 105.143,
   "depth": 125
  },
+ "models/place_광희문.glb": {
+  "file": "img/skyview/place_광희문.webp",
+  "hash": "d4d6b6f5cf",
+  "minX": -17.497,
+  "minZ": -59,
+  "width": 49.137,
+  "depth": 120.181
+ },
  "models/place_구립금일어린이집.glb": {
   "file": "img/skyview/place_구립금일어린이집.webp",
   "hash": "ac66905988",
@@ -2441,11 +2449,11 @@
  },
  "models/place_숭례문.glb": {
   "file": "img/skyview/place_숭례문.webp",
-  "hash": "7d4f082d5b",
-  "minX": -33.4,
-  "minZ": -12.772,
-  "width": 99.965,
-  "depth": 32.411
+  "hash": "a20d18e6d2",
+  "minX": -30.847,
+  "minZ": -30.531,
+  "width": 89.897,
+  "depth": 83.225
  },
  "models/place_스시도쿠.glb": {
   "file": "img/skyview/place_스시도쿠.webp",
@@ -3545,11 +3553,11 @@
  },
  "models/place_흥인지문.glb": {
   "file": "img/skyview/place_흥인지문.webp",
-  "hash": "10ce286442",
-  "minX": -17.89,
-  "minZ": -35.515,
-  "width": 61.242,
-  "depth": 67.48
+  "hash": "68d5b8773e",
+  "minX": -13,
+  "minZ": -16.801,
+  "width": 51.333,
+  "depth": 41.333
  },
  "models/place_흥인지문공원.glb": {
   "file": "img/skyview/place_흥인지문공원.webp",
