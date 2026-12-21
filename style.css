@@ -2835,3 +2835,8 @@ body.travel-fullscreen #event-panel {
 /* 🛠 운영자모드 탭 — 켜져 있으면 한눈에 보이게 */
 .nb-animtest-admin { border-color: #c98a3a !important; }
 .nb-animtest-admin.active { background: #c98a3a !important; color: #1a1205 !important; }
+
+/* 👑 경복궁 도감 — 안내문이 길어서 5줄만 보이고 누르면 펼친다 */
+.palace-card.has { cursor: pointer; }
+.palace-card .stamp-fact { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; overflow: hidden; }
+.palace-card.open .stamp-fact { -webkit-line-clamp: unset; }

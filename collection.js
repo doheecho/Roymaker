@@ -23,7 +23,7 @@ COLL.ready = fetch("data/collection.json")
   .catch(() => null);
 
 function collDefs() {
-  return COLL.defs || { spots: [], landmarks: [], cats: [], treasures: [], badges: [], decor: [], dreamPlaces: {}, birthdays: {} };
+  return COLL.defs || { spots: [], landmarks: [], palace: [], cats: [], treasures: [], badges: [], decor: [], dreamPlaces: {}, birthdays: {} };
 }
 
 function collState() {
@@ -32,6 +32,7 @@ function collState() {
   c.badges ??= {}; // id → 받은 Day
   c.stamps ??= {}; // 동네 도감 id → Day
   c.landmarks ??= {}; // 명소 id → { day, walked }
+  c.palace ??= {}; // 👑 경복궁 도감 id → 찾은 Day
   c.cats ??= {};
   c.treasures ??= {};
   c.quiz ??= { correct: 0, heritage: 0, done: {} };
@@ -82,6 +83,35 @@ function landmarkCount(cat = null) {
   const c = collState();
   return collDefs().landmarks.filter((l) => c.landmarks[l.id] && (!cat || l.cat === cat)).length;
 }
+// 경복궁 건물 안내문(palace_info.csv, 거리 모험 안내 창과 같은 글) — 채워진 건물은 도감에도 그 글을 보여 준다
+COLL.palaceInfo = null;
+fetch("palace_info.csv")
+  .then((r) => (r.ok ? r.text() : ""))
+  .then((t) => {
+    const m = {};
+    let head = null;
+    t.split("\n").forEach((raw) => {
+      const line = raw.replace(/\r$/, "");
+      if (!line.trim() || line.startsWith("#")) return;
+      const cols = line.split("\t");
+      if (!head) { head = cols.map((c) => c.trim()); return; }
+      const row = {};
+      head.forEach((h, i) => (row[h] = (cols[i] || "").trim()));
+      if (row["장소id"] && row["본문"]) m[row["장소id"]] = row["본문"].replace(/\\n/g, "\n");
+    });
+    COLL.palaceInfo = m;
+  })
+  .catch(() => {});
+function palaceFact(x) {
+  return COLL.palaceInfo?.[String(x.placeId)] || x.fact;
+}
+function palaceList() {
+  return collDefs().palace || [];
+}
+function palaceCount() {
+  const c = collState();
+  return palaceList().filter((x) => c.palace[x.id]).length;
+}
 function friendAffList() {
   return (state.friendDefs || []).map((f) => (typeof friendAffinity === "function" ? friendAffinity(f.id) : 0));
 }
@@ -94,6 +124,8 @@ function badgeProgress(b) {
     case "landmarks": return [landmarkCount(cond.cat), cond.min];
     case "landmarkIds": return [cond.ids.filter((id) => c.landmarks[id]).length, cond.ids.length];
     case "heritageDr": return [Math.min(landmarkCount("heritage"), cond.min) + Math.min(c.quiz.heritage ?? 0, cond.quiz), cond.min + cond.quiz];
+    case "palace": return [palaceCount(), cond.min];
+    case "palaceIds": return [cond.ids.filter((id) => c.palace[id]).length, cond.ids.length];
     case "walked": return [Object.values(c.landmarks).filter((v) => v.walked).length, cond.min];
     case "quiz": return [c.quiz.correct, cond.min];
     case "cats": return [collDefs().cats.filter((k) => c.cats[k.id]).length, cond.min];
@@ -216,6 +248,9 @@ window.getCollectionTargets3D = function getCollectionTargets3D() {
   collDefs().spots.forEach((s) => {
     if (s.placeId != null) out.push({ kind: "spot", id: s.id, placeId: s.placeId, r: s.r ?? 30, done: !!c.stamps[s.id] });
   });
+  palaceList().forEach((x) => {
+    if (x.placeId != null) out.push({ kind: "palace", id: x.id, placeId: x.placeId, r: x.r ?? 30, done: !!c.palace[x.id] });
+  });
   collDefs().landmarks.forEach((l) => {
     if (l.placeId != null) out.push({ kind: "landmark", id: l.id, placeId: l.placeId, r: l.r ?? 80, done: !!c.landmarks[l.id]?.walked });
     else if (l.special === "bikelane") out.push({ kind: "landmark", id: l.id, special: "bikelane", done: !!c.landmarks[l.id] });
@@ -246,8 +281,22 @@ function is3DFree() {
 }
 
 window.onCollectionTarget3D = async function onCollectionTarget3D(kind, id) {
-  if (!COLL.defs || !state.character || !is3DFree()) return false;
+  if (!COLL.defs || !state.character) return false;
   const c = collState();
+  // 경복궁 도감은 알림만 띄우니 건물 안내 창·대사가 떠 있어도 바로 모은다
+  if (kind === "palace") {
+    // 👑 경복궁 도감 — 건물이 촘촘히 붙어 있어서 창을 띄우지 않고 알림만(설명은 도감에서 읽는다)
+    const x = palaceList().find((q) => q.id === id);
+    if (!x || c.palace[id] || !state.outdoors) return false;
+    c.palace[id] = state.day;
+    const n = palaceCount();
+    window.show3DToast?.(`👑 경복궁 도감 +1 · ${x.icon} ${x.name}${x.hanja ? `(${x.hanja})` : ""} 발견! (${n}/${palaceList().length})`, 3200);
+    recordMemory(`👑 경복궁 도감에 '${x.name}'을(를) 모았다`, "palace");
+    checkBadges();
+    saveGame();
+    return true;
+  }
+  if (!is3DFree()) return false;
   if (kind === "spot") {
     const s = collDefs().spots.find((x) => x.id === id);
     if (!s || c.stamps[id]) return false;
@@ -914,6 +963,7 @@ window.renderCollectionView = function renderCollectionView() {
     ["badges", `🏅 배지 ${Object.keys(c.badges).length}/${D.badges.length}`],
     ["spots", `📮 동네 도감 ${Object.keys(c.stamps).length}/${D.spots.length}`],
     ["landmarks", `🏯 서울 명소 ${landmarkCount()}/${D.landmarks.length}`],
+    ["palace", `👑 경복궁 도감 ${palaceCount()}/${palaceList().length}`],
     ["hidden", `🐱 숨은 친구 ${nCats + Object.keys(c.treasures).length}/${D.cats.length + D.treasures.length}`],
     ["photos", `📸 사진첩 ${readPhotos().length}`],
     ["dream", "🔮 꿈 미리보기"],
@@ -975,6 +1025,17 @@ window.renderCollectionView = function renderCollectionView() {
       saveGame();
       window.renderCollectionView();
     }));
+  } else if (collTab === "palace") {
+    const SEC = [["gate", "🚪 궁궐의 문"], ["hall", "👑 임금님이 일하던 곳"], ["life", "🌙 임금님이 생활하던 곳"], ["square", "🗿 광화문광장"]];
+    const card = (x) => {
+      const has = !!c.palace[x.id];
+      const mask = x.name.replace(/[^\s·]/g, (ch, i) => (i < 1 ? ch : "○"));
+      return `<div class="stamp-card palace-card${has ? " has" : ""}"><div class="stamp-ink">${has ? x.icon : "❔"}</div><div class="stamp-name">${has ? x.name : mask}${has && x.hanja ? ` <span class="muted">${x.hanja}</span>` : ""}</div>${has ? `<div class="muted stamp-fact">${palaceFact(x).replace(/\n/g, "<br>")}</div><div class="muted badge-day">Day ${c.palace[x.id]}</div>` : ""}</div>`;
+    };
+    const P = palaceList();
+    root.innerHTML = `<p class="muted">경복궁과 광화문광장을 거리 모험으로 걸어 다니며 건물 가까이 가면 도감에 모여요 (${palaceCount()}/${P.length}). 🚇 경복궁역·광화문역에서 내리면 금방이에요! 다 모으면 🎖️ 경복궁 박사 배지!</p>
+      ${SEC.map(([k, t]) => { const xs = P.filter((x) => x.sec === k); return xs.length ? `<h3 class="coll-group">${t} <span class="muted">${xs.filter((x) => c.palace[x.id]).length}/${xs.length}</span></h3><div class="stamp-grid">${xs.map(card).join("")}</div>` : ""; }).join("")}`;
+    root.querySelectorAll(".palace-card.has").forEach((el) => el.addEventListener("click", () => el.classList.toggle("open")));
   } else if (collTab === "hidden") {
     root.innerHTML = `<p class="muted">동네 공원·골목 어딘가에 길고양이와 보물상자가 숨어 있어요. 거리 모험에서 찾아보세요!</p>
       <h3 class="coll-group">🐱 길고양이</h3><div class="stamp-grid">${D.cats.map((k) => `<div class="stamp-card${c.cats[k.id] ? " has" : ""}"><div class="stamp-ink" style="color:${k.color}">${c.cats[k.id] ? "🐈" : "❔"}</div><div class="stamp-name">${c.cats[k.id] ? k.name : "???"}</div>${c.cats[k.id] ? `<div class="muted stamp-fact">${k.line}</div>` : ""}</div>`).join("")}</div>
