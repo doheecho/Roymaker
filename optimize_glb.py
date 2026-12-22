@@ -339,6 +339,15 @@ def is_excluded_path(path):
     return False
 
 
+def has_animations(path):
+    """GLB 안에 애니메이션(예: 버스 Doors_Open·Wheels_Roll)이 하나라도 들어 있는지 확인한다."""
+    try:
+        doc = read_gltf_json(path)
+        return bool(doc.get("animations"))
+    except (OSError, ValueError, KeyError):
+        return False
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("files", nargs="*", help="최적화할 .glb 파일 경로(들)")
@@ -391,19 +400,19 @@ def main():
             failed += 1
             continue
         print(f"{path}")
-        if is_excluded_path(path):
-            # 움직이는 부품(문 경첩 등)·애니메이션을 지키는 구조 보존 최적화
-            if optimize_preserving(path, TEXTURE_SIZE_OVERRIDE.get(base, args.texture_size)):
-                ok += 1
-                if not args.no_ktx2:
-                    convert_ktx2(path)
-            else:
-                skipped += 1
-            continue
         if base in DEFAULT_SKIP and not args.force:
             # 캐릭터 모델: 텍스처만 줄인다(정점·뼈대·동작은 그대로)
             if optimize_textures_only(path, args.texture_size):
                 ok += 1
+            else:
+                skipped += 1
+            continue
+        if is_excluded_path(path) or has_animations(path):
+            # 움직이는 부품(문 경첩 등)이나 애니메이션(버스 문·바퀴 등)이 든 모델은 구조 보존 최적화
+            if optimize_preserving(path, TEXTURE_SIZE_OVERRIDE.get(base, args.texture_size)):
+                ok += 1
+                if not args.no_ktx2:
+                    convert_ktx2(path)
             else:
                 skipped += 1
             continue
