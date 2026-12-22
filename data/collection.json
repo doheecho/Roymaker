@@ -106,6 +106,7 @@
     { "id": "gbGates", "group": "경복궁", "icon": "🚪", "name": "궁궐 문지기", "desc": "광화문·흥례문·근정문·건춘문 모두 찾기", "cond": { "type": "palaceIds", "ids": ["gwanghwamun", "heungnyemun", "geunjeongmun", "geonchunmun"] } },
     { "id": "gbKing", "group": "경복궁", "icon": "🤴", "name": "임금님의 하루", "desc": "근정전(행사)·사정전(일)·강녕전(잠) 모두 찾기", "cond": { "type": "palaceIds", "ids": ["geunjeongjeon", "sajeongjeon", "gangnyeongjeon"] } },
     { "id": "gbHangul", "group": "경복궁", "icon": "✍️", "name": "한글 지킴이", "desc": "수정전(집현전 자리)과 세종대왕 동상 찾기", "cond": { "type": "palaceIds", "ids": ["sujeongjeon", "sejong"] } },
+    { "id": "gbGuard", "group": "경복궁", "icon": "🥁", "name": "수문장 교대식 구경꾼", "desc": "광화문 앞에서 수문장 교대식을 끝까지 보기 (10·11·13·14시)", "cond": { "type": "guardWatch", "min": 1 } },
     { "id": "gbFeast", "group": "경복궁", "icon": "🌊", "name": "경회루 잔치 손님", "desc": "연못 위 누각 경회루 찾기", "cond": { "type": "palaceIds", "ids": ["gyeonghoeru"] } },
     { "id": "gbSquare", "group": "경복궁", "icon": "🗿", "name": "광화문광장 산책", "desc": "세종대왕·이순신 장군 동상, 세종문화회관, 대한민국역사박물관 모두 찾기", "cond": { "type": "palaceIds", "ids": ["sejong", "yisunsin", "sejongcenter", "historymuseum"] } },
     { "id": "gb15", "group": "경복궁", "icon": "🏯", "name": "궁궐 산책가", "desc": "경복궁 도감 15곳 찾기", "cond": { "type": "palace", "min": 15 } },

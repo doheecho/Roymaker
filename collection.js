@@ -14,7 +14,7 @@ const COLL = { defs: null, ready: null, toastQueue: [], toastBusy: false, homeBu
 const PHOTO_KEY = "roymaker-photos-v1";
 const PHOTO_MAX = 30;
 
-COLL.ready = fetch("data/collection.json")
+COLL.ready = fetch("data/collection.json?v=20261222a")
   .then((r) => (r.ok ? r.json() : null))
   .then((d) => {
     COLL.defs = d;
@@ -33,6 +33,7 @@ function collState() {
   c.stamps ??= {}; // 동네 도감 id → Day
   c.landmarks ??= {}; // 명소 id → { day, walked }
   c.palace ??= {}; // 👑 경복궁 도감 id → 찾은 Day
+  c.guardWatch ??= 0; // 🥁 광화문 수문장 교대식을 끝까지 본 횟수
   c.cats ??= {};
   c.treasures ??= {};
   c.quiz ??= { correct: 0, heritage: 0, done: {} };
@@ -125,6 +126,7 @@ function badgeProgress(b) {
     case "landmarkIds": return [cond.ids.filter((id) => c.landmarks[id]).length, cond.ids.length];
     case "heritageDr": return [Math.min(landmarkCount("heritage"), cond.min) + Math.min(c.quiz.heritage ?? 0, cond.quiz), cond.min + cond.quiz];
     case "palace": return [palaceCount(), cond.min];
+    case "guardWatch": return [c.guardWatch, cond.min];
     case "palaceIds": return [cond.ids.filter((id) => c.palace[id]).length, cond.ids.length];
     case "walked": return [Object.values(c.landmarks).filter((v) => v.walked).length, cond.min];
     case "quiz": return [c.quiz.correct, cond.min];
@@ -256,6 +258,15 @@ window.getCollectionTargets3D = function getCollectionTargets3D() {
     else if (l.special === "bikelane") out.push({ kind: "landmark", id: l.id, special: "bikelane", done: !!c.landmarks[l.id] });
   });
   return out;
+};
+// 3D 광화문 앞에서 수문장 교대식을 끝까지 보면 부른다
+window.onGuardCeremonyWatched3D = function onGuardCeremonyWatched3D() {
+  if (!COLL.defs || !state.character) return;
+  const c = collState();
+  c.guardWatch += 1;
+  if (c.guardWatch === 1) recordMemory("🥁 광화문 수문장 교대식을 처음부터 끝까지 봤다", "palace");
+  checkBadges();
+  saveGame();
 };
 window.getCollectionHidden3D = function getCollectionHidden3D() {
   if (!COLL.defs) return null;

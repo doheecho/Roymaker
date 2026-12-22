@@ -8,7 +8,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
-import * as MAP_DATA from "./map_data.js?v=20261220b";
+import * as MAP_DATA from "./map_data.js?v=20261222a";
 import { RIVERS, RIVER_BANK_ABOVE, RIVER_BED_BELOW } from "./river_data.js?v=20261207c";
 import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D, isElevatedRoad, roadOneway } from "./road_markings.js?v=20261220a";
 import { FENCE_TYPES, DEFAULT_FENCE_TYPE } from "./fence_types.js?v=20261220a";
@@ -844,6 +844,7 @@ async function buildStaticScene() {
   // 카메라를 따라다녀야 해서 다른 메시와 합쳐지면 안 된다.
   buildContactShadows(); // 건물·나무 밑 접지 그림자(물체가 땅에 가라앉아 보이게)
   buildDistantSkyline(); // 안개 너머 먼 도시 실루엣
+  buildLandmarkSilhouettes(); // 남산·N서울타워·북악산·인왕산·북한산·롯데월드타워 실루엣
   bgHouseSystem = buildBgHouses({
     scene,
     getTerrainY,
@@ -10635,7 +10636,7 @@ function hideBusLed() {
 const BUS_APPROACH_DOOR_RADIUS = 5.5 * WORLD_SCALE; // 버스 앞문(앞쪽 옆) 기준 탑승 가능 거리(raw 5.5m)
 const BUS_APPROACH_CENTER_RADIUS = 4.5 * WORLD_SCALE; // 버스 중심 기준 탑승 가능 거리(raw 4.5m)
 function playerNearStoppedBus(car) {
-  if (!character || !car || !car.active || car.type !== "bus" || car.mode !== "road") return false;
+  if (!character || !car || !car.active || car.type !== "bus" || car.mode !== "road" || car.cityBus) return false;
   if (!car.lastStop || car.dwell <= 0 || car.awaitingBoard) return false;
   if (car.boardDeclinedStop === car.lastStop) return false;
   const cp = character.position;
@@ -10648,7 +10649,7 @@ function playerNearStoppedBus(car) {
 }
 function findStoppedBusForStop(stopId) {
   for (const car of cars) {
-    if (!car.active || car.type !== "bus" || car.mode !== "road") continue;
+    if (!car.active || car.type !== "bus" || car.mode !== "road" || car.cityBus) continue;
     if (!car.lastStop || car.dwell <= 0 || car.awaitingBoard) continue;
     if (car.boardDeclinedStop === car.lastStop) continue;
     const stId = car.lastStop.stopId || (car.lastStop.place?.stopId != null ? normalizeStopId(car.lastStop.place.stopId) : "");
@@ -14784,6 +14785,7 @@ function animate() {
   updateAreaZones(dt); // 📛 구역 이름 — 들어가면 "OO에 도착했다"
   updateGoalBeacons(dt); // 미션 도착지 이름표 — 멀어도 항상 보이고 깜빡인다
   updateCollection3D(dt); // 🏅 동네 도감·서울 명소·숨은 고양이·보물상자(collection.js)
+  updateSeoulDowntown(dt); // 🏯 광화문 수문장 교대식·광장 관광객·12·23 분수
   cityFill?.update(character?.position); // 주변 칸 자동 채움(프레임당 시간 예산 안에서 한 칸씩)
   // 라벨·건물 보이기/숨기기는 캐릭터가 움직여야만 바뀌니 0.2초마다만 확인한다
   visibilityTimer += dt;
@@ -14987,7 +14989,9 @@ function buildSky() {
 }
 function updateSky(dt) {
   // 먼 도시는 가로로만 따라다닌다 — 높이까지 따라오면 하늘로 날아오를 때 같이 떠올라 어색하다
-  if (distantSkyline) distantSkyline.position.set(camera.position.x, 2.5, camera.position.z);
+  // (정적 물체 고정 freezeStaticObjects에 같이 묶여 matrixAutoUpdate가 꺼져 있으니 직접 행렬을 갱신한다)
+  if (distantSkyline) { distantSkyline.position.set(camera.position.x, 2.5, camera.position.z); distantSkyline.updateMatrix(); }
+  updateLandmarkSilhouettes();
   if (!skyMesh) return;
   skyMesh.position.copy(camera.position);
   skyMesh.material.uniforms.time.value += dt;
@@ -15445,6 +15449,16 @@ const DEFAULT_BUS_TYPES = [
   { key: "seongdong03-2", model: "models/bus_성동03-2.glb", fallbackModel: "models/bus_성동01.glb", label: "성동03-2" },
   { key: "241", model: "models/bus_241.glb", fallbackModel: "models/bus_241.glb", label: "241" },
 ];
+// 🚌 큰길을 그냥 돌아다니는 시내버스(노선 없음·태우지 않음) — 파랑(간선)·초록(지선)은 지금 있는 버스 모델 그대로,
+// 빨강(광역)은 models/bus_red.glb를 넣으면 그걸 쓰고, 없으면 간선 버스를 빨갛게 칠해 쓴다.
+const CITY_BUS_DEFS = [
+  { key: "city_red", label: "광역버스", model: "models/bus_red.glb", fallbackModel: "models/bus_241.glb", fallbackRecolor: 0xd3242c },
+  { key: "city_blue", label: "간선버스", model: "models/bus_241.glb" },
+  { key: "city_green", label: "지선버스", model: "models/bus_성동01.glb" },
+];
+const CITY_BUS_COUNT = 6; // 빨강·파랑·초록 2대씩
+const CITY_BUS_SUBURB_MAX = 2; // 도심(광화문·종로 쪽)이 아니면 이만큼만 다닌다
+const CITY_BUS_DOWNTOWN_X = -3500; // raw x가 이보다 작으면(서쪽) 도심
 // busline.csv 1행의 노선번호 순서대로 채워지는 실제 버스 정의 목록
 let busDefs = DEFAULT_BUS_TYPES.slice();
 let busModelCache = {}; // modelPath → 로드된 원본 Object3D(scene에 직접 넣지 않고 버스마다 clone)
@@ -15511,6 +15525,14 @@ function ensureBusVisual(car) {
     inner.position.set(-(bb.min.x + bb.max.x) / 2, -bb.min.y, -(bb.min.z + bb.max.z) / 2);
     model = new THREE.Group();
     model.add(inner);
+  }
+  if (def.fallbackRecolor != null && base !== busModelCache[def.model]) {
+    // 대신 쓰는 파란 간선버스의 파란 차체색만 바꾼다(유리·바퀴·번호판은 그대로)
+    model.traverse((o) => {
+      if (!o.isMesh || !o.material?.color) return;
+      const c = o.material.color;
+      if (c.b > 0.25 && c.b > c.r * 2.5 && c.b > c.g * 1.6) { o.material = o.material.clone(); o.material.color.setHex(def.fallbackRecolor); }
+    });
   }
   if (def.tint != null) {
     model.traverse((o) => {
@@ -16584,7 +16606,7 @@ function buildCars() {
   cars = [];
   const nCarSlots = CAR_COUNT + 1; // 마지막 한 대는 "골목에서 나오는 차" 이벤트 전용
   const busCount = busDefs.length;
-  const total = nCarSlots + TRUCK_COUNT + busCount + 3 + MOTO_COUNT;
+  const total = nCarSlots + TRUCK_COUNT + busCount + 3 + MOTO_COUNT + CITY_BUS_COUNT;
   const wheelGeo = new THREE.CylinderGeometry(0.045, 0.045, 0.045, 10);
   wheelGeo.rotateZ(Math.PI / 2);
   const shadowGeo = new THREE.CircleGeometry(1, 16);
@@ -16680,6 +16702,14 @@ function buildCars() {
       routeStops, routeStopIdx: 0, routePath: null, routePathIdx: 0, awaitingBoard: false,
     });
   }
+  for (let k = 0; k < CITY_BUS_COUNT; k++) {
+    const def = CITY_BUS_DEFS[k % CITY_BUS_DEFS.length];
+    cars.push({
+      active: false, index: k, type: "bus", busType: -10 - k, busNo: def.label, cityBus: true, scriptDef: def,
+      len: BUS_LEN, wid: BUS_WID, model: null, routeStops: null, routeStopIdx: 0, routePath: null, routePathIdx: 0, awaitingBoard: false,
+    });
+  }
+  CITY_BUS_DEFS.forEach((def) => loadBusModelPath(def.model, () => { if (def.fallbackModel) loadBusModelPath(def.fallbackModel); }));
   // 학원 하원버스 한 대: 평소엔 안 보이고, 학원 수업 뒤 "하원버스 타고 집으로"를 고르면 학원 앞에 나타나 집까지 태워 준다
   cars.push({
     active: false, index: 0, type: "bus", busType: -1, busNo: "학원버스", isShuttle: true, scripted: true,
@@ -16922,7 +16952,8 @@ function updateCars(totalDt) {
       }
       const far = !car.active || Math.hypot(car.x - cp.x, car.z - cp.z) > VEHICLE_DESPAWN;
       if (car.scripted) { if (far) car.active = false; return; } // 골목 이벤트 차는 이벤트 때만 나온다
-      if ((car.type === "car" && car.index >= allowedCars) || (car.type === "bus" && !busesRun) || (car.type === "truck" && !trucksRun)) {
+      const cityBusOff = car.cityBus && car.index >= CITY_BUS_SUBURB_MAX && cp.x / W > CITY_BUS_DOWNTOWN_X;
+      if ((car.type === "car" && car.index >= allowedCars) || (car.type === "bus" && !busesRun) || (car.type === "truck" && !trucksRun) || cityBusOff) {
         if (car.active && safeToHide(car.x, car.z)) car.active = false; // 지금 시간엔 쉬는 차
         return;
       }
@@ -17090,7 +17121,7 @@ function updateCars(totalDt) {
           // 출발 직전 1.3초 동안 좌측 깜빡이 점멸
           if (car.dwell < 1.35) car.blinker = -1;
           // 정차 중(출발 전)에 플레이어가 대기 중이거나, 예약 없이 버스 앞으로 다가오면 바로 탑승 가능
-          if (car.lastStop && character && !currentErrand && !is3DWorldPaused() && car.boardDeclinedStop !== car.lastStop) {
+          if (!car.cityBus && car.lastStop && character && !currentErrand && !is3DWorldPaused() && car.boardDeclinedStop !== car.lastStop) {
             const stStopId = car.lastStop.stopId || (car.lastStop.place?.stopId != null ? normalizeStopId(car.lastStop.place.stopId) : "");
             const busLabel = car.busNo || busDefs[car.busType]?.label || "버스";
             if (busFlowState?.phase === "waiting" && stStopId && busFlowState.stopId === stStopId) {
@@ -17198,7 +17229,7 @@ function updateCars(totalDt) {
           // 플레이어가 이 버스를 타고 있었으면 BUS STOP을 눌렀을 때 여기서 내린다.
           const stStopId = stopCandidate.stopId || (stopCandidate.place.stopId != null ? normalizeStopId(stopCandidate.place.stopId) : "");
           const busLabel = car.busNo || busDefs[car.busType]?.label || "버스";
-          if (stStopId && !currentErrand && !is3DWorldPaused()) {
+          if (stStopId && !car.cityBus && !currentErrand && !is3DWorldPaused()) {
             if (busFlowState?.phase === "waiting" && busFlowState.stopId === stStopId) {
               car.awaitingBoard = true;
               window.onBusArrival?.({ label: busLabel, stopId: stStopId, car });
@@ -23193,3 +23224,700 @@ window.get3DCharacterLatLng = function get3DCharacterLatLng() {
 window.get3DNearbyContext = get3DNearbyContext;
 window.show3DToast = showToast;
 window.exitNeighborhoodFullscreen = exitWrapFullscreen;
+
+// ════════════════════════════════════════════════════════════════════════════
+// ── 🏯 광화문·광화문광장 — 수문장 교대식·관광객·12·23 분수 ──
+// 로이가 광화문~광화문광장 근처(DT_ZONE)에 있을 때만 만들고 움직인다(멀어지면 숨기고 멈춘다).
+// ════════════════════════════════════════════════════════════════════════════
+const DT_ZONE = { x0: -6820, x1: -6250, z0: -3950, z1: -2600 }; // raw
+const DT_GATE_ID = 539, DT_YISUNSIN_ID = 552, DT_SEJONG_ID = 553;
+const DT_PLAZA_PARK_NAME = "광화문광장";
+// 수문장 교대식(실제: 10시·14시 교대의식, 11시·13시 파수의식) — 그 시각부터 30분 안에 도착하면 시작한다
+const DT_CEREMONY_HOURS = [10, 11, 13, 14];
+const DT_GUARD_FILES = ["char_man.glb", "char_man1.glb", "char_dad.glb"];
+const DT_TOURIST_FILES = ["char_woman1_newjeans.glb", "char_woman3_dongtan.glb", "char_gf1.glb", "char_mom.glb", "char_woman5_glasses.glb", "char_man2_gentleman.glb", "char_bf1.glb"];
+const DT_WALK = 0.4; // 월드/초
+const dt3 = { inited: false, loading: false, active: false, bases: {}, guards: [], tourists: [], ceremony: null, fountain: null, watchedToday: null, ceremonyDoneKey: null, drumT: 0 };
+const _dtV = new THREE.Vector3();
+
+function dtPlace(id) {
+  return PLACES.find((p) => p.id === id) || null;
+}
+function dtPlazaPoly() {
+  const pk = PARKS.find((p) => p.name === DT_PLAZA_PARK_NAME && p.pts);
+  return pk ? pk.pts : null;
+}
+function dtInZone() {
+  if (!character) return false;
+  const rx = character.position.x / WORLD_SCALE, rz = character.position.z / WORLD_SCALE;
+  return rx > DT_ZONE.x0 && rx < DT_ZONE.x1 && rz > DT_ZONE.z0 && rz < DT_ZONE.z1;
+}
+function dtLoadBase(file) {
+  if (!dt3.bases[file]) {
+    dt3.bases[file] = gltfLoader.loadAsync(`models/${file}?v=${CHAR_ASSET_VERSION}`).catch(() => null);
+  }
+  return dt3.bases[file];
+}
+// 옷차림: 몸에 덧씌우는 단순한 도형(치마·도포·갓/전립·깃발)을 루트·머리·손 위치에 맞춰 매 프레임 붙인다
+function dtMakeCostume(kind, opts, H) {
+  const g = new THREE.Group();
+  const mat = (c, extra = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.85, ...extra });
+  const body = new THREE.Group(); // 루트를 따라가는 부분(몸통 옷)
+  const head = new THREE.Group(); // 머리 뼈를 따라가는 부분(모자)
+  const hand = new THREE.Group(); // 오른손을 따라가는 부분(창·깃발)
+  g.add(body, head, hand);
+  if (kind === "guard") {
+    // 철릭(긴 도포): 어깨에서 정강이까지 — 계급별 색(수문장 노랑·홍색·청색)
+    const robe = new THREE.Mesh(new THREE.CylinderGeometry(0.115 * H, 0.15 * H, 0.66 * H, 14, 1, true), mat(opts.robe, { side: THREE.DoubleSide }));
+    robe.scale.z = 0.78;
+    robe.position.y = 0.16 * H + 0.33 * H;
+    const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.118 * H, 0.118 * H, 0.03 * H, 14), mat(opts.belt ?? 0x1a1a1a));
+    belt.scale.z = 0.78;
+    belt.position.y = 0.6 * H;
+    const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.06 * H, 0.112 * H, 0.05 * H, 14), mat(opts.robe));
+    collar.scale.z = 0.8;
+    collar.position.y = 0.835 * H;
+    body.add(robe, belt, collar);
+    // 전립(검은 벙거지) + 붉은 술
+    const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.12 * H, 0.12 * H, 0.008 * H, 20), mat(0x111111));
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(0.055 * H, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat(0x111111));
+    const tassel = new THREE.Mesh(new THREE.SphereGeometry(0.025 * H, 8, 6), mat(0xc81e1e));
+    tassel.position.y = 0.06 * H;
+    head.add(brim, dome, tassel);
+    head.userData.up = 0.07 * H;
+    if (opts.flag || opts.spear) {
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.006 * H, 0.006 * H, 1.15 * H, 6), mat(0x6b4a2a));
+      pole.position.y = 0.35 * H;
+      hand.add(pole);
+      if (opts.spear) {
+        const tip = new THREE.Mesh(new THREE.ConeGeometry(0.016 * H, 0.08 * H, 6), mat(0xd9d9d9, { metalness: 0.6, roughness: 0.4 }));
+        tip.position.y = 0.96 * H;
+        const tuft = new THREE.Mesh(new THREE.SphereGeometry(0.022 * H, 8, 6), mat(0xc81e1e));
+        tuft.position.y = 0.9 * H;
+        hand.add(tip, tuft);
+      }
+      if (opts.flag) {
+        const flag = new THREE.Mesh(new THREE.PlaneGeometry(0.34 * H, 0.26 * H), mat(opts.flag, { side: THREE.DoubleSide }));
+        flag.position.set(0.17 * H, 0.78 * H, 0);
+        hand.add(flag);
+        hand.userData.flag = flag;
+      }
+    }
+  } else if (kind === "hanbokF") {
+    const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.085 * H, 0.19 * H, 0.7 * H, 16, 1, true), mat(opts.skirt, { side: THREE.DoubleSide }));
+    skirt.scale.z = 0.85;
+    skirt.position.y = 0.02 * H + 0.35 * H;
+    const jeogori = new THREE.Mesh(new THREE.CylinderGeometry(0.075 * H, 0.1 * H, 0.1 * H, 14), mat(opts.top));
+    jeogori.scale.z = 0.8;
+    jeogori.position.y = 0.77 * H;
+    const goreum = new THREE.Mesh(new THREE.BoxGeometry(0.025 * H, 0.12 * H, 0.01 * H), mat(opts.ribbon ?? 0xb3123a));
+    goreum.position.set(0.02 * H, 0.7 * H, 0.085 * H);
+    body.add(skirt, jeogori, goreum);
+  } else if (kind === "hanbokM") {
+    const coat = new THREE.Mesh(new THREE.CylinderGeometry(0.11 * H, 0.14 * H, 0.6 * H, 14, 1, true), mat(opts.coat, { side: THREE.DoubleSide }));
+    coat.scale.z = 0.8;
+    coat.position.y = 0.22 * H + 0.3 * H;
+    body.add(coat);
+    if (opts.gat) {
+      const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.13 * H, 0.13 * H, 0.006 * H, 20), mat(0x111111, { transparent: true, opacity: 0.85 }));
+      const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.045 * H, 0.05 * H, 0.08 * H, 12), mat(0x111111, { transparent: true, opacity: 0.85 }));
+      crown.position.y = 0.04 * H;
+      head.add(brim, crown);
+      head.userData.up = 0.07 * H;
+    }
+  } else if (kind === "guide") {
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.006 * H, 0.006 * H, 0.9 * H, 6), mat(0x888888, { metalness: 0.5 }));
+    pole.position.y = 0.3 * H;
+    const flag = new THREE.Mesh(new THREE.PlaneGeometry(0.22 * H, 0.15 * H), mat(opts.flag, { side: THREE.DoubleSide }));
+    flag.position.set(0.11 * H, 0.66 * H, 0);
+    hand.add(pole, flag);
+    hand.userData.flag = flag;
+  }
+  g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  g.userData = { body, head, hand };
+  scene.add(g);
+  return g;
+}
+async function dtMakeNpc(file, costumeKind, costumeOpts) {
+  const [lib, gltf] = await Promise.all([loadAnimLibrary(), dtLoadBase(file)]);
+  if (!gltf) return null;
+  const root = cloneSkinned(gltf.scene);
+  root.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
+  root.scale.setScalar(CHAR_SCALE);
+  root.visible = false;
+  scene.add(root);
+  root.updateMatrixWorld(true);
+  const bb = new THREE.Box3().setFromObject(root);
+  const H = Math.max(0.2, bb.max.y - bb.min.y) || 0.45;
+  const mixer = new THREE.AnimationMixer(root);
+  const actions = {};
+  registerClips(mixer, actions, lib);
+  let headBone = null, handBone = null;
+  root.traverse((o) => {
+    if (o.isBone && /Head$/.test(o.name)) headBone = o;
+    if (o.isBone && /RightHand$/.test(o.name)) handBone = o;
+  });
+  const costume = costumeKind ? dtMakeCostume(costumeKind, costumeOpts || {}, H) : null;
+  if (costume) costume.visible = false;
+  return { c: { root, mixer, actions, playing: null }, H, headBone, handBone, costume, x: 0, z: 0, yaw: 0, target: null, idleT: 0, visible: false };
+}
+// 광화문 월대(문 앞 돌 기단)·계단 위 높이 — 월대는 걷는 바닥(glbSurface)에 안 들어가 있어서, 광화문 모델에
+// 아래로 광선을 쏘아 잰다. 2m 칸마다 한 번만 재고 기억한다(무릎 높이보다 위는 지붕 등이라 무시).
+const dtSurfCache = new Map();
+const _dtRay = new THREE.Raycaster();
+const _dtDown = new THREE.Vector3(0, -1, 0);
+function dtSurfY(x, z) {
+  const g = groundHeightAt(x, z);
+  const gate = dt3.gate;
+  if (!gate) return g;
+  const rx = x / WORLD_SCALE, rz = z / WORLD_SCALE;
+  if (Math.abs(rx - gate.x) > 140 || rz < gate.z - 25 || rz > gate.z + 100) return g;
+  const key = `${Math.round(rx / 2)},${Math.round(rz / 2)}`;
+  let h = dtSurfCache.get(key);
+  if (h === undefined) {
+    const e = modelStreamEntries.find((q) => q.place.id === DT_GATE_ID);
+    if (!e?.loadedModel) return g;
+    _dtRay.set(_dtV.set(Math.round(rx / 2) * 2 * WORLD_SCALE, g + 0.6, Math.round(rz / 2) * 2 * WORLD_SCALE), _dtDown);
+    _dtRay.far = 1.2;
+    const hit = _dtRay.intersectObject(e.loadedModel, true)[0];
+    h = hit ? hit.point.y - g : 0; // 땅에서 얼마나 올라와 있나
+    dtSurfCache.set(key, h);
+  }
+  return g + Math.max(0, h);
+}
+function dtShow(n, on) {
+  n.visible = on;
+  n.c.root.visible = on;
+  if (n.costume) n.costume.visible = on;
+}
+function dtPlaceAt(n, rx, rz, yaw = n.yaw) {
+  n.x = rx * WORLD_SCALE;
+  n.z = rz * WORLD_SCALE;
+  n.yaw = yaw;
+  n.target = null;
+}
+function dtSyncCostume(n) {
+  const r = n.c.root;
+  if (!n.costume) return;
+  const { body, head, hand } = n.costume.userData;
+  body.position.copy(r.position);
+  body.rotation.y = r.rotation.y;
+  if (n.headBone && head.children.length) {
+    n.headBone.getWorldPosition(_dtV);
+    head.position.set(_dtV.x, _dtV.y + (head.userData.up || 0), _dtV.z);
+    head.rotation.y = r.rotation.y;
+  }
+  if (n.handBone && hand.children.length) {
+    n.handBone.getWorldPosition(_dtV);
+    // 깃대·창은 손에 쥔 채 늘 똑바로 선다(바닥에서 조금 띄워)
+    hand.position.set(_dtV.x, Math.max(r.position.y, _dtV.y - 0.35 * n.H), _dtV.z);
+    hand.rotation.y = r.rotation.y;
+    const flag = hand.userData.flag;
+    if (flag) flag.rotation.y = Math.sin(performance.now() / 420 + n.x) * 0.35;
+  }
+}
+// 목표 지점으로 걷기 → 도착하면 faceYaw 방향을 보고 선다. 반환: 도착했으면 true
+function dtStep(n, dt, speed = DT_WALK) {
+  const r = n.c.root;
+  let moving = false;
+  if (n.target) {
+    const tx = n.target.x * WORLD_SCALE, tz = n.target.z * WORLD_SCALE;
+    const dx = tx - n.x, dz = tz - n.z, d = Math.hypot(dx, dz);
+    const step = speed * dt;
+    if (d <= step) {
+      n.x = tx; n.z = tz;
+      if (n.target.faceYaw != null) n.yaw = n.target.faceYaw;
+      const cb = n.target.onArrive;
+      n.target = null;
+      cb?.(n);
+    } else {
+      n.x += (dx / d) * step;
+      n.z += (dz / d) * step;
+      const want = Math.atan2(dx, dz);
+      let dy = want - n.yaw;
+      dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+      n.yaw += dy * Math.min(1, dt * 8);
+      moving = true;
+    }
+  }
+  r.position.set(n.x, dtSurfY(n.x, n.z), n.z);
+  let ry = n.yaw - r.rotation.y;
+  ry = Math.atan2(Math.sin(ry), Math.cos(ry));
+  r.rotation.y += ry * Math.min(1, dt * 6);
+  const clip = moving ? "Walking" : (n.idleClip || "Idle");
+  playEventCharClip(n.c, n.c.actions[clip] ? clip : "Idle");
+  const walkAct = n.c.actions.Walking;
+  if (walkAct) walkAct.timeScale = moving ? (n.march ? 0.8 : 1) : 1;
+  n.c.mixer.update(dt);
+  dtSyncCostume(n);
+  return !moving;
+}
+
+// ── 초기화: 수문군 8명(서 있는 파수꾼 2 + 교대 행렬 6), 관광객 9명(한복 5 · 가이드 1 + 단체 3) ──
+function dtInit() {
+  if (dt3.loading) return;
+  dt3.loading = true;
+  const gate = dtPlace(DT_GATE_ID);
+  const guardSpecs = [
+    { robe: 0x2050a8 }, { robe: 0x2050a8 }, // 평소 문 앞 파수꾼(청색)
+    { robe: 0xe0b021, belt: 0x7a1010 }, // 교대 행렬: 수문장(노랑)
+    { robe: 0xb31b1b, flag: 0xf2d22e }, { robe: 0xb31b1b, flag: 0x2f6fd6 }, // 깃발
+    { robe: 0x2050a8, spear: true }, { robe: 0x2050a8, spear: true }, { robe: 0xb31b1b, spear: true },
+  ];
+  const touristSpecs = [
+    { kind: "hanbokF", opts: { skirt: 0xd6336c, top: 0xf7e27a } },
+    { kind: "hanbokF", opts: { skirt: 0x3a5fcd, top: 0xf4f0e6, ribbon: 0x3a5fcd } },
+    { kind: "hanbokF", opts: { skirt: 0x7b2cbf, top: 0xffd6e8 } },
+    { kind: "hanbokF", opts: { skirt: 0x2a9d8f, top: 0xfff3c4, ribbon: 0xe76f51 } },
+    { kind: "hanbokM", opts: { coat: 0xe8e1d0, gat: true } },
+    { kind: "guide", opts: { flag: 0xffc20e } },
+    { kind: null }, { kind: null }, { kind: null },
+  ];
+  const jobs = [];
+  guardSpecs.forEach((s, i) => jobs.push(dtMakeNpc(DT_GUARD_FILES[i % DT_GUARD_FILES.length], "guard", s).then((n) => {
+    if (!n) return;
+    n.role = i < 2 ? "post" : "column";
+    n.idx = i;
+    n.march = true;
+    dt3.guards.push(n);
+  })));
+  touristSpecs.forEach((s, i) => jobs.push(dtMakeNpc(DT_TOURIST_FILES[i % DT_TOURIST_FILES.length], s.kind, s.opts).then((n) => {
+    if (!n) return;
+    n.role = s.kind === "guide" ? "guide" : i >= 6 ? "follower" : "tourist";
+    n.idx = i;
+    dt3.tourists.push(n);
+  })));
+  Promise.all(jobs).then(() => {
+    dt3.guards.sort((a, b) => a.idx - b.idx);
+    dt3.tourists.sort((a, b) => a.idx - b.idx);
+    dt3.gate = gate;
+    dt3.inited = true;
+  });
+  dt3.fountain = dtBuildFountain();
+}
+
+// 광화문 앞 좌표(raw) — 문은 남쪽(+z)을 본다
+function dtGateFront(dx, dz) {
+  const g = dt3.gate || dtPlace(DT_GATE_ID);
+  const a = ((g?.rotationDeg || 0) * Math.PI) / 180;
+  const ca = Math.cos(a), sa = Math.sin(a);
+  return { x: g.x + dx * ca + dz * sa, z: g.z - dx * sa + dz * ca };
+}
+const DT_GATE_FACE = 0; // 남쪽(+z)을 보는 yaw
+function dtGuardHoursNow() {
+  return worldHour >= 9 && worldHour < 18;
+}
+function dtPostGuardsHome() {
+  dt3.guards.filter((n) => n.role === "post").forEach((n, k) => {
+    const p = dtGateFront(k ? 7 : -7, 30);
+    dtPlaceAt(n, p.x, p.z, DT_GATE_FACE);
+    n.idleClip = "Idle";
+  });
+}
+
+// ── 수문장 교대식 진행 ──
+function dtStartCeremony() {
+  if (!dt3.inited || dt3.ceremony) return false;
+  const col = dt3.guards.filter((n) => n.role === "column");
+  const post = dt3.guards.filter((n) => n.role === "post");
+  dtPostGuardsHome();
+  // 행렬은 문 안쪽(가운데 홍예문)에서 두 줄로 나온다
+  col.forEach((n, k) => {
+    const lane = k % 2 ? 2.2 : -2.2;
+    const p = dtGateFront(lane, 6 - Math.floor(k / 2) * 3.2);
+    dtPlaceAt(n, p.x, p.z, DT_GATE_FACE);
+    dtShow(n, true);
+  });
+  post.forEach((n) => dtShow(n, true));
+  dt3.ceremony = { t: 0, phase: 0, col, post, sawLeader: false };
+  showToast("🥁 광화문 수문장 교대식이 시작됐어요! 앞에서 지켜보세요", 3200);
+  return true;
+}
+function dtCeremonyTick(dt) {
+  const C = dt3.ceremony;
+  C.t += dt;
+  // 북소리: 행진할 땐 또박또박, 서 있을 땐 느리게
+  dt3.drumT -= dt;
+  if (dt3.drumT <= 0 && C.phase < 5) {
+    const near = character && Math.hypot(character.position.x - dtGateFront(0, 30).x * WORLD_SCALE, character.position.z - dtGateFront(0, 30).z * WORLD_SCALE) < 30;
+    if (near) playTone({ freq: 92, freqEnd: 58, type: "sine", dur: 0.28, gain: 0.22, filter: 600 });
+    dt3.drumT = C.phase === 2 ? 1.6 : 0.8;
+  }
+  if (C.phase === 0 && C.t > 2) {
+    // 1) 행렬이 문 밖으로 행진해 나와 문을 보고 한 줄로 선다
+    C.phase = 1;
+    C.col.forEach((n, k) => {
+      const slot = [-0, -4, 4, -8, 8, -12][k] ?? 0;
+      const lane = k % 2 ? 2.2 : -2.2;
+      const mid = dtGateFront(lane, 42);
+      const fin = dtGateFront(slot, 44);
+      n.target = { ...mid, onArrive: (q) => { q.target = { ...fin, faceYaw: Math.PI }; } };
+    });
+    C.post.forEach((n) => { n.yaw = DT_GATE_FACE; });
+  }
+  if (C.phase === 1 && C.col.every((n) => !n.target) && C.t > 6) {
+    C.phase = 2;
+    C.holdUntil = C.t + 12;
+    showToast("🔑 수문장끼리 암호(군호)를 주고받으며 열쇠를 넘겨요", 3000);
+    // 파수꾼은 행렬 쪽으로 돌아선다
+    C.post.forEach((n) => { n.yaw = DT_GATE_FACE; });
+    const leader = C.col[0];
+    const front = dtGateFront(0, 37);
+    leader.target = { ...front, faceYaw: Math.PI, onArrive: () => { C.sawLeader = true; } };
+  }
+  if (C.phase === 2 && C.t > C.holdUntil) {
+    // 2) 지난 파수꾼은 문 안으로 들어가고, 새 파수꾼 둘이 자리를 잡는다
+    C.phase = 3;
+    C.post.forEach((n, k) => {
+      const inGate = dtGateFront(k ? 2.2 : -2.2, 2);
+      n.target = { ...inGate, onArrive: (q) => dtShow(q, false) };
+    });
+    [C.col[5], C.col[4]].forEach((n, k) => {
+      if (!n) return;
+      const p = dtGateFront(k ? 7 : -7, 30);
+      n.target = { ...p, faceYaw: DT_GATE_FACE };
+    });
+    showToast("🛡️ 새 수문군이 광화문 앞을 지켜요", 2400);
+  }
+  if (C.phase === 3 && C.post.every((n) => !n.visible || !n.target) && C.t > C.holdUntil + 8) {
+    // 3) 나머지 행렬은 문 안으로 돌아간다
+    C.phase = 4;
+    C.col.slice(0, 4).forEach((n, k) => {
+      const lane = k % 2 ? 2.2 : -2.2;
+      const mid = dtGateFront(lane, 40);
+      const inGate = dtGateFront(lane, 2);
+      n.target = { ...mid, onArrive: (q) => { q.target = { ...inGate, onArrive: (w) => dtShow(w, false) }; } };
+    });
+  }
+  if (C.phase === 4 && C.col.slice(0, 4).every((n) => !n.visible)) {
+    C.phase = 5;
+    // 새 파수꾼(행렬 4·5번)이 평소 파수꾼 역할을 넘겨받는다 — 다음 교대식을 위해 역할을 바꿔 둔다
+    const newPost = [C.col[4], C.col[5]].filter(Boolean);
+    C.post.forEach((n) => { n.role = "column"; });
+    newPost.forEach((n) => { n.role = "post"; });
+    dt3.guards.sort((a, b) => (a.role === b.role ? a.idx - b.idx : a.role === "post" ? -1 : 1));
+    // 행렬 순서: 수문장(노랑)이 맨 앞
+    const column = dt3.guards.filter((n) => n.role === "column").sort((a, b) => (a.idx === 2 ? -1 : b.idx === 2 ? 1 : a.idx - b.idx));
+    dt3.guards = [...dt3.guards.filter((n) => n.role === "post"), ...column];
+    const watched = C.sawLeader && character && Math.hypot(character.position.x - dtGateFront(0, 40).x * WORLD_SCALE, character.position.z - dtGateFront(0, 40).z * WORLD_SCALE) < 35;
+    dt3.ceremony = null;
+    showToast(watched ? "👏 수문장 교대식 끝! 끝까지 잘 지켜봤어요" : "수문장 교대식이 끝났어요", 3000);
+    if (watched) window.onGuardCeremonyWatched3D?.();
+  }
+  dt3.guards.forEach((n) => { if (n.visible) dtStep(n, dt, DT_WALK * 0.85); });
+}
+
+// ── 관광객: 광장 안 아무 곳으로 걸어가 잠깐 서서 구경하고(사진), 다시 걷는다. 가이드 뒤로 단체가 따라간다 ──
+// near(raw)가 있으면 그 둘레 radius 안에서만 고른다 — 광장이 600m 넘게 길어서, 로이 근처에 모여 있어야 보인다
+function dtRandomPlazaPoint(poly, near = null, radius = 110) {
+  const xs = poly.map((p) => p[0]), zs = poly.map((p) => p[1]);
+  let minX = Math.min(...xs), maxX = Math.max(...xs), minZ = Math.min(...zs), maxZ = Math.max(...zs);
+  if (near) {
+    minX = Math.max(minX, near.x - radius); maxX = Math.min(maxX, near.x + radius);
+    minZ = Math.max(minZ, near.z - radius); maxZ = Math.min(maxZ, near.z + radius);
+    if (minX >= maxX || minZ >= maxZ) return dtRandomPlazaPoint(poly);
+  }
+  const avoid = [dtPlace(DT_YISUNSIN_ID), dtPlace(DT_SEJONG_ID)].filter(Boolean);
+  for (let i = 0; i < 30; i++) {
+    const x = minX + Math.random() * (maxX - minX), z = minZ + Math.random() * (maxZ - minZ);
+    if (!pointInPolygon(x, z, poly)) continue;
+    if (avoid.some((p) => Math.hypot(p.x - x, p.z - z) < 16)) continue;
+    return { x, z };
+  }
+  return { x: (minX + maxX) / 2, z: (minZ + maxZ) / 2 };
+}
+function dtTouristsTick(dt) {
+  const poly = dtPlazaPoly();
+  if (!poly) return;
+  const on = worldHour >= 8 && worldHour < 21;
+  const guide = dt3.tourists.find((n) => n.role === "guide");
+  const me = { x: character.position.x / WORLD_SCALE, z: character.position.z / WORLD_SCALE };
+  dt3.tourists.forEach((n) => {
+    if (!on) { if (n.visible) dtShow(n, false); return; }
+    // 로이와 너무 멀어진 관광객(200m+)은 로이 근처에 새로 나타난다(보이지 않는 곳에서)
+    if (n.visible && n.role !== "follower" && Math.hypot(n.x / WORLD_SCALE - me.x, n.z / WORLD_SCALE - me.z) > 200) dtShow(n, false);
+    if (!n.visible) {
+      const p = dtRandomPlazaPoint(poly, me, 130);
+      dtPlaceAt(n, p.x, p.z, Math.random() * Math.PI * 2);
+      n.idleT = Math.random() * 3;
+      dtShow(n, true);
+    }
+    if (n.role === "follower" && guide?.visible) {
+      // 가이드 뒤 2~3m에 붙어 따라간다
+      const k = n.idx - 5;
+      const bx = guide.x / WORLD_SCALE - Math.sin(guide.yaw) * (3 + k * 1.2) + Math.cos(guide.yaw) * ((k % 2 ? 1 : -1) * 1.6);
+      const bz = guide.z / WORLD_SCALE - Math.cos(guide.yaw) * (3 + k * 1.2) - Math.sin(guide.yaw) * ((k % 2 ? 1 : -1) * 1.6);
+      const far = Math.hypot(bx - n.x / WORLD_SCALE, bz - n.z / WORLD_SCALE);
+      if (far > 40) dtPlaceAt(n, bx, bz, guide.yaw); // 가이드가 새로 나타났으면 같이 옮겨 간다
+      else if (far > 1.2) n.target = { x: bx, z: bz, faceYaw: guide.yaw };
+      dtStep(n, dt, far > 6 ? DT_WALK * 1.4 : DT_WALK);
+      return;
+    }
+    if (!n.target) {
+      n.idleT -= dt;
+      if (n.idleT <= 0) {
+        const p = dtRandomPlazaPoint(poly, me, 120);
+        n.target = { ...p, onArrive: (q) => { q.idleT = (q.role === "guide" ? 6 : 3) + Math.random() * 6; } };
+      }
+    }
+    dtStep(n, dt, n.role === "guide" ? DT_WALK * 0.75 : DT_WALK);
+  });
+}
+
+// ── 12·23 분수(이순신 장군 동상 양옆 물줄기 + 북쪽 바닥분수) — 계절 상관없이 늘 켜 둔다. GPU에서 포물선 계산 ──
+function dtBuildFountain() {
+  const st = dtPlace(DT_YISUNSIN_ID);
+  if (!st) return null;
+  const W = WORLD_SCALE, g = 9.8 * W;
+  const base = [], vel = [], ph = [], life = [];
+  const add = (x, z, vx, vy, vz, n, L) => {
+    for (let i = 0; i < n; i++) {
+      base.push(x * W, 0, z * W);
+      const j = 0.06;
+      vel.push(vx * W * (1 + (Math.random() - 0.5) * j), vy * W * (1 + (Math.random() - 0.5) * j), vz * W * (1 + (Math.random() - 0.5) * j));
+      ph.push(Math.random() * L);
+      life.push(L);
+    }
+  };
+  // 동상 양옆(동·서) 두 줄 — 동상 쪽으로 기울어진 물줄기 12개씩
+  for (const side of [-1, 1]) {
+    for (let k = 0; k < 12; k++) {
+      const z = st.z - 22 + k * 4;
+      const x = st.x + side * 12;
+      const vy = 11 + (k % 3) * 1.5; // 6~9m 높이
+      add(x, z, -side * 2.6, vy, 0, 60, (2 * vy) / 9.8);
+    }
+  }
+  // 북쪽 바닥분수 23개(낮게 솟는 물기둥)
+  for (let k = 0; k < 23; k++) {
+    const x = st.x - 10 + (k % 6) * 4, z = st.z - 40 - Math.floor(k / 6) * 4.5;
+    add(x, z, 0, 7.5, 0, 40, (2 * 7.5) / 9.8);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(base, 3));
+  geo.setAttribute("aVel", new THREE.Float32BufferAttribute(vel, 3));
+  geo.setAttribute("aPhase", new THREE.Float32BufferAttribute(ph, 1));
+  geo.setAttribute("aLife", new THREE.Float32BufferAttribute(life, 1));
+  const mat = new THREE.ShaderMaterial({
+    uniforms: { uTime: { value: 0 }, uG: { value: g }, uScale: { value: 300 }, uY: { value: 0 } },
+    vertexShader: `
+      attribute vec3 aVel; attribute float aPhase; attribute float aLife;
+      uniform float uTime, uG, uScale, uY;
+      varying float vA;
+      void main() {
+        float t = mod(uTime + aPhase, aLife);
+        vec3 p = position + aVel * t; p.y += uY - 0.5 * uG * t * t;
+        vA = 1.0 - smoothstep(0.75, 1.0, t / aLife);
+        vec4 mv = modelViewMatrix * vec4(p, 1.0);
+        gl_PointSize = clamp(0.045 * uScale / -mv.z, 1.0, 10.0);
+        gl_Position = projectionMatrix * mv;
+      }`,
+    fragmentShader: `
+      varying float vA;
+      void main() {
+        vec2 d = gl_PointCoord - 0.5; float r = dot(d, d);
+        if (r > 0.25) discard;
+        gl_FragColor = vec4(0.86, 0.94, 1.0, (0.75 - r * 2.4) * vA);
+      }`,
+    transparent: true,
+    depthWrite: false,
+  });
+  const pts = new THREE.Points(geo, mat);
+  pts.frustumCulled = false;
+  pts.visible = false;
+  scene.add(pts);
+  // 물줄기 밑 얕은 물받이(어두운 물빛 판)
+  const pool = new THREE.Group();
+  const waterMat = new THREE.MeshStandardMaterial({ color: 0x5f8fa8, roughness: 0.15, metalness: 0.2, transparent: true, opacity: 0.7, polygonOffset: true, polygonOffsetFactor: -2 });
+  for (const side of [-1, 1]) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(4 * W, 50 * W), waterMat);
+    m.rotation.x = -Math.PI / 2;
+    m.position.set((st.x + side * 12) * W, 0, (st.z - 0) * W);
+    pool.add(m);
+  }
+  pool.visible = false;
+  scene.add(pool);
+  return { pts, pool, mat, sx: st.x * W, sz: st.z * W, yT: 0 };
+}
+
+function updateSeoulDowntown(dt) {
+  if (!character || !scene) return;
+  const inZone = dtInZone() && !flyMode;
+  if (inZone && !dt3.inited) dtInit();
+  if (dt3.fountain) {
+    const f = dt3.fountain;
+    const near = Math.hypot(character.position.x - f.sx, character.position.z - f.sz) < 70 || inZone;
+    f.pts.visible = f.pool.visible = near;
+    if (near) {
+      f.mat.uniforms.uTime.value += dt;
+      // 땅 높이(지형이 늦게 올라올 수 있어서 가끔 다시 잰다)
+      f.yT -= dt;
+      if (f.yT <= 0) {
+        f.yT = 2;
+        f.mat.uniforms.uY.value = groundHeightAt(f.sx, f.sz) + 0.01;
+        f.pool.children.forEach((m) => { m.position.y = groundHeightAt(m.position.x, m.position.z) + 0.012; });
+      }
+      f.mat.uniforms.uScale.value = (renderer?.domElement?.height || 600) * 0.9;
+    }
+  }
+  if (!dt3.inited) return;
+  if (!inZone) {
+    if (dt3.active) {
+      dt3.guards.forEach((n) => dtShow(n, false));
+      dt3.tourists.forEach((n) => dtShow(n, false));
+      dt3.ceremony = null;
+      dt3.active = false;
+    }
+    return;
+  }
+  if (!dt3.active) {
+    dt3.active = true;
+    if (dtGuardHoursNow() && !dt3.ceremony) {
+      dtPostGuardsHome();
+      dt3.guards.forEach((n) => dtShow(n, n.role === "post"));
+    }
+  }
+  if (is3DWorldPaused()) return;
+  // 교대식 시각(정시~30분)에 광화문 앞 가까이 있으면 시작(같은 시각엔 한 번만)
+  const h = Math.floor(worldHour);
+  const key = `${h}`;
+  if (!dt3.ceremony && DT_CEREMONY_HOURS.includes(h) && worldHour - h < 0.5 && dt3.ceremonyDoneKey !== key) {
+    const f = dtGateFront(0, 40);
+    if (Math.hypot(character.position.x - f.x * WORLD_SCALE, character.position.z - f.z * WORLD_SCALE) < 40) {
+      dt3.ceremonyDoneKey = key;
+      dtStartCeremony();
+    }
+  }
+  if (dt3.ceremony) dtCeremonyTick(dt);
+  else {
+    const showPosts = dtGuardHoursNow();
+    dt3.guards.forEach((n) => {
+      const want = showPosts && n.role === "post";
+      if (n.visible !== want) {
+        if (want) dtPostGuardsHome();
+        dtShow(n, want);
+      }
+      if (n.visible) dtStep(n, dt);
+    });
+  }
+  dtTouristsTick(dt);
+}
+// 시험·운영자용: 지금 바로 교대식
+window.start3DGuardCeremony = () => dtStartCeremony();
+
+// ════════════════════════════════════════════════════════════════════════════
+// ── 🗻 먼 랜드마크 — 남산·N서울타워, 북악산, 인왕산, 북한산, 롯데월드타워 ──
+// 실제 위치 방향에 실제 크기만큼의 각도로 지평선 위에 실루엣을 세운다(하늘처럼 카메라를 따라다니고 안개를 안 먹는다).
+// 건물이 먼저 가리므로 골목에선 안 보이다가 트인 곳·높은 곳에서 보인다.
+// ════════════════════════════════════════════════════════════════════════════
+const RAW_PER_M = 1.56; // 지도 raw 단위 ↔ 실제 m (위경도 변환 배율)
+const LANDMARK_SILHOUETTES = [
+  { name: "북한산", x: -6374, z: -18064, h: 800, w: 9000, kind: "range", seed: 3, far: 1 },
+  { name: "인왕산", x: -9182, z: -5167, h: 300, w: 1700, kind: "rocky", seed: 7 },
+  { name: "북악산", x: -6952, z: -6748, h: 300, w: 1900, kind: "mountain", seed: 11 },
+  { name: "남산", x: -4956, z: 600, h: 230, w: 2200, kind: "namsan", seed: 5 },
+  { name: "롯데월드타워", x: 10780, z: 7300, h: 555, w: 80, kind: "lotte" },
+  { name: "아차산", x: 10890, z: -2683, h: 260, w: 2600, kind: "mountain", seed: 13, far: 1 },
+];
+let landmarkSil = [];
+const _silGreen = new THREE.Color(0x56715f);
+function drawLandmarkCanvas(def) {
+  const tower = def.kind === "namsan";
+  const W = def.kind === "lotte" ? 64 : 512, H = def.kind === "lotte" ? 512 : tower ? 384 : 192;
+  const c = document.createElement("canvas");
+  c.width = W; c.height = H;
+  const g = c.getContext("2d");
+  let seed = def.seed || 1;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+  const grd = g.createLinearGradient(0, 0, 0, H);
+  grd.addColorStop(0, "rgba(255,255,255,1)");
+  grd.addColorStop(1, "rgba(255,255,255,0.75)");
+  g.fillStyle = grd;
+  if (def.kind === "lotte") {
+    // 붓끝처럼 위로 갈수록 가늘어지는 탑
+    g.beginPath();
+    g.moveTo(W * 0.08, H); g.quadraticCurveTo(W * 0.14, H * 0.3, W * 0.47, 0);
+    g.lineTo(W * 0.53, 0); g.quadraticCurveTo(W * 0.86, H * 0.3, W * 0.92, H);
+    g.closePath(); g.fill();
+    return { c, aspect: W / H };
+  }
+  // 산 능선: 가운데 봉우리 + 잔봉우리(사인 섞기)
+  const mH = tower ? H * (230 / (230 + 236 * 0.62)) : H; // 남산은 위에 타워 자리
+  const top = H - mH;
+  const ridge = [];
+  const peaks = def.kind === "range" ? 6 : def.kind === "rocky" ? 3 : 2;
+  const pk = Array.from({ length: peaks }, () => ({ c: 0.2 + rnd() * 0.6, h: 0.55 + rnd() * 0.4, w: 0.08 + rnd() * 0.12 }));
+  for (let i = 0; i <= 128; i++) {
+    const u = i / 128;
+    let y = Math.pow(Math.sin(Math.PI * u), 1.4) * 0.8; // 큰 몸통
+    pk.forEach((p) => { y = Math.max(y, p.h * Math.exp(-((u - p.c) ** 2) / (2 * p.w * p.w)) * Math.sin(Math.PI * u) ** 0.5); });
+    if (def.kind === "rocky") y += (rnd() - 0.5) * 0.05 * Math.sin(Math.PI * u);
+    ridge.push([u * W, H - Math.min(1, y) * mH]);
+  }
+  g.beginPath();
+  g.moveTo(0, H);
+  ridge.forEach(([x, y]) => g.lineTo(x, y));
+  g.lineTo(W, H);
+  g.closePath();
+  g.fill();
+  if (tower) {
+    // N서울타워: 산꼭대기 가운데에 기둥 + 전망대 + 안테나
+    let peakX = W / 2, peakY = H;
+    ridge.forEach(([x, y]) => { if (Math.abs(x - W / 2) < W * 0.12 && y < peakY) { peakY = y; peakX = x; } });
+    const tH = top + (H - top) * 0.02;
+    const shaft = W * 0.012;
+    g.fillRect(peakX - shaft, peakY - (peakY - tH) * 0.62, shaft * 2, (peakY - tH) * 0.62 + 2);
+    g.fillRect(peakX - W * 0.03, peakY - (peakY - tH) * 0.66, W * 0.06, (peakY - tH) * 0.07);
+    g.fillRect(peakX - W * 0.004, tH, W * 0.008, (peakY - tH) * 0.36);
+  }
+  return { c, aspect: W / H };
+}
+function buildLandmarkSilhouettes() {
+  LANDMARK_SILHOUETTES.forEach((def) => {
+    const { c, aspect } = drawLandmarkCanvas(def);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide });
+    const geo = new THREE.PlaneGeometry(1, 1);
+    geo.translate(0, 0.5, 0); // 밑변이 원점
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.renderOrder = -0.6; // 하늘 다음, 먼 도시 실루엣 앞
+    mesh.frustumCulled = false;
+    mesh.visible = false;
+    scene.add(mesh);
+    const totalH = def.kind === "namsan" ? def.h + 236 : def.h; // 남산 위 N서울타워(236m)
+    landmarkSil.push({ def, mesh, aspect, totalH });
+  });
+  const tint = () => {
+    landmarkSil.forEach((s) => {
+      // 멀수록 지평선색에 더 묻힌다(대기 원근)
+      const fade = s.def.far ? 0.72 : s.def.kind === "lotte" ? 0.6 : 0.55;
+      s.mesh.material.color.copy(SKY_HORIZON_COLOR).multiplyScalar(fade).addScalar(0.02);
+      // 산은 푸르스름한 초록 기운(가까운 산일수록 진하게)
+      if (s.def.kind !== "lotte") s.mesh.material.color.lerp(_silGreen, s.def.far ? 0.18 : 0.32);
+    });
+  };
+  timeListeners.push(tint);
+  tint();
+}
+function updateLandmarkSilhouettes() {
+  if (!landmarkSil.length || !camera) return;
+  const cx = camera.position.x, cz = camera.position.z;
+  const rx = cx / WORLD_SCALE, rz = cz / WORLD_SCALE;
+  landmarkSil.forEach((s, i) => {
+    const dx = s.def.x - rx, dz = s.def.z - rz;
+    const dRaw = Math.hypot(dx, dz);
+    // 너무 가까우면(직접 보이는 거리) 숨긴다
+    if (dRaw < 1500) { s.mesh.visible = false; return; }
+    const R = 228 - Math.min(20, dRaw / 1500) - i * 0.3; // 가까운 것이 앞에 오도록 조금씩
+    const ux = dx / dRaw, uz = dz / dRaw;
+    const ang = Math.atan2(s.totalH * RAW_PER_M, dRaw); // 보이는 높이 각
+    const hh = R * Math.tan(ang) * 1.15; // 조금 과장(작으면 안 보인다)
+    const ww = (s.def.kind === "lotte" ? hh * s.aspect : R * (s.def.w * RAW_PER_M / dRaw) * 1.15) || 1;
+    s.mesh.position.set(cx + ux * R, 2.5 - 9, cz + uz * R);
+    s.mesh.scale.set(ww, hh + 9, 1);
+    s.mesh.rotation.set(0, Math.atan2(-ux, -uz), 0);
+    s.mesh.updateMatrix();
+    s.mesh.visible = true;
+  });
+}
