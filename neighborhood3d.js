@@ -13988,6 +13988,7 @@ function glbSurfaceBelow(x, z, y) {
   return glbSurface ? glbSurface.topBelow(x, z, y) : null;
 }
 let walkCollision = null;
+const placeDoorEntries = new Set(); // 🚪 여닫이 문이 있는 건물(파일 끝 '여닫이 문' 참고)
 function initWalkCollision() {
   if (walkCollision || !scene) return;
   initGlbSurface();
@@ -14038,6 +14039,7 @@ const STAIR_CLIMB_SPEED = WALK_SPEED * 0.45; // 기어오를 때 속도(실제 m
 let royStairClimb = false;   // 지금 허리 높이 턱을 기어오르는 중인가
 function walkBlockedAt(x, z) {
   if (blockedByVehicle(x, z, royFootRaw)) return true;
+  if (placeDoorEntries.size && gateCorridorAt(x, z)) return false; // 궁궐 문 통로 안은 턱·문턱에 안 걸린다
   if (!walkCollision) initWalkCollision();
   // 점프 중에는 발이 이미 떠 있으니 턱 보정을 더하지 않는다(발 높이로만 판단)
   const stepUp = jumping ? 0 : STEP_CLIMB_UP;
@@ -14271,7 +14273,10 @@ function updateMovement(dt) {
     const here = walkSurfaceAt(character.position.x, character.position.z, character.position.y).y;
     const ahead = walkSurfaceAt(aheadX, aheadZ, character.position.y).y;
     const rise = ahead - here;
-    if (rise > STEP_WALK_UP) {
+    const inGate = placeDoorEntries.size && gateCorridorAt(aheadX, aheadZ);
+    if (inGate) {
+      // 문 통로는 걷는 속도 그대로(높이는 아래 바닥 따라가기가 부드럽게 맞춘다)
+    } else if (rise > STEP_WALK_UP) {
       royStairClimb = true;
       moveSpeed = Math.min(moveSpeed, STAIR_CLIMB_SPEED);
     } else if (rise > 0.08 * WORLD_SCALE) {
@@ -14295,10 +14300,12 @@ function updateMovement(dt) {
       const refY = royInWater ? (swimSurfaceAt(curX, curZ) ?? character.position.y) : character.position.y; // 다리 위/밑 중 지금 발 높이에 가까운 바닥을 쓴다
       const t0 = walkSurfaceAt(curX, curZ, refY).y;
       const curInParkHills = parkHillsWalkHeightAt(curX, curZ) !== null;
+      const curInGate = !!(placeDoorEntries.size && gateCorridorAt(curX, curZ));
       // 물로는 언제든 내려갈 수 있다(물에 뛰어들기). 물 밖으로는 턱이 낮은 곳(계단·경사 물가)으로만 올라온다.
       const ok = jumping
         ? (x, z) => walkSurfaceAt(x, z, refY).y <= character.position.y + TERRAIN_STEP_MAX
         : (x, z) => {
+          if (curInGate || (placeDoorEntries.size && gateCorridorAt(x, z))) return true; // 궁궐 문 통로(월대 높이 차 포함)는 그냥 드나든다
           const t = walkSurfaceAt(x, z, refY);
           return (curInParkHills || parkHillsWalkHeightAt(x, z) !== null) || Math.abs(t.y - t0) <= TERRAIN_STEP_MAX || (t.water && t.y < t0);
         };
@@ -14420,6 +14427,12 @@ function swimSurfaceAt(x, z) {
 function walkSurfaceAt(x, z, refY) {
   const g = groundHeightAt(x, z, refY);
   let y = g;
+  // 궁궐 문 통로: 그 문 모델의 바닥면(월대·문턱·통로)을 그대로 밟는다
+  const gateEntry = placeDoorEntries.size ? gateCorridorAt(x, z) : null;
+  if (gateEntry) {
+    const gf = gateFloorAt(gateEntry, x, z, g);
+    return { y: gf !== null && gf > g ? gf : g, water: false };
+  }
   if (!glbSurface) initGlbSurface();
   if (glbSurface) {
     // refY(지금 발 높이)가 없는 호출은 지면 기준으로만 한 단 올라설 수 있다고 본다
@@ -23935,7 +23948,6 @@ const DOOR_PIVOT_RE = /(?:Pivot|Hinge)$/i;
 const DOOR_OPEN_ANGLE = THREE.MathUtils.degToRad(84);
 const DOOR_NEAR_Z = 5.5;   // 문 면에서 앞뒤로 이 거리(모델 단위 ≈ m) 안에 들어오면 연다
 const DOOR_SIDE_PAD = 1.4; // 문짝 폭 바깥으로 이만큼 여유
-const placeDoorEntries = new Set();
 function tagPlaceDoorPivots(model) {
   const pivots = [];
   model.traverse((o) => {
@@ -23978,8 +23990,72 @@ function setupPlaceDoors(entry, model, pivots) {
     doors.push({ pv, baseQuat: pv.quaternion.clone(), basePos: pv.position.clone(), ux, uz, len, yLo: lo.y, yHi: hi.y, angle: 0, target: 0, side: 0 });
   }
   if (!doors.length) return;
+  // 문 앞뒤 통로: 문짝 폭 × 모델 앞뒤 끝까지(월대·문턱 포함). 이 안에서는 턱·충돌 격자에 걸리지 않고
+  // 모델의 실제 바닥면을 따라 부드럽게 지나간다(통로 밖 성벽·기둥은 그대로 막힌다).
+  const mbox = new THREE.Box3();
+  model.traverse((m) => { if (m.isMesh && !m.userData._nbDoor) mbox.expandByObject(m); });
+  const sph = mbox.getBoundingSphere(new THREE.Sphere());
+  for (const d of doors) {
+    d.parentInv = d.pv.parent.matrixWorld.clone().invert();
+    d.baseQuatInv = d.baseQuat.clone().invert();
+    // 모델 상자 꼭짓점을 문 좌표로 옮겨 문 면 앞뒤(off)로 모델이 어디까지 뻗었나
+    let oLo = 0, oHi = 0;
+    for (let i = 0; i < 8; i++) {
+      c.set(i & 1 ? mbox.max.x : mbox.min.x, i & 2 ? mbox.max.y : mbox.min.y, i & 4 ? mbox.max.z : mbox.min.z).applyMatrix4(d.parentInv).sub(d.basePos).applyQuaternion(d.baseQuatInv);
+      const off = c.x * d.uz - c.z * d.ux;
+      oLo = Math.min(oLo, off); oHi = Math.max(oHi, off);
+    }
+    d.offLo = Math.max(oLo - GATE_END_PAD, -40); d.offHi = Math.min(oHi + GATE_END_PAD, 40);
+  }
   entry.doors = doors;
+  entry.gateSphere = { x: sph.center.x, z: sph.center.z, r2: sph.radius * sph.radius };
+  entry.gateFloorCache = new Map();
   placeDoorEntries.add(entry);
+}
+// (x, z) 월드 자리가 어느 문 통로 안이면 그 entry, 아니면 null
+const _gateV = new THREE.Vector3();
+const GATE_END_PAD = 3; // 통로를 모델 앞뒤 끝보다 이만큼 더 늘린다(드나드는 자리의 턱·계단 끝까지)
+const GATE_EDGE_PAD = 0.18; // 통로 양옆을 몸 반지름만큼 좁힌다(모델 단위)
+function gateCorridorAt(x, z) {
+  if (!placeDoorEntries.size) return null;
+  for (const entry of placeDoorEntries) {
+    const gs = entry.gateSphere;
+    if (!gs || !entry.loadedModel || (x - gs.x) ** 2 + (z - gs.z) ** 2 > gs.r2) continue;
+    for (const d of entry.doors) {
+      if (d.offLo == null) continue;
+      _gateV.set(x, 0, z).applyMatrix4(d.parentInv).sub(d.basePos).applyQuaternion(d.baseQuatInv);
+      const along = _gateV.x * d.ux + _gateV.z * d.uz;
+      if (along < GATE_EDGE_PAD || along > d.len + 0.3) continue; // 끝쪽은 맞은편 문짝과 겹치게(가운데 선 빈틈 없게)
+      const off = _gateV.x * d.uz - _gateV.z * d.ux;
+      if (off >= d.offLo && off <= d.offHi) return entry;
+    }
+  }
+  return null;
+}
+// 문 통로 바닥 높이 — 그 문 모델의 위를 보는 면 중, 지면 + 3m 아래에서 가장 높은 것(아치 천장·지붕은 안 친다).
+// 칸(실제 0.3m)마다 한 번만 재서 기억해 둔다. 문짝(움직이는 것)은 빼고 잰다.
+const _gateRay = new THREE.Raycaster();
+const _gateDown = new THREE.Vector3(0, -1, 0), _gateO = new THREE.Vector3(), _gateN = new THREE.Vector3();
+function gateFloorAt(entry, x, z, groundY) {
+  const W = WORLD_SCALE, C = 0.3 * W;
+  const key = Math.floor(x / C) + "," + Math.floor(z / C);
+  const cache = entry.gateFloorCache;
+  if (cache.has(key)) return cache.get(key);
+  const top = groundY + 3 * W;
+  _gateO.set(x, top, z);
+  _gateRay.set(_gateO, _gateDown);
+  _gateRay.far = 4.5 * W;
+  let best = null;
+  for (const h of _gateRay.intersectObject(entry.loadedModel, true)) {
+    if (h.object.userData._nbDoor || !h.face) continue;
+    _gateN.copy(h.face.normal).transformDirection(h.object.matrixWorld);
+    if (_gateN.y < 0.5) continue;
+    best = h.point.y; // 위에서부터 첫 번째 누운 면
+    break;
+  }
+  if (cache.size > 6000) cache.clear();
+  cache.set(key, best);
+  return best;
 }
 const _doorQ = new THREE.Quaternion(), _doorQi = new THREE.Quaternion(), _doorV = new THREE.Vector3(), _doorY = new THREE.Vector3(0, 1, 0);
 function doorOpeners() {
