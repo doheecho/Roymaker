@@ -95,7 +95,7 @@ function loadOfficeKit() {
   ...FILL_ZONES.filter((z) => z.style === "oldapt").map((z, i) => ({ name: z.name || `구축 대단지 ${i + 1}`, style: "oldapt", seed: Number.isFinite(z.seed) ? z.seed : 200 + i, pts: z.pts })),
 ];
 
-const ASSET_VERSION = "20261222b";
+const ASSET_VERSION = "20261222c";
 // 캐릭터·동작 묶음 glb(char_*.glb)만 따로 올리는 버전 — 12월 12~13일에 자동 최적화로 파일이 바뀌었는데
 // 위 ASSET_VERSION이 그대로라 폰에 예전 파일이 캐시로 남을 수 있었다. 캐릭터 파일을 바꾸면 이것만 올린다.
 const CHAR_ASSET_VERSION = "20261222a";
@@ -14837,6 +14837,7 @@ function animate() {
   if (momMixer) momMixer.update(dt);
   updateSignals(rideDt);
   updateAlleyEvent(dt);
+  updateBusAnims(dt); // 🚌 정류장 정차 때 버스 문 열고 닫기 · 바퀴 굴리기
   updateCars(rideDt); // 버스에 타고 있으면 여기서 캐릭터 위치를 버스에 맞춰 옮긴다 — 카메라는 그 다음에 따라가야
   // 한 프레임 묵은 자리를 보고 버벅이지 않는다(updateCars보다 먼저 돌면 카메라가 한 프레임 늦게 쫓아간다).
   updateCamera();
@@ -15568,6 +15569,7 @@ function loadBusModelPath(path, onFail) {
     (gltf) => {
       const model = gltf.scene;
       model.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+      model.userData.busClips = gltf.animations || []; // Doors_Open(정차 때 문)·Wheels_Roll(바퀴) — 버스마다 복제해 쓴다
       busModelCache[path] = model;
     },
     undefined,
@@ -15625,6 +15627,60 @@ function ensureBusVisual(car) {
   scene.add(model);
   car.model = model;
   car.visBox = measureVehicleBox(model);
+  setupBusAnims(car, model, base.userData.busClips);
+}
+// 🚌 버스 GLB 속 애니메이션: Doors_Open(닫힘→열림 1.2초)은 정류장에 서면 열고 출발할 때 거꾸로 닫는다.
+// Wheels_Roll(한 바퀴)은 달린 거리만큼 돌린다. 재생 시각을 직접 정해 주는 방식이다.
+function setupBusAnims(car, model, clips) {
+  if (!clips?.length) return;
+  const doorClip = clips.find((c) => /door/i.test(c.name));
+  const wheelClip = clips.find((c) => /wheel/i.test(c.name));
+  if (!doorClip && !wheelClip) return;
+  const mixer = new THREE.AnimationMixer(model);
+  const mk = (clip) => { const a = mixer.clipAction(clip); a.play(); a.paused = true; a.time = 0; return a; };
+  const anim = { mixer, door: doorClip ? mk(doorClip) : null, doorDur: doorClip?.duration || 1, doorT: 0, wheel: wheelClip ? mk(wheelClip) : null, wheelDur: wheelClip?.duration || 1, wheelT: 0, wheelCirc: 0, dirty: true };
+  if (anim.wheel) {
+    // 바퀴 둘레(모델 단위) — 바퀴 노드 크기로 잰다
+    let wheel = null;
+    model.traverse((o) => { if (!wheel && /^Wheel_/i.test(o.name || "")) wheel = o; });
+    if (wheel) {
+      model.updateMatrixWorld(true);
+      const inv = new THREE.Matrix4().copy(model.matrixWorld).invert();
+      const bb = new THREE.Box3().setFromObject(wheel).applyMatrix4(inv);
+      anim.wheelCirc = Math.PI * Math.max(0.1, bb.max.y - bb.min.y);
+    }
+  }
+  mixer.update(0);
+  car.busAnim = anim;
+}
+const BUS_ANIM_RANGE = 120; // 월드 — 이보다 먼 버스는 문·바퀴 자세 계산을 미룬다
+function updateBusAnims(dt) {
+  if (!character) return;
+  const cp = character.position, near2 = BUS_ANIM_RANGE * BUS_ANIM_RANGE;
+  for (const car of cars) {
+    const a = car.busAnim;
+    if (!a || !car.model) continue;
+    // 정류장에 서 있는 동안(승객 타고 내리는 중) 문을 연다
+    const atStop = car.mode === "road" && !!car.lastStop && (car.dwell > 0 || car.awaitingBoard) && car.speed < 0.35;
+    if (a.door) {
+      const target = atStop ? a.doorDur : 0;
+      if (a.doorT !== target) {
+        a.doorT = atStop ? Math.min(target, a.doorT + dt) : Math.max(0, a.doorT - dt);
+        a.door.time = a.doorT;
+        a.dirty = true;
+      }
+    }
+    if (a.wheel && a.wheelCirc > 0 && car.speed > 0.01) {
+      a.wheelT = (a.wheelT + (car.speed * dt / WORLD_SCALE) / a.wheelCirc * a.wheelDur) % a.wheelDur;
+      a.wheel.time = a.wheelT;
+      a.dirty = true;
+    }
+    if (!a.dirty || !car.model.visible) continue;
+    const dx = car.model.position.x - cp.x, dz = car.model.position.z - cp.z;
+    if (dx * dx + dz * dz > near2) continue;
+    a.mixer.update(0);
+    a.dirty = false;
+  }
 }
 function measureVehicleBox(model) {
   model.updateMatrixWorld(true);
