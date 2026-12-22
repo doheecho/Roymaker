@@ -577,9 +577,13 @@ window.onPhotoTaken3D = function onPhotoTaken3D(dataUrl, placeName, landmarkId =
 // ── 💨 능력치 → 3D 이동 속도 ──
 window.getRoyMoveBonus = function getRoyMoveBonus() {
   const s = state.character?.stats;
-  if (!s) return { run: 1, walk: 1 };
+  const buff = Number(window.getMoveSpeedBuff?.() || 0);
+  if (!s) return { run: 1 + buff, walk: 1 + buff };
   const k = (v) => Math.max(0, Math.min(1, ((v ?? 10) - 10) / 70));
-  return { run: 1 + k(s.agility) * 0.3 + k(s.stamina) * 0.1, walk: 1 + k(s.agility) * 0.1 };
+  return {
+    run: 1 + k(s.agility) * 0.3 + k(s.stamina) * 0.1 + buff,
+    walk: 1 + k(s.agility) * 0.1 + buff,
+  };
 };
 
 // 3D 동네에서 쓰는 순발력 — 벽타기 성공률 판정에 쓴다(운영자모드)

@@ -206,6 +206,10 @@ const state = {
   dinnerDone: false,
   partyDone: false,
   ownedItems: [],
+  activeBuffs: [],
+  shopData: null,
+  shops: [],
+  shopMap: {},
   outdoors: false,
   worldBusy: false,
   completedBlockIds: [],
@@ -367,7 +371,7 @@ async function loadStations(path) {
 }
 
 // index.html의 ?v= 자산 버전과 맞춰서 올릴 것 — 데이터 파일(JSON/CSV)도 브라우저 캐시에 걸리지 않게 함
-const DATA_VERSION = "20261214a";
+const DATA_VERSION = "20261222a";
 
 async function loadJSON(path) {
   const res = await fetch(`${path}?v=${DATA_VERSION}`);
@@ -2594,6 +2598,7 @@ function renderStats(character) {
       <span class="condition-badge">${CONDITION_ICONS.wallet} 용돈 ${character.wallet.toLocaleString()}원</span>
     </div>
   `;
+  renderActiveBuffsBar();
   renderStatusView();
 }
 
@@ -2718,6 +2723,7 @@ function buildSaveData() {
     statHistory: state.statHistory ?? [],
     wardrobe: state.wardrobe,
     ownedItems: Array.isArray(state.ownedItems) ? state.ownedItems : [],
+    activeBuffs: typeof getActiveBuffs === "function" ? getActiveBuffs() : [],
     dayClock: state.dayClock ?? FREE_DAY_START_MIN,
     breakfastDone: !!state.breakfastDone,
     lunchDone: !!state.lunchDone,
@@ -2759,6 +2765,7 @@ function applySaveData(data) {
   state.statHistory = data.statHistory ?? [];
   state.wardrobe = data.wardrobe ?? { owned: [], equipped: { set: null, top: null, bot: null, shoe: null, etc: null } };
   state.ownedItems = Array.isArray(data.ownedItems) ? data.ownedItems : [];
+  state.activeBuffs = Array.isArray(data.activeBuffs) ? data.activeBuffs : [];
   state.dayClock = Number.isFinite(data.dayClock) ? data.dayClock : FREE_DAY_START_MIN;
   state.breakfastDone = !!data.breakfastDone;
   state.lunchDone = !!data.lunchDone;
@@ -3361,25 +3368,170 @@ function growthMultiplier() {
   return c.hunger >= HIGH_HUNGER || c.staminaNow <= LOW_ENERGY ? 0.5 : 1;
 }
 
+const STUDY_STAT_KEYS = new Set(STAT_GROUPS.find((g) => g.id === "study")?.stats ?? []);
+const SOCIAL_STAT_KEYS = new Set(
+  (STAT_GROUPS.find((g) => g.id === "character")?.stats ?? []).filter((k) => !NEGATIVE_STATS.has(k))
+);
+
+function getActiveBuffs() {
+  const today = state.day ?? 1;
+  if (!Array.isArray(state.activeBuffs)) state.activeBuffs = [];
+  state.activeBuffs = state.activeBuffs.filter((b) => b && Number.isFinite(b.expiresDay) && b.expiresDay >= today);
+  return state.activeBuffs;
+}
+
+function getMoveSpeedBuff() {
+  const buffs = getActiveBuffs();
+  let best = 0;
+  buffs.forEach((b) => {
+    if (b.type === "move_stamina" && Number(b.value) > best) best = Number(b.value);
+  });
+  return best;
+}
+window.getMoveSpeedBuff = getMoveSpeedBuff;
+
+function activateItemBuff(item) {
+  if (!item?.buff) return null;
+  const dur = Math.max(1, Number(item.buff.durationDays ?? 1));
+  const expiresDay = (state.day ?? 1) + dur - 1;
+  const list = getActiveBuffs();
+  const existing = list.find((b) => b.itemId === item.id || b.type === item.buff.type);
+  const entry = {
+    id: `${item.id}_${Date.now()}`,
+    itemId: item.id,
+    name: item.name,
+    icon: item.icon ?? "✨",
+    type: item.buff.type,
+    value: Number(item.buff.value ?? 0),
+    staminaSave: Number(item.buff.staminaSave ?? 0),
+    label: item.buff.label || item.description || item.name,
+    expiresDay,
+  };
+  if (existing) {
+    // 같은 계열 버프가 있으면 더 강한 효과 또는 더 긴 기간으로 갱신
+    if (entry.value >= existing.value) {
+      Object.assign(existing, entry, { expiresDay: Math.max(existing.expiresDay, expiresDay) });
+    } else {
+      existing.expiresDay = Math.max(existing.expiresDay, expiresDay);
+    }
+    return existing;
+  }
+  list.push(entry);
+  return entry;
+}
+
+function buffRemainText(expiresDay) {
+  const left = Math.max(1, (expiresDay ?? state.day) - (state.day ?? 1) + 1);
+  return left <= 1 ? "오늘까지" : `${left}일간`;
+}
+
+function renderActiveBuffsBar() {
+  const bar = document.getElementById("active-buffs-bar");
+  if (!bar) return;
+  const buffs = getActiveBuffs();
+  if (!buffs.length) {
+    bar.hidden = true;
+    bar.innerHTML = "";
+    return;
+  }
+  bar.hidden = false;
+  bar.innerHTML = buffs
+    .map(
+      (b) =>
+        `<span class="active-buff-pill" title="${b.name}: ${b.label} (${buffRemainText(b.expiresDay)})">${b.icon} ${b.label} · ${buffRemainText(b.expiresDay)}</span>`
+    )
+    .join("");
+}
+
+function itemEffectSummary(item) {
+  const parts = [];
+  const eff = item?.effect && Object.keys(item.effect).length ? signedEffectText(item.effect) : "";
+  if (eff) parts.push(eff);
+  if (item?.buff?.label) {
+    const d = Math.max(1, Number(item.buff.durationDays ?? 1));
+    parts.push(`✨ ${item.buff.label} (${d === 1 ? "오늘" : `${d}일`})`);
+  }
+  return parts.join(" · ");
+}
+
+function useInventoryItem(item, { fromBag = true } = {}) {
+  if (!item || !state.character) return null;
+  if (fromBag) {
+    const idx = state.ownedItems.indexOf(item.id);
+    if (idx < 0) return null;
+    state.ownedItems.splice(idx, 1);
+  }
+  const applied = item.effect && Object.keys(item.effect).length
+    ? applyEffect(item.effect, { modifier: false, skipBuffs: true })
+    : {};
+  const buff = item.buff ? activateItemBuff(item) : null;
+  renderStats(state.character);
+  renderShop();
+  saveGame();
+  const effSummary = [];
+  const appliedStr = signedEffectText(applied);
+  if (appliedStr) effSummary.push(appliedStr);
+  if (buff) effSummary.push(`✨ ${buff.label} (${buffRemainText(buff.expiresDay)})`);
+  const summaryText = effSummary.join(" · ");
+  logLine(`${item.icon ?? "🎁"} ${item.name} 사용${summaryText ? ` (${summaryText})` : ""}`);
+  diary(`${josa(item.name, "을/를")} 사용했다.${buff ? ` (${buff.label})` : ""}`);
+  return { applied, buff, summaryText };
+}
+
 // 효과를 적용하고 실제로 적용된 값을 돌려준다 (로그는 이 값으로 찍는다)
-function applyEffect(effect, { modifier = true } = {}) {
+function applyEffect(effect, { modifier = true, skipBuffs = false } = {}) {
   const mult = modifier ? growthMultiplier() : 1;
+  const buffs = skipBuffs ? [] : getActiveBuffs();
+  let stressShield = 0;
+  let staminaSave = 0;
+  let walletBonus = 0;
+  let allGrowth = 0;
+  let studyGrowth = 0;
+  let socialGrowth = 0;
+  buffs.forEach((b) => {
+    if (b.type === "stress_shield") stressShield = Math.max(stressShield, b.value || 0);
+    if (b.type === "move_stamina") staminaSave = Math.max(staminaSave, b.staminaSave || 0);
+    if (b.type === "wallet_bonus") walletBonus = Math.max(walletBonus, b.value || 0);
+    if (b.type === "all_growth") allGrowth = Math.max(allGrowth, b.value || 0);
+    if (b.type === "study_growth") studyGrowth = Math.max(studyGrowth, b.value || 0);
+    if (b.type === "social_growth") socialGrowth = Math.max(socialGrowth, b.value || 0);
+  });
+
   const applied = {};
   let halved = false;
   Object.entries(effect).forEach(([key, amount]) => {
     if (key === "wallet") {
-      state.character.wallet = Math.max(0, state.character.wallet + amount);
-      applied[key] = amount;
+      let delta = amount;
+      if (modifier && amount > 0 && walletBonus > 0) {
+        delta = Math.round((amount * (1 + walletBonus)) / 10) * 10;
+      }
+      state.character.wallet = Math.max(0, state.character.wallet + delta);
+      applied[key] = delta;
     } else if (key === "hunger" || key === "staminaNow" || key === "stress") {
-      state.character.condition[key] = Math.min(100, Math.max(0, state.character.condition[key] + amount));
-      applied[key] = amount;
+      let delta = amount;
+      if (key === "stress" && amount > 0 && stressShield > 0) {
+        delta = Math.max(1, Math.round(amount * (1 - stressShield)));
+      } else if (key === "staminaNow" && amount < 0 && staminaSave > 0) {
+        delta = Math.min(-1, Math.round(amount * (1 - staminaSave)));
+      }
+      state.character.condition[key] = Math.min(100, Math.max(0, state.character.condition[key] + delta));
+      applied[key] = delta;
     } else {
       let gain = amount;
-      if (amount > 0 && !NEGATIVE_STATS.has(key) && mult < 1) {
-        // 확률 반올림: +1이면 50% 확률로 0, +3이면 1 또는 2
-        const scaled = amount * mult;
-        gain = Math.floor(scaled) + (Math.random() < scaled - Math.floor(scaled) ? 1 : 0);
-        if (gain < amount) halved = true;
+      if (amount > 0 && !NEGATIVE_STATS.has(key)) {
+        let totalMult = mult;
+        if (modifier) {
+          let bonus = allGrowth;
+          if (STUDY_STAT_KEYS.has(key)) bonus = Math.max(bonus, studyGrowth);
+          if (SOCIAL_STAT_KEYS.has(key)) bonus = Math.max(bonus, socialGrowth);
+          totalMult *= 1 + bonus;
+        }
+        if (totalMult !== 1) {
+          // 확률 반올림: +1에 1.5배면 50% 확률로 +2, 0.5배면 50% 확률로 0
+          const scaled = amount * totalMult;
+          gain = Math.floor(scaled) + (Math.random() < scaled - Math.floor(scaled) ? 1 : 0);
+          if (mult < 1 && gain < amount) halved = true;
+        }
       }
       state.character.stats[key] = Math.min(100, Math.max(0, (state.character.stats[key] ?? 0) + gain));
       if (gain !== 0) applied[key] = gain;
@@ -3444,7 +3596,29 @@ function renderShop() {
 
   let hasAny = false;
 
-  // 1) 보유 중인 소비 아이템 (각 상점에서 구매한 아이템)
+  // 0) 현재 적용 중인 아이템 버프 효과
+  const activeBuffs = getActiveBuffs();
+  if (activeBuffs.length > 0) {
+    hasAny = true;
+    const head = document.createElement("li");
+    head.className = "inv-section-title";
+    head.textContent = "✨ 현재 적용 중인 아이템 효과";
+    el.appendChild(head);
+
+    activeBuffs.forEach((b) => {
+      const li = document.createElement("li");
+      li.className = "inv-buff-card";
+      li.innerHTML = `
+        <div class="item-row">
+          <span class="item-icon">${b.icon ?? "✨"}</span>
+          <span><strong>${b.name}</strong> <span class="store-tag buff">${buffRemainText(b.expiresDay)}</span><br><span class="muted">${b.label}</span></span>
+        </div>
+      `;
+      el.appendChild(li);
+    });
+  }
+
+  // 1) 보유 중인 소비·버프 아이템 (각 상점에서 구매한 아이템)
   const ownedIds = Array.isArray(state.ownedItems) ? state.ownedItems : [];
   if (ownedIds.length > 0) {
     const counts = {};
@@ -3463,29 +3637,30 @@ function renderShop() {
       el.appendChild(head);
 
       ownedEntries.forEach(({ item, count }) => {
+        const isBuff = item.useType === "buff" || !!item.buff;
         const li = document.createElement("li");
+        if (isBuff) li.className = "inv-buff-card";
         const itemRow = document.createElement("div");
         itemRow.className = "item-row";
+        const tagHtml = isBuff
+          ? `<span class="store-tag buff">버프 ${Math.max(1, Number(item.buff?.durationDays ?? 1))}일</span>`
+          : `<span class="store-tag instant">즉시</span>`;
         itemRow.innerHTML = `
           <span class="item-icon">${item.icon ?? "🎁"}</span>
-          <span><strong>${item.name}</strong> × ${count}<br><span class="muted">${item.description} (${effectText(item.effect)})</span></span>
+          <span><strong>${item.name}</strong> × ${count} ${tagHtml}<br><span class="muted">${item.description} (${itemEffectSummary(item)})</span></span>
         `;
 
         const useBtn = document.createElement("button");
         useBtn.type = "button";
         useBtn.className = "shop-buy-btn";
-        useBtn.textContent = "사용";
+        useBtn.textContent = isBuff ? "효과 발동" : "사용";
         useBtn.disabled = !!state.dayRunning;
         useBtn.addEventListener("click", () => {
           if (state.dayRunning) return;
-          const idx = state.ownedItems.indexOf(item.id);
-          if (idx < 0) return;
-          state.ownedItems.splice(idx, 1);
-          applyEffect(item.effect, { modifier: false });
-          renderStats(state.character);
-          renderShop();
-          saveGame();
-          showShopFeedback(`${item.icon ?? ""} ${item.name}을(를) 사용했다! (${effectText(item.effect)})`);
+          const res = useInventoryItem(item, { fromBag: true });
+          if (res) {
+            showShopFeedback(`${item.icon ?? ""} ${item.name}을(를) 사용했다!${res.summaryText ? ` (${res.summaryText})` : ""}`);
+          }
         });
 
         li.append(itemRow, useBtn);
@@ -3582,6 +3757,22 @@ function renderShop() {
     empty.className = "inv-empty-note";
     empty.textContent = "아직 가지고 있는 아이템이 없어요. 외출해서 동네 상점에서 아이템을 구매해 보세요!";
     el.appendChild(empty);
+  }
+
+  // 4) 동네 상점 안내 (현재 방문 가능한 상점 & 오픈 예정 상점)
+  const activeShops = state.shops ?? [];
+  const plannedShops = state.shopData?.plannedShops ?? [];
+  if (activeShops.length > 0) {
+    const guide = document.createElement("li");
+    guide.className = "inv-shop-guide";
+    const shopNames = activeShops.map((s) => `${s.icon ?? "🏪"} ${s.name}`).join(" · ");
+    const plannedNames = plannedShops.map((s) => s.name).join(" · ");
+    guide.innerHTML = `
+      <div><strong>🗺️ 거리 모험에서 찾아갈 수 있는 상점</strong></div>
+      <div>${shopNames}</div>
+      ${plannedNames ? `<div style="margin-top:4px;"><strong>🚧 오픈 예정</strong>: ${plannedNames}</div>` : ""}
+    `;
+    el.appendChild(guide);
   }
 }
 
@@ -6049,7 +6240,7 @@ window.showRoyLine3D = function showRoyLine3D(heading, body) {
 window.isWorld3DPaused = function isWorld3DPaused() {
   const evPanel = document.getElementById("event-panel");
   if (evPanel && !evPanel.hidden && evPanel.dataset.dismissKey !== "busStopArrival") return true;
-  for (const id of ["intro-panel", "scene-panel", "diary-overlay", "help-modal", "slot-modal", "sleep-fade"]) {
+  for (const id of ["intro-panel", "scene-panel", "diary-overlay", "help-modal", "slot-modal", "store-modal", "sleep-fade"]) {
     const el = document.getElementById(id);
     if (el && !el.hidden) return true;
   }
@@ -6132,6 +6323,368 @@ window.on3DHomeApproach = async function on3DHomeApproach() {
     renderHomeHub();
   }
   if (enterHome) await returnHomeFrom3D({ forcedBedtime: false });
+};
+
+// ════════════════════════════════════════════════════════════════════════════
+// ── 🛒 상점 시스템 (data/shops.json + data/items.json + item.csv 확장형 구조) ──
+// 새 상점(신세계백화점·현대백화점·이마트 청계천점·동네 문구점 등)은 data/shops.json에
+// 항목 하나만 추가하면 자동으로 3D 트리거와 구매 UI가 연결된다.
+// ════════════════════════════════════════════════════════════════════════════
+const STORE_FILTER_LABELS = {
+  all: "전체",
+  snack: "🍙 간식·회복",
+  study: "✏️ 학습·문구",
+  buff: "✨ 버프·특수",
+  clothing: "👕 옷·코디",
+};
+
+function initShopsFromData(shopData) {
+  state.shopData = shopData && typeof shopData === "object" ? shopData : { categories: {}, shops: [], plannedShops: [] };
+  const cats = state.shopData.categories || {};
+  const rawList = [
+    ...(Array.isArray(state.shopData.shops) ? state.shopData.shops : []),
+    ...(Array.isArray(state.shopData.plannedShops) ? state.shopData.plannedShops.filter((s) => s && s.enabled === true) : []),
+  ];
+  state.shops = rawList
+    .filter((s) => s && s.enabled !== false && (s.place3dId != null || (Array.isArray(s.entryPos) && s.entryPos.length >= 2)))
+    .map((s) => {
+      const cat = cats[s.category] || {};
+      return {
+        ...s,
+        categoryLabel: s.categoryLabel || cat.label || "상점",
+        icon: s.icon || cat.icon || "🏪",
+        speaker: s.speaker || cat.defaultSpeaker || "alba_kfc",
+        greeting: s.greeting || cat.defaultGreeting || "어서오세요! 필요한 물건을 둘러보세요~",
+        minutes: Number.isFinite(s.minutes) ? s.minutes : (cat.defaultMinutes ?? 5),
+      };
+    });
+  state.shopMap = Object.fromEntries(state.shops.map((s) => [s.id, s]));
+}
+
+function mergeShopsIntoTriggers() {
+  if (!state.world3dTriggers) state.world3dTriggers = { defaultRadiusRaw: 18, localTriggers: [] };
+  if (!Array.isArray(state.world3dTriggers.localTriggers)) state.world3dTriggers.localTriggers = [];
+  const existingShopIds = new Set(
+    state.world3dTriggers.localTriggers.filter((t) => t.kind === "shop").map((t) => t.id)
+  );
+  state.shops.forEach((shop) => {
+    if (existingShopIds.has(shop.id)) return;
+    state.world3dTriggers.localTriggers.push({
+      kind: "shop",
+      id: shop.id,
+      shopId: shop.id,
+      name: shop.name,
+      icon: shop.icon,
+      place3dId: shop.place3dId ?? null,
+      entryPos: shop.entryPos ?? null,
+      radiusRaw: shop.radiusRaw ?? 18,
+    });
+  });
+}
+
+function resolveShopCatalog(shop) {
+  const cat = state.shopData?.categories?.[shop.category] || {};
+  const itemIds = [
+    ...(Array.isArray(shop.itemIds) ? shop.itemIds : (Array.isArray(cat.defaultItemIds) ? cat.defaultItemIds : [])),
+    ...(Array.isArray(shop.extraItemIds) ? shop.extraItemIds : []),
+  ];
+  const seenItem = new Set();
+  const entries = [];
+  itemIds.forEach((id) => {
+    if (seenItem.has(id)) return;
+    seenItem.add(id);
+    const def = state.items.find((x) => x.id === id);
+    if (!def) return;
+    entries.push({
+      entryKind: "item",
+      id: def.id,
+      name: def.name,
+      icon: def.icon ?? "🎁",
+      category: def.category || (def.buff ? "buff" : "study"),
+      price: Math.max(0, Math.round((def.price ?? 0) * (1 - (shop.discount ?? 0)))),
+      description: def.description ?? "",
+      effectSummary: itemEffectSummary(def),
+      isBuff: def.useType === "buff" || !!def.buff,
+      buffDays: def.buff ? Math.max(1, Number(def.buff.durationDays ?? 1)) : 0,
+      eatNow: !!def.eatNow,
+      def,
+    });
+  });
+
+  const clothIds = [
+    ...(Array.isArray(shop.clothingIds) ? shop.clothingIds : (Array.isArray(cat.defaultClothingIds) ? cat.defaultClothingIds : [])),
+    ...(Array.isArray(shop.extraClothingIds) ? shop.extraClothingIds : []),
+  ];
+  const seenCloth = new Set();
+  clothIds.forEach((id) => {
+    if (seenCloth.has(id)) return;
+    seenCloth.add(id);
+    const c = (state.clothing ?? []).find((x) => x.id === id);
+    if (!c || !(c.price > 0)) return;
+    const slotIcon = (typeof WARDROBE_SLOTS !== "undefined"
+      ? WARDROBE_SLOTS.find((s) => s.id === c.slot)?.label.split(" ")[0]
+      : null) ?? "👕";
+    entries.push({
+      entryKind: "clothing",
+      id: c.id,
+      name: c.name,
+      icon: slotIcon,
+      category: "clothing",
+      price: Math.max(0, Math.round((c.price ?? 0) * (1 - (shop.discount ?? 0)))),
+      description: c.description ?? "",
+      effectSummary: Object.keys(c.effect ?? {}).length ? `착용 시 매일 ${signedEffectText(c.effect)}` : "멋진 코디 의상",
+      isBuff: false,
+      buffDays: 0,
+      eatNow: false,
+      def: c,
+    });
+  });
+
+  return entries;
+}
+
+function openStoreModal(shop) {
+  const modal = document.getElementById("store-modal");
+  const titleEl = document.getElementById("store-title");
+  const catBadgeEl = document.getElementById("store-cat-badge");
+  const greetEl = document.getElementById("store-greeting");
+  const walletEl = document.getElementById("store-wallet");
+  const regularEl = document.getElementById("store-regular");
+  const tabsEl = document.getElementById("store-tabs");
+  const fbEl = document.getElementById("store-feedback");
+  const gridEl = document.getElementById("store-grid");
+  const closeBtn = document.getElementById("store-close");
+  const closeX = document.getElementById("store-close-x");
+  if (!modal || !gridEl) return Promise.resolve(0);
+
+  const catalog = resolveShopCatalog(shop);
+  const availCats = ["all", ...new Set(catalog.map((e) => e.category))];
+  let activeCat = "all";
+  let boughtCount = 0;
+
+  if (titleEl) titleEl.textContent = `${shop.icon ?? "🏪"} ${shop.name}`;
+  if (catBadgeEl) catBadgeEl.textContent = shop.categoryLabel || "상점";
+  if (greetEl) greetEl.textContent = `"${shop.greeting}"`;
+  if (fbEl) { fbEl.hidden = true; fbEl.textContent = ""; }
+
+  const showFeedback = (msg) => {
+    if (!fbEl) return;
+    fbEl.hidden = false;
+    fbEl.textContent = msg;
+  };
+
+  const countOwnedItem = (id) => (state.ownedItems || []).filter((x) => x === id).length;
+  const isClothingBought = (id) => (state.wardrobe?.owned || []).includes(id);
+
+  const updateHeaderMeta = () => {
+    if (walletEl) walletEl.textContent = `💰 ${(state.character?.wallet ?? 0).toLocaleString()}원`;
+    const visits = state.collection?.shops?.[shop.name] ?? 0;
+    if (regularEl) {
+      if (visits > 0) {
+        regularEl.hidden = false;
+        regularEl.textContent = `🤝 단골 ${visits}회`;
+      } else {
+        regularEl.hidden = true;
+      }
+    }
+  };
+
+  const handlePurchase = (entry, { eatImmediate = false } = {}) => {
+    if (!state.character) return;
+    if (state.character.wallet < entry.price) {
+      showFeedback(`용돈이 부족해요! (${entry.price.toLocaleString()}원 필요)`);
+      return;
+    }
+    if (entry.entryKind === "clothing") {
+      const wardrobe = ensureWardrobeState();
+      if (wardrobe.owned.includes(entry.id)) {
+        showFeedback("이미 가지고 있는 옷이에요!");
+        return;
+      }
+      state.character.wallet = Math.max(0, state.character.wallet - entry.price);
+      wardrobe.owned.push(entry.id);
+      boughtCount += 1;
+      const bonus = window.onShopPurchase?.(shop.name) || "";
+      renderStats(state.character);
+      renderShop();
+      saveGame();
+      logLine(`${shop.name}에서 ${entry.name} 구매 (-${entry.price.toLocaleString()}원)`);
+      diary(`${shop.name}에서 ${josa(entry.name, "을/를")} 샀다!`);
+      showFeedback(`${entry.icon} ${entry.name}을(를) 구매했어요! 옷장과 '아이템 보기'에서 바로 입을 수 있어요.${bonus ? ` · 🤝 ${bonus}` : ""}`);
+      renderGrid();
+      return;
+    }
+
+    state.character.wallet = Math.max(0, state.character.wallet - entry.price);
+    boughtCount += 1;
+    const bonus = window.onShopPurchase?.(shop.name) || "";
+    if (eatImmediate) {
+      const res = useInventoryItem(entry.def, { fromBag: false });
+      logLine(`${shop.name}에서 ${entry.name} 바로 사용 (-${entry.price.toLocaleString()}원)`);
+      showFeedback(
+        `${entry.icon} ${entry.def.reaction || `${entry.name}을(를) 바로 먹었어요!`}${res?.summaryText ? ` (${res.summaryText})` : ""}${bonus ? ` · 🤝 ${bonus}` : ""}`
+      );
+    } else {
+      state.ownedItems.push(entry.id);
+      renderStats(state.character);
+      renderShop();
+      saveGame();
+      logLine(`${shop.name}에서 ${entry.name} 구매 (-${entry.price.toLocaleString()}원)`);
+      diary(`${shop.name}에 들러서 ${josa(entry.name, "을/를")} 샀다.`);
+      showFeedback(
+        `${entry.icon} ${entry.name}을(를) 가방에 담았어요! (-${entry.price.toLocaleString()}원 · 보유 ${countOwnedItem(entry.id)}개)${bonus ? ` · 🤝 ${bonus}` : ""}`
+      );
+    }
+    renderGrid();
+  };
+
+  const renderTabs = () => {
+    if (!tabsEl) return;
+    if (availCats.length <= 2) {
+      tabsEl.hidden = true;
+      tabsEl.innerHTML = "";
+      return;
+    }
+    tabsEl.hidden = false;
+    tabsEl.innerHTML = "";
+    availCats.forEach((catKey) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `store-tab-btn${activeCat === catKey ? " active" : ""}`;
+      btn.textContent = STORE_FILTER_LABELS[catKey] || catKey;
+      btn.addEventListener("click", () => {
+        activeCat = catKey;
+        renderTabs();
+        renderGrid();
+      });
+      tabsEl.appendChild(btn);
+    });
+  };
+
+  const renderGrid = () => {
+    updateHeaderMeta();
+    gridEl.innerHTML = "";
+    const filtered = activeCat === "all" ? catalog : catalog.filter((e) => e.category === activeCat);
+    if (!filtered.length) {
+      gridEl.innerHTML = `<p class="muted">진열된 상품이 없어요.</p>`;
+      return;
+    }
+    const wallet = state.character?.wallet ?? 0;
+    filtered.forEach((entry) => {
+      const card = document.createElement("div");
+      card.className = `store-item-card${entry.isBuff ? " is-buff" : ""}`;
+      const isCloth = entry.entryKind === "clothing";
+      const ownedCnt = isCloth ? (isClothingBought(entry.id) ? 1 : 0) : countOwnedItem(entry.id);
+      const typeTag = isCloth
+        ? `<span class="store-tag clothing">옷·착용</span>`
+        : entry.isBuff
+        ? `<span class="store-tag buff">버프 ${entry.buffDays}일</span>`
+        : `<span class="store-tag instant">즉시</span>`;
+      const ownedTag = ownedCnt > 0
+        ? `<span class="store-tag owned">${isCloth ? "보유 중" : `보유 ${ownedCnt}`}</span>`
+        : "";
+
+      card.innerHTML = `
+        <div class="store-item-top">
+          <span class="store-item-icon">${entry.icon}</span>
+          <div class="store-item-info">
+            <div class="store-item-title-row">
+              <span class="store-item-name"></span>
+              ${typeTag}
+              ${ownedTag}
+            </div>
+            <div class="store-item-desc"></div>
+            <div class="store-item-effect"></div>
+          </div>
+        </div>
+        <div class="store-item-bottom">
+          <span class="store-item-price">${entry.price.toLocaleString()}원</span>
+          <div class="store-item-actions"></div>
+        </div>
+      `;
+      card.querySelector(".store-item-name").textContent = entry.name;
+      card.querySelector(".store-item-desc").textContent = entry.description;
+      card.querySelector(".store-item-effect").textContent = entry.effectSummary;
+
+      const actions = card.querySelector(".store-item-actions");
+      const canAfford = wallet >= entry.price;
+
+      if (entry.eatNow) {
+        const eatBtn = document.createElement("button");
+        eatBtn.type = "button";
+        eatBtn.className = "store-btn eat";
+        eatBtn.textContent = "바로 먹기";
+        eatBtn.disabled = !canAfford;
+        eatBtn.addEventListener("click", () => handlePurchase(entry, { eatImmediate: true }));
+        actions.appendChild(eatBtn);
+      }
+
+      const buyBtn = document.createElement("button");
+      buyBtn.type = "button";
+      buyBtn.className = "store-btn";
+      if (isCloth && ownedCnt > 0) {
+        buyBtn.textContent = "보유 중";
+        buyBtn.disabled = true;
+      } else {
+        buyBtn.textContent = entry.eatNow ? "가방에 담기" : "구매";
+        buyBtn.disabled = !canAfford;
+        buyBtn.addEventListener("click", () => handlePurchase(entry, { eatImmediate: false }));
+      }
+      actions.appendChild(buyBtn);
+      gridEl.appendChild(card);
+    });
+  };
+
+  renderTabs();
+  renderGrid();
+  modal.hidden = false;
+
+  return new Promise((resolve) => {
+    const finish = () => {
+      modal.hidden = true;
+      closeBtn?.removeEventListener("click", finish);
+      closeX?.removeEventListener("click", finish);
+      modal.removeEventListener("click", onBackdrop);
+      window.removeEventListener("keydown", onKey);
+      resolve(boughtCount > 0 ? (shop.minutes || 5) : 0);
+    };
+    const onBackdrop = (ev) => {
+      if (ev.target === modal) finish();
+    };
+    const onKey = (ev) => {
+      if (ev.key === "Escape") finish();
+    };
+    closeBtn?.addEventListener("click", finish);
+    closeX?.addEventListener("click", finish);
+    modal.addEventListener("click", onBackdrop);
+    window.addEventListener("keydown", onKey);
+  });
+}
+
+async function visitShop3D(shop, clock, { skipConfirm = false } = {}) {
+  if (!shop) return 0;
+  if (!skipConfirm) {
+    const enter = await presentChoice(
+      "event-panel",
+      `${shop.icon ?? "🏪"} ${shop.name}`,
+      [
+        { label: `${shop.icon ?? "🛒"} 들어가서 쇼핑하기`, value: true },
+        { label: "🚶 그냥 지나가기", value: false },
+      ],
+      {
+        body: `${minutesToClock(clock)} · ${shop.name} (${shop.categoryLabel}) 앞이다. 들어가 볼까?\n(보유 용돈 ${(state.character?.wallet ?? 0).toLocaleString()}원)`,
+        speaker: "iroi",
+        instant: true,
+      }
+    );
+    if (!enter) return 0;
+  }
+  if (shop.introId) await maybeShowIntro(shop.introId);
+  return openStoreModal(shop);
+}
+window.openShopById = (shopId) => {
+  const shop = state.shopMap?.[shopId];
+  return shop ? openStoreModal(shop) : Promise.resolve(0);
 };
 
 // ════════════════════════════════════════════════════════════════════════════
@@ -6324,6 +6877,10 @@ async function runSchoolAt3D() {
 function triggerOptionLabel(trig) {
   if (trig.kind === "school") return "🏫 금북초등학교";
   if (trig.kind === "library") return "📚 성동구립금호도서관";
+  if (trig.kind === "shop") {
+    const shop = state.shopMap?.[trig.shopId || trig.id];
+    return `${shop?.icon ?? trig.icon ?? "🏪"} ${shop?.name ?? trig.name ?? trig.id}`;
+  }
   if (trig.kind === "convenience") return `🏪 ${trig.name || "편의점"}`;
   if (trig.kind === "park") return `🌳 ${trig.name || "공원"}`;
   if (trig.kind === "academy") {
@@ -6358,8 +6915,9 @@ window.on3DPlaceTrigger = async function on3DPlaceTrigger(triggers) {
   let takeShuttleHome = false;
   try {
     let trig = applicable[0];
-    // 롯데마트(하이파이브미술+롯데리아), 아담리즈·CU 등 복합 건물은 선택지로 분기
-    if (applicable.length > 1) {
+    const pickedFromMenu = applicable.length > 1;
+    // 롯데마트(쇼핑+하이파이브미술+롯데리아), 아담리즈·CU 등 복합 건물은 선택지로 분기
+    if (pickedFromMenu) {
       const pick = await presentChoice(
         "event-panel",
         "🏢 어디로 들어갈까?",
@@ -6378,6 +6936,12 @@ window.on3DPlaceTrigger = async function on3DPlaceTrigger(triggers) {
 
     if (trig.kind === "school") {
       await runSchoolAt3D();
+    } else if (trig.kind === "shop") {
+      const shop = state.shopMap?.[trig.shopId || trig.id];
+      if (shop) {
+        const mins = await visitShop3D(shop, state.dayClock, { skipConfirm: pickedFromMenu });
+        state.dayClock = Math.min(BEDTIME_MIN, state.dayClock + (mins || 0));
+      }
     } else if (trig.kind === "academy") {
       const academy = state.academies.find((a) => a.id === trig.id);
       if (!academy) return;
@@ -8187,6 +8751,7 @@ async function main() {
     parkFriends,
     travel,
     world3dTriggers,
+    shopData,
     friendDefs,
     dreamDefs,
   ] = await Promise.all([
@@ -8209,12 +8774,15 @@ async function main() {
     loadJSON("data/park_friends.json"),
     loadJSON("data/travel.json"),
     loadJSON("data/world3d_triggers.json").catch(() => null),
+    loadJSON("data/shops.json").catch(() => null),
     loadJSON("data/friends.json").catch(() => []),
     loadJSON("data/dreams.json").catch(() => []),
   ]);
   state.parkFriends = parkFriends;
   state.travel = travel;
   state.world3dTriggers = world3dTriggers;
+  initShopsFromData(shopData);
+  mergeShopsIntoTriggers();
   state.friendDefs = Array.isArray(friendDefs) ? friendDefs : [];
   state.dreamDefs = Array.isArray(dreamDefs) ? dreamDefs : [];
   registerFriendPortraits();
