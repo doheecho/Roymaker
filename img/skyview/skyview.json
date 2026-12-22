@@ -273,11 +273,11 @@
  },
  "models/asset_금파힐정문.glb": {
   "file": "img/skyview/asset_금파힐정문.webp",
-  "hash": "a662c69dcd",
+  "hash": "8dad028234",
   "minX": -14.289,
-  "minZ": -16.801,
+  "minZ": -16.8,
   "width": 27.333,
-  "depth": 19
+  "depth": 23.333
  },
  "models/asset_금파힐정문문주.glb": {
   "file": "img/skyview/asset_금파힐정문문주.webp",
@@ -1897,7 +1897,7 @@
  },
  "models/place_금파힐후문.glb": {
   "file": "img/skyview/place_금파힐후문.webp",
-  "hash": "e602e48cab",
+  "hash": "2745bc377f",
   "minX": -11.615,
   "minZ": -3.75,
   "width": 23.333,
