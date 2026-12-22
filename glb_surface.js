@@ -37,6 +37,11 @@ export function createGlbSurface({ scene, worldScale, isExcluded = () => false }
   const _box = new THREE.Box3();
 
   // walk_collision.js와 같은 기준으로 정적 메시를 모은다(고정된 것 + userData.collide 묶음 안)
+  // 모아 둔 뒤에 숨겨진 메시(모델이 붙어 사라진 임시 상자 등)는 칸을 계산할 때 건너뛴다
+  function shownNow(o) {
+    for (let q = o; q; q = q.parent) if (!q.visible) return false;
+    return true;
+  }
   function walkCandidates(fn) {
     const rec = (o, flagged) => {
       if (!o.visible) return;
@@ -85,9 +90,14 @@ export function createGlbSurface({ scene, worldScale, isExcluded = () => false }
     });
     return out;
   }
+  // 정적 메시 "구성"의 지문 — 개수만 보면 하나가 숨고 다른 게 생길 때(임시 상자 → 실제 모델 등) 못 알아채서
+  // 사라진 물체가 벽으로 남았다(금파힐 후문). 그래서 메시 번호·인스턴스 수·놓인 자리까지 섞어 본다.
   function staticSignature() {
     let n = 0;
-    walkCandidates((o) => { n += o.isInstancedMesh ? 1000 + o.count : 1; });
+    walkCandidates((o) => {
+      const e = o.matrixWorld.elements;
+      n = (n * 31 + o.id * 7 + (o.isInstancedMesh ? o.count * 131 : 0) + Math.round(e[12] * 10) * 3 + Math.round(e[14] * 10)) % 2147483647;
+    });
     return n;
   }
 
@@ -183,6 +193,7 @@ export function createGlbSurface({ scene, worldScale, isExcluded = () => false }
     const key = cx + "," + cz;
     for (const m of meshes) {
       if (m.maxx < ox || m.minx > ex || m.maxz < oz || m.minz > ez) continue;
+      if (!shownNow(m.mesh)) continue;
       const mesh = m.mesh, g = mesh.geometry;
       if (mesh.isInstancedMesh) {
         const ib = instanceBoxes(mesh);

@@ -16,7 +16,7 @@
 //   정적 메시 수가 바뀌면 계산해 둔 것을 버리고 다시 한다.
 import * as THREE from "three";
 
-export function createWalkCollision({ scene, worldScale, groundHeightAt, surfaceBelow = null, isExcluded = () => false }) {
+export function createWalkCollision({ scene, worldScale, groundHeightAt, surfaceBelow = null, isExcluded = () => false, overheadOpen = null }) {
   const WS = worldScale;
   const CELL = 0.4 * WS; // 칸 한 변(실제 0.4m)
   const CH = 48; // 칸 묶음 한 변의 칸 수
@@ -37,6 +37,11 @@ export function createWalkCollision({ scene, worldScale, groundHeightAt, surface
   const _box = new THREE.Box3();
 
   // 정적 메시(고정된 것) + userData.collide 표시가 달린 묶음(거리에 따라 불러오는 건물) 안의 메시
+  // 모아 둔 뒤에 숨겨진 메시(모델이 붙어 사라진 임시 상자 등)는 칸을 계산할 때 건너뛴다
+  function shownNow(o) {
+    for (let q = o; q; q = q.parent) if (!q.visible) return false;
+    return true;
+  }
   function walkCandidates(fn) {
     const rec = (o, flagged) => {
       if (!o.visible) return;
@@ -87,9 +92,14 @@ export function createWalkCollision({ scene, worldScale, groundHeightAt, surface
     instBoxCache.set(mesh, c);
     return c;
   }
+  // 정적 메시 "구성"의 지문 — 개수만 보면 하나가 숨고 다른 게 생길 때(임시 상자 → 실제 모델 등) 못 알아채서
+  // 사라진 물체가 벽으로 남았다(금파힐 후문). 그래서 메시 번호·인스턴스 수·놓인 자리까지 섞어 본다.
   function staticSignature() {
     let n = 0;
-    walkCandidates((o) => { n += o.isInstancedMesh ? 1000 + o.count : 1; });
+    walkCandidates((o) => {
+      const e = o.matrixWorld.elements;
+      n = (n * 31 + o.id * 7 + (o.isInstancedMesh ? o.count * 131 : 0) + Math.round(e[12] * 10) * 3 + Math.round(e[14] * 10)) % 2147483647;
+    });
     return n;
   }
 
@@ -184,18 +194,23 @@ export function createWalkCollision({ scene, worldScale, groundHeightAt, surface
         const k = iz * CH + ix;
         grid[k] |= 1 << li;
         if (ymax > tops[k]) tops[k] = ymax; // 이 칸에서 가장 높은 벽 꼭대기
+        if (y < curBottoms[k]) curBottoms[k] = y; // 이 칸에서 가장 낮게 잘린 벽 높이(머리 위 보 판정용)
       }
     }
   }
 
+  let curBottoms = null;
   function buildChunk(cx, cz) {
     const grid = new Uint8Array(CH * CH);
     const tops = new Float32Array(CH * CH).fill(-Infinity);
+    const bottoms = new Float32Array(CH * CH).fill(Infinity);
+    curBottoms = bottoms;
     const ox = cx * CHW, oz = cz * CHW;
     const ex = ox + CHW, ez = oz + CHW;
     const key = cx + "," + cz;
     for (const m of meshes) {
       if (m.maxx < ox || m.minx > ex || m.maxz < oz || m.minz > ez) continue;
+      if (!shownNow(m.mesh)) continue;
       const mesh = m.mesh, g = mesh.geometry;
       if (mesh.isInstancedMesh) {
         const ib = instanceBoxes(mesh);
@@ -214,7 +229,7 @@ export function createWalkCollision({ scene, worldScale, groundHeightAt, surface
         for (const t of list) { triVerts(g, t, mesh.matrixWorld, _a, _b, _c); stampTri(grid, tops, ox, oz, _a, _b, _c); }
       }
     }
-    return { grid, tops };
+    return { grid, tops, bottoms };
   }
 
   function chunkAt(x, z) {
@@ -246,6 +261,7 @@ export function createWalkCollision({ scene, worldScale, groundHeightAt, surface
   //   단, 올라설 바닥이 실제로 있는 곳만 — 밟을 데가 없는 낮은 난간을 뚫고 가지 않게
   //   surfaceBelow 로 그 자리에 디딜 면이 있는지 확인한다.
   const TOP_EPS = 0.05 * WS;
+  const HEAD_CLEAR = 1.6; // 발에서 이 높이(실제 m)보다 위에서 시작하는 벽은 머리 위라 안 막는다
   function blocked(x, z, footHeightRaw = 0, footWorldY = null, stepUp = 0) {
     let mask = 0;
     for (let li = 0; li < LEVELS.length; li++) {
@@ -258,6 +274,10 @@ export function createWalkCollision({ scene, worldScale, groundHeightAt, surface
       if (!(ck.grid[k] & mask)) continue;
       if (footWorldY !== null) {
         if (footWorldY >= ck.tops[k] - TOP_EPS) continue;        // 이미 그 위에 올라서 있다
+        // 그 칸의 벽이 머리보다 위에서 시작하면(문 위 간판 보·처마·육교 밑) 그 밑으로 지나간다.
+        // (벽은 "벽 밑 바닥" 기준으로 잘라 찍는데, 보 밑의 작은 턱을 바닥으로 잡으면 보가 발 높이 벽으로 찍혔다)
+        // 단, 정말 밑이 뚫려 있는지(위로 쏜 광선이 보 밑면에 닿는지) 확인한다 — 높은 월대 옆면은 그대로 막힌다
+        if (overheadOpen && footWorldY + HEAD_CLEAR * WS < ck.bottoms[k] && overheadOpen(px, pz, footWorldY, ck.bottoms[k])) continue;
         if (stepUp > 0 && ck.tops[k] <= footWorldY + stepUp && surfaceBelow) {
           const top = surfaceBelow(px, pz, footWorldY + stepUp);  // 올라설 바닥이 있나
           if (top !== null && top > footWorldY + TOP_EPS) continue;

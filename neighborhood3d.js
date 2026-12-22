@@ -17,8 +17,8 @@ import * as TS from "./terrain_shapes.js?v=20261207b";
 import { BG_HOUSES, BG_HOUSE_TINTS } from "./bg_houses_data.js?v=20261207a";
 import { buildBgHouses, bakeGlbGeometry } from "./bg_houses.js?v=20261212b";
 import { createCityFill } from "./city_fill.js?v=20261212c";
-import { createWalkCollision } from "./walk_collision.js?v=20261220a";
-import { createGlbSurface } from "./glb_surface.js?v=20261220a";
+import { createWalkCollision } from "./walk_collision.js?v=20261222a";
+import { createGlbSurface } from "./glb_surface.js?v=20261222a";
 import { buildAptComplexes, getLowAptKit } from "./apt_complexes.js?v=20261220a";
 
 let bgHouseSystem = null;
@@ -10995,6 +10995,7 @@ function onPlaceModelReady(entry, gltf) {
       if (curDist > modelUnloadRangeFor(entry.place.id)) return;
       const model = gltf.scene;
       const doorPivots = tagPlaceDoorPivots(model); // 움직이는 문짝(…Pivot/…Hinge)은 합치기·지형 맞추기·충돌에서 뺀다
+      const barrierArms = tagBarrierArms(model);    // 주차 차단기 팔(Boom_Arm_*/Barrier_Arm_*)도 마찬가지
       const modelScale = WORLD_SCALE * placeScaleRatio(entry.place);
       model.scale.setScalar(modelScale);
       model.position.set(entry.px, 0, entry.pz);
@@ -11091,8 +11092,16 @@ function onPlaceModelReady(entry, gltf) {
       }
       entry.loadedModel = model;
       if (doorPivots.length) setupPlaceDoors(entry, model, doorPivots);
+      if (barrierArms.length) setupBarrierArms(entry, model, barrierArms);
       fitShopToModel(entry); // 입간판이 건물 안에 들어갔으면 옮기고, 문 닫은 시간엔 셔터
       if (entry.placeholder) entry.placeholder.visible = false;
+      resetWalkGrids(); // 임시 상자가 사라지고 실제 모델이 붙었으니 충돌·바닥 격자를 새로 잰다
+}
+// 충돌 격자·GLB 바닥 격자를 비운다(로이 둘레부터 한 프레임에 한 칸씩 다시 계산된다)
+function resetWalkGrids() {
+  overheadMemo.clear();
+  walkCollision?.reset();
+  glbSurface?.reset();
 }
 
 const PARKHILLS_NOCAST_RE = /^(?:Walk_1F_Building|Walk_Promenade_Ramp|Walk_Upper_Deck|Walk_Lower_Deck|Walk_Roads|Walk_EastPortal_Driveway|Shop_105_Emart24_Shinhyup_Ads|Lower_Deck_TopSurface|Upper_Deck_TopSurface|Internal_Roads_And_Walkways|Promenade_Main_L_Path|EastPortal2_SlopedDriveway|NW_Community_RoofGarden|RoundPark_StripedFloor|Smooth_Ground_Transition_Aprons|SmoothSlope_|SmoothApron_|Shop105_RoofTerrace|NorthShop_RoofTerrace|Walkway_1F_(?:Base)?Deck|Walkway_NE_CircularPath)/i;
@@ -11194,6 +11203,7 @@ function updateModelStreaming(dt) {
       markShadowCandidatesDirty(); // 건물이 치워졌으니 그림자 후보 목록을 다시 모은다
       removeShopShutter(entry);
       if (entry.placeholder) entry.placeholder.visible = true;
+      resetWalkGrids();
     }
   });
   want.sort((a, b) => a.streamDist - b.streamDist);
@@ -13988,6 +13998,34 @@ function glbSurfaceBelow(x, z, y) {
   return glbSurface ? glbSurface.topBelow(x, z, y) : null;
 }
 let walkCollision = null;
+// 머리 위 벽(문 상판 보·간판·처마) 밑이 정말 뚫려 있나 — 그 칸을 가로지르는 짧은 수평 광선을 허리·가슴
+// 높이에서 네 방향으로 쏴 본다. 하나도 안 맞으면 로이 몸이 지나갈 자리가 비어 있는 것(보 밑).
+// 높은 월대·담장 옆이면 몸통 높이에 그 옆면이 있어서 광선이 맞고, 그대로 막힌다.
+const _ovRay = new THREE.Raycaster(), _ovD = new THREE.Vector3(), _ovO = new THREE.Vector3();
+const overheadMemo = new Map();
+const OV_DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+function overheadOpen(x, z, footY, bottomY) {
+  const W = WORLD_SCALE, C = 0.4 * W;
+  const key = Math.floor(x / C) + "," + Math.floor(z / C) + "," + Math.round(footY / (0.3 * W));
+  if (overheadMemo.has(key)) return overheadMemo.get(key);
+  const targets = [];
+  for (const e of modelStreamEntries) {
+    if (e.loadedModel && Math.hypot(e.px - x, e.pz - z) < 60 * W) targets.push(e.loadedModel);
+  }
+  let open = true;
+  outer: for (const h of [0.5, 1.1]) {
+    for (const [dx, dz] of OV_DIRS) {
+      _ovO.set(x - dx * 0.6 * W, footY + h * W, z - dz * 0.6 * W);
+      _ovD.set(dx, 0, dz);
+      _ovRay.set(_ovO, _ovD);
+      _ovRay.far = 1.2 * W;
+      if (targets.length && _ovRay.intersectObjects(targets, true).length) { open = false; break outer; }
+    }
+  }
+  if (overheadMemo.size > 20000) overheadMemo.clear();
+  overheadMemo.set(key, open);
+  return open;
+}
 const placeDoorEntries = new Set(); // 🚪 여닫이 문이 있는 건물(파일 끝 '여닫이 문' 참고)
 function initWalkCollision() {
   if (walkCollision || !scene) return;
@@ -13997,6 +14035,7 @@ function initWalkCollision() {
     worldScale: WORLD_SCALE,
     groundHeightAt: (x, z) => groundHeightAt(x, z),
     surfaceBelow: glbSurfaceBelow,
+    overheadOpen,
     // 지형(산·언덕 경사면)과 물은 벽이 아니다 — 지형 단차는 TERRAIN_STEP_MAX 규칙이 맡는다
     isExcluded: (o) => {
       if (waterMeshes.includes(o)) return true;
@@ -14802,6 +14841,7 @@ function animate() {
   updateCollection3D(dt); // 🏅 동네 도감·서울 명소·숨은 고양이·보물상자(collection.js)
   updateSeoulDowntown(dt); // 🏯 광화문 수문장 교대식·광장 관광객·12·23 분수
   updatePlaceDoors(dt); // 🚪 궁궐 문: 로이가 다가가면 가는 쪽으로 열린다
+  updateBarrierArms(dt); // 🚧 아파트 정문·후문 차단기: 차나 로이가 오면 올라갔다가 지나가면 내려온다
   cityFill?.update(character?.position); // 주변 칸 자동 채움(프레임당 시간 예산 안에서 한 칸씩)
   // 라벨·건물 보이기/숨기기는 캐릭터가 움직여야만 바뀌니 0.2초마다만 확인한다
   visibilityTimer += dt;
@@ -18982,6 +19022,8 @@ function buildBikeShareStations() {
   const avoid = [];
   (roadMarkings?.crossings || []).forEach((c) => avoid.push([c.x * W, c.z * W, 15 * W]));
   PLACES.forEach((p) => { if (p.type === "버스정류장") avoid.push([p.x * W, p.z * W, 15 * W]); });
+  // 아파트 정문·후문 앞 진입로(단지 안 차도)에는 대여소를 두지 않는다
+  PLACES.forEach((p) => { if (/(?:정문|후문)/.test(p.name || "")) avoid.push([p.x * W, p.z * W, 35 * W]); });
   const stations = [];
   const MIN_GAP = 220 * W, MIN_SW = 4.2 * W;
   const frames = [], wheels = [], baskets = [], posts = [], rails = [], kiosks = [], kioskTops = [], signs = [];
@@ -24123,5 +24165,95 @@ function updatePlaceDoors(dt) {
     try {
       playTone({ freq: 210, freqEnd: 150, type: "sawtooth", dur: 0.55, gain: 0.025, attack: 0.05, filter: 900 });
     } catch {}
+  }
+}
+
+
+// ── 🚧 주차 차단기(아파트 정문·후문) ─────────────────────────────────────
+// GLB 안 이름이 Boom_Arm_… / Barrier_Arm_… 인 메시를 차단기 팔로 본다. 팔 메시는 가운데가 기준점이라,
+// 팔 끝 중 "팔 두 개 사이 한가운데"(차단기 함체·무인 정산기 자리)에 가까운 끝을 경첩으로 삼아 들어 올린다.
+// 차(진입·진출 차량)나 로이가 팔 앞뒤로 다가오면 올라가고, 다 지나가서 아무도 없으면 천천히 내려온다.
+const BARRIER_ARM_RE = /^(?:Boom_Arm|Barrier_Arm)/i;
+const BARRIER_OPEN = THREE.MathUtils.degToRad(84);
+const barrierEntries = new Set();
+function tagBarrierArms(model) {
+  const arms = [];
+  model.traverse((o) => {
+    if (!o.isMesh || !BARRIER_ARM_RE.test(o.name || "")) return;
+    o.userData._nbDoor = true;     // 합치기·지형 맞추기·소품 정리(Barrier_ 이름)에서 뺀다
+    o.userData.noCollide = true;   // 내려와 있어도 로이를 막지 않는다(다가가면 어차피 올라간다)
+    arms.push(o);
+  });
+  return arms;
+}
+function setupBarrierArms(entry, model, arms) {
+  model.updateMatrixWorld(true);
+  // 팔들 가운데(부모 좌표) — 함체가 있는 쪽
+  const centers = arms.map((a) => a.position.clone());
+  const mid = centers.reduce((acc, v) => acc.add(v), new THREE.Vector3()).multiplyScalar(1 / centers.length);
+  const out = [];
+  const box = new THREE.Box3(), inv = new THREE.Matrix4(), c = new THREE.Vector3();
+  for (const arm of arms) {
+    const parent = arm.parent;
+    if (!parent) continue;
+    // 팔 길이(부모 좌표 x 방향): 메시 상자를 부모 좌표로 옮겨 잰다
+    inv.copy(parent.matrixWorld).invert();
+    box.setFromObject(arm);
+    let lo = Infinity, hi = -Infinity, zLo = Infinity, zHi = -Infinity;
+    for (let i = 0; i < 8; i++) {
+      c.set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).applyMatrix4(inv);
+      lo = Math.min(lo, c.x); hi = Math.max(hi, c.x); zLo = Math.min(zLo, c.z); zHi = Math.max(zHi, c.z);
+    }
+    if (hi - lo < 0.5) continue;
+    // 경첩 = 가운데(mid)에 가까운 끝. 팔이 경첩에서 +x로 뻗으면 dir=+1
+    const hingeX = arms.length > 1 ? (Math.abs(lo - mid.x) < Math.abs(hi - mid.x) ? lo : hi) : hi;
+    const dir = hingeX === lo ? 1 : -1;
+    const pivot = new THREE.Group();
+    pivot.name = arm.name + "_Pivot";
+    pivot.position.set(hingeX, arm.position.y, arm.position.z);
+    parent.add(pivot);
+    pivot.updateMatrixWorld(true);
+    pivot.attach(arm); // 월드 자리 그대로 경첩 밑으로
+    arm.matrixAutoUpdate = true;
+    pivot.matrixAutoUpdate = true;
+    out.push({ pivot, arm, dir, len: hi - lo, zMid: (zLo + zHi) / 2, parentInv: parent.matrixWorld.clone().invert(), angle: 0, target: 0, holdT: 0 });
+  }
+  if (!out.length) return;
+  entry.barriers = out;
+  barrierEntries.add(entry);
+}
+const _barV = new THREE.Vector3();
+function updateBarrierArms(dt) {
+  if (!barrierEntries.size) return;
+  const W = WORLD_SCALE;
+  for (const entry of barrierEntries) {
+    if (!entry.loadedModel || !entry.barriers) { if (!entry.loadedModel) barrierEntries.delete(entry); continue; }
+    const near = character && Math.hypot(character.position.x - entry.px, character.position.z - entry.pz) < 80 * W;
+    // 근처 차량만 추려 둔다
+    const nearCars = near ? cars.filter((car) => car.active && Math.hypot(car.x - entry.px, car.z - entry.pz) < 40 * W) : [];
+    for (const b of entry.barriers) {
+      let want = false;
+      if (near) {
+        const test = (wx, wz, zRange) => {
+          _barV.set(wx, 0, wz).applyMatrix4(b.parentInv);
+          const along = (_barV.x - b.pivot.position.x) * b.dir; // 경첩에서 팔 끝 쪽으로
+          return along > -1.0 && along < b.len + 1.0 && Math.abs(_barV.z - b.zMid) < zRange;
+        };
+        if (character && test(character.position.x, character.position.z, 3.2)) want = true;
+        if (!want && mom?.visible && test(mom.position.x, mom.position.z, 3.2)) want = true;
+        if (!want) for (const car of nearCars) { if (test(car.x, car.z, 7)) { want = true; break; } }
+      }
+      // 다 지나가도 바로 내리지 않고 잠깐 기다렸다 내린다
+      if (want) b.holdT = 1.2; else b.holdT = Math.max(0, b.holdT - dt);
+      b.target = b.holdT > 0 ? BARRIER_OPEN : 0;
+      const prev = b.angle;
+      const rate = b.target > b.angle ? 2.2 : 1.1; // 올라갈 땐 빠르게, 내려올 땐 천천히(rad/s)
+      b.angle += Math.max(-rate * dt, Math.min(rate * dt, b.target - b.angle));
+      if (b.angle !== prev) {
+        b.pivot.rotation.z = b.dir * b.angle; // 팔 끝이 위로
+        b.pivot.updateMatrix();
+        b.pivot.updateMatrixWorld(true);
+      }
+    }
   }
 }
