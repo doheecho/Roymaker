@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Gaegu:wght@400;700&family=Gowun+Dodum&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261221a">
+<link rel="stylesheet" href="style.css?v=20261222a">
 </head>
 <body>
   <header>
@@ -36,6 +36,7 @@
       </div>
       <div id="stats"></div>
       <div id="condition"></div>
+      <div id="active-buffs-bar" class="active-buffs-bar" hidden></div>
 
       <nav class="nav-buttons">
         <button type="button" class="nav-btn active" data-view="home">🏠 내 방</button>
@@ -437,6 +438,32 @@
     </div>
   </div>
 
+  <div id="store-modal" class="help-modal" hidden>
+    <div class="help-card store-card" role="dialog" aria-modal="true" aria-labelledby="store-title">
+      <div class="store-head">
+        <div class="store-head-left">
+          <h3 id="store-title">🛒 상점</h3>
+          <span id="store-cat-badge" class="store-cat-badge"></span>
+        </div>
+        <button type="button" id="store-close-x" class="settings-back-btn" aria-label="상점 나가기">✕</button>
+      </div>
+      <div class="store-meta-bar">
+        <div id="store-greeting" class="store-greeting"></div>
+        <div class="store-wallet-wrap">
+          <span id="store-wallet" class="store-wallet">💰 0원</span>
+          <span id="store-regular" class="store-regular" hidden></span>
+        </div>
+      </div>
+      <div id="store-tabs" class="store-tabs" hidden></div>
+      <p id="store-feedback" class="store-feedback" hidden></p>
+      <div id="store-grid" class="store-grid"></div>
+      <div class="store-foot">
+        <p class="store-foot-tip">🎒 구매한 아이템은 왼쪽 <b>아이템 보기</b> 메뉴에서 언제든 사용·착용할 수 있어요.</p>
+        <button type="button" id="store-close" class="help-close">나가기</button>
+      </div>
+    </div>
+  </div>
+
   <div id="diary-overlay" class="diary-overlay" hidden>
     <article class="diary-note" aria-labelledby="diary-title">
       <header class="diary-head">
@@ -473,8 +500,8 @@
     }
   </script>
   <script type="module" src="neighborhood3d.js?v=20261222j"></script>
-  <script src="main.js?v=20261220e"></script>
-  <script src="collection.js?v=20261222a"></script>
+  <script src="main.js?v=20261222a"></script>
+  <script src="collection.js?v=20261222b"></script>
   <script src="subway.js?v=20261218s"></script>
   <script>
     if ("serviceWorker" in navigator) {

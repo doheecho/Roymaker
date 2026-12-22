@@ -9,16 +9,12 @@
 
     { "kind": "academy", "id": "taebi_kts_taekwonschool", "place3dId": 25, "radiusRaw": 18 },
     { "kind": "academy", "id": "adam_leeds_math_seongdong", "place3dId": 29, "radiusRaw": 18, "sharedWith": ["cu"] },
-    { "kind": "academy", "id": "hi5_art_seongdong", "place3dId": 27, "radiusRaw": 26, "sharedWith": ["lotteria"] },
+    { "kind": "academy", "id": "hi5_art_seongdong", "place3dId": 27, "radiusRaw": 26, "sharedWith": ["lotteria", "lotte_mart"] },
     { "kind": "academy", "id": "cna_nonsul_haengdang", "place3dId": 73, "radiusRaw": 22 },
-
-    { "kind": "convenience", "id": "emart24", "name": "이마트24", "introId": "emart24_005", "place3dId": 5, "radiusRaw": 16 },
-    { "kind": "convenience", "id": "cu", "name": "CU", "introId": "cu", "place3dId": 29, "radiusRaw": 18, "sharedWith": ["adam_leeds_math_seongdong"] },
 
     { "kind": "hotplace", "id": "snackbar", "place3dId": 30, "radiusRaw": 16 },
     { "kind": "hotplace", "id": "kfc", "place3dId": 207, "radiusRaw": 18 },
-    { "kind": "hotplace", "id": "lotteria", "place3dId": 27, "radiusRaw": 26, "sharedWith": ["hi5_art_seongdong"] },
-    { "kind": "hotplace", "id": "stationery", "place3dId": 224, "radiusRaw": 16, "note": "임시로 대림상가 매핑 — 추후 문구점 좌표로 변경" },
+    { "kind": "hotplace", "id": "lotteria", "place3dId": 27, "radiusRaw": 26, "sharedWith": ["hi5_art_seongdong", "lotte_mart"] },
     { "kind": "hotplace", "id": "momstouch", "place3dId": 212, "radiusRaw": 16, "note": "임시로 신금호역 북측 상가 매핑" },
 
     { "kind": "park", "id": "park_nongol", "name": "논골새싹공원", "place3dId": 253, "radiusRaw": 28 },

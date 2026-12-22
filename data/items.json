@@ -1,67 +1,369 @@
 [
   {
+    "id": "gimbap",
+    "name": "삼각김밥",
+    "icon": "🍙",
+    "category": "snack",
+    "useType": "instant",
+    "eatNow": true,
+    "price": 1200,
+    "effect": {
+      "hunger": -25
+    },
+    "reaction": "든든하다! 이제 다시 힘내서 뛰어다닐 수 있겠어~",
+    "description": "배고플 때 간편하게 배를 채우는 편의점 삼각김밥"
+  },
+  {
+    "id": "cup_ramen",
+    "name": "컵라면",
+    "icon": "🍜",
+    "category": "snack",
+    "useType": "instant",
+    "eatNow": true,
+    "price": 1500,
+    "effect": {
+      "hunger": -35,
+      "stress": -4
+    },
+    "reaction": "뜨끈한 국물 최고! 배가 꽉 찼어~",
+    "description": "따뜻한 국물로 허기와 피로를 풀어주는 컵라면"
+  },
+  {
+    "id": "vitamin_drink",
+    "name": "비타민 음료",
+    "icon": "🧃",
+    "category": "snack",
+    "useType": "instant",
+    "eatNow": true,
+    "price": 1200,
+    "effect": {
+      "staminaNow": 22,
+      "hunger": -10
+    },
+    "reaction": "시원하고 상큼해! 기운이 펄펄 나네~",
+    "description": "지친 기력을 빠르게 채워주는 상큼한 비타민 음료"
+  },
+  {
+    "id": "ice_cream",
+    "name": "아이스크림",
+    "icon": "🍦",
+    "category": "snack",
+    "useType": "instant",
+    "eatNow": true,
+    "price": 1000,
+    "effect": {
+      "stress": -10,
+      "hunger": -10
+    },
+    "reaction": "달콤해~ 기분이 확 좋아졌어!",
+    "description": "달콤한 맛으로 스트레스를 싹 날려주는 아이스크림"
+  },
+  {
+    "id": "snack_set",
+    "name": "간식 세트",
+    "icon": "🍪",
+    "category": "snack",
+    "useType": "instant",
+    "eatNow": true,
+    "price": 1500,
+    "effect": {
+      "hunger": -35,
+      "stress": -6
+    },
+    "reaction": "과자랑 쿠키가 푸짐해! 배도 부르고 기분도 좋아~",
+    "description": "배고픔을 크게 줄여주고 기분까지 좋아지는 간식 꾸러미"
+  },
+  {
+    "id": "choco_bar",
+    "name": "에너지 초코바",
+    "icon": "🍫",
+    "category": "snack",
+    "useType": "instant",
+    "eatNow": true,
+    "price": 1800,
+    "effect": {
+      "staminaNow": 30,
+      "hunger": -15,
+      "stress": -5
+    },
+    "reaction": "달달한 초콜릿 먹었더니 힘이 불끈 솟아!",
+    "description": "기력 회복과 달콤한 충전을 한 번에 해결하는 에너지바"
+  },
+  {
+    "id": "fruit_basket",
+    "name": "프리미엄 과일컵",
+    "icon": "🍓",
+    "category": "snack",
+    "useType": "instant",
+    "eatNow": true,
+    "price": 4500,
+    "effect": {
+      "hunger": -40,
+      "staminaNow": 35,
+      "stress": -15,
+      "stamina": 1
+    },
+    "reaction": "싱싱한 딸기랑 포도가 입안에서 톡톡 터져! 백화점 과일은 역시 달라~",
+    "description": "컨디션을 크게 회복하고 체력도 자라는 백화점 프리미엄 과일"
+  },
+  {
     "id": "storybook",
     "name": "동화책",
     "icon": "📕",
+    "category": "study",
+    "useType": "instant",
     "price": 1500,
     "effect": {
       "language": 1,
       "focus": 1
     },
+    "reaction": "재미있는 이야기를 읽었더니 머릿속에 그림이 그려져!",
     "description": "책을 읽으면 언어 능력과 집중력이 자란다"
-  },
-  {
-    "id": "sneakers",
-    "name": "운동화",
-    "icon": "👟",
-    "price": 2000,
-    "effect": {
-      "agility": 2,
-      "stamina": 1
-    },
-    "description": "튼튼한 운동화로 더 빨리 뛸 수 있다"
   },
   {
     "id": "sketchbook",
     "name": "스케치북 세트",
     "icon": "🖍️",
+    "category": "study",
+    "useType": "instant",
     "price": 1200,
     "effect": {
       "expression": 1,
       "dexterity": 1
     },
+    "reaction": "색연필로 멋지게 그려봤어! 실력이 조금 는 것 같아!",
     "description": "그림을 그리면 표현력과 손재주가 는다"
   },
   {
     "id": "jumprope",
     "name": "줄넘기",
     "icon": "🪢",
+    "category": "study",
+    "useType": "instant",
     "price": 800,
     "effect": {
       "stamina": 1,
       "diligence": 1
     },
-    "description": "매일 연습하면 체력과 성실성이 는다"
-  },
-  {
-    "id": "snack_set",
-    "name": "간식 세트",
-    "icon": "🍪",
-    "price": 1000,
-    "effect": {
-      "hunger": -30
-    },
-    "description": "배고픔을 바로 줄여주는 간식"
+    "reaction": "하나, 둘, 셋! 땀은 나지만 몸이 가벼워진 느낌이야!",
+    "description": "꾸준히 연습하면 체력과 성실성이 는다"
   },
   {
     "id": "comic_set",
     "name": "만화책 세트",
     "icon": "📚",
+    "category": "study",
+    "useType": "instant",
     "price": 900,
     "effect": {
       "social": 1,
-      "insa": 1
+      "insa": 1,
+      "stress": -5
     },
+    "reaction": "ㅋㅋㅋ 너무 재밌다! 내일 친구들한테 꼭 얘기해줘야지!",
     "description": "친구들이랑 돌려 보며 이야기할 거리가 생긴다"
+  },
+  {
+    "id": "slime_kit",
+    "name": "문구점 슬라임 키트",
+    "icon": "🟢",
+    "category": "study",
+    "useType": "instant",
+    "price": 2000,
+    "effect": {
+      "dexterity": 1,
+      "stress": -12
+    },
+    "reaction": "말랑말랑 쫀득쫀득~ 조물거리니까 스트레스가 싹 풀려!",
+    "description": "손재주를 키우고 스트레스를 확 풀어주는 인기 슬라임"
+  },
+  {
+    "id": "pokemon_pack",
+    "name": "포켓몬 카드팩",
+    "icon": "✨",
+    "category": "study",
+    "useType": "instant",
+    "price": 2500,
+    "effect": {
+      "insa": 2,
+      "social": 1,
+      "stress": -8
+    },
+    "reaction": "우와 반짝이는 레어 카드가 나왔다!! 학교에서 자랑해야지!",
+    "description": "친구들 사이에서 인기 만점이 되는 반짝이 카드팩"
+  },
+  {
+    "id": "puzzle_box",
+    "name": "두뇌 퍼즐 세트",
+    "icon": "🧩",
+    "category": "study",
+    "useType": "instant",
+    "price": 3000,
+    "effect": {
+      "logic": 2,
+      "perception": 1,
+      "focus": 1
+    },
+    "reaction": "마지막 조각까지 딱 맞췄어! 머리가 반짝반짝해진 기분이야!",
+    "description": "논리력·지각력·집중력을 함께 길러주는 보드 퍼즐"
+  },
+  {
+    "id": "sports_drink",
+    "name": "파워 이온음료",
+    "icon": "🥤",
+    "category": "buff",
+    "useType": "buff",
+    "eatNow": true,
+    "price": 2000,
+    "effect": {
+      "staminaNow": 20
+    },
+    "buff": {
+      "type": "move_stamina",
+      "value": 0.15,
+      "staminaSave": 0.4,
+      "durationDays": 1,
+      "label": "이동속도 +15% · 기력소모 -40%"
+    },
+    "reaction": "짜릿하고 시원해! 오늘 하루는 아무리 뛰어다녀도 덜 지칠 것 같아!",
+    "description": "기력을 채우고 오늘 하루 이동속도 +15% · 기력 소모 40% 감소"
+  },
+  {
+    "id": "sneakers",
+    "name": "에어가벼운 운동화",
+    "icon": "👟",
+    "category": "buff",
+    "useType": "buff",
+    "price": 3200,
+    "effect": {
+      "agility": 2,
+      "stamina": 1
+    },
+    "buff": {
+      "type": "move_stamina",
+      "value": 0.18,
+      "staminaSave": 0.35,
+      "durationDays": 3,
+      "label": "이동속도 +18% · 기력소모 -35%"
+    },
+    "reaction": "발이 날아갈 것처럼 가벼워! 동네 어디든 씽씽 뛰어다닐 수 있겠어!",
+    "description": "순발력·체력 성장 + 3일간 3D 이동속도 +18% · 기력 소모 35% 감소"
+  },
+  {
+    "id": "premium_pen_set",
+    "name": "프리미엄 필기구 세트",
+    "icon": "✏️",
+    "category": "buff",
+    "useType": "buff",
+    "price": 3500,
+    "effect": {
+      "focus": 1
+    },
+    "buff": {
+      "type": "study_growth",
+      "value": 0.5,
+      "durationDays": 2,
+      "label": "학습 능력치 성장 +50%"
+    },
+    "reaction": "필기감이 너무 좋아! 공부할 맛이 절로 나네~",
+    "description": "2일간 학교·학원·활동의 학습 능력치 성장이 50% 증가한다"
+  },
+  {
+    "id": "healing_keyring",
+    "name": "힐링 인형 키링",
+    "icon": "🧸",
+    "category": "buff",
+    "useType": "buff",
+    "price": 2800,
+    "effect": {
+      "stress": -10
+    },
+    "buff": {
+      "type": "stress_shield",
+      "value": 0.5,
+      "durationDays": 2,
+      "label": "스트레스 증가 -50%"
+    },
+    "reaction": "가방에 달았더니 보기만 해도 마음이 포근해져~",
+    "description": "2일간 모든 활동에서 쌓이는 스트레스를 절반으로 줄여준다"
+  },
+  {
+    "id": "share_jelly",
+    "name": "친구나눔 왕젤리팩",
+    "icon": "🍬",
+    "category": "buff",
+    "useType": "buff",
+    "price": 2200,
+    "effect": {
+      "social": 1,
+      "stress": -5
+    },
+    "buff": {
+      "type": "social_growth",
+      "value": 0.5,
+      "durationDays": 2,
+      "label": "성격·인성 성장 +50%"
+    },
+    "reaction": "친구들이랑 나눠 먹으면 금방 더 친해질 거야!",
+    "description": "2일간 사회성·인싸력·자존감 등 성격/인성 성장이 50% 증가한다"
+  },
+  {
+    "id": "clover_wallet",
+    "name": "행운의 네잎클로버 지갑",
+    "icon": "🍀",
+    "category": "buff",
+    "useType": "buff",
+    "price": 4000,
+    "effect": {
+      "selfEsteem": 1
+    },
+    "buff": {
+      "type": "wallet_bonus",
+      "value": 0.3,
+      "durationDays": 3,
+      "label": "용돈 보상 +30%"
+    },
+    "reaction": "왠지 좋은 일이 생길 것 같은 행운의 지갑이야!",
+    "description": "3일간 심부름·동전·시험 등에서 얻는 용돈 보상이 30% 늘어난다"
+  },
+  {
+    "id": "genius_workbook",
+    "name": "영재 사고력 워크북",
+    "icon": "📖",
+    "category": "buff",
+    "useType": "buff",
+    "price": 6000,
+    "effect": {
+      "logic": 1,
+      "math": 1
+    },
+    "buff": {
+      "type": "all_growth",
+      "value": 0.35,
+      "durationDays": 3,
+      "label": "전체 능력치 성장 +35%"
+    },
+    "reaction": "와 문제가 재밌게 정리돼 있어! 며칠 동안 실력이 쑥쑥 늘겠어!",
+    "description": "3일간 모든 능력치 성장이 35% 증가하는 백화점·대형서점 인기 교재"
+  },
+  {
+    "id": "anc_headphone",
+    "name": "노이즈캔슬링 헤드폰",
+    "icon": "🎧",
+    "category": "buff",
+    "useType": "buff",
+    "price": 8500,
+    "effect": {
+      "focus": 2,
+      "stress": -15
+    },
+    "buff": {
+      "type": "stress_shield",
+      "value": 0.65,
+      "durationDays": 4,
+      "label": "스트레스 증가 -65%"
+    },
+    "reaction": "쓰는 순간 주변이 조용해져! 집중도 잘 되고 마음도 편안해~",
+    "description": "4일간 스트레스 증가를 65% 줄여주고 집중력을 높여주는 프리미엄 헤드폰"
   }
 ]
