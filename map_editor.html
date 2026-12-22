@@ -1486,6 +1486,13 @@
       const { MeshoptDecoder } = await import("three/addons/libs/meshopt_decoder.module.js");
       const loader = new GLTFLoader();
       loader.setMeshoptDecoder(MeshoptDecoder);
+      // 모델 텍스처가 KTX2(Basis)일 수 있다 — 지원 형식 확인에는 렌더러가 필요해 작은 것을 하나 만들어 쓴다
+      try {
+        const { KTX2Loader } = await import("three/addons/loaders/KTX2Loader.js");
+        const probe = new THREE.WebGLRenderer({ canvas: document.createElement("canvas") });
+        loader.setKTX2Loader(new KTX2Loader().setTranscoderPath("https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/basis/").detectSupport(probe));
+        probe.dispose();
+      } catch (err) { console.warn("KTX2 준비 실패", err); }
       const alignMod = await import(`./terrain_align.js?v=${TERRAIN_CACHE_BUST}`);
       const terrainFile = alignMod.TERRAIN_GLB_FILE || "models/GameMap.glb";
       const A = alignMod.TERRAIN_ALIGN || (await terrainAlign());
@@ -3346,7 +3353,7 @@
       if (!preview3d) {
         preview3dLoading = true;
         try {
-          const mod = await import("./editor_preview3d.js?v=20261220a");
+          const mod = await import("./editor_preview3d.js?v=20261222a");
           preview3d = mod.createShapePreview({
             host: document.getElementById("main"),
             before: sidePanelEl,

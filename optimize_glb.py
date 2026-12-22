@@ -31,6 +31,13 @@ models/valued/ 폴더(움직이는 부품이 든 모델 — 예: 문짝이 열�
   그래도 혹시 몰라 최적화 뒤에 ① 이름 있는 노드가 하나도 빠지지 않았는지 ② 경첩·회전축 노드의
   위치(월드 좌표)가 그대로인지 ③ 애니메이션 개수·채널 수가 같은지 검사하고, 하나라도 다르면
   텍스처만 줄이는 방식으로 다시 하고, 그것도 다르면 원본을 그대로 둔다.
+
+텍스처 KTX2(2026-12-22부터): 최적화가 끝난 파일은 이어서 tools/ktx2_textures.mjs로 텍스처를
+  KTX2(Basis ETC1S)로 바꾼다. WebP는 그래픽카드에 올라가면 원래 크기로 풀리지만 KTX2는 압축된 채로
+  쓰여서 그래픽 메모리가 1/4~1/8로 준다. 노드·경첩·애니메이션·형상은 건드리지 않는다(캐릭터 뼈대·동작도). 노멀맵은 고화질(UASTC)로.
+  필요한 것: KTX-Software(toktx·ktx 명령)와
+    npm install --no-save @gltf-transform/core@4 @gltf-transform/extensions@4 @gltf-transform/functions@4 @gltf-transform/cli@4 sharp meshoptimizer
+  둘 중 하나라도 없으면 안내만 하고 WebP 그대로 둔다(게임은 둘 다 읽는다). 끄려면 --no-ktx2.
 """
 import argparse
 import json
@@ -287,6 +294,42 @@ def optimize_preserving(path, texture_size):
             os.remove(backup)
 
 
+KTX2_SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tools", "ktx2_textures.mjs")
+_ktx2_ready = None
+
+
+def ktx2_available():
+    """KTX2 변환에 필요한 것(toktx/ktx 명령 + node 패키지)이 있는지 한 번만 확인한다."""
+    global _ktx2_ready
+    if _ktx2_ready is not None:
+        return _ktx2_ready
+    _ktx2_ready = False
+    if not os.path.exists(KTX2_SCRIPT):
+        print("(KTX2 변환 스크립트 tools/ktx2_textures.mjs가 없어서 텍스처는 WebP 그대로 둔다)")
+        return False
+    if not (shutil.which("ktx") or shutil.which("toktx")):
+        print("(KTX-Software(toktx)가 설치돼 있지 않아서 텍스처는 WebP 그대로 둔다 — docs/glb_최적화_스카이뷰_가이드.md 참고)")
+        return False
+    probe = subprocess.run(["node", "-e", "for (const m of ['@gltf-transform/core','@gltf-transform/extensions','@gltf-transform/cli','sharp','meshoptimizer']) require.resolve(m)"],
+                           cwd=os.path.dirname(KTX2_SCRIPT), capture_output=True, **SUBPROCESS_TEXT_KWARGS)
+    if probe.returncode != 0:
+        print("(KTX2 변환용 node 패키지가 없어서 텍스처는 WebP 그대로 둔다 — npm install --no-save "
+              "@gltf-transform/core@4 @gltf-transform/extensions@4 @gltf-transform/functions@4 @gltf-transform/cli@4 sharp meshoptimizer)")
+        return False
+    _ktx2_ready = True
+    return True
+
+
+def convert_ktx2(path):
+    """최적화된 파일의 텍스처를 KTX2로. 실패하면 스크립트가 원본(WebP)을 그대로 둔다."""
+    if not ktx2_available():
+        return
+    result = subprocess.run(["node", KTX2_SCRIPT, path], capture_output=True, **SUBPROCESS_TEXT_KWARGS)
+    for line in (result.stdout or "").splitlines():
+        if line[:1] in ("✓", "✗"):
+            print("  KTX2 " + line)
+
+
 def is_excluded_path(path):
     """models/valued/ 폴더 안의 파일 — 예전엔 최적화 제외, 지금은 구조 보존 최적화(optimize_preserving) 대상."""
     parts = os.path.normpath(path).replace("\\", "/").split("/")
@@ -304,6 +347,7 @@ def main():
     parser.add_argument("--dir", default="models", help="--all일 때 뒤질 폴더 (기본: models)")
     parser.add_argument("--texture-size", type=int, default=1024, help="텍스처 최대 한 변 픽셀 (기본: 1024)")
     parser.add_argument("--force", action="store_true", help="기본 제외 목록(mom.glb 등)도 처리")
+    parser.add_argument("--no-ktx2", action="store_true", help="텍스처를 KTX2로 바꾸지 않고 WebP로 둔다")
     args = parser.parse_args()
 
     if not check_gltf_transform_available():
@@ -351,6 +395,8 @@ def main():
             # 움직이는 부품(문 경첩 등)·애니메이션을 지키는 구조 보존 최적화
             if optimize_preserving(path, TEXTURE_SIZE_OVERRIDE.get(base, args.texture_size)):
                 ok += 1
+                if not args.no_ktx2:
+                    convert_ktx2(path)
             else:
                 skipped += 1
             continue
@@ -363,6 +409,8 @@ def main():
             continue
         if optimize_one(path, TEXTURE_SIZE_OVERRIDE.get(base, args.texture_size)):
             ok += 1
+            if not args.no_ktx2:
+                convert_ktx2(path)
         else:
             failed += 1
 

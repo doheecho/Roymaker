@@ -56,9 +56,11 @@ const RENDER_PAGE = `<!doctype html><html><head><meta charset="utf-8">
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
+import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
 const loader = new GLTFLoader();
 loader.setMeshoptDecoder(MeshoptDecoder);
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+loader.setKTX2Loader(new KTX2Loader().setTranscoderPath("${THREE_BASE}/examples/jsm/libs/basis/").detectSupport(renderer)); // KTX2 텍스처 모델도 읽게
 renderer.setClearColor(0x000000, 0);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 document.body.appendChild(renderer.domElement);

@@ -6,6 +6,7 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
+import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
 import * as MAP_DATA from "./map_data.js?v=20261222b";
@@ -94,16 +95,37 @@ function loadOfficeKit() {
   ...FILL_ZONES.filter((z) => z.style === "oldapt").map((z, i) => ({ name: z.name || `구축 대단지 ${i + 1}`, style: "oldapt", seed: Number.isFinite(z.seed) ? z.seed : 200 + i, pts: z.pts })),
 ];
 
-const ASSET_VERSION = "20261222a";
+const ASSET_VERSION = "20261222b";
 // 캐릭터·동작 묶음 glb(char_*.glb)만 따로 올리는 버전 — 12월 12~13일에 자동 최적화로 파일이 바뀌었는데
 // 위 ASSET_VERSION이 그대로라 폰에 예전 파일이 캐시로 남을 수 있었다. 캐릭터 파일을 바꾸면 이것만 올린다.
-const CHAR_ASSET_VERSION = "20261214a";
+const CHAR_ASSET_VERSION = "20261222a";
 
 // 모든 .glb를 이 하나의 로더로 불러온다 — 로더를 호출마다 새로 만들면 매번 파서·확장 설정을
 // 다시 구성하는 비용이 들고, meshopt로 압축한 모델(용량 줄이려고 지오메트리를 압축해 둔 것)을
 // 읽으려면 디코더를 미리 등록해 둬야 한다.
 const gltfLoader = new GLTFLoader();
 gltfLoader.setMeshoptDecoder(MeshoptDecoder);
+// KTX2(Basis) 텍스처: GPU가 압축된 채로 쓰는 형식이라 그래픽 메모리를 1/4~1/8만 쓴다(tools/ktx2_textures.mjs).
+// 어떤 압축 형식으로 풀지는 기기마다 달라서, 렌더러를 만든 직후 detectSupport로 정한다(initKtx2Loader).
+const ktx2Loader = new KTX2Loader().setTranscoderPath("https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/basis/");
+gltfLoader.setKTX2Loader(ktx2Loader);
+// KTX2로 받은 압축 텍스처는 GPU에 올린 뒤에도 JS 쪽에 같은 데이터 사본(mipmaps)을 들고 있어서, GPU에서 아낀
+// 만큼 일반 메모리를 다시 썼다(측정: JS 힙 850→1640MB). 폰은 GPU·일반 메모리가 같은 RAM이라 올린 직후 사본을 버린다.
+// (이 텍스처를 다시 올릴 일은 없다 — 모델 텍스처는 처음 한 번만 올린다.)
+// Texture 생성자가 onUpdate = null을 자기 속성으로 넣어 버려서, 원형(prototype)에 접근자를 걸어 그 대입을 가로챈다.
+// 사본은 텍스처마다 자기 배열(mipmaps)만 비운다 — 같은 데이터를 나눠 쓰는 복제 텍스처가 있어도 안전하다.
+Object.defineProperty(THREE.CompressedTexture.prototype, "onUpdate", {
+  configurable: true,
+  get() {
+    const own = this._nbOnUpdate;
+    return (tex) => {
+      if (own) own.call(this, tex);
+      if (!this.userData?.keepData && this.mipmaps?.length) this.mipmaps = [];
+    };
+  },
+  set(fn) { this._nbOnUpdate = fn; },
+});
+function initKtx2Loader(r) { try { ktx2Loader.detectSupport(r); } catch (err) { console.warn("KTX2 지원 확인 실패", err); } }
 
 const KEY_DIR = {
   ArrowUp: "up",
@@ -14825,6 +14847,7 @@ function animate() {
   updateRiverParkBikes(dt);
   updateShadowCasterRange(dt); // 그림자는 로이 주변만 지게(씬 순회 비용 ↓)
   updatePlaceGroupCulling(); // 화면 밖·그림자 밖 건물 그룹은 통째로 끈다(씬 순회 비용 ↓)
+  updateInstanceChunks(dt); // 맵 전체 소품 묶음을 지역 칸으로 쪼개고, 먼 칸은 안 그린다
   updateLostChild(dt); // 길 잃은 아이(재이) — 등장·따라오기·도착 판정
   updateStreetFriend(dt); // 길에서 친구 만나기 — 어린이 행인과 마주치면 무작위로
   updateFallenFriend(dt); // 배 아파 누워 있는 친구 돕기 — 다가가면 시작된다
@@ -15375,6 +15398,7 @@ function buildTrafficSignals() {
     scene.add(m);
   });
   if (lampMesh.instanceColor) lampMesh.instanceColor.needsUpdate = true;
+  lampMesh.userData.dynamicInst = true; // 신호 색이 계속 바뀌어서 지역 칸으로 쪼개지 않는다
   signalLamps = { mesh: lampMesh, slots: lamps.map((l) => ({ arm: l.arm, kind: l.kind })), last: new Array(lamps.length).fill(null) };
   updateSignalLamps(true);
 }
@@ -18991,7 +19015,7 @@ function buildCrosswalkBollards() {
     }
   }
   if (!bodies.length) return;
-  const body = new THREE.CapsuleGeometry(0.085 * W, 0.62 * W, 4, 10);
+  const body = new THREE.CapsuleGeometry(0.085 * W, 0.62 * W, 2, 8); // 2·8분할이면 충분(4·10은 개당 삼각형 340개였다)
   body.translate(0, 0.31 * W, 0); // 아래 반구는 보도 속에 묻힌다
   const band = new THREE.CylinderGeometry(0.089 * W, 0.089 * W, 0.08 * W, 10, 1, true);
   band.translate(0, 0.6 * W, 0);
@@ -22715,6 +22739,7 @@ async function initNeighborhood3D() {
   loading = true;
   try {
     renderer = new THREE.WebGLRenderer({ canvas: canvasEl, antialias: true });
+    initKtx2Loader(renderer);
     // 화면 밀도가 큰 폰·폴드는 픽셀 수가 많아서 GPU가 힘들다 — 1.5배까지만 그리고 나머지는 늘려서 보여준다
     // (눈으로 보기엔 거의 차이가 없고, 픽셀 수는 크게 줄어든다)
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
@@ -24274,5 +24299,97 @@ function updateBarrierArms(dt) {
         b.pivot.updateMatrixWorld(true);
       }
     }
+  }
+}
+
+
+// ── ⑤ 맵 전체에 깔린 소품 묶음(InstancedMesh)을 지역 칸으로 쪼갠다 ──
+// 볼라드·가로등·신호등 기둥·차선 등은 종류마다 맵 전체(수 km)를 한 덩어리로 그린다. 덩어리 경계가 맵
+// 전체라 화면 밖·안개 너머 것까지 매 프레임(그림자 패스까지 두 번) 다 그렸다
+// (측정 2026-12-22: 한 화면 삼각형 약 400만 개 중 230만 개가 이런 묶음).
+// 칸(INST_CHUNK)마다 따로 나누면 three.js가 화면 밖 칸을 알아서 빼고, 아래에서 안개 너머·너무 작게 보일
+// 칸은 카메라 레이어에서 뺀다(visible은 그대로라 충돌·바닥 계산은 영향이 없다).
+// 계속 움직이거나 색이 바뀌는 묶음(차·사람·자전거: frustumCulled=false, 신호등 불빛: dynamicInst)은 건드리지 않는다.
+const INST_CHUNK = 100;          // 칸 한 변(월드). 약 430m — 더 잘게 나누면 그리기 명령이 오히려 늘었다(48: 613→808번)
+const INST_CHUNK_MIN_TRIS = 40000; // 묶음 전체 삼각형이 이보다 적으면 쪼개지 않는다
+const INST_HIDE_LAYER = 5;       // 먼 칸을 옮겨 두는 레이어(카메라·그림자 카메라는 0번만 본다)
+const instChunks = [];           // { mesh, x, z, r, maxD }
+let instChunkScanT = 0, instChunkCullT = 0;
+const _icM = new THREE.Matrix4(), _icW = new THREE.Matrix4(), _icP = new THREE.Vector3(), _icQ = new THREE.Quaternion(), _icS = new THREE.Vector3();
+function chunkStaticInstances() {
+  let did = 0;
+  for (const inst of [...scene.children]) {
+    if (!inst.isInstancedMesh || inst.userData._chunked || inst.userData.dynamicInst || inst.frustumCulled === false) continue;
+    if (inst.count < 24) continue;
+    // 삼각형이 적은 묶음은 쪼개 봐야 그리기 명령·메시 수만 늘어 오히려 느려졌다(측정) — 무거운 묶음만
+    const g = inst.geometry;
+    const triTotal = ((g.index ? g.index.count : g.attributes.position?.count || 0) / 3) * inst.count;
+    if (triTotal < INST_CHUNK_MIN_TRIS) { inst.userData._chunked = true; continue; }
+    if (!inst.boundingSphere) inst.computeBoundingSphere();
+    if (!inst.boundingSphere || inst.boundingSphere.radius < INST_CHUNK * 1.2) { inst.userData._chunked = true; continue; }
+    inst.updateMatrixWorld(true);
+    if (!inst.geometry.boundingSphere) inst.geometry.computeBoundingSphere();
+    // 칸별로 인스턴스 번호를 모은다
+    const cells = new Map();
+    let scaleSum = 0;
+    for (let i = 0; i < inst.count; i++) {
+      inst.getMatrixAt(i, _icM);
+      _icW.multiplyMatrices(inst.matrixWorld, _icM);
+      _icW.decompose(_icP, _icQ, _icS);
+      scaleSum += Math.max(_icS.x, _icS.y, _icS.z);
+      const key = Math.floor(_icP.x / INST_CHUNK) + "," + Math.floor(_icP.z / INST_CHUNK);
+      let a = cells.get(key);
+      if (!a) cells.set(key, (a = []));
+      a.push(i);
+    }
+    if (cells.size < 2) { inst.userData._chunked = true; continue; }
+    // 이 소품이 화면에서 1~2px 아래로 작아지는 거리(대략) — 그 너머 칸은 안 그린다
+    const size = inst.geometry.boundingSphere.radius * (scaleSum / inst.count);
+    const maxD = Math.max(30, size * 320);
+    const ud = { ...inst.userData, _chunked: true };
+    for (const idx of cells.values()) {
+      const ch = new THREE.InstancedMesh(inst.geometry, inst.material, idx.length);
+      idx.forEach((i, k) => {
+        inst.getMatrixAt(i, _icM);
+        ch.setMatrixAt(k, _icM);
+        if (inst.instanceColor) { inst.getColorAt(i, _icColor); ch.setColorAt(k, _icColor); }
+      });
+      ch.instanceMatrix.needsUpdate = true;
+      if (ch.instanceColor) ch.instanceColor.needsUpdate = true;
+      ch.name = inst.name;
+      ch.position.copy(inst.position); ch.quaternion.copy(inst.quaternion); ch.scale.copy(inst.scale);
+      ch.matrixAutoUpdate = inst.matrixAutoUpdate;
+      ch.updateMatrix(); ch.updateMatrixWorld(true);
+      ch.castShadow = inst.castShadow; ch.receiveShadow = inst.receiveShadow;
+      ch.renderOrder = inst.renderOrder; ch.visible = inst.visible;
+      if (inst.customDepthMaterial) ch.customDepthMaterial = inst.customDepthMaterial;
+      if (inst.customDistanceMaterial) ch.customDistanceMaterial = inst.customDistanceMaterial;
+      ch.userData = { ...ud };
+      ch.computeBoundingSphere();
+      const bs = ch.boundingSphere.clone().applyMatrix4(ch.matrixWorld);
+      scene.add(ch);
+      instChunks.push({ mesh: ch, x: bs.center.x, y: bs.center.y, z: bs.center.z, r: bs.radius, maxD });
+    }
+    scene.remove(inst);
+    inst.dispose(); // 인스턴스 버퍼만 놓아준다(모양·재질은 조각들이 같이 쓴다)
+    did++;
+  }
+  if (did) { markShadowCandidatesDirty(); resetWalkGrids(); }
+}
+const _icColor = new THREE.Color();
+function updateInstanceChunks(dt) {
+  if (!scene || !camera) return;
+  instChunkScanT -= dt;
+  if (instChunkScanT <= 0) { instChunkScanT = 2; chunkStaticInstances(); } // 새로 생긴 묶음도 집어 온다
+  instChunkCullT -= dt;
+  if (instChunkCullT > 0 || !instChunks.length) return;
+  instChunkCullT = 0.3;
+  const cp = camera.position;
+  const fogFar = scene.fog?.far ?? Infinity;
+  for (const c of instChunks) {
+    const d = Math.hypot(c.x - cp.x, c.y - cp.y, c.z - cp.z) - c.r;
+    const show = d < Math.min(c.maxD, fogFar);
+    const layer = show ? 0 : INST_HIDE_LAYER;
+    if (c.mesh.layers.mask !== (1 << layer)) c.mesh.layers.set(layer);
   }
 }

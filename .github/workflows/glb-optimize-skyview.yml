@@ -2,6 +2,7 @@
 # - models/ 폴더에 .glb를 올리면(깃허브 웹 "Add file → Upload files"로 올려도) 자동으로 돈다.
 # - 깃허브 저장소의 Actions 탭 → "GLB 최적화 + 스카이뷰" → Run workflow 버튼으로 직접 돌릴 수도 있다.
 # - 하는 일: 아직 최적화 안 된 glb만 최적화(python optimize_glb.py --new) → 새로 생겼거나 바뀐 glb의
+#   텍스처를 KTX2로 바꿈(node tools/ktx2_textures.mjs — 그래픽 메모리 1/4~1/8, 이미 KTX2인 건 건너뜀) →
 #   스카이뷰 그림(img/skyview/)을 그림(node tools/make_skyview.cjs) → 바뀐 게 있으면 main에 커밋.
 # 자세한 설명: docs/glb_최적화_스카이뷰_가이드.md
 name: GLB 최적화 + 스카이뷰
@@ -29,7 +30,7 @@ concurrency:
 jobs:
   optimize:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
         with:
@@ -45,12 +46,24 @@ jobs:
 
       - name: 도구 설치 (gltf-transform, Playwright 크로미움, three.js)
         run: |
-          npm install --no-save --no-package-lock playwright three@0.160.0
+          npm install --no-save --no-package-lock playwright three@0.160.0 @gltf-transform/core@4 @gltf-transform/extensions@4 @gltf-transform/functions@4 @gltf-transform/cli@4 sharp meshoptimizer
           npx playwright install --with-deps chromium
           npx --yes @gltf-transform/cli --version
 
+      - name: KTX-Software(toktx) 설치 — 텍스처 KTX2 압축용
+        run: |
+          curl -sfL -o /tmp/ktx.tbz https://github.com/KhronosGroup/KTX-Software/releases/download/v4.4.0/KTX-Software-4.4.0-Linux-x86_64.tar.bz2
+          mkdir -p /tmp/ktx && tar xjf /tmp/ktx.tbz -C /tmp/ktx --strip-components=1
+          echo "/tmp/ktx/bin" >> "$GITHUB_PATH"
+          echo "LD_LIBRARY_PATH=/tmp/ktx/lib" >> "$GITHUB_ENV"
+
       - name: 아직 최적화 안 된 glb 최적화
         run: python optimize_glb.py --new
+
+      - name: 텍스처를 KTX2로 (그래픽 메모리 절약, 이미 바꾼 파일은 건너뜀)
+        run: |
+          toktx --version
+          find models -name '*.glb' -print0 | xargs -0 node tools/ktx2_textures.mjs | grep -v '^- ' || echo "일부 파일은 KTX2로 못 바꿔서 원래 텍스처 그대로 둠"
 
       - name: 스카이뷰 그림 만들기
         run: |

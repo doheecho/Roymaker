@@ -8,6 +8,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
+import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
 import * as TS from "./terrain_shapes.js?v=20261207b";
 
 export function createShapePreview(ctx) {
@@ -453,6 +454,8 @@ export function createShapePreview(ctx) {
   scene.add(modelsGroup);
   const gltfLoader = new GLTFLoader();
   gltfLoader.setMeshoptDecoder(MeshoptDecoder);
+  // KTX2(Basis) 텍스처 모델도 읽게(tools/ktx2_textures.mjs로 바꾼 것)
+  gltfLoader.setKTX2Loader(new KTX2Loader().setTranscoderPath("https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/basis/").detectSupport(renderer));
   const modelCache = new Map(); // path → Promise<{ scene, ok }>
   const liveModels = new Map(); // key → { obj, place, floorY, anchor }
   function loadModel(path) {
