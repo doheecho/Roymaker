@@ -343,6 +343,14 @@
   "width": 3.333,
   "depth": 10.917
  },
+ "models/bus_7212.glb": {
+  "file": "img/skyview/bus_7212.webp",
+  "hash": "7e5224255f",
+  "minX": -1.515,
+  "minZ": -5.502,
+  "width": 3.083,
+  "depth": 11.083
+ },
  "models/bus_academy.glb": {
   "file": "img/skyview/bus_academy.webp",
   "hash": "8385b5aabd",
@@ -353,11 +361,11 @@
  },
  "models/bus_성동01.glb": {
   "file": "img/skyview/bus_성동01.webp",
-  "hash": "feb73ae58b",
-  "minX": -1.577,
-  "minZ": -4.273,
-  "width": 3.083,
-  "depth": 8.75
+  "hash": "9dbd1d42a2",
+  "minX": -1.573,
+  "minZ": -4.497,
+  "width": 3.167,
+  "depth": 9.167
  },
  "models/bus_성동02.glb": {
   "file": "img/skyview/bus_성동02.webp",
