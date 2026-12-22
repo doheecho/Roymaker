@@ -1,7 +1,7 @@
 {
  "models/3D_place_101.glb": {
   "file": "img/skyview/3D_place_101.webp",
-  "hash": "3fb6c4548c",
+  "hash": "83cf1db69b",
   "minX": -24.931,
   "minZ": -22.171,
   "width": 45.25,
@@ -9,7 +9,7 @@
  },
  "models/3D_place_102.glb": {
   "file": "img/skyview/3D_place_102.webp",
-  "hash": "80de481d1a",
+  "hash": "fe6e08400a",
   "minX": -19.553,
   "minZ": -19.199,
   "width": 38.583,
@@ -17,7 +17,7 @@
  },
  "models/3D_place_103.glb": {
   "file": "img/skyview/3D_place_103.webp",
-  "hash": "d7e98645f1",
+  "hash": "c001e469a3",
   "minX": -19.553,
   "minZ": -19.199,
   "width": 38.583,
@@ -25,7 +25,7 @@
  },
  "models/3D_place_104.glb": {
   "file": "img/skyview/3D_place_104.webp",
-  "hash": "21220e45be",
+  "hash": "8eed5f76d2",
   "minX": -24.931,
   "minZ": -22.171,
   "width": 45.25,
@@ -33,7 +33,7 @@
  },
  "models/3D_place_105.glb": {
   "file": "img/skyview/3D_place_105.webp",
-  "hash": "3de4db02c0",
+  "hash": "31bfde5067",
   "minX": -22,
   "minZ": -28.501,
   "width": 49.417,
@@ -41,7 +41,7 @@
  },
  "models/3D_place_106.glb": {
   "file": "img/skyview/3D_place_106.webp",
-  "hash": "fc71eb0d38",
+  "hash": "7a385932fd",
   "minX": -24.931,
   "minZ": -22.171,
   "width": 45.25,
@@ -49,7 +49,7 @@
  },
  "models/3D_place_107.glb": {
   "file": "img/skyview/3D_place_107.webp",
-  "hash": "033f8131b7",
+  "hash": "d42985c8d6",
   "minX": -24.931,
   "minZ": -22.171,
   "width": 45.25,
@@ -57,7 +57,7 @@
  },
  "models/3D_place_108.glb": {
   "file": "img/skyview/3D_place_108.webp",
-  "hash": "d56aa8d491",
+  "hash": "059622e283",
   "minX": -24.931,
   "minZ": -22.171,
   "width": 45.25,
@@ -65,7 +65,7 @@
  },
  "models/3D_place_109.glb": {
   "file": "img/skyview/3D_place_109.webp",
-  "hash": "7b0002b040",
+  "hash": "531a367b2b",
   "minX": -18.444,
   "minZ": -15.4,
   "width": 36.833,
@@ -73,7 +73,7 @@
  },
  "models/3D_place_110.glb": {
   "file": "img/skyview/3D_place_110.webp",
-  "hash": "520a681a44",
+  "hash": "06d8d8bbcc",
   "minX": -28.48,
   "minZ": -16.012,
   "width": 57,
@@ -81,7 +81,7 @@
  },
  "models/3D_place_111.glb": {
   "file": "img/skyview/3D_place_111.webp",
-  "hash": "865b5c1f9b",
+  "hash": "92d8471219",
   "minX": -18.209,
   "minZ": -14.41,
   "width": 36.417,
@@ -89,7 +89,7 @@
  },
  "models/3D_place_112.glb": {
   "file": "img/skyview/3D_place_112.webp",
-  "hash": "f993c23893",
+  "hash": "ae54547915",
   "minX": -19.818,
   "minZ": -18.245,
   "width": 40.917,
@@ -97,7 +97,7 @@
  },
  "models/3D_place_113.glb": {
   "file": "img/skyview/3D_place_113.webp",
-  "hash": "145ab49700",
+  "hash": "b4b5ba6eb0",
   "minX": -15.681,
   "minZ": -25.754,
   "width": 36,
@@ -105,7 +105,7 @@
  },
  "models/3D_place_114.glb": {
   "file": "img/skyview/3D_place_114.webp",
-  "hash": "2bacd6bdc8",
+  "hash": "d2b35839d7",
   "minX": -15.47,
   "minZ": -36.155,
   "width": 44.976,
@@ -113,7 +113,7 @@
  },
  "models/3D_place_115.glb": {
   "file": "img/skyview/3D_place_115.webp",
-  "hash": "94ab6e72bc",
+  "hash": "ec91a414d5",
   "minX": -14.35,
   "minZ": -14.2,
   "width": 28.75,
@@ -121,7 +121,7 @@
  },
  "models/3D_place_116.glb": {
   "file": "img/skyview/3D_place_116.webp",
-  "hash": "51ea154d24",
+  "hash": "e07dc199cd",
   "minX": -14.05,
   "minZ": -13.4,
   "width": 21.083,
@@ -129,7 +129,7 @@
  },
  "models/3D_place_keumbuk.glb": {
   "file": "img/skyview/3D_place_keumbuk.webp",
-  "hash": "ce8786105d",
+  "hash": "7dba434ca5",
   "minX": -135,
   "minZ": -120.003,
   "width": 270,
@@ -137,7 +137,7 @@
  },
  "models/3D_place_keumho119.glb": {
   "file": "img/skyview/3D_place_keumho119.webp",
-  "hash": "96a79755de",
+  "hash": "ae79aaeec1",
   "minX": -6.9,
   "minZ": -10,
   "width": 30.333,
@@ -145,7 +145,7 @@
  },
  "models/3D_place_megacoffee.glb": {
   "file": "img/skyview/3D_place_megacoffee.webp",
-  "hash": "67e780138f",
+  "hash": "70984d2850",
   "minX": -6.58,
   "minZ": -6.5,
   "width": 14.667,
@@ -153,7 +153,7 @@
  },
  "models/3D_place_namkwang.glb": {
   "file": "img/skyview/3D_place_namkwang.webp",
-  "hash": "9f16d1857d",
+  "hash": "327bd41b2b",
   "minX": -13.04,
   "minZ": -13.5,
   "width": 27.5,
@@ -161,7 +161,7 @@
  },
  "models/3D_place_taekwondo.glb": {
   "file": "img/skyview/3D_place_taekwondo.webp",
-  "hash": "b5ffb0e6e2",
+  "hash": "90a7bf0154",
   "minX": -10.253,
   "minZ": -15.046,
   "width": 18.833,
@@ -169,7 +169,7 @@
  },
  "models/Community_north.glb": {
   "file": "img/skyview/Community_north.webp",
-  "hash": "61b5f4b62d",
+  "hash": "2cbdbec308",
   "minX": -102.552,
   "minZ": -84.935,
   "width": 205.434,
@@ -177,7 +177,7 @@
  },
  "models/Community_south.glb": {
   "file": "img/skyview/Community_south.webp",
-  "hash": "51b8238044",
+  "hash": "456e033edd",
   "minX": 16.721,
   "minZ": 31.754,
   "width": 331.204,
@@ -185,7 +185,7 @@
  },
  "models/Community_south2.glb": {
   "file": "img/skyview/Community_south2.webp",
-  "hash": "02b05a68c8",
+  "hash": "a9f2cac109",
   "minX": 60.629,
   "minZ": 64.896,
   "width": 253.777,
@@ -201,7 +201,7 @@
  },
  "models/GameMap.glb": {
   "file": "img/skyview/GameMap.webp",
-  "hash": "5b7c65f54f",
+  "hash": "7698739c40",
   "minX": -1443.415,
   "minZ": -1107.447,
   "width": 2751.794,
@@ -209,7 +209,7 @@
  },
  "models/GameMap_ngii.glb": {
   "file": "img/skyview/GameMap_ngii.webp",
-  "hash": "5a1ca6cdee",
+  "hash": "3455a93d8c",
   "minX": -6412.05,
   "minZ": -17263.321,
   "width": 18875.449,
@@ -217,7 +217,7 @@
  },
  "models/Geumho_2Story_Commercial_NorthDoors.glb": {
   "file": "img/skyview/Geumho_2Story_Commercial_NorthDoors.webp",
-  "hash": "520f9a8c38",
+  "hash": "79035bdf1d",
   "minX": -18.28,
   "minZ": -6.68,
   "width": 25.917,
@@ -225,7 +225,7 @@
  },
  "models/SeoulHaengbok_Sinhyup_Banner_3D.glb": {
   "file": "img/skyview/SeoulHaengbok_Sinhyup_Banner_3D.webp",
-  "hash": "52e394ee40",
+  "hash": "3f4da31c97",
   "minX": -5.05,
   "minZ": -0.05,
   "width": 10.167,
@@ -233,7 +233,7 @@
  },
  "models/Seoul_Happy_Sign.glb": {
   "file": "img/skyview/Seoul_Happy_Sign.webp",
-  "hash": "d9f56d955e",
+  "hash": "83d382e798",
   "minX": -3.596,
   "minZ": 0,
   "width": 7.25,
@@ -257,7 +257,7 @@
  },
  "models/Untitled.glb": {
   "file": "img/skyview/Untitled.webp",
-  "hash": "5620a66349",
+  "hash": "775d51a518",
   "minX": -17.588,
   "minZ": -3.017,
   "width": 29.25,
@@ -265,7 +265,7 @@
  },
  "models/asset_bus_academy.glb": {
   "file": "img/skyview/asset_bus_academy.webp",
-  "hash": "8385b5aabd",
+  "hash": "f1f38d4cca",
   "minX": -1.336,
   "minZ": -3.779,
   "width": 2.667,
@@ -273,7 +273,7 @@
  },
  "models/asset_금파힐정문.glb": {
   "file": "img/skyview/asset_금파힐정문.webp",
-  "hash": "8dad028234",
+  "hash": "3532ab88ef",
   "minX": -14.289,
   "minZ": -16.8,
   "width": 27.333,
@@ -281,7 +281,7 @@
  },
  "models/asset_금파힐정문문주.glb": {
   "file": "img/skyview/asset_금파힐정문문주.webp",
-  "hash": "65efccb6da",
+  "hash": "27c65d33e2",
   "minX": -11.4,
   "minZ": -2.1,
   "width": 20.917,
@@ -289,7 +289,7 @@
  },
  "models/asset_금파힐후문.glb": {
   "file": "img/skyview/asset_금파힐후문.webp",
-  "hash": "1b18fe213b",
+  "hash": "7ec2ee4c3f",
   "minX": -11.615,
   "minZ": -2.332,
   "width": 23.333,
@@ -297,7 +297,7 @@
  },
  "models/asset_금파힐후문문주.glb": {
   "file": "img/skyview/asset_금파힐후문문주.webp",
-  "hash": "f6d647bc46",
+  "hash": "5187dfc1b4",
   "minX": -8.2,
   "minZ": -1.8,
   "width": 16.417,
@@ -305,7 +305,7 @@
  },
  "models/asset_버스정류장.glb": {
   "file": "img/skyview/asset_버스정류장.webp",
-  "hash": "e5b4e6c423",
+  "hash": "e4182a910d",
   "minX": -2.703,
   "minZ": -0.93,
   "width": 4.667,
@@ -313,7 +313,7 @@
  },
  "models/asset_버스정류장_금북초등학교.e편한세상금호105동.glb": {
   "file": "img/skyview/asset_버스정류장_금북초등학교.e편한세상금호105동.webp",
-  "hash": "f55d4d0e93",
+  "hash": "e305858c93",
   "minX": -2.703,
   "minZ": -0.93,
   "width": 4.667,
@@ -321,7 +321,7 @@
  },
  "models/asset_버스정류장_논골.e편한세상금호114동.glb": {
   "file": "img/skyview/asset_버스정류장_논골.e편한세상금호114동.webp",
-  "hash": "56e033f13e",
+  "hash": "6b489b4368",
   "minX": -2.703,
   "minZ": -0.93,
   "width": 4.667,
@@ -329,15 +329,23 @@
  },
  "models/asset_버스정류장_논골.금호벽산아파트.성동공유센터.glb": {
   "file": "img/skyview/asset_버스정류장_논골.금호벽산아파트.성동공유센터.webp",
-  "hash": "d4731bf9a8",
+  "hash": "cc745278cb",
   "minX": -2.703,
   "minZ": -0.93,
   "width": 4.667,
   "depth": 1.667
  },
+ "models/bus_2233.glb": {
+  "file": "img/skyview/bus_2233.webp",
+  "hash": "ecba1eb94c",
+  "minX": -1.515,
+  "minZ": -5.503,
+  "width": 3.083,
+  "depth": 11.083
+ },
  "models/bus_241.glb": {
   "file": "img/skyview/bus_241.webp",
-  "hash": "b3c762387a",
+  "hash": "b4ba105a25",
   "minX": -1.69,
   "minZ": -5.312,
   "width": 3.333,
@@ -345,7 +353,7 @@
  },
  "models/bus_7212.glb": {
   "file": "img/skyview/bus_7212.webp",
-  "hash": "7e5224255f",
+  "hash": "fcd7a6b343",
   "minX": -1.515,
   "minZ": -5.502,
   "width": 3.083,
@@ -353,7 +361,7 @@
  },
  "models/bus_academy.glb": {
   "file": "img/skyview/bus_academy.webp",
-  "hash": "8385b5aabd",
+  "hash": "f1f38d4cca",
   "minX": -1.336,
   "minZ": -3.779,
   "width": 2.667,
@@ -361,7 +369,7 @@
  },
  "models/bus_성동01.glb": {
   "file": "img/skyview/bus_성동01.webp",
-  "hash": "9dbd1d42a2",
+  "hash": "8eb0f2a1c2",
   "minX": -1.573,
   "minZ": -4.497,
   "width": 3.167,
@@ -369,7 +377,7 @@
  },
  "models/bus_성동02.glb": {
   "file": "img/skyview/bus_성동02.webp",
-  "hash": "2a50194c50",
+  "hash": "7a5f376ee9",
   "minX": -1.207,
   "minZ": -3.908,
   "width": 2.583,
@@ -377,7 +385,7 @@
  },
  "models/bus_성동03-1.glb": {
   "file": "img/skyview/bus_성동03-1.webp",
-  "hash": "cc8569a688",
+  "hash": "b6a0082cf1",
   "minX": -1.651,
   "minZ": -4.554,
   "width": 3.25,
@@ -385,7 +393,7 @@
  },
  "models/bus_성동03-2.glb": {
   "file": "img/skyview/bus_성동03-2.webp",
-  "hash": "003f8e6cea",
+  "hash": "877be0d3f0",
   "minX": -1.355,
   "minZ": -3.714,
   "width": 2.667,
@@ -393,7 +401,7 @@
  },
  "models/bus_성동05.glb": {
   "file": "img/skyview/bus_성동05.webp",
-  "hash": "998c28ca99",
+  "hash": "a817adc92c",
   "minX": -1.355,
   "minZ": -3.7,
   "width": 2.833,
@@ -401,7 +409,7 @@
  },
  "models/car_altima.glb": {
   "file": "img/skyview/car_altima.webp",
-  "hash": "88d7883d95",
+  "hash": "19a981e615",
   "minX": -0.951,
   "minZ": -0.391,
   "width": 1.917,
@@ -409,7 +417,7 @@
  },
  "models/car_avante.glb": {
   "file": "img/skyview/car_avante.webp",
-  "hash": "45150f7030",
+  "hash": "b8f26f1bb5",
   "minX": -1.08,
   "minZ": -2.35,
   "width": 2.167,
@@ -417,7 +425,7 @@
  },
  "models/car_beetle.glb": {
   "file": "img/skyview/car_beetle.webp",
-  "hash": "380497a8a4",
+  "hash": "2ea6b8131c",
   "minX": -0.871,
   "minZ": -2.04,
   "width": 1.75,
@@ -425,7 +433,7 @@
  },
  "models/car_benz_cclass.glb": {
   "file": "img/skyview/car_benz_cclass.webp",
-  "hash": "1c27f761c9",
+  "hash": "faccfb9d75",
   "minX": -1.053,
   "minZ": -2.354,
   "width": 2.167,
@@ -433,7 +441,7 @@
  },
  "models/car_bmw_530i.glb": {
   "file": "img/skyview/car_bmw_530i.webp",
-  "hash": "877b3060ce",
+  "hash": "fe99ea6ed9",
   "minX": -1.079,
   "minZ": -2.489,
   "width": 2.167,
@@ -441,7 +449,7 @@
  },
  "models/car_bmw_m5.glb": {
   "file": "img/skyview/car_bmw_m5.webp",
-  "hash": "1364efc106",
+  "hash": "b9e646b59a",
   "minX": -1.058,
   "minZ": -2.491,
   "width": 2.167,
@@ -449,7 +457,7 @@
  },
  "models/car_boxtruck.glb": {
   "file": "img/skyview/car_boxtruck.webp",
-  "hash": "268c7ccbb0",
+  "hash": "e89b47478f",
   "minX": -1.202,
   "minZ": -2.6,
   "width": 2.417,
@@ -457,7 +465,7 @@
  },
  "models/car_cargotruck.glb": {
   "file": "img/skyview/car_cargotruck.webp",
-  "hash": "042cce73a9",
+  "hash": "c172cccdec",
   "minX": -1.096,
   "minZ": -3.1,
   "width": 2.25,
@@ -465,7 +473,7 @@
  },
  "models/car_ferrari.glb": {
   "file": "img/skyview/car_ferrari.webp",
-  "hash": "b50321b3f9",
+  "hash": "63c3ed8fe9",
   "minX": -1.135,
   "minZ": -2.35,
   "width": 2.333,
@@ -473,7 +481,7 @@
  },
  "models/car_g90.glb": {
   "file": "img/skyview/car_g90.webp",
-  "hash": "46c6a1f02f",
+  "hash": "7f93745c5a",
   "minX": -1.106,
   "minZ": -2.621,
   "width": 2.25,
@@ -481,7 +489,7 @@
  },
  "models/car_granduer.glb": {
   "file": "img/skyview/car_granduer.webp",
-  "hash": "ebee1fa954",
+  "hash": "505ad6b900",
   "minX": -1.043,
   "minZ": -2.51,
   "width": 2.167,
@@ -489,7 +497,7 @@
  },
  "models/car_gv80.glb": {
   "file": "img/skyview/car_gv80.webp",
-  "hash": "7ad9c9509b",
+  "hash": "305aa14c60",
   "minX": -1.064,
   "minZ": -2.472,
   "width": 2.167,
@@ -497,7 +505,7 @@
  },
  "models/car_ioniq5.glb": {
   "file": "img/skyview/car_ioniq5.webp",
-  "hash": "219c77febf",
+  "hash": "4869ea3e20",
   "minX": -1.071,
   "minZ": -2.32,
   "width": 2.167,
@@ -505,7 +513,7 @@
  },
  "models/car_k3.glb": {
   "file": "img/skyview/car_k3.webp",
-  "hash": "4356423c10",
+  "hash": "5582949aea",
   "minX": -0.946,
   "minZ": -2.32,
   "width": 1.917,
@@ -513,7 +521,7 @@
  },
  "models/car_minicooper.glb": {
   "file": "img/skyview/car_minicooper.webp",
-  "hash": "ecc605052c",
+  "hash": "7ff5553c11",
   "minX": -0.979,
   "minZ": -1.925,
   "width": 2,
@@ -521,7 +529,7 @@
  },
  "models/car_palisade.glb": {
   "file": "img/skyview/car_palisade.webp",
-  "hash": "14f80edd9d",
+  "hash": "3d8250859f",
   "minX": -1.141,
   "minZ": -2.492,
   "width": 2.333,
@@ -529,7 +537,7 @@
  },
  "models/car_police.glb": {
   "file": "img/skyview/car_police.webp",
-  "hash": "7673ed54d6",
+  "hash": "385951cf96",
   "minX": -0.997,
   "minZ": -2.436,
   "width": 2.083,
@@ -537,7 +545,7 @@
  },
  "models/car_ray.glb": {
   "file": "img/skyview/car_ray.webp",
-  "hash": "98cd4a18fa",
+  "hash": "a4630d90ab",
   "minX": -0.97,
   "minZ": -1.8,
   "width": 2,
@@ -545,7 +553,7 @@
  },
  "models/car_santafe.glb": {
   "file": "img/skyview/car_santafe.webp",
-  "hash": "d7c8effe0a",
+  "hash": "2027924d64",
   "minX": -1.053,
   "minZ": -2.415,
   "width": 2.167,
@@ -553,7 +561,7 @@
  },
  "models/car_sedan.glb": {
   "file": "img/skyview/car_sedan.webp",
-  "hash": "1f0a1c3411",
+  "hash": "2e00478ec7",
   "minX": -1.102,
   "minZ": -2.45,
   "width": 2.25,
@@ -561,7 +569,7 @@
  },
  "models/car_sorento.glb": {
   "file": "img/skyview/car_sorento.webp",
-  "hash": "044278f859",
+  "hash": "3500d2b38a",
   "minX": -1.12,
   "minZ": -2.41,
   "width": 2.25,
@@ -569,7 +577,7 @@
  },
  "models/car_taxi.glb": {
   "file": "img/skyview/car_taxi.webp",
-  "hash": "e66cb32a15",
+  "hash": "7132247233",
   "minX": -1.11,
   "minZ": -2.49,
   "width": 2.25,
@@ -577,7 +585,7 @@
  },
  "models/car_tesla_models.glb": {
   "file": "img/skyview/car_tesla_models.webp",
-  "hash": "eb73098f1f",
+  "hash": "22e3e6e08e",
   "minX": -1.127,
   "minZ": -2.49,
   "width": 2.25,
@@ -585,7 +593,7 @@
  },
  "models/car_volkswagen.glb": {
   "file": "img/skyview/car_volkswagen.webp",
-  "hash": "f2848aa13c",
+  "hash": "1ea687e4ab",
   "minX": -0.994,
   "minZ": -2.3,
   "width": 2,
@@ -593,7 +601,7 @@
  },
  "models/char_babyman.glb": {
   "file": "img/skyview/char_babyman.webp",
-  "hash": "4be3406e1a",
+  "hash": "3b925f121d",
   "minX": -0.595,
   "minZ": -0.468,
   "width": 1.25,
@@ -601,7 +609,7 @@
  },
  "models/char_bf1.glb": {
   "file": "img/skyview/char_bf1.webp",
-  "hash": "7e6960a348",
+  "hash": "a9a7f3394a",
   "minX": -0.655,
   "minZ": -0.33,
   "width": 1.333,
@@ -609,7 +617,7 @@
  },
  "models/char_bf2.glb": {
   "file": "img/skyview/char_bf2.webp",
-  "hash": "1f47d93863",
+  "hash": "d9d8d476d3",
   "minX": -0.671,
   "minZ": -0.335,
   "width": 1.417,
@@ -617,7 +625,7 @@
  },
  "models/char_bf3.glb": {
   "file": "img/skyview/char_bf3.webp",
-  "hash": "085374d8aa",
+  "hash": "0d32a2f5ac",
   "minX": -0.641,
   "minZ": -0.325,
   "width": 1.333,
@@ -625,7 +633,7 @@
  },
  "models/char_bf4.glb": {
   "file": "img/skyview/char_bf4.webp",
-  "hash": "fa72fcccf5",
+  "hash": "e6ac550a98",
   "minX": -0.504,
   "minZ": -0.324,
   "width": 1.083,
@@ -633,7 +641,7 @@
  },
  "models/char_dad.glb": {
   "file": "img/skyview/char_dad.webp",
-  "hash": "6d79b59076",
+  "hash": "fbe156bb48",
   "minX": -0.688,
   "minZ": -0.288,
   "width": 1.417,
@@ -641,7 +649,7 @@
  },
  "models/char_gf0.glb": {
   "file": "img/skyview/char_gf0.webp",
-  "hash": "2c2400491d",
+  "hash": "b9bb6770b6",
   "minX": -0.663,
   "minZ": -0.362,
   "width": 1.333,
@@ -649,7 +657,7 @@
  },
  "models/char_gf1.glb": {
   "file": "img/skyview/char_gf1.webp",
-  "hash": "8326f56c3a",
+  "hash": "cc1d716433",
   "minX": -0.655,
   "minZ": -0.339,
   "width": 1.333,
@@ -657,7 +665,7 @@
  },
  "models/char_gf2.glb": {
   "file": "img/skyview/char_gf2.webp",
-  "hash": "da888daa98",
+  "hash": "72611d42ab",
   "minX": -0.643,
   "minZ": -0.351,
   "width": 1.333,
@@ -665,7 +673,7 @@
  },
  "models/char_gf3.glb": {
   "file": "img/skyview/char_gf3.webp",
-  "hash": "91f225ba9d",
+  "hash": "95fd070d69",
   "minX": -0.658,
   "minZ": -0.32,
   "width": 1.333,
@@ -673,7 +681,7 @@
  },
  "models/char_karina.glb": {
   "file": "img/skyview/char_karina.webp",
-  "hash": "360b6a19e7",
+  "hash": "71e172ee99",
   "minX": -0.502,
   "minZ": -0.329,
   "width": 1.083,
@@ -681,7 +689,7 @@
  },
  "models/char_man.glb": {
   "file": "img/skyview/char_man.webp",
-  "hash": "b2382cdb3e",
+  "hash": "3c5f32ea4c",
   "minX": -0.639,
   "minZ": -0.223,
   "width": 1.333,
@@ -689,7 +697,7 @@
  },
  "models/char_man1.glb": {
   "file": "img/skyview/char_man1.webp",
-  "hash": "cf4ec7271c",
+  "hash": "982ae5c388",
   "minX": -0.569,
   "minZ": -0.233,
   "width": 1.167,
@@ -697,7 +705,7 @@
  },
  "models/char_man2_gentleman.glb": {
   "file": "img/skyview/char_man2_gentleman.webp",
-  "hash": "47b5db261e",
+  "hash": "3d619faac2",
   "minX": -0.586,
   "minZ": -0.23,
   "width": 1.25,
@@ -705,7 +713,7 @@
  },
  "models/char_mom.glb": {
   "file": "img/skyview/char_mom.webp",
-  "hash": "ecbdcf95cd",
+  "hash": "bc220a7bdf",
   "minX": -0.628,
   "minZ": -0.282,
   "width": 1.333,
@@ -713,7 +721,7 @@
  },
  "models/char_roy_brucelee.glb": {
   "file": "img/skyview/char_roy_brucelee.webp",
-  "hash": "8dc4f3ad11",
+  "hash": "dbbcc98dcd",
   "minX": -0.643,
   "minZ": -0.269,
   "width": 1.333,
@@ -721,7 +729,7 @@
  },
  "models/char_roy_gentleman.glb": {
   "file": "img/skyview/char_roy_gentleman.webp",
-  "hash": "ae946c8ce2",
+  "hash": "2784e8cbb8",
   "minX": -0.677,
   "minZ": -0.273,
   "width": 1.417,
@@ -729,7 +737,7 @@
  },
  "models/char_roy_gray.glb": {
   "file": "img/skyview/char_roy_gray.webp",
-  "hash": "315f074267",
+  "hash": "a1fb51f919",
   "minX": -0.681,
   "minZ": -0.268,
   "width": 1.417,
@@ -737,7 +745,7 @@
  },
  "models/char_roy_mell.glb": {
   "file": "img/skyview/char_roy_mell.webp",
-  "hash": "316e978334",
+  "hash": "a52812a50e",
   "minX": -0.649,
   "minZ": -0.246,
   "width": 1.333,
@@ -745,7 +753,7 @@
  },
  "models/char_roy_newjeans1.glb": {
   "file": "img/skyview/char_roy_newjeans1.webp",
-  "hash": "b1f2b6cdbc",
+  "hash": "7bbe8eac20",
   "minX": -0.563,
   "minZ": -0.23,
   "width": 1.167,
@@ -753,7 +761,7 @@
  },
  "models/char_roy_newjeans2.glb": {
   "file": "img/skyview/char_roy_newjeans2.webp",
-  "hash": "b1f2b6cdbc",
+  "hash": "7bbe8eac20",
   "minX": -0.563,
   "minZ": -0.23,
   "width": 1.167,
@@ -761,7 +769,7 @@
  },
  "models/char_roy_nike.glb": {
   "file": "img/skyview/char_roy_nike.webp",
-  "hash": "0122844ed9",
+  "hash": "fb4bfbde74",
   "minX": -0.663,
   "minZ": -0.282,
   "width": 1.333,
@@ -769,7 +777,7 @@
  },
  "models/char_roy_police.glb": {
   "file": "img/skyview/char_roy_police.webp",
-  "hash": "91df1bd9cc",
+  "hash": "c65146e5db",
   "minX": -0.639,
   "minZ": -0.302,
   "width": 1.333,
@@ -777,7 +785,7 @@
  },
  "models/char_roy_rise1.glb": {
   "file": "img/skyview/char_roy_rise1.webp",
-  "hash": "7c44dd0943",
+  "hash": "923b1cb3e1",
   "minX": -0.607,
   "minZ": -0.28,
   "width": 1.25,
@@ -785,7 +793,7 @@
  },
  "models/char_roy_rise2.glb": {
   "file": "img/skyview/char_roy_rise2.webp",
-  "hash": "029583e68a",
+  "hash": "1b06c6a3a5",
   "minX": -0.607,
   "minZ": -0.28,
   "width": 1.25,
@@ -793,7 +801,7 @@
  },
  "models/char_roy_rise3.glb": {
   "file": "img/skyview/char_roy_rise3.webp",
-  "hash": "c3bb077e6f",
+  "hash": "b10de6503a",
   "minX": -0.607,
   "minZ": -0.28,
   "width": 1.25,
@@ -801,7 +809,7 @@
  },
  "models/char_roy_rise4.glb": {
   "file": "img/skyview/char_roy_rise4.webp",
-  "hash": "2f3c7076c8",
+  "hash": "c4298a255e",
   "minX": -0.607,
   "minZ": -0.28,
   "width": 1.25,
@@ -809,7 +817,7 @@
  },
  "models/char_roy_rise5.glb": {
   "file": "img/skyview/char_roy_rise5.webp",
-  "hash": "a701635798",
+  "hash": "3d51405652",
   "minX": -0.607,
   "minZ": -0.28,
   "width": 1.25,
@@ -817,7 +825,7 @@
  },
  "models/char_roy_rise6.glb": {
   "file": "img/skyview/char_roy_rise6.webp",
-  "hash": "9c9f66d2b3",
+  "hash": "af49e8a152",
   "minX": -0.607,
   "minZ": -0.281,
   "width": 1.25,
@@ -825,7 +833,7 @@
  },
  "models/char_roy_secret1.glb": {
   "file": "img/skyview/char_roy_secret1.webp",
-  "hash": "7a4fb0caa9",
+  "hash": "31e3a02108",
   "minX": -0.673,
   "minZ": -0.264,
   "width": 1.417,
@@ -833,7 +841,7 @@
  },
  "models/char_roy_soccer.glb": {
   "file": "img/skyview/char_roy_soccer.webp",
-  "hash": "c8f9b466ab",
+  "hash": "5c0ffa0388",
   "minX": -0.639,
   "minZ": -0.241,
   "width": 1.333,
@@ -841,7 +849,7 @@
  },
  "models/char_roy_taekwon1.glb": {
   "file": "img/skyview/char_roy_taekwon1.webp",
-  "hash": "e64854df71",
+  "hash": "321eedd6d5",
   "minX": -0.489,
   "minZ": -0.227,
   "width": 1,
@@ -849,7 +857,7 @@
  },
  "models/char_roy_taekwon2.glb": {
   "file": "img/skyview/char_roy_taekwon2.webp",
-  "hash": "e64854df71",
+  "hash": "321eedd6d5",
   "minX": -0.489,
   "minZ": -0.227,
   "width": 1,
@@ -857,7 +865,7 @@
  },
  "models/char_roy_white.glb": {
   "file": "img/skyview/char_roy_white.webp",
-  "hash": "eb2945b904",
+  "hash": "046bea89b7",
   "minX": -0.632,
   "minZ": -0.259,
   "width": 1.333,
@@ -865,7 +873,7 @@
  },
  "models/char_stranger.glb": {
   "file": "img/skyview/char_stranger.webp",
-  "hash": "7576b9c2bc",
+  "hash": "46a7ee1c61",
   "minX": -0.537,
   "minZ": -0.301,
   "width": 1.083,
@@ -873,7 +881,7 @@
  },
  "models/char_teacherman.glb": {
   "file": "img/skyview/char_teacherman.webp",
-  "hash": "81062de777",
+  "hash": "447c3f4691",
   "minX": -0.53,
   "minZ": -0.18,
   "width": 1.083,
@@ -881,7 +889,7 @@
  },
  "models/char_teacherwoman.glb": {
   "file": "img/skyview/char_teacherwoman.webp",
-  "hash": "36f1bb565c",
+  "hash": "ac24390323",
   "minX": -0.436,
   "minZ": -0.179,
   "width": 0.917,
@@ -889,7 +897,7 @@
  },
  "models/char_woman1_newjeans.glb": {
   "file": "img/skyview/char_woman1_newjeans.webp",
-  "hash": "9e9d757de3",
+  "hash": "0f5e6cc565",
   "minX": -0.527,
   "minZ": -0.319,
   "width": 1.083,
@@ -897,7 +905,7 @@
  },
  "models/char_woman2_50s.glb": {
   "file": "img/skyview/char_woman2_50s.webp",
-  "hash": "8cdad168d4",
+  "hash": "037126a938",
   "minX": -0.616,
   "minZ": -0.257,
   "width": 1.25,
@@ -905,7 +913,7 @@
  },
  "models/char_woman3_dongtan.glb": {
   "file": "img/skyview/char_woman3_dongtan.webp",
-  "hash": "f18287b663",
+  "hash": "31ce595a3c",
   "minX": -0.538,
   "minZ": -0.34,
   "width": 1.083,
@@ -913,7 +921,7 @@
  },
  "models/char_woman5_glasses.glb": {
   "file": "img/skyview/char_woman5_glasses.webp",
-  "hash": "a5157d5a24",
+  "hash": "a213e8d95a",
   "minX": -0.6,
   "minZ": -0.265,
   "width": 1.25,
@@ -921,7 +929,7 @@
  },
  "models/char_woman5_sh.glb": {
   "file": "img/skyview/char_woman5_sh.webp",
-  "hash": "0826debdde",
+  "hash": "5c851e6bbd",
   "minX": -0.612,
   "minZ": -0.188,
   "width": 1.25,
@@ -929,7 +937,7 @@
  },
  "models/emart24+105.glb": {
   "file": "img/skyview/emart24+105.webp",
-  "hash": "96151b6fe2",
+  "hash": "1ebf67ec98",
   "minX": -28.2,
   "minZ": -22.701,
   "width": 64.25,
@@ -937,7 +945,7 @@
  },
  "models/offices_kr.glb": {
   "file": "img/skyview/offices_kr.webp",
-  "hash": "fb7f144d1d",
+  "hash": "8e3bc1ce88",
   "minX": -103.173,
   "minZ": -67.201,
   "width": 207.348,
@@ -945,7 +953,7 @@
  },
  "models/place_BBQ.glb": {
   "file": "img/skyview/place_BBQ.webp",
-  "hash": "12305889f9",
+  "hash": "bce0f388e6",
   "minX": -11.819,
   "minZ": -15.576,
   "width": 22.583,
@@ -953,7 +961,7 @@
  },
  "models/place_DDP.glb": {
   "file": "img/skyview/place_DDP.webp",
-  "hash": "f472312550",
+  "hash": "505b74a4eb",
   "minX": -186.4,
   "minZ": -188.596,
   "width": 389.4,
@@ -961,7 +969,7 @@
  },
  "models/place_GS25.glb": {
   "file": "img/skyview/place_GS25.webp",
-  "hash": "2dd4c4b0fe",
+  "hash": "613e3f4a53",
   "minX": -9.415,
   "minZ": -11.758,
   "width": 19.833,
@@ -969,7 +977,7 @@
  },
  "models/place_KFC.glb": {
   "file": "img/skyview/place_KFC.webp",
-  "hash": "a8389f575f",
+  "hash": "460454e0cd",
   "minX": -11.267,
   "minZ": -12.775,
   "width": 20.583,
@@ -977,7 +985,7 @@
  },
  "models/place_adamleeds.glb": {
   "file": "img/skyview/place_adamleeds.webp",
-  "hash": "609c9f2b83",
+  "hash": "f005eda0b3",
   "minX": -20.525,
   "minZ": -22.148,
   "width": 37.75,
@@ -985,7 +993,7 @@
  },
  "models/place_bagel.glb": {
   "file": "img/skyview/place_bagel.webp",
-  "hash": "139866f8c4",
+  "hash": "ea0fdca234",
   "minX": -15.38,
   "minZ": -11.626,
   "width": 30.667,
@@ -993,7 +1001,7 @@
  },
  "models/place_bunsik.glb": {
   "file": "img/skyview/place_bunsik.webp",
-  "hash": "f6004730d4",
+  "hash": "0eaab35cea",
   "minX": -13.628,
   "minZ": -12.08,
   "width": 27,
@@ -1001,7 +1009,7 @@
  },
  "models/place_gs25극미점.glb": {
   "file": "img/skyview/place_gs25극미점.webp",
-  "hash": "0bd792baa0",
+  "hash": "af5169601f",
   "minX": -6.56,
   "minZ": -7.08,
   "width": 13.5,
@@ -1009,7 +1017,7 @@
  },
  "models/place_hanjin101.glb": {
   "file": "img/skyview/place_hanjin101.webp",
-  "hash": "abbfd79fd9",
+  "hash": "d7bc8bc743",
   "minX": -22.426,
   "minZ": -16.346,
   "width": 44.917,
@@ -1017,7 +1025,7 @@
  },
  "models/place_hanjin102.glb": {
   "file": "img/skyview/place_hanjin102.webp",
-  "hash": "91b21f67c2",
+  "hash": "664168dde6",
   "minX": -22.426,
   "minZ": -16.346,
   "width": 44.917,
@@ -1025,7 +1033,7 @@
  },
  "models/place_hanjin103.glb": {
   "file": "img/skyview/place_hanjin103.webp",
-  "hash": "a3a7ba051a",
+  "hash": "cf6c3d1341",
   "minX": -16.946,
   "minZ": -16.945,
   "width": 33.917,
@@ -1033,7 +1041,7 @@
  },
  "models/place_hanjin104.glb": {
   "file": "img/skyview/place_hanjin104.webp",
-  "hash": "8147e733c4",
+  "hash": "a4ad6c19e2",
   "minX": -16.946,
   "minZ": -16.945,
   "width": 33.917,
@@ -1041,7 +1049,7 @@
  },
  "models/place_hanjin106.glb": {
   "file": "img/skyview/place_hanjin106.webp",
-  "hash": "ad69f6cfb6",
+  "hash": "723177561c",
   "minX": -11.629,
   "minZ": -12.808,
   "width": 22.833,
@@ -1049,7 +1057,7 @@
  },
  "models/place_hanjin107.glb": {
   "file": "img/skyview/place_hanjin107.webp",
-  "hash": "126c534ed2",
+  "hash": "275015c846",
   "minX": -16.946,
   "minZ": -16.945,
   "width": 33.917,
@@ -1057,7 +1065,7 @@
  },
  "models/place_hanjin108.glb": {
   "file": "img/skyview/place_hanjin108.webp",
-  "hash": "a770791168",
+  "hash": "877ce20f39",
   "minX": -22.426,
   "minZ": -16.346,
   "width": 44.917,
@@ -1065,7 +1073,7 @@
  },
  "models/place_hanjin109.glb": {
   "file": "img/skyview/place_hanjin109.webp",
-  "hash": "5d919d2537",
+  "hash": "fc8e429fcc",
   "minX": -16.946,
   "minZ": -16.945,
   "width": 33.917,
@@ -1073,7 +1081,7 @@
  },
  "models/place_hanjin110.glb": {
   "file": "img/skyview/place_hanjin110.webp",
-  "hash": "516b7a9da0",
+  "hash": "f5066fd706",
   "minX": -27.102,
   "minZ": -21.201,
   "width": 54.25,
@@ -1081,7 +1089,7 @@
  },
  "models/place_hanjin111.glb": {
   "file": "img/skyview/place_hanjin111.webp",
-  "hash": "637f0acf81",
+  "hash": "435d2459e7",
   "minX": -22.426,
   "minZ": -16.346,
   "width": 44.917,
@@ -1089,7 +1097,7 @@
  },
  "models/place_hanjin112.glb": {
   "file": "img/skyview/place_hanjin112.webp",
-  "hash": "23a0c038d2",
+  "hash": "4e86d5c306",
   "minX": -16.946,
   "minZ": -16.945,
   "width": 33.917,
@@ -1097,7 +1105,7 @@
  },
  "models/place_hanjin113.glb": {
   "file": "img/skyview/place_hanjin113.webp",
-  "hash": "8c9c4038b8",
+  "hash": "143f023164",
   "minX": -22.426,
   "minZ": -16.346,
   "width": 44.917,
@@ -1105,7 +1113,7 @@
  },
  "models/place_hanjin114.glb": {
   "file": "img/skyview/place_hanjin114.webp",
-  "hash": "df6adcaf63",
+  "hash": "afffb10ce3",
   "minX": -23.434,
   "minZ": -15.129,
   "width": 46.917,
@@ -1113,7 +1121,7 @@
  },
  "models/place_hanjin115.glb": {
   "file": "img/skyview/place_hanjin115.webp",
-  "hash": "757386a19b",
+  "hash": "4b979a3225",
   "minX": -16.946,
   "minZ": -16.945,
   "width": 33.917,
@@ -1121,7 +1129,7 @@
  },
  "models/place_hanjin116.glb": {
   "file": "img/skyview/place_hanjin116.webp",
-  "hash": "d121af09e0",
+  "hash": "79d2097184",
   "minX": -27.028,
   "minZ": -17.872,
   "width": 54.083,
@@ -1129,7 +1137,7 @@
  },
  "models/place_hanjin117.glb": {
   "file": "img/skyview/place_hanjin117.webp",
-  "hash": "8278c817a6",
+  "hash": "fa9eac94cf",
   "minX": -23.943,
   "minZ": -18.711,
   "width": 48.333,
@@ -1137,7 +1145,7 @@
  },
  "models/place_hanjin118.glb": {
   "file": "img/skyview/place_hanjin118.webp",
-  "hash": "5b4f2d66a4",
+  "hash": "74c5c94064",
   "minX": -18.913,
   "minZ": -25.717,
   "width": 38.25,
@@ -1145,7 +1153,7 @@
  },
  "models/place_hanjin119.glb": {
   "file": "img/skyview/place_hanjin119.webp",
-  "hash": "ff1adc26f0",
+  "hash": "b93f499036",
   "minX": -24.16,
   "minZ": -21.958,
   "width": 48.333,
@@ -1153,7 +1161,7 @@
  },
  "models/place_hanjin120.glb": {
   "file": "img/skyview/place_hanjin120.webp",
-  "hash": "a6531a8257",
+  "hash": "f76945261c",
   "minX": -22.959,
   "minZ": -24.266,
   "width": 44.833,
@@ -1161,7 +1169,7 @@
  },
  "models/place_hanjin121.glb": {
   "file": "img/skyview/place_hanjin121.webp",
-  "hash": "df32aba2af",
+  "hash": "959cc18516",
   "minX": -23.548,
   "minZ": -24.456,
   "width": 45.417,
@@ -1169,7 +1177,7 @@
  },
  "models/place_kt광화문빌딩.glb": {
   "file": "img/skyview/place_kt광화문빌딩.webp",
-  "hash": "192deffa8f",
+  "hash": "33fa07d6dd",
   "minX": -42.003,
   "minZ": -50,
   "width": 84.115,
@@ -1177,7 +1185,7 @@
  },
  "models/place_library.glb": {
   "file": "img/skyview/place_library.webp",
-  "hash": "7443e2e93b",
+  "hash": "70d237686f",
   "minX": -8.644,
   "minZ": -13.855,
   "width": 19.917,
@@ -1185,7 +1193,7 @@
  },
  "models/place_megacoffee.glb": {
   "file": "img/skyview/place_megacoffee.webp",
-  "hash": "38541edf5d",
+  "hash": "008a4d3e29",
   "minX": -6.57,
   "minZ": -6.713,
   "width": 14.333,
@@ -1193,7 +1201,7 @@
  },
  "models/place_megacoffee2.glb": {
   "file": "img/skyview/place_megacoffee2.webp",
-  "hash": "32a1d4f54c",
+  "hash": "71a767fa46",
   "minX": -18.53,
   "minZ": -29.685,
   "width": 21.5,
@@ -1201,7 +1209,7 @@
  },
  "models/place_강동ect.glb": {
   "file": "img/skyview/place_강동ect.webp",
-  "hash": "66f9657bc2",
+  "hash": "72fa18ceba",
   "minX": -29.257,
   "minZ": -26.079,
   "width": 59.833,
@@ -1209,7 +1217,7 @@
  },
  "models/place_경복궁_강녕전.glb": {
   "file": "img/skyview/place_경복궁_강녕전.webp",
-  "hash": "c4beda5a17",
+  "hash": "701007c179",
   "minX": -19.912,
   "minZ": -10.11,
   "width": 39.833,
@@ -1217,7 +1225,7 @@
  },
  "models/place_경복궁_건순당.glb": {
   "file": "img/skyview/place_경복궁_건순당.webp",
-  "hash": "de513bb4af",
+  "hash": "d4fc153575",
   "minX": -23.05,
   "minZ": -3.279,
   "width": 42.917,
@@ -1225,7 +1233,7 @@
  },
  "models/place_경복궁_건춘문.glb": {
   "file": "img/skyview/place_경복궁_건춘문.webp",
-  "hash": "57800a6d02",
+  "hash": "011e491dbc",
   "minX": -6.139,
   "minZ": -20.736,
   "width": 12.333,
@@ -1233,7 +1241,7 @@
  },
  "models/place_경복궁_경성전.glb": {
   "file": "img/skyview/place_경복궁_경성전.webp",
-  "hash": "3c47641e82",
+  "hash": "b90a20300d",
   "minX": -12.04,
   "minZ": -7.717,
   "width": 24.083,
@@ -1241,7 +1249,7 @@
  },
  "models/place_경복궁_경회루.glb": {
   "file": "img/skyview/place_경복궁_경회루.webp",
-  "hash": "32b9a0fd2c",
+  "hash": "0b482da093",
   "minX": -21.88,
   "minZ": -18.896,
   "width": 43.833,
@@ -1249,7 +1257,7 @@
  },
  "models/place_경복궁_계광당.glb": {
   "file": "img/skyview/place_경복궁_계광당.webp",
-  "hash": "13249622ae",
+  "hash": "7d03ee8948",
   "minX": -3.819,
   "minZ": -19.66,
   "width": 7.583,
@@ -1257,7 +1265,7 @@
  },
  "models/place_경복궁_광화문.glb": {
   "file": "img/skyview/place_경복궁_광화문.webp",
-  "hash": "43bdbf72f9",
+  "hash": "e8638b6583",
   "minX": -81.5,
   "minZ": -11.6,
   "width": 163,
@@ -1265,7 +1273,7 @@
  },
  "models/place_경복궁_근정문.glb": {
   "file": "img/skyview/place_경복궁_근정문.webp",
-  "hash": "616c6c6c76",
+  "hash": "a45476f065",
   "minX": -15.6,
   "minZ": -7.818,
   "width": 31.25,
@@ -1273,7 +1281,7 @@
  },
  "models/place_경복궁_근정문행각우.glb": {
   "file": "img/skyview/place_경복궁_근정문행각우.webp",
-  "hash": "78187370bc",
+  "hash": "c97bad20b7",
   "minX": -20.533,
   "minZ": -64.7,
   "width": 40.085,
@@ -1281,7 +1289,7 @@
  },
  "models/place_경복궁_근정문행각좌.glb": {
   "file": "img/skyview/place_경복궁_근정문행각좌.webp",
-  "hash": "997a6c84da",
+  "hash": "3bee5ea3c9",
   "minX": -19.461,
   "minZ": -63.394,
   "width": 40.143,
@@ -1289,7 +1297,7 @@
  },
  "models/place_경복궁_근정전.glb": {
   "file": "img/skyview/place_경복궁_근정전.webp",
-  "hash": "d1f7a2fd0e",
+  "hash": "aea794a158",
   "minX": -30.875,
   "minZ": -29.473,
   "width": 61.75,
@@ -1297,7 +1305,7 @@
  },
  "models/place_경복궁_기별청.glb": {
   "file": "img/skyview/place_경복궁_기별청.webp",
-  "hash": "1464000414",
+  "hash": "68caef02d6",
   "minX": -3.586,
   "minZ": -3.815,
   "width": 8,
@@ -1305,7 +1313,7 @@
  },
  "models/place_경복궁_내소주방.glb": {
   "file": "img/skyview/place_경복궁_내소주방.webp",
-  "hash": "e30840bf68",
+  "hash": "337896fa27",
   "minX": -14.15,
   "minZ": -11.055,
   "width": 27.917,
@@ -1313,7 +1321,7 @@
  },
  "models/place_경복궁_동십자각.glb": {
   "file": "img/skyview/place_경복궁_동십자각.webp",
-  "hash": "c8a32ba9a6",
+  "hash": "d128bea0d6",
   "minX": -8.2,
   "minZ": -9.5,
   "width": 17.25,
@@ -1321,7 +1329,7 @@
  },
  "models/place_경복궁_만춘전.glb": {
   "file": "img/skyview/place_경복궁_만춘전.webp",
-  "hash": "c822c231a5",
+  "hash": "0889391a6c",
   "minX": -11.512,
   "minZ": -8.578,
   "width": 23.083,
@@ -1329,7 +1337,7 @@
  },
  "models/place_경복궁_사정문.glb": {
   "file": "img/skyview/place_경복궁_사정문.webp",
-  "hash": "04e60f7681",
+  "hash": "2aa7d17ee1",
   "minX": -5.27,
   "minZ": -4.175,
   "width": 10.583,
@@ -1337,7 +1345,7 @@
  },
  "models/place_경복궁_사정문행각.glb": {
   "file": "img/skyview/place_경복궁_사정문행각.webp",
-  "hash": "af33d829d9",
+  "hash": "2fc11d1425",
   "minX": -43.93,
   "minZ": -3.487,
   "width": 87.86,
@@ -1345,7 +1353,7 @@
  },
  "models/place_경복궁_사정전.glb": {
   "file": "img/skyview/place_경복궁_사정전.webp",
-  "hash": "7c9157d1c6",
+  "hash": "b76b31d1a8",
   "minX": -13.188,
   "minZ": -16.6,
   "width": 26.417,
@@ -1353,7 +1361,7 @@
  },
  "models/place_경복궁_사정전동행각.glb": {
   "file": "img/skyview/place_경복궁_사정전동행각.webp",
-  "hash": "96bbf9691b",
+  "hash": "96d5a2447b",
   "minX": -3.52,
   "minZ": -17.45,
   "width": 7.083,
@@ -1361,7 +1369,7 @@
  },
  "models/place_경복궁_서행각.glb": {
   "file": "img/skyview/place_경복궁_서행각.webp",
-  "hash": "5ce771dfbb",
+  "hash": "84af21a5c2",
   "minX": -3.852,
   "minZ": -21.3,
   "width": 7.75,
@@ -1369,7 +1377,7 @@
  },
  "models/place_경복궁_수경당.glb": {
   "file": "img/skyview/place_경복궁_수경당.webp",
-  "hash": "95dfcd9d29",
+  "hash": "cb0d52c236",
   "minX": -3.819,
   "minZ": -19.66,
   "width": 7.583,
@@ -1377,7 +1385,7 @@
  },
  "models/place_경복궁_수정전.glb": {
   "file": "img/skyview/place_경복궁_수정전.webp",
-  "hash": "5ae3d7f115",
+  "hash": "d484e46e9e",
   "minX": -10.11,
   "minZ": -18.379,
   "width": 28.667,
@@ -1385,7 +1393,7 @@
  },
  "models/place_경복궁_양의문.glb": {
   "file": "img/skyview/place_경복궁_양의문.webp",
-  "hash": "79259a294e",
+  "hash": "ee7d93de75",
   "minX": -5.77,
   "minZ": -3.29,
   "width": 11.583,
@@ -1393,7 +1401,7 @@
  },
  "models/place_경복궁_연길당.glb": {
   "file": "img/skyview/place_경복궁_연길당.webp",
-  "hash": "d669225f14",
+  "hash": "a5f4be45b0",
   "minX": -8.064,
   "minZ": -6.329,
   "width": 16.167,
@@ -1401,7 +1409,7 @@
  },
  "models/place_경복궁_연생전.glb": {
   "file": "img/skyview/place_경복궁_연생전.webp",
-  "hash": "c97cde127f",
+  "hash": "62137d4cd3",
   "minX": -12.04,
   "minZ": -7.717,
   "width": 24.083,
@@ -1409,7 +1417,7 @@
  },
  "models/place_경복궁_연소당.glb": {
   "file": "img/skyview/place_경복궁_연소당.webp",
-  "hash": "f236438036",
+  "hash": "004c9ef4e0",
   "minX": -23.05,
   "minZ": -3.279,
   "width": 42.917,
@@ -1417,7 +1425,7 @@
  },
  "models/place_경복궁_용성문.glb": {
   "file": "img/skyview/place_경복궁_용성문.webp",
-  "hash": "e1bfc353c3",
+  "hash": "362772b0f2",
   "minX": -7.43,
   "minZ": -4.524,
   "width": 14.917,
@@ -1425,7 +1433,7 @@
  },
  "models/place_경복궁_용신당.glb": {
   "file": "img/skyview/place_경복궁_용신당.webp",
-  "hash": "d3fdc6bd7e",
+  "hash": "2d16d1efd3",
   "minX": -3.505,
   "minZ": -17.912,
   "width": 9.167,
@@ -1433,7 +1441,7 @@
  },
  "models/place_경복궁_월화문.glb": {
   "file": "img/skyview/place_경복궁_월화문.webp",
-  "hash": "e2c3dbb2ea",
+  "hash": "d7c1eab5fd",
   "minX": -20.206,
   "minZ": -2.9,
   "width": 40,
@@ -1441,7 +1449,7 @@
  },
  "models/place_경복궁_유화문.glb": {
   "file": "img/skyview/place_경복궁_유화문.webp",
-  "hash": "4edc57ff2c",
+  "hash": "b2ea68290b",
   "minX": -8.526,
   "minZ": -6.088,
   "width": 17.083,
@@ -1449,7 +1457,7 @@
  },
  "models/place_경복궁_융문루.glb": {
   "file": "img/skyview/place_경복궁_융문루.webp",
-  "hash": "f41b5b8a82",
+  "hash": "f32f28b5fa",
   "minX": -3.897,
   "minZ": -3.888,
   "width": 8.417,
@@ -1457,7 +1465,7 @@
  },
  "models/place_경복궁_응지당.glb": {
   "file": "img/skyview/place_경복궁_응지당.webp",
-  "hash": "af90658ec8",
+  "hash": "f347691ff1",
   "minX": -8.064,
   "minZ": -6.329,
   "width": 16.167,
@@ -1465,7 +1473,7 @@
  },
  "models/place_경복궁_일화문.glb": {
   "file": "img/skyview/place_경복궁_일화문.webp",
-  "hash": "af98bc2f5c",
+  "hash": "69db16c601",
   "minX": -19.73,
   "minZ": -2.9,
   "width": 40,
@@ -1473,7 +1481,7 @@
  },
  "models/place_경복궁_천추전.glb": {
   "file": "img/skyview/place_경복궁_천추전.webp",
-  "hash": "64f8dd7719",
+  "hash": "0e128f314c",
   "minX": -11.61,
   "minZ": -8.88,
   "width": 23.25,
@@ -1481,7 +1489,7 @@
  },
  "models/place_경복궁_청심당.glb": {
   "file": "img/skyview/place_경복궁_청심당.webp",
-  "hash": "164f58c27c",
+  "hash": "438114a86c",
   "minX": -19.55,
   "minZ": -3.278,
   "width": 42.833,
@@ -1489,7 +1497,7 @@
  },
  "models/place_경복궁_함원전.glb": {
   "file": "img/skyview/place_경복궁_함원전.webp",
-  "hash": "598fe2fa8d",
+  "hash": "eca8ded2b8",
   "minX": -10.742,
   "minZ": -7.514,
   "width": 21.5,
@@ -1497,7 +1505,7 @@
  },
  "models/place_경복궁_향오문.glb": {
   "file": "img/skyview/place_경복궁_향오문.webp",
-  "hash": "32b4cedd54",
+  "hash": "cba8633389",
   "minX": -5.86,
   "minZ": -3.169,
   "width": 11.75,
@@ -1505,7 +1513,7 @@
  },
  "models/place_경복궁_협생문.glb": {
   "file": "img/skyview/place_경복궁_협생문.webp",
-  "hash": "0fa4f4d467",
+  "hash": "b26c162706",
   "minX": -3.77,
   "minZ": -3.332,
   "width": 7.583,
@@ -1513,7 +1521,7 @@
  },
  "models/place_경복궁_협선당.glb": {
   "file": "img/skyview/place_경복궁_협선당.webp",
-  "hash": "c14247b801",
+  "hash": "c392fb794f",
   "minX": -3.505,
   "minZ": -17.915,
   "width": 9.167,
@@ -1521,7 +1529,7 @@
  },
  "models/place_경복궁_흠경각.glb": {
   "file": "img/skyview/place_경복궁_흠경각.webp",
-  "hash": "840c360e66",
+  "hash": "6dd4a867fb",
   "minX": -10.742,
   "minZ": -7.514,
   "width": 21.5,
@@ -1529,7 +1537,7 @@
  },
  "models/place_경복궁_흥례문.glb": {
   "file": "img/skyview/place_경복궁_흥례문.webp",
-  "hash": "4c293f1f22",
+  "hash": "aae3fd67e8",
   "minX": -12.387,
   "minZ": -8.015,
   "width": 24.833,
@@ -1537,7 +1545,7 @@
  },
  "models/place_경복궁_흥례문동행각.glb": {
   "file": "img/skyview/place_경복궁_흥례문동행각.webp",
-  "hash": "a163541116",
+  "hash": "99e6eaeeb7",
   "minX": -47.023,
   "minZ": -37.63,
   "width": 41.482,
@@ -1545,7 +1553,7 @@
  },
  "models/place_경복궁_흥례문서행각.glb": {
   "file": "img/skyview/place_경복궁_흥례문서행각.webp",
-  "hash": "9aeeec10ce",
+  "hash": "156d050ba6",
   "minX": 5.608,
   "minZ": -37.63,
   "width": 41.417,
@@ -1553,7 +1561,7 @@
  },
  "models/place_경복궁_흥례문행각.glb": {
   "file": "img/skyview/place_경복궁_흥례문행각.webp",
-  "hash": "ef98217e29",
+  "hash": "7b0d40ca3e",
   "minX": -47.023,
   "minZ": -37.63,
   "width": 94.044,
@@ -1561,7 +1569,7 @@
  },
  "models/place_경복궁_흥안당.glb": {
   "file": "img/skyview/place_경복궁_흥안당.webp",
-  "hash": "6cbe7e8908",
+  "hash": "126bc76945",
   "minX": -3.819,
   "minZ": -19.66,
   "width": 7.583,
@@ -1569,7 +1577,7 @@
  },
  "models/place_경찰서.glb": {
   "file": "img/skyview/place_경찰서.webp",
-  "hash": "e2e7de0bf4",
+  "hash": "aaf9d62547",
   "minX": -15.231,
   "minZ": -23.4,
   "width": 28.083,
@@ -1577,7 +1585,7 @@
  },
  "models/place_골드축산.glb": {
   "file": "img/skyview/place_골드축산.webp",
-  "hash": "87705778da",
+  "hash": "ba4fcad1b9",
   "minX": -8.4,
   "minZ": -7.344,
   "width": 17.667,
@@ -1585,7 +1593,7 @@
  },
  "models/place_광화문.glb": {
   "file": "img/skyview/place_광화문.webp",
-  "hash": "af99e21e60",
+  "hash": "96c7d04b4a",
   "minX": -68.15,
   "minZ": -24.002,
   "width": 136.3,
@@ -1593,7 +1601,7 @@
  },
  "models/place_광화문교보빌딩.glb": {
   "file": "img/skyview/place_광화문교보빌딩.webp",
-  "hash": "df998a759a",
+  "hash": "f772e6c0d2",
   "minX": -52.498,
   "minZ": -62.5,
   "width": 105.143,
@@ -1601,7 +1609,7 @@
  },
  "models/place_광희문.glb": {
   "file": "img/skyview/place_광희문.webp",
-  "hash": "d4d6b6f5cf",
+  "hash": "b108837b55",
   "minX": -17.497,
   "minZ": -59,
   "width": 49.137,
@@ -1609,7 +1617,7 @@
  },
  "models/place_구립금일어린이집.glb": {
   "file": "img/skyview/place_구립금일어린이집.webp",
-  "hash": "ac66905988",
+  "hash": "5eb358109a",
   "minX": -10.57,
   "minZ": -18.733,
   "width": 19.833,
@@ -1617,7 +1625,7 @@
  },
  "models/place_구립성동청소년독서실.glb": {
   "file": "img/skyview/place_구립성동청소년독서실.webp",
-  "hash": "7c2861c6d3",
+  "hash": "7ec48753aa",
   "minX": -15.649,
   "minZ": -13.163,
   "width": 31.75,
@@ -1625,7 +1633,7 @@
  },
  "models/place_국립현대미술관.glb": {
   "file": "img/skyview/place_국립현대미술관.webp",
-  "hash": "296e509cbe",
+  "hash": "f148b404d1",
   "minX": -85.852,
   "minZ": -103.723,
   "width": 181.675,
@@ -1633,7 +1641,7 @@
  },
  "models/place_굿모닝시티.glb": {
   "file": "img/skyview/place_굿모닝시티.webp",
-  "hash": "9dbf5f1f37",
+  "hash": "d467b9e755",
   "minX": -55.099,
   "minZ": -70.2,
   "width": 117.69,
@@ -1641,7 +1649,7 @@
  },
  "models/place_극미101.glb": {
   "file": "img/skyview/place_극미101.webp",
-  "hash": "6faa77c828",
+  "hash": "38faba550c",
   "minX": -39.3,
   "minZ": -28.2,
   "width": 78.2,
@@ -1649,7 +1657,7 @@
  },
  "models/place_극미102.glb": {
   "file": "img/skyview/place_극미102.webp",
-  "hash": "b9f768be91",
+  "hash": "d4027f88aa",
   "minX": -30.39,
   "minZ": -26.92,
   "width": 46.333,
@@ -1657,7 +1665,7 @@
  },
  "models/place_극미103.glb": {
   "file": "img/skyview/place_극미103.webp",
-  "hash": "5bccebac2c",
+  "hash": "7f879a8300",
   "minX": -33.13,
   "minZ": -17.28,
   "width": 54.917,
@@ -1665,7 +1673,7 @@
  },
  "models/place_극미104.glb": {
   "file": "img/skyview/place_극미104.webp",
-  "hash": "cc42edbaaa",
+  "hash": "790a688c39",
   "minX": -23.2,
   "minZ": -15.926,
   "width": 46.417,
@@ -1673,7 +1681,7 @@
  },
  "models/place_근정전.glb": {
   "file": "img/skyview/place_근정전.webp",
-  "hash": "c35668809c",
+  "hash": "6f3137b5f3",
   "minX": -28.425,
   "minZ": -25.625,
   "width": 56.917,
@@ -1681,7 +1689,7 @@
  },
  "models/place_금남시장.glb": {
   "file": "img/skyview/place_금남시장.webp",
-  "hash": "73779045ac",
+  "hash": "0f3001499f",
   "minX": -76,
   "minZ": -41.5,
   "width": 150,
@@ -1689,7 +1697,7 @@
  },
  "models/place_금돈옥.glb": {
   "file": "img/skyview/place_금돈옥.webp",
-  "hash": "d00085c500",
+  "hash": "b41980b793",
   "minX": -16.894,
   "minZ": -31.05,
   "width": 26.5,
@@ -1697,7 +1705,7 @@
  },
  "models/place_금북남전체구역.glb": {
   "file": "img/skyview/place_금북남전체구역.webp",
-  "hash": "26013299ec",
+  "hash": "425392ac0c",
   "minX": -41.91,
   "minZ": -78.746,
   "width": 78.363,
@@ -1705,7 +1713,7 @@
  },
  "models/place_금북주택가.glb": {
   "file": "img/skyview/place_금북주택가.webp",
-  "hash": "707477b5b7",
+  "hash": "ee978f1e81",
   "minX": -24.501,
   "minZ": -34.768,
   "width": 41.849,
@@ -1713,7 +1721,7 @@
  },
  "models/place_금북주택가1.glb": {
   "file": "img/skyview/place_금북주택가1.webp",
-  "hash": "777a388a37",
+  "hash": "dbc8f1ced3",
   "minX": -10.84,
   "minZ": -20,
   "width": 21.333,
@@ -1721,7 +1729,7 @@
  },
  "models/place_금북주택가2...glb": {
   "file": "img/skyview/place_금북주택가2...webp",
-  "hash": "6eb53d46be",
+  "hash": "250bf257d5",
   "minX": -12.27,
   "minZ": -13.35,
   "width": 19.917,
@@ -1729,7 +1737,7 @@
  },
  "models/place_금북주택가2.glb": {
   "file": "img/skyview/place_금북주택가2.webp",
-  "hash": "5091b27853",
+  "hash": "884d3559fb",
   "minX": -17.799,
   "minZ": -33.767,
   "width": 35.083,
@@ -1737,7 +1745,7 @@
  },
  "models/place_금북초.glb": {
   "file": "img/skyview/place_금북초.webp",
-  "hash": "8e9966c38f",
+  "hash": "abe49a39f2",
   "minX": -62.364,
   "minZ": -58.62,
   "width": 163.503,
@@ -1745,7 +1753,7 @@
  },
  "models/place_금북초앞주택가.glb": {
   "file": "img/skyview/place_금북초앞주택가.webp",
-  "hash": "2bccb8d4cd",
+  "hash": "893821e724",
   "minX": -25.009,
   "minZ": -37.5,
   "width": 46.437,
@@ -1753,7 +1761,7 @@
  },
  "models/place_금이네.glb": {
   "file": "img/skyview/place_금이네.webp",
-  "hash": "d77fac4dfa",
+  "hash": "be871a60a9",
   "minX": -13.269,
   "minZ": -3.918,
   "width": 41.75,
@@ -1761,7 +1769,7 @@
  },
  "models/place_금파힐101.glb": {
   "file": "img/skyview/place_금파힐101.webp",
-  "hash": "446af0b5a8",
+  "hash": "c4fd5f5872",
   "minX": -24.342,
   "minZ": -27.931,
   "width": 47.083,
@@ -1769,7 +1777,7 @@
  },
  "models/place_금파힐103.glb": {
   "file": "img/skyview/place_금파힐103.webp",
-  "hash": "f09c6b9658",
+  "hash": "a874db9985",
   "minX": -32.804,
   "minZ": -31.922,
   "width": 60.833,
@@ -1777,7 +1785,7 @@
  },
  "models/place_금파힐104.glb": {
   "file": "img/skyview/place_금파힐104.webp",
-  "hash": "d33fda6d71",
+  "hash": "1604b29733",
   "minX": -23.524,
   "minZ": -19.249,
   "width": 50.083,
@@ -1785,7 +1793,7 @@
  },
  "models/place_금파힐105.glb": {
   "file": "img/skyview/place_금파힐105.webp",
-  "hash": "e50e1cfd54",
+  "hash": "962f8eede4",
   "minX": -28.2,
   "minZ": -22.701,
   "width": 64.25,
@@ -1793,7 +1801,7 @@
  },
  "models/place_금파힐109.glb": {
   "file": "img/skyview/place_금파힐109.webp",
-  "hash": "c2efcafaca",
+  "hash": "692cd9c817",
   "minX": -13.7,
   "minZ": -12.65,
   "width": 27.417,
@@ -1801,7 +1809,7 @@
  },
  "models/place_금파힐110.glb": {
   "file": "img/skyview/place_금파힐110.webp",
-  "hash": "8d928186c2",
+  "hash": "a72c60a121",
   "minX": -20.769,
   "minZ": -11.79,
   "width": 41.583,
@@ -1809,7 +1817,7 @@
  },
  "models/place_금파힐111.glb": {
   "file": "img/skyview/place_금파힐111.webp",
-  "hash": "265173a1c7",
+  "hash": "991d74c7d1",
   "minX": -16,
   "minZ": -13.001,
   "width": 32,
@@ -1817,7 +1825,7 @@
  },
  "models/place_금파힐112.glb": {
   "file": "img/skyview/place_금파힐112.webp",
-  "hash": "f739cf7cb2",
+  "hash": "18c69a79f9",
   "minX": -27.752,
   "minZ": -30.868,
   "width": 52.833,
@@ -1825,7 +1833,7 @@
  },
  "models/place_금파힐113.glb": {
   "file": "img/skyview/place_금파힐113.webp",
-  "hash": "38832487c6",
+  "hash": "c76ab335ba",
   "minX": -15.681,
   "minZ": -29.073,
   "width": 36,
@@ -1833,7 +1841,7 @@
  },
  "models/place_금파힐114.glb": {
   "file": "img/skyview/place_금파힐114.webp",
-  "hash": "3c6417da63",
+  "hash": "82753cafa5",
   "minX": -17.53,
   "minZ": -23.78,
   "width": 38,
@@ -1841,7 +1849,7 @@
  },
  "models/place_금파힐115.glb": {
   "file": "img/skyview/place_금파힐115.webp",
-  "hash": "2791f9c2c2",
+  "hash": "cbe7cf8b7b",
   "minX": -12.369,
   "minZ": -14.3,
   "width": 24.75,
@@ -1849,7 +1857,7 @@
  },
  "models/place_금파힐116.glb": {
   "file": "img/skyview/place_금파힐116.webp",
-  "hash": "b0636ebf5e",
+  "hash": "a038c28adc",
   "minX": -13.6,
   "minZ": -10.461,
   "width": 19.25,
@@ -1857,7 +1865,7 @@
  },
  "models/place_금파힐117.glb": {
   "file": "img/skyview/place_금파힐117.webp",
-  "hash": "a94ed5b7f1",
+  "hash": "2b2c411911",
   "minX": -26.187,
   "minZ": -21.571,
   "width": 52.25,
@@ -1865,7 +1873,7 @@
  },
  "models/place_금파힐117동.glb": {
   "file": "img/skyview/place_금파힐117동.webp",
-  "hash": "0f865f58f0",
+  "hash": "8234831fcc",
   "minX": -24.07,
   "minZ": -21.57,
   "width": 50,
@@ -1873,7 +1881,7 @@
  },
  "models/place_금파힐261206.glb": {
   "file": "img/skyview/place_금파힐261206.webp",
-  "hash": "75ccd52e6d",
+  "hash": "b7734bdf9a",
   "minX": -181.636,
   "minZ": -163.04,
   "width": 387.418,
@@ -1881,7 +1889,7 @@
  },
  "models/place_금파힐정문.glb": {
   "file": "img/skyview/place_금파힐정문.webp",
-  "hash": "eb1f485b8a",
+  "hash": "adee563b65",
   "minX": -14.289,
   "minZ": -16.8,
   "width": 27.333,
@@ -1889,7 +1897,7 @@
  },
  "models/place_금파힐커뮤니티.glb": {
   "file": "img/skyview/place_금파힐커뮤니티.webp",
-  "hash": "44191404b1",
+  "hash": "398e1ae3e7",
   "minX": -185.001,
   "minZ": -164.553,
   "width": 390.783,
@@ -1897,7 +1905,7 @@
  },
  "models/place_금파힐통합.glb": {
   "file": "img/skyview/place_금파힐통합.webp",
-  "hash": "7d44eb97d2",
+  "hash": "cbe2ff294a",
   "minX": -185.001,
   "minZ": -164.561,
   "width": 390.783,
@@ -1905,7 +1913,7 @@
  },
  "models/place_금파힐후문.glb": {
   "file": "img/skyview/place_금파힐후문.webp",
-  "hash": "2745bc377f",
+  "hash": "a58ef838eb",
   "minX": -11.615,
   "minZ": -3.75,
   "width": 23.333,
@@ -1913,7 +1921,7 @@
  },
  "models/place_금호119안전센터.glb": {
   "file": "img/skyview/place_금호119안전센터.webp",
-  "hash": "14054b5b9d",
+  "hash": "7807294c38",
   "minX": -15.5,
   "minZ": -31.61,
   "width": 23.329,
@@ -1921,7 +1929,7 @@
  },
  "models/place_금호119안전센터1.glb": {
   "file": "img/skyview/place_금호119안전센터1.webp",
-  "hash": "8d035b9505",
+  "hash": "9a75764870",
   "minX": -6.9,
   "minZ": -9.1,
   "width": 15.25,
@@ -1929,7 +1937,7 @@
  },
  "models/place_금호1가동주민센터.glb": {
   "file": "img/skyview/place_금호1가동주민센터.webp",
-  "hash": "1d624ea211",
+  "hash": "050b6d7717",
   "minX": -18.8,
   "minZ": -6.62,
   "width": 32,
@@ -1937,7 +1945,7 @@
  },
  "models/place_금호2,3가동주민센터.glb": {
   "file": "img/skyview/place_금호2,3가동주민센터.webp",
-  "hash": "c211ea7438",
+  "hash": "a649328c38",
   "minX": -21.009,
   "minZ": -7.951,
   "width": 37.667,
@@ -1945,7 +1953,7 @@
  },
  "models/place_금호고등학교.glb": {
   "file": "img/skyview/place_금호고등학교.webp",
-  "hash": "2e6255ad36",
+  "hash": "a829ddf838",
   "minX": -42,
   "minZ": -33.001,
   "width": 80.103,
@@ -1953,7 +1961,7 @@
  },
  "models/place_금호동벽산501.glb": {
   "file": "img/skyview/place_금호동벽산501.webp",
-  "hash": "aa773ad888",
+  "hash": "d115b70d94",
   "minX": -23.31,
   "minZ": -21.639,
   "width": 48.917,
@@ -1961,7 +1969,7 @@
  },
  "models/place_금호동벽산502.glb": {
   "file": "img/skyview/place_금호동벽산502.webp",
-  "hash": "724006ee34",
+  "hash": "c9a3d03c8d",
   "minX": -33.314,
   "minZ": -18.441,
   "width": 49.75,
@@ -1969,7 +1977,7 @@
  },
  "models/place_금호동벽산503.glb": {
   "file": "img/skyview/place_금호동벽산503.webp",
-  "hash": "d602d7b128",
+  "hash": "f4b090a086",
   "minX": -15.743,
   "minZ": -29.445,
   "width": 51.75,
@@ -1977,7 +1985,7 @@
  },
  "models/place_금호동벽산505.glb": {
   "file": "img/skyview/place_금호동벽산505.webp",
-  "hash": "3820108e13",
+  "hash": "8b1fe48808",
   "minX": -33.77,
   "minZ": -15.885,
   "width": 45.5,
@@ -1985,7 +1993,7 @@
  },
  "models/place_금호돼지집.glb": {
   "file": "img/skyview/place_금호돼지집.webp",
-  "hash": "521b71e06a",
+  "hash": "aa23b3b848",
   "minX": -15.149,
   "minZ": -14.549,
   "width": 31.417,
@@ -1993,7 +2001,7 @@
  },
  "models/place_금호무지개노인복지센터.glb": {
   "file": "img/skyview/place_금호무지개노인복지센터.webp",
-  "hash": "6c8a55af75",
+  "hash": "ac4da21ea1",
   "minX": -8.968,
   "minZ": -13.72,
   "width": 17.5,
@@ -2001,7 +2009,7 @@
  },
  "models/place_금호새마을금고.glb": {
   "file": "img/skyview/place_금호새마을금고.webp",
-  "hash": "ba7e3602da",
+  "hash": "48f8386e7e",
   "minX": -13.499,
   "minZ": -15.511,
   "width": 21.333,
@@ -2009,7 +2017,7 @@
  },
  "models/place_금호센트럴자이101.glb": {
   "file": "img/skyview/place_금호센트럴자이101.webp",
-  "hash": "a6924c564c",
+  "hash": "f702857d81",
   "minX": -40.024,
   "minZ": -40.49,
   "width": 71.35,
@@ -2017,7 +2025,7 @@
  },
  "models/place_금호센트럴자이102.glb": {
   "file": "img/skyview/place_금호센트럴자이102.webp",
-  "hash": "0219ee3b90",
+  "hash": "9dbafe22b6",
   "minX": -40.622,
   "minZ": -42.143,
   "width": 71.683,
@@ -2025,7 +2033,7 @@
  },
  "models/place_금호센트럴자이103.glb": {
   "file": "img/skyview/place_금호센트럴자이103.webp",
-  "hash": "cf6183592f",
+  "hash": "2833ee327e",
   "minX": -36.795,
   "minZ": -31.681,
   "width": 63.583,
@@ -2033,7 +2041,7 @@
  },
  "models/place_금호센트럴자이104.glb": {
   "file": "img/skyview/place_금호센트럴자이104.webp",
-  "hash": "8f3ac7354b",
+  "hash": "762ae5127b",
   "minX": -37.779,
   "minZ": -32.971,
   "width": 64,
@@ -2041,7 +2049,7 @@
  },
  "models/place_금호초등학교.glb": {
   "file": "img/skyview/place_금호초등학교.webp",
-  "hash": "e0f50bd746",
+  "hash": "1bb6795cdc",
   "minX": -61.201,
   "minZ": -64.812,
   "width": 116.718,
@@ -2049,7 +2057,7 @@
  },
  "models/place_금호초등학교1.glb": {
   "file": "img/skyview/place_금호초등학교1.webp",
-  "hash": "a45e4c76e5",
+  "hash": "d8452df057",
   "minX": -69.491,
   "minZ": -77.738,
   "width": 143.787,
@@ -2057,7 +2065,7 @@
  },
  "models/place_금호초등학교2.glb": {
   "file": "img/skyview/place_금호초등학교2.webp",
-  "hash": "49e818c8d0",
+  "hash": "d1ced7f72a",
   "minX": -50.458,
   "minZ": -73.529,
   "width": 100.507,
@@ -2065,7 +2073,7 @@
  },
  "models/place_금화신금호.glb": {
   "file": "img/skyview/place_금화신금호.webp",
-  "hash": "ef5db2c903",
+  "hash": "bd1cb22888",
   "minX": -29.059,
   "minZ": -26.703,
   "width": 59,
@@ -2073,7 +2081,7 @@
  },
  "models/place_남광빌딩.glb": {
   "file": "img/skyview/place_남광빌딩.webp",
-  "hash": "7d38278065",
+  "hash": "d086faa481",
   "minX": -14.2,
   "minZ": -11.17,
   "width": 31,
@@ -2081,7 +2089,7 @@
  },
  "models/place_남산도서관.glb": {
   "file": "img/skyview/place_남산도서관.webp",
-  "hash": "533035c58c",
+  "hash": "f14cffd5a9",
   "minX": -104.326,
   "minZ": -28.712,
   "width": 155.621,
@@ -2089,7 +2097,7 @@
  },
  "models/place_남평화상가.glb": {
   "file": "img/skyview/place_남평화상가.webp",
-  "hash": "2e0e647404",
+  "hash": "b4b03025d3",
   "minX": -86.781,
   "minZ": -78.978,
   "width": 171.781,
@@ -2097,7 +2105,7 @@
  },
  "models/place_대림독서실.glb": {
   "file": "img/skyview/place_대림독서실.webp",
-  "hash": "83162b3427",
+  "hash": "0d292b82a0",
   "minX": -15.83,
   "minZ": -12.775,
   "width": 27.917,
@@ -2105,7 +2113,7 @@
  },
  "models/place_대한민국역사박물관.glb": {
   "file": "img/skyview/place_대한민국역사박물관.webp",
-  "hash": "0532d073d3",
+  "hash": "0462416c09",
   "minX": -27,
   "minZ": -35.1,
   "width": 56.164,
@@ -2113,7 +2121,7 @@
  },
  "models/place_대현교회.glb": {
   "file": "img/skyview/place_대현교회.webp",
-  "hash": "f02775a7b3",
+  "hash": "3fd323945f",
   "minX": -16.756,
   "minZ": -18.625,
   "width": 33,
@@ -2121,7 +2129,7 @@
  },
  "models/place_동대문종합시장.glb": {
   "file": "img/skyview/place_동대문종합시장.webp",
-  "hash": "17e81e7f67",
+  "hash": "555bff1e8c",
   "minX": -120,
   "minZ": -74.625,
   "width": 240,
@@ -2129,7 +2137,7 @@
  },
  "models/place_동백상가_동.glb": {
   "file": "img/skyview/place_동백상가_동.webp",
-  "hash": "34a43de2aa",
+  "hash": "89c0fa7a95",
   "minX": -22.609,
   "minZ": -16.238,
   "width": 45.417,
@@ -2137,7 +2145,7 @@
  },
  "models/place_동백상가_서.glb": {
   "file": "img/skyview/place_동백상가_서.webp",
-  "hash": "f9732fd3ca",
+  "hash": "865ea3cddd",
   "minX": -22.6,
   "minZ": -16.113,
   "width": 45.25,
@@ -2145,7 +2153,7 @@
  },
  "models/place_동현아.glb": {
   "file": "img/skyview/place_동현아.webp",
-  "hash": "8030e429cc",
+  "hash": "dd94e3aaa1",
   "minX": -44.5,
   "minZ": -67.564,
   "width": 89.566,
@@ -2153,7 +2161,7 @@
  },
  "models/place_두타몰.glb": {
   "file": "img/skyview/place_두타몰.webp",
-  "hash": "b4a173c308",
+  "hash": "6326c35ebe",
   "minX": -64.904,
   "minZ": -100.8,
   "width": 132.115,
@@ -2161,7 +2169,7 @@
  },
  "models/place_라쿵푸마라탕.glb": {
   "file": "img/skyview/place_라쿵푸마라탕.webp",
-  "hash": "3ae50388f8",
+  "hash": "3c11287640",
   "minX": -20.299,
   "minZ": -28.567,
   "width": 44.417,
@@ -2169,7 +2177,7 @@
  },
  "models/place_롯데마트.glb": {
   "file": "img/skyview/place_롯데마트.webp",
-  "hash": "0006ebd5dd",
+  "hash": "dea82fbcdf",
   "minX": -32.24,
   "minZ": -17.519,
   "width": 72.31,
@@ -2177,7 +2185,7 @@
  },
  "models/place_롯데마트행당점.glb": {
   "file": "img/skyview/place_롯데마트행당점.webp",
-  "hash": "cf1edd86d2",
+  "hash": "d5331ab445",
   "minX": -28.1,
   "minZ": -14.055,
   "width": 63.667,
@@ -2185,7 +2193,7 @@
  },
  "models/place_마라순코우.glb": {
   "file": "img/skyview/place_마라순코우.webp",
-  "hash": "1274554909",
+  "hash": "85448d9bf7",
   "minX": -28.755,
   "minZ": -18.363,
   "width": 47.5,
@@ -2193,7 +2201,7 @@
  },
  "models/place_메가커피.glb": {
   "file": "img/skyview/place_메가커피.webp",
-  "hash": "38deddf5b3",
+  "hash": "a015d1ad70",
   "minX": -17.869,
   "minZ": -11.749,
   "width": 35.667,
@@ -2201,7 +2209,7 @@
  },
  "models/place_무학동체육관.glb": {
   "file": "img/skyview/place_무학동체육관.webp",
-  "hash": "fd0d7308bf",
+  "hash": "021c5c9a0f",
   "minX": -12.761,
   "minZ": -21.7,
   "width": 25.167,
@@ -2209,7 +2217,7 @@
  },
  "models/place_미소김밥.glb": {
   "file": "img/skyview/place_미소김밥.webp",
-  "hash": "1a6adc1bb0",
+  "hash": "1162c81940",
   "minX": -17.608,
   "minZ": -5.988,
   "width": 15.167,
@@ -2217,7 +2225,7 @@
  },
  "models/place_베스킨라빈스.glb": {
   "file": "img/skyview/place_베스킨라빈스.webp",
-  "hash": "37e7749829",
+  "hash": "0371e9da7d",
   "minX": -15.149,
   "minZ": -13.997,
   "width": 31.417,
@@ -2225,7 +2233,7 @@
  },
  "models/place_베스티안병원.glb": {
   "file": "img/skyview/place_베스티안병원.webp",
-  "hash": "f7641f87f4",
+  "hash": "962ba80dad",
   "minX": -42.302,
   "minZ": -24.31,
   "width": 85.238,
@@ -2233,7 +2241,7 @@
  },
  "models/place_벽산하이마트.glb": {
   "file": "img/skyview/place_벽산하이마트.webp",
-  "hash": "ae644eb245",
+  "hash": "fe941db503",
   "minX": -13.14,
   "minZ": -21.864,
   "width": 24.75,
@@ -2241,7 +2249,7 @@
  },
  "models/place_블루라군.glb": {
   "file": "img/skyview/place_블루라군.webp",
-  "hash": "891029969e",
+  "hash": "48d99c55bd",
   "minX": -15.584,
   "minZ": -16.519,
   "width": 34.667,
@@ -2249,7 +2257,7 @@
  },
  "models/place_산마을돈타운.glb": {
   "file": "img/skyview/place_산마을돈타운.webp",
-  "hash": "4bfef3e626",
+  "hash": "4f6f605d2a",
   "minX": -7.8,
   "minZ": -15.22,
   "width": 16.083,
@@ -2257,7 +2265,7 @@
  },
  "models/place_산마을돈타운2.glb": {
   "file": "img/skyview/place_산마을돈타운2.webp",
-  "hash": "8ee7f3539c",
+  "hash": "7c5407c5ec",
   "minX": -27.56,
   "minZ": -25.5,
   "width": 40.917,
@@ -2265,7 +2273,7 @@
  },
  "models/place_삼화페인트.glb": {
   "file": "img/skyview/place_삼화페인트.webp",
-  "hash": "8b84138a71",
+  "hash": "8c37d32e73",
   "minX": -15.5,
   "minZ": -7.8,
   "width": 22.5,
@@ -2273,7 +2281,7 @@
  },
  "models/place_상왕십리역2.glb": {
   "file": "img/skyview/place_상왕십리역2.webp",
-  "hash": "d6e702519a",
+  "hash": "d4b234fe17",
   "minX": -7.01,
   "minZ": -4.674,
   "width": 14.083,
@@ -2281,7 +2289,7 @@
  },
  "models/place_서울성동경찰서.glb": {
   "file": "img/skyview/place_서울성동경찰서.webp",
-  "hash": "45d86e3808",
+  "hash": "8065b63b36",
   "minX": -36.755,
   "minZ": -35.586,
   "width": 72.652,
@@ -2289,7 +2297,7 @@
  },
  "models/place_서울숲삼부101.glb": {
   "file": "img/skyview/place_서울숲삼부101.webp",
-  "hash": "eb3ee83be0",
+  "hash": "3538078d91",
   "minX": -44.368,
   "minZ": -14.651,
   "width": 88.328,
@@ -2297,7 +2305,7 @@
  },
  "models/place_서울숲삼부102.glb": {
   "file": "img/skyview/place_서울숲삼부102.webp",
-  "hash": "3b6c5182c6",
+  "hash": "58ff627e25",
   "minX": -35.6,
   "minZ": -9.779,
   "width": 71.199,
@@ -2305,7 +2313,7 @@
  },
  "models/place_서울숲삼부103.glb": {
   "file": "img/skyview/place_서울숲삼부103.webp",
-  "hash": "6027bd7e86",
+  "hash": "a9d9af899d",
   "minX": -25.2,
   "minZ": -9.781,
   "width": 49.917,
@@ -2313,7 +2321,7 @@
  },
  "models/place_서울숲삼부104.glb": {
   "file": "img/skyview/place_서울숲삼부104.webp",
-  "hash": "d95ff72431",
+  "hash": "a7fb2febb3",
   "minX": -32.425,
   "minZ": -13.14,
   "width": 62.917,
@@ -2321,7 +2329,7 @@
  },
  "models/place_서울숲삼부상가.glb": {
   "file": "img/skyview/place_서울숲삼부상가.webp",
-  "hash": "4f085a4304",
+  "hash": "fe0d830aaa",
   "minX": -20.886,
   "minZ": -19.344,
   "width": 40.833,
@@ -2329,7 +2337,7 @@
  },
  "models/place_서울시청.glb": {
   "file": "img/skyview/place_서울시청.webp",
-  "hash": "6a4c20f932",
+  "hash": "e343bccfc6",
   "minX": -68,
   "minZ": -94,
   "width": 144.087,
@@ -2337,7 +2345,7 @@
  },
  "models/place_설내옥.glb": {
   "file": "img/skyview/place_설내옥.webp",
-  "hash": "7d5b042280",
+  "hash": "be028b62e3",
   "minX": -33.234,
   "minZ": -18.208,
   "width": 51.75,
@@ -2345,7 +2353,7 @@
  },
  "models/place_섬진강민물장어.glb": {
   "file": "img/skyview/place_섬진강민물장어.webp",
-  "hash": "c6572f9a0c",
+  "hash": "562ff9d0c2",
   "minX": -41.546,
   "minZ": -27.889,
   "width": 68.176,
@@ -2353,7 +2361,7 @@
  },
  "models/place_성동고등학교.glb": {
   "file": "img/skyview/place_성동고등학교.webp",
-  "hash": "ade20745c3",
+  "hash": "c771bb37bc",
   "minX": -104.716,
   "minZ": -79.352,
   "width": 216.388,
@@ -2361,7 +2369,7 @@
  },
  "models/place_성동공유센터.glb": {
   "file": "img/skyview/place_성동공유센터.webp",
-  "hash": "6160f38e7b",
+  "hash": "cd0368349d",
   "minX": -8.034,
   "minZ": -8.821,
   "width": 16.417,
@@ -2369,7 +2377,7 @@
  },
  "models/place_성동구보건소금호분소.glb": {
   "file": "img/skyview/place_성동구보건소금호분소.webp",
-  "hash": "7aecffa8d5",
+  "hash": "2107a844ff",
   "minX": -20.86,
   "minZ": -11.217,
   "width": 38.833,
@@ -2377,7 +2385,7 @@
  },
  "models/place_성동아이사랑복합문화센터.glb": {
   "file": "img/skyview/place_성동아이사랑복합문화센터.webp",
-  "hash": "4a666c44fa",
+  "hash": "62725b729f",
   "minX": -12.865,
   "minZ": -22.053,
   "width": 25.75,
@@ -2385,7 +2393,7 @@
  },
  "models/place_성동중앙교회.glb": {
   "file": "img/skyview/place_성동중앙교회.webp",
-  "hash": "6b46c337b5",
+  "hash": "6c5adb7c93",
   "minX": -22.132,
   "minZ": -25.467,
   "width": 34.083,
@@ -2393,7 +2401,7 @@
  },
  "models/place_성산교회.glb": {
   "file": "img/skyview/place_성산교회.webp",
-  "hash": "bacebeff0b",
+  "hash": "9f2189e0e3",
   "minX": -10.997,
   "minZ": -17.428,
   "width": 20.333,
@@ -2401,7 +2409,7 @@
  },
  "models/place_세종대왕동상.glb": {
   "file": "img/skyview/place_세종대왕동상.webp",
-  "hash": "ab62266b89",
+  "hash": "197f6633a0",
   "minX": -13.001,
   "minZ": -22.001,
   "width": 26.083,
@@ -2409,7 +2417,7 @@
  },
  "models/place_세종문화회관.glb": {
   "file": "img/skyview/place_세종문화회관.webp",
-  "hash": "65c6d03876",
+  "hash": "81c619f127",
   "minX": -68.001,
   "minZ": -71,
   "width": 136.083,
@@ -2417,7 +2425,7 @@
  },
  "models/place_세즁문화회관.glb": {
   "file": "img/skyview/place_세즁문화회관.webp",
-  "hash": "65c6d03876",
+  "hash": "81c619f127",
   "minX": -68.001,
   "minZ": -71,
   "width": 136.083,
@@ -2425,7 +2433,7 @@
  },
  "models/place_센트라스101.glb": {
   "file": "img/skyview/place_센트라스101.webp",
-  "hash": "2cd3668545",
+  "hash": "31ea02bcf2",
   "minX": -40.707,
   "minZ": -83.215,
   "width": 91.4,
@@ -2433,7 +2441,7 @@
  },
  "models/place_센트라스127.glb": {
   "file": "img/skyview/place_센트라스127.webp",
-  "hash": "71a9fa1ae7",
+  "hash": "9793c12e54",
   "minX": -76.627,
   "minZ": -30.553,
   "width": 190.401,
@@ -2441,7 +2449,7 @@
  },
  "models/place_센트라스129.glb": {
   "file": "img/skyview/place_센트라스129.webp",
-  "hash": "89333065b5",
+  "hash": "97b71df7b8",
   "minX": -72.547,
   "minZ": -34.926,
   "width": 146.612,
@@ -2449,7 +2457,7 @@
  },
  "models/place_센트라스153타워.glb": {
   "file": "img/skyview/place_센트라스153타워.webp",
-  "hash": "9df4e983d3",
+  "hash": "b4e2be2a1a",
   "minX": -68.201,
   "minZ": -19.951,
   "width": 133.089,
@@ -2457,7 +2465,7 @@
  },
  "models/place_숭례문.glb": {
   "file": "img/skyview/place_숭례문.webp",
-  "hash": "a20d18e6d2",
+  "hash": "6ccbab8153",
   "minX": -30.847,
   "minZ": -30.531,
   "width": 89.897,
@@ -2465,7 +2473,7 @@
  },
  "models/place_스시도쿠.glb": {
   "file": "img/skyview/place_스시도쿠.webp",
-  "hash": "9e6744268b",
+  "hash": "b077815a4d",
   "minX": -31.712,
   "minZ": -9.131,
   "width": 57.667,
@@ -2473,7 +2481,7 @@
  },
  "models/place_신금호두산위브101.glb": {
   "file": "img/skyview/place_신금호두산위브101.webp",
-  "hash": "5c53eb3582",
+  "hash": "9385457295",
   "minX": -14.221,
   "minZ": -14.636,
   "width": 28.5,
@@ -2481,7 +2489,7 @@
  },
  "models/place_신금호두산위브102.glb": {
   "file": "img/skyview/place_신금호두산위브102.webp",
-  "hash": "d28ad4f694",
+  "hash": "7edac0cbe9",
   "minX": -14.221,
   "minZ": -14.654,
   "width": 28.5,
@@ -2489,7 +2497,7 @@
  },
  "models/place_신금호두산위브103.glb": {
   "file": "img/skyview/place_신금호두산위브103.webp",
-  "hash": "ef723b768b",
+  "hash": "84f818a3df",
   "minX": -26.572,
   "minZ": -26.616,
   "width": 53.667,
@@ -2497,7 +2505,7 @@
  },
  "models/place_신금호두산위브104.glb": {
   "file": "img/skyview/place_신금호두산위브104.webp",
-  "hash": "03ef67e6dd",
+  "hash": "8b6b875398",
   "minX": -23.667,
   "minZ": -19.173,
   "width": 47.083,
@@ -2505,7 +2513,7 @@
  },
  "models/place_신금호두산위브105.glb": {
   "file": "img/skyview/place_신금호두산위브105.webp",
-  "hash": "2dd1ac2d04",
+  "hash": "5d5015909a",
   "minX": -10.447,
   "minZ": -12.043,
   "width": 20.25,
@@ -2513,7 +2521,7 @@
  },
  "models/place_신금호숯불갈비.glb": {
   "file": "img/skyview/place_신금호숯불갈비.webp",
-  "hash": "3ce20429b1",
+  "hash": "fdc3be657d",
   "minX": -24.408,
   "minZ": -18.616,
   "width": 49.333,
@@ -2521,7 +2529,7 @@
  },
  "models/place_신금호역4번출구앞건물.glb": {
   "file": "img/skyview/place_신금호역4번출구앞건물.webp",
-  "hash": "17a5508a75",
+  "hash": "92ac93634e",
   "minX": -20.299,
   "minZ": -28.567,
   "width": 44.417,
@@ -2529,7 +2537,7 @@
  },
  "models/place_신금호역5.glb": {
   "file": "img/skyview/place_신금호역5.webp",
-  "hash": "1530d2d3a7",
+  "hash": "50c114f312",
   "minX": -11,
   "minZ": -2,
   "width": 14.5,
@@ -2537,7 +2545,7 @@
  },
  "models/place_신금호역5번출구앞상가.glb": {
   "file": "img/skyview/place_신금호역5번출구앞상가.webp",
-  "hash": "cd5c454156",
+  "hash": "776cb3ee09",
   "minX": -17.345,
   "minZ": -27.5,
   "width": 33.75,
@@ -2545,7 +2553,7 @@
  },
  "models/place_신기한나라라운지.glb": {
   "file": "img/skyview/place_신기한나라라운지.webp",
-  "hash": "d6bc61877b",
+  "hash": "ff7ac6e6ed",
   "minX": -22.2,
   "minZ": -40.8,
   "width": 45.066,
@@ -2553,7 +2561,7 @@
  },
  "models/place_신당역하나은행.glb": {
   "file": "img/skyview/place_신당역하나은행.webp",
-  "hash": "edd842d8ea",
+  "hash": "53cc7cc633",
   "minX": -14.51,
   "minZ": -13.893,
   "width": 27.833,
@@ -2561,7 +2569,7 @@
  },
  "models/place_신당유보라_01.glb": {
   "file": "img/skyview/place_신당유보라_01.webp",
-  "hash": "73af60a90c",
+  "hash": "005f112c8f",
   "minX": -11.996,
   "minZ": -11.996,
   "width": 24,
@@ -2569,7 +2577,7 @@
  },
  "models/place_신당유보라_02.glb": {
   "file": "img/skyview/place_신당유보라_02.webp",
-  "hash": "39da11b0f9",
+  "hash": "5e74172fad",
   "minX": -11.996,
   "minZ": -11.996,
   "width": 24,
@@ -2577,7 +2585,7 @@
  },
  "models/place_신당유보라_03.glb": {
   "file": "img/skyview/place_신당유보라_03.webp",
-  "hash": "a16f37a90e",
+  "hash": "66664cbe18",
   "minX": -11.996,
   "minZ": -11.996,
   "width": 24,
@@ -2585,7 +2593,7 @@
  },
  "models/place_신당유보라_04.glb": {
   "file": "img/skyview/place_신당유보라_04.webp",
-  "hash": "87cd5aed2b",
+  "hash": "f7416488c7",
   "minX": -11.996,
   "minZ": -11.996,
   "width": 24,
@@ -2593,7 +2601,7 @@
  },
  "models/place_신당판상_01.glb": {
   "file": "img/skyview/place_신당판상_01.webp",
-  "hash": "87d7aa6df6",
+  "hash": "343be2c8cd",
   "minX": -45.5,
   "minZ": -14.499,
   "width": 91,
@@ -2601,7 +2609,7 @@
  },
  "models/place_신당판상_02.glb": {
   "file": "img/skyview/place_신당판상_02.webp",
-  "hash": "9bea9f99a7",
+  "hash": "c4336b21e3",
   "minX": -41,
   "minZ": -14.499,
   "width": 82,
@@ -2609,7 +2617,7 @@
  },
  "models/place_신당판상_03.glb": {
   "file": "img/skyview/place_신당판상_03.webp",
-  "hash": "dcc040ce7d",
+  "hash": "b683ed8492",
   "minX": -54,
   "minZ": -13.497,
   "width": 108,
@@ -2617,7 +2625,7 @@
  },
  "models/place_신당판상_04.glb": {
   "file": "img/skyview/place_신당판상_04.webp",
-  "hash": "3bbcb1da3f",
+  "hash": "2860a5ce95",
   "minX": -41,
   "minZ": -14.499,
   "width": 82,
@@ -2625,7 +2633,7 @@
  },
  "models/place_신당판상_05.glb": {
   "file": "img/skyview/place_신당판상_05.webp",
-  "hash": "148f362a90",
+  "hash": "b091fe5511",
   "minX": -32.503,
   "minZ": -13.502,
   "width": 65.006,
@@ -2633,7 +2641,7 @@
  },
  "models/place_신당판상_06.glb": {
   "file": "img/skyview/place_신당판상_06.webp",
-  "hash": "4cccdb5963",
+  "hash": "3e1d78f346",
   "minX": -27.998,
   "minZ": -13.502,
   "width": 56,
@@ -2641,7 +2649,7 @@
  },
  "models/place_신당판상_07.glb": {
   "file": "img/skyview/place_신당판상_07.webp",
-  "hash": "7b7bb190a2",
+  "hash": "b888e48da5",
   "minX": -50,
   "minZ": -14.502,
   "width": 100,
@@ -2649,7 +2657,7 @@
  },
  "models/place_신당판상_08.glb": {
   "file": "img/skyview/place_신당판상_08.webp",
-  "hash": "bc33eff880",
+  "hash": "124c27ff91",
   "minX": -39,
   "minZ": -14.501,
   "width": 78,
@@ -2657,7 +2665,7 @@
  },
  "models/place_신당판상_09.glb": {
   "file": "img/skyview/place_신당판상_09.webp",
-  "hash": "fcd4c207ad",
+  "hash": "5aaab3735c",
   "minX": -25.002,
   "minZ": -13.502,
   "width": 50.083,
@@ -2665,7 +2673,7 @@
  },
  "models/place_신당판상_10.glb": {
   "file": "img/skyview/place_신당판상_10.webp",
-  "hash": "4ca9be5352",
+  "hash": "cd574b8a52",
   "minX": -45.5,
   "minZ": -14.499,
   "width": 91,
@@ -2673,7 +2681,7 @@
  },
  "models/place_신당판상_11.glb": {
   "file": "img/skyview/place_신당판상_11.webp",
-  "hash": "ebab7268f5",
+  "hash": "f6aebabcb7",
   "minX": -23.499,
   "minZ": -15.501,
   "width": 47,
@@ -2681,7 +2689,7 @@
  },
  "models/place_신당판상_12.glb": {
   "file": "img/skyview/place_신당판상_12.webp",
-  "hash": "739a41d3b4",
+  "hash": "f02762f230",
   "minX": -32.503,
   "minZ": -13.502,
   "width": 65.006,
@@ -2689,7 +2697,7 @@
  },
  "models/place_신당하이베르_01.glb": {
   "file": "img/skyview/place_신당하이베르_01.webp",
-  "hash": "8cc2360205",
+  "hash": "39e8fbd9be",
   "minX": -38.499,
   "minZ": -14.498,
   "width": 76.997,
@@ -2697,7 +2705,7 @@
  },
  "models/place_신당하이베르_02.glb": {
   "file": "img/skyview/place_신당하이베르_02.webp",
-  "hash": "d7c5e58a25",
+  "hash": "4be9e05b9f",
   "minX": -34.999,
   "minZ": -14.498,
   "width": 69.999,
@@ -2705,7 +2713,7 @@
  },
  "models/place_신당하이베르_03.glb": {
   "file": "img/skyview/place_신당하이베르_03.webp",
-  "hash": "da6badf3e2",
+  "hash": "53ad4b6ca6",
   "minX": -48,
   "minZ": -13.502,
   "width": 96,
@@ -2713,7 +2721,7 @@
  },
  "models/place_신당하이베르_04.glb": {
   "file": "img/skyview/place_신당하이베르_04.webp",
-  "hash": "66b6a8ae21",
+  "hash": "149fbad523",
   "minX": -24,
   "minZ": -13.502,
   "width": 48.083,
@@ -2721,7 +2729,7 @@
  },
  "models/place_신당하이베르_05.glb": {
   "file": "img/skyview/place_신당하이베르_05.webp",
-  "hash": "60ba4d6edd",
+  "hash": "e1ba24571e",
   "minX": -21.998,
   "minZ": -12.501,
   "width": 44,
@@ -2729,7 +2737,7 @@
  },
  "models/place_신당하이베르_06.glb": {
   "file": "img/skyview/place_신당하이베르_06.webp",
-  "hash": "3f1c510159",
+  "hash": "c6ea93a6b1",
   "minX": -45,
   "minZ": -14.498,
   "width": 90,
@@ -2737,7 +2745,7 @@
  },
  "models/place_신당하이베르_07.glb": {
   "file": "img/skyview/place_신당하이베르_07.webp",
-  "hash": "7ae6031bc7",
+  "hash": "d47d445b0a",
   "minX": -21.585,
   "minZ": -16.383,
   "width": 43.25,
@@ -2745,7 +2753,7 @@
  },
  "models/place_신당하이베르_08.glb": {
   "file": "img/skyview/place_신당하이베르_08.webp",
-  "hash": "5b68f05dc2",
+  "hash": "257846afea",
   "minX": -18.704,
   "minZ": -20.453,
   "width": 40.583,
@@ -2753,7 +2761,7 @@
  },
  "models/place_신당하이베르_09.glb": {
   "file": "img/skyview/place_신당하이베르_09.webp",
-  "hash": "7a072bceea",
+  "hash": "0517cbccc4",
   "minX": -21.585,
   "minZ": -16.383,
   "width": 43.25,
@@ -2761,7 +2769,7 @@
  },
  "models/place_신당하이베르_10.glb": {
   "file": "img/skyview/place_신당하이베르_10.webp",
-  "hash": "ca7271b6c5",
+  "hash": "716298c03c",
   "minX": -20.453,
   "minZ": -18.704,
   "width": 42.583,
@@ -2769,7 +2777,7 @@
  },
  "models/place_신당하이베르_11.glb": {
   "file": "img/skyview/place_신당하이베르_11.webp",
-  "hash": "47a3135475",
+  "hash": "db9313bb53",
   "minX": -21.585,
   "minZ": -16.383,
   "width": 43.25,
@@ -2777,7 +2785,7 @@
  },
  "models/place_신당하이베르_12.glb": {
   "file": "img/skyview/place_신당하이베르_12.webp",
-  "hash": "9e759e64a5",
+  "hash": "994ebc6167",
   "minX": -22.055,
   "minZ": -18.704,
   "width": 42.583,
@@ -2785,7 +2793,7 @@
  },
  "models/place_신당하이베르_13.glb": {
   "file": "img/skyview/place_신당하이베르_13.webp",
-  "hash": "465b11d66f",
+  "hash": "147a7b7133",
   "minX": -16.383,
   "minZ": -21.585,
   "width": 37.417,
@@ -2793,7 +2801,7 @@
  },
  "models/place_신당하이베르_14.glb": {
   "file": "img/skyview/place_신당하이베르_14.webp",
-  "hash": "86d887dd59",
+  "hash": "7aaead355d",
   "minX": -21.585,
   "minZ": -16.383,
   "width": 43.25,
@@ -2801,7 +2809,7 @@
  },
  "models/place_신당하이베르_15.glb": {
   "file": "img/skyview/place_신당하이베르_15.webp",
-  "hash": "16a0343d96",
+  "hash": "8769668fb3",
   "minX": -19.655,
   "minZ": -19.655,
   "width": 41.75,
@@ -2809,7 +2817,7 @@
  },
  "models/place_아담리즈수학.glb": {
   "file": "img/skyview/place_아담리즈수학.webp",
-  "hash": "d5b2d22ac7",
+  "hash": "2c292e9640",
   "minX": -24.076,
   "minZ": -24.026,
   "width": 39,
@@ -2817,7 +2825,7 @@
  },
  "models/place_영자네곱창.glb": {
   "file": "img/skyview/place_영자네곱창.webp",
-  "hash": "d4a3ac6dfb",
+  "hash": "c89709f556",
   "minX": -5.495,
   "minZ": -5.98,
   "width": 12.083,
@@ -2825,7 +2833,7 @@
  },
  "models/place_오봉집.glb": {
   "file": "img/skyview/place_오봉집.webp",
-  "hash": "cb9b13095e",
+  "hash": "7762375ebf",
   "minX": -22.368,
   "minZ": -23.556,
   "width": 16.417,
@@ -2833,7 +2841,7 @@
  },
  "models/place_왕도교회.glb": {
   "file": "img/skyview/place_왕도교회.webp",
-  "hash": "61a96f1182",
+  "hash": "be7b6422ef",
   "minX": -8.4,
   "minZ": -11.24,
   "width": 16.25,
@@ -2841,7 +2849,7 @@
  },
  "models/place_왕십리교회.glb": {
   "file": "img/skyview/place_왕십리교회.webp",
-  "hash": "013eab22d5",
+  "hash": "4c4cafcc47",
   "minX": -39.8,
   "minZ": -19.502,
   "width": 81.481,
@@ -2849,7 +2857,7 @@
  },
  "models/place_왕십리도선동주민센터.glb": {
   "file": "img/skyview/place_왕십리도선동주민센터.webp",
-  "hash": "9db81c7cfa",
+  "hash": "3a409fd4d3",
   "minX": -17.261,
   "minZ": -21.464,
   "width": 37.917,
@@ -2857,7 +2865,7 @@
  },
  "models/place_왕십리민자역사.glb": {
   "file": "img/skyview/place_왕십리민자역사.webp",
-  "hash": "4f48f9b078",
+  "hash": "5ae56ad96a",
   "minX": -60.171,
   "minZ": -129.764,
   "width": 120.622,
@@ -2865,7 +2873,7 @@
  },
  "models/place_왕십리역3.glb": {
   "file": "img/skyview/place_왕십리역3.webp",
-  "hash": "9a7013b4c5",
+  "hash": "8e7e88b71f",
   "minX": -7.577,
   "minZ": -3.077,
   "width": 14.833,
@@ -2873,7 +2881,7 @@
  },
  "models/place_왕십리자이103.glb": {
   "file": "img/skyview/place_왕십리자이103.webp",
-  "hash": "af52f88195",
+  "hash": "3f77b363de",
   "minX": -25.21,
   "minZ": -14.209,
   "width": 50,
@@ -2881,7 +2889,7 @@
  },
  "models/place_왕십리자이105.glb": {
   "file": "img/skyview/place_왕십리자이105.webp",
-  "hash": "f3d86e49f5",
+  "hash": "a0ae05b668",
   "minX": -22.72,
   "minZ": -18.02,
   "width": 45.5,
@@ -2889,7 +2897,7 @@
  },
  "models/place_왕십리자이106.glb": {
   "file": "img/skyview/place_왕십리자이106.webp",
-  "hash": "61617b9576",
+  "hash": "01c0c4ae96",
   "minX": -21.96,
   "minZ": -17.91,
   "width": 44,
@@ -2897,7 +2905,7 @@
  },
  "models/place_왕십리자이107.glb": {
   "file": "img/skyview/place_왕십리자이107.webp",
-  "hash": "414253546d",
+  "hash": "635fc90d21",
   "minX": -20.962,
   "minZ": -23.303,
   "width": 53.25,
@@ -2905,7 +2913,7 @@
  },
  "models/place_왕십리자이_01.glb": {
   "file": "img/skyview/place_왕십리자이_01.webp",
-  "hash": "ea0df745fc",
+  "hash": "f2f242a1e2",
   "minX": -43.003,
   "minZ": -13.496,
   "width": 86.118,
@@ -2913,7 +2921,7 @@
  },
  "models/place_왕십리자이_02.glb": {
   "file": "img/skyview/place_왕십리자이_02.webp",
-  "hash": "ff7f13426c",
+  "hash": "543c26d13e",
   "minX": -43.502,
   "minZ": -13.496,
   "width": 87.004,
@@ -2921,7 +2929,7 @@
  },
  "models/place_왕십리자이_03.glb": {
   "file": "img/skyview/place_왕십리자이_03.webp",
-  "hash": "49d579f1b7",
+  "hash": "2af77e4f7d",
   "minX": -48.499,
   "minZ": -13.496,
   "width": 96.998,
@@ -2929,7 +2937,7 @@
  },
  "models/place_왕십리자이_04.glb": {
   "file": "img/skyview/place_왕십리자이_04.webp",
-  "hash": "6fb2266dd5",
+  "hash": "4f3b3b0191",
   "minX": -51,
   "minZ": -13.496,
   "width": 102,
@@ -2937,7 +2945,7 @@
  },
  "models/place_왕십리자이_05.glb": {
   "file": "img/skyview/place_왕십리자이_05.webp",
-  "hash": "e0cf3e9b92",
+  "hash": "7b42e2f4a0",
   "minX": -37.5,
   "minZ": -13.496,
   "width": 74.999,
@@ -2945,7 +2953,7 @@
  },
  "models/place_왕십리자이_06.glb": {
   "file": "img/skyview/place_왕십리자이_06.webp",
-  "hash": "5fb72f0a17",
+  "hash": "306cf1b843",
   "minX": -34.998,
   "minZ": -13.496,
   "width": 69.996,
@@ -2953,7 +2961,7 @@
  },
  "models/place_왕십리자이_07.glb": {
   "file": "img/skyview/place_왕십리자이_07.webp",
-  "hash": "588df32caf",
+  "hash": "1d3c588bea",
   "minX": -34.998,
   "minZ": -13.496,
   "width": 69.996,
@@ -2961,7 +2969,7 @@
  },
  "models/place_왕십리풍림아이원114.glb": {
   "file": "img/skyview/place_왕십리풍림아이원114.webp",
-  "hash": "ce812b72e4",
+  "hash": "b83518bd65",
   "minX": -17.005,
   "minZ": -20.833,
   "width": 35,
@@ -2969,7 +2977,7 @@
  },
  "models/place_우리농산물직판장.glb": {
   "file": "img/skyview/place_우리농산물직판장.webp",
-  "hash": "d8ea1f2274",
+  "hash": "45e56513a9",
   "minX": -27.014,
   "minZ": -35.11,
   "width": 55.515,
@@ -2977,7 +2985,7 @@
  },
  "models/place_우리농산물직판장1.glb": {
   "file": "img/skyview/place_우리농산물직판장1.webp",
-  "hash": "096c57be7f",
+  "hash": "2c118c61c7",
   "minX": -27.014,
   "minZ": -35.11,
   "width": 15.167,
@@ -2985,7 +2993,7 @@
  },
  "models/place_이순신장군동상.glb": {
   "file": "img/skyview/place_이순신장군동상.webp",
-  "hash": "46678c2d8e",
+  "hash": "8cc444470d",
   "minX": -8.801,
   "minZ": -26,
   "width": 17.667,
@@ -2993,7 +3001,7 @@
  },
  "models/place_장충체육관.glb": {
   "file": "img/skyview/place_장충체육관.webp",
-  "hash": "dca92dc048",
+  "hash": "2753b743c5",
   "minX": -49.999,
   "minZ": -54,
   "width": 104.128,
@@ -3001,7 +3009,7 @@
  },
  "models/place_정부서울청사본관별관.glb": {
   "file": "img/skyview/place_정부서울청사본관별관.webp",
-  "hash": "49ce384ee9",
+  "hash": "1d219edbdd",
   "minX": -62,
   "minZ": -115.003,
   "width": 108.209,
@@ -3009,7 +3017,7 @@
  },
  "models/place_제주수퍼.glb": {
   "file": "img/skyview/place_제주수퍼.webp",
-  "hash": "67c75df42d",
+  "hash": "d7bf67c490",
   "minX": -32.64,
   "minZ": -31.141,
   "width": 65.28,
@@ -3017,7 +3025,7 @@
  },
  "models/place_조형선외과동물병원.glb": {
   "file": "img/skyview/place_조형선외과동물병원.webp",
-  "hash": "49394c102d",
+  "hash": "25b934eefa",
   "minX": -3.4,
   "minZ": -6,
   "width": 6.833,
@@ -3025,7 +3033,7 @@
  },
  "models/place_주한미국대사관.glb": {
   "file": "img/skyview/place_주한미국대사관.webp",
-  "hash": "88c9e114d0",
+  "hash": "3a3ed4a565",
   "minX": -54.15,
   "minZ": -42.003,
   "width": 108.15,
@@ -3033,7 +3041,7 @@
  },
  "models/place_청계벽산101.glb": {
   "file": "img/skyview/place_청계벽산101.webp",
-  "hash": "bdb78f387e",
+  "hash": "d601a67157",
   "minX": -36.702,
   "minZ": -16.38,
   "width": 73.403,
@@ -3041,7 +3049,7 @@
  },
  "models/place_청계벽산102.glb": {
   "file": "img/skyview/place_청계벽산102.webp",
-  "hash": "06f2f9e46d",
+  "hash": "8274a712cd",
   "minX": -36.702,
   "minZ": -16.38,
   "width": 73.403,
@@ -3049,7 +3057,7 @@
  },
  "models/place_청계벽산103.glb": {
   "file": "img/skyview/place_청계벽산103.webp",
-  "hash": "bdb78f387e",
+  "hash": "d601a67157",
   "minX": -36.702,
   "minZ": -16.38,
   "width": 73.403,
@@ -3057,7 +3065,7 @@
  },
  "models/place_청계벽산105.glb": {
   "file": "img/skyview/place_청계벽산105.webp",
-  "hash": "4bc0b54f5a",
+  "hash": "9e1e0a60c8",
   "minX": -36.702,
   "minZ": -16.38,
   "width": 73.403,
@@ -3065,7 +3073,7 @@
  },
  "models/place_청계벽산106.glb": {
   "file": "img/skyview/place_청계벽산106.webp",
-  "hash": "8bb4c364f9",
+  "hash": "c93a8b3088",
   "minX": -38.926,
   "minZ": -16.682,
   "width": 78.289,
@@ -3073,7 +3081,7 @@
  },
  "models/place_청계벽산107.glb": {
   "file": "img/skyview/place_청계벽산107.webp",
-  "hash": "69344143d5",
+  "hash": "a971c1fa68",
   "minX": -38.926,
   "minZ": -16.682,
   "width": 78.289,
@@ -3081,7 +3089,7 @@
  },
  "models/place_청계벽산108.glb": {
   "file": "img/skyview/place_청계벽산108.webp",
-  "hash": "b54fd57f4c",
+  "hash": "b3f0950124",
   "minX": -26.983,
   "minZ": -15.497,
   "width": 54,
@@ -3089,7 +3097,7 @@
  },
  "models/place_청계천박물관.glb": {
   "file": "img/skyview/place_청계천박물관.webp",
-  "hash": "5f602efe3f",
+  "hash": "451b707ea8",
   "minX": -58.673,
   "minZ": -28.274,
   "width": 104.699,
@@ -3097,7 +3105,7 @@
  },
  "models/place_충무아트센터.glb": {
   "file": "img/skyview/place_충무아트센터.webp",
-  "hash": "2b2ea33e22",
+  "hash": "44ecb6be2d",
   "minX": -34.393,
   "minZ": -49.489,
   "width": 75.282,
@@ -3105,7 +3113,7 @@
  },
  "models/place_커뮤니티+102,106,107,108.glb": {
   "file": "img/skyview/place_커뮤니티+102,106,107,108.webp",
-  "hash": "5d18467e38",
+  "hash": "e1dfdf76e9",
   "minX": -170,
   "minZ": -170,
   "width": 340,
@@ -3113,7 +3121,7 @@
  },
  "models/place_키잉글리시.glb": {
   "file": "img/skyview/place_키잉글리시.webp",
-  "hash": "26c1267211",
+  "hash": "77346a798c",
   "minX": -31.023,
   "minZ": -21.85,
   "width": 53,
@@ -3121,7 +3129,7 @@
  },
  "models/place_탐나종합어시장.glb": {
   "file": "img/skyview/place_탐나종합어시장.webp",
-  "hash": "663f434b6f",
+  "hash": "3f719898cc",
   "minX": -14.036,
   "minZ": -26.85,
   "width": 28.083,
@@ -3129,7 +3137,7 @@
  },
  "models/place_탕화쿵푸.glb": {
   "file": "img/skyview/place_탕화쿵푸.webp",
-  "hash": "c182fb808b",
+  "hash": "f206634b39",
   "minX": -6.9,
   "minZ": -9.74,
   "width": 12.833,
@@ -3137,7 +3145,7 @@
  },
  "models/place_태권도.glb": {
   "file": "img/skyview/place_태권도.webp",
-  "hash": "7e616b142e",
+  "hash": "ccca86afc8",
   "minX": -9.95,
   "minZ": -17.4,
   "width": 18.333,
@@ -3145,7 +3153,7 @@
  },
  "models/place_파리바게뜨.glb": {
   "file": "img/skyview/place_파리바게뜨.webp",
-  "hash": "0aeec98e62",
+  "hash": "9094216a92",
   "minX": -19.756,
   "minZ": -13.341,
   "width": 39.667,
@@ -3153,7 +3161,7 @@
  },
  "models/place_페리카나.glb": {
   "file": "img/skyview/place_페리카나.webp",
-  "hash": "f56cbb7f4a",
+  "hash": "62c8f56d94",
   "minX": -11.17,
   "minZ": -11.747,
   "width": 23.333,
@@ -3161,7 +3169,7 @@
  },
  "models/place_평화시장.glb": {
   "file": "img/skyview/place_평화시장.webp",
-  "hash": "d2001c4d7b",
+  "hash": "956643e6cc",
   "minX": -257.9,
   "minZ": -12.3,
   "width": 515.66,
@@ -3169,7 +3177,7 @@
  },
  "models/place_풍림아이원106.glb": {
   "file": "img/skyview/place_풍림아이원106.webp",
-  "hash": "6d918f580c",
+  "hash": "161799f33f",
   "minX": -27.85,
   "minZ": -10.95,
   "width": 55.75,
@@ -3177,7 +3185,7 @@
  },
  "models/place_풍림아이원108.glb": {
   "file": "img/skyview/place_풍림아이원108.webp",
-  "hash": "eb8d82b10f",
+  "hash": "f3e979b417",
   "minX": -19.389,
   "minZ": -24.614,
   "width": 38.833,
@@ -3185,7 +3193,7 @@
  },
  "models/place_풍림아이원109.glb": {
   "file": "img/skyview/place_풍림아이원109.webp",
-  "hash": "f33e3766ff",
+  "hash": "43b5441673",
   "minX": -14.507,
   "minZ": -9.544,
   "width": 29.083,
@@ -3193,7 +3201,7 @@
  },
  "models/place_풍림아이원110.glb": {
   "file": "img/skyview/place_풍림아이원110.webp",
-  "hash": "50459e5faf",
+  "hash": "6ef33bb3e7",
   "minX": -9.832,
   "minZ": -24.904,
   "width": 17.5,
@@ -3201,7 +3209,7 @@
  },
  "models/place_풍림아이원112.glb": {
   "file": "img/skyview/place_풍림아이원112.webp",
-  "hash": "b922a5deba",
+  "hash": "04e9ea617f",
   "minX": -14.507,
   "minZ": -9.452,
   "width": 29.083,
@@ -3209,7 +3217,7 @@
  },
  "models/place_풍림아이원113.glb": {
   "file": "img/skyview/place_풍림아이원113.webp",
-  "hash": "c51fc1c0ff",
+  "hash": "c25aa7364c",
   "minX": -13.121,
   "minZ": -14.469,
   "width": 26.25,
@@ -3217,7 +3225,7 @@
  },
  "models/place_풍림아이원114.glb": {
   "file": "img/skyview/place_풍림아이원114.webp",
-  "hash": "cf4fedd765",
+  "hash": "934b17405a",
   "minX": -13.121,
   "minZ": -14.469,
   "width": 26.25,
@@ -3225,7 +3233,7 @@
  },
  "models/place_풍림아이원115.glb": {
   "file": "img/skyview/place_풍림아이원115.webp",
-  "hash": "b886698cbe",
+  "hash": "8e7585be2a",
   "minX": -8.4,
   "minZ": -13.322,
   "width": 18.25,
@@ -3233,7 +3241,7 @@
  },
  "models/place_풍물시장.glb": {
   "file": "img/skyview/place_풍물시장.webp",
-  "hash": "2e4810f023",
+  "hash": "1dd767cb6f",
   "minX": -108,
   "minZ": -85.007,
   "width": 216,
@@ -3241,7 +3249,7 @@
  },
  "models/place_한남대교전망카페.glb": {
   "file": "img/skyview/place_한남대교전망카페.webp",
-  "hash": "ad2c0a8636",
+  "hash": "d8dfaf90e8",
   "minX": -9.139,
   "minZ": -13.75,
   "width": 18.333,
@@ -3249,7 +3257,7 @@
  },
  "models/place_한진노변상가.glb": {
   "file": "img/skyview/place_한진노변상가.webp",
-  "hash": "927e084cfc",
+  "hash": "a5de042f6b",
   "minX": -40.595,
   "minZ": -27.482,
   "width": 80.862,
@@ -3257,7 +3265,7 @@
  },
  "models/place_한진노변상가1.glb": {
   "file": "img/skyview/place_한진노변상가1.webp",
-  "hash": "5a4997c290",
+  "hash": "6fd1d05190",
   "minX": -40.595,
   "minZ": -27.482,
   "width": 80.862,
@@ -3265,7 +3273,7 @@
  },
  "models/place_할인마트.glb": {
   "file": "img/skyview/place_할인마트.webp",
-  "hash": "7e43a35c38",
+  "hash": "caf05c90c8",
   "minX": -5.125,
   "minZ": -11.155,
   "width": 13.333,
@@ -3273,7 +3281,7 @@
  },
  "models/place_행당대림101.glb": {
   "file": "img/skyview/place_행당대림101.webp",
-  "hash": "b421cac948",
+  "hash": "1472ca643c",
   "minX": -28.161,
   "minZ": -9.993,
   "width": 61,
@@ -3281,7 +3289,7 @@
  },
  "models/place_행당대림102.glb": {
   "file": "img/skyview/place_행당대림102.webp",
-  "hash": "cc2f028785",
+  "hash": "1d55cb8bc8",
   "minX": -30.101,
   "minZ": -24.214,
   "width": 52.75,
@@ -3289,7 +3297,7 @@
  },
  "models/place_행당대림103.glb": {
   "file": "img/skyview/place_행당대림103.webp",
-  "hash": "cc4f506de6",
+  "hash": "660b9242d8",
   "minX": -34.879,
   "minZ": -33.861,
   "width": 56.879,
@@ -3297,7 +3305,7 @@
  },
  "models/place_행당대림104.glb": {
   "file": "img/skyview/place_행당대림104.webp",
-  "hash": "44257f5e14",
+  "hash": "2e941d8a6b",
   "minX": -47.703,
   "minZ": -37.525,
   "width": 64.052,
@@ -3305,7 +3313,7 @@
  },
  "models/place_행당대림105.glb": {
   "file": "img/skyview/place_행당대림105.webp",
-  "hash": "4ab01c4315",
+  "hash": "daa0d3b301",
   "minX": -41.243,
   "minZ": -45.51,
   "width": 72.311,
@@ -3313,7 +3321,7 @@
  },
  "models/place_행당대림106.glb": {
   "file": "img/skyview/place_행당대림106.webp",
-  "hash": "105158ddf2",
+  "hash": "e6a3815c56",
   "minX": -31.128,
   "minZ": -10.086,
   "width": 66.846,
@@ -3321,7 +3329,7 @@
  },
  "models/place_행당대림107.glb": {
   "file": "img/skyview/place_행당대림107.webp",
-  "hash": "39126d3513",
+  "hash": "71ec838d46",
   "minX": -22.593,
   "minZ": -36.19,
   "width": 46.833,
@@ -3329,7 +3337,7 @@
  },
  "models/place_행당대림108.glb": {
   "file": "img/skyview/place_행당대림108.webp",
-  "hash": "cc8c3dbf51",
+  "hash": "13d71c2599",
   "minX": -35.098,
   "minZ": -14.586,
   "width": 70.351,
@@ -3337,7 +3345,7 @@
  },
  "models/place_행당대림109.glb": {
   "file": "img/skyview/place_행당대림109.webp",
-  "hash": "b9e7c3ca59",
+  "hash": "c4bf33bb78",
   "minX": -10.29,
   "minZ": -7.017,
   "width": 20.583,
@@ -3345,7 +3353,7 @@
  },
  "models/place_행당대림110.glb": {
   "file": "img/skyview/place_행당대림110.webp",
-  "hash": "47ad4ad521",
+  "hash": "2b2dce045f",
   "minX": -30.04,
   "minZ": -6.436,
   "width": 60.083,
@@ -3353,7 +3361,7 @@
  },
  "models/place_행당대림112.glb": {
   "file": "img/skyview/place_행당대림112.webp",
-  "hash": "f701ee7a5b",
+  "hash": "1766b427e5",
   "minX": -31.128,
   "minZ": -10.086,
   "width": 66.846,
@@ -3361,7 +3369,7 @@
  },
  "models/place_행당대림113.glb": {
   "file": "img/skyview/place_행당대림113.webp",
-  "hash": "011eb1988c",
+  "hash": "0fba7a9420",
   "minX": -31.128,
   "minZ": -10.086,
   "width": 66.846,
@@ -3369,7 +3377,7 @@
  },
  "models/place_행당대림115.glb": {
   "file": "img/skyview/place_행당대림115.webp",
-  "hash": "116a6c76f6",
+  "hash": "418dbfd379",
   "minX": -30.098,
   "minZ": -10.112,
   "width": 60.417,
@@ -3377,7 +3385,7 @@
  },
  "models/place_행당대림116.glb": {
   "file": "img/skyview/place_행당대림116.webp",
-  "hash": "af7db40556",
+  "hash": "2dcf45292f",
   "minX": -31.128,
   "minZ": -10.086,
   "width": 66.846,
@@ -3385,7 +3393,7 @@
  },
  "models/place_행당대림120.glb": {
   "file": "img/skyview/place_행당대림120.webp",
-  "hash": "920daa89d7",
+  "hash": "e625ee1af9",
   "minX": -31.128,
   "minZ": -10.086,
   "width": 66.846,
@@ -3393,7 +3401,7 @@
  },
  "models/place_행당대림123.glb": {
   "file": "img/skyview/place_행당대림123.webp",
-  "hash": "bd256a61ff",
+  "hash": "baa14c72cd",
   "minX": -24.84,
   "minZ": -6.429,
   "width": 50.583,
@@ -3401,7 +3409,7 @@
  },
  "models/place_행당대림124.glb": {
   "file": "img/skyview/place_행당대림124.webp",
-  "hash": "a29837461e",
+  "hash": "436f7ae9ac",
   "minX": -24.84,
   "minZ": -6.43,
   "width": 50.583,
@@ -3409,7 +3417,7 @@
  },
  "models/place_행당대림125.glb": {
   "file": "img/skyview/place_행당대림125.webp",
-  "hash": "f92ef33526",
+  "hash": "7faad527e2",
   "minX": -24.84,
   "minZ": -6.43,
   "width": 50.583,
@@ -3417,7 +3425,7 @@
  },
  "models/place_행당대림126.glb": {
   "file": "img/skyview/place_행당대림126.webp",
-  "hash": "eaa18c3e88",
+  "hash": "2e889b2520",
   "minX": -24.84,
   "minZ": -6.43,
   "width": 50.583,
@@ -3425,7 +3433,7 @@
  },
  "models/place_행당대림127.glb": {
   "file": "img/skyview/place_행당대림127.webp",
-  "hash": "94a56102de",
+  "hash": "ec27628e00",
   "minX": -24.84,
   "minZ": -6.43,
   "width": 50.583,
@@ -3433,7 +3441,7 @@
  },
  "models/place_행당대림128.glb": {
   "file": "img/skyview/place_행당대림128.webp",
-  "hash": "b8045a9e7a",
+  "hash": "9f62efe962",
   "minX": -24.84,
   "minZ": -6.424,
   "width": 50.417,
@@ -3441,7 +3449,7 @@
  },
  "models/place_행당대림129.glb": {
   "file": "img/skyview/place_행당대림129.webp",
-  "hash": "ccb07754cd",
+  "hash": "ff80a51655",
   "minX": -16.098,
   "minZ": -9.986,
   "width": 32.417,
@@ -3449,7 +3457,7 @@
  },
  "models/place_행당대림131.glb": {
   "file": "img/skyview/place_행당대림131.webp",
-  "hash": "ff2c5dd5eb",
+  "hash": "d7b7088844",
   "minX": -12.43,
   "minZ": -6.427,
   "width": 24.917,
@@ -3457,7 +3465,7 @@
  },
  "models/place_행당대림132.glb": {
   "file": "img/skyview/place_행당대림132.webp",
-  "hash": "4ada20852f",
+  "hash": "2d620b86cf",
   "minX": -12.43,
   "minZ": -6.427,
   "width": 24.917,
@@ -3465,7 +3473,7 @@
  },
  "models/place_행당대림프라자.glb": {
   "file": "img/skyview/place_행당대림프라자.webp",
-  "hash": "73eae57b53",
+  "hash": "9a81e9e569",
   "minX": -36,
   "minZ": -18.48,
   "width": 67.875,
@@ -3473,7 +3481,7 @@
  },
  "models/place_행당역4.glb": {
   "file": "img/skyview/place_행당역4.webp",
-  "hash": "1fa6610d97",
+  "hash": "c4a7e93785",
   "minX": -5.65,
   "minZ": -1.92,
   "width": 12.75,
@@ -3481,7 +3489,7 @@
  },
  "models/place_행당한진201.glb": {
   "file": "img/skyview/place_행당한진201.webp",
-  "hash": "73bc3de187",
+  "hash": "8b3944ddc8",
   "minX": -14.26,
   "minZ": -20.319,
   "width": 27.917,
@@ -3489,7 +3497,7 @@
  },
  "models/place_행당한진202.glb": {
   "file": "img/skyview/place_행당한진202.webp",
-  "hash": "e38beab999",
+  "hash": "fa59db7fe7",
   "minX": -14.26,
   "minZ": -20.319,
   "width": 27.917,
@@ -3497,7 +3505,7 @@
  },
  "models/place_행당한진203.glb": {
   "file": "img/skyview/place_행당한진203.webp",
-  "hash": "3c16c905e3",
+  "hash": "ece41746a2",
   "minX": -14.26,
   "minZ": -20.319,
   "width": 27.917,
@@ -3505,7 +3513,7 @@
  },
  "models/place_행당한진204.glb": {
   "file": "img/skyview/place_행당한진204.webp",
-  "hash": "1891c2d23b",
+  "hash": "1b86a4a4a7",
   "minX": -14.26,
   "minZ": -20.319,
   "width": 27.917,
@@ -3513,7 +3521,7 @@
  },
  "models/place_행복한교회.glb": {
   "file": "img/skyview/place_행복한교회.webp",
-  "hash": "ff2d70adc7",
+  "hash": "bbd862e7d9",
   "minX": -18.901,
   "minZ": -13.001,
   "width": 39.417,
@@ -3521,7 +3529,7 @@
  },
  "models/place_행현초등학교.glb": {
   "file": "img/skyview/place_행현초등학교.webp",
-  "hash": "d036c926e5",
+  "hash": "1990c41922",
   "minX": -30.629,
   "minZ": -60.491,
   "width": 88.632,
@@ -3529,7 +3537,7 @@
  },
  "models/place_현대해상광화문.glb": {
   "file": "img/skyview/place_현대해상광화문.webp",
-  "hash": "bead6f707a",
+  "hash": "4d31685ad5",
   "minX": -56,
   "minZ": -70,
   "width": 93.34,
@@ -3537,7 +3545,7 @@
  },
  "models/place_홈플러스익스프레스.glb": {
   "file": "img/skyview/place_홈플러스익스프레스.webp",
-  "hash": "84f8a3a012",
+  "hash": "8d57e56729",
   "minX": -17.294,
   "minZ": -18.135,
   "width": 41.833,
@@ -3545,7 +3553,7 @@
  },
  "models/place_홍일빌딩.glb": {
   "file": "img/skyview/place_홍일빌딩.webp",
-  "hash": "cf76fba240",
+  "hash": "1630df41fe",
   "minX": -6.87,
   "minZ": -10.666,
   "width": 13,
@@ -3553,7 +3561,7 @@
  },
  "models/place_황학아크로타워.glb": {
   "file": "img/skyview/place_황학아크로타워.webp",
-  "hash": "02eb8de76e",
+  "hash": "d5e241d459",
   "minX": -53.177,
   "minZ": -49.79,
   "width": 110.076,
@@ -3561,7 +3569,7 @@
  },
  "models/place_흥인지문.glb": {
   "file": "img/skyview/place_흥인지문.webp",
-  "hash": "68d5b8773e",
+  "hash": "7e51162572",
   "minX": -13,
   "minZ": -16.801,
   "width": 51.333,
@@ -3569,7 +3577,7 @@
  },
  "models/place_흥인지문공원.glb": {
   "file": "img/skyview/place_흥인지문공원.webp",
-  "hash": "3fab129509",
+  "hash": "96a292d552",
   "minX": -67.201,
   "minZ": -99.39,
   "width": 130.678,
@@ -3577,7 +3585,7 @@
  },
  "models/plcae_경복궁_사정문.glb": {
   "file": "img/skyview/plcae_경복궁_사정문.webp",
-  "hash": "04e60f7681",
+  "hash": "2aa7d17ee1",
   "minX": -5.27,
   "minZ": -4.175,
   "width": 10.583,
@@ -3585,7 +3593,7 @@
  },
  "models/plcae_경복궁_사정문행각.glb": {
   "file": "img/skyview/plcae_경복궁_사정문행각.webp",
-  "hash": "af33d829d9",
+  "hash": "2fc11d1425",
   "minX": -43.93,
   "minZ": -3.487,
   "width": 87.86,
@@ -3593,7 +3601,7 @@
  },
  "models/plcae_경복궁_양의문.glb": {
   "file": "img/skyview/plcae_경복궁_양의문.webp",
-  "hash": "79259a294e",
+  "hash": "ee7d93de75",
   "minX": -5.77,
   "minZ": -3.29,
   "width": 11.583,
@@ -3601,7 +3609,7 @@
  },
  "models/valued/place_경복궁_건춘문.glb": {
   "file": "img/skyview/valued/place_경복궁_건춘문.webp",
-  "hash": "2c6c1c564c",
+  "hash": "a30fadd80e",
   "minX": -6.139,
   "minZ": -20.736,
   "width": 12.333,
@@ -3609,7 +3617,7 @@
  },
  "models/valued/place_경복궁_광화문.glb": {
   "file": "img/skyview/valued/place_경복궁_광화문.webp",
-  "hash": "756612a607",
+  "hash": "f8c560ecef",
   "minX": -81.5,
   "minZ": -11.6,
   "width": 163,
@@ -3617,7 +3625,7 @@
  },
  "models/valued/place_경복궁_근정문.glb": {
   "file": "img/skyview/valued/place_경복궁_근정문.webp",
-  "hash": "ae5b84f8ea",
+  "hash": "10a28248a9",
   "minX": -15.6,
   "minZ": -7.818,
   "width": 31.25,
@@ -3625,7 +3633,7 @@
  },
  "models/valued/place_경복궁_근정전.glb": {
   "file": "img/skyview/valued/place_경복궁_근정전.webp",
-  "hash": "d1f7a2fd0e",
+  "hash": "aea794a158",
   "minX": -30.875,
   "minZ": -29.473,
   "width": 61.75,
@@ -3633,7 +3641,7 @@
  },
  "models/valued/place_경복궁_용성문.glb": {
   "file": "img/skyview/valued/place_경복궁_용성문.webp",
-  "hash": "c4fb7b72f4",
+  "hash": "e757f5dc01",
   "minX": -7.43,
   "minZ": -4.524,
   "width": 14.917,
@@ -3641,7 +3649,7 @@
  },
  "models/valued/place_경복궁_유화문.glb": {
   "file": "img/skyview/valued/place_경복궁_유화문.webp",
-  "hash": "66de6a5939",
+  "hash": "7ad26d3f21",
   "minX": -8.526,
   "minZ": -6.088,
   "width": 17.083,
@@ -3649,7 +3657,7 @@
  },
  "models/valued/place_경복궁_향오문.glb": {
   "file": "img/skyview/valued/place_경복궁_향오문.webp",
-  "hash": "ddf20da654",
+  "hash": "87fbf8e6f8",
   "minX": -5.86,
   "minZ": -3.169,
   "width": 11.75,
@@ -3657,7 +3665,7 @@
  },
  "models/valued/place_경복궁_협생문.glb": {
   "file": "img/skyview/valued/place_경복궁_협생문.webp",
-  "hash": "0fa4f4d467",
+  "hash": "b26c162706",
   "minX": -3.77,
   "minZ": -3.332,
   "width": 7.583,
@@ -3665,7 +3673,7 @@
  },
  "models/valued/place_경복궁_흥례문.glb": {
   "file": "img/skyview/valued/place_경복궁_흥례문.webp",
-  "hash": "0fbc4c1198",
+  "hash": "f4f7d9ef55",
   "minX": -12.387,
   "minZ": -8.015,
   "width": 24.833,
@@ -3673,7 +3681,7 @@
  },
  "models/villas_kr.glb": {
   "file": "img/skyview/villas_kr.webp",
-  "hash": "1d83c0c736",
+  "hash": "fdddefa799",
   "minX": -33.97,
   "minZ": -21.219,
   "width": 68.025,
@@ -3681,7 +3689,7 @@
  },
  "models/금파힐_남커뮤.glb": {
   "file": "img/skyview/금파힐_남커뮤.webp",
-  "hash": "3e36e21128",
+  "hash": "54bf1bab5d",
   "minX": -89.549,
   "minZ": -66.081,
   "width": 206.734,
@@ -3689,7 +3697,7 @@
  },
  "models/금파힐_북커뮤.glb": {
   "file": "img/skyview/금파힐_북커뮤.webp",
-  "hash": "f4543efd6d",
+  "hash": "842962af77",
   "minX": -63.949,
   "minZ": -54.97,
   "width": 135.869,
