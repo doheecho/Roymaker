@@ -335,9 +335,17 @@
   "width": 4.667,
   "depth": 1.667
  },
+ "models/bus_147.glb": {
+  "file": "img/skyview/bus_147.webp",
+  "hash": "0dc2972853",
+  "minX": -1.515,
+  "minZ": -5.502,
+  "width": 3.083,
+  "depth": 11.083
+ },
  "models/bus_2233.glb": {
   "file": "img/skyview/bus_2233.webp",
-  "hash": "ecba1eb94c",
+  "hash": "c06998ce7b",
   "minX": -1.515,
   "minZ": -5.503,
   "width": 3.083,
