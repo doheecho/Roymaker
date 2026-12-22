@@ -351,6 +351,38 @@
   "width": 3.25,
   "depth": 11.25
  },
+ "models/bus_421.glb": {
+  "file": "img/skyview/bus_421.webp",
+  "hash": "4335909b7a",
+  "minX": -1.571,
+  "minZ": -5.494,
+  "width": 3.167,
+  "depth": 11.167
+ },
+ "models/bus_4211.glb": {
+  "file": "img/skyview/bus_4211.webp",
+  "hash": "7376f52fbd",
+  "minX": -1.595,
+  "minZ": -5.505,
+  "width": 3.25,
+  "depth": 11.25
+ },
+ "models/bus_463.glb": {
+  "file": "img/skyview/bus_463.webp",
+  "hash": "aaeac347ac",
+  "minX": -1.515,
+  "minZ": -5.502,
+  "width": 3.083,
+  "depth": 11.083
+ },
+ "models/bus_6010.glb": {
+  "file": "img/skyview/bus_6010.webp",
+  "hash": "41a7721d70",
+  "minX": -1.674,
+  "minZ": -6.008,
+  "width": 3.417,
+  "depth": 12.25
+ },
  "models/bus_7212.glb": {
   "file": "img/skyview/bus_7212.webp",
   "hash": "fcd7a6b343",
@@ -406,6 +438,14 @@
   "minZ": -3.7,
   "width": 2.833,
   "depth": 7.75
+ },
+ "models/bus_성동08.glb": {
+  "file": "img/skyview/bus_성동08.webp",
+  "hash": "53028fa63b",
+  "minX": -1.595,
+  "minZ": -4.53,
+  "width": 3.25,
+  "depth": 9.333
  },
  "models/car_altima.glb": {
   "file": "img/skyview/car_altima.webp",
