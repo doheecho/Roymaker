@@ -94,7 +94,7 @@ function loadOfficeKit() {
   ...FILL_ZONES.filter((z) => z.style === "oldapt").map((z, i) => ({ name: z.name || `구축 대단지 ${i + 1}`, style: "oldapt", seed: Number.isFinite(z.seed) ? z.seed : 200 + i, pts: z.pts })),
 ];
 
-const ASSET_VERSION = "20261207b";
+const ASSET_VERSION = "20261222a";
 // 캐릭터·동작 묶음 glb(char_*.glb)만 따로 올리는 버전 — 12월 12~13일에 자동 최적화로 파일이 바뀌었는데
 // 위 ASSET_VERSION이 그대로라 폰에 예전 파일이 캐시로 남을 수 있었다. 캐릭터 파일을 바꾸면 이것만 올린다.
 const CHAR_ASSET_VERSION = "20261214a";
@@ -24194,6 +24194,25 @@ function setupBarrierArms(entry, model, arms) {
   const out = [];
   const box = new THREE.Box3(), inv = new THREE.Matrix4(), c = new THREE.Vector3();
   for (const arm of arms) {
+    // GLB에 경첩 노드가 들어 있으면(Barrier_Pivot_Entry → Barrier_Arm_Entry) 그 노드를 그대로 돌린다.
+    // 팔이 경첩 기준 +x/-x 어느 쪽으로 뻗었는지만 재면 된다.
+    if (/pivot|hinge/i.test(arm.parent?.name || "") && arm.parent.parent) {
+      const pv = arm.parent;
+      inv.copy(pv.matrixWorld).invert();
+      box.setFromObject(arm);
+      let lo = Infinity, hi = -Infinity, zLo = Infinity, zHi = -Infinity;
+      for (let i = 0; i < 8; i++) {
+        c.set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).applyMatrix4(inv);
+        lo = Math.min(lo, c.x); hi = Math.max(hi, c.x); zLo = Math.min(zLo, c.z); zHi = Math.max(zHi, c.z);
+      }
+      const dir = Math.abs(hi) >= Math.abs(lo) ? 1 : -1;
+      const len = Math.max(Math.abs(hi), Math.abs(lo));
+      if (len < 0.5) continue;
+      pv.matrixAutoUpdate = true;
+      // 경첩 좌표 = 부모 좌표에서 경첩 위치만큼 옮긴 것(경첩에 회전이 없다고 본다 — 이 모델들은 그렇다)
+      out.push({ pivot: pv, arm, dir, len, zMid: pv.position.z + (zLo + zHi) / 2, parentInv: pv.parent.matrixWorld.clone().invert(), baseRotZ: pv.rotation.z, angle: 0, target: 0, holdT: 0 });
+      continue;
+    }
     const parent = arm.parent;
     if (!parent) continue;
     // 팔 길이(부모 좌표 x 방향): 메시 상자를 부모 좌표로 옮겨 잰다
@@ -24250,7 +24269,7 @@ function updateBarrierArms(dt) {
       const rate = b.target > b.angle ? 2.2 : 1.1; // 올라갈 땐 빠르게, 내려올 땐 천천히(rad/s)
       b.angle += Math.max(-rate * dt, Math.min(rate * dt, b.target - b.angle));
       if (b.angle !== prev) {
-        b.pivot.rotation.z = b.dir * b.angle; // 팔 끝이 위로
+        b.pivot.rotation.z = (b.baseRotZ || 0) + b.dir * b.angle; // 팔 끝이 위로
         b.pivot.updateMatrix();
         b.pivot.updateMatrixWorld(true);
       }
