@@ -9,7 +9,7 @@ name: GLB 최적화 + 스카이뷰
 on:
   push:
     branches: [main]
-# - models/valued/ 폴더의 .glb는 optimize_glb.py --new에서 최적화 제외되지만, 스카이뷰는 자동으로 생성된다.
+# - models/valued/ 폴더의 .glb(문짝 등 움직이는 부품이 든 모델)는 노드·경첩·애니메이션을 지키는 '구조 보존 최적화'를 한다.
     paths:
       - "models/**.glb"
   workflow_dispatch:

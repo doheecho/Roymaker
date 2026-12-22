@@ -8,7 +8,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
-import * as MAP_DATA from "./map_data.js?v=20261222a";
+import * as MAP_DATA from "./map_data.js?v=20261222b";
 import { RIVERS, RIVER_BANK_ABOVE, RIVER_BED_BELOW } from "./river_data.js?v=20261207c";
 import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D, isElevatedRoad, roadOneway } from "./road_markings.js?v=20261220a";
 import { FENCE_TYPES, DEFAULT_FENCE_TYPE } from "./fence_types.js?v=20261220a";
@@ -8914,7 +8914,7 @@ function mergeModelMeshes(model, opts = {}) {
   const includeWalkable = !!opts.includeWalkable;
   if (opts.bakeColors !== false) bakeModelSolidColors(model);
   model.traverse((o) => {
-    if (!o.isMesh || !o.visible || o.userData._nbEnvProp || (!includeWalkable && o.userData._nbWalkPrio) || o.isInstancedMesh || o.isSkinnedMesh || Array.isArray(o.material) || !o.geometry?.attributes?.position) return;
+    if (!o.isMesh || !o.visible || o.userData._nbEnvProp || o.userData._nbDoor || (!includeWalkable && o.userData._nbWalkPrio) || o.isInstancedMesh || o.isSkinnedMesh || Array.isArray(o.material) || !o.geometry?.attributes?.position) return;
     // 거울처럼 뒤집힌 조각은 합치면 면 방향이 뒤집혀 안 보일 수 있어서 그대로 둔다
     if (new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld).determinant() < 0) return;
     if (Object.keys(o.geometry.morphAttributes || {}).length) return;
@@ -9011,7 +9011,7 @@ function preparePlaceEnvCleanup(entry, model, modelScale) {
   let modelMinRelY = 0;
 
   model.traverse((o) => {
-    if (!o.isMesh || !o.visible || !o.geometry?.attributes?.position) return;
+    if (!o.isMesh || !o.visible || o.userData._nbDoor || !o.geometry?.attributes?.position) return;
     const box = computeMeshWorldBox(o);
     if (box.isEmpty()) return;
     const relMinY = (box.min.y - baseWorldY) / modelScale;
@@ -9422,7 +9422,7 @@ function conformModelToSlopedShapes(model, baseY, manualOffsetY = 0) {
   let meshCount = 0, instCount = 0;
 
   model.traverse((o) => {
-    if (!o.isMesh || !o.visible || o.isSkinnedMesh || !o.geometry?.attributes?.position) return;
+    if (!o.isMesh || !o.visible || o.isSkinnedMesh || o.userData._nbDoor || !o.geometry?.attributes?.position) return;
 
     // InstancedMesh(우측 금속 울타리 기둥·받침·창살·금색 링 등): 인스턴스별 세계 XZ로 경사 높이 적용
     if (o.isInstancedMesh) {
@@ -10994,6 +10994,7 @@ function onPlaceModelReady(entry, gltf) {
       const curDist = character ? Math.hypot(character.position.x - entry.px, character.position.z - entry.pz) : Infinity;
       if (curDist > modelUnloadRangeFor(entry.place.id)) return;
       const model = gltf.scene;
+      const doorPivots = tagPlaceDoorPivots(model); // 움직이는 문짝(…Pivot/…Hinge)은 합치기·지형 맞추기·충돌에서 뺀다
       const modelScale = WORLD_SCALE * placeScaleRatio(entry.place);
       model.scale.setScalar(modelScale);
       model.position.set(entry.px, 0, entry.pz);
@@ -11089,6 +11090,7 @@ function onPlaceModelReady(entry, gltf) {
         }
       }
       entry.loadedModel = model;
+      if (doorPivots.length) setupPlaceDoors(entry, model, doorPivots);
       fitShopToModel(entry); // 입간판이 건물 안에 들어갔으면 옮기고, 문 닫은 시간엔 셔터
       if (entry.placeholder) entry.placeholder.visible = false;
 }
@@ -14786,6 +14788,7 @@ function animate() {
   updateGoalBeacons(dt); // 미션 도착지 이름표 — 멀어도 항상 보이고 깜빡인다
   updateCollection3D(dt); // 🏅 동네 도감·서울 명소·숨은 고양이·보물상자(collection.js)
   updateSeoulDowntown(dt); // 🏯 광화문 수문장 교대식·광장 관광객·12·23 분수
+  updatePlaceDoors(dt); // 🚪 궁궐 문: 로이가 다가가면 가는 쪽으로 열린다
   cityFill?.update(character?.position); // 주변 칸 자동 채움(프레임당 시간 예산 안에서 한 칸씩)
   // 라벨·건물 보이기/숨기기는 캐릭터가 움직여야만 바뀌니 0.2초마다만 확인한다
   visibilityTimer += dt;
@@ -23920,4 +23923,129 @@ function updateLandmarkSilhouettes() {
     s.mesh.updateMatrix();
     s.mesh.visible = true;
   });
+}
+
+
+// ── 🚪 여닫이 문(궁궐 문 등) ─────────────────────────────────────────────
+// GLB 안에 이름이 "…Pivot" 또는 "…Hinge"로 끝나는 노드가 있고 그 아래에 문짝 메시가 있으면, 그 노드를
+// 경첩으로 보고 세로축(Y)으로 돌려 연다. models/valued/ 의 궁궐 문들이 이렇게 만들어져 있다
+// (예: Gate_center_LeftPivot → Gate_center_LeftLeaf). 로이가 다가가면 로이가 가는 쪽(=로이 반대편)으로
+// 밀려 열리고, 지나가서 멀어지면 다시 닫힌다. 앞에서 오면 안쪽으로, 뒤에서 오면 바깥쪽으로 열린다.
+const DOOR_PIVOT_RE = /(?:Pivot|Hinge)$/i;
+const DOOR_OPEN_ANGLE = THREE.MathUtils.degToRad(84);
+const DOOR_NEAR_Z = 5.5;   // 문 면에서 앞뒤로 이 거리(모델 단위 ≈ m) 안에 들어오면 연다
+const DOOR_SIDE_PAD = 1.4; // 문짝 폭 바깥으로 이만큼 여유
+const placeDoorEntries = new Set();
+function tagPlaceDoorPivots(model) {
+  const pivots = [];
+  model.traverse((o) => {
+    if (o.isMesh || !DOOR_PIVOT_RE.test(o.name || "")) return;
+    let hasMesh = false;
+    o.traverse((m) => { if (m.isMesh) hasMesh = true; });
+    if (!hasMesh) return;
+    o.traverse((m) => {
+      if (!m.isMesh) return;
+      m.userData._nbDoor = true;
+      m.userData.noCollide = true; // 닫힌 문짝이 충돌 격자에 벽으로 박히면 열려도 못 지나간다
+    });
+    pivots.push(o);
+  });
+  return pivots;
+}
+function setupPlaceDoors(entry, model, pivots) {
+  model.updateMatrixWorld(true);
+  const box = new THREE.Box3(), c = new THREE.Vector3(), inv = new THREE.Matrix4();
+  const doors = [];
+  for (const pv of pivots) {
+    box.makeEmpty();
+    pv.traverse((m) => { if (m.isMesh) box.expandByObject(m); });
+    if (box.isEmpty()) continue;
+    inv.copy(pv.matrixWorld).invert();
+    // 문짝 상자의 여덟 꼭짓점을 경첩 좌표로 옮겨, 문짝이 경첩에서 어느 쪽(±x 또는 ±z)으로 얼마나 뻗었나 잰다
+    // (남북으로 난 문은 x로, 건춘문처럼 동서로 난 문은 z로 뻗어 있다)
+    const lo = new THREE.Vector3(Infinity, Infinity, Infinity), hi = new THREE.Vector3(-Infinity, -Infinity, -Infinity);
+    for (let i = 0; i < 8; i++) {
+      c.set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).applyMatrix4(inv);
+      lo.min(c); hi.max(c);
+    }
+    const lenX = Math.max(Math.abs(lo.x), Math.abs(hi.x)), lenZ = Math.max(Math.abs(lo.z), Math.abs(hi.z));
+    const alongX = lenX >= lenZ;
+    const len = alongX ? lenX : lenZ;
+    if (len < 0.2) continue;
+    const sgn = alongX ? (Math.abs(hi.x) >= Math.abs(lo.x) ? 1 : -1) : (Math.abs(hi.z) >= Math.abs(lo.z) ? 1 : -1);
+    const ux = alongX ? sgn : 0, uz = alongX ? 0 : sgn; // 문짝이 뻗은 방향(경첩 좌표)
+    pv.matrixAutoUpdate = true;
+    doors.push({ pv, baseQuat: pv.quaternion.clone(), basePos: pv.position.clone(), ux, uz, len, yLo: lo.y, yHi: hi.y, angle: 0, target: 0, side: 0 });
+  }
+  if (!doors.length) return;
+  entry.doors = doors;
+  placeDoorEntries.add(entry);
+}
+const _doorQ = new THREE.Quaternion(), _doorQi = new THREE.Quaternion(), _doorV = new THREE.Vector3(), _doorY = new THREE.Vector3(0, 1, 0);
+function doorOpeners() {
+  const list = [];
+  if (character) list.push(character.position);
+  if (typeof dt3 !== "undefined") {
+    for (const g of dt3.guards) if (g.visible && g.c?.root) list.push(g.c.root.position);
+  }
+  return list;
+}
+function updatePlaceDoors(dt) {
+  if (!placeDoorEntries.size || !character) return;
+  const openers = doorOpeners();
+  const k = 1 - Math.exp(-dt * 3.2);
+  let creak = false;
+  for (const entry of placeDoorEntries) {
+    const model = entry.loadedModel;
+    if (!model || !entry.doors || !model.parent) { if (!entry.loadedModel) placeDoorEntries.delete(entry); continue; }
+    // 멀리 있으면 계산하지 않는다(문은 이미 닫혀 있다)
+    const far = Math.hypot(character.position.x - entry.px, character.position.z - entry.pz) > 90; // 월드 단위(실제 약 600m)
+    for (const d of entry.doors) {
+      let hitSide = 0;
+      if (!far && d.pv.parent) {
+        _doorQi.copy(d.baseQuat).invert();
+        for (const p of openers) {
+          // 여는 사람 위치를 경첩(닫힌 상태) 좌표로: 부모 좌표 → 경첩 위치만큼 빼고 → 경첩 회전을 되돌림
+          _doorV.copy(p);
+          d.pv.parent.worldToLocal(_doorV);
+          _doorV.sub(d.basePos).applyQuaternion(_doorQi);
+          const along = _doorV.x * d.ux + _doorV.z * d.uz; // 문짝이 뻗은 쪽으로 얼마나
+          const off = _doorV.x * d.uz - _doorV.z * d.ux;   // 문 면에서 앞뒤로 얼마나(n = Y×u 방향)
+          // 발이 문짝 높이 범위 근처일 때만(성벽 위 문루의 작은 문은 아래로 지나가도 안 열린다)
+          if (_doorV.y < d.yLo - 1.5 || _doorV.y > d.yHi) continue;
+          if (Math.abs(off) < DOOR_NEAR_Z && along > -DOOR_SIDE_PAD && along < d.len + DOOR_SIDE_PAD) {
+            hitSide = off >= 0 ? 1 : -1;
+            if (p === character.position) break; // 로이가 우선
+          }
+        }
+      }
+      if (hitSide) {
+        // 닫혀 있을 때만 여는 방향을 정한다 — 지나가는 동안 반대로 휙 돌지 않게
+        if (Math.abs(d.angle) < 0.08 || !d.side) {
+          if (Math.abs(d.angle) < 0.02 && !d.side) creak = true;
+          d.side = hitSide;
+        }
+        // 문짝 끝 u를 Y축으로 +θ 돌리면 n = Y×u 쪽으로 간다 → 로이 반대쪽(-side)으로 밀려 가려면 θ = -side·각도
+        d.target = -d.side * DOOR_OPEN_ANGLE;
+      } else {
+        d.target = 0;
+        if (Math.abs(d.angle) < 0.02) d.side = 0;
+      }
+      const prev = d.angle;
+      d.angle += (d.target - d.angle) * k;
+      if (Math.abs(d.angle - d.target) < 1e-4) d.angle = d.target;
+      if (d.angle !== prev || d.pv.matrixAutoUpdate === false) {
+        _doorQ.setFromAxisAngle(_doorY, d.angle);
+        d.pv.quaternion.copy(d.baseQuat).multiply(_doorQ);
+        d.pv.matrixAutoUpdate = true;
+        d.pv.updateMatrix();
+        d.pv.updateMatrixWorld(true);
+      }
+    }
+  }
+  if (creak) {
+    try {
+      playTone({ freq: 210, freqEnd: 150, type: "sawtooth", dur: 0.55, gain: 0.025, attack: 0.05, filter: 900 });
+    } catch {}
+  }
 }

@@ -24,6 +24,13 @@ Blender 등에서 새로 뽑은 .glb를 models/ 폴더에 넣은 뒤 이 스크�
 meshopt 지오메트리 압축만 쓰고 join/palette/simplify는 끈 "검증된 안전 조합"만
 쓴다. 이 조합을 바꾸고 싶으면 반드시 최적화 전후 바운딩박스가 같은지
 (three.js로 불러와서 Box3로 재보는 식으로) 직접 확인한 뒤 바꿀 것.
+
+models/valued/ 폴더(움직이는 부품이 든 모델 — 예: 문짝이 열리는 궁궐 문):
+  예전엔 최적화에서 아예 뺐지만(2026-12-22부터) "구조 보존 최적화"를 한다. 위 안전 조합은 노드를
+  합치거나(join/flatten) 없애지 않아서 문 경첩(…Pivot/…Hinge) 노드·애니메이션이 그대로 남는다.
+  그래도 혹시 몰라 최적화 뒤에 ① 이름 있는 노드가 하나도 빠지지 않았는지 ② 경첩·회전축 노드의
+  위치(월드 좌표)가 그대로인지 ③ 애니메이션 개수·채널 수가 같은지 검사하고, 하나라도 다르면
+  텍스처만 줄이는 방식으로 다시 하고, 그것도 다르면 원본을 그대로 둔다.
 """
 import argparse
 import json
@@ -175,8 +182,113 @@ def optimize_one(path, texture_size):
     return True
 
 
+# ── 구조 보존 검사(models/valued) ──
+import math
+
+PIVOT_NAME_KEYS = ("pivot", "hinge")
+
+
+def read_gltf_json(path):
+    with open(path, "rb") as f:
+        data = f.read()
+    json_len = int.from_bytes(data[12:16], "little")
+    return json.loads(data[20:20 + json_len])
+
+
+def _mat_mul(a, b):
+    # 4x4 열 우선(column-major) 행렬 곱 a*b
+    out = [0.0] * 16
+    for c in range(4):
+        for r in range(4):
+            out[c * 4 + r] = sum(a[k * 4 + r] * b[c * 4 + k] for k in range(4))
+    return out
+
+
+def _local_matrix(node):
+    if "matrix" in node:
+        return [float(v) for v in node["matrix"]]
+    tx, ty, tz = node.get("translation", [0, 0, 0])
+    qx, qy, qz, qw = node.get("rotation", [0, 0, 0, 1])
+    sx, sy, sz = node.get("scale", [1, 1, 1])
+    xx, yy, zz = qx * qx, qy * qy, qz * qz
+    xy, xz, yz, wx, wy, wz = qx * qy, qx * qz, qy * qz, qw * qx, qw * qy, qw * qz
+    return [
+        (1 - 2 * (yy + zz)) * sx, (2 * (xy + wz)) * sx, (2 * (xz - wy)) * sx, 0,
+        (2 * (xy - wz)) * sy, (1 - 2 * (xx + zz)) * sy, (2 * (yz + wx)) * sy, 0,
+        (2 * (xz + wy)) * sz, (2 * (yz - wx)) * sz, (1 - 2 * (xx + yy)) * sz, 0,
+        tx, ty, tz, 1,
+    ]
+
+
+def structure_signature(path):
+    """이름 있는 노드 목록, 경첩 노드의 월드 위치, 애니메이션 요약."""
+    doc = read_gltf_json(path)
+    nodes = doc.get("nodes", [])
+    world = {}
+
+    def walk(i, parent):
+        m = _mat_mul(parent, _local_matrix(nodes[i]))
+        world[i] = m
+        for c in nodes[i].get("children", []):
+            walk(c, m)
+
+    ident = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]
+    for scene in doc.get("scenes", []):
+        for r in scene.get("nodes", []):
+            walk(r, ident)
+    names = sorted(n.get("name") for n in nodes if n.get("name"))
+    pivots = {}
+    for i, n in enumerate(nodes):
+        nm = n.get("name") or ""
+        if any(k in nm.lower() for k in PIVOT_NAME_KEYS) and i in world:
+            pivots[nm] = tuple(world[i][12:15])
+    anims = [(a.get("name"), len(a.get("channels", []))) for a in doc.get("animations", [])]
+    return names, pivots, anims
+
+
+def same_structure(before, after):
+    names_b, piv_b, anim_b = before
+    names_a, piv_a, anim_a = after
+    missing = sorted(set(names_b) - set(names_a))
+    if missing:
+        return False, f"노드가 사라짐: {missing[:5]}"
+    for nm, pos in piv_b.items():
+        if nm not in piv_a:
+            return False, f"경첩 노드가 사라짐: {nm}"
+        if math.dist(pos, piv_a[nm]) > 1e-3 * max(1.0, max(abs(v) for v in pos)):
+            return False, f"경첩 위치가 바뀜: {nm}"
+    if anim_b != anim_a:
+        return False, f"애니메이션이 바뀜: {anim_b} -> {anim_a}"
+    return True, ""
+
+
+def optimize_preserving(path, texture_size):
+    """구조(노드·경첩·애니메이션)를 보존하는 최적화 — models/valued용."""
+    before = structure_signature(path)
+    backup = path + ".orig_tmp"
+    shutil.copyfile(path, backup)
+    try:
+        if optimize_one(path, texture_size):
+            ok, why = same_structure(before, structure_signature(path))
+            if ok:
+                print(f"  구조 확인: 노드 {len(before[0])}개 · 경첩 {len(before[1])}개 · 애니메이션 {len(before[2])}개 그대로")
+                return True
+            print(f"  구조가 달라져서 되돌림({why}) — 텍스처만 줄여 본다")
+            shutil.copyfile(backup, path)
+        if optimize_textures_only(path, texture_size):
+            ok, why = same_structure(before, structure_signature(path))
+            if ok:
+                return True
+            print(f"  텍스처만 줄여도 구조가 달라져서 원본 유지({why})")
+            shutil.copyfile(backup, path)
+        return False
+    finally:
+        if os.path.exists(backup):
+            os.remove(backup)
+
+
 def is_excluded_path(path):
-    """models/valued/ 폴더 안의 파일은 최적화 대상에서 제외한다."""
+    """models/valued/ 폴더 안의 파일 — 예전엔 최적화 제외, 지금은 구조 보존 최적화(optimize_preserving) 대상."""
     parts = os.path.normpath(path).replace("\\", "/").split("/")
     for i in range(len(parts) - 1):
         if parts[i] == "models" and parts[i + 1] == "valued":
@@ -191,7 +303,7 @@ def main():
     parser.add_argument("--new", action="store_true", help="--dir 안에서 아직 최적화 안 된 .glb만 처리(이미 된 건 다시 압축하지 않음)")
     parser.add_argument("--dir", default="models", help="--all일 때 뒤질 폴더 (기본: models)")
     parser.add_argument("--texture-size", type=int, default=1024, help="텍스처 최대 한 변 픽셀 (기본: 1024)")
-    parser.add_argument("--force", action="store_true", help="기본 제외 목록(mom.glb, models/valued 등)도 처리")
+    parser.add_argument("--force", action="store_true", help="기본 제외 목록(mom.glb 등)도 처리")
     args = parser.parse_args()
 
     if not check_gltf_transform_available():
@@ -200,13 +312,18 @@ def main():
         sys.exit(1)
 
     targets = list(args.files)
+    scan_dirs = [args.dir]
+    valued_dir = os.path.join(args.dir, "valued")
+    if os.path.isdir(valued_dir) and not is_excluded_path(args.dir):
+        scan_dirs.append(valued_dir)  # models/valued도 함께(구조 보존 최적화)
     if args.new:
-        for name in sorted(os.listdir(args.dir)):
-            full = os.path.join(args.dir, name)
-            if os.path.isdir(full):
-                continue
-            if name.endswith(".glb") and name not in DEFAULT_SKIP and not is_excluded_path(full) and not is_already_optimized(full):
-                targets.append(full)
+        for d in scan_dirs:
+            for name in sorted(os.listdir(d)):
+                full = os.path.join(d, name)
+                if os.path.isdir(full):
+                    continue
+                if name.endswith(".glb") and name not in DEFAULT_SKIP and not is_already_optimized(full):
+                    targets.append(full)
         if not targets:
             print("최적화할 새 glb가 없다 — 모두 이미 최적화돼 있다.")
             sys.exit(0)
@@ -215,7 +332,7 @@ def main():
             full = os.path.join(args.dir, name)
             if os.path.isdir(full):
                 continue
-            if name.endswith(".glb") and (args.force or not is_excluded_path(full)):
+            if name.endswith(".glb"):
                 targets.append(full)
 
     if not targets:
@@ -229,11 +346,14 @@ def main():
             print(f"{path}: 파일이 없다")
             failed += 1
             continue
-        if is_excluded_path(path) and not args.force:
-            print(f"{path}\n  건너뜀(최적화 제외 폴더: models/valued)")
-            skipped += 1
-            continue
         print(f"{path}")
+        if is_excluded_path(path):
+            # 움직이는 부품(문 경첩 등)·애니메이션을 지키는 구조 보존 최적화
+            if optimize_preserving(path, TEXTURE_SIZE_OVERRIDE.get(base, args.texture_size)):
+                ok += 1
+            else:
+                skipped += 1
+            continue
         if base in DEFAULT_SKIP and not args.force:
             # 캐릭터 모델: 텍스처만 줄인다(정점·뼈대·동작은 그대로)
             if optimize_textures_only(path, args.texture_size):
