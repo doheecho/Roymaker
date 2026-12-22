@@ -120,11 +120,19 @@ Object.defineProperty(THREE.CompressedTexture.prototype, "onUpdate", {
     const own = this._nbOnUpdate;
     return (tex) => {
       if (own) own.call(this, tex);
-      if (!this.userData?.keepData && this.mipmaps?.length) this.mipmaps = [];
+      if (!this.userData?.keepData && this.mipmaps?.length) { this.mipmaps = []; this._nbFreed = true; }
     };
   },
   set(fn) { this._nbOnUpdate = fn; },
 });
+// 원본 데이터를 비운 압축 텍스처는 GPU에서 지우면 다시 올릴 수 없다(다시 그리려는 순간 mipmaps[0]이 없어
+// 그림자 그리기 도중 멈추고, 화면이 그림자 맵에 그려져 게임이 멈춘 것처럼 보였다 — 2026-12-22 7212번 버스 탑승 중).
+// 같은 모델을 여러 곳이 나눠 쓰는 경우가 있으니, 비운 텍스처는 dispose 요청이 와도 GPU에 그대로 둔다.
+const _nbCompressedDispose = THREE.CompressedTexture.prototype.dispose;
+THREE.CompressedTexture.prototype.dispose = function () {
+  if (this._nbFreed) return;
+  return _nbCompressedDispose.call(this);
+};
 function initKtx2Loader(r) { try { ktx2Loader.detectSupport(r); } catch (err) { console.warn("KTX2 지원 확인 실패", err); } }
 
 const KEY_DIR = {
@@ -8249,14 +8257,15 @@ function groundHeightAt(x, z, refY = null) {
 }
 let modelStreamTimer = 0;
 
-function disposeObject3D(obj) {
+// keepTextures: 같은 모델을 복제해 여러 곳(정류장 등)에서 나눠 쓰면 텍스처도 공유라 지우면 안 된다
+function disposeObject3D(obj, { keepTextures = false } = {}) {
   obj.traverse((o) => {
     if (!o.isMesh) return;
     o.geometry?.dispose();
     const materials = Array.isArray(o.material) ? o.material : [o.material];
     materials.forEach((mat) => {
       if (!mat) return;
-      ["map", "normalMap", "roughnessMap", "metalnessMap", "emissiveMap", "aoMap", "bumpMap"].forEach((key) => mat[key]?.dispose());
+      if (!keepTextures) ["map", "normalMap", "roughnessMap", "metalnessMap", "emissiveMap", "aoMap", "bumpMap"].forEach((key) => mat[key]?.dispose());
       mat.dispose();
     });
   });
@@ -11220,7 +11229,7 @@ function updateModelStreaming(dt) {
     } else if (dist > modelUnloadRangeFor(entry.place.id) && entry.loadedModel && !isParkHillsCommunityBaseModel(entry.place)) {
       parkHillsWalkIndices.delete(entry.loadedModel);
       entry.group.remove(entry.loadedModel);
-      disposeObject3D(entry.loadedModel);
+      disposeObject3D(entry.loadedModel, { keepTextures: SHARED_PLACE_MODEL_PATHS.has(entry.place.model) });
       entry.loadedModel = null;
       markShadowCandidatesDirty(); // 건물이 치워졌으니 그림자 후보 목록을 다시 모은다
       removeShopShutter(entry);
