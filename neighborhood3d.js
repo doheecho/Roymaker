@@ -1338,7 +1338,8 @@ async function conformToTerrain(objects) {
         const hMin = Math.min(ha, hb, hc);
         const hMax = Math.max(ha, hb, hc);
         // 다른 지형 영역(옹벽·단차 경계)을 걸치는 작은 삼각형만 낮은 쪽 바닥 높이에 밀착(매끈한 경사로 내부는 그대로 유지)
-        const hs = !same && Math.sqrt(m) <= 2.5 * WORLD_SCALE && hMax - hMin > 1.0 * WORLD_SCALE ? [hMin, hMin, hMin] : [ha, hb, hc];
+        const steep = ap && hMax - hMin > 1.0 * WORLD_SCALE && ph2SteepTri(A[pi], B[pi], C[pi], ha, hb, hc);
+        const hs = steep ? [hMin, hMin, hMin] : ap ? [ha, hb, hc] : !same && Math.sqrt(m) <= 2.5 * WORLD_SCALE && hMax - hMin > 1.0 * WORLD_SCALE ? [hMin, hMin, hMin] : [ha, hb, hc];
         [A, B, C].forEach((V, vi) => {
           V.forEach((val, k) => {
             if (k === pi) out[k].push(val[0], val[1] + hs[vi], val[2]);
@@ -2138,7 +2139,8 @@ function refineTerrainMeshForShapes(mesh, opts = {}, cached = null) {
       // 단, 경계 삼각형이 큰 곳(먼 하천: 6~16m)은 누르면 옆 삼각형과 몇 m짜리 틈이 벌어져 하늘이 하얀 톱니로
       // 비친다(2026-12-07) — 거기선 꼭짓점 높이 그대로 비탈로 잇는다(멀리서 보면 자연스러운 둑으로 보인다)
       const fineEdge = lvl === 2 || lvl.small <= 2 * W + 1e-9; // small은 월드 단위(raw×W)
-      const wallStraddle = near && fineEdge && hasWalledShape && !touchesMask && maxY - minY >= WALL_MIN && (ra !== rb || ra !== rc);
+      const phWall = near && ph2Apron && maxY - minY >= WALL_MIN && ph2ApronWeight(A[0], A[2]) > 0.01 && ph2SteepTri(A, B, C, ys[0], ys[1], ys[2]);
+      const wallStraddle = phWall || near && fineEdge && hasWalledShape && !touchesMask && maxY - minY >= WALL_MIN && (ra !== rb || ra !== rc);
       outP.push(A[0], wallStraddle ? minY : ys[0], A[2], B[0], wallStraddle ? minY : ys[1], B[2], C[0], wallStraddle ? minY : ys[2], C[2]);
       outUV.push(ua[0], ua[1], ub[0], ub[1], uc[0], uc[1]);
       outLow.push(wallStraddle ? 1 : 0);
@@ -10111,6 +10113,11 @@ function ph2InnerAt(x, z) {
   if (!I) return false;
   const c = Math.floor((x - I.x0) / I.cell), r = Math.floor((z - I.z0) / I.cell);
   return c >= 0 && r >= 0 && c < I.cols && r < I.rows && I.g[r * I.cols + c] === 1;
+}
+// 옹벽 자리에 걸쳐 거의 서 있는 삼각형인가(한 변이라도 40° 넘게 가파름)
+function ph2SteepTri(A, B, C, ya, yb, yc) {
+  const s = (P, Q, d) => Math.abs(d) > 0.8 * Math.hypot(P[0] - Q[0], P[2] - Q[2]);
+  return s(A, B, ya - yb) || s(B, C, yb - yc) || s(C, A, yc - ya);
 }
 
 // 모델 로컬 좌표 → 지도(raw) 좌표 맞춤(정문·후문 두 점) + 바깥 보도 높이로 수직·기울기 맞춤
