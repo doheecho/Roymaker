@@ -2239,6 +2239,14 @@
   "width": 63.667,
   "depth": 41.417
  },
+ "models/place_롯데백화점본점_웨스틴조선.glb": {
+  "file": "img/skyview/place_롯데백화점본점_웨스틴조선.webp",
+  "hash": "d9dd003835",
+  "minX": -196.842,
+  "minZ": -138.958,
+  "width": 318.426,
+  "depth": 310.548
+ },
  "models/place_마라순코우.glb": {
   "file": "img/skyview/place_마라순코우.webp",
   "hash": "85448d9bf7",
