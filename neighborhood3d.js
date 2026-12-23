@@ -9,7 +9,7 @@ import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
-import * as MAP_DATA from "./map_data.js?v=20261222b";
+import * as MAP_DATA from "./map_data.js?v=20261223a";
 import { RIVERS, RIVER_BANK_ABOVE, RIVER_BED_BELOW } from "./river_data.js?v=20261207c";
 import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D, isElevatedRoad, roadOneway } from "./road_markings.js?v=20261220a";
 import { FENCE_TYPES, DEFAULT_FENCE_TYPE } from "./fence_types.js?v=20261220a";
@@ -779,10 +779,19 @@ async function buildStaticScene() {
   ]);
   const needsFlatGround = terrainRes.needsFlatGround;
   if (preloadedParkHills?.model) {
-    extendParkHillsRetainingWallsToTerrain(preloadedParkHills.model);
-    buildParkHillsEastPortalApproach(preloadedParkHills.model);
-    buildParkHillsBackGateApproach();
-    buildParkHillsFrontGateApproach();
+    if (PARKHILLS_V2) {
+      // 지형이 다 온 뒤에야 바깥 보도 높이를 지형과 맞출 수 있다
+      const t0 = performance.now();
+      fitParkHillsV2(preloadedParkHills.model, preloadedParkHills.group);
+      setupParkHillsV2Barriers(preloadedParkHills.model);
+      buildParkHillsV2Paths(preloadedParkHills.model); // 노드 이름이 살아 있을 때(합치기 전)
+      console.info(`[파크힐스2] 자리 맞춤·길 만들기 ${(performance.now() - t0).toFixed(0)}ms`);
+    } else {
+      extendParkHillsRetainingWallsToTerrain(preloadedParkHills.model);
+      buildParkHillsEastPortalApproach(preloadedParkHills.model);
+      buildParkHillsBackGateApproach();
+      buildParkHillsFrontGateApproach();
+    }
     buildParkHillsTerrainMask(preloadedParkHills.model);
     if (!preloadedParkHills.isPreMergedUnified) {
       mergeModelMeshes(preloadedParkHills.model, { includeWalkable: true });
@@ -6977,6 +6986,7 @@ function buildRoads() {
   roadMarkings = computeRoadMarkings(ROAD_SEGMENTS, CROSSWALKS, INTERSECTION_ZONES);
   deckRailPosts = [];
   buildRoadSidewalks(); // (다리 보도 행인 길은 buildRoadRibbon이 pedPaths에 더하므로 보도를 먼저 만든다 — 여기서 pedPaths를 비운다)
+  if (ph2PedPaths.length) pedPaths.push(...ph2PedPaths); // 새 파크힐스 단지 안 산책로·보도
   ROAD_SEGMENTS.forEach(buildRoadRibbon);
   buildPalaceVisitorPaths(); // 궁궐 마당을 가로지르는 관람객 길(보도를 비운 뒤라 여기서 더한다)
   buildDeckRailPosts();
@@ -7343,7 +7353,8 @@ function buildParkHillsWalkIndex(model) {
     const nm = node.name || "";
     let prio = inheritedPrio;
     if (node.userData?._nbWalkPrio) prio = Math.max(prio, node.userData._nbWalkPrio);
-    if (PARKHILLS_WALK_1F_RE.test(nm)) prio = Math.max(prio, 3);
+    if (PARKHILLS_V2 && PH2_WALK_RE.test(nm)) prio = Math.max(prio, 1);
+    else if (PARKHILLS_WALK_1F_RE.test(nm)) prio = Math.max(prio, 3);
     else if (PARKHILLS_RAMP_NODE_RE.test(nm)) prio = Math.max(prio, 2);
     else if (PARKHILLS_WALK_BASE_RE.test(nm)) prio = Math.max(prio, 1);
 
@@ -8193,12 +8204,12 @@ function groundHeightAt(x, z, refY = null) {
     // getTerrainY가 이미 parkHillsBackGate / parkHillsFrontGate 진입 경사를 반영한다.
     // 지형 GLB가 없어 해당 보정 객체가 비어 있는 폴백 환경에서만 기존 선형 보간을 쓴다.
     const zRaw = z / WORLD_SCALE, xRaw = x / WORLD_SCALE;
-    if (!parkHillsBackGate && Math.abs(xRaw - BACKGATE_X_RAW) < 20 && zRaw > BACKGATE_HINGE_Z_RAW && zRaw < BACKGATE_DECK_EDGE_Z_RAW) {
+    if (!PARKHILLS_V2 && !parkHillsBackGate && Math.abs(xRaw - BACKGATE_X_RAW) < 20 && zRaw > BACKGATE_HINGE_Z_RAW && zRaw < BACKGATE_DECK_EDGE_Z_RAW) {
       const estY = (PARKHILLS_DECK_BASE_RAW_Y + parkHillsCommunityLiftRaw(zRaw)) * WORLD_SCALE;
       const t = Math.max(0, Math.min(1, (zRaw - BACKGATE_HINGE_Z_RAW) / (BACKGATE_DECK_EDGE_Z_RAW - BACKGATE_HINGE_Z_RAW)));
       base = base + (estY - base) * t;
     }
-    if (!parkHillsFrontGate) {
+    if (!PARKHILLS_V2 && !parkHillsFrontGate) {
       const dxF = x - FRONTGATE_X_RAW * WORLD_SCALE, dzF = z - FRONTGATE_Z_RAW * WORLD_SCALE;
       const localXF = (dxF * FRONTGATE_COS - dzF * FRONTGATE_SIN) / (FRONTGATE_SCALE * WORLD_SCALE);
       const localZF = (dxF * FRONTGATE_SIN + dzF * FRONTGATE_COS) / (FRONTGATE_SCALE * WORLD_SCALE);
@@ -9864,7 +9875,509 @@ const FRONTGATE_Z_START = -2.2; // conformParkHillsFrontGateApron의 Z_START(문
 const FRONTGATE_Z_COMMUNITY = -26; // 실측 커뮤니티 보행면 경계(로컬, 약간의 여유 포함)
 
 function isParkHillsCommunityBaseModel(place) {
-  return !!place?.model && /place_금파힐(?:커뮤니티|통합|\d{6,})\.glb/i.test(place.model);
+  return !!place?.model && /place_(?:금파힐(?:커뮤니티|통합|\d{6,})|금호파크힐스[^/]*)\.glb/i.test(place.model);
+}
+
+// ══ 금호파크힐스 통합 GLB 2세대(models/place_금호파크힐스*.glb — 2026-12-23) ══
+// 땅·옹벽·단지 길·커뮤니티·정문/후문·101~116동이 한 파일에 다 들어 있다. 노드 이름이 예전 통합 모델(Walk_*·
+// KumhoParkHills_*)과 완전히 달라서 예전 전용 처리(데크 경사 보정·동측 주차장 입구·정문/후문 진입 경사)는 쓰지 않고,
+// 아래처럼 "GLB가 바뀌어도 알아서 맞는" 방식으로 앉힌다 — 사용자가 GLB를 고쳐 다시 올려도 코드 수정 없이 맞도록.
+//  · 가로·세로·회전·크기: GLB 안 정문·후문 노드 두 점을 지도 위 정문·후문 자리(바깥 도로와 맞물리는 곳)에 맞춘다
+//  · 높이·기울기: GLB 바깥 보도(out_블록보도·out_경계석) 꼭짓점 높이를 그 자리 실제 지형과 최소제곱으로 맞춘다
+//    (GLB 땅 경사와 실제 지형 경사가 조금 달라 평면 하나로 맞춘다 — 1° 안팎이라 건물이 기운 티는 안 난다)
+//  · 걷는 바닥: rod_(단지 길)·out_(바깥 보도)·lnd_잔디·ply_탄성(놀이터 바닥) 등 위를 향한 면을 보행 색인에 넣는다
+//  · 사람: 산책로·마사길·보도 바닥을 격자로 그려 가운데 선(골격)을 뽑아 행인 길(pedPaths)에 넣는다
+//  · 차: 단지 안 아스팔트(rod_아스팔트)의 가운데 선을 뽑아 정문/후문 ↔ 지하주차장 입구를 오가는 차를 굴린다
+// 되돌리기: map_data.js의 id 245 줄을 예전 값(place_금파힐261206.glb, x -160.5, z -6.6, terrain "baked")으로 돌리면
+// PARKHILLS_V2가 꺼지고 예전 처리(101동·정문·후문 따로 배치 포함)가 그대로 돌아온다.
+const PARKHILLS_V2 = PLACES.some((p) => /place_금호파크힐스/.test(p.model || ""));
+const PH2_GATE_ANCHORS = { main: [-367.2, 133.4], back: [-56, -168.7] }; // 지도(raw) 위 정문·후문 문주 자리
+const PH2_MAIN_GATE_RE = /^(?:정문|Geumho_Parkhills_MainGate_Portal)$/;
+const PH2_BACK_GATE_RE = /^(?:후문|Geumho_Parkhills_BackGate_Root)$/;
+const PH2_PERIM_RE = /^out_(?:블록보도|경계석)$/;
+const PH2_WALK_RE = /^(?:lnd_잔디|lnd_콘크리트판|rod_(?!스틸|붉은관목|연못)|out_(?:블록보도|경계석|아스팔트|잔디|석재_판|숲바닥)|com_(?:아스콘_주차|잔디|목재데크|콘크리트판|칠_고무빨강|석재_판)|ply_탄성)/;
+const PH2_PED_RE = /^(?:rod_(?:산책로포장|마사길|블록보도|밝은석판|짙은석판|목재데크(?:_짙음)?|물결포장|석재_판|콘크리트판)|out_블록보도)$/;
+const PH2_ROAD_RE = /^(?:rod_아스팔트|rod_백색|rod_노랑|rod_@r)/; // 차선·횡단보도·과속방지턱 칠도 도로 바닥으로 본다(그 자리에서 길이 끊기지 않게)
+const PH2_PARKING_RE = /^com_아스콘_주차/; // 지하주차장 입구 경사로 — 단지 안 차가 여기서 들어가고 나온다
+const PH2_TILT = true; // false면 높이만 맞추고 기울이지 않는다
+const PH2_REPLACED_PLACE_IDS = new Set([1, 201, 202]); // 새 GLB 안에 이미 있는 것: 101동·후문·정문
+let parkHills2Fit = null;
+let parkHillsHomeEntry = null; // 월드 좌표 {x, z} — 113동 현관 앞(우리집 들어가는 자리·나올 때 서는 자리)
+const PH2_HOME_BLDG_RE = /^113동$/;
+const PH2_HOME_DOOR_RE = /^d113_(?:@e\d+|.*현관)/;
+
+// 모델 로컬 좌표 → 지도(raw) 좌표 맞춤(정문·후문 두 점) + 바깥 보도 높이로 수직·기울기 맞춤
+function fitParkHillsV2(model, group) {
+  const W = WORLD_SCALE;
+  const keepParent = model.parent;
+  // 모델 자체 변환을 잠깐 지우고(부모 변환은 역행렬로 뺀다) GLB 로컬 좌표를 읽는다
+  model.position.set(0, 0, 0); model.quaternion.identity(); model.scale.set(1, 1, 1);
+  model.updateMatrixWorld(true);
+  const inv = new THREE.Matrix4().copy(model.matrixWorld).invert();
+  let gm = null, gb = null;
+  model.traverse((o) => {
+    if (!gm && PH2_MAIN_GATE_RE.test(o.name || "")) gm = new THREE.Vector3().setFromMatrixPosition(o.matrixWorld).applyMatrix4(inv);
+    if (!gb && PH2_BACK_GATE_RE.test(o.name || "")) gb = new THREE.Vector3().setFromMatrixPosition(o.matrixWorld).applyMatrix4(inv);
+  });
+  let s, th, tx, tz;
+  if (gm && gb) {
+    const [m1x, m1z] = PH2_GATE_ANCHORS.main, [m2x, m2z] = PH2_GATE_ANCHORS.back;
+    const dnx = gb.x - gm.x, dnz = gb.z - gm.z, dmx = m2x - m1x, dmz = m2z - m1z;
+    s = Math.hypot(dmx, dmz) / (Math.hypot(dnx, dnz) || 1);
+    th = -(Math.atan2(dmz, dmx) - Math.atan2(dnz, dnx)); // three.js rotation.y 기준
+    const c = Math.cos(th), sn = Math.sin(th);
+    tx = m1x - s * (c * gm.x + sn * gm.z);
+    tz = m1z - s * (-sn * gm.x + c * gm.z);
+  } else {
+    // 정문·후문 노드를 못 찾으면 map_data 값 그대로
+    const pl = PLACES.find((p) => /place_금호파크힐스/.test(p.model || ""));
+    s = pl?.scaleRatio ?? 1; th = THREE.MathUtils.degToRad(pl?.rotationDeg ?? 0); tx = pl?.x ?? 0; tz = pl?.z ?? 0;
+    console.warn("[파크힐스2] 정문·후문 노드를 못 찾아 map_data 자리 그대로 둔다");
+  }
+  const c = Math.cos(th), sn = Math.sin(th);
+  const toRaw = (lx, lz) => [s * (c * lx + sn * lz) + tx, s * (-sn * lx + c * lz) + tz];
+  // 바깥 보도 꼭짓점 높이 ↔ 실제 지형
+  const rows = [];
+  const gateRaw = [PH2_GATE_ANCHORS.main, PH2_GATE_ANCHORS.back];
+  const v = new THREE.Vector3();
+  if (terrainTriIndex) {
+    model.traverse((o) => {
+      if (!o.isMesh || !PH2_PERIM_RE.test(o.name || "") || !o.geometry?.attributes?.position) return;
+      const pos = o.geometry.attributes.position;
+      const step = Math.max(1, Math.floor(pos.count / 600));
+      for (let i = 0; i < pos.count; i += step) {
+        v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld).applyMatrix4(inv);
+        const [rx, rz] = toRaw(v.x, v.z);
+        const ty = rawTerrainY(rx * W, rz * W) / W;
+        if (ty === 0) continue; // 지형 밖
+        rows.push([rx, rz, ty - s * v.y]);
+      }
+    });
+  }
+  // 평면 y = a + b·x + c·z 최소제곱(두 번: 2.5σ 밖은 빼고 다시)
+  const solve = (pts, tilt) => {
+    if (!tilt) { const a = pts.reduce((q, r) => q + r[2], 0) / pts.length; return [a, 0, 0]; }
+    const x0 = tx, z0 = tz;
+    let n = 0, sx = 0, sz = 0, sxx = 0, szz = 0, sxz = 0, sy = 0, sxy = 0, szy = 0;
+    for (const [x1, z1, y] of pts) { const x = x1 - x0, z = z1 - z0; n++; sx += x; sz += z; sxx += x * x; szz += z * z; sxz += x * z; sy += y; sxy += x * y; szy += z * y; }
+    const M = new THREE.Matrix3().set(n, sx, sz, sx, sxx, sxz, sz, sxz, szz);
+    if (Math.abs(M.determinant()) < 1e-9) return solve(pts, false);
+    const Mi = M.clone().invert().elements; // 열 우선
+    const r = [sy, sxy, szy];
+    const sol = [0, 1, 2].map((i) => Mi[i] * r[0] + Mi[i + 3] * r[1] + Mi[i + 6] * r[2]);
+    return [sol[0] - sol[1] * x0 - sol[2] * z0, sol[1], sol[2]];
+  };
+  let plane = [PARKHILLS_DECK_BASE_RAW_Y, 0, 0], sd = 0;
+  if (rows.length > 30) {
+    plane = solve(rows, PH2_TILT);
+    const res = (r) => r[2] - (plane[0] + plane[1] * r[0] + plane[2] * r[1]);
+    sd = Math.sqrt(rows.reduce((q, r) => q + res(r) ** 2, 0) / rows.length);
+    const kept = rows.filter((r) => Math.abs(res(r)) < 2.5 * sd + 0.3);
+    if (kept.length > 30) {
+      plane = solve(kept, PH2_TILT);
+      sd = Math.sqrt(kept.reduce((q, r) => q + res(r) ** 2, 0) / kept.length);
+    }
+  }
+  const parentY = keepParent ? keepParent.getWorldPosition(new THREE.Vector3()).y : 0;
+  const place = (pl) => {
+    const [pa, pb, pc] = pl;
+    model.scale.setScalar(s * W);
+    const qYaw = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), th);
+    const qTilt = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.atan(pc), 0, Math.atan(pb), "XYZ"));
+    model.quaternion.copy(qTilt).multiply(qYaw);
+    model.position.set(tx * W, (pa + pb * tx + pc * tz) * W - parentY, tz * W);
+    model.updateMatrixWorld(true);
+    parkHillsWalkIndices.delete(model);
+    buildParkHillsWalkIndex(model);
+  };
+  place(plane);
+  // 문주 두 곳은 바깥 도로와 단차 없이 이어져야 한다: 문주에서 사방으로 선을 그어 GLB 바닥이 끝나는 곳을 찾고,
+  // 끝 바로 안쪽 GLB 높이와 바로 바깥 지형 높이의 차(중앙값)만큼 그 문주 높이를 고친다. 그런 다음 평면이 두 문주
+  // 높이를 정확히 지나게 하고, 남은 한 방향(두 문주를 잇는 선에 수직인 기울기)만 바깥 보도 전체로 맞춘다.
+  const gateDelta = gateRaw.map(([gx, gz]) => {
+    if (!gm || !gb || !terrainTriIndex) return null;
+    const ds = [];
+    for (let k = 0; k < 32; k++) {
+      const a = (k / 32) * Math.PI * 2, ux = Math.cos(a), uz = Math.sin(a);
+      let inside = -1;
+      for (let r = 0; r <= 30; r += 0.5) {
+        const h = parkHillsWalkHeightAt((gx + ux * r) * W, (gz + uz * r) * W);
+        if (h !== null) { inside = r; continue; }
+        if (inside < 0) continue;
+        // 끝: 2m 더 나가도 GLB 바닥이 없어야 진짜 바깥
+        if (parkHillsWalkHeightAt((gx + ux * (r + 2)) * W, (gz + uz * (r + 2)) * W) !== null) continue;
+        const hin = parkHillsWalkHeightAt((gx + ux * (inside - 0.5)) * W, (gz + uz * (inside - 0.5)) * W) ?? parkHillsWalkHeightAt((gx + ux * inside) * W, (gz + uz * inside) * W);
+        const hout = getTerrainY((gx + ux * (r + 1.5)) * W, (gz + uz * (r + 1.5)) * W);
+        if (hin !== null) ds.push((hout - hin) / W);
+        break;
+      }
+    }
+    if (ds.length < 3) return null;
+    ds.sort((p, q) => p - q);
+    return ds[Math.floor(ds.length / 2)];
+  });
+  if (gateDelta[0] !== null && gateDelta[1] !== null && rows.length > 30) {
+    const pv = (x, z) => plane[0] + plane[1] * x + plane[2] * z;
+    const [mx, mz] = gateRaw[0], [bx, bz] = gateRaw[1];
+    const t0 = pv(mx, mz) + gateDelta[0], t1 = pv(bx, bz) + gateDelta[1];
+    const L = Math.hypot(bx - mx, bz - mz), ux = (bx - mx) / L, uz = (bz - mz) / L, nx = -uz, nz = ux;
+    const ku = (t1 - t0) / L;
+    const base = (r) => t0 + ku * ((r[0] - mx) * ux + (r[1] - mz) * uz);
+    const pn = (r) => (r[0] - mx) * nx + (r[1] - mz) * nz;
+    let num = 0, den = 0;
+    for (const r of rows) { num += (r[2] - base(r)) * pn(r); den += pn(r) ** 2; }
+    const kn = PH2_TILT && den > 1e-6 ? num / den : 0;
+    const b = PH2_TILT ? ku * ux + kn * nx : 0, c = PH2_TILT ? ku * uz + kn * nz : 0;
+    plane = PH2_TILT ? [t0 - b * mx - c * mz, b, c] : [(t0 + t1) / 2, 0, 0];
+    sd = Math.sqrt(rows.reduce((q, r) => q + (r[2] - pv(r[0], r[1])) ** 2, 0) / rows.length);
+    place(plane);
+  }
+  const [pa, pb, pc] = plane;
+  const yAtPivot = pa + pb * tx + pc * tz; // raw
+  parkHills2Fit = { s, rotDeg: THREE.MathUtils.radToDeg(th), tx, tz, y: yAtPivot, tiltX: THREE.MathUtils.radToDeg(Math.atan(pb)), tiltZ: THREE.MathUtils.radToDeg(Math.atan(pc)), sd, samples: rows.length, gates: !!(gm && gb) };
+  parkHills2Fit.gateDelta = gateDelta;
+  console.info(`[파크힐스2] 자리 맞춤: 크기 ×${s.toFixed(3)} · 회전 ${parkHills2Fit.rotDeg.toFixed(2)}° · 중심 (${tx.toFixed(1)}, ${tz.toFixed(1)}) · 높이 ${yAtPivot.toFixed(2)} · 기울기 ${parkHills2Fit.tiltX.toFixed(2)}°/${parkHills2Fit.tiltZ.toFixed(2)}° · 바깥 보도 오차 ±${sd.toFixed(2)}m (${rows.length}점) · 문주 단차 보정 ${gateDelta.map((d) => (d === null ? "-" : d.toFixed(2))).join("/")}`);
+  findParkHillsV2HomeEntry(model);
+  return parkHills2Fit;
+}
+
+// 113동 현관: 113동 그룹 안 현관(d113_@e…·…현관…) 중 지도의 "우리집"(id 0) 자리에 가장 가까운 것.
+// 건물 몸통 중심 → 현관 방향으로 3m 나간 곳을 우리집 입구·집에서 나올 때 서는 자리로 쓴다.
+function findParkHillsV2HomeEntry(model) {
+  const W = WORLD_SCALE;
+  let bldg = null;
+  model.traverse((o) => { if (!bldg && PH2_HOME_BLDG_RE.test(o.name || "")) bldg = o; });
+  if (!bldg) return;
+  const home = PLACES.find((p) => p.id === 0);
+  const hx = (home?.x ?? 0) * W, hz = (home?.z ?? 0) * W;
+  const box = new THREE.Box3(), c = new THREE.Vector3();
+  let door = null, dd = Infinity, body = null, bodyVol = 0;
+  bldg.traverse((o) => {
+    if (o === bldg) return;
+    box.setFromObject(o);
+    if (box.isEmpty()) return;
+    box.getCenter(c);
+    const sz = box.getSize(new THREE.Vector3()), vol = sz.x * sz.y * sz.z;
+    if (vol > bodyVol) { bodyVol = vol; body = c.clone(); }
+    if (PH2_HOME_DOOR_RE.test(o.name || "")) {
+      const d = Math.hypot(c.x - hx, c.z - hz);
+      if (d < dd) { dd = d; door = c.clone(); }
+    }
+  });
+  if (!door) return;
+  let dx = body ? door.x - body.x : 0, dz = body ? door.z - body.z : 1;
+  const L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L;
+  parkHillsHomeEntry = { x: door.x + dx * 3 * W, z: door.z + dz * 3 * W, faceX: dx, faceZ: dz };
+  HOME_SPAWN_X = parkHillsHomeEntry.x; HOME_SPAWN_Z = parkHillsHomeEntry.z;
+  console.info(`[파크힐스2] 113동 현관 앞(우리집 입구): (${(parkHillsHomeEntry.x / W).toFixed(1)}, ${(parkHillsHomeEntry.z / W).toFixed(1)})`);
+}
+
+// 메시 이름이 맞는 위쪽 면을 월드 XZ 격자에 칠한다(1칸 = cellW). 반환: { g, cols, rows, x0, z0 }
+function ph2Raster(model, nameRe, cellW, bounds = null) {
+  model.updateMatrixWorld(true);
+  const tris = [];
+  const vA = new THREE.Vector3(), vB = new THREE.Vector3(), vC = new THREE.Vector3(), e1 = new THREE.Vector3(), e2 = new THREE.Vector3();
+  let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+  model.traverse((o) => {
+    if (!o.isMesh || !nameRe.test(o.name || "") || !o.geometry?.attributes?.position) return;
+    const pos = o.geometry.attributes.position, idx = o.geometry.index, cnt = idx ? idx.count : pos.count;
+    for (let i = 0; i < cnt; i += 3) {
+      vA.fromBufferAttribute(pos, idx ? idx.getX(i) : i).applyMatrix4(o.matrixWorld);
+      vB.fromBufferAttribute(pos, idx ? idx.getX(i + 1) : i + 1).applyMatrix4(o.matrixWorld);
+      vC.fromBufferAttribute(pos, idx ? idx.getX(i + 2) : i + 2).applyMatrix4(o.matrixWorld);
+      e1.subVectors(vB, vA); e2.subVectors(vC, vA); e1.cross(e2);
+      const L = e1.length(); if (L < 1e-10 || Math.abs(e1.y) / L < 0.7) continue;
+      tris.push(vA.x, vA.z, vB.x, vB.z, vC.x, vC.z);
+      x0 = Math.min(x0, vA.x, vB.x, vC.x); x1 = Math.max(x1, vA.x, vB.x, vC.x);
+      z0 = Math.min(z0, vA.z, vB.z, vC.z); z1 = Math.max(z1, vA.z, vB.z, vC.z);
+    }
+  });
+  if (bounds) ({ x0, z0 } = bounds);
+  else { x0 -= cellW * 2; z0 -= cellW * 2; }
+  const cols = bounds ? bounds.cols : Math.ceil((x1 - x0) / cellW) + 3, rows = bounds ? bounds.rows : Math.ceil((z1 - z0) / cellW) + 3;
+  const g = new Uint8Array(Math.max(0, cols * rows));
+  if (!tris.length) return { g, cols, rows, x0, z0, empty: true };
+  for (let t = 0; t < tris.length; t += 6) {
+    const ax = tris[t], az = tris[t + 1], bx = tris[t + 2], bz = tris[t + 3], cx = tris[t + 4], cz = tris[t + 5];
+    const den = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz);
+    if (Math.abs(den) < 1e-12) continue;
+    const c0 = Math.max(0, Math.floor((Math.min(ax, bx, cx) - x0) / cellW)), c1 = Math.min(cols - 1, Math.floor((Math.max(ax, bx, cx) - x0) / cellW));
+    const r0 = Math.max(0, Math.floor((Math.min(az, bz, cz) - z0) / cellW)), r1 = Math.min(rows - 1, Math.floor((Math.max(az, bz, cz) - z0) / cellW));
+    for (let r = r0; r <= r1; r++) for (let q = c0; q <= c1; q++) {
+      const px = x0 + (q + 0.5) * cellW, pz = z0 + (r + 0.5) * cellW;
+      const l1 = ((bz - cz) * (px - cx) + (cx - bx) * (pz - cz)) / den;
+      const l2 = ((cz - az) * (px - cx) + (ax - cx) * (pz - cz)) / den;
+      if (l1 >= -0.02 && l2 >= -0.02 && 1 - l1 - l2 >= -0.02) g[r * cols + q] = 1;
+    }
+  }
+  return { g, cols, rows, x0, z0 };
+}
+function ph2Morph(src, cols, rows, dilate) {
+  const out = new Uint8Array(src.length);
+  for (let r = 1; r < rows - 1; r++) for (let q = 1; q < cols - 1; q++) {
+    let any = 0, all = 1;
+    for (let dr = -1; dr <= 1; dr++) for (let dq = -1; dq <= 1; dq++) { const v2 = src[(r + dr) * cols + q + dq]; any |= v2; all &= v2; }
+    out[r * cols + q] = dilate ? any : all;
+  }
+  return out;
+}
+// 폴리라인 단순화(더글러스-포이커)
+function ph2Simplify(P, eps) {
+  if (P.length < 3) return P;
+  let dmax = 0, idx = 0; const [ax, az] = P[0], [bx, bz] = P[P.length - 1];
+  const L = Math.hypot(bx - ax, bz - az) || 1e-9;
+  for (let i = 1; i < P.length - 1; i++) { const d = Math.abs((bx - ax) * (az - P[i][1]) - (ax - P[i][0]) * (bz - az)) / L; if (d > dmax) { dmax = d; idx = i; } }
+  if (dmax <= eps) return [P[0], P[P.length - 1]];
+  return ph2Simplify(P.slice(0, idx + 1), eps).slice(0, -1).concat(ph2Simplify(P.slice(idx), eps));
+}
+
+// 메시 이름이 맞는 위쪽 면을 격자에 칠하고 가운데 선(골격)을 뽑아 폴리라인 목록으로 돌려준다(행인 길)
+function ph2Centerlines(model, nameRe, cellW, minLenW, closeIter = 1) {
+  const R = ph2Raster(model, nameRe, cellW);
+  if (R.empty) return [];
+  const { g, cols, rows, x0, z0 } = R;
+  // 작은 틈 메우기(닫힘: 팽창 후 침식)
+  let img = g;
+  for (let k = 0; k < closeIter; k++) img = ph2Morph(img, cols, rows, true);
+  for (let k = 0; k < closeIter; k++) img = ph2Morph(img, cols, rows, false);
+  // Zhang-Suen 세선화
+  const at = (r, q) => img[r * cols + q];
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (let pass = 0; pass < 2; pass++) {
+      const del = [];
+      for (let r = 1; r < rows - 1; r++) for (let q = 1; q < cols - 1; q++) {
+        if (!at(r, q)) continue;
+        const P = [at(r - 1, q), at(r - 1, q + 1), at(r, q + 1), at(r + 1, q + 1), at(r + 1, q), at(r + 1, q - 1), at(r, q - 1), at(r - 1, q - 1)];
+        const B = P.reduce((a, b) => a + b, 0);
+        if (B < 2 || B > 6) continue;
+        let A = 0; for (let k = 0; k < 8; k++) if (!P[k] && P[(k + 1) % 8]) A++;
+        if (A !== 1) continue;
+        if (pass === 0 ? (P[0] * P[2] * P[4] || P[2] * P[4] * P[6]) : (P[0] * P[2] * P[6] || P[0] * P[4] * P[6])) continue;
+        del.push(r * cols + q);
+      }
+      if (del.length) { changed = true; for (const k of del) img[k] = 0; }
+    }
+  }
+  // 골격을 선으로 잇기: 끝점(이웃 1)·갈림점(이웃 3+)을 마디로 보고 마디 사이를 따라간다
+  const N8 = [[-1, 0], [-1, 1], [0, 1], [1, 1], [1, 0], [1, -1], [0, -1], [-1, -1]];
+  const nb = (k) => { const r = (k / cols) | 0, q = k % cols; const out = []; for (const [dr, dq] of N8) { const kk = (r + dr) * cols + q + dq; if (img[kk]) out.push(kk); } return out; };
+  const isNode = (k) => { const n = nb(k).length; return n !== 2; };
+  const usedEdge = new Set();
+  const lines = [];
+  const ek = (a, b) => (a < b ? a + "_" + b : b + "_" + a);
+  const trace = (start, next) => {
+    const pts = [start]; let prev = start, cur = next;
+    usedEdge.add(ek(start, next));
+    while (true) {
+      pts.push(cur);
+      if (isNode(cur) && cur !== start) break;
+      const cand = nb(cur).filter((k) => k !== prev && !usedEdge.has(ek(cur, k)));
+      if (!cand.length) break;
+      prev = cur; cur = cand[0]; usedEdge.add(ek(prev, cur));
+      if (cur === start) { pts.push(cur); break; }
+    }
+    return pts;
+  };
+  for (let k = 0; k < img.length; k++) {
+    if (!img[k] || !isNode(k)) continue;
+    for (const n2 of nb(k)) if (!usedEdge.has(ek(k, n2))) lines.push(trace(k, n2));
+  }
+  for (let k = 0; k < img.length; k++) { // 마디 없는 고리
+    if (!img[k]) continue;
+    const ns = nb(k); if (ns.length !== 2 || usedEdge.has(ek(k, ns[0]))) continue;
+    lines.push(trace(k, ns[0]));
+  }
+  // 칸 → 월드 좌표, 단순화, 짧은 것 버리기
+  const out = [];
+  for (const L of lines) {
+    const P = L.map((k) => [x0 + ((k % cols) + 0.5) * cellW, z0 + (((k / cols) | 0) + 0.5) * cellW]);
+    let len = 0; for (let i = 1; i < P.length; i++) len += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]);
+    if (len < minLenW) continue;
+    out.push(ph2Simplify(P, cellW * 0.7));
+  }
+  return out;
+}
+
+// 폴리라인을 일정 간격으로 촘촘히 나누고 높이(GLB 보행면)를 붙여 경로 객체로
+function ph2MakePath(P, stepW) {
+  const pts = [];
+  for (let i = 0; i < P.length - 1; i++) {
+    const [ax, az] = P[i], [bx, bz] = P[i + 1];
+    const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / stepW));
+    for (let k = 0; k < n; k++) pts.push([ax + (bx - ax) * k / n, az + (bz - az) * k / n]);
+  }
+  pts.push(P[P.length - 1]);
+  const ys = pts.map(([x, z]) => parkHillsWalkHeightAt(x, z) ?? getTerrainY(x, z));
+  const cum = [0];
+  for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  return { pts, ys, cum, len: cum[cum.length - 1] };
+}
+
+// 단지 안 산책로·보도 → 행인 길, 아스팔트 → 차 길
+const ph2CarRoutes = []; // { path, gateEnd: 0|1 }
+const ph2PedPaths = []; // buildRoadSidewalks가 pedPaths를 비우므로 따로 들고 있다가 그 뒤에 붙인다
+function buildParkHillsV2Paths(model) {
+  const W = WORLD_SCALE;
+  const peds = ph2Centerlines(model, PH2_PED_RE, 1.2 * W, 10 * W);
+  let nPed = 0;
+  for (const P of peds) {
+    const path = ph2MakePath(P, 3 * W);
+    if (path.len < 10 * W) continue;
+    path.w = 1.6 * W; path.parkHills = true;
+    ph2PedPaths.push(path); nPed++;
+  }
+  // 차 길: 도로(아스팔트·차선 칠)+지하주차장 입구 바닥을 격자에 칠하고, 문주에서 가장 가까운 주차장 입구까지
+  // 도로 가운데(가장자리에서 먼 칸)를 따라가는 최단 경로를 찾는다. 주차장에 못 닿으면 갈 수 있는 가장 먼 곳까지.
+  const gates = [PH2_GATE_ANCHORS.main, PH2_GATE_ANCHORS.back].map(([x, z]) => [x * W, z * W]);
+  const cellW = 1.2 * W;
+  const road = ph2Raster(model, PH2_ROAD_RE, cellW);
+  if (!road.empty) {
+    const { cols, rows, x0, z0 } = road;
+    const pk = ph2Raster(model, PH2_PARKING_RE, cellW, { x0, z0, cols, rows });
+    let mask = new Uint8Array(road.g.length);
+    for (let k = 0; k < mask.length; k++) mask[k] = road.g[k] | pk.g[k];
+    for (let k = 0; k < 2; k++) mask = ph2Morph(mask, cols, rows, true);
+    for (let k = 0; k < 2; k++) mask = ph2Morph(mask, cols, rows, false);
+    // 가장자리까지 거리(칸) — 두 번 훑는 체스판 거리
+    const N = cols * rows, dist = new Float32Array(N);
+    for (let k = 0; k < N; k++) dist[k] = mask[k] ? 1e6 : 0;
+    for (let r = 1; r < rows; r++) for (let q = 1; q < cols - 1; q++) { const k = r * cols + q; if (dist[k]) dist[k] = Math.min(dist[k], dist[k - 1] + 1, dist[k - cols] + 1, dist[k - cols - 1] + 1.4, dist[k - cols + 1] + 1.4); }
+    for (let r = rows - 2; r >= 0; r--) for (let q = cols - 2; q >= 1; q--) { const k = r * cols + q; if (dist[k]) dist[k] = Math.min(dist[k], dist[k + 1] + 1, dist[k + cols] + 1, dist[k + cols + 1] + 1.4, dist[k + cols - 1] + 1.4); }
+    const cellOf = (x, z) => { const q = Math.floor((x - x0) / cellW), r = Math.floor((z - z0) / cellW); return q < 0 || r < 0 || q >= cols || r >= rows ? -1 : r * cols + q; };
+    const N8 = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.414], [1, -1, 1.414], [-1, 1, 1.414], [-1, -1, 1.414]];
+    for (const [gx, gz] of gates) {
+      // 출발: 문주에서 가장 가까운 도로 칸
+      let start = -1, sd = Infinity;
+      const c0 = cellOf(gx, gz), R0 = Math.ceil(25 * W / cellW);
+      if (c0 < 0) continue;
+      const r0 = (c0 / cols) | 0, q0 = c0 % cols;
+      for (let r = Math.max(0, r0 - R0); r <= Math.min(rows - 1, r0 + R0); r++) for (let q = Math.max(0, q0 - R0); q <= Math.min(cols - 1, q0 + R0); q++) {
+        const k = r * cols + q; if (!mask[k]) continue;
+        const d = Math.hypot(q - q0, r - r0); if (d < sd) { sd = d; start = k; }
+      }
+      if (start < 0) continue;
+      // 다익스트라(간단한 이진 힙)
+      const cost = new Float64Array(N).fill(Infinity), prev = new Int32Array(N).fill(-1), geo = new Float64Array(N);
+      const heap = []; const push = (k, c) => { heap.push([c, k]); let i = heap.length - 1; while (i > 0) { const p2 = (i - 1) >> 1; if (heap[p2][0] <= heap[i][0]) break; [heap[p2], heap[i]] = [heap[i], heap[p2]]; i = p2; } };
+      const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let i = 0; for (;;) { const l = i * 2 + 1, r2 = l + 1; let m = i; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r2 < heap.length && heap[r2][0] < heap[m][0]) m = r2; if (m === i) break; [heap[m], heap[i]] = [heap[i], heap[m]]; i = m; } } return top; };
+      cost[start] = 0; push(start, 0);
+      let goal = -1, far = start;
+      const minGeo = 20 * W / cellW; // 문주 바로 앞 주차장 칸은 건너뛴다
+      while (heap.length) {
+        const [c, k] = pop(); if (c > cost[k]) continue;
+        if (pk.g[k] && geo[k] > minGeo) { goal = k; break; }
+        if (geo[k] > geo[far]) far = k;
+        const r = (k / cols) | 0, q = k % cols;
+        for (const [dq, dr, len] of N8) {
+          const rr = r + dr, qq = q + dq; if (rr < 0 || qq < 0 || rr >= rows || qq >= cols) continue;
+          const kk = rr * cols + qq; if (!mask[kk]) continue;
+          const nc = c + len * (1 + 6 / (1 + dist[kk] * dist[kk])); // 가장자리 가까운 칸은 비싸게 → 가운데로
+          if (nc < cost[kk]) { cost[kk] = nc; prev[kk] = k; geo[kk] = geo[k] + len; push(kk, nc); }
+        }
+      }
+      const end = goal >= 0 ? goal : far;
+      const cells = []; for (let k = end; k >= 0; k = prev[k]) cells.push(k);
+      cells.reverse();
+      let pts = cells.map((k) => [x0 + ((k % cols) + 0.5) * cellW, z0 + (((k / cols) | 0) + 0.5) * cellW]);
+      // 칸 계단을 펴고(이동 평균) 단순화
+      pts = pts.map((p2, i) => { let sx = 0, sz = 0, n = 0; for (let k = Math.max(0, i - 3); k <= Math.min(pts.length - 1, i + 3); k++) { sx += pts[k][0]; sz += pts[k][1]; n++; } return [sx / n, sz / n]; });
+      pts = ph2Simplify(pts, cellW * 0.4);
+      if (Math.hypot(pts[0][0] - gx, pts[0][1] - gz) > 3 * W) pts = [[gx, gz]].concat(pts); // 문주까지 곧게
+      // 아스팔트가 중간에 포장(블록) 길로 바뀌어 주차장 입구에 못 닿았으면: 마지막 진행 방향으로 곧게 가다가
+      // 옆의 주차장 입구로 꺾어 들어간다(입구가 앞쪽 70m·옆으로 25m 안에 있을 때만)
+      let reached = goal >= 0;
+      if (!reached && pts.length >= 2) {
+        const E = pts[pts.length - 1], B = pts[Math.max(0, pts.length - 4)];
+        let ux = E[0] - B[0], uz = E[1] - B[1]; const ul = Math.hypot(ux, uz) || 1; ux /= ul; uz /= ul;
+        let best = null;
+        for (let k = 0; k < N; k++) {
+          if (!pk.g[k]) continue;
+          const px = x0 + ((k % cols) + 0.5) * cellW, pz = z0 + (((k / cols) | 0) + 0.5) * cellW;
+          const along = (px - E[0]) * ux + (pz - E[1]) * uz, side = Math.abs((px - E[0]) * -uz + (pz - E[1]) * ux);
+          if (along < 0 || along > 70 * W || side > 25 * W) continue;
+          if (!best || along + side < best.score) best = { px, pz, along, score: along + side };
+        }
+        if (best) { pts.push([E[0] + ux * best.along, E[1] + uz * best.along], [best.px, best.pz]); reached = true; }
+      }
+      let len = 0; for (let i = 1; i < pts.length; i++) len += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+      if (len < 30 * W) continue;
+      ph2CarRoutes.push({ path: ph2MakePath(pts, 2 * W), gateEnd: 0, toParking: reached });
+    }
+  }
+  console.info(`[파크힐스2] 단지 안 행인 길 ${nPed}개 · 차 길 ${ph2CarRoutes.length}개(${ph2CarRoutes.map((r) => (r.path.len / W).toFixed(0) + "m" + (r.toParking ? "→주차장" : "")).join(", ")})`);
+}
+
+// 정문·후문 차단기(preload 경로는 onPlaceModelReady를 안 거쳐서 여기서 따로 단다)
+function setupParkHillsV2Barriers(model) {
+  const arms = tagBarrierArms(model);
+  if (!arms.length) return;
+  model.updateMatrixWorld(true);
+  const W = WORLD_SCALE, p = new THREE.Vector3();
+  for (const [ax, az] of [PH2_GATE_ANCHORS.main, PH2_GATE_ANCHORS.back]) {
+    const mine = arms.filter((a) => { a.getWorldPosition(p); return Math.hypot(p.x - ax * W, p.z - az * W) < 30 * W; });
+    if (!mine.length) continue;
+    const entry = { loadedModel: model, px: ax * W, pz: az * W, place: { id: -1 } };
+    setupBarrierArms(entry, model, mine);
+  }
+}
+
+// 단지 안 차: 문주 ↔ 지하주차장 입구를 오간다(길마다 한 대씩, 끝에 닿으면 잠깐 사라졌다 반대쪽에서 나온다)
+const ph2Cars = [];
+const PH2_CAR_KEYS = ["avante", "sorento", "k3", "granduer", "ioniq5", "palisade", "santafe", "gv80"];
+const PH2_CAR_SPEED = 1.5; // 월드/초(단지 안 서행)
+function updateParkHillsV2Cars(dt) {
+  if (!PARKHILLS_V2 || !ph2CarRoutes.length || !character) return;
+  const W = WORLD_SCALE, cp = character.position;
+  if (!ph2Cars.length) {
+    const keys = PH2_CAR_KEYS.filter((k) => carModelCache[k]);
+    if (!keys.length) return; // 차 모델이 아직 안 왔다
+    ph2CarRoutes.forEach((route, i) => ph2Cars.push({ route, keys, model: null, d: 0, dir: 1, speed: 0, wait: 2 + i * 5, active: false, x: 0, z: 0 }));
+  }
+  for (const car of ph2Cars) {
+    const path = car.route.path;
+    const near = Math.hypot(path.pts[0][0] - cp.x, path.pts[0][1] - cp.z) < 160 * W * 1.5;
+    if (!car.active) {
+      if (car.model) car.model.visible = false;
+      car.wait -= dt;
+      if (car.wait > 0 || !near) continue;
+      // 새 차: 문주 쪽에서 들어오거나 주차장에서 나간다
+      if (car.model) { scene.remove(car.model); car.model = null; }
+      const key = car.keys[Math.floor(Math.random() * car.keys.length)];
+      const made = makeCarModelFrom({ carKey: key, color: CAR_COLORS[Math.floor(Math.random() * CAR_COLORS.length)] }, key);
+      if (!made) { car.wait = 3; continue; }
+      car.model = made.model;
+      const fromGate = Math.random() < 0.5;
+      // gateEnd: 문주가 경로의 처음(0)인지 끝(1)인지
+      const startAtStart = fromGate ? car.route.gateEnd === 0 : car.route.gateEnd === 1;
+      car.dir = startAtStart ? 1 : -1;
+      car.d = startAtStart ? 0 : path.len;
+      car.speed = PH2_CAR_SPEED * 0.6;
+      car.active = true;
+    }
+    // 앞에 로이가 있으면 선다
+    const pose = pathPose(path, car.d, car.hint);
+    car.hint = pose.k;
+    const fx = pose.tx * car.dir, fz = pose.tz * car.dir;
+    const ahead = (cp.x - pose.x) * fx + (cp.z - pose.z) * fz, side = Math.abs((cp.x - pose.x) * -fz + (cp.z - pose.z) * fx);
+    const blocked = ahead > 0 && ahead < 1.4 && side < 0.45;
+    const remain = car.dir > 0 ? path.len - car.d : car.d;
+    const want = blocked ? 0 : remain < 1.2 ? PH2_CAR_SPEED * 0.45 : PH2_CAR_SPEED;
+    car.speed += Math.max(-4 * dt, Math.min(1.5 * dt, want - car.speed));
+    car.d += car.dir * car.speed * dt;
+    if (car.d < 0 || car.d > path.len) {
+      car.active = false; car.model.visible = false; car.wait = 6 + Math.random() * 14;
+      continue;
+    }
+    // 오른쪽 차로로 비켜 달린다
+    const lane = 0.34;
+    car.x = pose.x - fz * lane; car.z = pose.z + fx * lane;
+    const y = parkHillsWalkHeightAt(car.x, car.z) ?? pose.y;
+    car.model.position.set(car.x, y, car.z);
+    car.model.rotation.set(0, Math.atan2(fx, fz), 0);
+    car.model.visible = true;
+  }
 }
 
 function parkHillsCommunityLiftRaw(rawZ) {
@@ -11056,6 +11569,8 @@ function onPlaceModelReady(entry, gltf) {
       const isPreMergedUnified = isCommBase && !!model.getObjectByName("ParkHills_Walkable_Surface");
       if (entry.place.id === 27 && entry.place.model?.includes("place_롯데마트.glb")) {
         adaptLotteMartToTerrain(entry, model);
+      } else if (isCommBase && PARKHILLS_V2) {
+        fitParkHillsV2(model, entry.group);
       } else if (isCommBase) {
         conformParkHillsCommunityModel(entry, model);
       } else {
@@ -11165,7 +11680,7 @@ function preloadParkHillsBaseModel() {
         group.userData.collide = true;
         const preEntry = { place: basePlace, px, pz, rotY, group, groundY, terrainY, eastParkingPortalAdded: false };
         const isPreMergedUnified = !!model.getObjectByName("ParkHills_Walkable_Surface");
-        conformParkHillsCommunityModel(preEntry, model);
+        if (!PARKHILLS_V2) conformParkHillsCommunityModel(preEntry, model);
         const noCastNodes = collectParkHillsNoCastNodes(model);
         model.traverse((o) => {
           if (o.isMesh) {
@@ -11237,6 +11752,7 @@ const MAX_CONCURRENT_MODEL_LOADS = 4;
 
 function buildPlaces(preloadedParkHills = null) {
   PLACES.forEach((place) => {
+    if (PARKHILLS_V2 && PH2_REPLACED_PLACE_IDS.has(place.id)) return; // 새 파크힐스 GLB 안에 이미 있다
     const style = TYPE_STYLE[place.type] || TYPE_STYLE["기타"];
     const px = place.x * WORLD_SCALE;
     const pz = place.z * WORLD_SCALE;
@@ -11748,8 +12264,8 @@ function showToast(text, ms = 1600) {
 
 
 const FREE_ROAM_SEC_PER_MIN = 2.0; // 현실 2초 = 게임 1분
-const HOME_SPAWN_X = 1.3;
-const HOME_SPAWN_Z = -1.31;
+let HOME_SPAWN_X = 1.3;   // 새 파크힐스 GLB면 fitParkHillsV2가 113동 현관 앞으로 옮긴다
+let HOME_SPAWN_Z = -1.31;
 let freeRoamClockAccum = 0;
 let pendingClockMin = null;
 let homeReturnArmed = false;
@@ -11779,8 +12295,9 @@ function getHomeTriggerSpec() {
   const cfg = window.getWorld3DTriggers?.();
   const home = cfg?.localTriggers?.find((t) => t.kind === "home");
   const place = PLACES.find((p) => p.id === (home?.place3dId ?? 0));
-  const rawX = home?.entryPos?.[0] ?? place?.x ?? 0;
-  const rawZ = home?.entryPos?.[1] ?? place?.z ?? 0;
+  const phHome = !home?.entryPos && (home?.place3dId ?? 0) === 0 ? parkHillsHomeEntry : null; // 새 파크힐스 GLB 113동 현관
+  const rawX = home?.entryPos?.[0] ?? (phHome ? phHome.x / WORLD_SCALE : place?.x ?? 0);
+  const rawZ = home?.entryPos?.[1] ?? (phHome ? phHome.z / WORLD_SCALE : place?.z ?? 0);
   return {
     x: rawX * WORLD_SCALE,
     z: rawZ * WORLD_SCALE,
@@ -14861,6 +15378,7 @@ function animate() {
   updateCollection3D(dt); // 🏅 동네 도감·서울 명소·숨은 고양이·보물상자(collection.js)
   updateSeoulDowntown(dt); // 🏯 광화문 수문장 교대식·광장 관광객·12·23 분수
   updatePlaceDoors(dt); // 🚪 궁궐 문: 로이가 다가가면 가는 쪽으로 열린다
+  updateParkHillsV2Cars(dt); // 🚗 새 파크힐스 단지 안 차(문주 ↔ 지하주차장)
   updateBarrierArms(dt); // 🚧 아파트 정문·후문 차단기: 차나 로이가 오면 올라갔다가 지나가면 내려온다
   cityFill?.update(character?.position); // 주변 칸 자동 채움(프레임당 시간 예산 안에서 한 칸씩)
   // 라벨·건물 보이기/숨기기는 캐릭터가 움직여야만 바뀌니 0.2초마다만 확인한다
@@ -24356,6 +24874,7 @@ function updateBarrierArms(dt) {
     const near = character && Math.hypot(character.position.x - entry.px, character.position.z - entry.pz) < 80 * W;
     // 근처 차량만 추려 둔다
     const nearCars = near ? cars.filter((car) => car.active && Math.hypot(car.x - entry.px, car.z - entry.pz) < 40 * W) : [];
+    if (near) for (const c of ph2Cars) if (c.active && Math.hypot(c.x - entry.px, c.z - entry.pz) < 40 * W) nearCars.push(c);
     for (const b of entry.barriers) {
       let want = false;
       if (near) {

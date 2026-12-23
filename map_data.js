@@ -165,7 +165,10 @@ export const PLACES = [
   { id: 240, name: "", floors: 15, type: "아파트", x: -278, z: 280.2, model: "models/place_금호센트럴자이102.glb", rotationDeg: 4.8, scaleRatio: 1.3 },
   { id: 241, name: "", floors: 15, type: "아파트", x: -362.1, z: 259.2, model: "models/place_금호센트럴자이101.glb", scaleRatio: 1.3 },
   { id: 242, name: "구립성동청소년독서실", floors: 5, type: "도서관", x: 308.2, z: -196.9, model: "models/place_구립성동청소년독서실.glb" },
-  { id: 245, name: "", floors: 15, type: "아파트", x: -160.5, z: -6.6, model: "models/place_금파힐261206.glb", terrain: "baked" },
+  // 2026-12-23 금호파크힐스 통합 GLB 2세대로 교체 — 자리·크기·높이는 게임이 GLB 속 정문·후문과 바깥 보도로 자동으로 맞춘다
+  // (아래 x·z·rotationDeg·scaleRatio는 그 계산값을 적어 둔 것: 이름표·불러오기 거리 기준). 되돌리려면 이 줄을 지우고 아래 주석 줄을 살린다.
+  // { id: 245, name: "", floors: 15, type: "아파트", x: -160.5, z: -6.6, model: "models/place_금파힐261206.glb", terrain: "baked" },
+  { id: 245, name: "", floors: 15, type: "아파트", x: -193.9, z: -9.8, model: "models/place_금호파크힐스 (2).glb", rotationDeg: -0.45, scaleRatio: 1.533, terrain: "baked" },
   { id: 246, name: "", floors: 1, type: "버스정류장", x: -264.7, z: -108, model: "models/asset_버스정류장.glb", rotationDeg: -103, stopId: "04509" },
   { id: 247, name: "", floors: 15, type: "식당", x: -580, z: 85.6, model: "models/place_영자네곱창.glb", rotationDeg: 12, scaleRatio: 1.5 },
   { id: 248, name: "", floors: 3, type: "식당", x: -576.9, z: 112, model: "models/place_페리카나.glb", scaleRatio: 1.5 },
