@@ -2871,6 +2871,14 @@
   "width": 41.75,
   "depth": 41.75
  },
+ "models/place_신라호텔.glb": {
+  "file": "img/skyview/place_신라호텔.webp",
+  "hash": "86cd9e6588",
+  "minX": -188.826,
+  "minZ": -199.379,
+  "width": 371.342,
+  "depth": 411.531
+ },
  "models/place_신세계백화점본점.glb": {
   "file": "img/skyview/place_신세계백화점본점.webp",
   "hash": "9027a64162",
