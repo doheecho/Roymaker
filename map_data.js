@@ -511,6 +511,8 @@ export const PLACES = [
   { id: 630, name: "사정전동행각", floors: 3, type: "", x: -6286.8, z: -4083.6, model: "models/place_경복궁_사정전동행각.glb", rotationDeg: -0.6, scaleRatio: 1.5 },
   { id: 631, name: "건순당", floors: 3, type: "", x: -6553.9, z: -4269.9, model: "models/place_경복궁_건순당.glb", rotationDeg: -0.6, scaleRatio: 1.5 },
   { id: 632, name: "양의문", floors: 3, type: "", x: -6512.8, z: -4351.9, model: "models/place_경복궁_양의문.glb", rotationDeg: -0.6, scaleRatio: 1.5 },
+  { id: 633, name: "신세계백화점 본점", floors: 15, type: "대형마트", x: -5988.1, z: -1036.9, model: "models/place_신세계백화점본점.glb", scaleRatio: 1.6 },
+  { id: 634, name: "롯데백화점 본점", floors: 15, type: "대형마트", x: -5948, z: -1754.2, model: "models/place_롯데백화점본점_웨스틴조선.glb", scaleRatio: 1.6 },
 ];
 
 // 2026-11-21 갱신: 금호파크힐스 단지 주변(위 네 상수로 폭을 정하던 구간 중 old raw 기준
