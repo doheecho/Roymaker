@@ -9,7 +9,7 @@ import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
-import * as MAP_DATA from "./map_data.js?v=20261223a";
+import * as MAP_DATA from "./map_data.js?v=20261223b";
 import { RIVERS, RIVER_BANK_ABOVE, RIVER_BED_BELOW } from "./river_data.js?v=20261207c";
 import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D, isElevatedRoad, roadOneway } from "./road_markings.js?v=20261220a";
 import { FENCE_TYPES, DEFAULT_FENCE_TYPE } from "./fence_types.js?v=20261220a";
@@ -95,7 +95,7 @@ function loadOfficeKit() {
   ...FILL_ZONES.filter((z) => z.style === "oldapt").map((z, i) => ({ name: z.name || `구축 대단지 ${i + 1}`, style: "oldapt", seed: Number.isFinite(z.seed) ? z.seed : 200 + i, pts: z.pts })),
 ];
 
-const ASSET_VERSION = "20261222d";
+const ASSET_VERSION = "20261223b";
 // 캐릭터·동작 묶음 glb(char_*.glb)만 따로 올리는 버전 — 12월 12~13일에 자동 최적화로 파일이 바뀌었는데
 // 위 ASSET_VERSION이 그대로라 폰에 예전 파일이 캐시로 남을 수 있었다. 캐릭터 파일을 바꾸면 이것만 올린다.
 const CHAR_ASSET_VERSION = "20261222a";
@@ -1306,12 +1306,34 @@ async function conformToTerrain(objects) {
         Math.abs(at((P(A)[0] + P(B)[0] + P(C)[0]) / 3, (P(A)[2] + P(B)[2] + P(C)[2]) / 3) - (ha + hb + hc) / 3)
       );
     };
-    const emit = (A, B, C, depth) => {
+    // 단지 둘레 맞춤 구역(땅이 평면 조각이 아니라 매끈하게 휘어 있다): 삼각형 단위로 나누면 이웃과 나눈 자리가 달라 실금 사이로
+    // 땅이 비친다. 변 하나만 보고 나눌지를 정하면 양쪽 삼각형이 늘 같은 자리에서 나뉜다.
+    const edgeNeed = (A, B, l2) => {
+      if (l2 <= minEdge * minEdge) return false;
+      const p = A[pi], q = B[pi], ha = tY(A), hb = tY(B);
+      for (let k = 1; k <= 3; k++) {
+        const t = k / 4;
+        if (Math.abs(groundY(p[0] + (q[0] - p[0]) * t, p[2] + (q[2] - p[2]) * t) - (ha + (hb - ha) * t)) > CONFORM_TOLERANCE) return true;
+      }
+      return false;
+    };
+    const inApron = (A, B, C) => {
+      if (!ph2Apron) return false;
+      const b = ph2Apron.box, a = A[pi], p = B[pi], c = C[pi];
+      return Math.max(a[0], p[0], c[0]) > b[0] && Math.min(a[0], p[0], c[0]) < b[2] && Math.max(a[2], p[2], c[2]) > b[1] && Math.min(a[2], p[2], c[2]) < b[3];
+    };
+    const emit = (A, B, C, depth, ap = false) => {
       const ta = triOf(A);
       const same = ta === triOf(B) && ta === triOf(C);
-      const ab = xzLen2(A, B), bc = xzLen2(B, C), ca = xzLen2(C, A);
-      const m = Math.max(ab, bc, ca);
-      if (same || m <= minEdge * minEdge || depth > 16 || chordErr(A, B, C) < CONFORM_TOLERANCE) {
+      let ab = xzLen2(A, B), bc = xzLen2(B, C), ca = xzLen2(C, A);
+      let m = Math.max(ab, bc, ca);
+      let done = false;
+      if (ap) {
+        const nab = edgeNeed(A, B, ab) ? ab : 0, nbc = edgeNeed(B, C, bc) ? bc : 0, nca = edgeNeed(C, A, ca) ? ca : 0;
+        const n = Math.max(nab, nbc, nca);
+        if (n > 0 && depth <= 24) { m = n; ab = nab; bc = nbc; ca = nca; } else done = true;
+      }
+      if (ap ? done : same || m <= minEdge * minEdge || depth > 16 || chordErr(A, B, C) < CONFORM_TOLERANCE) {
         const ha = tY(A), hb = tY(B), hc = tY(C);
         const hMin = Math.min(ha, hb, hc);
         const hMax = Math.max(ha, hb, hc);
@@ -1325,11 +1347,11 @@ async function conformToTerrain(objects) {
         });
         return;
       }
-      if (m === ab) { const M = mid(A, B); emit(A, M, C, depth + 1); emit(M, B, C, depth + 1); }
-      else if (m === bc) { const M = mid(B, C); emit(A, B, M, depth + 1); emit(A, M, C, depth + 1); }
-      else { const M = mid(C, A); emit(A, B, M, depth + 1); emit(M, B, C, depth + 1); }
+      if (m === ab) { const M = mid(A, B); emit(A, M, C, depth + 1, ap); emit(M, B, C, depth + 1, ap); }
+      else if (m === bc) { const M = mid(B, C); emit(A, B, M, depth + 1, ap); emit(A, M, C, depth + 1, ap); }
+      else { const M = mid(C, A); emit(A, B, M, depth + 1, ap); emit(M, B, C, depth + 1, ap); }
     };
-    for (let i = 0; i < pos.count; i += 3) emit(vert(i), vert(i + 1), vert(i + 2), 0);
+    for (let i = 0; i < pos.count; i += 3) { const A = vert(i), B = vert(i + 1), C = vert(i + 2); emit(A, B, C, 0, inApron(A, B, C)); }
     triIn += pos.count / 3;
     // 다시 메시 자기 좌표로 변환 (지형 높이는 emit 단계에서 반영 완료)
     inv.copy(o.matrixWorld).invert();
@@ -1426,7 +1448,8 @@ function getTerrainY(x, z) {
   return rawTerrainY(x, z);
 }
 // 실제 지형(GameMap.glb)만의 높이 — 구역을 무시한다
-function rawTerrainY(x, z) {
+function rawTerrainY(x, z) { return ph2ApronY(x, z, rawTerrainBaseY(x, z)); }
+function rawTerrainBaseY(x, z) {
   const idx = terrainTriIndex;
   if (!idx) return 0;
   const cx = Math.floor((x - idx.minX) / idx.cellW), cz = Math.floor((z - idx.minZ) / idx.cellH);
@@ -1801,7 +1824,10 @@ function prepareTerrainShapes() {
 }
 // (x, z)가 들어 있는 구역 번호와 그 안 삼각형 번호 — 없으면 null. skip번 구역은 건너뛴다
 function shapeHitAt(x, z, skip, noTriForCoarse = false) { return TS.shapeHitAt(terrainShapes, x, z, skip, noTriForCoarse); }
-function shapeHeightAt(x, z, skip) { return TS.shapeHeightAt(terrainShapes, x, z, skip); }
+function shapeHeightAt(x, z, skip) {
+  const h = TS.shapeHeightAt(terrainShapes, x, z, skip);
+  return h === null ? null : ph2ApronY(x, z, h);
+}
 // 땅이 한 평면으로 이어지는 "영역" 번호 — 도로를 지형에 붙일 때 서로 다른 영역을 걸치는 삼각형만 잘게 나눈다
 function terrainRegionAt(x, z) {
   if (parkHillsWalkIndices.size) {
@@ -1809,7 +1835,9 @@ function terrainRegionAt(x, z) {
     if (phY !== null) return 2e7 + Math.round(phY / (1.5 * WORLD_SCALE));
   }
   if (terrainShapes.length) {
+    const apR = ph2ApronWeight(x, z);
     const hit = shapeHitAt(x, z, -1, true);
+    if (apR > 0.01) return 2.8e7 + Math.round(getTerrainY(x, z) / (0.3 * WORLD_SCALE)) * 1000 + (hit ? (hit.si + 1) % 1000 : 0);
     if (hit) {
       const S = terrainShapes[hit.si];
       if (S.meta && S.meta.river) return S.meta.water ? 1.9e7 : 1.9e7 + 1; // 하천 타일 이음매는 같은 영역
@@ -1998,6 +2026,7 @@ function refineTerrainMeshForShapes(mesh, opts = {}, cached = null) {
   if (parkHillsFrontGate) {
     boxes.push(parkHillsFrontGate.box);
   }
+  if (ph2Apron) boxes.push(ph2Apron.box);
   const pad = 2 * W;
   boxes.forEach((b, i) => putBox(boxGrid, b, i));
   // 0 = 구역과 멀다, { big, small } = 넓은 구역 근처만(경계만 잘게), 2 = 경사로·작은 구역·금파힐 근처(촘촘하게)
@@ -2026,7 +2055,7 @@ function refineTerrainMeshForShapes(mesh, opts = {}, cached = null) {
       parkHillsFrontGateApproachHeightAt(P[0], P[2]) !== null
     ) return -4;
     const h = shapeHitAt(P[0], P[2], -1, true);
-    if (!h) return -1;
+    if (!h) return ph2ApronWeight(P[0], P[2]) > 0.01 ? -5 : -1;
     const S = terrainShapes[h.si];
     // 자동 하천 조각은 400px 타일로 잘려 있다 — 같은 종류(물/고수부지) 조각끼리의 이음매는 높이가 이어지니
     // 같은 영역으로 본다(이음매마다 잘게 쪼개던 게 지형 삼각형 수십만 개를 만들었다, 2026-12-07)
@@ -2209,7 +2238,7 @@ function terrainRefineSceneSig() {
   H.val([
     new URL(import.meta.url).pathname + new URL(import.meta.url).search, ASSET_VERSION, WORLD_SCALE, GLB_TERRAIN_FILE, TERRAIN_ALIGN,
     terrainShapes, parkHillsTerrainMask, parkHillsEastPortal, parkHillsBackGate, parkHillsFrontGate,
-    [...parkHillsWalkIndices.values()].map((i) => [i.tris, i.minX, i.maxX, i.minZ, i.maxZ, i.cellSize]),
+    [...parkHillsWalkIndices.values()].map((i) => [i.tris, i.minX, i.maxX, i.minZ, i.maxZ, i.cellSize]), ph2Apron,
   ]);
   return H.hex();
 }
@@ -5770,7 +5799,7 @@ function buildSchoolDecals() {
 // 도로마다 메시를 만들지 않고 종류별로 하나씩 합쳐 그린다(드로우콜 몇 개뿐).
 const SIDEWALK_TILE_RAW = 2.4; // 보도 텍스처 한 장이 덮는 길이(raw m) — 0.3m 블록 8×8
 const SIDEWALK_TOP_Y = 0.075; // (예전 0.1) 연석 턱 = 0.075 - 0.03 — 보도 윗면 높이 — 도로(0.055~0.0615)보다 연석(턱)만큼 올라와 있다(지형 오차 여유 +0.05 포함)
-const SIDEWALK_YELLOW_Y = SIDEWALK_TOP_Y + 0.001; // 황색 경계선은 보도 윗면 바로 위
+const SIDEWALK_YELLOW_Y = SIDEWALK_TOP_Y + 0.005; // 황색 경계선은 보도 윗면 바로 위
 const CURB_COLOR = 0xb9b4a8;
 // 캐릭터가 보도 위에 설 때 쓰는 띠 목록(월드 좌표). 도로 중심선에서 떨어진 거리(inner~outer)가
 // 보도 폭 안이면 보도 위로 본다. 교차로(gaps) 구간에는 보도를 깔지 않으니 띠도 만들지 않는다.
@@ -6261,6 +6290,17 @@ function emitSidewalkBand(stores, secs, opts) {
 // 도로 가장자리에서 바깥으로 스캔해 1.2m 넘는 수직 옹벽·단차 또는 금북초 교문 진입로(계단 에셋)가 나오면 그 직전에서 보도 폭을 끊는다
 const clipCliffCache = { shapes: null, gbRamp: null };
 function clipSidewalkWidthAtCliff(at, maxW) {
+  if (ph2Inner) { // 금호파크힐스 단지 안쪽(옹벽·잔디·상가)에 닿으면 거기까지만
+    const st = 0.25 * WORLD_SCALE;
+    for (let o = 0; o <= maxW + 1e-6; o += st) {
+      const p = at(o);
+      if (!ph2InnerAt(p[0], p[1])) continue;
+      // 안쪽 바닥이 보도와 단차가 있으면(낮은 옹벽 위 광장 등) 살짝 앞에서 멈춰 보도가 턱을 타고 오르지 않게
+      const q = at(Math.max(0, o - WORLD_SCALE)), step = Math.abs(getTerrainY(p[0], p[1]) - getTerrainY(q[0], q[1])) > 0.4 * WORLD_SCALE;
+      maxW = Math.max(0.2 * WORLD_SCALE, step ? o - 1.3 * WORLD_SCALE : o);
+      break;
+    }
+  }
   if (!terrainShapes.length && !parkHillsWalkIndices.size) return maxW;
   if (clipCliffCache.shapes !== terrainShapes) {
     clipCliffCache.shapes = terrainShapes;
@@ -8074,7 +8114,7 @@ function buildParkHillsTerrainMask(model) {
       const i = r * cols + c;
       if (!inside[i]) continue;
       const wx = gx0 + (c + 0.5) * M;
-      const ry = rawTerrainY(wx, wz);
+      const ry = Math.min(rawTerrainY(wx, wz), shapeHeightAt(wx, wz, -1) ?? Infinity); // 평지 구역(신금호공원 등)이 더 낮으면 그 높이로
       let glbY;
       if (inDist[i] <= 1) {
         glbY = rawMinY[i] - 0.15 * W;
@@ -9906,6 +9946,173 @@ let parkHillsHomeEntry = null; // 월드 좌표 {x, z} — 113동 현관 앞(우
 const PH2_HOME_BLDG_RE = /^113동$/;
 const PH2_HOME_DOOR_RE = /^d113_(?:@e\d+|.*현관)/;
 
+// ── 단지 둘레 땅 맞춤 ──
+// 단지 GLB(보도·상가 높이)는 거리뷰 사진으로 잰 값이고, 게임 지형은 90m 격자 수치표고라 둘레에서 몇 m씩 어긋난다.
+// GLB를 기준으로 삼아, 둘레 바깥 땅을 GLB 높이로 끌어온 뒤 멀어질수록 원래 지형으로 돌아가게 한다.
+//  · 보도·길로 끝나는 둘레: 길 건너편 보도까지(NEAR)는 GLB 가장자리와 같은 높이, 그 뒤 FADE 동안 원래 지형으로
+//  · 잔디·옹벽으로 끝나는 둘레: 바깥이 더 낮으면 옹벽이 그대로 보이게 두고, 바깥이 더 높아 단지를 덮을 때만 낮춘다
+// rawTerrainY·shapeHeightAt 안에서 쓰므로 도로·보도·건물·나무·사람이 모두 따라간다. GLB를 다시 올려도 자동으로 다시 잰다.
+const PH2_APRON = { near: 45, fade: 100, landNear: 3, landFade: 30, cell: 4 }; // raw m
+let ph2Apron = null;
+function buildParkHillsV2Apron(model) {
+  const W = WORLD_SCALE, cw = W, O = PH2_APRON;
+  ph2Apron = null;
+  const all = ph2Raster(model, PH2_WALK_RE, cw);
+  if (all.empty) return;
+  const { cols, rows, x0, z0 } = all;
+  const road = ph2Raster(model, /^(?:out_|rod_아스팔트)/, cw, all).g;
+  const strip = ph2Raster(model, PH2_PERIM_RE, cw, all).g;
+  let g = all.g;
+  for (let k = 0; k < 2; k++) g = ph2Morph(g, cols, rows, true);
+  for (let k = 0; k < 2; k++) g = ph2Morph(g, cols, rows, false);
+  // 바깥(격자 테두리와 이어진 빈칸)만 골라 가장 바깥 둘레를 찾는다
+  const ext = new Uint8Array(g.length), st = [];
+  const push = (i) => { if (!ext[i] && !g[i]) { ext[i] = 1; st.push(i); } };
+  for (let c = 0; c < cols; c++) { push(c); push((rows - 1) * cols + c); }
+  for (let r = 0; r < rows; r++) { push(r * cols); push(r * cols + cols - 1); }
+  while (st.length) { const i = st.pop(), c = i % cols, r = (i / cols) | 0; if (c) push(i - 1); if (c < cols - 1) push(i + 1); if (r) push(i - cols); if (r < rows - 1) push(i + cols); }
+  // 단지 아스팔트와 만나는 문 앞(8m 안)은 낮추지 않는다 — 땅이 계단지면 이어지는 도로가 GLB 아스팔트 밑으로 꺼진다
+  let near = ph2Raster(model, /^(?:out|rod)_아스팔트/, cw, all).g;
+  const nearG = Float32Array.from(near);
+  for (let k = 1; k <= 8; k++) { near = ph2Morph(near, cols, rows, true); for (let i = 0; i < near.length; i++) if (near[i] && !nearG[i]) nearG[i] = 1 - k / 9; }
+  const A = [], B = [];
+  for (let r = 2; r < rows - 2; r++) for (let c = 2; c < cols - 2; c++) {
+    const i = r * cols + c;
+    if (!g[i] || !(ext[i - 1] || ext[i + 1] || ext[i - cols] || ext[i + cols])) continue;
+    let isRoad = !!strip[i];
+    for (let dr = -1; dr <= 1 && !isRoad; dr++) for (let dc = -1; dc <= 1; dc++) if (road[i + dr * cols + dc]) { isRoad = true; break; }
+    let h = null;
+    for (let k = 0; k < 9 && h === null; k++) { const x = x0 + (c + 0.5 + [0, 1, -1, 0, 0, 1, 1, -1, -1][k]) * cw, z = z0 + (r + 0.5 + [0, 0, 0, 1, -1, 1, -1, 1, -1][k]) * cw; h = isRoad ? parkHillsMinWalkYAt(x, z) : parkHillsWalkHeightAt(x, z); }
+    // 게임 보도·차도는 땅보다 조금 띄워 깔리므로 조금 낮춰, 윗면이 GLB 보도·도로보다 살짝(0.2m) 위에 오게 한다
+    if (h !== null && isRoad) h -= strip[i] ? (SIDEWALK_TOP_Y - 0.03) * (1 - nearG[i]) : 0;
+    if (h !== null) (isRoad ? A : B).push([x0 + (c + 0.5) * cw, z0 + (r + 0.5) * cw, h]);
+  }
+  // 바깥 보도 자리는 GLB 보도 높이를 1m 격자로 그대로 따른다(게임 보도가 이 위에 깔린다). 가장자리는 다섯 칸 넓혀 부드럽게 잇는다
+  let sy = new Float32Array(cols * rows).fill(NaN);
+  const sw = Float32Array.from(strip); // 보도 밖으로 5m에 걸쳐 둘레 맞춤 높이와 섞는 비율
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) if (strip[r * cols + c]) {
+    const h = parkHillsMinWalkYAt(x0 + (c + 0.5) * cw, z0 + (r + 0.5) * cw);
+    if (h !== null) sy[r * cols + c] = h - (SIDEWALK_TOP_Y - 0.03) * (1 - nearG[r * cols + c]);
+  }
+  for (let k = 0; k < 5; k++) {
+    const o = sy.slice(), wt = 1 - k / 5;
+    for (let r = 1; r < rows - 1; r++) for (let c = 1; c < cols - 1; c++) {
+      const i = r * cols + c;
+      if (!isNaN(sy[i]) && k) continue; // 첫 번은 울퉁불퉁한 칸도 함께 고른다
+      let n = 0, q = 0;
+      for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) { const v = sy[i + dr * cols + dc]; if (!isNaN(v)) { n++; q += v; } }
+      if (n) { o[i] = q / n; if (!strip[i]) sw[i] = wt; }
+    }
+    sy = o;
+  }
+  const M = O.cell * W, pad = (O.near + O.fade + 4) * W;
+  const gx = x0 - pad, gz = z0 - pad, nc = Math.ceil((cols * cw + pad * 2) / M) + 1, nr = Math.ceil((rows * cw + pad * 2) / M) + 1;
+  const field = (P, near, fade) => {
+    const f = new Float32Array(nc * nr), y = new Float32Array(nc * nr), d0 = new Float32Array(nc * nr).fill(1e9);
+    if (!P.length) return { f, y, d0 };
+    const lim = (near + fade) * W;
+    for (let r = 0; r < nr; r++) for (let c = 0; c < nc; c++) {
+      const x = gx + c * M, z = gz + r * M; let dm = Infinity;
+      for (const p of P) { const d = (p[0] - x) ** 2 + (p[1] - z) ** 2; if (d < dm) dm = d; }
+      dm = Math.sqrt(dm); d0[r * nc + c] = dm;
+      const soft = Math.max(2.5 * W, dm * 0.25); // 멀수록 넓게 섞어 땅이 꺾이지 않게
+      let sw = 0, sy = 0; const cut = (dm + soft * 5) ** 2;
+      for (const p of P) { const d = (p[0] - x) ** 2 + (p[1] - z) ** 2; if (d > cut) continue; const w = Math.exp(-(Math.sqrt(d) - dm) / soft); sw += w; sy += w * p[2]; }
+      const t = Math.max(0, Math.min(1, (lim - dm) / (fade * W)));
+      f[r * nc + c] = t * t * (3 - 2 * t); y[r * nc + c] = sy / sw;
+    }
+    return { f, y, d0 };
+  };
+  const a = field(A, O.near, O.fade), b = field(B, O.landNear, O.landFade);
+  // 보도가 더 가까운 곳은 보도 높이가 우선 — 잔디 둘레 맞춤은 잔디가 더 가까운 쪽에만
+  for (let i = 0; i < b.f.length; i++) b.f[i] *= Math.max(0, Math.min(1, (a.d0[i] - b.d0[i]) / (6 * W)));
+  ph2Apron = { gx, gz, M, nc, nr, a: { f: a.f, y: a.y }, b: { f: b.f, y: b.y }, strip: { y: sy, w: sw, x0, z0, cw, cols, rows }, box: [gx, gz, gx + nc * M, gz + nr * M] };
+  console.info(`[파크힐스2] 둘레 땅 맞춤: 보도 둘레 ${A.length}칸 · 옹벽·잔디 둘레 ${B.length}칸`);
+}
+function ph2ApronAt(F, x, z) {
+  const P = ph2Apron, u = (x - P.gx) / P.M, v = (z - P.gz) / P.M;
+  const c = Math.floor(u), r = Math.floor(v);
+  if (c < 0 || r < 0 || c >= P.nc - 1 || r >= P.nr - 1) return 0;
+  const p = u - c, q = v - r, i = r * P.nc + c;
+  return (F[i] * (1 - p) + F[i + 1] * p) * (1 - q) + (F[i + P.nc] * (1 - p) + F[i + P.nc + 1] * p) * q;
+}
+// GLB 바깥 보도가 있던 자리의 땅 높이(없으면 null)
+let ph2StripW = 0; // 바로 앞 ph2StripYAt이 돌려준 높이의 비중(보도 안 1 → 바깥 0)
+function ph2StripYAt(x, z) {
+  const S = ph2Apron && ph2Apron.strip;
+  if (!S) return null;
+  const u = (x - S.x0) / S.cw - 0.5, v = (z - S.z0) / S.cw - 0.5, c = Math.floor(u), r = Math.floor(v);
+  if (c < 0 || r < 0 || c >= S.cols - 1 || r >= S.rows - 1) return null;
+  const p = u - c, q = v - r, i = r * S.cols + c;
+  const h = (S.y[i] * (1 - p) + S.y[i + 1] * p) * (1 - q) + (S.y[i + S.cols] * (1 - p) + S.y[i + S.cols + 1] * p) * q;
+  if (isNaN(h)) return null;
+  ph2StripW = (S.w[i] * (1 - p) + S.w[i + 1] * p) * (1 - q) + (S.w[i + S.cols] * (1 - p) + S.w[i + S.cols + 1] * p) * q;
+  return h;
+}
+function ph2ApronY(x, z, base) {
+  if (!ph2Apron) return base;
+  const b = ph2Apron.box;
+  if (x < b[0] || x > b[2] || z < b[1] || z > b[3]) return base;
+  const hs = ph2StripYAt(x, z), ws = hs === null ? 0 : Math.min(1, ph2StripW);
+  if (ws >= 0.999) return hs;
+  const fa = ph2ApronAt(ph2Apron.a.f, x, z);
+  if (fa > 0) base += (ph2ApronAt(ph2Apron.a.y, x, z) - base) * fa;
+  const fb = ph2ApronAt(ph2Apron.b.f, x, z);
+  if (fb > 0) { const h = ph2ApronAt(ph2Apron.b.y, x, z) - 0.1 * WORLD_SCALE; if (h < base) base += (h - base) * fb; }
+  return ws > 0 ? base + (hs - base) * ws : base;
+}
+function ph2ApronWeight(x, z) {
+  if (!ph2Apron) return 0;
+  const b = ph2Apron.box;
+  if (x < b[0] || x > b[2] || z < b[1] || z > b[3]) return 0;
+  return Math.max(ph2ApronAt(ph2Apron.a.f, x, z), ph2ApronAt(ph2Apron.b.f, x, z));
+}
+
+// ── 단지 바깥 보도는 게임 보도로 통일 ──
+// GLB에도 바깥 보도·연석이 있지만 게임 도로가 까는 보도와 폭·무늬·선이 달라 두 겹으로 겹쳐 보인다. 높이 기준으로만 쓰고
+// (둘레 맞춤을 만든 뒤) 화면·걷는 바닥에서는 뺀다. 그 자리는 게임 보도가 단지 옹벽·잔디·상가 앞까지 이어서 덮는다.
+let ph2Inner = null; // 단지 안쪽(잔디·옹벽·상가·단지 길) 격자 — 게임 보도가 여기서 멈춘다
+const PH2_INNER_RE = /^(?:lnd_|com_|shp_(?!이미지|@|어닝|칠_분홍차양)|rod_|ply_|d1\d\d_|out_(?:잔디|숲바닥|아스팔트))/;
+function hideParkHillsV2OuterSidewalk(model) {
+  ph2Inner = null;
+  if (!ph2Apron) return;
+  const R = ph2Raster(model, PH2_INNER_RE, 0.5 * WORLD_SCALE);
+  if (R.empty) return;
+  let g = R.g;
+  for (let k = 0; k < 3; k++) g = ph2Morph(g, R.cols, R.rows, true);
+  for (let k = 0; k < 3; k++) g = ph2Morph(g, R.cols, R.rows, false);
+  // GLB 보도가 깔려 있던 자리(정류장 지붕·차양 밑)는 안쪽으로 치지 않는다
+  const st = ph2Raster(model, PH2_PERIM_RE, 0.5 * WORLD_SCALE, R).g;
+  for (let i = 0; i < g.length; i++) if (st[i]) g[i] = 0;
+  ph2Inner = { ...R, g, cell: 0.5 * WORLD_SCALE };
+  const gone = [];
+  model.traverse((o) => { if (o.isMesh && PH2_PERIM_RE.test(o.name || "")) gone.push(o); });
+  // 문주 앞처럼 보도 바로 밑에 숨어 있던 옹벽 윗변은 새 보도·도로 위로 비치지 않게 조금 내린다
+  const p = new THREE.Vector3(), W = WORLD_SCALE;
+  model.traverse((o) => {
+    if (!o.isMesh || !/^lnd_(?:갓돌|석재_먹줄)$/.test(o.name || "") || !o.geometry?.attributes?.position) return;
+    const pos = o.geometry.attributes.position, inv = new THREE.Matrix4().copy(o.matrixWorld).invert();
+    let n = 0;
+    for (let i = 0; i < pos.count; i++) {
+      p.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld);
+      const h = ph2StripYAt(p.x, p.z);
+      if (h === null || ph2StripW < 0.5 || Math.abs(p.y - h - 0.045) > 0.3 * W) continue;
+      p.y -= 0.6 * W; p.applyMatrix4(inv); pos.setXYZ(i, p.x, p.y, p.z); n++;
+    }
+    if (n) pos.needsUpdate = true;
+  });
+  gone.forEach((o) => { o.removeFromParent(); o.geometry.dispose(); });
+  parkHillsWalkIndices.delete(model);
+  buildParkHillsWalkIndex(model);
+  console.info(`[파크힐스2] GLB 바깥 보도 ${gone.length}개는 숨기고 게임 보도로 잇는다`);
+}
+function ph2InnerAt(x, z) {
+  const I = ph2Inner;
+  if (!I) return false;
+  const c = Math.floor((x - I.x0) / I.cell), r = Math.floor((z - I.z0) / I.cell);
+  return c >= 0 && r >= 0 && c < I.cols && r < I.rows && I.g[r * I.cols + c] === 1;
+}
+
 // 모델 로컬 좌표 → 지도(raw) 좌표 맞춤(정문·후문 두 점) + 바깥 보도 높이로 수직·기울기 맞춤
 function fitParkHillsV2(model, group) {
   const W = WORLD_SCALE;
@@ -10032,6 +10239,8 @@ function fitParkHillsV2(model, group) {
     sd = Math.sqrt(rows.reduce((q, r) => q + (r[2] - pv(r[0], r[1])) ** 2, 0) / rows.length);
     place(plane);
   }
+  buildParkHillsV2Apron(model); // 단지 둘레 바깥 땅을 GLB 보도 높이에 맞춘다
+  hideParkHillsV2OuterSidewalk(model); // 바깥 보도는 게임 보도 하나로
   const [pa, pb, pc] = plane;
   const yAtPivot = pa + pb * tx + pc * tz; // raw
   parkHills2Fit = { s, rotDeg: THREE.MathUtils.radToDeg(th), tx, tz, y: yAtPivot, tiltX: THREE.MathUtils.radToDeg(Math.atan(pb)), tiltZ: THREE.MathUtils.radToDeg(Math.atan(pc)), sd, samples: rows.length, gates: !!(gm && gb) };
