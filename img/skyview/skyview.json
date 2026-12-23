@@ -1,12 +1,4 @@
 {
- "models/3D_place_101.glb": {
-  "file": "img/skyview/3D_place_101.webp",
-  "hash": "83cf1db69b",
-  "minX": -24.931,
-  "minZ": -22.171,
-  "width": 45.25,
-  "depth": 38.75
- },
  "models/3D_place_102.glb": {
   "file": "img/skyview/3D_place_102.webp",
   "hash": "fe6e08400a",
@@ -2118,6 +2110,14 @@
   "minZ": -73.529,
   "width": 100.507,
   "depth": 148.727
+ },
+ "models/place_금호파크힐스 (2).glb": {
+  "file": "img/skyview/place_금호파크힐스 (2).webp",
+  "hash": "4012e297da",
+  "minX": -172.206,
+  "minZ": -115.413,
+  "width": 342.572,
+  "depth": 246.669
  },
  "models/place_금화신금호.glb": {
   "file": "img/skyview/place_금화신금호.webp",
