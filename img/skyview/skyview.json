@@ -2863,6 +2863,14 @@
   "width": 41.75,
   "depth": 41.75
  },
+ "models/place_신세계백화점본점.glb": {
+  "file": "img/skyview/place_신세계백화점본점.webp",
+  "hash": "9027a64162",
+  "minX": -62.531,
+  "minZ": -72.948,
+  "width": 130.68,
+  "depth": 153.459
+ },
  "models/place_아담리즈수학.glb": {
   "file": "img/skyview/place_아담리즈수학.webp",
   "hash": "2c292e9640",
