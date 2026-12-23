@@ -486,7 +486,7 @@ export const PLACES = [
   { id: 603, name: "동십자각", floors: 3, type: "", x: -6214.9, z: -3730.5, model: "models/place_경복궁_동십자각.glb", rotationDeg: 0.7, scaleRatio: 1.5 },
   { id: 604, name: "건춘문", floors: 3, type: "", x: -6199.6, z: -4090.3, model: "models/valued/place_경복궁_건춘문.glb", rotationDeg: 0, scaleRatio: 1.5 },
   { id: 605, name: "경회루", floors: 3, type: "", x: -6013.3, z: -4244.3, model: "models/place_국립현대미술관.glb", rotationDeg: -3.5, scaleRatio: 1.5 },
-  { id: 606, name: "서울시청", floors: 15, type: "기타", x: -6337.7, z: -2061.2, model: "models/place_서울시청.glb", rotationDeg: 75.6, scaleRatio: 1.5 },
+  { id: 606, name: "서울시청", floors: 15, type: "기타", x: -6362.5, z: -2001.1, model: "models/place_서울시청.glb", rotationDeg: -1.8, scaleRatio: 1.4 },
   { id: 607, name: "강녕전", floors: 3, type: "", x: -6514.9, z: -4324.4, model: "models/place_경복궁_강녕전.glb", rotationDeg: -0.6, scaleRatio: 1.5 },
   { id: 608, name: "만춘전", floors: 3, type: "", x: -6472.8, z: -4243, model: "models/place_경복궁_만춘전.glb", rotationDeg: -0.6, scaleRatio: 1.5 },
   { id: 609, name: "천추전", floors: 3, type: "", x: -6563, z: -4243.2, model: "models/place_경복궁_천추전.glb", rotationDeg: -0.6, scaleRatio: 1.5 },
