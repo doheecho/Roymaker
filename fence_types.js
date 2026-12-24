@@ -103,6 +103,72 @@ export const FENCE_TYPES = {
       { name: "위 레일", mat: "rail", at: "bay", y0: 3.656, y1: 3.7, d: 0.07 },
     ],
   },
+  // ── 선로용 울타리(맵 에디터 "🚆 선로 추가"에서 고른다. 보통 울타리로도 그릴 수 있다) ──
+  rail_chain: {
+    name: "철망 울타리(선로)",
+    editorColor: "#b8c4cc",
+    spacing: 4.0,
+    height: 3.0,
+    depth: 0.12,
+    mats: {
+      post: { color: 0x9aa5ad, roughness: 0.5, metalness: 0.5 },
+      mesh: { color: 0xc4ccd2, tex: "chainlink", alphaTest: 0.4, doubleSide: true, roughness: 0.6, metalness: 0.4 },
+    },
+    parts: [
+      { name: "기둥", mat: "post", at: "post", y0: 0, y1: 3.0, w: 0.12, d: 0.12 },
+      { name: "위 가로대", mat: "post", at: "bay", y0: 2.88, y1: 2.96, d: 0.08 },
+      { name: "아래 가로대", mat: "post", at: "bay", y0: 0.12, y1: 0.18, d: 0.06 },
+      { name: "철망", mat: "mesh", at: "bay", y0: 0.18, y1: 2.88, d: 0.02 },
+    ],
+  },
+  rail_sound: {
+    name: "방음벽(선로)",
+    editorColor: "#d59a5b",
+    spacing: 4.0,
+    height: 6.0,
+    depth: 0.3,
+    mats: {
+      base: { color: 0xa9a69d, roughness: 0.9 },
+      post: { color: 0x59626a, roughness: 0.5, metalness: 0.5 },
+      panel: { color: 0x9c8063, tex: "perforated", roughness: 0.75 },
+      panel2: { color: 0x8b7157, tex: "perforated", roughness: 0.75 },
+      clear: { color: 0xcfe4ea, opacity: 0.42, roughness: 0.2 },
+    },
+    parts: [
+      { name: "콘크리트 기초", mat: "base", at: "bay", y0: 0, y1: 0.8, d: 0.34 },
+      { name: "H형 기둥", mat: "post", at: "post", y0: 0, y1: 6.0, w: 0.2, d: 0.26 },
+      { name: "흡음판 아래", matAlt: ["panel", "panel2"], at: "bay", y0: 0.8, y1: 2.5, d: 0.12, inset: 0.08 },
+      { name: "흡음판 위", matAlt: ["panel2", "panel"], at: "bay", y0: 2.5, y1: 4.2, d: 0.12, inset: 0.08 },
+      { name: "투명판", mat: "clear", at: "bay", y0: 4.2, y1: 5.9, d: 0.04, inset: 0.08 },
+      { name: "위 마감", mat: "post", at: "bay", y0: 5.9, y1: 6.0, d: 0.16 },
+    ],
+  },
+  rail_guard: {
+    name: "검은 난간(선로)",
+    editorColor: "#3b3f45",
+    spacing: 3.0,
+    height: 1.7,
+    depth: 0.12,
+    mats: { metal: { color: 0x1d1f22, roughness: 0.45, metalness: 0.6 } },
+    parts: [
+      { name: "기둥", mat: "metal", at: "post", y0: 0, y1: 1.7, w: 0.12, d: 0.14 },
+      { name: "위 가로대", mat: "metal", at: "bay", y0: 1.56, y1: 1.68, d: 0.12 },
+      { name: "가운데 가로대", mat: "metal", at: "bay", y0: 1.02, y1: 1.1, d: 0.07 },
+      { name: "아래 가로대", mat: "metal", at: "bay", y0: 0.48, y1: 0.56, d: 0.07 },
+    ],
+  },
+  rail_block: {
+    name: "콘크리트 담(선로)",
+    editorColor: "#c9c5ba",
+    spacing: 3.0,
+    height: 2.8,
+    depth: 0.3,
+    mats: { plate: { color: 0xbdb9ae, roughness: 0.92 }, post: { color: 0x9f9b90, roughness: 0.92 } },
+    parts: [
+      { name: "기둥", mat: "post", at: "post", y0: 0, y1: 2.8, w: 0.26, d: 0.3 },
+      { name: "콘크리트 판", mat: "plate", at: "bay", y0: 0, y1: 2.65, d: 0.14 },
+    ],
+  },
   // 한양도성 성곽: 외부 자연석·장대석 체성 + 3총안 여장(타·옥개석) + 내부 잔디 턱 및 야자매트 산책로.
   // 지형 높낮이(내부 산책로 vs 외부 발치)에 따라 체성 높이가 자동으로 맞춰진다.
   hanyang_wall: {

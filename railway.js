@@ -1,0 +1,427 @@
+// ── 선로(기찻길) — 게임(neighborhood3d.js)과 맵 에디터(map_editor.html)가 같이 쓴다 ──
+// map_data.js의 RAILWAYS 한 줄 = 선로 묶음 하나(도로처럼 지도에 점을 찍어 놓는다):
+//   { name, pts: [[x, z], ...], tracks: 2, gap: 6, width: 24?, fence: "rail_chain", fenceSide: "both", wire: true, elev: 0 }
+//     pts       = 가운데 선이 지나는 점(raw m). 점 사이는 부드러운 곡선으로 잇는다.
+//     tracks    = 선로(레일 두 가닥) 수 1~12
+//     gap       = 선로 가운데끼리 간격(m)
+//     width     = 자갈 바닥 전체 폭(m). 없으면 선로 수·간격에 맞춰 자동
+//     fence     = 울타리 종류(fence_types.js의 이름) 또는 "none", fenceSide = "both" | "left" | "right"(첫 점 → 끝 점 방향 기준)
+//     wire      = false면 전철주·전차선 없음
+//     elev      = 땅에서 띄우는 높이(m). 0이면 땅 위, 크면 기둥 위 고가 선로
+//     bridge    = true면 처음부터 끝까지 다리(양 끝 땅 높이를 곧게 잇는다). 안 켜도 강을 건너는 구간은 자동으로 다리가 된다
+//     bridgeStyle = 다리 모양: "girder"(기본) | "arch" | "truss" | "cable" | "rainbow" — 도로 다리와 같은 모양을 쓴다
+// 길이 단위는 도로와 같은 raw m다. 건물이 실제의 약 1.46배로 놓여 있어서 궤간도 1.435 × 1.46 ≈ 2.1m로 맞췄다.
+export const RAIL_GAUGE = 2.1;
+export const RAIL_EDGE = 3.6; // 맨 바깥 선로 가운데 → 자갈 바닥 끝(자동 폭)
+export const RAIL_MAX_TRACKS = 12;
+export const RAIL_GAP_MIN = 4.4;
+export const RAIL_DEFAULTS = { tracks: 2, gap: 6, fence: "rail_chain", fenceSide: "both", wire: true, elev: 0 };
+export const RAIL_TOP = 0.62; // 땅(또는 고가 상판)에서 레일 윗면까지(raw m)
+const BED_Y = 0.35;
+const STEP = 4; // 가운데 선을 이 간격(raw m)으로 나눈다
+const SLEEPER_HALF = 1.95;
+const JOIN_BLEND = 90; // 역 선로 간격 → 고른 간격으로 바뀌는 길이
+const FENCE_OUT = 0.9; // 자갈 끝에서 울타리까지
+
+const num = (v, d) => (Number.isFinite(+v) && v !== null && v !== "" ? +v : d);
+export function railVal(r, key) {
+  if (key === "tracks") return Math.max(1, Math.min(RAIL_MAX_TRACKS, Math.round(num(r.tracks, RAIL_DEFAULTS.tracks))));
+  if (key === "gap") return Math.max(RAIL_GAP_MIN, num(r.gap, RAIL_DEFAULTS.gap));
+  if (key === "elev") return Math.max(0, num(r.elev, 0));
+  return r[key] ?? RAIL_DEFAULTS[key];
+}
+export function railAutoWidth(r) { return Math.round(((railVal(r, "tracks") - 1) * railVal(r, "gap") + RAIL_EDGE * 2) * 10) / 10; }
+export function railWidth(r) { return Math.max(railAutoWidth(r), num(r.width, 0)); }
+
+// ── 선로가 들어 있는 역 모델: 양 끝에서 선로 묶음이 레일까지 딱 이어지게 하는 자리표 ──
+// 모델 좌표(m, 북쪽이 -z) 기준 — 끝마다 선로 가운데 점 6개와 바깥으로 나가는 방향
+const STATION_RAILS = {
+  "place_왕십리역_비트플렉스.glb": { railY: 0.4869, ends: [
+    { name: "남쪽 선로", dir: [0.1528, 0.9883], tracks: [[40.541, 230.207], [45.155, 229.461], [55.827, 227.732], [61.402, 226.829], [67.171, 225.894], [70.631, 225.334]] },
+    { name: "북쪽 선로", dir: [-0.2074, -0.9783], tracks: [[-31.095, -188.329], [-26.769, -189.029], [-10.906, -191.599], [-7.062, -192.222], [2.744, -193.81], [6.59, -194.432]] },
+  ] },
+};
+export function railStationAnchors(places) {
+  const out = [];
+  (places || []).forEach((p) => {
+    const def = p.model && STATION_RAILS[p.model.split("/").pop()];
+    if (!def) return;
+    const th = ((p.rotationDeg || 0) * Math.PI) / 180, s = p.scaleRatio ?? 1, c = Math.cos(th), sn = Math.sin(th);
+    const T = ([x, z]) => [p.x + s * (c * x + sn * z), p.z + s * (-sn * x + c * z)];
+    def.ends.forEach((e) => {
+      const pts = e.tracks.map(T);
+      const dx = c * e.dir[0] + sn * e.dir[1], dz = -sn * e.dir[0] + c * e.dir[1];
+      const a = pts[0], b = pts[pts.length - 1];
+      out.push({ placeId: p.id, name: `${p.name || "역"} ${e.name}`, x: (a[0] + b[0]) / 2, z: (a[1] + b[1]) / 2, dir: [dx, dz], tracks: pts, railY: def.railY * s });
+    });
+  });
+  return out;
+}
+const ANCHOR_R = 4;
+function anchorAt(p, anchors) {
+  return (anchors || []).find((a) => Math.hypot(a.x - p[0], a.z - p[1]) < ANCHOR_R) || null;
+}
+
+// ── 가운데 선: 점들을 지나는 곡선(centripetal Catmull–Rom)을 STEP 간격으로 나눈 표본 ──
+// → [{ x, z, s, ux, uz }] (ux·uz = 나아가는 방향). 왼쪽 법선 = (uz, -ux) … 나아가는 방향의 왼쪽(지도 위에서 보아)
+function crPoint(p0, p1, p2, p3, t) {
+  const d = (a, b) => Math.max(1e-4, Math.sqrt(Math.hypot(b[0] - a[0], b[1] - a[1])));
+  const t0 = 0, t1 = t0 + d(p0, p1), t2 = t1 + d(p1, p2), t3 = t2 + d(p2, p3), u = t1 + (t2 - t1) * t;
+  const L = (a, b, ta, tb) => [0, 1].map((k) => (a[k] * (tb - u) + b[k] * (u - ta)) / (tb - ta));
+  const A1 = L(p0, p1, t0, t1), A2 = L(p1, p2, t1, t2), A3 = L(p2, p3, t2, t3);
+  return L(L(A1, A2, t0, t2), L(A2, A3, t1, t3), t1, t2);
+}
+export function railCenterline(r, anchors) {
+  const P = (r.pts || []).filter((p) => Array.isArray(p) && p.length >= 2).map((p) => [+p[0], +p[1]]).filter((p, i, a) => !i || Math.hypot(p[0] - a[i - 1][0], p[1] - a[i - 1][1]) > 0.3);
+  if (P.length < 2) return [];
+  const n = P.length, A = anchorAt(P[0], anchors), B = anchorAt(P[n - 1], anchors);
+  const mirror = (a, b) => [2 * a[0] - b[0], 2 * a[1] - b[1]];
+  const len = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
+  // 역에 붙은 끝은 역 선로가 나가는 방향으로 곧게 시작한다
+  const G0 = A ? [P[0][0] - A.dir[0] * len(P[0], P[1]), P[0][1] - A.dir[1] * len(P[0], P[1])] : mirror(P[0], P[1]);
+  const G1 = B ? [P[n - 1][0] - B.dir[0] * len(P[n - 1], P[n - 2]), P[n - 1][1] - B.dir[1] * len(P[n - 1], P[n - 2])] : mirror(P[n - 1], P[n - 2]);
+  const Q = [G0, ...P, G1], fine = [P[0]];
+  for (let i = 1; i < Q.length - 2; i++) {
+    const m = Math.max(4, Math.ceil(len(Q[i], Q[i + 1]) / 2));
+    for (let k = 1; k <= m; k++) fine.push(crPoint(Q[i - 1], Q[i], Q[i + 1], Q[i + 2], k / m));
+  }
+  const cum = [0];
+  for (let i = 1; i < fine.length; i++) cum.push(cum[i - 1] + len(fine[i - 1], fine[i]));
+  const total = cum[cum.length - 1], N = Math.max(2, Math.round(total / STEP)), out = [];
+  let j = 0;
+  for (let k = 0; k <= N; k++) {
+    const s = (k / N) * total;
+    while (j < cum.length - 2 && cum[j + 1] < s) j++;
+    const t = (s - cum[j]) / Math.max(1e-6, cum[j + 1] - cum[j]);
+    out.push({ x: fine[j][0] + (fine[j + 1][0] - fine[j][0]) * t, z: fine[j][1] + (fine[j + 1][1] - fine[j][1]) * t, s });
+  }
+  out.forEach((p, i) => {
+    const a = out[Math.max(0, i - 1)], b = out[Math.min(N, i + 1)], l = len([a.x, a.z], [b.x, b.z]) || 1;
+    p.ux = (b.x - a.x) / l; p.uz = (b.z - a.z) / l;
+  });
+  if (A) { out[0].ux = A.dir[0]; out[0].uz = A.dir[1]; }
+  if (B) { out[N].ux = -B.dir[0]; out[N].uz = -B.dir[1]; }
+  return out;
+}
+
+// ── 단면: 표본마다 선로 가운데들의 옆 거리(off, 왼쪽이 -)와 자갈 바닥 양 끝(l, r) ──
+export function railLayout(r, anchors) {
+  const line = railCenterline(r, anchors);
+  if (!line.length) return null;
+  const n = railVal(r, "tracks"), gap = railVal(r, "gap"), half = railWidth(r) / 2, total = line[line.length - 1].s;
+  const even = Array.from({ length: n }, (_, i) => (i - (n - 1) / 2) * gap);
+  const joinOffs = (p, an) => {
+    // 역 선로 자리를 이 표본의 옆 거리로 — 왼쪽부터 순서대로. 선로 수가 다르면 가운데에 가까운 것부터 짝짓지 않고 고른 간격 그대로 둔다
+    if (!an || an.tracks.length !== n) return null;
+    return an.tracks.map(([x, z]) => -(x - p.x) * p.uz + (z - p.z) * p.ux).sort((a, b) => a - b);
+  };
+  const A = anchorAt([line[0].x, line[0].z], anchors), B = anchorAt([line[line.length - 1].x, line[line.length - 1].z], anchors);
+  const ja = joinOffs(line[0], A), jb = joinOffs(line[line.length - 1], B);
+  const ease = (t) => t * t * (3 - 2 * t);
+  const bl = Math.min(JOIN_BLEND, ja && jb ? total / 2 : total);
+  const secs = line.map((p) => {
+    let off = even;
+    if (ja && p.s < bl) { const k = ease(p.s / bl); off = off.map((v, i) => ja[i] + (v - ja[i]) * k); }
+    if (jb && total - p.s < bl) { const k = ease((total - p.s) / bl); off = off.map((v, i) => jb[i] + (v - jb[i]) * k); }
+    return { off, l: Math.min(-half, off[0] - RAIL_EDGE), r: Math.max(half, off[n - 1] + RAIL_EDGE) };
+  });
+  return { line, secs, total, anchorA: A, anchorB: B };
+}
+// 표본 p에서 옆으로 d만큼 간 자리(raw). d < 0 = 왼쪽
+export function railSide(p, d) { return [p.x - p.uz * d, p.z + p.ux * d]; }
+// i번째 선로의 가운데 선(raw [x, z] 목록) — 기차를 달리게 할 때 쓴다
+export function railTrackLine(L, i) { return L.line.map((p, k) => railSide(p, L.secs[k].off[i])); }
+// 자갈 바닥 외곽선(에디터 그림용, raw)
+export function railOutline(L) {
+  return [...L.line.map((p, k) => railSide(p, L.secs[k].l)), ...L.line.map((p, k) => railSide(p, L.secs[k].r)).reverse()];
+}
+// 선로 둘레(울타리 포함) 다각형 — 자동 주택이 안 들어오게 막는 구역. 구부러져도 겹치지 않게 토막으로 나눈다
+export function railClearZones(r, anchors, pad = 4) {
+  const L = railLayout(r, anchors);
+  if (!L) return [];
+  const out = [], n = L.line.length;
+  for (let i = 0; i < n - 1; i += 6) {
+    const j = Math.min(n - 1, i + 6), q = (k, side) => railSide(L.line[k], side < 0 ? L.secs[k].l - pad : L.secs[k].r + pad);
+    out.push({ name: "선로", pts: [q(i, -1), q(j, -1), q(j, 1), q(i, 1)] });
+  }
+  return out;
+}
+
+// ════════════════════════════════════════════════════════════════════
+// 아래는 게임 쪽: 높이 정하기 → 땅 다듬기 구역 → 울타리 토막 → 3D 모양
+// ════════════════════════════════════════════════════════════════════
+// 선로는 도로처럼 땅 굴곡을 그대로 따라가면 어색하다 → 땅 높이를 길게 고르고 경사를 4% 안으로 눌러 "선로 높이"를 정한다.
+// groundRaw(x, z) = 그 자리 땅 높이(raw m), wetAt(x, z) = 강(물·고수부지) 위인가
+export function planRailway(r, anchors, { groundRaw, wetAt = () => false, anchorBaseY = () => null }) {
+  const L = railLayout(r, anchors);
+  if (!L) return null;
+  const n = L.line.length, elev = railVal(r, "elev"), g = L.line.map((p) => groundRaw(p.x, p.z));
+  const wet = L.line.map((p, i) => wetAt(p.x, p.z) || wetAt(...railSide(p, L.secs[i].l)) || wetAt(...railSide(p, L.secs[i].r)));
+  // 물 위는 앞뒤 땅 높이를 잇는다
+  for (let i = 0; i < n; i++) if (wet[i]) {
+    let a = i, b = i;
+    while (a >= 0 && wet[a]) a--;
+    while (b < n && wet[b]) b++;
+    const ga = a >= 0 ? g[a] : b < n ? g[b] : g[i], gb = b < n ? g[b] : ga;
+    g[i] = ga + ((gb - ga) * (i - a)) / Math.max(1, b - a);
+  }
+  const W = Math.round(48 / STEP);
+  let y = g.map((_, i) => {
+    let s = 0, w = 0;
+    for (let k = -W; k <= W; k++) { const j = Math.max(0, Math.min(n - 1, i + k)), q = W + 1 - Math.abs(k); s += g[j] * q; w += q; }
+    return s / w;
+  });
+  const step = L.total / (n - 1), lim = 0.04 * step;
+  const pin = (i0, an) => {
+    const b = an && anchorBaseY(an);
+    if (b === null || b === undefined) return;
+    const d = b - y[i0], len = Math.max(110, Math.abs(d) / 0.03);
+    for (let i = 0; i < n; i++) { const t = (Math.abs(i - i0) * step) / len; if (t < 1) y[i] += d * (1 - t * t * (3 - 2 * t)); }
+  };
+  y = y.map((v) => v + elev);
+  pin(0, L.anchorA); pin(n - 1, L.anchorB);
+  if (r.bridge) { const a = y[0], b = y[n - 1]; y = y.map((_, i) => a + ((b - a) * i) / (n - 1)); return { r, L, y, deck: y.map(() => true), wet, n }; }
+  // 경사 제한: 역에 붙은 끝은 그대로 두고 나머지를 누른다
+  const fixA = !!L.anchorA, fixB = !!L.anchorB && !fixA;
+  for (let pass = 0; pass < 2; pass++) {
+    if (!fixB) for (let i = 1; i < n; i++) y[i] = Math.max(y[i - 1] - lim, Math.min(y[i - 1] + lim, y[i]));
+    if (!fixA) for (let i = n - 2; i >= 0; i--) y[i] = Math.max(y[i + 1] - lim, Math.min(y[i + 1] + lim, y[i]));
+    if (fixA || fixB) break;
+  }
+  const M = Math.ceil(10 / step);
+  const deck = y.map((v, i) => { if (elev > 0.5) return true; for (let k = -M; k <= M; k++) if (wet[Math.max(0, Math.min(n - 1, i + k))]) return true; return false; });
+  return { r, L, y, deck, wet, n };
+}
+// 상판 위를 지나는 구간들 [{ i0, i1, bridge }] — bridge = 강을 건너거나 다리로 정한 구간(교각 간격 40m), 아니면 고가(26m)
+export function railDeckRuns(plan) {
+  const { r, deck, wet, n } = plan, out = [];
+  for (let i = 0; i < n - 1; i++) {
+    if (!(deck[i] && deck[i + 1])) continue;
+    let j = i + 1;
+    while (j < n - 1 && deck[j + 1]) j++;
+    let w = !!r.bridge;
+    for (let k = i; k <= j; k++) if (wet[k]) w = true;
+    out.push({ i0: i, i1: j, bridge: w });
+    i = j;
+  }
+  return out;
+}
+// 상판 구간에서 d(raw m)만큼 간 자리 — 옆으로 o(-1 왼쪽 끝 ~ 1 오른쪽 끝), 상판에서 h 위
+export function railRunPoint(plan, run, d, o, h, out = 1.6) {
+  const { L, y } = plan, s0 = L.line[run.i0].s, s = Math.max(s0, Math.min(L.line[run.i1].s, s0 + d));
+  let i = run.i0;
+  while (i < run.i1 - 1 && L.line[i + 1].s < s) i++;
+  const a = L.line[i], b = L.line[i + 1], t = (s - a.s) / Math.max(1e-6, b.s - a.s), side = (k) => {
+    const c = L.secs[k], m = (c.l + c.r) / 2;
+    return railSide(L.line[k], m + ((c.r - c.l) / 2 + out) * o);
+  }, p = side(i), q = side(i + 1);
+  return [p[0] + (q[0] - p[0]) * t, y[i] + (y[i + 1] - y[i]) * t + h, p[1] + (q[1] - p[1]) * t];
+}
+export function railRunSize(plan, run) {
+  const c = plan.L.secs[(run.i0 + run.i1) >> 1];
+  return { total: plan.L.line[run.i1].s - plan.L.line[run.i0].s, half: (c.r - c.l) / 2 };
+}
+const DECK_D = 1.7; // 상판 두께
+// 땅 위 구간의 땅을 선로 높이로 다듬는 구역(TERRAIN_SHAPES와 같은 모양). 곧고 고른 곳은 길게, 굽은 곳은 짧게 자른다
+export function railTerrainShapes(plan) {
+  const { L, y, deck, n } = plan, out = [], pad = FENCE_OUT + 0.9;
+  const ok = (i, j) => {
+    for (let k = i + 1; k < j; k++) {
+      const t = (k - i) / (j - i), a = L.line[i], b = L.line[j], p = L.line[k];
+      const ex = a.x + (b.x - a.x) * t - p.x, ez = a.z + (b.z - a.z) * t - p.z;
+      if (Math.abs(-ex * p.uz + ez * p.ux) > 0.25 || Math.abs(y[i] + (y[j] - y[i]) * t - y[k]) > 0.06) return false;
+      if (Math.abs(L.secs[i].l + (L.secs[j].l - L.secs[i].l) * t - L.secs[k].l) > 0.3 || Math.abs(L.secs[i].r + (L.secs[j].r - L.secs[i].r) * t - L.secs[k].r) > 0.3) return false;
+    }
+    return true;
+  };
+  let i = 0;
+  while (i < n - 1) {
+    if (deck[i] && deck[i + 1]) { i++; continue; }
+    let j = i + 1;
+    while (j < n - 1 && !(deck[j] && deck[j + 1]) && j - i < 16 && ok(i, j + 1)) j++;
+    const q = (k, side) => [...railSide(L.line[k], side < 0 ? L.secs[k].l - pad : L.secs[k].r + pad), y[k]];
+    const endA = i === 0 || deck[i], endB = j === n - 1 || deck[j];
+    out.push({ name: "선로 터", pts: [q(i, -1), q(j, -1), q(j, 1), q(i, 1)], walls: true, edgeWalls: `1${endB ? 1 : 0}1${endA ? 1 : 0}`, meta: { rail: true } });
+    i = j;
+  }
+  return out;
+}
+// 울타리 토막(FENCES와 같은 모양). crossing[i] = 그 표본이 도로 건널목인가 → 건널목은 비운다
+export function railFences(plan, crossing, worldScale) {
+  const { r, L, y, deck, n } = plan, type = railVal(r, "fence"), side = railVal(r, "fenceSide"), out = [];
+  if (!type || type === "none") return out;
+  [[-1, "left"], [1, "right"]].forEach(([sg, nm]) => {
+    if (side !== "both" && side !== nm) return;
+    const q = (k) => railSide(L.line[k], sg < 0 ? L.secs[k].l - FENCE_OUT : L.secs[k].r + FENCE_OUT);
+    let i = 0;
+    while (i < n - 1) {
+      if (crossing[i] || crossing[i + 1]) { i++; continue; }
+      let j = i + 1;
+      while (j < n - 1 && j - i < 8 && !crossing[j + 1]) {
+        const a = q(i), b = q(j + 1), m = q((i + j + 1) >> 1), l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+        if (Math.abs((m[0] - a[0]) * (b[1] - a[1]) - (m[1] - a[1]) * (b[0] - a[0])) / l > 0.2) break;
+        j++;
+      }
+      const f = { a: q(i), b: q(j), type, rail: true };
+      if (deck[i] || deck[j]) { const y0 = y[i], y1 = y[j], a = f.a, l2 = (f.b[0] - a[0]) ** 2 + (f.b[1] - a[1]) ** 2 || 1; f.yAt = (x, z) => (y0 + (y1 - y0) * Math.max(0, Math.min(1, ((x - a[0]) * (f.b[0] - a[0]) + (z - a[1]) * (f.b[1] - a[1])) / l2))) * worldScale; }
+      out.push(f);
+      i = j;
+    }
+  });
+  return out;
+}
+
+let texCache = null;
+function railTextures(THREE) {
+  if (texCache) return texCache;
+  let seed = 11;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const mk = (w, h, f) => { const c = document.createElement("canvas"); c.width = w; c.height = h; f(c.getContext("2d")); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
+  const stones = (g, w, h, k) => { g.fillStyle = "#8b8378"; g.fillRect(0, 0, w, h); for (let i = 0; i < k; i++) { const v = 96 + rnd() * 110; g.fillStyle = `rgb(${v | 0},${(v * 0.96) | 0},${(v * 0.9) | 0})`; const s = 2 + rnd() * 4; g.fillRect(rnd() * w, rnd() * h, s, s * (0.6 + rnd() * 0.6)); } };
+  const ballast = mk(256, 256, (g) => stones(g, 256, 256, 5200));
+  // 가로 = 침목 길이 방향(3.9m), 세로 = 침목 4개(3.6m)
+  const sleeper = mk(256, 256, (g) => {
+    stones(g, 256, 256, 5200);
+    for (let i = 0; i < 4; i++) {
+      const y = i * 64 + 16;
+      g.fillStyle = "rgba(30,26,22,0.45)"; g.fillRect(14, y - 2, 228, 36);
+      g.fillStyle = "#a9a59c"; g.fillRect(16, y, 224, 30);
+      g.fillStyle = "rgba(255,255,255,0.16)"; g.fillRect(16, y, 224, 4);
+      g.fillStyle = "#5d5047"; [59, 197].forEach((x) => g.fillRect(x - 9, y + 6, 18, 18));
+    }
+  });
+  const board = mk(128, 128, (g) => { g.fillStyle = "#4d4c4b"; g.fillRect(0, 0, 128, 128); for (let i = 0; i < 1500; i++) { g.fillStyle = rnd() < 0.5 ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.12)"; g.fillRect(rnd() * 128, rnd() * 128, 2, 2); } g.fillStyle = "rgba(0,0,0,0.5)"; for (let i = 0; i < 4; i++) g.fillRect(0, i * 32, 128, 2); });
+  texCache = { ballast, sleeper, board };
+  return texCache;
+}
+let matCache = null;
+function railMaterials(THREE) {
+  if (matCache) return matCache;
+  const T = railTextures(THREE), M = (o) => new THREE.MeshStandardMaterial({ roughness: 0.9, ...o });
+  matCache = {
+    ballast: M({ map: T.ballast }), sleeper: M({ map: T.sleeper }), board: M({ map: T.board }),
+    railSide: M({ color: 0x6e4a38 }), railTop: M({ color: 0xc9ccd0, roughness: 0.35, metalness: 0.6 }),
+    deck: M({ color: 0xb4b1a8 }), pole: M({ color: 0x7c868d, roughness: 0.55, metalness: 0.4 }),
+  };
+  return matCache;
+}
+
+// 3D 모양 만들기. addMesh(mesh)로 장면에 넣는다(움직이지 않는 물체로 다뤄진다)
+export function buildRailway(plan, crossing, { THREE, worldScale: W, addMesh, groundRaw, onRoad = () => false }) {
+  const { r, L, y, deck, n } = plan, mats = railMaterials(THREE), CH = 60; // 표본 60개(약 240m)마다 메시를 나눈다
+  const nT = railVal(r, "tracks"), wires = [], runs = railDeckRuns(plan);
+  // 트러스교 안에서는 전차선이 트러스에 매달리므로 전철주를 세우지 않는다
+  const inTruss = (i) => r.bridgeStyle === "truss" && runs.some((q) => q.bridge && i >= q.i0 && i <= q.i1);
+  for (let c0 = 0; c0 < n - 1; c0 += CH) {
+    const c1 = Math.min(n - 1, c0 + CH), st = {};
+    const store = (k) => (st[k] ||= { p: [], n: [], u: [], i: [] });
+    // 네 점(a b c d, 바깥에서 보아 반시계)과 무늬 좌표
+    const quad = (k, a, b, c, d, uv) => {
+      const s = store(k), o = s.p.length / 3, e1 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], e2 = [d[0] - a[0], d[1] - a[1], d[2] - a[2]];
+      let nx = e1[1] * e2[2] - e1[2] * e2[1], ny = e1[2] * e2[0] - e1[0] * e2[2], nz = e1[0] * e2[1] - e1[1] * e2[0]; const l = Math.hypot(nx, ny, nz) || 1;
+      [a, b, c, d].forEach((q, i) => { s.p.push(q[0] * W, q[1] * W, q[2] * W); s.n.push(nx / l, ny / l, nz / l); s.u.push(...(uv ? uv[i] : [0, 0])); });
+      s.i.push(o, o + 1, o + 2, o, o + 2, o + 3);
+    };
+    // 두 표본 사이, 옆 거리 d0~d1을 높이 h0~h1로 잇는 위쪽 면
+    const at = (i, d, h) => { const q = railSide(L.line[i], d); return [q[0], y[i] + h, q[1]]; };
+    const strip = (k, i, d0a, d1a, d0b, d1b, h0, h1, uv) => quad(k, at(i, d0a, h0), at(i, d1a, h1), at(i + 1, d1b, h1), at(i + 1, d0b, h0), uv);
+    const box = (k, A, B, w, h) => { // A→B로 뻗는 네모 막대(raw)
+      const d = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], l = Math.hypot(...d) || 1, u = d.map((v) => v / l);
+      let sx = -u[2], sz = u[0]; const sl = Math.hypot(sx, sz); if (sl < 1e-3) { sx = 1; sz = 0; } else { sx /= sl; sz /= sl; }
+      const v = [u[1] * sz, u[2] * sx - u[0] * sz, -u[1] * sx], q = (P, a, b) => [P[0] + sx * w * a + v[0] * h * b, P[1] + v[1] * h * b, P[2] + sz * w * a + v[2] * h * b];
+      const c = [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]];
+      for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; quad(k, q(A, ...c[i]), q(A, ...c[j]), q(B, ...c[j]), q(B, ...c[i])); }
+    };
+    // 교각·고가 기둥(이 토막 안에 드는 것만)
+    runs.forEach((run) => {
+      const { total, half } = railRunSize(plan, run), m = Math.max(1, Math.round(total / (run.bridge ? 40 : 26)));
+      for (let k = 0; k < m; k++) {
+        const d = ((k + 0.5) / m) * total, s = L.line[run.i0].s + d;
+        if (s < L.line[c0].s || s >= L.line[c1].s) continue;
+        const kc = half > 11 ? 3 : half > 6 ? 2 : 1, w = run.bridge ? 2.8 : 2;
+        let any = false;
+        for (let c = 0; c < kc; c++) {
+          const o = kc === 1 ? 0 : (c / (kc - 1) - 0.5) * 1.3, q = railRunPoint(plan, run, d, o, -DECK_D, 0), g = groundRaw(q[0], q[2]);
+          if (q[1] - g < 1.5 || onRoad(q[0], q[2])) continue;
+          any = true;
+          box("deck", [q[0], g - 1, q[2]], [q[0], q[1], q[2]], w, w);
+        }
+        if (any) box("deck", railRunPoint(plan, run, d, -0.85, -DECK_D - 0.8, 0), railRunPoint(plan, run, d, 0.85, -DECK_D - 0.8, 0), w + 0.5, 1.6);
+      }
+    });
+    for (let i = c0; i < c1; i++) {
+      const a = L.secs[i], b = L.secs[i + 1], cr = crossing[i] && crossing[i + 1], v0 = L.line[i].s, v1 = L.line[i + 1].s;
+      if (cr) {
+        // 건널목: 레일 사이와 양옆을 고무판으로 덮는다(도로 면과 거의 같은 높이)
+        const h = RAIL_TOP - 0.05;
+        strip("board", i, a.l, a.r, b.l, b.r, h, h, [[a.l / 3, v0 / 3], [a.r / 3, v0 / 3], [b.r / 3, v1 / 3], [b.l / 3, v1 / 3]]);
+      } else {
+        const ea = [a.l], eb = [b.l];
+        for (let t = 0; t < nT; t++) { ea.push(a.off[t] - SLEEPER_HALF, a.off[t] + SLEEPER_HALF); eb.push(b.off[t] - SLEEPER_HALF, b.off[t] + SLEEPER_HALF); }
+        ea.push(a.r); eb.push(b.r);
+        for (let k = 0; k < ea.length - 1; k++) {
+          if (ea[k + 1] - ea[k] < 0.02 && eb[k + 1] - eb[k] < 0.02) continue;
+          if (k % 2) strip("sleeper", i, ea[k], ea[k + 1], eb[k], eb[k + 1], BED_Y, BED_Y, [[0, v0 / 3.6], [1, v0 / 3.6], [1, v1 / 3.6], [0, v1 / 3.6]]);
+          else strip("ballast", i, ea[k], ea[k + 1], eb[k], eb[k + 1], BED_Y, BED_Y, [[ea[k] / 5, v0 / 5], [ea[k + 1] / 5, v0 / 5], [eb[k + 1] / 5, v1 / 5], [eb[k] / 5, v1 / 5]]);
+        }
+        strip("ballast", i, a.l - 0.6, a.l, b.l - 0.6, b.l, -0.05, BED_Y, [[0, v0 / 5], [0.15, v0 / 5], [0.15, v1 / 5], [0, v1 / 5]]);
+        strip("ballast", i, a.r, a.r + 0.6, b.r, b.r + 0.6, BED_Y, -0.05, [[0, v0 / 5], [0.15, v0 / 5], [0.15, v1 / 5], [0, v1 / 5]]);
+      }
+      for (let t = 0; t < nT; t++) for (const g of [-RAIL_GAUGE / 2, RAIL_GAUGE / 2]) {
+        const p = a.off[t] + g, q = b.off[t] + g, w = 0.07, h0 = BED_Y, h1 = RAIL_TOP;
+        strip("railTop", i, p - w, p + w, q - w, q + w, h1, h1);
+        if (!cr) {
+          quad("railSide", at(i, p - w, h0), at(i, p - w, h1), at(i + 1, q - w, h1), at(i + 1, q - w, h0));
+          quad("railSide", at(i, p + w, h1), at(i, p + w, h0), at(i + 1, q + w, h0), at(i + 1, q + w, h1));
+        }
+      }
+      if (deck[i] && deck[i + 1]) {
+        const l0 = a.l - 1.6, r0 = a.r + 1.6, l1 = b.l - 1.6, r1 = b.r + 1.6, D = DECK_D;
+        strip("deck", i, l0, a.l - 0.6, l1, b.l - 0.6, 0, 0); strip("deck", i, a.r + 0.6, r0, b.r + 0.6, r1, 0, 0);
+        quad("deck", at(i, l0, -D), at(i, l0, 0), at(i + 1, l1, 0), at(i + 1, l1, -D)); quad("deck", at(i, r0, 0), at(i, r0, -D), at(i + 1, r1, -D), at(i + 1, r1, 0));
+        quad("deck", at(i, r0, -D), at(i, l0, -D), at(i + 1, l1, -D), at(i + 1, r1, -D));
+      }
+    }
+    // 자갈 바닥이 끝나는 단면
+    [[0, -1], [n - 1, 1]].forEach(([i, dir]) => {
+      if (i < c0 || i > c1 || (i === c1 && c1 !== n - 1)) return;
+      const a = L.secs[i], q = [at(i, a.l - 0.6, -0.4), at(i, a.r + 0.6, -0.4), at(i, a.r, BED_Y), at(i, a.l, BED_Y)];
+      quad("ballast", ...(dir < 0 ? q : [q[1], q[0], q[3], q[2]]), dir < 0 ? [[0, 0], [8, 0], [8, 0.15], [0, 0.15]] : [[8, 0], [0, 0], [0, 0.15], [8, 0.15]]);
+    });
+    // 전철주와 빔, 전차선
+    if (railVal(r, "wire") !== false) {
+      const every = 13; // 표본 13개 ≈ 52m
+      for (let i = c0; i < c1; i++) {
+        if (i % every !== 6 || crossing[i] || inTruss(i)) continue;
+        const a = L.secs[i], l = a.l + 0.7, rr = a.r - 0.7, H = 10.6, B = 9.4;
+        if (a.off[0] - l < 1.9 || rr - a.off[nT - 1] < 1.9) { /* 폭이 좁으면 바깥 */ }
+        const pl = Math.min(l, a.off[0] - 2.6), pr = Math.max(rr, a.off[nT - 1] + 2.6);
+        for (const d of [pl, pr]) box("pole", at(i, d, 0), at(i, d, H), 0.42, 0.42);
+        box("pole", at(i, pl, B), at(i, pr, B), 0.16, 0.16); box("pole", at(i, pl, B + 0.95), at(i, pr, B + 0.95), 0.16, 0.16);
+        const m = Math.max(2, Math.round((pr - pl) / 1.8));
+        for (let k = 0; k < m; k++) box("pole", at(i, pl + ((pr - pl) * k) / m, k % 2 ? B + 0.95 : B), at(i, pl + ((pr - pl) * (k + 1)) / m, k % 2 ? B : B + 0.95), 0.1, 0.1);
+        a.off.forEach((d) => box("pole", at(i, d, B), at(i, d, 7.4), 0.09, 0.09));
+      }
+      for (let i = c0; i < c1; i++) for (let t = 0; t < nT; t++) {
+        const p = L.secs[i].off[t], q = L.secs[i + 1].off[t], sag = (k) => 7.9 + 1.2 * Math.pow(Math.abs((((k - 6) / every) % 1 + 1) % 1 - 0.5) * 2, 2);
+        wires.push(...at(i, p, 7.4), ...at(i + 1, q, 7.4), ...at(i, p, sag(i)), ...at(i + 1, q, sag(i + 1)));
+        if (i % 3 === 0) wires.push(...at(i, p, 7.4), ...at(i, p, sag(i)));
+      }
+    }
+    Object.entries(st).forEach(([k, s]) => {
+      const g = new THREE.BufferGeometry();
+      g.setAttribute("position", new THREE.Float32BufferAttribute(s.p, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(s.n, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(s.u, 2)); g.setIndex(s.i);
+      const m = new THREE.Mesh(g, mats[k]);
+      m.name = `선로_${k}`; m.receiveShadow = true; m.castShadow = k === "deck";
+      if (k === "railTop" || k === "railSide") m.userData.noCollide = true; // 레일에 발이 걸리지 않게
+      addMesh(m);
+    });
+  }
+  if (wires.length) {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(wires.map((v) => v * W), 3));
+    const m = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0x2b2f33, transparent: true, opacity: 0.75 }));
+    m.name = "선로_전차선"; m.userData.noCollide = true;
+    addMesh(m);
+  }
+}

@@ -278,6 +278,31 @@ export function createShapePreview(ctx) {
         prevL = curL; prevR = curR;
       });
     });
+    // 🚆 선로: 자갈 바닥 띠와 레일(가는 띠) — 높이는 땅을 그대로 따라 대강 보여 준다(게임에서는 완만하게 고른다)
+    const railBed = [], railTop = [];
+    (ctx.getRails ? ctx.getRails() : []).forEach((R) => {
+      const yAt = (x, z) => heightAt(x, z) + (R.up || 0);
+      for (let k = 0; k < R.left.length - 1; k++) {
+        const a = R.left[k], b = R.right[k], c = R.right[k + 1], d = R.left[k + 1];
+        if (!inBox(a[0], a[1], 5) && !inBox(b[0], b[1], 5)) continue;
+        const ya = yAt(...a) + 0.35, yb = yAt(...b) + 0.35, yc = yAt(...c) + 0.35, yd = yAt(...d) + 0.35;
+        railBed.push(a[0], ya, a[1], b[0], yb, b[1], c[0], yc, c[1], a[0], ya, a[1], c[0], yc, c[1], d[0], yd, d[1]);
+        R.strips.forEach((S) => {
+          const p = S[k], q = S[k + 1], l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, nx = -(q[1] - p[1]) / l, nz = (q[0] - p[0]) / l;
+          const y0 = Math.max(yAt(...p), (ya + yb) / 2 - 0.35) + 0.6, y1 = Math.max(yAt(...q), (yc + yd) / 2 - 0.35) + 0.6;
+          [-1.05, 1.05].forEach((o) => { const P = (v, s) => [v[0] + nx * (o + s), v[1] + nz * (o + s)], A = P(p, -0.12), B = P(p, 0.12), C = P(q, 0.12), D = P(q, -0.12); railTop.push(A[0], y0, A[1], B[0], y0, B[1], C[0], y1, C[1], A[0], y0, A[1], C[0], y1, C[1], D[0], y1, D[1]); });
+        });
+      }
+    });
+    [[railBed, 0x8f857a, 2], [railTop, 0x4a3328, 3]].forEach(([arr, color, order]) => {
+      if (!arr.length) return;
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute("position", new THREE.Float32BufferAttribute(arr, 3));
+      geo.computeVertexNormals();
+      const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color, roughness: 0.9, side: THREE.DoubleSide }));
+      m.renderOrder = order;
+      root.add(m);
+    });
     if (roadPos.length) {
       const geo = new THREE.BufferGeometry();
       geo.setAttribute("position", new THREE.Float32BufferAttribute(roadPos, 3));

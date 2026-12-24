@@ -213,6 +213,18 @@
   .terrain-pt.selected { stroke: #fff; stroke-width: 3.5; }
   .terrain-txt { font: bold 12px sans-serif; fill: #111; paint-order: stroke; stroke: #fff; stroke-width: 3px; pointer-events: none; text-anchor: middle; }
   .terrain-off .terrain-ui { display: none; }
+  /* 🚆 선로 */
+  .rail-bed { fill: rgba(150, 136, 118, 0.55); stroke: #6d5f4e; stroke-width: 1.4; vector-effect: non-scaling-stroke; cursor: grab; pointer-events: all; touch-action: none; }
+  .rail-bed.elev { fill: rgba(176, 186, 198, 0.6); stroke: #54708c; stroke-dasharray: 7 4; }
+  .rail-bed.selected { fill: rgba(255, 200, 120, 0.55); stroke: #ff9d2e; stroke-width: 2.6; }
+  .rail-tie { fill: none; stroke: #d8d2c6; pointer-events: none; }
+  .rail-line { fill: none; stroke: #4a3328; vector-effect: non-scaling-stroke; pointer-events: none; }
+  .rail-fence { fill: none; stroke-width: 2; vector-effect: non-scaling-stroke; stroke-dasharray: 5 3; pointer-events: none; }
+  .rail-txt { font: 700 13px sans-serif; fill: #fff3df; paint-order: stroke; stroke: #4a3a28; stroke-width: 4px; text-anchor: middle; pointer-events: none; transform-box: fill-box; transform-origin: center; transform: scale(var(--icon-k, 1)); }
+  .rail-vtx { fill: #ffb457; stroke: #4a3a28; stroke-width: 2; cursor: grab; pointer-events: all; touch-action: none; transform-box: fill-box; transform-origin: center; transform: scale(var(--handle-k, 1)); }
+  .rail-mid { fill: #fff; fill-opacity: 0.9; stroke: #b3702a; stroke-width: 1.5; cursor: pointer; pointer-events: all; touch-action: none; transform-box: fill-box; transform-origin: center; transform: scale(var(--handle-k, 1)); }
+  .rail-anchor { fill: rgba(255, 157, 46, 0.35); stroke: #ff9d2e; stroke-width: 2; pointer-events: none; transform-box: fill-box; transform-origin: center; transform: scale(var(--icon-k, 1)); }
+  .dock-sub select { font: inherit; font-size: 13px; padding: 6px; border-radius: 7px; border: 1px solid #4a4f5b; background: #3a3f4b; color: #e8eaf0; max-width: 190px; }
   .fence-line { fill: none; stroke-width: calc(4px * var(--icon-k, 1)); stroke-linecap: round; pointer-events: none; }
   .fence-posts { fill: none; stroke: #111; stroke-width: calc(7px * var(--icon-k, 1)); pointer-events: none; }
   .fence-line.selected { stroke-width: calc(7px * var(--icon-k, 1)); filter: drop-shadow(0 0 3px #fff); }
@@ -558,6 +570,7 @@
     <div class="dock-sub" data-cat="place"><button id="addPlaceBtn">🏢 건물 추가</button> <button id="dupPlaceBtn" title="선택한 건물을 일정 거리 옆에 그대로 복사합니다 (Ctrl+D)" disabled>📋 건물 복사</button> <button id="addSubwayBtn" title="누른 뒤 도로를 클릭하면 누른 쪽 도로 가장자리에 지하철역 출입구가 놓입니다 — 가장 가까운 실제 역(data/subway_stations.tsv)의 역 이름·노선과 노선별 기본 모델이 자동으로 채워집니다. 같은 자리를 다시 누르면 반대편으로">🚇 지하철역 추가</button> <button id="addBusStopBtn" title="누른 뒤 도로를 클릭하면 같은 자리에서 우측 → 좌측 → 양쪽 순으로 버스정류장이 자동 배치됩니다 (도로 가장자리 2.5m · 1층 · asset_버스정류장.glb)">🚏 버스정류장 추가</button> <button id="addAptBtn" title="지도를 차례로 눌러 대형 구역을 그리세요(첫 점 클릭·Enter로 완료) — 15층 구축아파트 대단지, 5층 다세대 필로티 빌라 단지, 지상 주차·조경을 과부하 없는 InstancedMesh로 자동 생성합니다">🏢 아파트·빌라 단지</button> <button id="addFillZoneBtn" title="구역을 그리면 그 안에만 게임이 실제 성동구 주택가처럼 필로티 빌라(4·5층)·다가구·단독·연립·골목길·전봇대·주차 차를 자동으로 채웁니다. 오른쪽 패널에서 주택만 / 상가 섞기 / 5층 소규모 아파트 섞기 / 15층 구축 대단지 / 비우기를 고르세요. 지도를 차례로 눌러 꼭짓점을 찍고 첫 점·Enter로 완료. 위의 🛰️ 위성 주택가를 켜면 위성사진상 주택가(주황)가 보여요">🏘️ 자동 주택가 구역</button> <button id="addAreaZoneBtn" title="지도를 차례로 눌러(클릭-클릭-클릭) 구역을 그리고 이름(예: 금호파크힐스)을 붙이세요 — 집은 채우지 않고, 게임에서 이로이가 이 구역에 들어가면 '금호파크힐스에 도착했다' 메시지가 떠요. 첫 점·Enter로 완료">📛 구역 이름(도착 알림)</button> <button id="satDraftBtn" title="위성사진에서 저층 주택가로 보이는 곳(🛰️ 위성 주택가의 주황)을 큰길로 나눠 자동 주택가 구역 초안을 한꺼번에 만듭니다 — 초안은 구역 안에서도 위성상 주택가 칸만 채워요. 필요 없는 구역은 골라서 지우세요">🛰️ 위성 초안 만들기</button> <button id="satDraftClearBtn" title="위성 초안 구역(이름이 '위성 초안 N'인 것)을 모두 지웁니다 — 직접 그린 구역·이름을 바꾼 구역은 남아요">🧹 위성 초안 지우기</button></div>
     <div class="dock-sub" data-cat="nature"><button id="addParkBtn">🌳 공원 추가</button> <button id="addParkPolyBtn" title="지도를 차례로 눌러 공원 구역 꼭짓점을 찍습니다 — 가로세로 네모가 아니라 원하는 모양대로 그릴 수 있어요. 첫 점(큰 원) 클릭·Enter로 완료">🌳 공원 구역(다각형)</button> <button id="addTreeBtn">🌲 나무 추가</button></div>
     <div class="dock-sub" data-cat="fence"><button id="addFenceBtn" title="누른 뒤 지도를 차례로 누르면 그 점들을 따라 울타리가 이어집니다(Esc나 버튼을 다시 누르면 끝)">🧱 울타리 추가</button> <button id="addFortressBtn" title="한양도성 성곽을 그립니다 — 지도를 차례로 누르면 성벽+내부 산책로가 이어집니다. 그린 뒤 성벽을 클릭할 때마다 내부(산책로) / 외부가 전환됩니다">🏯 한양도성 성곽</button> <button id="addGyeongbokWallBtn" title="경복궁 성곽(궁장)을 그립니다 — 건춘문 실측 너비 6.0m · 높이 5.4m 체성 + 3D 맞배 기와지붕. 지도를 차례로 누르면 이어집니다">🏯 경복궁 성곽</button> <button id="fortressSideBtn" title="새로 그릴 한양도성 성곽의 내부(산책로) 방향을 미리 바꿉니다">🧭 내부(산책로): 왼쪽</button></div>
+    <div class="dock-sub" data-cat="rail"><button id="addRailBtn" title="지도를 차례로 눌러 선로가 지나갈 점을 찍습니다 — 점 사이는 부드러운 곡선으로 이어져요. 마지막 점을 한 번 더 누르거나 Enter·완료 버튼으로 끝">🚆 선로 추가</button> <label>선로 <select id="railNewTracks"></select></label> <label>울타리 <select id="railNewFence"></select></label></div>
     <div class="dock-sub" data-cat="water"><button id="addWaterBtn" title="지도를 차례로 눌러 물가(강이 차지할 영역)를 빙 둘러 그립니다 — 고도 구역처럼 점을 이어서 그려요. 첫 점을 다시 누르거나 Enter로 완료. 깊이·고수부지 폭은 오른쪽 패널에서(꼭짓점마다 따로도 가능). 강을 건너는 다리는 그 도로를 고른 뒤 패널의 '🌉 다리'를 켜세요.">💧 강 추가</button></div>
   </div>
   <div id="dockMain">
@@ -568,6 +581,7 @@
     <button type="button" class="dock-cat" data-cat="nature" title="공원·나무 (4)"><span class="ic">🌳</span><span>자연</span></button>
     <button type="button" class="dock-cat" data-cat="fence" title="울타리 (5)"><span class="ic">🧱</span><span>울타리</span></button>
     <button type="button" class="dock-cat" data-cat="water" title="강·다리 (6)"><span class="ic">💧</span><span>물</span></button>
+    <button type="button" class="dock-cat" data-cat="rail" title="선로·철교 (7)"><span class="ic">🚆</span><span>선로</span></button>
   </div>
 </div>
 <div id="exportModal" class="hidden">
@@ -1129,6 +1143,30 @@
     return out;
   }
 
+  // 선로: { name, pts: [[x, z], ...], tracks, gap, width?, fence, fenceSide, wire, elev, bridge, bridgeStyle } — 뜻은 railway.js 맨 위
+  function parseRailways(src) {
+    const out = [];
+    for (const raw of arrayBlock(src, "RAILWAYS").split("\n")) {
+      const line = raw.trim();
+      if (!line.startsWith("{")) continue;
+      const pm = line.match(/pts:\s*(\[\[[\s\S]*?\]\])/);
+      if (!pm) continue;
+      try {
+        const pts = JSON.parse(pm[1]).filter((p) => Array.isArray(p) && p.length >= 2).map((p) => [+p[0], +p[1]]);
+        if (pts.length < 2) continue;
+        const r = { name: grab(line, /name:\s*"([^"]*)"/, String) || "", pts };
+        ["tracks", "gap", "width", "elev"].forEach((k) => { const v = grab(line, new RegExp(`\\b${k}:\\s*([\\d.]+)`), Number); if (Number.isFinite(v)) r[k] = v; });
+        const f = grab(line, /\bfence:\s*"(\w+)"/, String); if (f) r.fence = f;
+        const fs = grab(line, /\bfenceSide:\s*"(both|left|right)"/, String); if (fs) r.fenceSide = fs;
+        if (/\bwire:\s*false/.test(line)) r.wire = false;
+        if (/\bbridge:\s*true/.test(line)) r.bridge = true;
+        const bs = grab(line, /\bbridgeStyle:\s*"(\w+)"/, String); if (bs && BRIDGE_STYLE_LABEL[bs]) r.bridgeStyle = bs;
+        out.push(r);
+      } catch (err) { /* 깨진 줄은 건너뜀 */ }
+    }
+    return out;
+  }
+
   // 자동 주택가 구역: { name, style: "town"|"oldapt"|"office"|"empty", shops, apts, offices, floors, pts }
   //   town = 주택가(shops: 큰길가 상가·1층 가게 섞기, apts: 5층 소규모 아파트 섞기, offices: 사무 빌딩 섞기 "few"|"some"|"many"),
   //   office = 사무 구역, floors = 사무 빌딩 층수 [최저, 최고](3~30), oldapt = 15층 구축 대단지, empty = 비우기
@@ -1205,6 +1243,7 @@
   const INTERSECTION_ZONES = parseIntersectionZones(dataText);
   const APT_COMPLEXES = parseAptComplexes(dataText);
   const WATERS = parseWaters(dataText);
+  const RAILWAYS = parseRailways(dataText);
   const FILL_ZONES = parseFillZones(dataText);
   const GROUND_ZONES = parseGroundZones(dataText);
   let autoRiverCount = null; // river_data.js(자동 하천) 개수 — null=불러오는 중, 0=없음, >0=있음
@@ -1623,6 +1662,8 @@
   svg.appendChild(landuseLayer);
   svg.appendChild(sidewalkLayer);
   svg.appendChild(roadLayer);
+  const railLayer = el("g", { class: "editor-layer layer-road" }); // 선로 — 도로 위, 스카이뷰 아래
+  svg.appendChild(railLayer);
   const zoneLayer = el("g", { class: "editor-layer layer-road" }); // 교차로 구역 — 도로 위, 스카이뷰 아래
   svg.appendChild(zoneLayer);
   svg.appendChild(skyLayer);
@@ -1650,6 +1691,8 @@
   const parkPolyNodes = []; // 다각형(점 찍어서 그리는) 공원 — { park, g, poly, label, handles }
   let pendingParkPoly = null; // add-park-poly 모드에서 찍고 있는 꼭짓점들 [[x, z], ...]
   const waterNodes = []; // 강(물) — { water, g, bank, band, line, hit, label, handles }
+  const railNodes = []; // { rail, g, handles }
+  let pendingRail = null; // add-rail 모드에서 찍고 있는 점들 [[x, z], ...]
   let pendingWater = null; // add-water 모드에서 찍고 있는 중심선 점들 [[x, z], ...]
   const treeNodes = []; // { tree, dot, hit }
   const crossNodes = []; // { cw, g, dot, text, hit, uid } — CROSSWALKS(길 중간 횡단보도·신호등)마다 하나
@@ -2407,7 +2450,7 @@
   // ── 울타리(FENCES): 종류별 색 선 + 기둥 간격 눈금. 고르면 양 끝 손잡이로 늘이고, 선을 끌면 통째로 옮긴다 ──
   let FT = null;
   try {
-    FT = await import("./fence_types.js?v=20261220a");
+    FT = await import("./fence_types.js?v=20261224a");
   } catch (err) {
     console.warn("fence_types.js를 못 불러왔어요", err);
   }
@@ -2503,6 +2546,185 @@
     [[node.handleA, ax, ay], [node.handleB, bx, by]].forEach(([h, x, y]) => { h.setAttribute("cx", x.toFixed(1)); h.setAttribute("cy", y.toFixed(1)); });
   }
   FENCES.forEach(addFenceNode);
+
+  // ── 🚆 선로(RAILWAYS, railway.js): 점을 찍어 잇는 곡선. 선로 수·간격·폭·울타리·고가·다리는 오른쪽 패널에서 ──
+  let RAIL = null;
+  try { RAIL = await import("./railway.js?v=20261224a"); } catch (err) { console.warn("railway.js를 못 불러왔어요", err); }
+  const railNew = { tracks: 2, fence: "rail_chain" }; // 새로 그리는 선로의 처음 값(아래 도구 막대에서 고른다)
+  // 선로에 쓸 수 있는 울타리(성곽은 뺀다) — 선로용을 앞에
+  const RAIL_FENCES = [["none", "없음"], ...Object.entries(FENCE_TYPES).filter(([, t]) => !t.isFortress).sort((a, b) => (b[0].startsWith("rail_") ? 1 : 0) - (a[0].startsWith("rail_") ? 1 : 0)).map(([k, t]) => [k, t.name || k])];
+  {
+    const st = document.getElementById("railNewTracks"), sf = document.getElementById("railNewFence");
+    for (let i = 1; i <= (RAIL ? RAIL.RAIL_MAX_TRACKS : 8); i++) st.appendChild(new Option(`${i}개`, i));
+    RAIL_FENCES.forEach(([k, n]) => sf.appendChild(new Option(n, k)));
+    st.value = railNew.tracks; sf.value = railNew.fence;
+    st.addEventListener("change", () => { railNew.tracks = +st.value; drawPendingRail(); });
+    sf.addEventListener("change", () => { railNew.fence = sf.value; });
+  }
+  function railAnchors() { return RAIL ? RAIL.railStationAnchors(PLACES) : []; }
+  const railPath = (pts) => pts.map(([x, z], i) => { const [px, py] = rawToPx(x, z); return `${i ? "L" : "M"}${px.toFixed(1)} ${py.toFixed(1)}`; }).join("");
+  // 선로 끝을 역 선로 끝이나 다른 선로 끝에 붙인다
+  function snapRailPoint(rx, rz, self) {
+    const lim = Math.max(8, (COARSE ? 26 : 16) / zoom * SCALE);
+    let best = null, bd = lim;
+    const tryPt = (x, z, label) => { const d = Math.hypot(x - rx, z - rz); if (d < bd) { bd = d; best = { p: [Math.round(x * 10) / 10, Math.round(z * 10) / 10], label }; } };
+    railAnchors().forEach((a) => tryPt(a.x, a.z, a.name));
+    RAILWAYS.forEach((r) => { if (r === self) return; [r.pts[0], r.pts[r.pts.length - 1]].forEach((p) => tryPt(p[0], p[1], r.name || "다른 선로")); });
+    return best || { p: [Math.round(rx * 10) / 10, Math.round(rz * 10) / 10], label: null };
+  }
+  function updateRailVisual(node) {
+    const r = node.rail, g = node.g, isSel = !!(selected && selected.kind === "rail" && selected.ref === node);
+    g.innerHTML = "";
+    node.handles.innerHTML = "";
+    if (!RAIL) return;
+    const L = RAIL.railLayout(r, railAnchors());
+    if (!L) return;
+    const bed = el("path", { class: `rail-bed${RAIL.railVal(r, "elev") > 0.5 || r.bridge ? " elev" : ""}${isSel ? " selected" : ""}`, d: railPath(RAIL.railOutline(L)) + "Z" });
+    g.appendChild(bed);
+    const px = 1 / SCALE;
+    for (let i = 0; i < RAIL.railVal(r, "tracks"); i++) {
+      const line = RAIL.railTrackLine(L, i), d = railPath(line);
+      g.appendChild(el("path", { class: "rail-tie", d, "stroke-width": (3.6 * px).toFixed(2), "stroke-dasharray": `${(0.6 * px).toFixed(2)} ${(0.6 * px).toFixed(2)}` }));
+      [-1, 1].forEach((sd) => g.appendChild(el("path", { class: "rail-line", "stroke-width": 1.1, d: railPath(L.line.map((p, k) => RAIL.railSide(p, L.secs[k].off[i] + (sd * RAIL.RAIL_GAUGE) / 2))) })));
+    }
+    const ft = RAIL.railVal(r, "fence"), sideV = RAIL.railVal(r, "fenceSide");
+    if (ft !== "none") [["left", "l", -0.9], ["right", "r", 0.9]].forEach(([nm, k, o]) => {
+      if (sideV !== "both" && sideV !== nm) return;
+      g.appendChild(el("path", { class: "rail-fence", stroke: (FENCE_TYPES[ft] || {}).editorColor || "#b8c4cc", d: railPath(L.line.map((p, q) => RAIL.railSide(p, L.secs[q][k] + o))) }));
+    });
+    const mid = L.line[L.line.length >> 1], [tx, ty] = rawToPx(mid.x, mid.z);
+    const label = el("text", { class: "rail-txt", x: tx.toFixed(1), y: ty.toFixed(1) });
+    label.textContent = r.name || `선로 ${RAIL.railVal(r, "tracks")}개`;
+    g.appendChild(label);
+    bed.addEventListener("pointerdown", (ev) => startRailDrag(ev, node));
+    wireHoverTip(bed, () => `🚆 ${r.name || "선로"} · 선로 ${RAIL.railVal(r, "tracks")}개 · 폭 ${RAIL.railWidth(r)}m · 길이 ${Math.round(L.total)}m`);
+    if (!isSel) return;
+    r.pts.forEach((p, i) => {
+      if (i < r.pts.length - 1) { // 두 점 사이 가운데의 흰 점 = 점 추가
+        const q = r.pts[i + 1], c = L.line.reduce((b, v) => (Math.abs(Math.hypot(v.x - p[0], v.z - p[1]) - Math.hypot(v.x - q[0], v.z - q[1])) + Math.hypot(v.x - (p[0] + q[0]) / 2, v.z - (p[1] + q[1]) / 2) * 0.5 < b.d ? { d: Math.abs(Math.hypot(v.x - p[0], v.z - p[1]) - Math.hypot(v.x - q[0], v.z - q[1])) + Math.hypot(v.x - (p[0] + q[0]) / 2, v.z - (p[1] + q[1]) / 2) * 0.5, v } : b), { d: Infinity, v: L.line[0] }).v;
+        const [mx, my] = rawToPx(c.x, c.z), m = el("circle", { class: "rail-mid", cx: mx.toFixed(1), cy: my.toFixed(1), r: 6 });
+        m.addEventListener("pointerdown", (ev) => {
+          if (mode !== "select") return;
+          ev.stopPropagation();
+          checkpoint();
+          r.pts.splice(i + 1, 0, [Math.round(c.x * 10) / 10, Math.round(c.z * 10) / 10]);
+          updateRailVisual(node);
+          startRailPointDrag(ev, node, i + 1, true);
+        });
+        node.handles.appendChild(m);
+      }
+      const [hx, hy] = rawToPx(p[0], p[1]), h = el("circle", { class: "rail-vtx", cx: hx.toFixed(1), cy: hy.toFixed(1), r: 8 });
+      h.addEventListener("pointerdown", (ev) => startRailPointDrag(ev, node, i));
+      node.handles.appendChild(h);
+    });
+  }
+  function selectRailNode(node) {
+    clearSelectionVisual();
+    selected = { kind: "rail", ref: node };
+    updateRailVisual(node);
+    renderPanel();
+  }
+  function railDragLoop(onMove, onEnd) {
+    let raf = 0, last = null;
+    const run = () => { raf = 0; if (last) onMove(...last); };
+    const move = (mev) => { if (mev.pointerType === "mouse" && !mev.buttons) { up(); return; } const pt = svgPoint(mev); last = pxToRaw(pt.x, pt.y); if (!raf) raf = requestAnimationFrame(run); };
+    const up = () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", up); if (raf) { cancelAnimationFrame(raf); run(); } onEnd(); };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
+  }
+  function startRailDrag(ev, node) {
+    if (mode !== "select") return;
+    ev.stopPropagation();
+    ev.preventDefault();
+    const pt0 = svgPoint(ev), [sx, sz] = pxToRaw(pt0.x, pt0.y), orig = node.rail.pts.map((p) => [...p]);
+    const was = selected && selected.kind === "rail" && selected.ref === node;
+    if (!was) selectRailNode(node);
+    let moved = false;
+    railDragLoop((x, z) => {
+      const dx = x - sx, dz = z - sz;
+      if (!moved && Math.hypot(dx, dz) / SCALE * zoom < 5) return;
+      if (!moved) { moved = true; checkpoint(); }
+      node.rail.pts = orig.map(([a, b]) => [Math.round((a + dx) * 10) / 10, Math.round((b + dz) * 10) / 10]);
+      updateRailVisual(node);
+    }, () => { if (moved) renderPanel(); });
+  }
+  function startRailPointDrag(ev, node, i, fresh) {
+    if (mode !== "select") return;
+    ev.stopPropagation();
+    ev.preventDefault();
+    let moved = !!fresh, snap = null;
+    const r = node.rail;
+    railDragLoop((x, z) => {
+      if (!moved) { moved = true; checkpoint(); }
+      if (i === 0 || i === r.pts.length - 1) { snap = snapRailPoint(x, z, r); r.pts[i] = snap.p; }
+      else r.pts[i] = [Math.round(x * 10) / 10, Math.round(z * 10) / 10];
+      updateRailVisual(node);
+    }, () => { if (moved) renderPanel(); if (snap && snap.label) toast(`🧲 ${snap.label}에 붙였어요.`); });
+  }
+  function deleteRail(node) {
+    const i = RAILWAYS.indexOf(node.rail);
+    if (i !== -1) RAILWAYS.splice(i, 1);
+    const ni = railNodes.indexOf(node);
+    if (ni !== -1) railNodes.splice(ni, 1);
+    node.g.remove();
+    node.handles.remove();
+    selected = null;
+    renderPanel();
+    toast("선로를 지웠어요.");
+  }
+  function addRailNode(rail) {
+    const node = { rail, g: el("g", {}), handles: el("g", {}), uid: ++fenceUid };
+    railLayer.appendChild(node.g);
+    handleLayer.appendChild(node.handles);
+    railNodes.push(node);
+    updateRailVisual(node);
+    return node;
+  }
+  RAILWAYS.forEach(addRailNode);
+  // 3D 미리보기용: 선로마다 바닥 띠(가운데 선 + 폭)와 울타리 토막
+  function railPreview() {
+    const beds = [], fences = [];
+    if (RAIL) RAILWAYS.forEach((r) => {
+      const L = RAIL.railLayout(r, railAnchors());
+      if (!L) return;
+      const n = L.line.length, up = RAIL.railVal(r, "elev");
+      beds.push({ up, strips: Array.from({ length: RAIL.railVal(r, "tracks") }, (_, i) => RAIL.railTrackLine(L, i)), left: L.line.map((p, k) => RAIL.railSide(p, L.secs[k].l)), right: L.line.map((p, k) => RAIL.railSide(p, L.secs[k].r)) });
+      if (!up && !r.bridge) fences.push(...RAIL.railFences({ r, L, y: new Array(n).fill(0), deck: new Array(n).fill(false), n }, new Array(n).fill(false), 1));
+    });
+    return { beds, fences };
+  }
+  function drawPendingRail() {
+    if (mode !== "add-rail") return;
+    pendingLayer.innerHTML = "";
+    railAnchors().forEach((a) => { const [x, y] = rawToPx(a.x, a.z); pendingLayer.appendChild(el("circle", { class: "rail-anchor", cx: x.toFixed(1), cy: y.toFixed(1), r: 13 })); });
+    if (!pendingRail || !pendingRail.length) return;
+    if (pendingRail.length >= 2 && RAIL) {
+      const L = RAIL.railLayout({ pts: pendingRail, tracks: railNew.tracks }, railAnchors());
+      if (L) {
+        pendingLayer.appendChild(el("path", { d: railPath(RAIL.railOutline(L)) + "Z", fill: "rgba(255, 180, 87, 0.35)", stroke: "#ffb457", "stroke-width": 2, "stroke-dasharray": "6 4", "pointer-events": "none" }));
+        for (let i = 0; i < railNew.tracks; i++) pendingLayer.appendChild(el("path", { d: railPath(RAIL.railTrackLine(L, i)), fill: "none", stroke: "#4a3328", "stroke-width": 1.6, "pointer-events": "none" }));
+      }
+    }
+    pendingRail.forEach(([x, z], i) => {
+      const [px, py] = rawToPx(x, z);
+      pendingLayer.appendChild(el("circle", { cx: px.toFixed(1), cy: py.toFixed(1), r: i === pendingRail.length - 1 ? 9 : 6, fill: i === pendingRail.length - 1 ? "#ffb457" : "#fff", stroke: "#4a3a28", "stroke-width": 2, "pointer-events": "none" }));
+    });
+  }
+  function finishPendingRail() {
+    if (!pendingRail || pendingRail.length < 2) { toast("점을 2개 이상 찍어야 선로가 만들어져요."); return; }
+    checkpoint();
+    const rail = { name: `선로 ${RAILWAYS.length + 1}`, pts: pendingRail.map((p) => [...p]), tracks: railNew.tracks, fence: railNew.fence };
+    // 역 선로에 붙였으면 선로 수를 역과 맞춘다(그래야 레일이 하나씩 이어진다)
+    const an = railAnchors().find((a) => [rail.pts[0], rail.pts[rail.pts.length - 1]].some((p) => Math.hypot(p[0] - a.x, p[1] - a.z) < 1));
+    if (an) rail.tracks = an.tracks.length;
+    RAILWAYS.push(rail);
+    const node = addRailNode(rail);
+    pendingRail = null;
+    setMode("add-rail"); // 끄고 select 모드로
+    selectRailNode(node);
+    toast(an ? `🚆 ${an.name}에 이어서 선로 ${rail.tracks}개를 놓았어요.` : "🚆 선로를 놓았어요 — 패널에서 선로 수·폭·울타리·다리를 고치세요.");
+  }
 
   // ── 지형 높이 점(TERRAIN_POINTS): 층 숫자를 색(파랑 낮음 → 빨강 높음)과 글씨로 보여 주고, 끌어서 옮긴다 ──
   const terrainNodes = []; // { pt, dot, txt, uid }
@@ -3353,7 +3575,7 @@
       if (!preview3d) {
         preview3dLoading = true;
         try {
-          const mod = await import("./editor_preview3d.js?v=20261222a");
+          const mod = await import("./editor_preview3d.js?v=20261224a");
           preview3d = mod.createShapePreview({
             host: document.getElementById("main"),
             before: sidePanelEl,
@@ -3362,10 +3584,11 @@
             getShapes: () => TERRAIN_SHAPES,
             getRoads: () => ROADS,
             roadPolyline: (seg) => shapeRoadRawPolyline(seg),
-            getFences: () => FENCES,
+            getFences: () => [...FENCES, ...railPreview().fences],
+            getRails: () => railPreview().beds,
             getPlaces: () => PLACES,
             getFocus: preview3dFocus,
-            signature: () => JSON.stringify(TERRAIN_SHAPES) + "|" + ROADS.length + "|" + JSON.stringify(FENCES) + "|" + JSON.stringify(PLACES.map((p) => [p.x, p.z, p.rotationDeg, p.scaleRatio, p.model])),
+            signature: () => JSON.stringify(TERRAIN_SHAPES) + "|" + ROADS.length + "|" + JSON.stringify(FENCES) + JSON.stringify(RAILWAYS) + "|" + JSON.stringify(PLACES.map((p) => [p.x, p.z, p.rotationDeg, p.scaleRatio, p.model])),
             onPickShape: (si) => { const n = shapeNodes.find((q) => q.shape === TERRAIN_SHAPES[si]); if (n) selectShapeNode(n); },
             onAdjustShapeHeight: (si, d) => {
               const n = shapeNodes.find((q) => q.shape === TERRAIN_SHAPES[si]);
@@ -4735,6 +4958,7 @@
     if (selected.kind === "groundzone") { const n = selected.ref; selected = null; updateGroundZoneVisual(n); return; }
     if (selected.kind === "parkpoly") { const n = selected.ref; selected = null; updateParkPolyVisual(n); return; }
     if (selected.kind === "water") { const n = selected.ref; selected = null; updateWaterVisual(n); return; }
+    if (selected.kind === "rail") { const n = selected.ref; selected = null; updateRailVisual(n); return; }
     if (selected.kind === "fence") {
       selected.ref.line.classList.remove("selected");
       selected.ref.handleA.setAttribute("visibility", "hidden");
@@ -4888,7 +5112,7 @@
     const key = selected ? selected.kind + ":" + (selected.ref.id ?? selected.ref.index ?? selected.ref.uid ?? "") + ":" + (selected.ref.seg ? ROADS.indexOf(selected.ref.seg) : "") : null;
     if (key !== lastPanelKey) setPanelCollapsed(!selected);
     lastPanelKey = key;
-    panelTitle.textContent = !selected ? "편집 패널" : selected.kind === "place" ? `🏢 ${selected.ref.name}` : selected.kind === "road" ? "🛣️ 도로" : selected.kind === "park" ? "🌳 공원" : selected.kind === "parkpoly" ? "🌳 공원 구역(다각형)" : selected.kind === "crosswalk" ? "🚦 횡단보도·신호등" : selected.kind === "fence" ? "🧱 울타리" : selected.kind === "terrain" ? "⛰ 지형 높이" : selected.kind === "shape" ? "⛰ 평지·경사 구역" : selected.kind === "izone" ? "⭕ 교차로 구역" : selected.kind === "apt" ? "🅿️ 아파트 단지(지상)" : selected.kind === "fillzone" ? (selected.ref.zone.style === "area" ? "📛 구역 이름(도착 알림)" : "🏘️ 자동 주택가 구역") : selected.kind === "groundzone" ? "🏯 바닥 구역" : selected.kind === "water" ? "💧 강(물)" : "🌲 나무";
+    panelTitle.textContent = !selected ? "편집 패널" : selected.kind === "place" ? `🏢 ${selected.ref.name}` : selected.kind === "road" ? "🛣️ 도로" : selected.kind === "park" ? "🌳 공원" : selected.kind === "parkpoly" ? "🌳 공원 구역(다각형)" : selected.kind === "crosswalk" ? "🚦 횡단보도·신호등" : selected.kind === "fence" ? "🧱 울타리" : selected.kind === "terrain" ? "⛰ 지형 높이" : selected.kind === "shape" ? "⛰ 평지·경사 구역" : selected.kind === "izone" ? "⭕ 교차로 구역" : selected.kind === "apt" ? "🅿️ 아파트 단지(지상)" : selected.kind === "fillzone" ? (selected.ref.zone.style === "area" ? "📛 구역 이름(도착 알림)" : "🏘️ 자동 주택가 구역") : selected.kind === "groundzone" ? "🏯 바닥 구역" : selected.kind === "water" ? "💧 강(물)" : selected.kind === "rail" ? "🚆 선로" : "🌲 나무";
     panelBody.innerHTML = "";
     if (!selected) {
       panelBody.innerHTML = '<p class="empty">건물(원)·도로(선)·공원(초록 네모)·나무(초록 점)·신호등(파란 점)·울타리(하늘색 선)·구역을 클릭해서 선택하세요.<br><br><b>조작</b><br>· 휠 = 확대/축소 · 오른쪽(가운데) 버튼 끌기 = 지도 이동<br>· Esc = 도구 끄기 → 한 번 더 누르면 선택 해제<br>· 아래 도구 막대: 1 도로 · 2 지형 · 3 건물 · 4 자연 · 5 울타리<br>· Tab 또는 위의 🗺 2D / 🧊 3D = 3D로 보기(게임과 같은 단차·건물 모델)<br><br><b>구역 높이</b><br>· 구역을 고르면 가운데 초록 ↕ 손잡이 — 위아래로 끌면 높이가 바뀌어요(Shift = 미세)<br>· 꼭짓점 위에서 휠 = 그 꼭짓점 높이 ±0.1m(Shift ±1m)<br>· 3D 화면 오른쪽 아래 −1/−0.1/+0.1/+1 버튼으로도 바꿀 수 있어요</p>';
@@ -5514,6 +5738,59 @@
       bridgeNote.textContent = "🌉 이 강을 건너는 다리를 놓으려면: 강을 가로지르는 도로를 그린 뒤 그 도로를 골라 패널의 \"🌉 다리\" 를 켜세요. 도로가 강 쪽으로 꺼지지 않고 평평하게 지나가며 교각이 자동으로 생깁니다.";
       panelBody.appendChild(bridgeNote);
       panelBody.appendChild(deleteButton(() => deleteWater(node), "🗑 이 강 삭제"));
+    } else if (selected.kind === "rail") {
+      const node = selected.ref, r = node.rail;
+      const redo = () => { updateRailVisual(node); };
+      const info = document.createElement("p");
+      info.className = "note";
+      const refreshInfo = () => {
+        const L = RAIL && RAIL.railLayout(r, railAnchors());
+        if (!L) return;
+        const ends = [["첫 점", L.anchorA], ["끝 점", L.anchorB]].filter(([, a]) => a).map(([n, a]) => `${n}은 ${a.name}에 ${a.tracks.length === RAIL.railVal(r, "tracks") ? "이어져 있어요" : `붙어 있는데 선로 수가 달라요(역은 ${a.tracks.length}개)`}`);
+        info.textContent = `길이 ${Math.round(L.total)}m · 바닥 폭 ${RAIL.railWidth(r)}m${ends.length ? " · " + ends.join(" · ") : ""}`;
+      };
+      panelBody.appendChild(fieldText("이름", r.name || "", (v) => { r.name = v; redo(); }));
+      panelBody.appendChild(info);
+      const pick = (label, options, cur, onPick, note) => {
+        const wrap = document.createElement("div"); wrap.className = "field";
+        const lab = document.createElement("label"); lab.textContent = label; wrap.appendChild(lab);
+        const sel = document.createElement("select"); sel.style.cssText = "width:100%; padding:6px; font:inherit;";
+        options.forEach(([v, t]) => sel.appendChild(new Option(t, v, false, v === cur)));
+        sel.addEventListener("change", () => { checkpoint(); onPick(sel.value); redo(); renderPanel(); });
+        wrap.appendChild(sel);
+        if (note) { const n = document.createElement("div"); n.className = "note"; n.textContent = note; wrap.appendChild(n); }
+        return wrap;
+      };
+      const check = (text, on, onSet) => {
+        const wrap = document.createElement("label"); wrap.className = "field"; wrap.style.cssText = "display:flex; align-items:center; gap:8px; cursor:pointer;";
+        const box = document.createElement("input"); box.type = "checkbox"; box.checked = on; box.style.cssText = "width:18px; height:18px; flex:none;";
+        box.addEventListener("change", () => { checkpoint(); onSet(box.checked); redo(); renderPanel(); });
+        const t = document.createElement("span"); t.textContent = text; wrap.append(box, t);
+        return wrap;
+      };
+      panelBody.appendChild(pick("선로 수", Array.from({ length: RAIL.RAIL_MAX_TRACKS }, (_, i) => [String(i + 1), `${i + 1}개`]), String(RAIL.railVal(r, "tracks")), (v) => { r.tracks = +v; if (r.width && r.width < RAIL.railAutoWidth(r)) delete r.width; }));
+      panelBody.appendChild(fieldNum("선로 사이 간격 (m)", RAIL.railVal(r, "gap"), (v) => { if (v >= RAIL.RAIL_GAP_MIN && v <= 40) { r.gap = Math.round(v * 10) / 10; redo(); refreshInfo(); } }, { step: "0.5", note: `옆 선로 가운데까지의 거리예요. 가장 좁게는 ${RAIL.RAIL_GAP_MIN}m, 보통 6m.` }));
+      panelBody.appendChild(fieldNum("바닥 전체 너비 (m)", RAIL.railWidth(r), (v) => { const auto = RAIL.railAutoWidth(r); if (v > auto + 0.05 && v <= 200) r.width = Math.round(v * 10) / 10; else delete r.width; redo(); refreshInfo(); }, { step: "1", note: `자갈 바닥의 폭이에요. 선로가 들어갈 최소 폭(지금 ${RAIL.railAutoWidth(r)}m)보다 넓게만 바뀌어요.` }));
+      panelBody.appendChild(pick("울타리 종류", RAIL_FENCES, RAIL.railVal(r, "fence"), (v) => { r.fence = v; }));
+      if (RAIL.railVal(r, "fence") !== "none") panelBody.appendChild(pick("울타리 위치", [["both", "양쪽"], ["left", "왼쪽만"], ["right", "오른쪽만"]], RAIL.railVal(r, "fenceSide"), (v) => { if (v === "both") delete r.fenceSide; else r.fenceSide = v; }, "첫 점에서 끝 점으로 갈 때 기준이에요."));
+      panelBody.appendChild(check("⚡ 전철주와 전차선", r.wire !== false, (on) => { if (on) delete r.wire; else r.wire = false; }));
+      panelBody.appendChild(check("🌉 처음부터 끝까지 다리로 (강을 건너는 구간은 안 켜도 자동으로 다리가 돼요)", !!r.bridge, (on) => { if (on) r.bridge = true; else delete r.bridge; }));
+      panelBody.appendChild(pick("🌉 다리 모양", Object.entries(BRIDGE_STYLE_LABEL), r.bridgeStyle || "girder", (v) => { if (v === "girder") delete r.bridgeStyle; else r.bridgeStyle = v; }, "다리인 구간에만 보여요. 트러스교가 한강철교 느낌이에요."));
+      panelBody.appendChild(fieldNum("땅에서 띄우기 (m · 고가 선로)", RAIL.railVal(r, "elev"), (v) => { if (v >= 0 && v <= 60) { if (v > 0) r.elev = Math.round(v * 10) / 10; else delete r.elev; redo(); } }, { step: "1", note: "0이면 땅 위(도로와 만나면 건널목). 12 정도면 도로 위로 지나가는 고가가 돼요." }));
+      const tip = document.createElement("p");
+      tip.className = "note";
+      tip.textContent = "주황 점을 끌면 모양이 바뀌고, 흰 점을 누르면 점이 늘어나요. 끝 점은 왕십리역 선로 끝이나 다른 선로 끝 가까이 가면 딱 붙어요.";
+      panelBody.appendChild(tip);
+      const ptWrap = document.createElement("div");
+      ptWrap.className = "field"; ptWrap.style.cssText = "display:flex; flex-wrap:wrap; gap:4px;";
+      r.pts.forEach((_, i) => {
+        const b = document.createElement("button"); b.type = "button"; b.textContent = `점 ${i + 1} ✕`; b.title = "이 점 지우기"; b.disabled = r.pts.length <= 2; b.style.cssText = "padding:4px 7px; font:inherit; font-size:12px;";
+        b.addEventListener("click", () => { checkpoint(); r.pts.splice(i, 1); redo(); renderPanel(); });
+        ptWrap.appendChild(b);
+      });
+      panelBody.appendChild(ptWrap);
+      refreshInfo();
+      panelBody.appendChild(deleteButton(() => { checkpoint(); deleteRail(node); }, "🗑 이 선로 삭제"));
     } else if (selected.kind === "crosswalk") {
       const node = selected.ref;
       const k = CROSSWALKS.indexOf(node.cw);
@@ -6618,6 +6895,7 @@
     "add-fillzone": document.getElementById("addFillZoneBtn"),
     "add-groundzone": document.getElementById("addGroundZoneBtn"),
     "add-water": document.getElementById("addWaterBtn"),
+    "add-rail": document.getElementById("addRailBtn"),
     "add-tree": document.getElementById("addTreeBtn"),
     "add-signal": document.getElementById("addSignalBtn"),
     "add-fence": document.getElementById("addFenceBtn"),
@@ -6640,6 +6918,7 @@
     "add-fillzone": "자동 주택가를 채울 구역을 그리세요 — 지도를 차례로 눌러 꼭짓점을 찍고 첫 점(큰 원) 클릭·Enter로 완료, Esc로 취소. (🛰️ 위성 주택가를 켜면 위성사진상 주택가가 주황색으로 보여요)",
     "add-groundzone": "바닥 재질을 바꿀 구역을 그리세요 — 지도를 차례로 눌러 꼭짓점을 찍고 첫 점(큰 원) 클릭·Enter로 완료, Esc로 취소. 만든 뒤 오른쪽 패널에서 흙마당 / 박석을 고르세요.",
     "add-water": "지도를 차례로 눌러 물가(강이 차지할 영역)를 빙 둘러 그리세요 — 고도 구역처럼 점을 이어서 그립니다. 첫 점(큰 원) 클릭·Enter로 완료, Esc로 취소. 깊이·고수부지 폭은 오른쪽 패널에서(꼭짓점마다 따로도 가능).",
+    "add-rail": "지도를 차례로 눌러 선로가 지나갈 점을 찍으세요 — 사이는 곡선으로 이어져요. 마지막 점을 한 번 더 누르거나 Enter·완료 버튼으로 끝, Esc로 취소. 주황 원(역 선로 끝) 근처를 누르면 역에 딱 붙어요.",
     "add-tree": "지도를 클릭할 때마다 나무가 하나씩 심어집니다(다시 누르면 꺼집니다).",
     "add-signal": "도로 위를 누르면 그 자리에 횡단보도+신호등이 생깁니다. 교차로 끝 근처를 누르면 그 끝의 횡단보도·신호등을 켭니다(다시 누르면 꺼집니다).",
     "add-terrain": "노란 점선(높이 구역) 안을 누르면 높이 점이 생겨요 — 숫자 = 바깥 도로보다 몇 층 높은지. 있는 점을 누르면 골라서 고칠 수 있어요(다시 누르면 꺼짐).",
@@ -6653,14 +6932,14 @@
   // ── 단독 레이어 보기 필터 (고도만 / 도로만 / 울타리만 / 건물만 / 공원·나무만) ──
   const KIND_TO_FILTER = {
     shape: "shape",
-    road: "road", crosswalk: "road", izone: "road",
+    road: "road", crosswalk: "road", izone: "road", rail: "road",
     fence: "fence",
     place: "place", apt: "place", fillzone: "place",
     park: "nature", parkpoly: "nature", tree: "nature", water: "nature",
   };
   const MODE_TO_FILTER = {
     "add-shape": "shape",
-    "add-road": "road", "add-signal": "road", "add-junction": "road", "add-zone": "road", "delete": "road",
+    "add-road": "road", "add-signal": "road", "add-junction": "road", "add-zone": "road", "delete": "road", "add-rail": "road",
     "add-fence": "fence",
     "add-place": "place",
     "add-park": "nature", "add-park-poly": "nature", "add-tree": "nature", "add-water": "nature",
@@ -6706,6 +6985,7 @@
     pendingApt = null;
     pendingFillZone = null;
     pendingParkPoly = null;
+    pendingRail = null;
     pendingWater = null;
     busStopCycle = null;
     subwayCycle = null;
@@ -6738,6 +7018,7 @@
     }
     setTerrainVisible();
     if (mode === "add-junction") refreshJoinSpots(true);
+    if (mode === "add-rail") drawPendingRail(); // 역 선로 끝(주황 원)을 보여 준다
     if (mode === "delete") { refreshDeleteTargets(); toast("지울 교차로(빨간 점선 원)나 신호등(빨간 원)을 누르세요."); }
   }
   addButtons["add-place"].addEventListener("click", () => setMode("add-place"));
@@ -6763,6 +7044,7 @@
     syncAreaZoneBtn();
   });
   addButtons["add-water"].addEventListener("click", () => setMode("add-water"));
+  addButtons["add-rail"].addEventListener("click", () => setMode("add-rail"));
   addButtons["add-tree"].addEventListener("click", () => setMode("add-tree"));
   addButtons["add-signal"].addEventListener("click", () => setMode("add-signal"));
   addButtons["add-junction"].addEventListener("click", () => setMode("add-junction"));
@@ -6818,6 +7100,7 @@
   // ── 다각형 그리기 "완료" 버튼(모바일엔 Enter가 없어서) — 강·평지경사·공원 구역·아파트 단지 그리는 중에 지도 아래에 뜬다.
   //    누르면 Enter와 똑같이 지금까지 찍은 꼭짓점으로 구역을 만든다.
   const POLY_FINISH = {
+    "add-rail": { label: "🚆 선로 놓기 완료", min: 2, unit: "점", pending: () => pendingRail, finish: () => finishPendingRail() },
     "add-water": { label: "💧 강 만들기 완료", pending: () => pendingWater, finish: () => finishPendingWater() },
     "add-shape": { label: "⛰ 구역 만들기 완료", pending: () => pendingShape, finish: () => finishPendingShape() },
     "add-park-poly": { label: "🌳 공원 구역 완료", pending: () => pendingParkPoly, finish: () => finishPendingParkPoly() },
@@ -6836,8 +7119,9 @@
     const n = (cfg.pending() || []).length;
     const dock = document.getElementById("dock");
     polyFinishBtn.style.bottom = ((dock ? dock.offsetHeight : 0) + 14) + "px";
-    polyFinishBtn.textContent = n >= 3 ? `✅ ${cfg.label} (꼭짓점 ${n}개)` : `${cfg.label} — 꼭짓점 ${n}/3`;
-    polyFinishBtn.style.opacity = n >= 3 ? "1" : "0.55";
+    const need = cfg.min || 3, unit = cfg.unit || "꼭짓점";
+    polyFinishBtn.textContent = n >= need ? `✅ ${cfg.label} (${unit} ${n}개)` : `${cfg.label} — ${unit} ${n}/${need}`;
+    polyFinishBtn.style.opacity = n >= need ? "1" : "0.55";
     polyFinishBtn.style.display = "block";
   }
   polyFinishBtn.addEventListener("click", (ev) => {
@@ -6878,6 +7162,12 @@
       ev.preventDefault();
       document.activeElement?.blur?.();
       finishPendingParkPoly();
+      return;
+    }
+    if (ev.key === "Enter" && mode === "add-rail" && pendingRail && document.activeElement?.tagName !== "INPUT") {
+      ev.preventDefault();
+      document.activeElement?.blur?.();
+      finishPendingRail();
       return;
     }
     if (ev.key === "Enter" && mode === "add-water" && pendingWater && document.activeElement?.tagName !== "INPUT") {
@@ -7391,6 +7681,21 @@
       statusText.textContent = `공원 구역 꼭짓점 ${pendingParkPoly.length}개 — 첫 점(큰 원) 클릭·Enter로 완료, Esc로 취소`;
       return;
     }
+    if (mode === "add-rail") {
+      if (!pendingRail) pendingRail = [];
+      const n = pendingRail.length;
+      if (n >= 2) { // 마지막 점을 다시 누르면 끝
+        const [lx, ly] = rawToPx(...pendingRail[n - 1]);
+        if (Math.hypot(lx - pt.x, ly - pt.y) * zoom < (COARSE ? 26 : 14)) { finishPendingRail(); return; }
+      }
+      const sn = snapRailPoint(rx, rz, null);
+      if (n && Math.hypot(sn.p[0] - pendingRail[n - 1][0], sn.p[1] - pendingRail[n - 1][1]) < 4) return;
+      pendingRail.push(sn.p);
+      drawPendingRail();
+      if (sn.label) toast(`🧲 ${sn.label}에 붙였어요.`);
+      statusText.textContent = `선로 점 ${pendingRail.length}개 — 계속 누르면 이어지고, 마지막 점을 다시 누르거나 Enter·완료 버튼으로 끝(Esc 취소)`;
+      return;
+    }
     if (mode === "add-water") {
       if (!pendingWater) pendingWater = [];
       if (pendingWater.length >= 3) {
@@ -7768,6 +8073,18 @@
     parts.push(`waterDrop: ${fmtNum(waterVal(w, "waterDrop"))}`);
     return `  { ${parts.join(", ")} },`;
   }
+  function serializeRailway(r) {
+    const parts = [`name: ${JSON.stringify(r.name || "")}`, `pts: [${r.pts.map((p) => `[${fmtNum(p[0])}, ${fmtNum(p[1])}]`).join(", ")}]`, `tracks: ${r.tracks || 2}`];
+    if (r.gap) parts.push(`gap: ${fmtNum(r.gap)}`);
+    if (r.width) parts.push(`width: ${fmtNum(r.width)}`);
+    parts.push(`fence: ${JSON.stringify(r.fence || "rail_chain")}`);
+    if (r.fenceSide && r.fenceSide !== "both") parts.push(`fenceSide: "${r.fenceSide}"`);
+    if (r.wire === false) parts.push("wire: false");
+    if (r.elev > 0) parts.push(`elev: ${fmtNum(r.elev)}`);
+    if (r.bridge) parts.push("bridge: true");
+    if (r.bridgeStyle && r.bridgeStyle !== "girder") parts.push(`bridgeStyle: "${r.bridgeStyle}"`);
+    return `  { ${parts.join(", ")} },`;
+  }
   function serializeTree(t) {
     return `[${fmtNum(t.x)}, ${fmtNum(t.z)}]`;
   }
@@ -7847,7 +8164,7 @@
   }
   function buildMapDataFile() {
     // 파일에 있는 목록만 그 자리에서 바꿔치기한다(CROSSWALKS는 예전 파일엔 없을 수 있어서 없으면 맨 뒤에 붙인다)
-    const sections = ["PLACES", "ROAD_SEGMENTS", "TREES", "PARKS", "CROSSWALKS", "FENCES", "TERRAIN_ZONES", "TERRAIN_POINTS", "TERRAIN_SHAPES", "INTERSECTION_ZONES", "APT_COMPLEXES", "WATERS", "FILL_ZONES", "GROUND_ZONES"]
+    const sections = ["PLACES", "ROAD_SEGMENTS", "TREES", "PARKS", "CROSSWALKS", "FENCES", "TERRAIN_ZONES", "TERRAIN_POINTS", "TERRAIN_SHAPES", "INTERSECTION_ZONES", "APT_COMPLEXES", "WATERS", "FILL_ZONES", "GROUND_ZONES", "RAILWAYS"]
       .map((name) => ({ name, ...sliceArraySection(name) }))
       .filter((sec) => sec.start >= 0)
       .sort((p, q) => p.start - q.start);
@@ -7865,6 +8182,7 @@
       INTERSECTION_ZONES: "export const INTERSECTION_ZONES = [\n" + INTERSECTION_ZONES.map(serializeIntersectionZone).join("\n") + (INTERSECTION_ZONES.length ? "\n" : "") + "];",
       APT_COMPLEXES: "export const APT_COMPLEXES = [\n" + APT_COMPLEXES.map(serializeAptComplex).join("\n") + (APT_COMPLEXES.length ? "\n" : "") + "];",
       WATERS: "export const WATERS = [\n" + WATERS.map(serializeWater).join("\n") + (WATERS.length ? "\n" : "") + "];",
+      RAILWAYS: "export const RAILWAYS = [\n" + RAILWAYS.map(serializeRailway).join("\n") + (RAILWAYS.length ? "\n" : "") + "];",
       FILL_ZONES: "export const FILL_ZONES = [\n" + FILL_ZONES.map(serializeFillZone).join("\n") + (FILL_ZONES.length ? "\n" : "") + "];",
       GROUND_ZONES: "export const GROUND_ZONES = [\n" + GROUND_ZONES.map(serializeGroundZone).join("\n") + (GROUND_ZONES.length ? "\n" : "") + "];",
     };
@@ -7901,6 +8219,9 @@
         "// 다각형(pts)으로 그린다. 꼭짓점의 세 번째 값은 그 자리 고수부지(둔치) 폭이다(없으면 bankWidth).\n" +
         "// depth=주변 땅보다 몇 m 아래, waterDrop=고수부지보다 수면이 더 낮은 턱.\n" +
         "// ROAD_SEGMENTS에 bridge: true면 그 도로는 이 강을 건너는 다리다.\n" + blocks.WATERS + "\n";
+    }
+    if (!sections.some((sec) => sec.name === "RAILWAYS") && RAILWAYS.length) {
+      out = out.replace(/\s*$/, "\n\n") + "// 선로(기찻길) — map_editor.html의 \"🚆 선로 추가\"로 다룬다. 값의 뜻은 railway.js 맨 위에 적혀 있다.\n" + blocks.RAILWAYS + "\n";
     }
     if (!sections.some((sec) => sec.name === "FENCES") && FENCES.length) {
       out = out.replace(/\s*$/, "\n\n") +
@@ -7965,7 +8286,7 @@
     window.dispatchEvent(new PointerEvent("pointerup", { pointerType: "touch" }));
   }
   // 끌 수 있는 걸 손가락으로 누르면 화면이 같이 스크롤되지 않게(iOS는 SVG의 touch-action을 잘 안 지켜서 한 번 더 막는다)
-  const DRAGGABLE = ".shape-hh, .marker-hit, .rot-hit, .curve-hit, .tree-hit, .road-handle, .park-rect, .cw-hit, .fence-hit, .terrain-pt, .shape-poly, .shape-vtx, .shape-mid, .izone-poly, .izone-vtx, .izone-mid, .parkpoly-poly, .parkpoly-vtx, .parkpoly-mid, .water-poly, .water-vtx, .water-mid";
+  const DRAGGABLE = ".rail-bed, .rail-vtx, .rail-mid, .shape-hh, .marker-hit, .rot-hit, .curve-hit, .tree-hit, .road-handle, .park-rect, .cw-hit, .fence-hit, .terrain-pt, .shape-poly, .shape-vtx, .shape-mid, .izone-poly, .izone-vtx, .izone-mid, .parkpoly-poly, .parkpoly-vtx, .parkpoly-mid, .water-poly, .water-vtx, .water-mid";
   svg.addEventListener("touchstart", (ev) => {
     if (ev.touches.length === 1 && ev.target.closest && ev.target.closest(DRAGGABLE) && mode === "select") ev.preventDefault();
   }, { passive: false });
@@ -8061,7 +8382,7 @@
     "add-shape": "terrain", "pick-elevation": "terrain", "add-terrain": "terrain",
     "add-place": "place", "add-busstop": "place", "add-subway": "place", "add-apt": "place", "add-fillzone": "place", "add-groundzone": "terrain",
     "add-park": "nature", "add-park-poly": "nature", "add-tree": "nature", "add-fence": "fence",
-    "add-water": "water",
+    "add-water": "water", "add-rail": "rail",
   };
   let dockCat = null;
   function setDockCat(cat) {
@@ -8078,6 +8399,7 @@
     // 분류에 도구가 하나뿐이면(울타리·물) 바로 켠다
     if (dockCat === "fence" && mode !== "add-fence") setMode("add-fence");
     if (dockCat === "water" && mode !== "add-water") setMode("add-water");
+    if (dockCat === "rail" && mode !== "add-rail") setMode("add-rail");
   }));
   // 도구가 켜지고 꺼질 때 아래 막대 표시를 맞춘다(툴바 버튼·단축키로 바뀐 경우도)
   const _setModeForDock = setMode;
@@ -8232,7 +8554,7 @@
     }
     if (typing || ev.ctrlKey || ev.metaKey || ev.altKey) return;
     if (ev.key === "Tab") { ev.preventDefault(); setViewMode(viewMode === "3d" ? "2d" : "3d"); return; }
-    const cats = { 1: "road", 2: "terrain", 3: "place", 4: "nature", 5: "fence", 6: "water" };
+    const cats = { 1: "road", 2: "terrain", 3: "place", 4: "nature", 5: "fence", 6: "water", 7: "rail" };
     if (cats[ev.key]) {
       const b = dockCats.find((q) => q.dataset.cat === cats[ev.key]);
       if (b) b.click();
@@ -8364,7 +8686,7 @@
   const undoBtn = document.getElementById("undoBtn");
   const redoBtn = document.getElementById("redoBtn");
   function snapshotState() {
-    return JSON.stringify({ PLACES, ROADS, PARKS, TREES, CROSSWALKS, FENCES, TERRAIN_POINTS, TERRAIN_SHAPES, INTERSECTION_ZONES, APT_COMPLEXES, WATERS, FILL_ZONES, GROUND_ZONES });
+    return JSON.stringify({ PLACES, ROADS, PARKS, TREES, CROSSWALKS, FENCES, TERRAIN_POINTS, TERRAIN_SHAPES, INTERSECTION_ZONES, APT_COMPLEXES, WATERS, FILL_ZONES, GROUND_ZONES, RAILWAYS });
   }
   function updateUndoButtons() {
     undoBtn.disabled = undoStack.length === 0;
@@ -8396,6 +8718,7 @@
     replaceAll(INTERSECTION_ZONES, st.INTERSECTION_ZONES || []);
     replaceAll(APT_COMPLEXES, st.APT_COMPLEXES || []);
     replaceAll(WATERS, st.WATERS || []);
+    replaceAll(RAILWAYS, st.RAILWAYS || []);
     replaceAll(FILL_ZONES, st.FILL_ZONES || []);
     replaceAll(GROUND_ZONES, st.GROUND_ZONES || []);
     rebuildView();
@@ -8411,7 +8734,8 @@
     pendingFillZone = null;
     pendingGroundZone = null;
     pendingWater = null;
-    [parkLayer, waterLayer, aptLayer, fillZoneLayer, groundZoneLayer, sidewalkLayer, laneLayer, roadMarkLayer, zoneLayer, skyLayer, shapeLayer, fenceLayer, terrainLayer, treeLayer, placeLayer, crossLayer, pendingLayer, handleLayer].forEach((l) => { l.innerHTML = ""; });
+    pendingRail = null;
+    [railLayer, parkLayer, waterLayer, aptLayer, fillZoneLayer, groundZoneLayer, sidewalkLayer, laneLayer, roadMarkLayer, zoneLayer, skyLayer, shapeLayer, fenceLayer, terrainLayer, treeLayer, placeLayer, crossLayer, pendingLayer, handleLayer].forEach((l) => { l.innerHTML = ""; });
     // roadLayer 안에는 도로 표면 묶음(roadSurfaceLayer)도 들어 있어서 통째로 비우면 안 된다 — 클릭 영역(hit)만 지운다
     [...roadLayer.children].forEach((c) => { if (c !== roadSurfaceLayer) c.remove(); });
     roadRankGroups.forEach((g) => { g.innerHTML = ""; });
@@ -8432,6 +8756,7 @@
     fillZoneNodes.length = 0;
     groundZoneNodes.length = 0;
     waterNodes.length = 0;
+    railNodes.length = 0;
     PLACES.forEach(addPlaceNode);
     ROADS.forEach(addRoadNode);
     PARKS.forEach((p) => { if (p.pts) addParkPolyNode(p); else addParkNode(p); });
@@ -8446,6 +8771,7 @@
     FILL_ZONES.forEach(addFillZoneNode);
     GROUND_ZONES.forEach(addGroundZoneNode);
     WATERS.forEach(addWaterNode);
+    RAILWAYS.forEach(addRailNode);
     setTerrainVisible();
     busStopCycle = null;
     scheduleRoadMarkings();
