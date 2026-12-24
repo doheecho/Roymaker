@@ -2113,7 +2113,7 @@
  },
  "models/place_금호파크힐스 (2).glb": {
   "file": "img/skyview/place_금호파크힐스 (2).webp",
-  "hash": "4012e297da",
+  "hash": "ba8fb26b78",
   "minX": -172.206,
   "minZ": -115.413,
   "width": 342.572,
@@ -2950,6 +2950,14 @@
   "minZ": -3.077,
   "width": 14.833,
   "depth": 6.417
+ },
+ "models/place_왕십리역_비트플렉스.glb": {
+  "file": "img/skyview/place_왕십리역_비트플렉스.webp",
+  "hash": "70e03d7060",
+  "minX": -67.069,
+  "minZ": -196.352,
+  "width": 165.211,
+  "depth": 428.655
  },
  "models/place_왕십리자이103.glb": {
   "file": "img/skyview/place_왕십리자이103.webp",
