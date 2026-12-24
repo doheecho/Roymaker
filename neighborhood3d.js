@@ -9,7 +9,7 @@ import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
-import * as MAP_DATA from "./map_data.js?v=20261224a";
+import * as MAP_DATA from "./map_data.js?v=20261224b";
 import { RIVERS, RIVER_BANK_ABOVE, RIVER_BED_BELOW } from "./river_data.js?v=20261207c";
 import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D, isElevatedRoad, roadOneway } from "./road_markings.js?v=20261220a";
 import { FENCE_TYPES, DEFAULT_FENCE_TYPE } from "./fence_types.js?v=20261224a";
@@ -21,7 +21,8 @@ import { createCityFill } from "./city_fill.js?v=20261212c";
 import { createWalkCollision } from "./walk_collision.js?v=20261222a";
 import { createGlbSurface } from "./glb_surface.js?v=20261222a";
 import { buildAptComplexes, getLowAptKit } from "./apt_complexes.js?v=20261220a";
-import * as RAIL from "./railway.js?v=20261224a";
+import * as RAIL from "./railway.js?v=20261224b";
+import { placeWalks } from "./glb_walks.js?v=20261224b";
 
 let bgHouseSystem = null;
 let cityFill = null; // 캐릭터 주변을 실제 성동구처럼 자동으로 채우는 시스템(city_fill.js)
@@ -101,7 +102,7 @@ function loadOfficeKit() {
   ...FILL_ZONES.filter((z) => z.style === "oldapt").map((z, i) => ({ name: z.name || `구축 대단지 ${i + 1}`, style: "oldapt", seed: Number.isFinite(z.seed) ? z.seed : 200 + i, pts: z.pts })),
 ];
 
-const ASSET_VERSION = "20261224a";
+const ASSET_VERSION = "20261224b";
 // 캐릭터·동작 묶음 glb(char_*.glb)만 따로 올리는 버전 — 12월 12~13일에 자동 최적화로 파일이 바뀌었는데
 // 위 ASSET_VERSION이 그대로라 폰에 예전 파일이 캐시로 남을 수 있었다. 캐릭터 파일을 바꾸면 이것만 올린다.
 const CHAR_ASSET_VERSION = "20261222a";
@@ -592,7 +593,7 @@ function normalFogCamForViewDistance(m) {
 // 그 glb를 올려 둔 107동 자리 하나뿐이다. 가장 먼 모서리인 106동 쪽은 그 기준점에서 약
 // 323m 떨어져 있어서 기본 300m 범위를 살짝 넘어 — 106동 쪽에 서면 주변은 다 보이는데 이
 // 건물(모델+플레이스홀더)만 통째로 사라진다. 이 동만 범위를 여유 있게 늘려서 해결한다.
-const VISIBLE_RANGE_OVERRIDE_M = { 7: 400, 244: 550, 245: 550, 381: 650 };
+const VISIBLE_RANGE_OVERRIDE_M = { 7: 400, 244: 550, 245: 550, 381: 650, 635: 1000 };
 function visibleRangeFor(id) {
   if (VISIBLE_RANGE_OVERRIDE_M[id] != null) return Math.max(visibleRangeM, VISIBLE_RANGE_OVERRIDE_M[id]) * WORLD_SCALE;
   const pl = PLACES.find((p) => p.id === id);
@@ -3136,7 +3137,7 @@ function buildTerrainShapeWalls() {
   terrainShapes.forEach((S, si) => {
     if (!S.walls) return;
     const isRiver = !!S.meta?.river;
-    const sealGap = !!S.meta?.rail || S.name.startsWith("왕십리역"); // 선로 터·왕십리역 둘레는 땅 이음매 틈을 땅 색 띠로 막는다
+    const sealGap = !!S.meta?.rail || S.name.startsWith("왕십리역") || S.name.startsWith("서울역"); // 선로 터·왕십리역 둘레는 땅 이음매 틈을 땅 색 띠로 막는다
     const step = isRiver ? [1.5, 5, 14][cgRiverLod(S.meta)] * W : STEP;
     // 먼 하천(2.5km 밖)은 두겁석을 생략한다 — 지그재그 물가에서 흰 띠가 톱니처럼 겹쳐 보이고 삼각형만 늘린다
     const withCap = !isRiver || cgRiverLod(S.meta) === 0;
@@ -7124,6 +7125,21 @@ function buildRoadMarks() {
   scene.add(mesh);
 }
 
+// 모델 안에 있는 걷는 길(glb_walks.js)을 행인 길에 더한다. 고가·계단은 overhead — 횡단보도나 지하철에서 내리는 자리로는 쓰지 않는다
+function addGlbWalkPaths() {
+  const W = WORLD_SCALE;
+  PLACES.forEach((place) => {
+    const walks = placeWalks(place);
+    if (!walks.length) return;
+    const base = getTerrainY(place.x * W, place.z * W) + (place.y || 0) * W;
+    walks.forEach((p) => {
+      const pts = p.pts.map((q) => [q[0] * W, q[2] * W]), ys = p.pts.map((q) => base + q[1] * W), cum = [0];
+      for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+      if (cum[cum.length - 1] > 0) pedPaths.push({ pts, ys, cum, len: cum[cum.length - 1], w: p.w * W, overhead: p.kind !== "plaza" });
+    });
+  });
+}
+
 function buildRoads() {
   yellowDashTransforms = [];
   whiteDashTransforms = [];
@@ -7132,6 +7148,7 @@ function buildRoads() {
   deckRailPosts = [];
   buildRoadSidewalks(); // (다리 보도 행인 길은 buildRoadRibbon이 pedPaths에 더하므로 보도를 먼저 만든다 — 여기서 pedPaths를 비운다)
   if (ph2PedPaths.length) pedPaths.push(...ph2PedPaths); // 새 파크힐스 단지 안 산책로·보도
+  addGlbWalkPaths(); // 서울로7017처럼 건물 모델 안에 있는 보행 고가·계단
   ROAD_SEGMENTS.forEach(buildRoadRibbon);
   buildPalaceVisitorPaths(); // 궁궐 마당을 가로지르는 관람객 길(보도를 비운 뒤라 여기서 더한다)
   buildDeckRailPosts();
@@ -14439,7 +14456,7 @@ function setFlyMode(on, { silent = false } = {}) {
   if (character) character.rotation.x = 0;
   if (actions["Running"]) actions["Running"].timeScale = 1;
   if (actions["Swim_Forward"]) actions["Swim_Forward"].timeScale = 1;
-  // 하늘에서 지상까지 실제로 내려온다(아래 startFlyDescent) — 떨어지는 동안은 못 움직인다
+  // 바로 땅에 내려놓고 착지 동작(아래 startFlyDescent) — 착지 동작 동안은 못 움직인다
   if (character && !knockdownState) startFlyDescent();
   const restoreMode = preFlyMoveMode || "walk";
   preFlyMoveMode = null;
@@ -14455,10 +14472,7 @@ function setFlyMode(on, { silent = false } = {}) {
 // ─── 자동차 충돌 넘어지기 · 일어나기 액션 ──────────────────────────────────
 let flyLanding = false; // 비행을 끝내고 착지 동작 중(끝날 때까지 못 움직인다)
 // ── 비행 끝내기: 하늘에서 지상까지 떨어져 내려온다 ──
-// 두 가지 중 하나가 무작위로 나온다.
-//   급강하(dive): Dive_Down_and_Land_1 자세로 빠르게 떨어진다
-//   천천히(fall): Fall1 자세로 느리게 내려온다
-// 둘 다 땅에 닿는 순간 Dive_Down_and_Land_2 로 착지한다.
+// 지금은 떨어지는 과정 없이 바로 땅에 내려놓고 Dive_Down_and_Land_2 로 착지한다(2026-12-24).
 let flyDescent = null; // { mode: "dive"|"fall", velY }
 function startFlyDescent() {
   const surf = walkSurfaceAt(character.position.x, character.position.z, character.position.y).y;
@@ -14466,14 +14480,11 @@ function startFlyDescent() {
     character.position.y = surf;
     return;
   }
-  const dive = Math.random() < 0.5;
-  const clip = dive ? "Dive_Down_and_Land_1" : "Fall1";
-  flyDescent = { mode: dive ? "dive" : "fall", velY: dive ? -0.9 : -0.12 };
+  // 2026-12-24 사장님 요청: 떨어지는 시간 없이 바로 땅에 내려놓고 Dive_Down_and_Land_2 착지 동작만 한다
+  // (예전의 급강하·천천히 떨어지기는 updateFlyDescent에 남아 있지만 더 이상 시작하지 않는다)
+  character.position.y = surf;
   flyLanding = true;
-  if (actions[clip]) playAction(clip, { loop: true });
-  else if (actions["Dive_Down_and_Land"]) playAction("Dive_Down_and_Land", { loop: true });
-  // 혹시 끝 신호를 놓쳐도 영영 멈춰 있지 않게
-  setTimeout(() => { if (flyDescent) { flyDescent = null; flyLanding = false; } }, 12000);
+  finishFlyDescent();
 }
 function finishFlyDescent() {
   flyDescent = null;
@@ -18770,6 +18781,7 @@ function findNearestPedPathPoint(wx, wz, maxDist = 4.0) {
   const near = pedPathsNear(wx, wz, maxDist);
   for (let pi = 0; pi < near.length; pi++) {
     const path = near[pi];
+    if (path.overhead) continue;
     const pts = path.pts, cum = path.cum;
     for (let i = 0; i < pts.length - 1; i++) {
       const ax = pts[i][0], az = pts[i][1];
@@ -18893,6 +18905,7 @@ function buildPedBehaviorSpots() {
     for (const [side, end] of [[1, crossing.ends.pos], [-1, crossing.ends.neg]]) {
       const near = pedPathsNear(end.x, end.z, 2.3);
       for (const path of near) {
+        if (path.overhead) continue;
         let bestDist = Infinity, bestD = 0;
         const pts = path.pts, cum = path.cum;
         for (let i = 0; i < pts.length - 1; i++) {
@@ -22678,6 +22691,7 @@ let shopSigns = null; // { list: [{ place, x, z, tx, tz, matrix, fitted }] }
 function nearestPedPathPoint(x, z, maxDist, reject = null) {
   let best = null, bd = maxDist;
   for (const path of pedPaths) {
+    if (path.overhead) continue;
     const [x0, z0, x1, z1] = pathBBox(path);
     if (x < x0 - bd || x > x1 + bd || z < z0 - bd || z > z1 + bd) continue;
     const pts = path.pts;

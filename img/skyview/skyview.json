@@ -2399,6 +2399,14 @@
   "width": 144.087,
   "depth": 190.792
  },
+ "models/place_서울역.glb": {
+  "file": "img/skyview/place_서울역.webp",
+  "hash": "3460eb8536",
+  "minX": -310.726,
+  "minZ": -430.015,
+  "width": 619.384,
+  "depth": 1265.126
+ },
  "models/place_설내옥.glb": {
   "file": "img/skyview/place_설내옥.webp",
   "hash": "be028b62e3",
