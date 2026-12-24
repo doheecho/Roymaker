@@ -732,7 +732,7 @@ function updatePlaceVisibility() {
     e.group.visible = inRange(e.px, e.pz, e.place.id);
   });
   modelStreamEntries.forEach((entry) => {
-    entry.inRange = inRange(entry.px, entry.pz, entry.place.id);
+    entry.inRange = activeIds.has(entry.place.id) || entryDistance(entry, cp.x, cp.z) <= entryVisibleRange(entry); // GLB 테두리 기준
     entry.group.visible = entry.inRange;
   });
 }
@@ -780,6 +780,7 @@ async function buildStaticScene() {
   const [terrainRes, preloadedParkHills] = await Promise.all([
     buildGlbTerrain(scene),
     preloadParkHillsBaseModel(),
+    loadSkyviewIndex(), // 건물 GLB 거리 기준(테두리)용 — 스카이뷰 범위 목록
     loadBusStopData(),
     loadBusLineData(),
   ]);
@@ -7308,6 +7309,74 @@ function modelLoadRangeFor(id) {
 function modelUnloadRangeFor(id) {
   return modelLoadRangeFor(id) * 1.3;
 }
+
+// ── 건물 GLB 거리 기준: 중심점이 아니라 "테두리"(2026-12-24) ──
+// 큰 건물(평화시장·왕십리역·DDP·금호파크힐스 …)은 중심점에서 거리를 재면 바로 옆 테두리에 서 있어도 중심이 멀어서
+// 통째로 사라지거나 늦게 나타났다(예전엔 VISIBLE_RANGE_OVERRIDE_M로 건물마다 범위를 늘려 땜질).
+// GLB를 올리면 자동으로 만들어지는 스카이뷰 목록(img/skyview/skyview.json)에 각 GLB를 위에서 본 범위
+// (모델 좌표 minX·minZ·width·depth)가 있어서, 그 사각형을 지도 위 자리·회전·크기대로 옮긴 뒤
+// "로이에서 사각형 테두리까지 가장 가까운 거리"(안에 있으면 0)로 보이기·불러오기·지우기를 정한다.
+// 스카이뷰가 아직 없는 GLB는 모델을 처음 불러왔을 때 실제 크기를 재서 쓰고, 그 전까지는 중심점 거리.
+let skyviewIndex = null; // "models/….glb" → { minX, minZ, width, depth }
+async function loadSkyviewIndex() {
+  try {
+    const res = await fetch("img/skyview/skyview.json", { cache: "no-cache" });
+    if (res.ok) skyviewIndex = await res.json();
+  } catch (err) { skyviewIndex = null; }
+  return skyviewIndex;
+}
+function entryRotY(entry) {
+  return entry.place.rotationDeg != null ? THREE.MathUtils.degToRad(entry.place.rotationDeg) : entry.rotY || 0;
+}
+// 사각형(모델 자리 기준, 회전 전 좌표·월드 단위) → entry._fp
+function setEntryFootprint(entry, x0, x1, z0, z1, rotY) {
+  const c = Math.cos(rotY), sn = Math.sin(rotY);
+  const lcx = (x0 + x1) / 2, lcz = (z0 + z1) / 2;
+  entry._fp = {
+    c, s: sn, x0, x1, z0, z1,
+    cx: entry.px + c * lcx + sn * lcz, cz: entry.pz - sn * lcx + c * lcz, // 사각형 가운데(월드)
+    halfDiag: Math.hypot(x1 - x0, z1 - z0) / 2,
+  };
+  entry._cullSphere = null; // 화면 밖 컬링 구도 새 크기로
+}
+function entryFootprint(entry) {
+  if (entry._fp !== undefined) return entry._fp;
+  const sv = skyviewIndex && entry.place.model ? skyviewIndex[entry.place.model.split("?")[0]] : null;
+  if (!sv || !(sv.width > 0) || !(sv.depth > 0)) {
+    if (skyviewIndex) entry._fp = null; // 목록은 왔는데 이 GLB가 없다 → 불러온 뒤 실제 크기로
+    return null;
+  }
+  const k = WORLD_SCALE * placeScaleRatio(entry.place);
+  setEntryFootprint(entry, sv.minX * k, (sv.minX + sv.width) * k, sv.minZ * k, (sv.minZ + sv.depth) * k, entryRotY(entry));
+  return entry._fp;
+}
+// 스카이뷰가 없던 GLB: 불러온 모델의 실제 범위로(모델 자리 기준, 회전 전 좌표)
+function setEntryFootprintFromModel(entry, model) {
+  if (entry._fp) return;
+  const rot = model.rotation.y;
+  const keepPos = model.position.clone(), keepRot = rot;
+  model.position.set(entry.px, model.position.y, entry.pz);
+  model.rotation.y = 0;
+  model.updateMatrixWorld(true);
+  const b = new THREE.Box3().setFromObject(model);
+  model.position.copy(keepPos); model.rotation.y = keepRot;
+  model.updateMatrixWorld(true);
+  if (b.isEmpty()) return;
+  setEntryFootprint(entry, b.min.x - entry.px, b.max.x - entry.px, b.min.z - entry.pz, b.max.z - entry.pz, rot);
+}
+// 로이(x, z)에서 이 건물 GLB 테두리까지 거리(월드). 안에 있으면 0
+function entryDistance(entry, x, z) {
+  const fp = entryFootprint(entry);
+  const dx = x - entry.px, dz = z - entry.pz;
+  if (!fp) return Math.hypot(dx, dz);
+  const lx = fp.c * dx - fp.s * dz, lz = fp.s * dx + fp.c * dz;
+  const ex = Math.max(fp.x0 - lx, 0, lx - fp.x1), ez = Math.max(fp.z0 - lz, 0, lz - fp.z1);
+  return Math.hypot(ex, ez);
+}
+// 테두리 기준으로 잴 때는 건물마다 늘려 둔 범위(VISIBLE_RANGE_OVERRIDE_M)가 필요 없다 — 모두 같은 보기 거리
+function entryVisibleRange(entry) {
+  return entryFootprint(entry) ? visibleRangeM * WORLD_SCALE : visibleRangeFor(entry.place.id);
+}
 // ══ 성능: 씬 순회 비용 줄이기 ═══════════════════════════════════════════════
 // 2026-12-15 측정 — 프레임의 95%가 자바스크립트였고 그중 renderer.render()가 78%(28.3ms)였다.
 // 삼각형(310만)·해상도는 병목이 아니었다(해상도 절반으로 줄여도 FPS 그대로, 지형 78만 삼각형을
@@ -7395,13 +7464,16 @@ function updatePlaceGroupCulling() {
     if (!s) {
       const p = entry.place || {};
       const spanRaw = Math.max(Number(p.w) || 0, Number(p.d) || 0, (Number(p.floors) || 1) * 3.6, 40) * 1.8;
-      const r0 = spanRaw * WORLD_SCALE;
-      const y0 = groundHeightAt(entry.px, entry.pz) + r0 * 0.5; // 땅 높이는 한 번만(건물은 안 움직인다)
-      s = entry._cullSphere = new THREE.Sphere(new THREE.Vector3(entry.px, y0, entry.pz), r0);
+      let r0 = spanRaw * WORLD_SCALE;
+      let sx = entry.px, sz = entry.pz;
+      const fp = entryFootprint(entry);
+      if (fp) { sx = fp.cx; sz = fp.cz; r0 = Math.max(r0, fp.halfDiag * 1.15); } // 큰 GLB는 실제 범위만큼 크게
+      const y0 = groundHeightAt(sx, sz) + r0 * 0.5; // 땅 높이는 한 번만(건물은 안 움직인다)
+      s = entry._cullSphere = new THREE.Sphere(new THREE.Vector3(sx, y0, sz), r0);
     }
-    const dx = entry.px - cx, dz = entry.pz - cz;
-    if (dx * dx + dz * dz < CULL_ALWAYS_ON_R * CULL_ALWAYS_ON_R) { g.visible = true; continue; }
-    const nearShadow = Math.abs(dx) < shadowR && Math.abs(dz) < shadowR;
+    const edgeD = entryDistance(entry, cx, cz); // GLB 테두리까지
+    if (edgeD < CULL_ALWAYS_ON_R) { g.visible = true; continue; }
+    const nearShadow = edgeD < shadowR;
     g.visible = nearShadow || _cullFrustum.intersectsSphere(s) || (sunOk && _sunFrustum.intersectsSphere(s));
   }
 }
@@ -11846,8 +11918,8 @@ function loadPlaceModelInto(entry) {
 function onPlaceModelReady(entry, gltf) {
       entry.loading = false;
       // 로딩하는 동안 캐릭터가 다시 멀어졌으면 받아 둔 모델을 바로 버린다
-      const curDist = character ? Math.hypot(character.position.x - entry.px, character.position.z - entry.pz) : Infinity;
-      if (curDist > modelUnloadRangeFor(entry.place.id)) return;
+      const curDist = character ? entryDistance(entry, character.position.x, character.position.z) : Infinity;
+      if (curDist > entryVisibleRange(entry) * 1.3) return;
       const model = gltf.scene;
       const doorPivots = tagPlaceDoorPivots(model); // 움직이는 문짝(…Pivot/…Hinge)은 합치기·지형 맞추기·충돌에서 뺀다
       const barrierArms = tagBarrierArms(model);    // 주차 차단기 팔(Boom_Arm_*/Barrier_Arm_*)도 마찬가지
@@ -11857,6 +11929,7 @@ function onPlaceModelReady(entry, gltf) {
       model.rotation.y = entry.place.rotationDeg != null ? THREE.MathUtils.degToRad(entry.place.rotationDeg) : entry.rotY;
       model.updateMatrixWorld(true);
       const box = new THREE.Box3().setFromObject(model);
+      if (!entryFootprint(entry)) setEntryFootprintFromModel(entry, model); // 스카이뷰가 없던 GLB는 실제 크기로
       // GLB 안에 1층 출입구 하단 기준 노드(Anchor_1F / Entrance_1F / Ground_1F / Floor_1F)가 있으면
       // 그 노드의 높이를 1층 바닥(y=0) 기준으로 삼고, 출입구 XZ 위치를 기록해 지형 높이에 정확히 맞춘다.
       let anchor1FNode = null;
@@ -12048,11 +12121,12 @@ function updateModelStreaming(dt) {
   let loadingNow = modelStreamEntries.filter((e) => e.loading && !e.queued).length;
   const want = [];
   modelStreamEntries.forEach((entry) => {
-    const dist = Math.hypot(cp.x - entry.px, cp.z - entry.pz);
+    const dist = entryDistance(entry, cp.x, cp.z); // GLB 테두리까지
     entry.streamDist = dist;
-    if (dist <= modelLoadRangeFor(entry.place.id)) {
+    const loadR = entryVisibleRange(entry);
+    if (dist <= loadR) {
       if (!entry.loadedModel && !entry.loading && !entry.failed) want.push(entry);
-    } else if (dist > modelUnloadRangeFor(entry.place.id) && entry.loadedModel && !isParkHillsCommunityBaseModel(entry.place)) {
+    } else if (dist > loadR * 1.3 && entry.loadedModel && !isParkHillsCommunityBaseModel(entry.place)) {
       parkHillsWalkIndices.delete(entry.loadedModel);
       entry.group.remove(entry.loadedModel);
       disposeObject3D(entry.loadedModel, { keepTextures: SHARED_PLACE_MODEL_PATHS.has(entry.place.model) });
