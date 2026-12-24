@@ -3559,6 +3559,14 @@
   "width": 24.917,
   "depth": 16.333
  },
+ "models/place_행당대림아파트.glb": {
+  "file": "img/skyview/place_행당대림아파트.webp",
+  "hash": "f2995a77cf",
+  "minX": -222.609,
+  "minZ": -251.216,
+  "width": 448.219,
+  "depth": 488.966
+ },
  "models/place_행당대림프라자.glb": {
   "file": "img/skyview/place_행당대림프라자.webp",
   "hash": "9a81e9e569",
