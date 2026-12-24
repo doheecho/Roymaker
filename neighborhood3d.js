@@ -9,7 +9,7 @@ import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
-import * as MAP_DATA from "./map_data.js?v=20261224f";
+import * as MAP_DATA from "./map_data.js?v=20261224g";
 import { RIVERS, RIVER_BANK_ABOVE, RIVER_BED_BELOW } from "./river_data.js?v=20261207c";
 import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D, isElevatedRoad, roadOneway } from "./road_markings.js?v=20261220a";
 import { FENCE_TYPES, DEFAULT_FENCE_TYPE } from "./fence_types.js?v=20261224a";
@@ -22,12 +22,14 @@ import { createWalkCollision } from "./walk_collision.js?v=20261222a";
 import { createGlbSurface } from "./glb_surface.js?v=20261222a";
 import { buildAptComplexes, getLowAptKit } from "./apt_complexes.js?v=20261220a";
 import * as RAIL from "./railway.js?v=20261224b";
+import { createTrainSystem } from "./trains.js?v=20261224a";
 import { placeWalks } from "./glb_walks.js?v=20261224b";
 import { TOWN_BOXES, HANJIN_EDGE, hanjinWeight, hanjinGroundY, hanjinOuterY, hanjinInside, hanjinOutline, townEdgeHit } from "./hanjin_ground.js?v=20261224f"; // 행당한진타운·행당대림아파트 둘레 땅 높이
 
 let bgHouseSystem = null;
 let cityFill = null; // 캐릭터 주변을 실제 성동구처럼 자동으로 채우는 시스템(city_fill.js)
 let aptComplexSystem = null;
+let trainSystem = null; // 🚆 서울 지하철 · KTX 열차 운행 시스템(trains.js)
 
 const { PLACES, ROAD_SEGMENTS, TREES, PARKS } = MAP_DATA;
 // ── 🚇 지하철역 출입구: 유형 "지하철역" + station(역 이름, data/subway_stations.tsv의 역명) [+ line(노선명)] ──
@@ -866,6 +868,8 @@ async function buildStaticScene() {
   freezeStaticObjects([...(bg ? [bg] : []), ...scene.children.filter((o) => !before.has(o))]);
   buildPlaces(preloadedParkHills);
   buildHanjinEdge();
+  trainSystem = createTrainSystem({ THREE, scene, worldScale: WORLD_SCALE, railPlans, anchors: RAIL_ANCHORS, places: PLACES });
+  timeListeners.push((_h, night) => trainSystem?.setNight(night));
   before = new Set(scene.children);
   buildTrees();
   // 아래 셋은 정적 메시 합치기(mergeStaticSceneMeshes)가 끝난 뒤에 만든다 — 특히 먼 도시는
@@ -15906,6 +15910,9 @@ function animate() {
   updateCars(rideDt); // 버스에 타고 있으면 여기서 캐릭터 위치를 버스에 맞춰 옮긴다 — 카메라는 그 다음에 따라가야
   // 한 프레임 묵은 자리를 보고 버벅이지 않는다(updateCars보다 먼저 돌면 카메라가 한 프레임 늦게 쫓아간다).
   updateBusAnims(dt, rideDt); // 🚌 정류장 정차·탑승 선택창 중 버스 문 열고 닫기 · 바퀴 굴리기
+  if (trainSystem && character) {
+    trainSystem.update(rideDt, character.position.x, character.position.z, Math.max(480, (visibleRangeM || 300) * 1.8));
+  }
   updateCamera();
   updateSunFollow();
   updateSky(dt);
