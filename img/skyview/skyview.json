@@ -3609,11 +3609,11 @@
  },
  "models/place_행당한진타운.glb": {
   "file": "img/skyview/place_행당한진타운.webp",
-  "hash": "9ff5f9c395",
-  "minX": -212,
-  "minZ": -161.315,
-  "width": 556.208,
-  "depth": 315.764
+  "hash": "90051c9312",
+  "minX": -210.14,
+  "minZ": -159.713,
+  "width": 548.53,
+  "depth": 310.691
  },
  "models/place_행복한교회.glb": {
   "file": "img/skyview/place_행복한교회.webp",
