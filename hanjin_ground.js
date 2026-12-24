@@ -4,7 +4,10 @@
 //  · 단지 밖: 6길을 따라 정한 높이(o.O)를 비중(o.W)만큼 섞고, 멀어지면 원래 지형으로 돌아간다
 //  · 단지 안: GLB 바닥 바로 밑(지하 1층·램프가 있는 곳은 그 바닥 밑)으로 내려 땅이 모델을 뚫고 나오지 않게 한다
 // 좌표와 높이는 모두 raw(m).
-import { HANJIN_GROUND as D } from "./hanjin_ground_data.js?v=20261224e";
+// 길 건너 행당대림아파트(place_행당대림아파트.glb)도 여기서 함께 다룬다. 그쪽은 둘레 높이를 게임 지형에 맞춰 만들었으므로
+// 바깥 땅은 그대로 두고 단지 안쪽 땅만 GLB 바닥 밑으로 내린다(daelim_ground_data.js).
+import { HANJIN_GROUND as D } from "./hanjin_ground_data.js?v=20261224f";
+import { DAELIM_GROUND as E } from "./daelim_ground_data.js?v=20261224f";
 
 async function unzip(b64) {
   const bin = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
@@ -21,12 +24,20 @@ try {
   [O, WT, I, M, FULL] = await Promise.all([grid(D.O, ocols), grid(D.W, ocols), grid(D.I, icols), unzip(D.M), unzip(D.F)]);
 } catch (e) { console.warn("[한진타운] 둘레 땅 데이터를 못 읽어 원래 지형을 쓴다", e); O = null; }
 
+const [et, es, ec, ecols, erows] = E.i, [nt, ns, nc, ncols, nrows] = E.m;
+let EI = null, EM = null, EF = null;
+try {
+  [EI, EM, EF] = await Promise.all([grid(E.I, ecols), unzip(E.M), unzip(E.F)]);
+} catch (e) { console.warn("[행당대림] 단지 땅 데이터를 못 읽어 원래 지형을 쓴다", e); EI = null; }
+
 function bil(F, cols, rows, u, v) {
   const c = Math.max(0, Math.min(cols - 2, Math.floor(u))), r = Math.max(0, Math.min(rows - 2, Math.floor(v)));
   const p = Math.max(0, Math.min(1, u - c)), q = Math.max(0, Math.min(1, v - r)), i = r * cols + c;
   return (F[i] * (1 - p) + F[i + 1] * p) * (1 - q) + (F[i + cols] * (1 - p) + F[i + cols + 1] * p) * q;
 }
-export const HANJIN_BOX = O ? [ox, oz, ox + (ocols - 1) * oc, oz + (orows - 1) * oc] : null; // raw
+const HJ_BOX = O ? [ox, oz, ox + (ocols - 1) * oc, oz + (orows - 1) * oc] : null; // raw
+const DL_BOX = EI ? [fx + fk * nt, fz + fk * ns, fx + fk * (nt + (ncols - 1) * nc), fz + fk * (ns + (nrows - 1) * nc)] : null; // raw
+export const TOWN_BOXES = [HJ_BOX, DL_BOX].filter(Boolean); // 단지별 네모(raw)
 export const HANJIN_EDGE = D.edge.map(([t, s]) => [fx + fk * t, fz + fk * s]); // 단지 둘레(raw)
 const bitAt = (B, x, z) => {
   if (!O) return false;
@@ -35,10 +46,32 @@ const bitAt = (B, x, z) => {
   const k = r * mcols + c;
   return ((B[k >> 3] >> (7 - (k & 7))) & 1) === 1;
 };
-export const hanjinInside = (x, z) => bitAt(M, x, z);   // 땅을 단지 바닥 밑으로 내리는 자리(옹벽 안쪽)
-export const hanjinOutline = (x, z) => bitAt(FULL, x, z); // 단지 GLB 둘레 전체
-const inBox = (x, z) => O && x >= HANJIN_BOX[0] && x <= HANJIN_BOX[2] && z >= HANJIN_BOX[1] && z <= HANJIN_BOX[3];
+const dlAt = (B, x, z) => {
+  if (!EI || x < DL_BOX[0] || x > DL_BOX[2] || z < DL_BOX[1] || z > DL_BOX[3]) return false;
+  const k = Math.round(((z - fz) / fk - ns) / nc) * ncols + Math.round(((x - fx) / fk - nt) / nc);
+  return ((B[k >> 3] >> (7 - (k & 7))) & 1) === 1;
+};
+export const daelimInside = (x, z) => dlAt(EM, x, z);
+export const hanjinInside = (x, z) => bitAt(M, x, z) || daelimInside(x, z);   // 땅을 단지 바닥 밑으로 내리는 자리(옹벽 안쪽)
+export const hanjinOutline = (x, z) => bitAt(FULL, x, z) || dlAt(EF, x, z); // 단지 GLB 둘레 전체
+// 바깥길 보도가 단지 둘레선에 닿는 자리: p→q(raw) 선분이 처음 둘레선과 만나는 비율(0~1), 안 만나면 null
+const EDGES = [HJ_BOX && HANJIN_EDGE, DL_BOX && E.edge.map(([t, s]) => [fx + fk * t, fz + fk * s])].filter(Boolean);
+export function townEdgeHit(px, pz, qx, qz) {
+  const x0 = Math.min(px, qx), x1 = Math.max(px, qx), z0 = Math.min(pz, qz), z1 = Math.max(pz, qz), dx = qx - px, dz = qz - pz;
+  let best = null;
+  for (const P of EDGES) for (let i = 0, n = P.length; i < n; i++) {
+    const a = P[i], b = P[(i + 1) % n];
+    if ((a[0] < x0 && b[0] < x0) || (a[0] > x1 && b[0] > x1) || (a[1] < z0 && b[1] < z0) || (a[1] > z1 && b[1] > z1)) continue;
+    const ex = b[0] - a[0], ez = b[1] - a[1], d = dx * ez - dz * ex;
+    if (Math.abs(d) < 1e-9) continue;
+    const t = ((a[0] - px) * ez - (a[1] - pz) * ex) / d, u = ((a[0] - px) * dz - (a[1] - pz) * dx) / d;
+    if (t >= 0 && t <= 1 && u >= 0 && u <= 1 && (best === null || t < best)) best = t;
+  }
+  return best;
+}
+const inBox = (x, z) => O && x >= HJ_BOX[0] && x <= HJ_BOX[2] && z >= HJ_BOX[1] && z <= HJ_BOX[3];
 export function hanjinWeight(x, z) {
+  if (daelimInside(x, z)) return 1;
   if (!inBox(x, z)) return 0;
   return hanjinInside(x, z) ? 1 : bil(WT, ocols, orows, (x - ox) / oc, (z - oz) / oc);
 }
@@ -48,7 +81,10 @@ export function hanjinOuterY(x, z, base) {
   return w > 0 ? base + (bil(O, ocols, orows, u, v) - base) * w : base;
 }
 export function hanjinGroundY(x, z, base) {
+  if (daelimInside(x, z)) return bil(EI, ecols, erows, ((x - fx) / fk - et) / ec, ((z - fz) / fk - es) / ec);
   if (!inBox(x, z)) return base;
   if (hanjinInside(x, z)) return bil(I, icols, irows, ((x - fx) / fk - it) / ic, ((z - fz) / fk - is) / ic);
-  return hanjinOuterY(x, z, base);
+  // 단지 둘레선 안쪽인데 땅을 내리지 않은 좁은 띠(보도 가장자리): 땅이 단지 보도 위로 비치지 않게 조금만 낮춘다
+  const y = hanjinOuterY(x, z, base);
+  return bitAt(FULL, x, z) ? y - 0.1 : y;
 }

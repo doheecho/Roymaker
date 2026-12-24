@@ -9,7 +9,7 @@ import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
-import * as MAP_DATA from "./map_data.js?v=20261224e";
+import * as MAP_DATA from "./map_data.js?v=20261224f";
 import { RIVERS, RIVER_BANK_ABOVE, RIVER_BED_BELOW } from "./river_data.js?v=20261207c";
 import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D, isElevatedRoad, roadOneway } from "./road_markings.js?v=20261220a";
 import { FENCE_TYPES, DEFAULT_FENCE_TYPE } from "./fence_types.js?v=20261224a";
@@ -23,7 +23,7 @@ import { createGlbSurface } from "./glb_surface.js?v=20261222a";
 import { buildAptComplexes, getLowAptKit } from "./apt_complexes.js?v=20261220a";
 import * as RAIL from "./railway.js?v=20261224b";
 import { placeWalks } from "./glb_walks.js?v=20261224b";
-import { HANJIN_BOX, HANJIN_EDGE, hanjinWeight, hanjinGroundY, hanjinOuterY, hanjinInside, hanjinOutline } from "./hanjin_ground.js?v=20261224e"; // 행당한진타운 둘레 땅 높이
+import { TOWN_BOXES, HANJIN_EDGE, hanjinWeight, hanjinGroundY, hanjinOuterY, hanjinInside, hanjinOutline, townEdgeHit } from "./hanjin_ground.js?v=20261224f"; // 행당한진타운·행당대림아파트 둘레 땅 높이
 
 let bgHouseSystem = null;
 let cityFill = null; // 캐릭터 주변을 실제 성동구처럼 자동으로 채우는 시스템(city_fill.js)
@@ -103,7 +103,7 @@ function loadOfficeKit() {
   ...FILL_ZONES.filter((z) => z.style === "oldapt").map((z, i) => ({ name: z.name || `구축 대단지 ${i + 1}`, style: "oldapt", seed: Number.isFinite(z.seed) ? z.seed : 200 + i, pts: z.pts })),
 ];
 
-const ASSET_VERSION = "20261224e";
+const ASSET_VERSION = "20261224f";
 // 캐릭터·동작 묶음 glb(char_*.glb)만 따로 올리는 버전 — 12월 12~13일에 자동 최적화로 파일이 바뀌었는데
 // 위 ASSET_VERSION이 그대로라 폰에 예전 파일이 캐시로 남을 수 있었다. 캐릭터 파일을 바꾸면 이것만 올린다.
 const CHAR_ASSET_VERSION = "20261222a";
@@ -1331,7 +1331,7 @@ async function conformToTerrain(objects) {
     const inApron = (A, B, C) => {
       const a = A[pi], p = B[pi], c = C[pi];
       const hit = (b) => Math.max(a[0], p[0], c[0]) > b[0] && Math.min(a[0], p[0], c[0]) < b[2] && Math.max(a[2], p[2], c[2]) > b[1] && Math.min(a[2], p[2], c[2]) < b[3];
-      return !!(ph2Apron && hit(ph2Apron.box)) || !!(hanjinBoxW && hit(hanjinBoxW));
+      return !!(ph2Apron && hit(ph2Apron.box)) || townBoxesW.some(hit);
     };
     const emit = (A, B, C, depth, ap = false) => {
       const ta = triOf(A);
@@ -2087,7 +2087,7 @@ function refineTerrainMeshForShapes(mesh, opts = {}, cached = null) {
     boxes.push(parkHillsFrontGate.box);
   }
   if (ph2Apron) boxes.push(ph2Apron.box);
-  if (hanjinBoxW) boxes.push(hanjinBoxW);
+  boxes.push(...townBoxesW);
   const pad = 2 * W;
   boxes.forEach((b, i) => putBox(boxGrid, b, i));
   // 0 = 구역과 멀다, { big, small } = 넓은 구역 근처만(경계만 잘게), 2 = 경사로·작은 구역·금파힐 근처(촘촘하게)
@@ -2308,7 +2308,7 @@ function terrainRefineSceneSig() {
   H.val([
     new URL(import.meta.url).pathname + new URL(import.meta.url).search, ASSET_VERSION, WORLD_SCALE, GLB_TERRAIN_FILE, TERRAIN_ALIGN,
     terrainShapes, parkHillsTerrainMask, parkHillsEastPortal, parkHillsBackGate, parkHillsFrontGate,
-    [...parkHillsWalkIndices.values()].map((i) => [i.tris, i.minX, i.maxX, i.minZ, i.maxZ, i.cellSize]), ph2Apron, HANJIN_BOX, // 한진타운 높이 데이터는 파일 버전(ASSET_VERSION)에 묶인다
+    [...parkHillsWalkIndices.values()].map((i) => [i.tris, i.minX, i.maxX, i.minZ, i.maxZ, i.cellSize]), ph2Apron, TOWN_BOXES, // 한진타운 높이 데이터는 파일 버전(ASSET_VERSION)에 묶인다
   ]);
   return H.hex();
 }
@@ -6407,13 +6407,11 @@ function emitSidewalkBand(stores, secs, opts) {
 // 도로 가장자리에서 바깥으로 스캔해 1.2m 넘는 수직 옹벽·단차 또는 금북초 교문 진입로(계단 에셋)가 나오면 그 직전에서 보도 폭을 끊는다
 const clipCliffCache = { shapes: null, gbRamp: null };
 function clipSidewalkWidthAtCliff(at, maxW) {
-  if (HANJIN_BOX) { // 행당한진타운 GLB 둘레(단지 안 보도·옹벽)에 닿으면 거기까지만
-    const W = WORLD_SCALE, st = 0.4 * W, p0 = at(0);
-    if (p0[0] > HANJIN_BOX[0] * W && p0[0] < HANJIN_BOX[2] * W && p0[1] > HANJIN_BOX[1] * W && p0[1] < HANJIN_BOX[3] * W) {
-      for (let o = 0; o <= maxW + 1e-6; o += st) {
-        const p = at(o);
-        if (hanjinOutline(p[0] / W, p[1] / W)) { maxW = Math.max(0.2 * W, o - 0.2 * W); break; }
-      }
+  if (townBoxesW.length) { // 행당한진타운·행당대림 GLB 둘레(단지 안 보도·옹벽)에 닿으면 거기까지만
+    const W = WORLD_SCALE, p0 = at(0), e = 30 * W;
+    if (townBoxesW.some((b) => p0[0] > b[0] - e && p0[0] < b[2] + e && p0[1] > b[1] - e && p0[1] < b[3] + e)) {
+      const q = at(maxW), t = hanjinOutline(p0[0] / W, p0[1] / W) ? 0 : townEdgeHit(p0[0] / W, p0[1] / W, q[0] / W, q[1] / W);
+      if (t !== null) maxW = Math.max(0.2 * W, Math.min(maxW, t * maxW + 0.25 * W)); // 둘레선까지 꼭 맞게(살짝 겹쳐 틈이 없게)
     }
   }
   if (ph2Inner) { // 금호파크힐스 단지 안쪽(옹벽·잔디·상가)에 닿으면 거기까지만
@@ -10170,7 +10168,7 @@ const PH2_HOME_DOOR_PREF = [/우리집/, /^d113_@e1130$/];
 // rawTerrainY·shapeHeightAt 안에서 쓰므로 도로·보도·건물·나무·사람이 모두 따라간다. GLB를 다시 올려도 자동으로 다시 잰다.
 const PH2_APRON = { near: 45, fade: 100, landNear: 3, landFade: 30, cell: 4 }; // raw m
 let ph2Apron = null;
-const hanjinBoxW = HANJIN_BOX ? HANJIN_BOX.map((v) => v * WORLD_SCALE) : null;
+const townBoxesW = TOWN_BOXES.map((b) => b.map((v) => v * WORLD_SCALE)); // 행당한진타운, 행당대림아파트
 function buildParkHillsV2Apron(model) {
   const W = WORLD_SCALE, cw = W, O = PH2_APRON;
   ph2Apron = null;
@@ -10269,7 +10267,7 @@ function ph2StripYAt(x, z) {
 // 단지 둘레 땅 맞춤: 금호파크힐스 → 행당한진타운(hanjin_ground.js) 순서로 얹는다
 function ph2ApronY(x, z, base) {
   const h = ph2ApronBaseY(x, z, base), W = WORLD_SCALE;
-  return HANJIN_BOX ? hanjinGroundY(x / W, z / W, h / W) * W : h;
+  return TOWN_BOXES.length ? hanjinGroundY(x / W, z / W, h / W) * W : h;
 }
 function ph2ApronBaseY(x, z, base) {
   if (!ph2Apron) return base;
@@ -10342,7 +10340,7 @@ function ph2InnerAt(x, z) {
 // 행당한진타운 남쪽: 단지보다 10m 넘게 높은 바깥 길과 단지 옹벽 윗변 사이를 덮는 좁은 띠(땅 삼각형이 옹벽 자리에서
 // 낮은 쪽으로 눌리면서 생기는 틈을 가린다). 바깥이 단지보다 높은 둘레에만 놓는다.
 function buildHanjinEdge() {
-  if (!HANJIN_BOX) return;
+  if (!TOWN_BOXES.length) return;
   const W = WORLD_SCALE, E = HANJIN_EDGE, n = E.length, pos = [], idx = [];
   const outY = (x, z) => hanjinOuterY(x, z, rawTerrainBaseY(x * W, z * W) / W);
   let prev = -1;
