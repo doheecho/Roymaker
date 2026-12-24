@@ -9,7 +9,7 @@ import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
-import * as MAP_DATA from "./map_data.js?v=20261224d";
+import * as MAP_DATA from "./map_data.js?v=20261224e";
 import { RIVERS, RIVER_BANK_ABOVE, RIVER_BED_BELOW } from "./river_data.js?v=20261207c";
 import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D, isElevatedRoad, roadOneway } from "./road_markings.js?v=20261220a";
 import { FENCE_TYPES, DEFAULT_FENCE_TYPE } from "./fence_types.js?v=20261224a";
@@ -23,7 +23,7 @@ import { createGlbSurface } from "./glb_surface.js?v=20261222a";
 import { buildAptComplexes, getLowAptKit } from "./apt_complexes.js?v=20261220a";
 import * as RAIL from "./railway.js?v=20261224b";
 import { placeWalks } from "./glb_walks.js?v=20261224b";
-import { HANJIN_BOX, HANJIN_EDGE, hanjinWeight, hanjinGroundY, hanjinOuterY, hanjinInside, hanjinOutline } from "./hanjin_ground.js?v=20261224d"; // 행당한진타운 둘레 땅 높이
+import { HANJIN_BOX, HANJIN_EDGE, hanjinWeight, hanjinGroundY, hanjinOuterY, hanjinInside, hanjinOutline } from "./hanjin_ground.js?v=20261224e"; // 행당한진타운 둘레 땅 높이
 
 let bgHouseSystem = null;
 let cityFill = null; // 캐릭터 주변을 실제 성동구처럼 자동으로 채우는 시스템(city_fill.js)
@@ -103,7 +103,7 @@ function loadOfficeKit() {
   ...FILL_ZONES.filter((z) => z.style === "oldapt").map((z, i) => ({ name: z.name || `구축 대단지 ${i + 1}`, style: "oldapt", seed: Number.isFinite(z.seed) ? z.seed : 200 + i, pts: z.pts })),
 ];
 
-const ASSET_VERSION = "20261224d";
+const ASSET_VERSION = "20261224e";
 // 캐릭터·동작 묶음 glb(char_*.glb)만 따로 올리는 버전 — 12월 12~13일에 자동 최적화로 파일이 바뀌었는데
 // 위 ASSET_VERSION이 그대로라 폰에 예전 파일이 캐시로 남을 수 있었다. 캐릭터 파일을 바꾸면 이것만 올린다.
 const CHAR_ASSET_VERSION = "20261222a";

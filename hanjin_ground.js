@@ -4,7 +4,7 @@
 //  · 단지 밖: 6길을 따라 정한 높이(o.O)를 비중(o.W)만큼 섞고, 멀어지면 원래 지형으로 돌아간다
 //  · 단지 안: GLB 바닥 바로 밑(지하 1층·램프가 있는 곳은 그 바닥 밑)으로 내려 땅이 모델을 뚫고 나오지 않게 한다
 // 좌표와 높이는 모두 raw(m).
-import { HANJIN_GROUND as D } from "./hanjin_ground_data.js?v=20261224a";
+import { HANJIN_GROUND as D } from "./hanjin_ground_data.js?v=20261224e";
 
 async function unzip(b64) {
   const bin = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
