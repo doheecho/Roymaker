@@ -9,7 +9,7 @@ import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
-import * as MAP_DATA from "./map_data.js?v=20261224b";
+import * as MAP_DATA from "./map_data.js?v=20261224d";
 import { RIVERS, RIVER_BANK_ABOVE, RIVER_BED_BELOW } from "./river_data.js?v=20261207c";
 import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D, isElevatedRoad, roadOneway } from "./road_markings.js?v=20261220a";
 import { FENCE_TYPES, DEFAULT_FENCE_TYPE } from "./fence_types.js?v=20261224a";
@@ -23,6 +23,7 @@ import { createGlbSurface } from "./glb_surface.js?v=20261222a";
 import { buildAptComplexes, getLowAptKit } from "./apt_complexes.js?v=20261220a";
 import * as RAIL from "./railway.js?v=20261224b";
 import { placeWalks } from "./glb_walks.js?v=20261224b";
+import { HANJIN_BOX, HANJIN_EDGE, hanjinWeight, hanjinGroundY, hanjinOuterY, hanjinInside, hanjinOutline } from "./hanjin_ground.js?v=20261224d"; // 행당한진타운 둘레 땅 높이
 
 let bgHouseSystem = null;
 let cityFill = null; // 캐릭터 주변을 실제 성동구처럼 자동으로 채우는 시스템(city_fill.js)
@@ -102,7 +103,7 @@ function loadOfficeKit() {
   ...FILL_ZONES.filter((z) => z.style === "oldapt").map((z, i) => ({ name: z.name || `구축 대단지 ${i + 1}`, style: "oldapt", seed: Number.isFinite(z.seed) ? z.seed : 200 + i, pts: z.pts })),
 ];
 
-const ASSET_VERSION = "20261224b";
+const ASSET_VERSION = "20261224d";
 // 캐릭터·동작 묶음 glb(char_*.glb)만 따로 올리는 버전 — 12월 12~13일에 자동 최적화로 파일이 바뀌었는데
 // 위 ASSET_VERSION이 그대로라 폰에 예전 파일이 캐시로 남을 수 있었다. 캐릭터 파일을 바꾸면 이것만 올린다.
 const CHAR_ASSET_VERSION = "20261222a";
@@ -864,6 +865,7 @@ async function buildStaticScene() {
   mergeStaticSceneMeshes(scene.children.filter((o) => !before.has(o)), new Set(waterMeshes));
   freezeStaticObjects([...(bg ? [bg] : []), ...scene.children.filter((o) => !before.has(o))]);
   buildPlaces(preloadedParkHills);
+  buildHanjinEdge();
   before = new Set(scene.children);
   buildTrees();
   // 아래 셋은 정적 메시 합치기(mergeStaticSceneMeshes)가 끝난 뒤에 만든다 — 특히 먼 도시는
@@ -916,7 +918,7 @@ async function buildStaticScene() {
     fences: FENCES,
     aptComplexes: ALL_APT_COMPLEXES,
     staticHouses: bgHouseSystem.staticEntries || [],
-    isForbidden: (wx, wz) => parkHillsWalkHeightAt(wx, wz) !== null || bikeLaneHit(wx, wz) || onRailwayAt(wx, wz), // 자전거도로 위엔 나무를 심지 않는다
+    isForbidden: (wx, wz) => hanjinInside(wx / WORLD_SCALE, wz / WORLD_SCALE) || parkHillsWalkHeightAt(wx, wz) !== null || bikeLaneHit(wx, wz) || onRailwayAt(wx, wz), // 자전거도로 위엔 나무를 심지 않는다
     isShapeArea: (x, z) => shapeHitAt(x, z, -1, true) != null,
     buildingFootprints: BUILDING_FOOTPRINT_OVERRIDE,
     typeStyles: TYPE_STYLE,
@@ -1327,9 +1329,9 @@ async function conformToTerrain(objects) {
       return false;
     };
     const inApron = (A, B, C) => {
-      if (!ph2Apron) return false;
-      const b = ph2Apron.box, a = A[pi], p = B[pi], c = C[pi];
-      return Math.max(a[0], p[0], c[0]) > b[0] && Math.min(a[0], p[0], c[0]) < b[2] && Math.max(a[2], p[2], c[2]) > b[1] && Math.min(a[2], p[2], c[2]) < b[3];
+      const a = A[pi], p = B[pi], c = C[pi];
+      const hit = (b) => Math.max(a[0], p[0], c[0]) > b[0] && Math.min(a[0], p[0], c[0]) < b[2] && Math.max(a[2], p[2], c[2]) > b[1] && Math.min(a[2], p[2], c[2]) < b[3];
+      return !!(ph2Apron && hit(ph2Apron.box)) || !!(hanjinBoxW && hit(hanjinBoxW));
     };
     const emit = (A, B, C, depth, ap = false) => {
       const ta = triOf(A);
@@ -2085,6 +2087,7 @@ function refineTerrainMeshForShapes(mesh, opts = {}, cached = null) {
     boxes.push(parkHillsFrontGate.box);
   }
   if (ph2Apron) boxes.push(ph2Apron.box);
+  if (hanjinBoxW) boxes.push(hanjinBoxW);
   const pad = 2 * W;
   boxes.forEach((b, i) => putBox(boxGrid, b, i));
   // 0 = 구역과 멀다, { big, small } = 넓은 구역 근처만(경계만 잘게), 2 = 경사로·작은 구역·금파힐 근처(촘촘하게)
@@ -2113,7 +2116,11 @@ function refineTerrainMeshForShapes(mesh, opts = {}, cached = null) {
       parkHillsFrontGateApproachHeightAt(P[0], P[2]) !== null
     ) return -4;
     const h = shapeHitAt(P[0], P[2], -1, true);
-    if (!h) return ph2ApronWeight(P[0], P[2]) > 0.01 ? -5 : -1;
+    if (!h) {
+      const rx = P[0] / W, rz = P[2] / W;
+      if (hanjinWeight(rx, rz) > 0.01) return hanjinInside(rx, rz) ? -6 : -5; // 한진타운 안팎(옹벽 자리)은 경계를 잘게 나눈다
+      return ph2ApronWeight(P[0], P[2]) > 0.01 ? -5 : -1;
+    }
     const S = terrainShapes[h.si];
     // 자동 하천 조각은 400px 타일로 잘려 있다 — 같은 종류(물/고수부지) 조각끼리의 이음매는 높이가 이어지니
     // 같은 영역으로 본다(이음매마다 잘게 쪼개던 게 지형 삼각형 수십만 개를 만들었다, 2026-12-07)
@@ -2164,7 +2171,8 @@ function refineTerrainMeshForShapes(mesh, opts = {}, cached = null) {
       } else if (m > small * small) {
         const ra = region(A), rb = region(B), rc = region(C);
         const hasShape = ra >= 0 || rb >= 0 || rc >= 0;
-        const limit2 = hasShape || lvl !== 2 ? small * small : PH_STEP_EDGE * PH_STEP_EDGE;
+        const hjWall = (ra === -6 || rb === -6 || rc === -6) && (ra !== rb || ra !== rc);
+        const limit2 = hasShape || hjWall || lvl !== 2 ? small * small : PH_STEP_EDGE * PH_STEP_EDGE;
         if (m > limit2) {
           if (ra !== rb || ra !== rc) {
             // 같은 경사 구역 안의 삼각형끼리(면이 꺾이는 접힘선)는 높이가 이어져 있다 — 옹벽 경계처럼 0.6m까지
@@ -2196,7 +2204,10 @@ function refineTerrainMeshForShapes(mesh, opts = {}, cached = null) {
       // 단, 경계 삼각형이 큰 곳(먼 하천: 6~16m)은 누르면 옆 삼각형과 몇 m짜리 틈이 벌어져 하늘이 하얀 톱니로
       // 비친다(2026-12-07) — 거기선 꼭짓점 높이 그대로 비탈로 잇는다(멀리서 보면 자연스러운 둑으로 보인다)
       const fineEdge = lvl === 2 || lvl.small <= 2 * W + 1e-9; // small은 월드 단위(raw×W)
-      const phWall = near && ph2Apron && maxY - minY >= WALL_MIN && ph2ApronWeight(A[0], A[2]) > 0.01 && ph2SteepTri(A, B, C, ys[0], ys[1], ys[2]);
+      // 한진타운: 바깥 길이 단지보다 높은 옹벽 자리만 낮은 쪽으로 누른다(틈은 buildHanjinEdge의 띠가 덮는다)
+      const hjIn = (ra === -6) + (rb === -6) + (rc === -6);
+      const hjDrop = hjIn > 0 && hjIn < 3 && [[ra, ys[0]], [rb, ys[1]], [rc, ys[2]]].every(([r, y], _, l) => l.every(([q, h]) => !(r === -6 && q !== -6) || h - y > 2.5 * W));
+      const phWall = near && (hjDrop || (ph2Apron && ph2ApronBaseWeight(A[0], A[2]) > 0.01 && hjIn === 0)) && maxY - minY >= WALL_MIN && ph2ApronWeight(A[0], A[2]) > 0.01 && ph2SteepTri(A, B, C, ys[0], ys[1], ys[2]);
       const wallStraddle = phWall || near && fineEdge && hasWalledShape && !touchesMask && maxY - minY >= WALL_MIN && (ra !== rb || ra !== rc);
       outP.push(A[0], wallStraddle ? minY : ys[0], A[2], B[0], wallStraddle ? minY : ys[1], B[2], C[0], wallStraddle ? minY : ys[2], C[2]);
       outUV.push(ua[0], ua[1], ub[0], ub[1], uc[0], uc[1]);
@@ -2297,7 +2308,7 @@ function terrainRefineSceneSig() {
   H.val([
     new URL(import.meta.url).pathname + new URL(import.meta.url).search, ASSET_VERSION, WORLD_SCALE, GLB_TERRAIN_FILE, TERRAIN_ALIGN,
     terrainShapes, parkHillsTerrainMask, parkHillsEastPortal, parkHillsBackGate, parkHillsFrontGate,
-    [...parkHillsWalkIndices.values()].map((i) => [i.tris, i.minX, i.maxX, i.minZ, i.maxZ, i.cellSize]), ph2Apron,
+    [...parkHillsWalkIndices.values()].map((i) => [i.tris, i.minX, i.maxX, i.minZ, i.maxZ, i.cellSize]), ph2Apron, HANJIN_BOX, // 한진타운 높이 데이터는 파일 버전(ASSET_VERSION)에 묶인다
   ]);
   return H.hex();
 }
@@ -6396,6 +6407,15 @@ function emitSidewalkBand(stores, secs, opts) {
 // 도로 가장자리에서 바깥으로 스캔해 1.2m 넘는 수직 옹벽·단차 또는 금북초 교문 진입로(계단 에셋)가 나오면 그 직전에서 보도 폭을 끊는다
 const clipCliffCache = { shapes: null, gbRamp: null };
 function clipSidewalkWidthAtCliff(at, maxW) {
+  if (HANJIN_BOX) { // 행당한진타운 GLB 둘레(단지 안 보도·옹벽)에 닿으면 거기까지만
+    const W = WORLD_SCALE, st = 0.4 * W, p0 = at(0);
+    if (p0[0] > HANJIN_BOX[0] * W && p0[0] < HANJIN_BOX[2] * W && p0[1] > HANJIN_BOX[1] * W && p0[1] < HANJIN_BOX[3] * W) {
+      for (let o = 0; o <= maxW + 1e-6; o += st) {
+        const p = at(o);
+        if (hanjinOutline(p[0] / W, p[1] / W)) { maxW = Math.max(0.2 * W, o - 0.2 * W); break; }
+      }
+    }
+  }
   if (ph2Inner) { // 금호파크힐스 단지 안쪽(옹벽·잔디·상가)에 닿으면 거기까지만
     const st = 0.25 * WORLD_SCALE;
     for (let o = 0; o <= maxW + 1e-6; o += st) {
@@ -10150,6 +10170,7 @@ const PH2_HOME_DOOR_PREF = [/우리집/, /^d113_@e1130$/];
 // rawTerrainY·shapeHeightAt 안에서 쓰므로 도로·보도·건물·나무·사람이 모두 따라간다. GLB를 다시 올려도 자동으로 다시 잰다.
 const PH2_APRON = { near: 45, fade: 100, landNear: 3, landFade: 30, cell: 4 }; // raw m
 let ph2Apron = null;
+const hanjinBoxW = HANJIN_BOX ? HANJIN_BOX.map((v) => v * WORLD_SCALE) : null;
 function buildParkHillsV2Apron(model) {
   const W = WORLD_SCALE, cw = W, O = PH2_APRON;
   ph2Apron = null;
@@ -10245,7 +10266,12 @@ function ph2StripYAt(x, z) {
   ph2StripW = (S.w[i] * (1 - p) + S.w[i + 1] * p) * (1 - q) + (S.w[i + S.cols] * (1 - p) + S.w[i + S.cols + 1] * p) * q;
   return h;
 }
+// 단지 둘레 땅 맞춤: 금호파크힐스 → 행당한진타운(hanjin_ground.js) 순서로 얹는다
 function ph2ApronY(x, z, base) {
+  const h = ph2ApronBaseY(x, z, base), W = WORLD_SCALE;
+  return HANJIN_BOX ? hanjinGroundY(x / W, z / W, h / W) * W : h;
+}
+function ph2ApronBaseY(x, z, base) {
   if (!ph2Apron) return base;
   const b = ph2Apron.box;
   if (x < b[0] || x > b[2] || z < b[1] || z > b[3]) return base;
@@ -10258,6 +10284,11 @@ function ph2ApronY(x, z, base) {
   return ws > 0 ? base + (hs - base) * ws : base;
 }
 function ph2ApronWeight(x, z) {
+  const hw = hanjinWeight(x / WORLD_SCALE, z / WORLD_SCALE);
+  if (hw > 0) return Math.max(hw, ph2ApronBaseWeight(x, z));
+  return ph2ApronBaseWeight(x, z);
+}
+function ph2ApronBaseWeight(x, z) {
   if (!ph2Apron) return 0;
   const b = ph2Apron.box;
   if (x < b[0] || x > b[2] || z < b[1] || z > b[3]) return 0;
@@ -10307,6 +10338,33 @@ function ph2InnerAt(x, z) {
   if (!I) return false;
   const c = Math.floor((x - I.x0) / I.cell), r = Math.floor((z - I.z0) / I.cell);
   return c >= 0 && r >= 0 && c < I.cols && r < I.rows && I.g[r * I.cols + c] === 1;
+}
+// 행당한진타운 남쪽: 단지보다 10m 넘게 높은 바깥 길과 단지 옹벽 윗변 사이를 덮는 좁은 띠(땅 삼각형이 옹벽 자리에서
+// 낮은 쪽으로 눌리면서 생기는 틈을 가린다). 바깥이 단지보다 높은 둘레에만 놓는다.
+function buildHanjinEdge() {
+  if (!HANJIN_BOX) return;
+  const W = WORLD_SCALE, E = HANJIN_EDGE, n = E.length, pos = [], idx = [];
+  const outY = (x, z) => hanjinOuterY(x, z, rawTerrainBaseY(x * W, z * W) / W);
+  let prev = -1;
+  for (let k = 0; k <= n; k++) {
+    const [x, z] = E[k % n], [ax, az] = E[(k + n - 1) % n], [bx, bz] = E[(k + 1) % n];
+    const l = Math.hypot(bx - ax, bz - az) || 1;
+    let nx = (bz - az) / l, nz = -(bx - ax) / l;
+    if (hanjinInside(x + nx * 2, z + nz * 2) && !hanjinInside(x - nx * 2, z - nz * 2)) { nx = -nx; nz = -nz; }
+    const y = outY(x + nx * 2.5, z + nz * 2.5), low = getTerrainY((x - nx * 2) * W, (z - nz * 2) * W) / W;
+    if (y - low < 2.5 || hanjinWeight(x + nx * 6, z + nz * 6) < 0.9 || x < 200) { prev = -1; continue; }
+    const b = pos.length / 3;
+    for (const [d, dy] of [[-0.5, -0.02], [3.6, -0.02], [3.7, -1.5]]) pos.push((x + nx * d) * W, ((d > 0 ? outY(x + nx * d, z + nz * d) : y) + dy + 0.05) * W, (z + nz * d) * W);
+    if (prev >= 0) for (const j of [0, 1]) idx.push(prev + j, b + j, prev + j + 1, b + j, b + j + 1, prev + j + 1);
+    prev = b;
+  }
+  if (!idx.length) return;
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx); g.computeVertexNormals();
+  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0x8b8a80, roughness: 0.95, side: THREE.DoubleSide }));
+  m.name = "한진타운_둘레띠"; m.receiveShadow = true;
+  scene.add(m);
 }
 // 옹벽 자리에 걸쳐 거의 서 있는 삼각형인가(한 변이라도 40° 넘게 가파름)
 function ph2SteepTri(A, B, C, ya, yb, yc) {
@@ -12039,7 +12097,7 @@ function onPlaceModelReady(entry, gltf) {
       }
       entry.loadedModel = model;
       if (doorPivots.length) setupPlaceDoors(entry, model, doorPivots);
-      if (barrierArms.length) setupBarrierArms(entry, model, barrierArms);
+      if (barrierArms.length) setupBarrierArmsByGate(entry, model, barrierArms);
       fitShopToModel(entry); // 입간판이 건물 안에 들어갔으면 옮기고, 문 닫은 시간엔 셔터
       if (entry.placeholder) entry.placeholder.visible = false;
       resetWalkGrids(); // 임시 상자가 사라지고 실제 모델이 붙었으니 충돌·바닥 격자를 새로 잰다
@@ -25313,6 +25371,20 @@ function tagBarrierArms(model) {
     arms.push(o);
   });
   return arms;
+}
+// 차단기가 여러 문에 흩어져 있는 단지(행당한진타운): 가까운 팔끼리 묶어 문마다 따로 움직인다
+function setupBarrierArmsByGate(entry, model, arms) {
+  model.updateMatrixWorld(true);
+  const R = 30 * WORLD_SCALE, groups = [];
+  for (const arm of arms) {
+    const p = arm.getWorldPosition(new THREE.Vector3());
+    const g = groups.find((q) => Math.hypot(q.x - p.x, q.z - p.z) < R);
+    if (g) g.arms.push(arm); else groups.push({ x: p.x, z: p.z, arms: [arm] });
+  }
+  if (groups.length < 2) return setupBarrierArms(entry, model, arms);
+  for (const g of groups) {
+    setupBarrierArms({ get loadedModel() { return entry.loadedModel === model ? model : null; }, px: g.x, pz: g.z, place: entry.place }, model, g.arms);
+  }
 }
 function setupBarrierArms(entry, model, arms) {
   model.updateMatrixWorld(true);
