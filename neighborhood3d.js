@@ -22,8 +22,8 @@ import { createCityFill } from "./city_fill.js?v=20261212c";
 import { createWalkCollision } from "./walk_collision.js?v=20261222a";
 import { createGlbSurface } from "./glb_surface.js?v=20261222a";
 import { buildAptComplexes, getLowAptKit } from "./apt_complexes.js?v=20261220a";
-import * as RAIL from "./railway.js?v=20261224b";
-import { createTrainSystem } from "./trains.js?v=20261224a";
+import * as RAIL from "./railway.js?v=20261225e";
+import { createTrainSystem } from "./trains.js?v=20261225e";
 import { placeWalks } from "./glb_walks.js?v=20261224b";
 import { TOWN_BOXES, HANJIN_EDGE, hanjinWeight, hanjinGroundY, hanjinOuterY, hanjinInside, hanjinOutline, townEdgeHit, townFloorY } from "./hanjin_ground.js?v=20261225d"; // 행당한진타운·행당대림아파트 둘레 땅 높이
 
@@ -869,7 +869,7 @@ async function buildStaticScene() {
   freezeStaticObjects([...(bg ? [bg] : []), ...scene.children.filter((o) => !before.has(o))]);
   buildPlaces(preloadedParkHills);
   buildHanjinEdge();
-  trainSystem = createTrainSystem({ THREE, scene, worldScale: WORLD_SCALE, railPlans, anchors: RAIL_ANCHORS, places: PLACES });
+  trainSystem = createTrainSystem({ THREE, scene, worldScale: WORLD_SCALE, railPlans, anchors: RAIL_ANCHORS, places: PLACES, gltfLoader });
   timeListeners.push((_h, night) => trainSystem?.setNight(night));
   before = new Set(scene.children);
   buildTrees();
