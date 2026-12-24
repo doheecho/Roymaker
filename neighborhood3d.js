@@ -9905,6 +9905,8 @@ let parkHills2Fit = null;
 let parkHillsHomeEntry = null; // 월드 좌표 {x, z} — 113동 현관 앞(우리집 들어가는 자리·나올 때 서는 자리)
 const PH2_HOME_BLDG_RE = /^113동$/;
 const PH2_HOME_DOOR_RE = /^d113_(?:@e\d+|.*현관)/;
+// 우리집 출입구(1·2호 라인). GLB에 "우리집"이 들어간 노드를 두면 그걸 가장 먼저 쓴다.
+const PH2_HOME_DOOR_PREF = [/우리집/, /^d113_@e1130$/];
 
 // 모델 로컬 좌표 → 지도(raw) 좌표 맞춤(정문·후문 두 점) + 바깥 보도 높이로 수직·기울기 맞춤
 function fitParkHillsV2(model, group) {
@@ -10051,7 +10053,7 @@ function findParkHillsV2HomeEntry(model) {
   const home = PLACES.find((p) => p.id === 0);
   const hx = (home?.x ?? 0) * W, hz = (home?.z ?? 0) * W;
   const box = new THREE.Box3(), c = new THREE.Vector3();
-  let door = null, dd = Infinity, body = null, bodyVol = 0;
+  let door = null, dd = Infinity, body = null, bodyVol = 0, prefRank = Infinity;
   bldg.traverse((o) => {
     if (o === bldg) return;
     box.setFromObject(o);
@@ -10059,7 +10061,10 @@ function findParkHillsV2HomeEntry(model) {
     box.getCenter(c);
     const sz = box.getSize(new THREE.Vector3()), vol = sz.x * sz.y * sz.z;
     if (vol > bodyVol) { bodyVol = vol; body = c.clone(); }
-    if (PH2_HOME_DOOR_RE.test(o.name || "")) {
+    const nm = o.name || "";
+    const rank = PH2_HOME_DOOR_PREF.findIndex((re) => re.test(nm));
+    if (rank >= 0 && rank < prefRank) { prefRank = rank; door = c.clone(); dd = -1; }
+    else if (prefRank === Infinity && PH2_HOME_DOOR_RE.test(nm)) {
       const d = Math.hypot(c.x - hx, c.z - hz);
       if (d < dd) { dd = d; door = c.clone(); }
     }
@@ -12266,6 +12271,16 @@ function showToast(text, ms = 1600) {
 const FREE_ROAM_SEC_PER_MIN = 2.0; // 현실 2초 = 게임 1분
 let HOME_SPAWN_X = 1.3;   // 새 파크힐스 GLB면 fitParkHillsV2가 113동 현관 앞으로 옮긴다
 let HOME_SPAWN_Z = -1.31;
+// 집(113동 1·2호 출입구) 앞에서 시작할 때 카메라 구도(2026-12-24 사장님 지정 화면): 동쪽 옹벽 위 나무 너머로
+// 출입구 두 곳과 113동이 내려다보이는 구도. 새 GLB에선 현관이 바라보는 방향 기준으로 돌려서, GLB를 다시 올려
+// 현관 방향이 조금 바뀌어도 같은 구도가 나온다.
+const HOME_START_CAM = { yawFromDoor: -0.285, yaw: 2.25, pitch: 0.65, distance: 5.5 };
+function applyHomeStartCamera() {
+  camYaw = parkHillsHomeEntry ? Math.atan2(parkHillsHomeEntry.faceX, parkHillsHomeEntry.faceZ) + HOME_START_CAM.yawFromDoor : HOME_START_CAM.yaw;
+  camPitch = HOME_START_CAM.pitch;
+  camDistance = HOME_START_CAM.distance;
+  if (character) character.rotation.y = camYaw + Math.PI; // 카메라 반대쪽(단지 안쪽)을 보고 선다
+}
 let freeRoamClockAccum = 0;
 let pendingClockMin = null;
 let homeReturnArmed = false;
@@ -13341,6 +13356,7 @@ function loadCharacter() {
       if (o.isMesh) o.castShadow = true;
     });
     scene.add(character);
+    addRoyXrayOutline(character); // 건물·나무에 가려져도 윤곽선이 보이게
     mixer = new THREE.AnimationMixer(character);
     // 옷 모델이 자기 동작을 들고 있으면(=기본 RISE) 그것부터, 없으면 공용 동작 묶음에서
     registerClips(mixer, actions, gltf.animations && gltf.animations.length ? gltf.animations : libClips);
@@ -13353,6 +13369,83 @@ function loadCharacter() {
       }
     });
   });
+}
+
+// ── 이로이 윤곽선(엑스레이): 건물·나무 같은 다른 구조물에 가려진 부분만 외곽선으로 그린다 ──
+// 1) 이로이 모양 그대로(깊이 무시) 스텐실에 1을 칠하고(색은 안 칠함)  2) 법선 방향으로 화면 몇 픽셀만큼 부풀린
+// 껍데기를 "앞에 무언가 있을 때만"(깊이 GREATER) + 스텐실 1이 아닌 곳(=이로이 몸 바깥 테두리)에만 칠한다.
+// → 가려지지 않은 곳엔 아무것도 안 보이고, 가려진 곳엔 몸 둘레 선만 보인다. 같은 뼈대(skeleton)를 써서 동작도 그대로 따라간다.
+const ROY_XRAY_COLOR = 0xffe14d; // 밝은 노랑
+const ROY_XRAY_PX = 2.2;         // 선 굵기(CSS 픽셀)
+const royXrayUniforms = { uRes: { value: new THREE.Vector2(1, 1) }, uPx: { value: ROY_XRAY_PX }, uPull: { value: 0.03 } };
+const royXrayMeshes = []; // [원본, 마스크, 선]
+let royXrayEnabled = true;
+function makeRoyXrayMaterial(line) {
+  const m = new THREE.MeshBasicMaterial({ color: ROY_XRAY_COLOR, transparent: true, depthWrite: false, fog: false, toneMapped: false });
+  m.stencilWrite = true; // three.js는 이 값이 켜져야 스텐실 검사·쓰기를 한다
+  m.stencilRef = 1;
+  if (line) {
+    m.depthFunc = THREE.GreaterDepth;              // 앞에 무언가 있을 때만
+    m.stencilFunc = THREE.NotEqualStencilFunc;     // 이로이 몸 안쪽은 빼고 테두리만
+    m.stencilFail = m.stencilZFail = m.stencilZPass = THREE.KeepStencilOp;
+  } else {
+    m.colorWrite = false;
+    m.depthTest = false;
+    m.stencilFunc = THREE.AlwaysStencilFunc;
+    m.stencilZPass = THREE.ReplaceStencilOp;
+  }
+  m.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, royXrayUniforms);
+    // 발밑 땅처럼 이로이와 거의 맞닿은 면에 선이 생기지 않게 카메라 쪽으로 살짝(uPull) 당겨 비교한다
+    sh.vertexShader = "uniform vec2 uRes;\nuniform float uPx;\nuniform float uPull;\n" + sh.vertexShader.replace("#include <project_vertex>", `#include <project_vertex>
+      {
+        vec4 mvP = mvPosition;
+        mvP.xyz -= normalize(mvP.xyz) * uPull;
+        gl_Position = projectionMatrix * mvP;
+        ${line ? `
+        #ifdef USE_SKINNING
+          vec3 nV = normalize(transformedNormal);
+        #else
+          vec3 nV = normalize(normalMatrix * normal);
+        #endif
+        vec2 nc = (projectionMatrix * vec4(nV, 0.0)).xy;
+        float nl = length(nc);
+        if (nl > 1e-6) gl_Position.xy += nc / nl * uPx * 2.0 / uRes * gl_Position.w;` : ""}
+      }`);
+  };
+  m.customProgramCacheKey = () => (line ? "royXrayLine" : "royXrayMask");
+  return m;
+}
+function addRoyXrayOutline(root) {
+  const maskMat = makeRoyXrayMaterial(false), lineMat = makeRoyXrayMaterial(true);
+  const srcs = [];
+  root.traverse((o) => { if (o.isMesh && !o.userData._nbXray) srcs.push(o); });
+  for (const o of srcs) {
+    const mk = (mat, order) => {
+      const x = o.isSkinnedMesh ? new THREE.SkinnedMesh(o.geometry, mat) : new THREE.Mesh(o.geometry, mat);
+      if (o.isSkinnedMesh) { x.bind(o.skeleton, o.bindMatrix); x.bindMode = o.bindMode; }
+      if (o.morphTargetInfluences) { x.morphTargetInfluences = o.morphTargetInfluences; x.morphTargetDictionary = o.morphTargetDictionary; }
+      x.position.copy(o.position); x.quaternion.copy(o.quaternion); x.scale.copy(o.scale);
+      x.renderOrder = order; // 일반 물체(0)보다 뒤, 이름표(998~)보다 앞
+      x.frustumCulled = false;
+      x.castShadow = x.receiveShadow = false;
+      x.userData._nbXray = true;
+      x.userData.noCollide = true;
+      x.raycast = () => {};
+      o.parent.add(x);
+      return x;
+    };
+    royXrayMeshes.push([o, mk(maskMat, 990), mk(lineMat, 991)]);
+  }
+}
+const _royXrayV = new THREE.Vector2();
+function updateRoyXray() {
+  if (!royXrayMeshes.length || !renderer) return;
+  renderer.getDrawingBufferSize(_royXrayV);
+  royXrayUniforms.uRes.value.copy(_royXrayV);
+  royXrayUniforms.uPx.value = ROY_XRAY_PX * renderer.getPixelRatio();
+  const on = royXrayEnabled && !(busFlowState?.phase === "riding" && busViewMode !== "sky");
+  for (const [o, a, b] of royXrayMeshes) a.visible = b.visible = on && o.visible;
 }
 
 function playAction(name, { loop = true, onFinished } = {}) {
@@ -15393,6 +15486,7 @@ function animate() {
     updateGoalHud();
   }
   updateModelStreaming(dt);
+  updateRoyXray();
   renderer.render(scene, camera);
   updatePerformance(dt);
 }
@@ -23337,7 +23431,7 @@ async function initNeighborhood3D() {
   }
   loading = true;
   try {
-    renderer = new THREE.WebGLRenderer({ canvas: canvasEl, antialias: true });
+    renderer = new THREE.WebGLRenderer({ canvas: canvasEl, antialias: true, stencil: true }); // stencil: 가려진 이로이 윤곽선(royXray)
     initKtx2Loader(renderer);
     // 화면 밀도가 큰 폰·폴드는 픽셀 수가 많아서 GPU가 힘들다 — 1.5배까지만 그리고 나머지는 늘려서 보여준다
     // (눈으로 보기엔 거의 차이가 없고, 픽셀 수는 크게 줄어든다)
@@ -23516,7 +23610,8 @@ async function initNeighborhood3D() {
     // 있는 1-2호 출입구 앞 — 실제 모델(place_금파힐113.glb)을 rotationDeg(67.4°) 그대로 적용해
     // 불러온 뒤 그 날개의 월드 좌표 바운딩박스 모서리를 구해서(2026-11-21), 거기서 북동쪽으로
     // 3m 더 나가 선 자리다.
-    character.position.set(1.3, groundHeightAt(1.3, -1.31), -1.31);
+    character.position.set(HOME_SPAWN_X, groundHeightAt(HOME_SPAWN_X, HOME_SPAWN_Z), HOME_SPAWN_Z);
+    applyHomeStartCamera();
     playAction("Idle_02");
     wireOrbitControls();
     wireDpad();
@@ -23827,6 +23922,7 @@ window.startErrand = function startErrand({ storeIds, hudText }) {
     else if (busFlowState?.phase === "waiting") window.cancelBusWait?.();
     if (character) {
       character.position.set(HOME_SPAWN_X, groundHeightAt(HOME_SPAWN_X, HOME_SPAWN_Z), HOME_SPAWN_Z);
+      applyHomeStartCamera();
       playAction("Idle_02");
     }
     if (mom) mom.visible = false;
@@ -23868,6 +23964,7 @@ window.enter3DFreeRoam = function enter3DFreeRoam(clockMin) {
     else if (busFlowState?.phase === "waiting") window.cancelBusWait?.();
     if (mom) mom.visible = false;
     character.position.set(HOME_SPAWN_X, groundHeightAt(HOME_SPAWN_X, HOME_SPAWN_Z), HOME_SPAWN_Z);
+    applyHomeStartCamera();
     playAction("Idle_02");
     const curDay = window.getAdventureStatContext?.()?.day ?? 1;
     if (!currentErrand && lastNpcSpawnDay !== curDay) {
