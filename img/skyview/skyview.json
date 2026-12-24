@@ -3561,11 +3561,11 @@
  },
  "models/place_행당대림아파트.glb": {
   "file": "img/skyview/place_행당대림아파트.webp",
-  "hash": "f2995a77cf",
-  "minX": -222.609,
-  "minZ": -251.216,
-  "width": 448.219,
-  "depth": 488.966
+  "hash": "fefe2a4d48",
+  "minX": -222.6,
+  "minZ": -250.49,
+  "width": 448.398,
+  "depth": 489.162
  },
  "models/place_행당대림프라자.glb": {
   "file": "img/skyview/place_행당대림프라자.webp",
@@ -3617,11 +3617,11 @@
  },
  "models/place_행당한진타운.glb": {
   "file": "img/skyview/place_행당한진타운.webp",
-  "hash": "90051c9312",
-  "minX": -210.14,
-  "minZ": -159.713,
-  "width": 548.53,
-  "depth": 310.691
+  "hash": "bea0d970da",
+  "minX": -211.552,
+  "minZ": -160.869,
+  "width": 549.943,
+  "depth": 312.207
  },
  "models/place_행복한교회.glb": {
   "file": "img/skyview/place_행복한교회.webp",
