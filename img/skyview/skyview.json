@@ -2951,6 +2951,14 @@
   "width": 14.833,
   "depth": 6.417
  },
+ "models/place_왕십리역_비트플렉스.glb": {
+  "file": "img/skyview/place_왕십리역_비트플렉스.webp",
+  "hash": "70e03d7060",
+  "minX": -67.069,
+  "minZ": -196.352,
+  "width": 165.211,
+  "depth": 428.655
+ },
  "models/place_왕십리자이103.glb": {
   "file": "img/skyview/place_왕십리자이103.webp",
   "hash": "3f77b363de",
