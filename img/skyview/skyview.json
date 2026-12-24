@@ -1687,6 +1687,14 @@
   "width": 117.69,
   "depth": 139.7
  },
+ "models/place_극동미라주아파트.glb": {
+  "file": "img/skyview/place_극동미라주아파트.webp",
+  "hash": "542939bbeb",
+  "minX": -71.206,
+  "minZ": -156.911,
+  "width": 151.398,
+  "depth": 310.891
+ },
  "models/place_극미101.glb": {
   "file": "img/skyview/place_극미101.webp",
   "hash": "38faba550c",
