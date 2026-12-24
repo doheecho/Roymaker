@@ -447,8 +447,8 @@ export const PLACES = [
   { id: 633, name: "신세계백화점 본점", floors: 15, type: "대형마트", x: -5988.1, z: -1036.9, model: "models/place_신세계백화점본점.glb", scaleRatio: 1.6 },
   { id: 634, name: "롯데백화점 본점", floors: 15, type: "대형마트", x: -5948, z: -1754.2, model: "models/place_롯데백화점본점_웨스틴조선.glb", scaleRatio: 1.6 },
   { id: 635, name: "서울역", floors: 15, type: "기타", x: -7235.9, z: -80.3, model: "models/place_서울역.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" },
-  { id: 636, name: "행당한진타운", floors: 1, type: "기타", x: 516.5, y: -15.47, z: -251.7, model: "models/place_행당한진타운.glb", rotationDeg: 0, scaleRatio: 1.585, terrain: "baked" },
-  { id: 637, name: "행당대림아파트", floors: 1, type: "기타", x: 373.85, y: -20.45, z: -600.4, model: "models/place_행당대림아파트.glb", rotationDeg: 0, scaleRatio: 1.585, terrain: "baked" }, // 단지 전체(37개 동·상가 4채·유치원·교회·길·지하 1층)
+  { id: 636, name: "행당한진타운", floors: 1, type: "기타", x: 516.5, y: -15.02, z: -251.7, model: "models/place_행당한진타운.glb", rotationDeg: 0, scaleRatio: 1.585, terrain: "baked" },
+  { id: 637, name: "행당대림아파트", floors: 1, type: "기타", x: 373.85, y: -20, z: -600.4, model: "models/place_행당대림아파트.glb", rotationDeg: 0, scaleRatio: 1.585, terrain: "baked" }, // 단지 전체(37개 동·상가 4채·유치원·교회·길·지하 1층)
 ];
 
 // 2026-11-21 갱신: 금호파크힐스 단지 주변(위 네 상수로 폭을 정하던 구간 중 old raw 기준
@@ -740,9 +740,9 @@ export const ROAD_SEGMENTS = [
   { a: [79.2, -252.4], b: [79.1, -199.5], width: 25, sidewalk: 10, lanes: 6 },
   { a: [-11.5, -251.9], b: [-11.2, -198.5], width: 5, curve: [-12.7, -206.6], sidewalk: 5, kind: "school" },
   { a: [-11.5, -251.9], b: [-54.6, -251.6], width: 5, sidewalk: 5, kind: "school", lanes: 1, swStyle: "beige" },
-  { a: [61.6, -482.5], b: [49.9, -514.3], width: 25, curve: [56.5, -498.7], sidewalk: 10, lanes: 6 },
+  { a: [61.6, -482.5], b: [44.0, -527.5], width: 25, curve: [54.1, -506.3], sidewalk: 10, lanes: 6 },
   { a: [29.7, -554.8], b: [-17.5, -620.2], width: 25, curve: [10, -589.1], sidewalk: 10, lanes: 6 },
-  { a: [49.9, -514.3], b: [29.7, -554.8], width: 25, curve: [41.1, -535.1], sidewalk: 10, lanes: 6 },
+  { a: [44.0, -527.5], b: [29.7, -554.8], width: 25, curve: [37.5, -541.4], sidewalk: 10, lanes: 6 },
   { a: [-50.4, -367.7], b: [-50.4, -367.7], width: 6, curve: [-67.3, -368.5], kind: "school", lanes: 1 },
   { a: [827.8, -2441.3], b: [977.5, -2478.7], width: 5, sidewalk: 10 },
   { a: [827.8, -2441.3], b: [835.7, -2564.3], width: 20, sidewalk: 10, lanes: 6 },
@@ -1044,14 +1044,14 @@ export const ROAD_SEGMENTS = [
   { a: [361.6, -274.4], b: [395.2, -297.5], width: 26, curve: [373.8, -281.6], sidewalk: 6, lanes: 6 },
   { a: [395.2, -297.5], b: [433.9, -324.5], width: 26, curve: [416.6, -313.5], sidewalk: 6, lanes: 6 },
   { a: [433.9, -324.5], b: [479.3, -351.2], width: 26, curve: [451.3, -335.4], sidewalk: 6, lanes: 6 },
-  { a: [479.3, -351.2], b: [535.3, -382.8], width: 26, curve: [507.3, -367.0], sidewalk: 6, lanes: 6 },
-  { a: [535.3, -382.8], b: [591.2, -414.4], width: 26, curve: [563.3, -398.6], sidewalk: 6, lanes: 6 },
+  { a: [479.3, -351.2], b: [545.6, -388.6], width: 26, curve: [512.4, -369.9], sidewalk: 6, lanes: 6 },
+  { a: [566.8, -400.9], b: [591.2, -414.4], width: 26, curve: [579.0, -407.7], sidewalk: 6, lanes: 6 },
   { a: [591.2, -414.4], b: [646.8, -447.3], width: 26, curve: [619.2, -430.1], sidewalk: 6, lanes: 6 },
   { a: [646.8, -447.3], b: [701.9, -481.6], width: 26, curve: [674.4, -464.4], sidewalk: 6, lanes: 6 },
   { a: [701.9, -481.6], b: [746.2, -507.7], width: 26, curve: [729.5, -498.8], sidewalk: 6, lanes: 6 },
   { a: [746.2, -507.7], b: [796.2, -534.5], width: 26, curve: [762.8, -516.6], sidewalk: 6, lanes: 6 },
-  { a: [566.8, -400.9], b: [575.1, -386.4], width: 13, sidewalk: 0 }, // 단지 입구
-  { a: [322.1, -254.0], b: [332.6, -235.8], width: 12, sidewalk: 0 }, // 단지 입구
+  { a: [566.8, -400.9], b: [575.1, -386.4], width: 13, sidewalk: 0, townGate: true }, // 단지 입구
+  { a: [329.4, -257.8], b: [332.6, -235.8], width: 12, sidewalk: 0, townGate: true }, // 단지 입구
   // 행당로6길 — 한진타운을 남쪽 언덕으로 감아 도는 길(높이는 hanjin_ground.js)
   { a: [171.0, -205.5], b: [183.8, -150.1], width: 10, curve: [179.5, -168.5], sidewalk: 4 },
   { a: [183.8, -150.1], b: [195.6, -117.7], width: 10, curve: [188.1, -131.6], sidewalk: 4 },
@@ -1148,9 +1148,10 @@ export const ROAD_SEGMENTS = [
   { a: [739.8, -660.7], b: [750.3, -625.5], width: 11, curve: [745.3, -644.4], sidewalk: 4 },
   { a: [750.3, -625.5], b: [765.3, -568.7], width: 11, curve: [755.3, -606.6], sidewalk: 4 },
   { a: [385.4, -992.4], b: [415.9, -951.0], width: 10, sidewalk: 4 },
-  { a: [43.5, -527.2], b: [62.5, -536.7], width: 14, sidewalk: 0 }, // 행당대림아파트 서쪽 입구
-  { a: [338.9, -262.7], b: [329.2, -281.6], width: 22, sidewalk: 0 }, // 행당대림아파트 남쪽 입구
-  { a: [545.6, -388.6], b: [538.2, -401.7], width: 22, sidewalk: 0 }, // 행당대림아파트 정문
+  { a: [44.0, -527.5], b: [62.5, -536.7], width: 14, sidewalk: 0, townGate: true }, // 행당대림아파트 서쪽 입구
+  { a: [329.4, -257.8], b: [329.2, -281.6], width: 22, sidewalk: 0, townGate: true }, // 행당대림아파트 남쪽 입구
+  { a: [545.6, -388.6], b: [538.2, -401.7], width: 22, sidewalk: 0, townGate: true }, // 행당대림아파트 정문
+  { a: [545.6, -388.6], b: [566.8, -400.9], width: 26, sidewalk: 6, lanes: 6 }, // 행당로 — 대림 정문과 한진 입구 사이
 ];
 
 // ── 가로수(TREES) ──

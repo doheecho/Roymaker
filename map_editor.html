@@ -901,6 +901,7 @@
       if (lm) seg.lanes = parseInt(lm[1], 10);
       // 진출입로(램프): interchange.js가 만든 값 — ramp, 본선 노드 점(nodeA/nodeB), 뺀 방호벽 쪽(noWall)
       if (/\bramp:\s*true/.test(line)) seg.ramp = true;
+      if (/\btownGate:\s*true/.test(line)) seg.townGate = true; // 아파트 단지 입구(차가 단지 안 길로 이어진다)
       for (const key of ["nodeA", "nodeB"]) {
         const nm = line.match(new RegExp(`\\b${key}:\\s*\\[([^\\]]+)\\]`));
         if (nm) seg[key] = nm[1].split(",").map((v) => parseFloat(v));
@@ -8055,7 +8056,7 @@
     const houseRowsPart = r.houses && r.houseRows === 2 ? ", houseRows: 2" : "";
     const houseStylePart = r.houses && r.houseStyle === "villa" ? ', houseStyle: "villa"' : "";
     const bridgePart = (r.bridge ? ", bridge: true" : "") + (r.bridgeStyle && r.bridgeStyle !== "girder" && BRIDGE_STYLE_LABEL[r.bridgeStyle] ? `, bridgeStyle: "${r.bridgeStyle}"` : "");
-    const rampPart = (r.ramp ? ", ramp: true" : "")
+    const rampPart = (r.townGate ? ", townGate: true" : "") + (r.ramp ? ", ramp: true" : "")
       + ["nodeA", "nodeB"].filter((k) => Array.isArray(r[k])).map((k) => `, ${k}: [${fmtNum(r[k][0])}, ${fmtNum(r[k][1])}]`).join("")
       + (r.noWall === "L" || r.noWall === "R" || r.noWall === "LR" ? `, noWall: "${r.noWall}"` : "");
     const endParts = ["crosswalkA", "crosswalkB", "signalA", "signalB"].filter((k) => typeof r[k] === "boolean").map((k) => `, ${k}: ${r[k]}`).join("") +

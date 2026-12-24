@@ -9,7 +9,8 @@ import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
-import * as MAP_DATA from "./map_data.js?v=20261224f";
+import { TOWN_LANES } from "./town_lanes.js?v=20261225a"; // 아파트 단지 안 차 길
+import * as MAP_DATA from "./map_data.js?v=20261225a";
 import { RIVERS, RIVER_BANK_ABOVE, RIVER_BED_BELOW } from "./river_data.js?v=20261207c";
 import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D, isElevatedRoad, roadOneway } from "./road_markings.js?v=20261220a";
 import { FENCE_TYPES, DEFAULT_FENCE_TYPE } from "./fence_types.js?v=20261224a";
@@ -23,7 +24,7 @@ import { createGlbSurface } from "./glb_surface.js?v=20261222a";
 import { buildAptComplexes, getLowAptKit } from "./apt_complexes.js?v=20261220a";
 import * as RAIL from "./railway.js?v=20261224b";
 import { placeWalks } from "./glb_walks.js?v=20261224b";
-import { TOWN_BOXES, HANJIN_EDGE, hanjinWeight, hanjinGroundY, hanjinOuterY, hanjinInside, hanjinOutline, townEdgeHit } from "./hanjin_ground.js?v=20261224f"; // 행당한진타운·행당대림아파트 둘레 땅 높이
+import { TOWN_BOXES, HANJIN_EDGE, hanjinWeight, hanjinGroundY, hanjinOuterY, hanjinInside, hanjinOutline, townEdgeHit, townFloorY } from "./hanjin_ground.js?v=20261225a"; // 행당한진타운·행당대림아파트 둘레 땅 높이
 
 let bgHouseSystem = null;
 let cityFill = null; // 캐릭터 주변을 실제 성동구처럼 자동으로 채우는 시스템(city_fill.js)
@@ -103,7 +104,7 @@ function loadOfficeKit() {
   ...FILL_ZONES.filter((z) => z.style === "oldapt").map((z, i) => ({ name: z.name || `구축 대단지 ${i + 1}`, style: "oldapt", seed: Number.isFinite(z.seed) ? z.seed : 200 + i, pts: z.pts })),
 ];
 
-const ASSET_VERSION = "20261224f";
+const ASSET_VERSION = "20261225a";
 // 캐릭터·동작 묶음 glb(char_*.glb)만 따로 올리는 버전 — 12월 12~13일에 자동 최적화로 파일이 바뀌었는데
 // 위 ASSET_VERSION이 그대로라 폰에 예전 파일이 캐시로 남을 수 있었다. 캐릭터 파일을 바꾸면 이것만 올린다.
 const CHAR_ASSET_VERSION = "20261222a";
@@ -1251,7 +1252,7 @@ async function conformToTerrain(objects) {
   let triIn = 0, triOut = 0;
   // 이웃 삼각형들이 같은 꼭짓점의 지형 높이·영역을 여러 번 묻는다 — 좌표마다 한 번만 계산해 둔다(2026-12-07)
   const yCache = makeVertexCache(), regCache = makeVertexCache();
-  const groundY = (x, z) => yCache.get(x, z, getTerrainY);
+  const groundY = (x, z) => yCache.get(x, z, outerTerrainY);
   const meshes = [];
   objects.forEach((obj) => obj.traverse((o) => {
     if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || o === glbTerrain || o.userData.noConform) return;
@@ -5971,7 +5972,12 @@ function getSidewalkTexture(style = "gray") {
       }
     }
   }
-  const tex = new THREE.CanvasTexture(c);
+  // 캔버스 대신 픽셀 배열로 올린다 — 아이폰은 메모리가 모자라면 캔버스 그림을 지워, 나중에 올릴 때 보도가 까맣게 나온다
+  const tex = new THREE.DataTexture(new Uint8Array(g.getImageData(0, 0, 256, 256).data.buffer), 256, 256, THREE.RGBAFormat);
+  tex.magFilter = THREE.LinearFilter;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.generateMipmaps = true;
+  tex.needsUpdate = true;
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
   tex.anisotropy = 4;
@@ -8433,7 +8439,8 @@ function bridgeHeightAt(x, z, refY = null, withCurb = false) {
 // (고가 밑 길을 달리는 차는 땅, 고가 위에서 교차로를 도는 차는 상판).
 function vehicleSurfaceY(x, z, preferY = null) {
   const b = bridgeHeightAt(x, z);
-  let best = b !== null ? b : getTerrainY(x, z);
+  const fl = b === null ? townFloorAt(x, z) : null; // 아파트 단지 안이면 단지 도로 면
+  let best = b !== null ? b : fl !== null ? fl - ROAD_LAYER_BASE_Y : outerTerrainY(x, z);
   if (preferY === null || preferY === undefined) return best;
   for (const sp of bridgeSpans) {
     if (!sp.elevated) continue;
@@ -8442,9 +8449,38 @@ function vehicleSurfaceY(x, z, preferY = null) {
   }
   return best;
 }
+// 행당한진타운·행당대림 단지 안이면 단지 바닥 높이(월드), 아니면 null
+function townFloorAt(x, z) {
+  if (!townBoxesW.some((b) => x >= b[0] && x <= b[2] && z >= b[1] && z <= b[3])) return null;
+  const y = townFloorY(x / WORLD_SCALE, z / WORLD_SCALE);
+  return y === null ? townApronAt(x, z) : y * WORLD_SCALE;
+}
+// 단지 입구 앞자락(단지 GLB 바닥이 큰길 차도까지 비스듬히 내려오는 자리): 둘레선의 단지 바닥에서 차도 면까지 이어 준다
+const TOWN_APRON_RAW = 9;
+let townAprons = null;
+function townApronAt(x, z) {
+  const W = WORLD_SCALE;
+  if (!townAprons) {
+    if (!terrainTriIndex) return null; // 땅이 아직 없으면 다음에
+    townAprons = ROAD_SEGMENTS.filter((s) => s.townGate).map((s) => {
+      const l = Math.hypot(s.a[0] - s.b[0], s.a[1] - s.b[1]) || 1, dx = (s.a[0] - s.b[0]) / l, dz = (s.a[1] - s.b[1]) / l; // 단지 → 큰길
+      let f = null, bx = 0, bz = 0;
+      for (let k = 0; k < 8 && f === null; k += 0.5) { bx = s.b[0] - dx * k; bz = s.b[1] - dz * k; f = townFloorY(bx, bz); }
+      return f === null ? null : { bx, bz, dx, dz, half: s.width / 2 + 2, lift: f - outerTerrainY(bx * W, bz * W) / W - ROAD_LAYER_BASE_Y / W };
+    }).filter(Boolean);
+  }
+  for (const a of townAprons) {
+    const px = x / W - a.bx, pz = z / W - a.bz, u = px * a.dx + pz * a.dz;
+    if (u < -2 || u > TOWN_APRON_RAW || Math.abs(px * a.dz - pz * a.dx) > a.half) continue;
+    return outerTerrainY(x, z) + ROAD_LAYER_BASE_Y + a.lift * W * Math.min(1, 1 - u / TOWN_APRON_RAW);
+  }
+  return null;
+}
 function groundHeightAt(x, z, refY = null) {
   const brY = bridgeHeightAt(x, z, refY, true);
   if (brY !== null) return brY + ROAD_LAYER_BASE_Y; // 다리 위는 다른 어떤 지형 판정보다 우선
+  const twY = townFloorAt(x, z);
+  if (twY !== null) return twY;
   // 금파힐 통합/커뮤니티 GLB 범위 내라면 getTerrainY가 GLB 실제 보행 표면(1층·3층 데크·경사로·단지도로)을
   // 기준(base)으로 돌려주며, 그 위에 깔린 도로·보도 위라면 턱만큼 올려 발이 묻히지 않게 한다.
   const phY = parkHillsWalkHeightAt(x, z);
@@ -8452,7 +8488,7 @@ function groundHeightAt(x, z, refY = null) {
   if (phY !== null) {
     base = phY;
   } else {
-    base = getTerrainY(x, z);
+    base = outerTerrainY(x, z); // 단지 둘레선 바로 밖에서 단지 쪽의 낮춘 땅으로 꺼지지 않게
     // getTerrainY가 이미 parkHillsBackGate / parkHillsFrontGate 진입 경사를 반영한다.
     // 지형 GLB가 없어 해당 보정 객체가 비어 있는 폴백 환경에서만 기존 선형 보간을 쓴다.
     const zRaw = z / WORLD_SCALE, xRaw = x / WORLD_SCALE;
@@ -10264,10 +10300,18 @@ function ph2StripYAt(x, z) {
   ph2StripW = (S.w[i] * (1 - p) + S.w[i + 1] * p) * (1 - q) + (S.w[i + S.cols] * (1 - p) + S.w[i + S.cols + 1] * p) * q;
   return h;
 }
+// true인 동안에는 단지 바닥 밑으로 내리기 전의 바깥 땅 높이를 준다 — 단지 둘레에 닿는 도로·보도가 단지 안쪽의
+// 낮춘 땅을 따라 꺼지거나 지그재그가 되지 않게(conformToTerrain)
+let townOuterGround = false;
+function outerTerrainY(x, z) {
+  townOuterGround = true;
+  try { return getTerrainY(x, z); } finally { townOuterGround = false; }
+}
 // 단지 둘레 땅 맞춤: 금호파크힐스 → 행당한진타운(hanjin_ground.js) 순서로 얹는다
 function ph2ApronY(x, z, base) {
   const h = ph2ApronBaseY(x, z, base), W = WORLD_SCALE;
-  return TOWN_BOXES.length ? hanjinGroundY(x / W, z / W, h / W) * W : h;
+  if (!TOWN_BOXES.length) return h;
+  return (townOuterGround ? hanjinOuterY : hanjinGroundY)(x / W, z / W, h / W) * W;
 }
 function ph2ApronBaseY(x, z, base) {
   if (!ph2Apron) return base;
@@ -17226,12 +17270,31 @@ function polyDirSmoothAt(pts, cum, s) {
   return { x, z, dx: dx / dl, dz: dz / dl };
 }
 
+// 단지 안 차 길(town_lanes.js) — 입구에서 끝나는 길은 입구 토막(townGate)을 타고 바깥 큰길 마디까지 잇는다
+const TOWN_SPEED_FACTOR = 0.5;
+function townRoadSegs() {
+  if (!TOWN_BOXES.length) return [];
+  const gates = ROAD_SEGMENTS.filter((s) => s.townGate);
+  const gateAt = (p) => gates.find((g) => Math.hypot(g.b[0] - p[0], g.b[1] - p[1]) < 6);
+  return TOWN_LANES.map((t) => {
+    const pts = t.pts.map((p) => [p[0], p[1]]);
+    const ga = gateAt(pts[0]), gb = gateAt(pts[pts.length - 1]);
+    if (ga) pts.unshift([ga.a[0], ga.a[1]]);
+    if (gb) pts.push([gb.a[0], gb.a[1]]);
+    return { town: t.town, pts, width: 10, gateA: !!ga, gateB: !!gb };
+  });
+}
 function buildCarNetwork() {
-  carRoads = ROAD_SEGMENTS.map((seg, i) => {
-    const pts = roadPolyline(seg);
+  const nSeg = ROAD_SEGMENTS.length;
+  carRoads = ROAD_SEGMENTS.concat(townRoadSegs()).map((seg, i) => {
+    const pts = seg.town ? seg.pts : roadPolyline(seg);
     const cum = [0];
     for (let k = 1; k < pts.length; k++) cum.push(cum[k - 1] + Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]));
     const L = cum[cum.length - 1];
+    if (seg.town) { // 아파트 단지 안 길: 왕복 2차로, 천천히
+      const gp = (g) => Math.min(L * 0.45, g);
+      return { i, pts, cum, L, w: seg.width, drivable: true, gapA: gp(seg.gateA ? 18 : 5), gapB: gp(seg.gateB ? 18 : 5), lanes: [2.1], oneway: 0, deck: null, speedFactor: TOWN_SPEED_FACTOR, town: seg.town };
+    }
     const w = seg.width;
     const look = roadLook(seg);
     const za = intersectionZoneIndexRaw(pts[0][0], pts[0][1]);
@@ -17239,7 +17302,8 @@ function buildCarNetwork() {
     const enclosedInZone = za >= 0 && za === zb;
     // 8m 이상 자동차 도로(보행용 도로 및 교차로 구역 안에 완전히 들어간 짧은 연결 토막은 차가 별도로 안 다님)
     // (일방통행 진입로·진출로는 폭이 좁아도(3.5m 이상) 차가 다닌다)
-    const drivable = !enclosedInZone && L > 4 && (w >= 8 || (look.oneway && w >= 3.5)) && look.kind !== "walk" && look.perDir >= 1;
+    // 단지 입구 토막(townGate)은 단지 안 길(townRoadSegs)이 이어받아 달리므로 따로 쓰지 않는다
+    const drivable = !seg.townGate && !enclosedInZone && L > 4 && (w >= 8 || (look.oneway && w >= 3.5)) && look.kind !== "walk" && look.perDir >= 1;
     // 양 끝 교차로 구간 길이(차가 그 앞에서 꺾기 시작)
     let gapA = 0, gapB = 0;
     ((roadMarkings.junctionGaps || roadMarkings.gaps)[i] || []).forEach(([g0, g1]) => {
@@ -17263,7 +17327,7 @@ function buildCarNetwork() {
   carRoads.forEach((r) => {
     if (!r.drivable) return;
     // 진출입로(ramp) 끝에 nodeA·nodeB가 있으면 그 끝은 실제 끝점이 아니라 본선 위 그 점(본선 구간이 끝나는 자리)에 붙는다
-    const sg = ROAD_SEGMENTS[r.i];
+    const sg = r.i < nSeg ? ROAD_SEGMENTS[r.i] : {};
     const [xa, za] = rampNodePoint(sg, "a") || r.pts[0];
     const [xb, zb] = rampNodePoint(sg, "b") || r.pts[r.pts.length - 1];
     ends.push({ i: r.i, which: "a", x: xa, z: za, zone: intersectionZoneIndexRaw(xa, za) });
@@ -17299,7 +17363,7 @@ function buildBusStops() {
     if (place.type !== "버스정류장") return;
     let best = null;
     carRoads.forEach((r) => {
-      if (!r.drivable) return;
+      if (!r.drivable || r.town) return;
       const q = nearestOnRawPolyline(r.pts, r.cum, place.x, place.z);
       // 도로 끝 교차로 구간 안이면 버스가 서기 어려우니 그 바로 바깥으로
       const s = Math.max(r.gapA + 3, Math.min(r.L - r.gapB - 3, q.s));
@@ -17348,7 +17412,7 @@ let shuttleResolve = null;
 function makeShuttleStop(rawX, rawZ, name) {
   let best = null;
   carRoads.forEach((r) => {
-    if (!r.drivable || r.L - r.gapA - r.gapB < 8) return;
+    if (!r.drivable || r.town || r.L - r.gapA - r.gapB < 8) return;
     const q = nearestOnRawPolyline(r.pts, r.cum, rawX, rawZ);
     const d = q.dist - r.w / 2;
     if (d < 80 && (!best || d < best.d)) best = { r, q, d };
@@ -17487,6 +17551,7 @@ function rampNodePoint(seg, which) {
 // 램프가 들어간 뒤 진행 방향 오른쪽에 있을 때만 갈 수 있다(반대 방향 차가 중앙분리대를 넘어 램프로 가지 않게).
 function carTransitionAllowed(fromSeg, fromDir, m) {
   const A = ROAD_SEGMENTS[fromSeg], B = ROAD_SEGMENTS[m.i];
+  if (!A || !B) return true; // 단지 안 길
   const endA = fromDir > 0 ? "b" : "a";
   const nA = rampNodePoint(A, endA), nB = rampNodePoint(B, m.which);
   if (!nA && !nB) return true;
@@ -17531,7 +17596,7 @@ function findBusRoadPath(fromSeg, fromDir, fromS, target) {
       for (const m of node.members) {
         if (m.i === cur.seg) continue;
         const nd = m.which === "a" ? 1 : -1;
-        if (!carDirAllowed(m.i, nd) || !carTransitionAllowed(cur.seg, cur.dir, m)) continue;
+        if (carRoads[m.i].town || !carDirAllowed(m.i, nd) || !carTransitionAllowed(cur.seg, cur.dir, m)) continue; // 버스는 단지 안으로 안 다닌다
         nextStates.push({ seg: m.i, dir: nd, penalty: 0 });
       }
     }
@@ -17743,7 +17808,7 @@ function spawnCar(car) {
   const isBus = car.type === "bus";
   const isTruck = car.type === "truck";
   const minRun = isBus ? 12 : isTruck ? 10 : 6;
-  let candidates = carRoads.filter((r) => r.drivable && r.L - r.gapA - r.gapB > minRun && (!isBus || r.w >= BUS_ROAD_MIN_WIDTH));
+  let candidates = carRoads.filter((r) => r.drivable && !(isBus && r.town) && r.L - r.gapA - r.gapB > minRun && (!isBus || r.w >= BUS_ROAD_MIN_WIDTH));
   if (!candidates.length) candidates = carRoads.filter((r) => r.drivable && r.L - r.gapA - r.gapB > 6);
   for (let attempt = 0; attempt < 30; attempt++) {
     const r = candidates[Math.floor(Math.random() * candidates.length)];
@@ -17978,7 +18043,7 @@ function buildCars() {
 function chooseNextRoad(car) {
   const endWhich = car.dir > 0 ? "b" : "a";
   const node = carNodes.get(`${car.seg}:${endWhich}`);
-  const options = node ? node.members.filter((m) => m.i !== car.seg && carDirAllowed(m.i, m.which === "a" ? 1 : -1) && carTransitionAllowed(car.seg, car.dir, m)) : [];
+  const options = node ? node.members.filter((m) => m.i !== car.seg && !(car.type === "bus" && carRoads[m.i].town) && carDirAllowed(m.i, m.which === "a" ? 1 : -1) && carTransitionAllowed(car.seg, car.dir, m)) : [];
   // 노선 버스는 busline.csv 정류장 순서에 맞춰 계산된 routePath를 따라 정확히 분기한다
   if (car.type === "bus" && car.routeStops && car.routeStops.length >= 2) {
     for (let attempt = 0; attempt < 2; attempt++) {
@@ -18008,6 +18073,7 @@ function chooseNextRoad(car) {
     const dot = car.fx * ox + car.fz * oz;
     let wgt = 0.25 + Math.max(0, dot) * 2;
     if (car.type === "bus") wgt *= nr.w >= BUS_ROAD_MIN_WIDTH ? 4 : 0.15;
+    else if (nr.town && !carRoads[car.seg].town) wgt *= 2.5; // 단지로 들어가는 차가 심심찮게 보이도록
     return wgt;
   });
   const total = weights.reduce((a, b) => a + b, 0);
@@ -18062,7 +18128,9 @@ function beginTurn(car, p1, next) {
   // (chord)가 그보다 훨씬 작으면 베지어 핸들이 실제 거리보다 수십 배 길어져 곡선이 스스로 작게
   // 말린다(loop). 그 구간을 지나는 동안 진행방향이 순간적으로 180도 가까이 뒤집혔다가 되돌아와
   // 버스 탑승 중 화면이 홱 꺾이는 버그가 됐다(2026-12-06). 사실상 직진이니 곡선 없이 바로 잇는다.
-  if (chord < 3 && dot > 0.95) {
+  // (단지 안 갈림길은 앞뒤로 몇 m씩 비워 두므로 건너뛰지 않고 짧은 곡선으로 지난다)
+  const inTown = !!(carRoads[car.seg]?.town || carRoads[next.seg]?.town);
+  if (chord < 3 && dot > 0.95 && !(inTown && chord > 0.05)) {
     Object.assign(car, { mode: "road", seg: next.seg, dir: next.dir, s: next.s, lane: next.lane, turn: null });
     return;
   }
@@ -18075,6 +18143,7 @@ function beginTurn(car, p1, next) {
     const dx = p1.x - p0.x, dz = p1.z - p0.z;
     const u = Math.abs(det) > 0.15 ? (dx * -p1.fz - dz * -p1.fx) / det : -1;
     handleLen = u > 0 && u < 12 ? u : Math.max(0.6, chord * 0.42);
+    if (inTown) handleLen = Math.min(handleLen, chord * 0.55);
   }
   const c1 = { x: p0.x + car.fx * handleLen, z: p0.z + car.fz * handleLen };
   const c2 = { x: p1.x - p1.fx * handleLen, z: p1.z - p1.fz * handleLen };
@@ -18575,6 +18644,17 @@ function updateCars(totalDt) {
     if (onRoad && onRoad.deck) {
       const ds = (hl / WORLD_SCALE) * car.dir;
       hF = onRoad.deck(car.s + ds); hB = onRoad.deck(car.s - ds);
+    } else if (onRoad && onRoad.town) {
+      // 단지 안 좁은 길: 길 바로 옆 옹벽·화단 높이가 섞이지 않게 길 가운데선에서 잰다
+      const ds = (hl / WORLD_SCALE) * car.dir, at = (sv) => { const q = polyPointAt(onRoad.pts, onRoad.cum, Math.max(0, Math.min(onRoad.L, sv))); return vehicleSurfaceY(q.x * WORLD_SCALE, q.z * WORLD_SCALE); };
+      hF = at(car.s + ds); hB = at(car.s - ds);
+    } else if (car.mode === "turn" && car.turn && (carRoads[car.seg]?.town && carRoads[car.turn.next.seg]?.town)) {
+      // 단지 안 갈림길을 돌 때: 모퉁이 화단·담 높이에 걸려 덜컹이지 않게 들어온 길과 나갈 길의 높이를 이어 준다
+      const T = car.turn, yAt = (i, sv) => { const r = carRoads[i], q = polyPointAt(r.pts, r.cum, Math.max(0, Math.min(r.L, sv))); return vehicleSurfaceY(q.x * WORLD_SCALE, q.z * WORLD_SCALE); };
+      if (T.y0 === undefined) { T.y0 = yAt(car.seg, car.s); T.y1 = yAt(T.next.seg, T.next.s); }
+      const d0 = Math.hypot(car.x - T.p0.x, car.z - T.p0.z), d1 = Math.hypot(car.x - T.p1.x, car.z - T.p1.z), k = d0 / (d0 + d1 || 1);
+      const y = T.y0 + (T.y1 - T.y0) * k, g = ((T.y1 - T.y0) / Math.max(T.len, 0.1)) * hl;
+      hF = y + g; hB = y - g;
     } else {
       const pref = onRoad ? null : car.surfY;
       hF = vehicleSurfaceY(car.x + car.fx * hl, car.z + car.fz * hl, pref);
@@ -23122,6 +23202,7 @@ function buildAlleyMouths() {
   alleyMouths = [];
   if (!carRoads) return;
   carRoads.forEach((r) => {
+    if (r.town) return;
     const seg = ROAD_SEGMENTS[r.i];
     if (isFootRoadKind(roadLook(seg).kind) || r.w > 10 || r.L < ALLEY_CAR_START_RAW + 14) return;
     ["a", "b"].forEach((which) => {

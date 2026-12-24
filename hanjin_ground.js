@@ -6,8 +6,8 @@
 // 좌표와 높이는 모두 raw(m).
 // 길 건너 행당대림아파트(place_행당대림아파트.glb)도 여기서 함께 다룬다. 그쪽은 둘레 높이를 게임 지형에 맞춰 만들었으므로
 // 바깥 땅은 그대로 두고 단지 안쪽 땅만 GLB 바닥 밑으로 내린다(daelim_ground_data.js).
-import { HANJIN_GROUND as D } from "./hanjin_ground_data.js?v=20261224f";
-import { DAELIM_GROUND as E } from "./daelim_ground_data.js?v=20261224f";
+import { HANJIN_GROUND as D } from "./hanjin_ground_data.js?v=20261225a";
+import { DAELIM_GROUND as E } from "./daelim_ground_data.js?v=20261225a";
 
 async function unzip(b64) {
   const bin = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
@@ -19,15 +19,15 @@ async function grid(b64, cols) {
   return out;
 }
 const [ox, oz, oc, ocols, orows] = D.o, [it, is, ic, icols, irows] = D.i, [mt, ms, mc, mcols, mrows] = D.m, [fx, fz, fk] = D.fit;
-let O = null, WT = null, I = null, M = null, FULL = null;
+let O = null, WT = null, I = null, M = null, FULL = null, J = null;
 try {
-  [O, WT, I, M, FULL] = await Promise.all([grid(D.O, ocols), grid(D.W, ocols), grid(D.I, icols), unzip(D.M), unzip(D.F)]);
+  [O, WT, I, M, FULL, J] = await Promise.all([grid(D.O, ocols), grid(D.W, ocols), grid(D.I, icols), unzip(D.M), unzip(D.F), grid(D.J, icols)]);
 } catch (e) { console.warn("[한진타운] 둘레 땅 데이터를 못 읽어 원래 지형을 쓴다", e); O = null; }
 
 const [et, es, ec, ecols, erows] = E.i, [nt, ns, nc, ncols, nrows] = E.m;
-let EI = null, EM = null, EF = null;
+let EI = null, EM = null, EF = null, EJ = null;
 try {
-  [EI, EM, EF] = await Promise.all([grid(E.I, ecols), unzip(E.M), unzip(E.F)]);
+  [EI, EM, EF, EJ] = await Promise.all([grid(E.I, ecols), unzip(E.M), unzip(E.F), grid(E.J, ecols)]);
 } catch (e) { console.warn("[행당대림] 단지 땅 데이터를 못 읽어 원래 지형을 쓴다", e); EI = null; }
 
 function bil(F, cols, rows, u, v) {
@@ -79,6 +79,14 @@ export function hanjinOuterY(x, z, base) {
   if (!inBox(x, z)) return base;
   const u = (x - ox) / oc, v = (z - oz) / oc, w = bil(WT, ocols, orows, u, v);
   return w > 0 ? base + (bil(O, ocols, orows, u, v) - base) * w : base;
+}
+// 단지 바닥(걷고 차가 달리는 면) 높이 raw — 단지 둘레선 안이 아니면 null.
+// TOWN_LIFT: 단지 GLB를 바깥 보도 윗면과 맞추려고 올려 놓은 만큼(map_data.js의 두 단지 y에 이미 들어 있다)
+export const TOWN_LIFT = 0.45;
+export function townFloorY(x, z) {
+  if (dlAt(EF, x, z)) return bil(EJ, ecols, erows, ((x - fx) / fk - et) / ec, ((z - fz) / fk - es) / ec) + TOWN_LIFT;
+  if (inBox(x, z) && bitAt(FULL, x, z)) return bil(J, icols, irows, ((x - fx) / fk - it) / ic, ((z - fz) / fk - is) / ic) + TOWN_LIFT;
+  return null;
 }
 export function hanjinGroundY(x, z, base) {
   if (daelimInside(x, z)) return bil(EI, ecols, erows, ((x - fx) / fk - et) / ec, ((z - fz) / fk - es) / ec);
