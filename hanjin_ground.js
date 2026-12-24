@@ -6,8 +6,8 @@
 // 좌표와 높이는 모두 raw(m).
 // 길 건너 행당대림아파트(place_행당대림아파트.glb)도 여기서 함께 다룬다. 그쪽은 둘레 높이를 게임 지형에 맞춰 만들었으므로
 // 바깥 땅은 그대로 두고 단지 안쪽 땅만 GLB 바닥 밑으로 내린다(daelim_ground_data.js).
-import { HANJIN_GROUND as D } from "./hanjin_ground_data.js?v=20261225b";
-import { DAELIM_GROUND as E } from "./daelim_ground_data.js?v=20261225b";
+import { HANJIN_GROUND as D } from "./hanjin_ground_data.js?v=20261225c";
+import { DAELIM_GROUND as E } from "./daelim_ground_data.js?v=20261225c";
 
 async function unzip(b64) {
   const bin = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
