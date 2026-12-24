@@ -60,10 +60,6 @@ export const PLACES = [
   { id: 34, name: "신금호두산위브 104동", floors: 15, type: "아파트", x: -162.5, z: -250.1, model: "models/place_신금호두산위브104.glb", scaleRatio: 1.3 },
   { id: 66, name: "금북초등학교", floors: 5, type: "학교", x: -116.1, z: -478.7, model: "models/place_금북초.glb", rotationDeg: 0, terrain: "baked" },
   { id: 67, name: "대현산배수지공원", floors: 1, type: "공원", x: -309.1, z: -475.9 },
-  { id: 68, name: "극동미라주 101동", floors: 15, type: "아파트", x: -108.3, z: -619.4, model: "models/place_극미101.glb", rotationDeg: 0, scaleRatio: 1.3 },
-  { id: 69, name: "극동미라주 102동", floors: 15, type: "아파트", x: -126.2, z: -701.1, model: "models/place_극미102.glb", rotationDeg: 0, scaleRatio: 1.3 },
-  { id: 70, name: "극동미라주 103동", floors: 15, type: "아파트", x: -119.2, z: -774.3, model: "models/place_극미103.glb", scaleRatio: 1.2 },
-  { id: 71, name: "극동미라주 104동", floors: 15, type: "아파트", x: -122.6, z: -843.2, model: "models/place_극미104.glb", rotationDeg: 1, scaleRatio: 1.3 },
   { id: 75, name: "", floors: 1, type: "아파트", x: 159.5, z: -27.2, model: "models/place_금호동벽산501.glb", rotationDeg: -1.4, scaleRatio: 1.5, stopId: "04582" },
   { id: 76, name: "", floors: 15, type: "아파트", x: 246.8, z: -0.5, model: "models/place_금호동벽산502.glb", rotationDeg: -1.4, scaleRatio: 1.5 },
   { id: 77, name: "", floors: 15, type: "아파트", x: 171.6, z: 66.2, model: "models/place_금호동벽산503.glb", scaleRatio: 1.5 },
@@ -85,7 +81,8 @@ export const PLACES = [
   { id: 214, name: "", floors: 5, type: "기타", x: 15.4, z: -226.6, model: "models/place_bagel.glb", rotationDeg: 0.8, scaleRatio: 1.4 },
   { id: 216, name: "주택가", floors: 3, type: "기타", x: -81.5, z: -314.9, y: -1, model: "models/place_금북주택가.glb", rotationDeg: 0.2, scaleRatio: 1.5 },
   { id: 217, name: "금호1가동 주민센터", floors: 5, type: "아파트", x: -353.6, z: -73.6, model: "models/place_금호1가동주민센터.glb", rotationDeg: 31.6, scaleRatio: 1.5 },
-  { id: 218, name: "GS25", floors: 15, type: "아파트", x: -21.8, z: -576.1, model: "models/place_gs25극미점.glb", scaleRatio: 1.8 },
+  { id: 68, name: "극동미라주", floors: 15, type: "아파트", x: -100, z: -632 }, // 이름표·추억 이벤트 자리(건물은 단지 GLB 639)
+  { id: 218, name: "GS25", floors: 3, type: "편의점", x: -31.4, z: -584.2 }, // 건물은 극동미라주 단지 GLB(639) 안에 있다
   { id: 219, name: "상가", floors: 15, type: "기타", x: 2.6, z: -510.1, model: "models/place_산마을돈타운2.glb", scaleRatio: 1.4 },
   { id: 220, name: "주택가", floors: 4, type: "기타", x: 7.6, z: -356.7, y: 4, model: "models/place_금북남전체구역.glb", rotationDeg: 2.5, scaleRatio: 1.2 },
   { id: 222, name: "", floors: 5, type: "기타", x: -586.3, z: 65.4, y: -1, model: "models/place_골드축산.glb", rotationDeg: -1.4, scaleRatio: 1.5 },
@@ -449,6 +446,7 @@ export const PLACES = [
   { id: 635, name: "서울역", floors: 15, type: "기타", x: -7235.9, z: -80.3, model: "models/place_서울역.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" },
   { id: 636, name: "행당한진타운", floors: 1, type: "기타", x: 516.5, y: -15.02, z: -251.7, model: "models/place_행당한진타운.glb", rotationDeg: 0, scaleRatio: 1.585, terrain: "baked" },
   { id: 637, name: "행당대림아파트", floors: 1, type: "기타", x: 373.85, y: -20, z: -600.4, model: "models/place_행당대림아파트.glb", rotationDeg: 0, scaleRatio: 1.585, terrain: "baked" }, // 단지 전체(37개 동·상가 4채·유치원·교회·길·지하 1층)
+  { id: 639, name: "", floors: 1, type: "기타", x: -130, y: 0.37, z: -805, model: "models/place_극동미라주아파트.glb", rotationDeg: 0, scaleRatio: 1.585, terrain: "baked" }, // 단지 전체(4개 동·상가 3채·어린이공원·지하주차장 입구)
 ];
 
 // 2026-11-21 갱신: 금호파크힐스 단지 주변(위 네 상수로 폭을 정하던 구간 중 old raw 기준
@@ -498,7 +496,9 @@ export const ROAD_SEGMENTS = [
   { a: [35.7, 318.1], b: [146.8, 402.9], width: 30, sidewalk: 10 },
   { a: [-393.5, -19.3], b: [-281.8, -111.9], width: 30, curve: [-309.1, -35.6], sidewalk: 17 },
   { a: [79.4, -384.6], b: [61.6, -482.5], width: 25, curve: [76.5, -436], sidewalk: 10, railing: true, lanes: 6 },
-  { a: [-53.7, -821.8], b: [-17.5, -620.2], width: 25, curve: [-77.8, -689.1], sidewalk: 10, lanes: 6 },
+  { a: [-53.7, -821.8], b: [-60.3, -738.6], width: 25, curve: [-61.9, -776.5], sidewalk: 10, lanes: 6 },
+  { a: [-60.3, -738.6], b: [-35.2, -644.9], width: 25, curve: [-58.0, -684.0], sidewalk: 10, lanes: 6, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false },
+  { a: [-35.2, -644.9], b: [-17.5, -620.2], width: 25, curve: [-27.5, -631.7], sidewalk: 10, lanes: 6, crosswalkA: false, signalA: false },
   { a: [-54.1, -1005.7], b: [-50.9, -887.2], width: 25, curve: [-49.7, -948.9], sidewalk: 10, lanes: 6 },
   { a: [-37.5, -460.6], b: [-50.4, -367.7], width: 5, curve: [-37, -406.5], sidewalk: 10, kind: "school", lanes: 1, swStyle: "beige" },
   { a: [-649.9, 284.9], b: [-643.6, 135.4], width: 10, curve: [-651.4, 194.5], sidewalk: 10, kind: "school", signalA: false },
@@ -1149,6 +1149,8 @@ export const ROAD_SEGMENTS = [
   { a: [750.3, -625.5], b: [765.3, -568.7], width: 11, curve: [755.3, -606.6], sidewalk: 4 },
   { a: [385.4, -992.4], b: [415.9, -951.0], width: 10, sidewalk: 4 },
   { a: [44.0, -527.5], b: [62.5, -536.7], width: 14, sidewalk: 0, townGate: true }, // 행당대림아파트 서쪽 입구
+  { a: [-60.3, -738.6], b: [-87.1, -737.5], width: 22, sidewalk: 0, townGate: true }, // 극동미라주 102·103동 입구
+  { a: [-35.2, -644.9], b: [-60.5, -630.3], width: 24, sidewalk: 0, townGate: true }, // 극동미라주 101동 입구
   { a: [329.4, -257.8], b: [329.2, -281.6], width: 22, sidewalk: 0, townGate: true }, // 행당대림아파트 남쪽 입구
   { a: [545.6, -388.6], b: [538.2, -401.7], width: 22, sidewalk: 0, townGate: true }, // 행당대림아파트 정문
   { a: [545.6, -388.6], b: [566.8, -400.9], width: 26, sidewalk: 6, lanes: 6 }, // 행당로 — 대림 정문과 한진 입구 사이
@@ -1176,7 +1178,6 @@ export const PARKS = [
 // 교차로 끝의 횡단보도·신호등은 여기가 아니라 ROAD_SEGMENTS의 crosswalkA/B·signalA/B로 켜고 끈다.
 // map_editor.html의 "🚦 신호등 추가"로 다룬다.
 export const CROSSWALKS = [
-  { x: -60.3, z: -739 },
 ];
 
 // 울타리 — a·b(raw 좌표 m)를 잇는 토막, type은 fence_types.js의 종류, base: false면 아래 돌 기단 없이.
@@ -1248,7 +1249,7 @@ export const TERRAIN_SHAPES = [
   { name: "금북초 교문 진입로(경사)", pts: [[-52.6, -431.4, 21], [-55.9, -430.7, 21], [-64.3, -430.7, 21], [-68.3, -404.7, 18.4], [-72.3, -382.7, 16.2], [-72.2, -376.1, 15.6], [-69.4, -370.1, 15.1], [-64.6, -365.6, 14.6], [-58.4, -363.4, 14.2], [-56.6, -363.2, 14], [-55, -374.7, 14.2], [-56.7, -375, 14.2], [-58.5, -375.6, 14.6], [-60, -376.9, 15.1], [-60.7, -378.7, 15.6], [-60.8, -380.6, 16.2], [-57.2, -402.6, 18.4]] },
   { name: "구역 3", h: 40.1, pts: [[-7705.8, -9038.8, 42.3], [-7705.7, -9320.2, 42.3], [-7442, -9324.3, 42.3], [-7322.3, -9353.4, 43], [-7228.4, -9378.5, 43.6], [-7146.1, -9198.2, 43.6], [-7183.4, -9120.2, 43.6], [-7199, -9076.8, 43.6], [-7225.9, -9049.9, 43.6], [-7705.8, -8907.9, 42.3]] },
   { name: "구역 4", h: 8.6, pts: [[-29.7, -538.3], [-25.7, -561.8, 7.3], [-92.5, -561.5, 16.7], [-121.7, -561.3, 21], [-149.6, -561.3, 21], [-151.7, -538.3, 21], [-120.8, -538.1, 21], [-93.1, -538.3, 16.7]] },
-  { name: "구역 5", h: 14.9, pts: [[-149.6, -561.3, 21], [-168.4, -593.2], [-192.6, -588.3], [-190.9, -555.6], [-190.3, -499.6], [-191.5, -431.1], [-188.2, -396.6], [-151.6, -376.2, 21], [-158.1, -396.7, 21], [-158.1, -430.7, 21], [-178.1, -432.2, 21], [-178.1, -492.7, 21], [-173.6, -506.2, 21], [-160.1, -514.2, 21], [-148.6, -515.2, 21], [-151.7, -538.3, 21]] },
+  { name: "구역 5", h: 14.9, pts: [[-149.6, -561.3, 21], [-168.4, -561.3], [-191.2, -561.3], [-190.9, -555.6], [-190.3, -499.6], [-191.5, -431.1], [-188.2, -396.6], [-151.6, -376.2, 21], [-158.1, -396.7, 21], [-158.1, -430.7, 21], [-178.1, -432.2, 21], [-178.1, -492.7, 21], [-173.6, -506.2, 21], [-160.1, -514.2, 21], [-148.6, -515.2, 21], [-151.7, -538.3, 21]] },
   { name: "구역 6", h: -22.9, pts: [[666.5, -484.9, -22.7], [769.3, -546.3, -24.4], [704.6, -643.6, -24.4], [643.7, -606, -24], [685.6, -538.9], [650.5, -518.8]] },
   { name: "구역 8", h: 9.1, walls: false, pts: [[-50.3, -211.1, 8.2], [-16.1, -211.7, 8.2], [-15.8, -244.4, 8.2], [-50.5, -244.6, 8.2]] },
   { name: "구역 12", h: 0.05, walls: false, pts: [[-342.6, 124.7, 0.05], [-335.8, 134.1, -0.3], [-324.6, 147.7, 0.05], [-323.6, 111.4, 0.05], [-329.9, 57.3, 0.05], [-364.3, 77.8, 3.2], [-358.3, 103, 0.05]] },
