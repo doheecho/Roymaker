@@ -9,8 +9,8 @@ import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
-import { TOWN_LANES } from "./town_lanes.js?v=20261225g"; // 아파트 단지 안 차 길
-import * as MAP_DATA from "./map_data.js?v=20261225i";
+import { TOWN_LANES } from "./town_lanes.js?v=20261226a"; // 아파트 단지 안 차 길
+import * as MAP_DATA from "./map_data.js?v=20261226a";
 import { RIVERS, RIVER_BANK_ABOVE, RIVER_BED_BELOW } from "./river_data.js?v=20261207c";
 import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D, isElevatedRoad, roadOneway } from "./road_markings.js?v=20261225g";
 import { FENCE_TYPES, DEFAULT_FENCE_TYPE } from "./fence_types.js?v=20261224a";
@@ -22,8 +22,8 @@ import { createCityFill } from "./city_fill.js?v=20261225i";
 import { createWalkCollision } from "./walk_collision.js?v=20261222a";
 import { createGlbSurface } from "./glb_surface.js?v=20261222a";
 import { buildAptComplexes, getLowAptKit } from "./apt_complexes.js?v=20261220a";
-import * as RAIL from "./railway.js?v=20261225g";
-import { createTrainSystem, TRAIN_MODEL_SCALE } from "./trains.js?v=20261225h";
+import * as RAIL from "./railway.js?v=20261226a";
+import { createTrainSystem, TRAIN_MODEL_SCALE } from "./trains.js?v=20261226a";
 import { placeWalks } from "./glb_walks.js?v=20261224b";
 import { TOWN_BOXES, HANJIN_EDGE, hanjinWeight, hanjinGroundY, hanjinOuterY, hanjinInside, hanjinOutline, townEdgeHit, townFloorY, geumbukRegion } from "./hanjin_ground.js?v=20261225g"; // 행당한진타운·행당대림아파트 둘레 땅 높이
 
@@ -597,7 +597,7 @@ function normalFogCamForViewDistance(m) {
 // 그 glb를 올려 둔 107동 자리 하나뿐이다. 가장 먼 모서리인 106동 쪽은 그 기준점에서 약
 // 323m 떨어져 있어서 기본 300m 범위를 살짝 넘어 — 106동 쪽에 서면 주변은 다 보이는데 이
 // 건물(모델+플레이스홀더)만 통째로 사라진다. 이 동만 범위를 여유 있게 늘려서 해결한다.
-const VISIBLE_RANGE_OVERRIDE_M = { 7: 400, 244: 550, 245: 550, 381: 650, 635: 1000 };
+const VISIBLE_RANGE_OVERRIDE_M = { 7: 400, 244: 550, 245: 550, 381: 650, 635: 1000, 641: 700 };
 function visibleRangeFor(id) {
   if (VISIBLE_RANGE_OVERRIDE_M[id] != null) return Math.max(visibleRangeM, VISIBLE_RANGE_OVERRIDE_M[id]) * WORLD_SCALE;
   const pl = PLACES.find((p) => p.id === id);
@@ -3170,7 +3170,7 @@ function buildTerrainShapeWalls() {
   terrainShapes.forEach((S, si) => {
     if (!S.walls) return;
     const isRiver = !!S.meta?.river;
-    const sealGap = !!S.meta?.rail || S.name.startsWith("왕십리역") || S.name.startsWith("서울역"); // 선로 터·왕십리역 둘레는 땅 이음매 틈을 땅 색 띠로 막는다
+    const sealGap = !!S.meta?.rail || S.name.startsWith("왕십리역") || S.name.startsWith("서울역") || S.name.startsWith("응봉역"); // 선로 터·왕십리역 둘레는 땅 이음매 틈을 땅 색 띠로 막는다
     const step = isRiver ? [1.5, 5, 14][cgRiverLod(S.meta)] * W : STEP;
     // 먼 하천(2.5km 밖)은 두겁석을 생략한다 — 지그재그 물가에서 흰 띠가 톱니처럼 겹쳐 보이고 삼각형만 늘린다
     const withCap = !isRiver || cgRiverLod(S.meta) === 0;
@@ -5703,8 +5703,15 @@ function buildDeckStructure(seg, rawPts, rawLen, deckY, look, surfaceY) {
     if (noWall.includes(side > 0 ? "R" : "L")) return;
     const o = side * (hw + 0.18);
     if (people) {
-      buildWallStrip(rawPts, o, 0.36, -0.05, 0.55, baseY, expresswayWallMat);
-      buildRailing(rawPts, o, baseY, 0.55, 1.35, 2.2);
+      // railGap: "R:382-388" — 그쪽(a→b 진행 기준) 난간을 a에서 잰 그 거리(raw m)만큼 비운다(역 출구·계단으로 드나드는 틈)
+      const gap = typeof seg.railGap === "string" ? seg.railGap.match(/^([LR]):([\d.]+)-([\d.]+)$/) : null;
+      const runs = gap && gap[1] === (side > 0 ? "R" : "L") ? [[0, +gap[2]], [+gap[3], Infinity]] : [[0, Infinity]];
+      runs.forEach(([s0, s1]) => {
+        const pts = s0 === 0 && s1 === Infinity ? rawPts : cutPolyline(rawPts, s0, s1), yAt = (s, x, z) => baseY(s + s0, x, z);
+        if (pts.length < 2) return;
+        buildWallStrip(pts, o, 0.36, -0.05, 0.55, yAt, expresswayWallMat);
+        buildRailing(pts, o, yAt, 0.55, 1.35, 2.2);
+      });
     } else {
       buildWallStrip(rawPts, o, 0.45, -0.05, 0.95, baseY, expresswayWallMat);
     }
@@ -5716,6 +5723,17 @@ function buildDeckStructure(seg, rawPts, rawLen, deckY, look, surfaceY) {
   const gd = deckGirderDepth(seg);
   buildWallStrip(rawPts, 0, 2 * hw + 0.8, -0.75, -0.04, baseY, deckSlabMat, true);
   buildWallStrip(rawPts, 0, Math.max(4, 2 * hw * 0.72), -gd, -0.7, baseY, seg.bridge ? bridgeGirderMat : expresswayGirderMat, true);
+}
+// 꺾은선에서 거리 s0~s1 사이만 잘라 낸다(raw)
+function cutPolyline(pts, s0, s1) {
+  const out = [];
+  let cum = 0;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const a = pts[i], b = pts[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1e-6, at = (s) => { const t = (s - cum) / l; return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; };
+    if (cum + l > s0 && cum < s1) { if (!out.length) out.push(at(Math.max(s0, cum))); out.push(at(Math.min(s1, cum + l))); }
+    cum += l;
+  }
+  return out;
 }
 // 난간: 위·가운데 가로대(띠) + 일정 간격 기둥(인스턴스로 모아 둔다)
 function buildRailing(rawPts, offRaw, baseY, y0, y1, spacing) {
@@ -17792,6 +17810,7 @@ function polyDirSmoothAt(pts, cum, s) {
 
 // 단지 안 차 길(town_lanes.js) — 입구에서 끝나는 길은 입구 토막(townGate)을 타고 바깥 큰길 마디까지 잇는다
 const TOWN_SPEED_FACTOR = 0.5;
+const QUIET_TOWNS = new Set(["eungbong"]); // 막다른 길·주차장이라 차가 몰리지 않게 덜 들여보내는 곳
 function townRoadSegs() {
   if (!TOWN_BOXES.length) return [];
   const gates = ROAD_SEGMENTS.filter((s) => s.townGate);
@@ -18333,6 +18352,7 @@ function spawnCar(car) {
   for (let attempt = 0; attempt < 30; attempt++) {
     const r = candidates[Math.floor(Math.random() * candidates.length)];
     if (!r) return false;
+    if (r.town && QUIET_TOWNS.has(r.town) && Math.random() < 0.85) continue;
     const s = r.gapA + 2 + Math.random() * Math.max(0.1, r.L - r.gapA - r.gapB - 4);
     const dir = r.oneway || (Math.random() < 0.5 ? 1 : -1);
     const lane = laneFor(car, r);
@@ -18593,7 +18613,7 @@ function chooseNextRoad(car) {
     const dot = car.fx * ox + car.fz * oz;
     let wgt = 0.25 + Math.max(0, dot) * 2;
     if (car.type === "bus") wgt *= nr.w >= BUS_ROAD_MIN_WIDTH ? 4 : 0.15;
-    else if (nr.town && !carRoads[car.seg].town) wgt *= 2.5; // 단지로 들어가는 차가 심심찮게 보이도록
+    else if (nr.town && !carRoads[car.seg].town) wgt *= QUIET_TOWNS.has(nr.town) ? 0.5 : 2.5; // 단지로 들어가는 차가 심심찮게 보이도록
     return wgt;
   });
   const total = weights.reduce((a, b) => a + b, 0);

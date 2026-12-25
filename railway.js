@@ -8,6 +8,8 @@
 //     fence     = 울타리 종류(fence_types.js의 이름) 또는 "none", fenceSide = "both" | "left" | "right"(첫 점 → 끝 점 방향 기준)
 //     wire      = false면 전철주·전차선 없음
 //     elev      = 땅에서 띄우는 높이(m). 0이면 땅 위, 크면 기둥 위 고가 선로
+//     endTracks·mergeLen = 끝에서 선로 수가 달라질 때: 첫 점에서 mergeLen(m)까지 가는 동안 tracks개가 가운데 endTracks개로 모인다
+//                 (예: 6선 역을 나와 복선이 되는 곳. tracks와 짝수·홀수가 같아야 한다)
 //     bridge    = true면 처음부터 끝까지 다리(양 끝 땅 높이를 곧게 잇는다). 안 켜도 강을 건너는 구간은 자동으로 다리가 된다
 //     bridgeStyle = 다리 모양: "girder"(기본) | "arch" | "truss" | "cable" | "rainbow" — 도로 다리와 같은 모양을 쓴다
 // 길이 단위는 도로와 같은 raw m다. 건물이 실제의 약 1.46배로 놓여 있어서 궤간도 1.435 × 1.46 ≈ 2.1m로 맞췄다.
@@ -30,6 +32,12 @@ export function railVal(r, key) {
   if (key === "elev") return Math.max(0, num(r.elev, 0));
   return r[key] ?? RAIL_DEFAULTS[key];
 }
+// 선로가 가운데로 모이는 묶음이면 { to: 남는 선로 수, i0: 남는 첫 선로 번호, len: 모이는 길이 }, 아니면 null
+export function railMerge(r) {
+  const n = railVal(r, "tracks"), to = Math.round(num(r.endTracks, n));
+  if (to < 1 || to >= n || (n - to) % 2) return null;
+  return { to, i0: (n - to) / 2, len: Math.max(80, num(r.mergeLen, 300)) };
+}
 export function railAutoWidth(r) { return Math.round(((railVal(r, "tracks") - 1) * railVal(r, "gap") + RAIL_EDGE * 2) * 10) / 10; }
 export function railWidth(r) { return Math.max(railAutoWidth(r), num(r.width, 0)); }
 
@@ -37,6 +45,13 @@ export function railWidth(r) { return Math.max(railAutoWidth(r), num(r.width, 0)
 // 모델 좌표(m, 북쪽이 -z) 기준 — 끝마다 선로 가운데 점 6개와 바깥으로 나가는 방향
 // routes = 역 안에서 기차가 지나는 길(모델에 그려진 레일을 따라 잰 가운데 선). from·to = 첫째·둘째 끝의 선로 번호, to가 null이면 승강장에서 끝나는 선로
 const STATION_RAILS = {
+  "place_응봉역.glb": { railY: 3.9, ends: [
+    { name: "남쪽 선로", dir: [-0.48479, 0.87463], tracks: [[-112.456, 198.349], [-108.608, 200.482]] },
+    { name: "북쪽 선로", dir: [0.48479, -0.87463], tracks: [[3.893, -11.562], [7.742, -9.429]] },
+  ], routes: [
+      { from: 0, to: 0, path: [[-112.456, 198.349], [-54.282, 93.394], [3.893, -11.562]] },
+      { from: 1, to: 1, path: [[-108.608, 200.482], [-50.433, 95.527], [7.742, -9.429]] },
+    ] },
   "place_왕십리역_비트플렉스.glb": { railY: 0.4869, ends: [
     { name: "남쪽 선로", dir: [0.1528, 0.9883], tracks: [[40.541, 230.207], [45.155, 229.461], [55.827, 227.732], [61.402, 226.829], [67.171, 225.894], [70.631, 225.334]] },
     { name: "북쪽 선로", dir: [-0.2074, -0.9783], tracks: [[-31.095, -188.329], [-26.769, -189.029], [-10.906, -191.599], [-7.062, -192.222], [2.744, -193.81], [6.59, -194.432]] },
@@ -130,27 +145,55 @@ export function railLayout(r, anchors) {
   if (!line.length) return null;
   const n = railVal(r, "tracks"), gap = railVal(r, "gap"), half = railWidth(r) / 2, total = line[line.length - 1].s;
   const even = Array.from({ length: n }, (_, i) => (i - (n - 1) / 2) * gap);
-  const joinOffs = (p, an) => {
+  // 모이는 묶음: 바깥 선로가 안쪽부터 차례로 남는 선로에 붙는다(분기기처럼). 다 붙은 뒤에는 같은 자리를 지난다
+  const mg = railMerge(r), half2 = mg ? ((mg.to - 1) * gap + RAIL_EDGE * 2) / 2 : half;
+  const easeIn = (t) => { const q = Math.max(0, Math.min(1, t)); return q * q * (3 - 2 * q); };
+  const mergeOffs = (off, s) => {
+    if (!mg) return off;
+    const lo = mg.i0, hi = mg.i0 + mg.to - 1;
+    return off.map((v, i) => {
+      const d = i < lo ? lo - i : i > hi ? i - hi : 0; // 남는 선로에서 몇 번째 바깥인가
+      if (!d) return v;
+      const span = mg.len * 0.62, s0 = ((mg.len - span) * (d - 1)) / Math.max(1, lo - 1 || 1);
+      return v + (off[i < lo ? lo : hi] - v) * easeIn((s - s0) / span);
+    });
+  };
+  const joinOffs = (p, an, end) => {
     // 역 선로 자리를 이 표본의 옆 거리로 — 왼쪽부터 순서대로. 선로 수가 다르면 가운데에 가까운 것부터 짝짓지 않고 고른 간격 그대로 둔다
-    if (!an || an.tracks.length !== n) return null;
-    return an.tracks.map(([x, z]) => -(x - p.x) * p.uz + (z - p.z) * p.ux).sort((a, b) => a - b);
+    const need = end && mg ? mg.to : n;
+    if (!an || an.tracks.length !== need) return null;
+    const o = an.tracks.map(([x, z]) => -(x - p.x) * p.uz + (z - p.z) * p.ux).sort((a, b) => a - b);
+    return need === n ? o : even.map((_, i) => o[Math.max(0, Math.min(need - 1, i - mg.i0))]);
   };
   const A = anchorAt([line[0].x, line[0].z], anchors), B = anchorAt([line[line.length - 1].x, line[line.length - 1].z], anchors);
-  const ja = joinOffs(line[0], A), jb = joinOffs(line[line.length - 1], B);
+  const ja = joinOffs(line[0], A), jb = joinOffs(line[line.length - 1], B, true);
   const ease = (t) => t * t * (3 - 2 * t);
   const bl = Math.min(JOIN_BLEND, ja && jb ? total / 2 : total);
   const secs = line.map((p) => {
     let off = even;
     if (ja && p.s < bl) { const k = ease(p.s / bl); off = off.map((v, i) => ja[i] + (v - ja[i]) * k); }
+    off = mergeOffs(off, p.s);
     if (jb && total - p.s < bl) { const k = ease((total - p.s) / bl); off = off.map((v, i) => jb[i] + (v - jb[i]) * k); }
-    return { off, l: Math.min(-half, off[0] - RAIL_EDGE), r: Math.max(half, off[n - 1] + RAIL_EDGE) };
+    const h = mg ? half + (half2 - half) * easeIn(p.s / mg.len) : half;
+    // live[i]: 이 자리에서 i번째 선로가 따로 보이는가(남는 선로에 다 붙었으면 false)
+    const live = mg ? off.map((v, i) => (i >= mg.i0 && i < mg.i0 + mg.to) || Math.abs(v - off[i < mg.i0 ? mg.i0 : mg.i0 + mg.to - 1]) > 0.12) : null;
+    return { off, l: Math.min(-h, off[0] - RAIL_EDGE), r: Math.max(h, off[n - 1] + RAIL_EDGE), live };
   });
-  return { line, secs, total, anchorA: A, anchorB: B };
+  return { line, secs, total, anchorA: A, anchorB: B, merge: mg };
 }
 // 표본 p에서 옆으로 d만큼 간 자리(raw). d < 0 = 왼쪽
 export function railSide(p, d) { return [p.x - p.uz * d, p.z + p.ux * d]; }
 // i번째 선로의 가운데 선(raw [x, z] 목록) — 기차를 달리게 할 때 쓴다
-export function railTrackLine(L, i) { return L.line.map((p, k) => railSide(p, L.secs[k].off[i])); }
+export function railTrackLine(L, i) { const k = railTrackEnd(L, i); return L.line.slice(0, k + 1).map((p, j) => railSide(p, L.secs[j].off[i])); }
+// i번째 선로에서 기차가 옆 선로 기차와 부딪히지 않고 갈 수 있는 마지막 표본 번호(모이는 선로는 붙기 전에서 끝난다)
+export function railTrackEnd(L, i) {
+  const n = L.line.length, mg = L.merge;
+  if (!mg || (i >= mg.i0 && i < mg.i0 + mg.to)) return n - 1;
+  const m = i < mg.i0 ? mg.i0 : mg.i0 + mg.to - 1;
+  let k = 0;
+  while (k < n - 1 && Math.abs(L.secs[k + 1].off[i] - L.secs[k + 1].off[m]) >= 5.2) k++;
+  return k;
+}
 // 자갈 바닥 외곽선(에디터 그림용, raw)
 export function railOutline(L) {
   return [...L.line.map((p, k) => railSide(p, L.secs[k].l)), ...L.line.map((p, k) => railSide(p, L.secs[k].r)).reverse()];
@@ -202,7 +245,11 @@ export function planRailway(r, anchors, { groundRaw, wetAt = () => false, anchor
   pin(0, L.anchorA); pin(n - 1, L.anchorB);
   if (r.bridge) { const a = y[0], b = y[n - 1]; y = y.map((_, i) => a + ((b - a) * i) / (n - 1)); return { r, L, y, deck: y.map(() => true), wet, n }; }
   // 경사 제한: 역에 붙은 끝은 그대로 두고 나머지를 누른다
-  const fixA = !!L.anchorA, fixB = !!L.anchorB && !fixA;
+  const both = !!L.anchorA && !!L.anchorB, fixA = !!L.anchorA && !both, fixB = !!L.anchorB && !fixA && !both;
+  if (both) { // 양 끝이 다 역이면 두 끝 높이에서 4% 경사로 닿을 수 있는 범위 안에 먼저 가둔다(그래야 아래에서 눌러도 끝이 안 움직인다)
+    const a = y[0], b = y[n - 1];
+    y = y.map((v, i) => { const q = lim * i, w = lim * (n - 1 - i); return Math.max(a - q, b - w, Math.min(a + q, b + w, v)); });
+  }
   for (let pass = 0; pass < 2; pass++) {
     if (!fixB) for (let i = 1; i < n; i++) y[i] = Math.max(y[i - 1] - lim, Math.min(y[i - 1] + lim, y[i]));
     if (!fixA) for (let i = n - 2; i >= 0; i--) y[i] = Math.max(y[i + 1] - lim, Math.min(y[i + 1] + lim, y[i]));
@@ -376,6 +423,15 @@ export function buildRailway(plan, crossing, { THREE, worldScale: W, addMesh, gr
         const h = RAIL_TOP - 0.05;
         strip("board", i, a.l, a.r, b.l, b.r, h, h, [[a.l / 3, v0 / 3], [a.r / 3, v0 / 3], [b.r / 3, v1 / 3], [b.l / 3, v1 / 3]]);
       } else {
+        if (a.live) {
+          // 모이는 구간: 자갈을 통째로 깔고 침목은 그 위에 얇게 겹쳐 놓는다
+          strip("ballast", i, a.l, a.r, b.l, b.r, BED_Y - 0.03, BED_Y - 0.03, [[a.l / 5, v0 / 5], [a.r / 5, v0 / 5], [b.r / 5, v1 / 5], [b.l / 5, v1 / 5]]);
+          for (let t = 0; t < nT; t++) {
+            if (!a.live[t] && !b.live[t]) continue;
+            const h = BED_Y + 0.012 * (3 - Math.abs(t - (nT - 1) / 2)) + (t % 2 ? 0.004 : 0);
+            strip("sleeper", i, a.off[t] - SLEEPER_HALF, a.off[t] + SLEEPER_HALF, b.off[t] - SLEEPER_HALF, b.off[t] + SLEEPER_HALF, h, h, [[0, v0 / 3.6], [1, v0 / 3.6], [1, v1 / 3.6], [0, v1 / 3.6]]);
+          }
+        } else {
         const ea = [a.l], eb = [b.l];
         for (let t = 0; t < nT; t++) { ea.push(a.off[t] - SLEEPER_HALF, a.off[t] + SLEEPER_HALF); eb.push(b.off[t] - SLEEPER_HALF, b.off[t] + SLEEPER_HALF); }
         ea.push(a.r); eb.push(b.r);
@@ -384,10 +440,12 @@ export function buildRailway(plan, crossing, { THREE, worldScale: W, addMesh, gr
           if (k % 2) strip("sleeper", i, ea[k], ea[k + 1], eb[k], eb[k + 1], BED_Y, BED_Y, [[0, v0 / 3.6], [1, v0 / 3.6], [1, v1 / 3.6], [0, v1 / 3.6]]);
           else strip("ballast", i, ea[k], ea[k + 1], eb[k], eb[k + 1], BED_Y, BED_Y, [[ea[k] / 5, v0 / 5], [ea[k + 1] / 5, v0 / 5], [eb[k + 1] / 5, v1 / 5], [eb[k] / 5, v1 / 5]]);
         }
+        }
         strip("ballast", i, a.l - 0.6, a.l, b.l - 0.6, b.l, -0.05, BED_Y, [[0, v0 / 5], [0.15, v0 / 5], [0.15, v1 / 5], [0, v1 / 5]]);
         strip("ballast", i, a.r, a.r + 0.6, b.r, b.r + 0.6, BED_Y, -0.05, [[0, v0 / 5], [0.15, v0 / 5], [0.15, v1 / 5], [0, v1 / 5]]);
       }
       for (let t = 0; t < nT; t++) for (const g of [-RAIL_GAUGE / 2, RAIL_GAUGE / 2]) {
+        if (a.live && !a.live[t] && !b.live[t]) continue;
         const p = a.off[t] + g, q = b.off[t] + g, w = 0.07, h0 = BED_Y, h1 = RAIL_TOP;
         strip("railTop", i, p - w, p + w, q - w, q + w, h1, h1);
         if (!cr) {
@@ -420,9 +478,10 @@ export function buildRailway(plan, crossing, { THREE, worldScale: W, addMesh, gr
         box("pole", at(i, pl, B), at(i, pr, B), 0.16, 0.16); box("pole", at(i, pl, B + 0.95), at(i, pr, B + 0.95), 0.16, 0.16);
         const m = Math.max(2, Math.round((pr - pl) / 1.8));
         for (let k = 0; k < m; k++) box("pole", at(i, pl + ((pr - pl) * k) / m, k % 2 ? B + 0.95 : B), at(i, pl + ((pr - pl) * (k + 1)) / m, k % 2 ? B : B + 0.95), 0.1, 0.1);
-        a.off.forEach((d) => box("pole", at(i, d, B), at(i, d, 7.4), 0.09, 0.09));
+        a.off.forEach((d, t) => (a.live && !a.live[t]) || box("pole", at(i, d, B), at(i, d, 7.4), 0.09, 0.09));
       }
       for (let i = c0; i < c1; i++) for (let t = 0; t < nT; t++) {
+        if (L.secs[i].live && !L.secs[i].live[t]) continue;
         const p = L.secs[i].off[t], q = L.secs[i + 1].off[t], sag = (k) => 7.9 + 1.2 * Math.pow(Math.abs((((k - 6) / every) % 1 + 1) % 1 - 0.5) * 2, 2);
         wires.push(...at(i, p, 7.4), ...at(i + 1, q, 7.4), ...at(i, p, sag(i)), ...at(i + 1, q, sag(i + 1)));
         if (i % 3 === 0) wires.push(...at(i, p, 7.4), ...at(i, p, sag(i)));
