@@ -22,8 +22,8 @@ import { createCityFill } from "./city_fill.js?v=20261225i";
 import { createWalkCollision } from "./walk_collision.js?v=20261222a";
 import { createGlbSurface } from "./glb_surface.js?v=20261222a";
 import { buildAptComplexes, getLowAptKit } from "./apt_complexes.js?v=20261220a";
-import * as RAIL from "./railway.js?v=20261226b";
-import { createTrainSystem, TRAIN_MODEL_SCALE } from "./trains.js?v=20261226b";
+import * as RAIL from "./railway.js?v=20261226c";
+import { createTrainSystem, TRAIN_MODEL_SCALE } from "./trains.js?v=20261226c";
 import { placeWalks } from "./glb_walks.js?v=20261224b";
 import { TOWN_BOXES, HANJIN_EDGE, hanjinWeight, hanjinGroundY, hanjinOuterY, hanjinInside, hanjinOutline, townEdgeHit, townFloorY, geumbukRegion } from "./hanjin_ground.js?v=20261225g"; // 행당한진타운·행당대림아파트 둘레 땅 높이
 
@@ -876,6 +876,7 @@ async function buildStaticScene() {
     railPlans,
     anchors: RAIL_ANCHORS,
     places: PLACES,
+    simpleStations: MAP_DATA.SIMPLE_RAIL_STATIONS || [],
     gltfLoader,
     probePlatformY: (rawX, rawZ, railY) => {
       if (!glbSurface) return null;
@@ -1884,9 +1885,45 @@ function prepareRailways() {
     const crossing = hit.map((v, i) => v || !!hit[i - 1] || !!hit[i + 1]);
     railPlans.push({ plan, crossing, zones: RAIL.railClearZones(r, RAIL_ANCHORS, 1).map((z) => ({ poly: z.pts.map(([x, y]) => [x * W, y * W]) })) });
     shapes.push(...RAIL.railTerrainShapes(plan));
-    FENCES.push(...RAIL.railFences(plan, crossing, W));
+    const simpleSkipZones = RAIL.filterActiveSimpleStations(MAP_DATA.SIMPLE_RAIL_STATIONS || [], PLACES)
+      .map((st) => ({ x: st.x, z: st.z, r: (st.len || 185) * 0.54 }));
+    FENCES.push(...RAIL.railFences(plan, crossing, W, simpleSkipZones));
   });
   return shapes;
+}
+let simpleRailPlatforms = [];
+function simpleRailPlatformSurfaceAt(wx, wz, baseY) {
+  if (!simpleRailPlatforms.length) return null;
+  const rx = wx / WORLD_SCALE, rz = wz / WORLD_SCALE;
+  let best = null;
+  for (const pl of simpleRailPlatforms) {
+    if (Math.hypot(rx - pl.cx, rz - pl.cz) > pl.radius) continue;
+    for (const s of pl.segs) {
+      const dx = rx - s.mx, dz = rz - s.mz;
+      const along = dx * s.ux + dz * s.uz;
+      if (Math.abs(along) > s.halfL) continue;
+      const side = dx * (-s.uz) + dz * s.ux;
+      if (Math.abs(side) > s.halfW) continue;
+      const hy = s.topY * WORLD_SCALE;
+      if (baseY != null && hy > baseY + TERRAIN_STEP_MAX) continue;
+      if (best === null || hy > best) best = hy;
+    }
+    if (pl.ramp) {
+      const rm = pl.ramp;
+      const dx = rx - rm.sx, dz = rz - rm.sz;
+      const outD = dx * rm.ox + dz * rm.oz;
+      if (outD >= -0.3 && outD <= rm.len + 0.3) {
+        const alongD = Math.abs(dx * rm.ux + dz * rm.uz);
+        if (alongD <= rm.halfW) {
+          const t = Math.max(0, Math.min(1, outD / rm.len));
+          const hy = (rm.y0 + (rm.y1 - rm.y0) * t) * WORLD_SCALE;
+          if (baseY != null && hy > baseY + TERRAIN_STEP_MAX) continue;
+          if (best === null || hy > best) best = hy;
+        }
+      }
+    }
+  }
+  return best;
 }
 // (x, z)(월드)가 땅 위 선로 안인가 — 가로등·가로수를 선로에 세우지 않는다
 function onRailwayAt(x, z) {
@@ -1896,11 +1933,18 @@ function onRailwayAt(x, z) {
   }));
 }
 function buildRailways() {
+  const groundRaw = (x, z) => getTerrainY(x * WORLD_SCALE, z * WORLD_SCALE) / WORLD_SCALE;
   railPlans.forEach(({ plan, crossing }) => RAIL.buildRailway(plan, crossing, {
     THREE, worldScale: WORLD_SCALE, addMesh: (m) => scene.add(m),
-    groundRaw: (x, z) => getTerrainY(x * WORLD_SCALE, z * WORLD_SCALE) / WORLD_SCALE,
+    groundRaw,
     onRoad: (x, z) => pointOnRoad(x * WORLD_SCALE, z * WORLD_SCALE, null, 0.1),
   }));
+  simpleRailPlatforms = RAIL.buildSimpleStationPlatforms(
+    railPlans,
+    MAP_DATA.SIMPLE_RAIL_STATIONS || [],
+    PLACES,
+    { THREE, worldScale: WORLD_SCALE, addMesh: (m) => scene.add(m), groundRaw }
+  );
 }
 // (x, z)가 들어 있는 구역 번호와 그 안 삼각형 번호 — 없으면 null. skip번 구역은 건너뛴다
 function shapeHitAt(x, z, skip, noTriForCoarse = false) { return TS.shapeHitAt(terrainShapes, x, z, skip, noTriForCoarse); }
@@ -5537,7 +5581,11 @@ function deckEndHeights(seg) {
     return [fn(0), fn(L)];
   }
   if (seg.bridge) {
-    return [rawTerrainY(seg.a[0] * WORLD_SCALE, seg.a[1] * WORLD_SCALE), rawTerrainY(seg.b[0] * WORLD_SCALE, seg.b[1] * WORLD_SCALE)];
+    const ea = Math.max(0, +seg.elevA || 0), eb = Math.max(0, +seg.elevB || 0);
+    return [
+      rawTerrainY(seg.a[0] * WORLD_SCALE, seg.a[1] * WORLD_SCALE) + ea * WORLD_SCALE,
+      rawTerrainY(seg.b[0] * WORLD_SCALE, seg.b[1] * WORLD_SCALE) + eb * WORLD_SCALE,
+    ];
   }
   const ea = Math.max(0, +seg.elevA || 0), eb = Math.max(0, +seg.elevB || 0);
   return [
@@ -16107,12 +16155,14 @@ function walkSurfaceAt(x, z, refY) {
     return { y: gf !== null && gf > g ? gf : g, water: false, roofVeh: null };
   }
   if (!glbSurface) initGlbSurface();
+  const base = refY == null ? g : Math.max(refY, g);
   if (glbSurface) {
     // refY(지금 발 높이)가 없는 호출은 지면 기준으로만 한 단 올라설 수 있다고 본다
-    const base = refY == null ? g : Math.max(refY, g);
     const top = glbSurface.topAt(x, z, base, TERRAIN_STEP_MAX);
     if (top !== null && top > y) y = top;
   }
+  const simpleTop = simpleRailPlatformSurfaceAt(x, z, base);
+  if (simpleTop !== null && simpleTop > y) y = simpleTop;
   if (refY != null && !isRidingTransit()) {
     const rv = movingVehicleRoofAt(x, z, refY);
     if (rv && rv.y > y) { y = rv.y; roofVeh = rv; }

@@ -8,7 +8,7 @@
 // - 역 승강장 도착 시 플랫폼 방향 출입문이 슬라이딩으로 열리고, 승강장 안내 팝업·탑승/하차·
 //   차량 지붕 위 탑승(루프 라이딩)·출발 시 다음 역 안내방송 연동을 제공한다.
 
-import { RAIL_TOP, railSide, railTrackEnd } from "./railway.js?v=20261226b";
+import { RAIL_TOP, railSide, railTrackEnd, filterActiveSimpleStations } from "./railway.js?v=20261226c";
 
 // ── 열차 모델: trains/*.glb (원본 → tools/make_trains.mjs로 줄인 것. models/에 두면 자동 최적화가 칸을 합쳐 버리므로 따로 둔다) ──
 //   Car_i(칸) · Car_i_Bogie_Front/Rear(대차) · Coupler_k_Rib_r(연결부 주름막) · Far_i(멀리서 쓰는 가벼운 칸) · extras.layout(편성 치수, m)
@@ -34,8 +34,14 @@ const STATION_ROUTE_PLATFORM_SIDE = {
   서울역: ["left", "right", "right", "right", "left", "left"],
   응봉역: ["left", "right"],
 };
-// 서는 열차가 정해진 역(적히지 않은 역은 모든 열차가 선다) — 응봉역은 경의중앙선 전동차만 서고 KTX·ITX-청춘은 지나간다
-const STATION_STOPS_ONLY = { 응봉역: ["gj"] };
+// 서는 열차가 정해진 역(적히지 않은 역은 모든 열차가 선다) — 중간역(응봉·한남·서빙고·이촌·남영)은 전동차만 서고 KTX·ITX-청춘은 통과한다
+const STATION_STOPS_ONLY = {
+  응봉역: ["gj"],
+  한남역: ["gj"],
+  서빙고역: ["gj"],
+  이촌역: ["gj"],
+  남영역: ["gj"],
+};
 const stopsAt = (presetKey, st) => !STATION_STOPS_ONLY[st.name] || STATION_STOPS_ONLY[st.name].includes(presetKey);
 
 function flipSide(side) { return side === "left" ? "right" : "left"; }
@@ -43,7 +49,7 @@ function flipSide(side) { return side === "left" ? "right" : "left"; }
 // ── 선로 추출 + 역 구내 자동 관통 + 구간 이어 붙이기 ──
 function dist2(a, b) { return Math.hypot(a.x - b.x, a.z - b.z); }
 
-function buildPolylinesAndStitch(railPlans, anchors, places) {
+function buildPolylinesAndStitch(railPlans, anchors, places, simpleStations = []) {
   const placeById = new Map((places || []).map((p) => [p.id, p]));
   const rawSegs = [];
 
@@ -272,7 +278,7 @@ function buildPolylinesAndStitch(railPlans, anchors, places) {
   }
 
   // 최종 누적 거리 배열(cum) 계산
-  return segs
+  const cors = segs
     .filter((s) => s.len >= 120 && s.pts.length >= 2)
     .map((s, id) => {
       const cum = [0];
@@ -281,6 +287,49 @@ function buildPolylinesAndStitch(railPlans, anchors, places) {
       s.stops.sort((a, b) => a.s - b.s);
       return { id, pts: s.pts, cum, total, stops: s.stops, names: [...s.names], stations: [...s.stations], termStart: s.termStart, termEnd: s.termEnd };
     });
+
+  // 간이역(한남역·서빙고역·이촌역·남영역 등) 정차 지점을 선로 위에 자동 배치한다
+  const activeSimple = filterActiveSimpleStations(simpleStations, places);
+  for (const st of activeSimple) {
+    const hits = [];
+    for (const cor of cors) {
+      if (cor.stops.some((x) => x.name === st.name)) continue;
+      let bestS = -1, bestD = Infinity, bestPt = null, bestIdx = 0;
+      for (let i = 0; i < cor.pts.length - 1; i++) {
+        const a = cor.pts[i], b = cor.pts[i + 1];
+        const dx = b.x - a.x, dz = b.z - a.z, l2 = dx * dx + dz * dz || 1;
+        const t = Math.max(0, Math.min(1, ((st.x - a.x) * dx + (st.z - a.z) * dz) / l2));
+        const px = a.x + dx * t, pz = a.z + dz * t;
+        const d = Math.hypot(px - st.x, pz - st.z);
+        if (d < bestD) { bestD = d; bestS = cor.cum[i] + Math.sqrt(l2) * t; bestPt = { x: px, z: pz }; bestIdx = i; }
+      }
+      if (bestD <= 45 && bestPt) hits.push({ cor, bestS, bestPt, bestIdx });
+    }
+    if (!hits.length) continue;
+    const cx = hits.reduce((acc, h) => acc + h.bestPt.x, 0) / hits.length;
+    const cz = hits.reduce((acc, h) => acc + h.bestPt.z, 0) / hits.length;
+    for (const h of hits) {
+      const a = h.cor.pts[h.bestIdx], b = h.cor.pts[Math.min(h.cor.pts.length - 1, h.bestIdx + 1)];
+      const tl = Math.hypot(b.x - a.x, b.z - a.z) || 1;
+      const lx = (b.z - a.z) / tl, lz = -(b.x - a.x) / tl; // +s 방향 왼쪽 법선
+      const dot = (h.bestPt.x - cx) * lx + (h.bestPt.z - cz) * lz;
+      const platformSideFwd = dot >= 0 ? "left" : "right";
+      h.cor.stops.push({
+        s: h.bestS,
+        name: st.name,
+        placeId: null,
+        routeIdx: 0,
+        dwell: 7.5,
+        terminal: false,
+        platformSideFwd,
+        probedSide: true,
+        isSimple: true,
+      });
+      if (!h.cor.stations.includes(st.name)) h.cor.stations.push(st.name);
+      h.cor.stops.sort((u, v) => u.s - v.s);
+    }
+  }
+  return cors;
 }
 
 // 코리더 위 s(raw m) 자리의 3D 좌표(raw) — 양 끝 바깥은 접선 방향으로 자연스럽게 연장
@@ -371,24 +420,27 @@ function makeConsist(p) {
 
 // ── 역·선로·방향별 행선지 안내 문구 생성 ──
 function directionLabelFor(cor, stop, dir, presetKey) {
-  // 코리더에 진행방향 앞쪽 역이 있으면 그 역을 행선지로 삼는다
+  // 코리더에 진행방향 앞쪽 역이 있으면 그 역과 최종 방면을 함께 표시한다
   const ahead = cor.stops.filter((st) => st !== stop && (st.s - stop.s) * dir > 20 && stopsAt(presetKey, st));
   if (ahead.length) {
     ahead.sort((a, b) => Math.abs(a.s - stop.s) - Math.abs(b.s - stop.s));
     const nxt = ahead[0].name;
+    const far = ahead[ahead.length - 1].name;
     if (nxt.includes("서울역")) {
       if (presetKey === "gj") return "서울역 · 문산 방면";
       if (presetKey === "ktx") return "서울역 · 행신 방면";
       if (presetKey === "itx") return "서울역 · 용산 방면";
       return `${nxt} 방면`;
     }
-    if (nxt.includes("응봉")) return stop.name.includes("왕십리") ? "응봉 · 용산 · 문산 방면" : "응봉 · 왕십리 · 덕소 방면";
     if (nxt.includes("왕십리")) {
       if (presetKey === "gj") return "왕십리 · 청량리 · 덕소 방면";
       if (presetKey === "itx") return "왕십리 · 청량리 · 춘천 방면";
       if (presetKey === "ktx") return "왕십리 · 청량리 · 강릉 방면";
       return `${nxt} 방면`;
     }
+    const nxtBase = nxt.replace(/역$/, "");
+    if (far.includes("서울역")) return `${nxtBase} · 서울역 방면`;
+    if (far.includes("왕십리")) return `${nxtBase} · 왕십리 · 덕소 방면`;
     return `${nxt} 방면`;
   }
   // 진행방향으로 선로 끝(맵 밖)을 향하는 경우 역 이름·노선·나침반 방향으로 자연스럽게 표기
@@ -398,13 +450,17 @@ function directionLabelFor(cor, stop, dir, presetKey) {
     if (presetKey === "suin") return goingNorth ? "청량리 방면" : "서울숲 · 수원 · 인천 방면";
     if (presetKey === "itx") return goingNorth ? "청량리 · 춘천 방면" : "용산 방면";
     if (presetKey === "ktx") return goingNorth ? "청량리 · 강릉 방면" : "서울역 · 용산 방면";
-    return goingNorth ? "청량리 · 덕소 · 용문 방면" : "응봉 · 용산 · 문산 방면";
+    return goingNorth ? "청량리 · 덕소 · 용문 방면" : "응봉 · 용산 · 서울역 방면";
   }
   if (stop.name.includes("서울역")) {
-    if (presetKey === "gj") return goingNorth ? "신촌 · 문산 방면" : "용산 · 왕십리 방면";
+    if (presetKey === "gj") return goingNorth ? "신촌 · 문산 방면" : "남영 · 왕십리 방면";
     return goingNorth ? "행신 · 수색 방면" : "영등포 · 부산 · 목포 방면";
   }
-  if (stop.name.includes("응봉")) return goingNorth ? "왕십리 · 청량리 · 덕소 방면" : "옥수 · 용산 · 문산 방면";
+  if (stop.name.includes("응봉")) return goingNorth ? "왕십리 · 청량리 · 덕소 방면" : "옥수 · 한남 · 서울역 방면";
+  if (stop.name.includes("한남")) return goingNorth ? "옥수 · 왕십리 · 덕소 방면" : "서빙고 · 이촌 · 서울역 방면";
+  if (stop.name.includes("서빙고")) return tan.x > 0 ? "한남 · 왕십리 · 덕소 방면" : "이촌 · 남영 · 서울역 방면";
+  if (stop.name.includes("이촌")) return tan.x > 0 ? "서빙고 · 왕십리 · 덕소 방면" : "남영 · 서울역 방면";
+  if (stop.name.includes("남영")) return goingNorth ? "서울역 방면" : "이촌 · 왕십리 방면";
   return goingNorth ? "상행(북쪽) 방면" : "하행(남쪽) 방면";
 }
 
@@ -424,12 +480,13 @@ export function createTrainSystem({
   railPlans,
   anchors,
   places,
+  simpleStations = [],
   gltfLoader,
   probePlatformY = null, // (rawX, rawZ, railY) => rawPlatformY | null
   onTrainStopArrive = null, // (train, stop, doorSide) => void
   onTrainDepart = null, // (train, prevStop, nextInfo) => void
 }) {
-  const corridors = buildPolylinesAndStitch(railPlans, anchors, places);
+  const corridors = buildPolylinesAndStitch(railPlans, anchors, places, simpleStations);
   if (!corridors.length || !gltfLoader) {
     return {
       corridors,
