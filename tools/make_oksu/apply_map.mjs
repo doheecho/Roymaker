@@ -149,7 +149,7 @@ const block = (name, fn) => { const i = t.indexOf(`export const ${name} = [`), j
 const add = (s, L) => s.replace(/\s*$/, "") + "\n" + L.join("\n");
 block("PLACES", (s) => { const L = s.split("\n").filter((l) => !/\bid: (660|661),/.test(l)), i = L.findIndex((l) => /\bid: 573,/.test(l)); L.splice(i, 1, ...pl); return L.join("\n"); });
 const OLD = new Set(fs.existsSync(ROOT + "tools/make_oksu/roads.json") ? JSON.parse(fs.readFileSync(ROOT + "tools/make_oksu/roads.json", "utf8")) : []);
-block("ROAD_SEGMENTS", (s) => add(s.split("\n").filter((l) => !OLD.has(l) && !l.includes("a: [-913.6, 2290.2], b: [50.8, 4033.8]") && !l.includes("a: [-1038.1, 1666.8], b: [-913.6, 2290.2]") && !/a: \[131(\.0)?, 1373\.7\], b: \[-4\.9, 1738\.4\]|a: \[1548\.1, 650(\.0)?\], b: \[1672\.5, 1141\.2\]|a: \[1672\.5, 1141\.2\], b: \[1700\.4, 1515\.1\]|a: \[1700\.4, 1515\.1\], b: \[1324\.9, 4405\.3\]/.test(l)).join("\n"), roads));
+block("ROAD_SEGMENTS", (s) => add(s.split("\n").filter((l) => !OLD.has(l) && !l.includes("a: [-913.6, 2290.2], b: [50.8, 4033.8]") && !l.includes("a: [-1038.1, 1666.8], b: [-913.6, 2290.2]") && !/\/\/ (강변북로\((옥수 동측|응봉산 남측|성수JC|옥수역 동측 접속)|동부간선도로\(|두무개길·독서당로\(옥수~|독서당로\((서울숲푸르지오 남측|응봉산 아래|용비교 서단)|용비교\(중랑천)/.test(l) && !/a: \[131(\.0)?, 1373\.7\], b: \[-4\.9, 1738\.4\]|a: \[1548\.1, 650(\.0)?\], b: \[1672\.5, 1141\.2\]|a: \[1672\.5, 1141\.2\], b: \[1700\.4, 1515\.1\]|a: \[1700\.4, 1515\.1\], b: \[1324\.9, 4405\.3\]/.test(l)).join("\n"), roads));
 fs.writeFileSync(ROOT + "tools/make_oksu/roads.json", JSON.stringify(roads, null, 1));
 // 한남역 선로 터가 옥수역 앞까지 길게 뻗은 꼬리는 위의 "옥수역 서쪽 길·선로 터"가 대신한다
 t = t.replace(/(name: "한남역 큰길·선로 터\(평지\)"[^\n]*\[-1151(?:\.0)?, 3000(?:\.0)?\]), \[-1199\.6, 2948\.7\][^\n]*?(\[-1279\.8, 2983\.7\])/, "$1, $2");

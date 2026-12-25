@@ -275,7 +275,22 @@ export function planRailway(r, anchors, { groundRaw, wetAt = () => false, anchor
     const d = b - y[i0], len = Math.max(110, Math.abs(d) / 0.03);
     for (let i = 0; i < n; i++) { const t = (Math.abs(i - i0) * step) / len; if (t < 1) y[i] += d * (1 - t * t * (3 - 2 * t)); }
   };
-  y = y.map((v) => v + elev);
+  const bzLift = (x, z) => {
+    let best = 0;
+    for (const bz of bZones) {
+      const e = Number(bz.elev);
+      if (!(e > 0)) continue;
+      const rad = bz.r || 60, ramp = bz.ramp || Math.max(220, e / 0.032);
+      const d = Math.hypot(x - bz.x, z - bz.z);
+      if (d <= rad) best = Math.max(best, e);
+      else if (d < rad + ramp) {
+        const t = (d - rad) / ramp;
+        best = Math.max(best, e * (1 - t * t * (3 - 2 * t)));
+      }
+    }
+    return best;
+  };
+  y = y.map((v, i) => v + elev + bzLift(L.line[i].x, L.line[i].z));
   pin(0, L.anchorA); pin(n - 1, L.anchorB);
   // yA·yB = 역에 붙지 않은 끝의 선로 바닥 높이를 직접 정한 값(우리집 = 0, raw m)
   if (r.bridge) { const pick = (an, v, d) => (!an && Number.isFinite(v) ? v : d), a = pick(L.anchorA, r.yA, y[0]), b = pick(L.anchorB, r.yB, y[n - 1]); y = y.map((_, i) => a + ((b - a) * i) / (n - 1)); return { r, L, y, deck: y.map(() => true), wet, n }; }
@@ -291,7 +306,11 @@ export function planRailway(r, anchors, { groundRaw, wetAt = () => false, anchor
     if (fixA || fixB) break;
   }
   const M = Math.ceil(10 / step);
-  const deck = y.map((v, i) => { if (elev > 0.5) return true; for (let k = -M; k <= M; k++) if (wet[Math.max(0, Math.min(n - 1, i + k))]) return true; return false; });
+  const deck = y.map((v, i) => {
+    if (elev > 0.5 || bzLift(L.line[i].x, L.line[i].z) > 2.2) return true;
+    for (let k = -M; k <= M; k++) if (wet[Math.max(0, Math.min(n - 1, i + k))]) return true;
+    return false;
+  });
   return { r, L, y, deck, wet, n };
 }
 // 상판 위를 지나는 구간들 [{ i0, i1, bridge }] — bridge = 강을 건너거나 다리로 정한 구간(교각 간격 40m), 아니면 고가(26m)
