@@ -3015,6 +3015,14 @@
   "width": 371.342,
   "depth": 411.531
  },
+ "models/place_신라호텔_장충체육관.glb": {
+  "file": "img/skyview/place_신라호텔_장충체육관.webp",
+  "hash": "346b561eef",
+  "minX": -188.826,
+  "minZ": -199.379,
+  "width": 371.342,
+  "depth": 411.531
+ },
  "models/place_신세계백화점본점.glb": {
   "file": "img/skyview/place_신세계백화점본점.webp",
   "hash": "9027a64162",
