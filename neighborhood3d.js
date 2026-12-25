@@ -10,7 +10,7 @@ import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
 import { TOWN_LANES } from "./town_lanes.js?v=20261226a"; // 아파트 단지 안 차 길
-import * as MAP_DATA from "./map_data.js?v=20261227a";
+import * as MAP_DATA from "./map_data.js?v=20261227b";
 import { RIVERS, RIVER_BANK_ABOVE, RIVER_BED_BELOW } from "./river_data.js?v=20261207c";
 import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D, isElevatedRoad, roadOneway } from "./road_markings.js?v=20261226k";
 import { FENCE_TYPES, DEFAULT_FENCE_TYPE } from "./fence_types.js?v=20261224a";
@@ -23,7 +23,7 @@ import { createWalkCollision } from "./walk_collision.js?v=20261226k";
 import { createGlbSurface } from "./glb_surface.js?v=20261222a";
 import { buildAptComplexes, getLowAptKit } from "./apt_complexes.js?v=20261220a";
 import * as RAIL from "./railway.js?v=20261226o";
-import { createTrainSystem, TRAIN_MODEL_SCALE } from "./trains.js?v=20261226u";
+import { createTrainSystem, TRAIN_MODEL_SCALE } from "./trains.js?v=20261227b";
 import { placeWalks } from "./glb_walks.js?v=20261224b";
 import { TOWN_BOXES, HANJIN_EDGE, hanjinWeight, hanjinGroundY, hanjinOuterY, hanjinInside, hanjinOutline, townEdgeHit, townFloorY, geumbukRegion } from "./hanjin_ground.js?v=20261227a"; // 행당한진타운·행당대림아파트 둘레 땅 높이
 
@@ -343,8 +343,8 @@ const ROAD_NARROW = 3.5; // 가늘게 칠해진 좁은 길(차선 없음) — �
 const AREA_MARGIN = 8;
 // 도로가 건물보다 더 넓게 뻗어 있는 구간(예: 롯데마트 너머)도 있어서, 바닥·이동범위는 건물과
 // 도로 좌표를 모두 합쳐서 계산한다
-const ALL_COORD_XS = [...PLACES.map((p) => p.x), ...ROAD_SEGMENTS.flatMap((s) => [s.a[0], s.b[0], ...(s.curve ? [s.curve[0]] : [])])];
-const ALL_COORD_ZS = [...PLACES.map((p) => p.z), ...ROAD_SEGMENTS.flatMap((s) => [s.a[1], s.b[1], ...(s.curve ? [s.curve[1]] : [])])];
+const ALL_COORD_XS = [...PLACES.map((p) => p.x), ...ROAD_SEGMENTS.flatMap((s) => [s.a[0], s.b[0], ...(s.curve ? [s.curve[0]] : [])]), ...RAILWAYS.flatMap((r) => (r.pts || []).map((p) => p[0]))];
+const ALL_COORD_ZS = [...PLACES.map((p) => p.z), ...ROAD_SEGMENTS.flatMap((s) => [s.a[1], s.b[1], ...(s.curve ? [s.curve[1]] : [])]), ...RAILWAYS.flatMap((r) => (r.pts || []).map((p) => p[1]))];
 const AREA_MIN_X = Math.min(...ALL_COORD_XS) * WORLD_SCALE - AREA_MARGIN;
 const AREA_MAX_X = Math.max(...ALL_COORD_XS) * WORLD_SCALE + AREA_MARGIN;
 const AREA_MIN_Z = Math.min(...ALL_COORD_ZS) * WORLD_SCALE - AREA_MARGIN;
@@ -861,6 +861,7 @@ async function buildStaticScene() {
   buildRailways(); // 선로(자갈·침목·레일·전차선) — 높이를 직접 구워 넣는다
   buildTerrainWalls();
   buildTerrainShapeWalls(); // 평지·경사 구역 가장자리 옹벽(강 고수부지·수면 포함 — synthesizeWaterShapes로 끼워 넣음)
+  buildOuterTerrainCaps(); // GameMap_ngii.glb 바깥(용산 서측·노들섬·노량진 등) 지형 구역의 실제 지표면 상판 생성
   buildCheonggyeWalk(); // 청계천 산책로 판석 + 징검다리
   buildWaterSurfaces(); // 강 수면(애니메이션되는 물 재질) — 높이를 직접 구워 넣으므로 conformToTerrain 대상이 아니다
   buildBridgePiers(); // 다리가 강을 지나는 구간에 교각 자동 생성
@@ -1489,13 +1490,16 @@ function rawTerrainY(x, z) { return ph2ApronY(x, z, rawTerrainBaseY(x, z)); }
 function rawTerrainBaseY(x, z) {
   const idx = terrainTriIndex;
   if (!idx) return 0;
-  const cx = Math.floor((x - idx.minX) / idx.cellW), cz = Math.floor((z - idx.minZ) / idx.cellH);
+  const eps = 1e-3;
+  const sx = Math.max(idx.minX + eps, Math.min(idx.maxX - eps, x));
+  const sz = Math.max(idx.minZ + eps, Math.min(idx.maxZ - eps, z));
+  const cx = Math.floor((sx - idx.minX) / idx.cellW), cz = Math.floor((sz - idx.minZ) / idx.cellH);
   const list = idx.cells.get(cx * 100000 + cz);
   if (!list) return 0;
   for (const t of list) {
     const a = idx.triA[t], b = idx.triB[t], c = idx.triC[t];
     const ax = idx.wx[a], az = idx.wz[a], bx = idx.wx[b], bz = idx.wz[b], cx2 = idx.wx[c], cz2 = idx.wz[c];
-    const v0x = bx - ax, v0z = bz - az, v1x = cx2 - ax, v1z = cz2 - az, v2x = x - ax, v2z = z - az;
+    const v0x = bx - ax, v0z = bz - az, v1x = cx2 - ax, v1z = cz2 - az, v2x = sx - ax, v2z = sz - az;
     const den = v0x * v1z - v1x * v0z;
     if (Math.abs(den) < 1e-9) continue;
     const vv = (v2x * v1z - v1x * v2z) / den, ww = (v0x * v2z - v2x * v0z) / den, uu = 1 - vv - ww;
@@ -3370,6 +3374,48 @@ function buildTerrainShapeWalls() {
     mk(eastMural, new THREE.MeshStandardMaterial({ map: createGeumbukEastMuralTexture(), roughness: 0.88, side: THREE.DoubleSide }), true);
   }
   mk(cap, capMat, false);
+}
+
+// GameMap_ngii.glb 범위 바깥(예: 용산역 서측·이촌 서측·노들섬·노량진·한강철교 구간)에
+// 놓인 평지/강바닥 구역은 GLB 지형 삼각형이 없으므로 상판 메시를 직접 생성해 빈 하늘이 비치지 않게 한다.
+function buildOuterTerrainCaps() {
+  if (!terrainShapes.length || !terrainTriIndex) return;
+  const { minX, maxX, minZ, maxZ } = terrainTriIndex;
+  const W = WORLD_SCALE;
+  const isOut = (x, z) => x < minX + 0.5 * W || x > maxX - 0.5 * W || z < minZ + 0.5 * W || z > maxZ - 0.5 * W;
+  const landPos = [], bedPos = [];
+  for (const sh of terrainShapes) {
+    if (sh.meta?.rail) continue;
+    if (!sh.poly || sh.poly.length < 3 || !sh.tris || !sh.tris.length) continue;
+    if (!sh.poly.some(([x, z]) => isOut(x, z))) continue;
+    const isBed = sh.meta?.water || (sh.name || "").endsWith("_강바닥");
+    const target = isBed ? bedPos : landPos;
+    const yBias = isBed ? -0.02 : -0.015;
+    for (const [ia, ib, ic] of sh.tris) {
+      const a = sh.poly[ia], b = sh.poly[ib], c = sh.poly[ic];
+      // 삼각형은 위쪽(+Y)을 향하도록 감기 방향을 맞춘다
+      const crossY = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+      const ord = crossY < 0 ? [ia, ib, ic] : [ia, ic, ib];
+      for (const k of ord) {
+        target.push(sh.poly[k][0], sh.hs[k] + yBias, sh.poly[k][1]);
+      }
+    }
+  }
+  const emit = (arr, color, name) => {
+    if (!arr.length) return;
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.Float32BufferAttribute(arr, 3));
+    geo.computeVertexNormals();
+    const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color, roughness: 0.94, metalness: 0.02 }));
+    mesh.name = name;
+    mesh.receiveShadow = true;
+    mesh.userData.noConform = true;
+    mesh.userData.noTerrainTess = true;
+    mesh.userData.noCollide = true;
+    scene.add(mesh);
+  };
+  emit(landPos, 0xb7b4a9, "외곽지형_대지상판");
+  emit(bedPos, 0x355365, "외곽지형_강바닥상판");
 }
 
 // 113~114동 동측 지하주차장 진입로 좌·우측 보도 마감:

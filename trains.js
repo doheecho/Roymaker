@@ -232,7 +232,8 @@ function buildPolylinesAndStitch(railPlans, anchors, places, simpleStations = []
   let merged = true;
   while (merged) {
     merged = false;
-    outer: for (let i = 0; i < segs.length; i++) {
+    let bestPair = null;
+    for (let i = 0; i < segs.length; i++) {
       for (let j = i + 1; j < segs.length; j++) {
         const A = segs[i], B = segs[j];
         const combos = [
@@ -241,51 +242,50 @@ function buildPolylinesAndStitch(railPlans, anchors, places, simpleStations = []
           { aEnd: false, bEnd: false, pA: A.pts[0], pB: B.pts[0] },
           { aEnd: false, bEnd: true, pA: A.pts[0], pB: B.pts[B.pts.length - 1] },
         ];
-        let best = null;
         for (const c of combos) {
           const d = dist2(c.pA, c.pB);
-          if (d > JOIN_TOL) continue;
+          if (d > JOIN_TOL || (bestPair && d >= bestPair.d)) continue;
           const tA = endTangent(A.pts, c.aEnd);
           const tB = endTangent(B.pts, c.bEnd);
-          // 서로 마주 보며 이어져야 하므로 바깥쪽 법선끼리 반대(dot < -0.65)
+          // 서로 마주 보며 이어져야 하므로 바깥쪽 법선끼리 반대(dot < -0.62)
           const dot = tA[0] * tB[0] + tA[1] * tB[1];
-          if (dot < -0.62 && (!best || d < best.d)) best = { ...c, d };
+          if (dot < -0.62) bestPair = { i, j, ...c, d };
         }
-        if (!best) continue;
-        if (!best.aEnd) reverseSeg(A);
-        if (best.bEnd) reverseSeg(B);
-        // 이음매 높이 차이를 양쪽 ±28m에 걸쳐 부드럽게 맞춘다
-        const yA = A.pts[A.pts.length - 1].y, yB = B.pts[0].y, dy = yB - yA;
-        if (Math.abs(dy) > 0.01) {
-          const midY = (yA + yB) * 0.5;
-          let acc = 0;
-          for (let k = A.pts.length - 1; k >= 0 && acc < 32; k--) {
-            if (k < A.pts.length - 1) acc += dist2(A.pts[k], A.pts[k + 1]);
-            const w = Math.max(0, 1 - acc / 32);
-            A.pts[k].y += (midY - yA) * (w * w * (3 - 2 * w));
-          }
-          acc = 0;
-          for (let k = 0; k < B.pts.length && acc < 32; k++) {
-            if (k > 0) acc += dist2(B.pts[k - 1], B.pts[k]);
-            const w = Math.max(0, 1 - acc / 32);
-            B.pts[k].y += (midY - yB) * (w * w * (3 - 2 * w));
-          }
-        }
-        const offsetS = A.len;
-        const dropFirst = dist2(A.pts[A.pts.length - 1], B.pts[0]) < 1.5 ? 1 : 0;
-        for (let k = dropFirst; k < B.pts.length; k++) A.pts.push(B.pts[k]);
-        B.stops.forEach((st) => A.stops.push({ ...st, s: offsetS + st.s }));
-        B.names.forEach((nm) => A.names.add(nm));
-        B.stations.forEach((nm) => A.stations.add(nm));
-        A.termEnd = B.termEnd;
-        let total = 0;
-        for (let k = 1; k < A.pts.length; k++) total += dist2(A.pts[k - 1], A.pts[k]);
-        A.len = total;
-        segs.splice(j, 1);
-        merged = true;
-        break outer;
       }
     }
+    if (!bestPair) break;
+    const A = segs[bestPair.i], B = segs[bestPair.j];
+    if (!bestPair.aEnd) reverseSeg(A);
+    if (bestPair.bEnd) reverseSeg(B);
+    // 이음매 높이 차이를 양쪽 ±28m에 걸쳐 부드럽게 맞춘다
+    const yA = A.pts[A.pts.length - 1].y, yB = B.pts[0].y, dy = yB - yA;
+    if (Math.abs(dy) > 0.01) {
+      const midY = (yA + yB) * 0.5;
+      let acc = 0;
+      for (let k = A.pts.length - 1; k >= 0 && acc < 32; k--) {
+        if (k < A.pts.length - 1) acc += dist2(A.pts[k], A.pts[k + 1]);
+        const w = Math.max(0, 1 - acc / 32);
+        A.pts[k].y += (midY - yA) * (w * w * (3 - 2 * w));
+      }
+      acc = 0;
+      for (let k = 0; k < B.pts.length && acc < 32; k++) {
+        if (k > 0) acc += dist2(B.pts[k - 1], B.pts[k]);
+        const w = Math.max(0, 1 - acc / 32);
+        B.pts[k].y += (midY - yB) * (w * w * (3 - 2 * w));
+      }
+    }
+    const offsetS = A.len;
+    const dropFirst = dist2(A.pts[A.pts.length - 1], B.pts[0]) < 1.5 ? 1 : 0;
+    for (let k = dropFirst; k < B.pts.length; k++) A.pts.push(B.pts[k]);
+    B.stops.forEach((st) => A.stops.push({ ...st, s: offsetS + st.s }));
+    B.names.forEach((nm) => A.names.add(nm));
+    B.stations.forEach((nm) => A.stations.add(nm));
+    A.termEnd = B.termEnd;
+    let total = 0;
+    for (let k = 1; k < A.pts.length; k++) total += dist2(A.pts[k - 1], A.pts[k]);
+    A.len = total;
+    segs.splice(bestPair.j, 1);
+    merged = true;
   }
 
   // 최종 누적 거리 배열(cum) 계산
@@ -508,9 +508,14 @@ function directionLabelFor(cor, stop, dir, presetKey) {
   if (stop.name.includes("응봉")) return goingNorth ? "왕십리 · 청량리 · 덕소 방면" : "옥수 · 한남 · 서울역 방면";
   if (stop.name.includes("옥수")) return goingNorth ? "응봉 · 왕십리 · 덕소 방면" : "한남 · 용산 · 서울역 방면";
   if (stop.name.includes("한남")) return goingNorth ? "옥수 · 왕십리 · 덕소 방면" : "서빙고 · 이촌 · 서울역 방면";
-  if (stop.name.includes("서빙고")) return tan.x > 0 ? "한남 · 왕십리 · 덕소 방면" : "이촌 · 남영 · 서울역 방면";
-  if (stop.name.includes("이촌")) return tan.x > 0 ? "서빙고 · 왕십리 · 덕소 방면" : "남영 · 서울역 방면";
-  if (stop.name.includes("남영")) return goingNorth ? "서울역 방면" : "이촌 · 왕십리 방면";
+  if (stop.name.includes("서빙고")) return tan.x > 0 ? "한남 · 왕십리 · 덕소 방면" : "이촌 · 용산 방면";
+  if (stop.name.includes("이촌")) return tan.x > 0 ? "서빙고 · 왕십리 · 덕소 방면" : "용산 방면";
+  if (stop.name.includes("용산")) {
+    if (presetKey === "ktx") return goingNorth ? "서울역 · 행신 방면" : "광명 · 부산 · 목포 방면";
+    if (presetKey === "itx") return goingNorth ? "서울역 방면" : "수원 · 천안 · 대전 방면";
+    return goingNorth ? "남영 · 서울역 방면" : "노량진 · 수원 · 인천 방면";
+  }
+  if (stop.name.includes("남영")) return goingNorth ? "서울역 방면" : "용산 · 수원 · 인천 방면";
   return goingNorth ? "상행(북쪽) 방면" : "하행(남쪽) 방면";
 }
 
@@ -808,7 +813,6 @@ export function createTrainSystem({
   const longCors = corridors.filter((c) => c.total > 3000);
   const shortCors = corridors.filter((c) => c.total <= 3000);
   const midPt = (c) => c.pts[c.pts.length >> 1];
-  longCors.sort((a, b) => midPt(a).x + midPt(a).z - (midPt(b).x + midPt(b).z));
   // 짝이 되는 선로가 진행방향 오른쪽에 오는 방향 = 왼쪽 통행
   const leftHandDir = (cor, other) => {
     const p = midPt(cor), s = cor.cum[cor.pts.length >> 1], tan = corridorTangentAt(cor, s, 1);
@@ -816,16 +820,36 @@ export function createTrainSystem({
     other.pts.forEach((q) => { const d = dist2(p, q); if (d < bd) { bd = d; best = q; } });
     return (best.x - p.x) * -tan.z + (best.z - p.z) * tan.x > 0 ? 1 : -1;
   };
-  longCors.forEach((cor, idx) => {
-    const isInner = longCors.length >= 4 && (idx === 1 || idx === 2);
-    // 종착 승강장으로 끝나는 선로는 승강장에서 출발하는 방향으로 운행해 건물 벽을 뚫지 않게 한다
-    const dir = cor.termEnd ? -1 : cor.termStart ? 1 : longCors.length === 2 ? leftHandDir(cor, longCors[1 - idx]) : (idx % 2 === 0 ? 1 : -1);
-    const { ktx, itx, gj } = TRAIN_PRESETS;
-    const kinds = longCors.length < 4 ? [gj, itx, gj, ktx, gj, itx, gj] : isInner ? [ktx, itx, ktx, itx] : [gj, gj, gj, gj];
+  const isGyeongbu = (c) => c.names.some((n) => /경부선|한강철교/.test(n));
+  const gbCors = longCors.filter(isGyeongbu);
+  const gjCors = longCors.filter((c) => !isGyeongbu(c));
+  const { ktx, itx, gj } = TRAIN_PRESETS;
+
+  // 1-a) 용산~이촌~한남~옥수~응봉~왕십리 복선(경의중앙·ITX·KTX)
+  gjCors.sort((a, b) => midPt(a).x + midPt(a).z - (midPt(b).x + midPt(b).z));
+  gjCors.forEach((cor, idx) => {
+    const isInner = gjCors.length >= 4 && (idx === 1 || idx === 2);
+    const dir = cor.termEnd ? -1 : cor.termStart ? 1 : gjCors.length === 2 ? leftHandDir(cor, gjCors[1 - idx]) : (idx % 2 === 0 ? 1 : -1);
+    const kinds = gjCors.length < 4 ? [gj, itx, gj, ktx, gj, itx, gj] : isInner ? [ktx, itx, ktx, itx] : [gj, gj, gj, gj];
     const count = kinds.length;
     for (let k = 0; k < count; k++) {
       const frac = ((k + (idx * 0.19)) % count) / count;
       spawnTrain(cor, kinds[k], { dir, startS: Math.max(120, Math.min(cor.total - 140, frac * cor.total)) });
+    }
+  });
+
+  // 1-b) 서울역~남영~용산~한강철교 6선(수원·인천 방면 경부선): 3쌍의 복선(서쪽 완행·중앙 고속·동쪽 간선) 좌측통행
+  gbCors.sort((a, b) => midPt(a).x - midPt(b).x);
+  gbCors.forEach((cor, idx) => {
+    const pairIdx = Math.floor(idx / 2);
+    const mateIdx = idx % 2 === 0 ? idx + 1 : idx - 1;
+    const mate = gbCors[mateIdx];
+    const dir = cor.termEnd ? -1 : cor.termStart ? 1 : mate ? leftHandDir(cor, mate) : (idx % 2 === 0 ? 1 : -1);
+    const kinds = pairIdx === 0 ? [gj, gj, gj] : pairIdx === 1 ? [ktx, itx, ktx, itx] : [ktx, gj, itx, gj];
+    const count = kinds.length;
+    for (let k = 0; k < count; k++) {
+      const frac = ((k + (idx * 0.17)) % count) / count;
+      spawnTrain(cor, kinds[k], { dir, startS: Math.max(140, Math.min(cor.total - 160, frac * cor.total)) });
     }
   });
   // 2) 역 구내 전용선과 맵 에디터로 새로 그린 선로: 왕십리역 = 수인분당선 · 경의중앙선, 서울역 = KTX-산천
