@@ -2999,6 +2999,30 @@
   "width": 16.417,
   "depth": 19.25
  },
+ "models/place_옥수역_3호선.glb": {
+  "file": "img/skyview/place_옥수역_3호선.webp",
+  "hash": "44dee38bc1",
+  "minX": -140.235,
+  "minZ": -472.442,
+  "width": 297.092,
+  "depth": 702.052
+ },
+ "models/place_옥수역_경의중앙선.glb": {
+  "file": "img/skyview/place_옥수역_경의중앙선.webp",
+  "hash": "99bae98c72",
+  "minX": -12.088,
+  "minZ": -25.6,
+  "width": 361.434,
+  "depth": 497.458
+ },
+ "models/place_옥수역_출구.glb": {
+  "file": "img/skyview/place_옥수역_출구.webp",
+  "hash": "9bb20ac160",
+  "minX": -0.81,
+  "minZ": -0.81,
+  "width": 1.667,
+  "depth": 1.667
+ },
  "models/place_왕도교회.glb": {
   "file": "img/skyview/place_왕도교회.webp",
   "hash": "be7b6422ef",
