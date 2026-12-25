@@ -3,6 +3,7 @@
 //                        → models/place_용산역_간판.glb   (상표·광고 간판만 — yongsan_sign_editor.html에서 이미지를 바꿔 끼운다)
 //                        → models/place_용산선_터널.glb   (효창공원앞 쪽으로 들어가는 터널 입구)
 // 쓰는 법: tools/make_oksu/build_oksu.mjs와 같은 패키지를 깔고 node tools/make_yongsan/build_yongsan.mjs
+import { MeshoptEncoder } from "meshoptimizer"; import { meshopt } from "@gltf-transform/functions"; import { EXTMeshoptCompression, KHRMeshQuantization } from "@gltf-transform/extensions";
 import { Document, NodeIO } from "@gltf-transform/core"; import { EXTTextureWebP } from "@gltf-transform/extensions"; import * as THREE from "three";
 import path from "path"; import { fileURLToPath } from "url";
 import { O, D, R, at, su, Path, RAIL, PF, H3, SN, SS, PN, PSW, PSE, TRENCH, TR, byN, PLAT, uAt, BR, PLAZA, GJN, offset } from "./layout.mjs";
@@ -16,7 +17,7 @@ Object.assign(mats, { paint: { rough: 0.75 }, metal: { rough: 0.45, metal: 0.5 }
 const SP = await signPages(), SM = {}, SLOT = {}; SP.pages.forEach((d, i) => { T["pg" + i] = { data: d, t: [1, 1] }; SM["shopsign" + i] = { tex: "pg" + i, img: "shopsign" + i, t: [1, 1], rough: 0.7, mask: true, glow: 0.3 }; });
 const S = new Model(SM), cellUV = (k) => { const [p, x, y, w, h] = SP.cell[k]; return ["shopsign" + p, [x / 1024, y / 1024, (x + w) / 1024, (y + h) / 1024]]; };
 const slot = (k, w, h, x, y, z, n) => { const q = (SLOT[k] ||= { name: SIGNS[k][0], shop: SIGNS[k][1], cell: SP.cell[k], w: +w.toFixed(1), h: +h.toFixed(1), at: [] }); q.at.push([x, y, z, n[0], n[1]].map((v) => +v.toFixed(2))); };
-const psign = (k, p, f, w, y0, h, off) => { const [m, c] = cellUV(k); S.sign(m, p, f, w, y0, y0 + h, c, { both: false, off }); slot(k, w, h, p[0] - O[0] + f[0] * off, y0 + h / 2, p[1] - O[1] + f[1] * off, f); };
+const psign = (k, p, f, w, y0, h, off0) => { const off = Math.max(off0, 0.15); /* 자동 최적화 눈금(4cm)에도 벽에 안 파묻히게 */ const [m, c] = cellUV(k); S.sign(m, p, f, w, y0, y0 + h, c, { both: false, off }); slot(k, w, h, p[0] - O[0] + f[0] * off, y0 + h / 2, p[1] - O[1] + f[1] * off, f); };
 const P = { straight: true, P: (s, u) => at(s, u), dir: () => D }, PU = { straight: true, P: (v, w) => at(-w, v), dir: () => R }; // P: 선로 방향, PU: 광장 쪽으로 나아가는 길(옆 = -s)
 const X = (s, u, y) => { const q = at(s, u); return [q[0] - O[0], y, q[1] - O[1]]; }, L3 = ([x, z], y) => [x - O[0], y, z - O[1]];
 const F = { n: D, s: [-D[0], -D[1]], e: R, w: [-R[0], -R[1]] };
@@ -321,7 +322,11 @@ async function save(M, file, split) { // split = 재질마다 따로 된 물체�
     const acc = (a, t) => doc.createAccessor().setType(t).setArray(new Float32Array(a)).setBuffer(buf), pr = doc.createPrimitive().setMaterial(mt).setIndices(doc.createAccessor().setType("SCALAR").setArray(new Uint32Array(g.i)).setBuffer(buf)).setAttribute("POSITION", acc(g.p, "VEC3")).setAttribute("NORMAL", acc(g.n, "VEC3"));
     if (m.tex) pr.setAttribute("TEXCOORD_0", acc(g.u, "VEC2")); else pr.setAttribute("COLOR_0", acc(g.c, "VEC3")); mesh.addPrimitive(pr); tri += g.i.length / 3;
   }
-  await new NodeIO().registerExtensions([EXTTextureWebP]).write(OUT + file, doc); console.log(file, "삼각형", tri);
+  const io = new NodeIO().registerExtensions([EXTTextureWebP, EXTMeshoptCompression, KHRMeshQuantization]);
+  // 역이 1km 가까이 돼서 자동 최적화(좌표 14비트 = 6cm 눈금)에 맡기면 바닥 줄무늬가 바닥에 파묻힌다 → 여기서 16비트(1.4cm)로 미리 압축해 둔다(자동 최적화는 이미 압축된 파일을 건너뛴다).
+  // 간판 GLB와 편집기 배경은 편집기가 바로 읽어야 해서 그대로 둔다
+  if (!split && M !== CTX) { await MeshoptEncoder.ready; io.registerDependencies({ "meshopt.encoder": MeshoptEncoder }); await doc.transform(meshopt({ encoder: MeshoptEncoder, level: "medium", quantizePosition: 16, quantizeTexcoord: 14 })); }
+  await io.write(OUT + file, doc); console.log(file, "삼각형", tri);
 }
 await save(A, "place_용산역_경부선.glb"); await save(B, "place_용산역_광장.glb"); await save(S, "place_용산역_간판.glb", true); await save(C3, "place_용산선_터널.glb"); await save(EX, "place_용산역_출구.glb");
 const fs = await import("fs"); fs.writeFileSync(path.join(OUT, "../tools/make_yongsan/sign_slots.json"), JSON.stringify(SLOT)); if (process.env.CTX) { await save(CTX, "../" + path.relative(path.join(OUT, ".."), process.env.CTX)); }
