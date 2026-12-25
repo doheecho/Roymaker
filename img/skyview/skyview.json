@@ -2135,6 +2135,14 @@
   "width": 100.507,
   "depth": 148.727
  },
+ "models/place_금호파출소블록.glb": {
+  "file": "img/skyview/place_금호파출소블록.webp",
+  "hash": "7ac30605b2",
+  "minX": -34.574,
+  "minZ": -49.1,
+  "width": 80.115,
+  "depth": 110.266
+ },
  "models/place_금호파크힐스 (2).glb": {
   "file": "img/skyview/place_금호파크힐스 (2).webp",
   "hash": "ba8fb26b78",
