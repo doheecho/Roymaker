@@ -194,17 +194,36 @@ export function createWalkCollision({ scene, worldScale, groundHeightAt, surface
         const k = iz * CH + ix;
         grid[k] |= 1 << li;
         if (ymax > tops[k]) tops[k] = ymax; // 이 칸에서 가장 높은 벽 꼭대기
+        addSpan(k, ymin, ymax);
         if (y < curBottoms[k]) curBottoms[k] = y; // 이 칸에서 가장 낮게 잘린 벽 높이(머리 위 보 판정용)
       }
     }
   }
 
-  let curBottoms = null;
+  let curBottoms = null, curSpans = null;
+  // 칸마다 벽이 실제로 차지하는 높이 구간들 — 아래 난간과 위 지붕이 한 칸에 겹쳐도 그 사이 빈 높이(환승통로 문)는 지나가게
+  function addSpan(k, lo, hi) {
+    const L = curSpans.get(k);
+    if (!L) { curSpans.set(k, [lo, hi]); return; }
+    for (let i = 0; i < L.length; i += 2) if (lo <= L[i + 1] + 0.3 * WS && hi >= L[i] - 0.3 * WS) {
+      if (lo < L[i]) L[i] = lo;
+      if (hi > L[i + 1]) L[i + 1] = hi;
+      return;
+    }
+    L.push(lo, hi);
+  }
+  function wallAtBody(ck, k, footY) {
+    const L = ck.spans.get(k);
+    if (!L) return true;
+    for (let i = 0; i < L.length; i += 2) if (L[i] < footY + HEAD_CLEAR * WS && L[i + 1] > footY + TOP_EPS) return true;
+    return false;
+  }
   function buildChunk(cx, cz) {
     const grid = new Uint8Array(CH * CH);
     const tops = new Float32Array(CH * CH).fill(-Infinity);
     const bottoms = new Float32Array(CH * CH).fill(Infinity);
     curBottoms = bottoms;
+    const spans = curSpans = new Map();
     const ox = cx * CHW, oz = cz * CHW;
     const ex = ox + CHW, ez = oz + CHW;
     const key = cx + "," + cz;
@@ -229,7 +248,7 @@ export function createWalkCollision({ scene, worldScale, groundHeightAt, surface
         for (const t of list) { triVerts(g, t, mesh.matrixWorld, _a, _b, _c); stampTri(grid, tops, ox, oz, _a, _b, _c); }
       }
     }
-    return { grid, tops, bottoms };
+    return { grid, tops, bottoms, spans };
   }
 
   function chunkAt(x, z) {
@@ -274,6 +293,7 @@ export function createWalkCollision({ scene, worldScale, groundHeightAt, surface
       if (!(ck.grid[k] & mask)) continue;
       if (footWorldY !== null) {
         if (footWorldY >= ck.tops[k] - TOP_EPS) continue;        // 이미 그 위에 올라서 있다
+        if (!wallAtBody(ck, k, footWorldY)) continue;           // 몸 높이에는 벽이 없다(위아래에만 있다)
         // 그 칸의 벽이 머리보다 위에서 시작하면(문 위 간판 보·처마·육교 밑) 그 밑으로 지나간다.
         // (벽은 "벽 밑 바닥" 기준으로 잘라 찍는데, 보 밑의 작은 턱을 바닥으로 잡으면 보가 발 높이 벽으로 찍혔다)
         // 단, 정말 밑이 뚫려 있는지(위로 쏜 광선이 보 밑면에 닿는지) 확인한다 — 높은 월대 옆면은 그대로 막힌다

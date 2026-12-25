@@ -10,20 +10,20 @@ import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
 import { TOWN_LANES } from "./town_lanes.js?v=20261226a"; // 아파트 단지 안 차 길
-import * as MAP_DATA from "./map_data.js?v=20261226i";
+import * as MAP_DATA from "./map_data.js?v=20261226m";
 import { RIVERS, RIVER_BANK_ABOVE, RIVER_BED_BELOW } from "./river_data.js?v=20261207c";
-import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D, isElevatedRoad, roadOneway } from "./road_markings.js?v=20261226h";
+import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D, isElevatedRoad, roadOneway } from "./road_markings.js?v=20261226k";
 import { FENCE_TYPES, DEFAULT_FENCE_TYPE } from "./fence_types.js?v=20261224a";
 import { TERRAIN_ALIGN, TERRAIN_GLB_FILE } from "./terrain_align.js?v=20261205a";
-import * as TS from "./terrain_shapes.js?v=20261207b";
+import * as TS from "./terrain_shapes.js?v=20261226k";
 import { BG_HOUSES, BG_HOUSE_TINTS } from "./bg_houses_data.js?v=20261207a";
 import { buildBgHouses, bakeGlbGeometry } from "./bg_houses.js?v=20261212b";
 import { createCityFill } from "./city_fill.js?v=20261225i";
-import { createWalkCollision } from "./walk_collision.js?v=20261222a";
+import { createWalkCollision } from "./walk_collision.js?v=20261226k";
 import { createGlbSurface } from "./glb_surface.js?v=20261222a";
 import { buildAptComplexes, getLowAptKit } from "./apt_complexes.js?v=20261220a";
-import * as RAIL from "./railway.js?v=20261226h";
-import { createTrainSystem, TRAIN_MODEL_SCALE } from "./trains.js?v=20261226h";
+import * as RAIL from "./railway.js?v=20261226k";
+import { createTrainSystem, TRAIN_MODEL_SCALE } from "./trains.js?v=20261226k";
 import { placeWalks } from "./glb_walks.js?v=20261224b";
 import { TOWN_BOXES, HANJIN_EDGE, hanjinWeight, hanjinGroundY, hanjinOuterY, hanjinInside, hanjinOutline, townEdgeHit, townFloorY, geumbukRegion } from "./hanjin_ground.js?v=20261225g"; // 행당한진타운·행당대림아파트 둘레 땅 높이
 
@@ -3264,7 +3264,8 @@ function buildTerrainShapeWalls() {
         }
         // 인접한 두 TERRAIN_SHAPES 공유 경계는 앞선 구역 한쪽만 옹벽을 세운다(중복 옹벽·깜빡임 방지)
         const midOut = shapeHitAt((A.x + B.x) / 2 + nx * EPS, (A.z + B.z) / 2 + nz * EPS, si);
-        if (midOut && terrainShapes[midOut.si].walls && midOut.si < si) continue;
+        if (midOut && terrainShapes[midOut.si].walls && midOut.si < si
+          && !(/^옥수역/.test(S.name) && (terrainShapes[midOut.si].meta?.river || !TS.nearPolyEdge((A.x + B.x) / 2, (A.z + B.z) / 2, terrainShapes[midOut.si].poly, 1.2 * WORLD_SCALE)))) continue; // 겹친 구역이 이 변을 나눠 갖지 않으면 벽을 세운다(옥수역 둔치)
         // 금파힐 커뮤니티 데크·동측 주차장 진입로는 바깥 언덕/보도가 더 높은 절개지(hout > hin) 외곽 경계에만 다크 화강석 옹벽을 세운다.
         if (isParkHillsDeck) {
           if (midOut && (terrainShapes[midOut.si].name.includes("금파힐 커뮤니티") || terrainShapes[midOut.si].name.includes("금파힐 동측 지하주차장"))) continue;
@@ -4732,6 +4733,7 @@ function buildBridgeSuperstructures() {
     };
     pushBridgeStyle(style, { total, hw, depth: deckGirderDepth(seg), at }, beams);
   });
+  const colored = {}; // 색을 따로 정한 선로 트러스(bridgeColor)
   // 🚆 선로 다리: 같은 모양을 기차 높이에 맞춰(트러스·가로보를 더 높게) 쓴다
   railPlans.forEach(({ plan }) => {
     const style = bridgeStyleOf(plan.r);
@@ -4739,8 +4741,10 @@ function buildBridgeSuperstructures() {
     RAIL.railDeckRuns(plan).forEach((run) => {
       if (!run.bridge) return;
       const { total, half } = RAIL.railRunSize(plan, run), hw = half + 2.2;
-      if (total < 12) return;
-      pushBridgeStyle(style, { total, hw, depth: 1.7, at: (d, o, h) => RAIL.railRunPoint(plan, run, d, o / hw, h, 2.2), clear: 12.5, trussH: 12.5, minPylon: 42 }, beams);
+      const from = Math.max(0, +plan.r.trussFrom || 0); // 이만큼 지난 뒤부터 철골을 세운다
+      if (total - from < 12) return;
+      const tint = plan.r.bridgeColor, list = tint && style === "truss" ? (colored[tint] ||= []) : null;
+      pushBridgeStyle(style, { total: total - from, hw, depth: 1.7, at: (d, o, h) => RAIL.railRunPoint(plan, run, d + from, o / hw, h, 2.2), clear: 12.5, trussH: 12.5, minPylon: 42 }, list ? { truss: list } : beams);
     });
   });
   const mats = {
@@ -4749,6 +4753,7 @@ function buildBridgeSuperstructures() {
     cable: new THREE.MeshStandardMaterial({ color: 0xf2f2f0, roughness: 0.4, metalness: 0.5 }),
     pylon: new THREE.MeshStandardMaterial({ color: 0xe6e4de, roughness: 0.75 }),
   };
+  Object.entries(colored).forEach(([c, list]) => { beams[c] = list; mats[c] = new THREE.MeshStandardMaterial({ color: c, roughness: 0.6, metalness: 0.3 }); });
   RAINBOW_COLORS.forEach((c, i) => { if (beams[`rainbow${i}`]) mats[`rainbow${i}`] = new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.65, roughness: 0.6 }); });
   const unit = new THREE.BoxGeometry(1, 1, 1);
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), mid = new THREE.Vector3();
@@ -5610,7 +5615,9 @@ function autoBridgeRiverCrossings() {
   console.log(`[다리] 강을 건너는 도로 ${made}개를 다리로 바꿨다(조각 ${pieces}개)`);
 }
 const APPROACH_SLOPE = 0.05;
+// deckA·deckB = 상판 높이를 직접 정한 값(우리집 = 0, raw m) — 동호대교처럼 역 위를 지나는 다리·고가
 function deckEndHeights(seg) {
+  if (Number.isFinite(seg.deckA) && Number.isFinite(seg.deckB) && isElevatedRoad(seg)) return [seg.deckA * WORLD_SCALE, seg.deckB * WORLD_SCALE];
   if (seg.bridgeApproach) {
     const L = roadPolyline(seg).reduce((acc, p, i, arr) => (i ? acc + Math.hypot(p[0] - arr[i - 1][0], p[1] - arr[i - 1][1]) : 0), 0);
     const fn = bridgeDeckYFn(seg, L);
@@ -5813,8 +5820,10 @@ function buildDeckStructure(seg, rawPts, rawLen, deckY, look, surfaceY) {
     for (let k = 0; k < n; k++) buildWallStrip(rawPts, -hw + 1.2 + ((2 * hw - 2.4) * k) / (n - 1), 0.7, -g1, -0.7, baseY, greenGirderMat, true);
     return;
   }
-  buildWallStrip(rawPts, 0, Math.max(4, 2 * hw * 0.72), -gd, -0.7, baseY, seg.bridge ? bridgeGirderMat : expresswayGirderMat, true);
+  buildWallStrip(rawPts, 0, Math.max(4, 2 * hw * 0.72), -gd, -0.7, baseY, seg.girder ? girderMatOf(seg.girder) : seg.bridge ? bridgeGirderMat : expresswayGirderMat, true);
 }
+const girderMats = {}; // seg.girder: "#색" — 거더 색을 도로마다 따로(동호대교 파랑)
+function girderMatOf(c) { return (girderMats[c] ||= new THREE.MeshStandardMaterial({ color: c, roughness: 0.7, metalness: 0.2, side: THREE.DoubleSide })); }
 // 꺾은선에서 거리 s0~s1 사이만 잘라 낸다(raw)
 function cutPolyline(pts, s0, s1) {
   const out = [];
@@ -8534,6 +8543,7 @@ function prepareBridgeSpans() {
     bridgeSpans.push({
       pts, roadW: (seg.width + 2 * sw) * WORLD_SCALE, halfRoad: (seg.width / 2) * WORLD_SCALE, fn: bridgeDeckYFn(seg, total), dists, total,
       elevated: !seg.bridge && !seg.bridgeApproach, walk: sw > 0,
+      high: !!seg.bridge && Number.isFinite(seg.deckA), // 땅 위로 높이 지나가는 다리(동호대교) — 밑에 길·역이 있다
     });
   });
 }
@@ -8559,6 +8569,8 @@ function bridgeHeightAt(x, z, refY = null, withCurb = false) {
     if (b.elevated && (!b.walk || refY === null || refY === undefined)) continue;
     const h = spanHeightAt(b, x, z, withCurb);
     if (h === null || (b.elevated && Math.abs(h - refY) > 1.6 * WORLD_SCALE)) continue;
+    // 높이 지나가는 다리: 발이 상판보다 한참 아래면(밑의 길·역 대합실·환승통로) 다리로 치지 않는다. 발 높이를 모르면 강 위에서만 상판
+    if (b.high && (refY === null || refY === undefined ? !inRiverArea(x / WORLD_SCALE, z / WORLD_SCALE) : h - refY > 5 * WORLD_SCALE)) continue;
     if (refY !== null && refY !== undefined && Math.abs(h - refY) > 2.5 * WORLD_SCALE) {
       const g = getTerrainY(x, z);
       if (Math.abs(g - refY) < Math.abs(h - refY)) continue;
@@ -8576,7 +8588,7 @@ function vehicleSurfaceY(x, z, preferY = null) {
   let best = b !== null ? b : fl !== null ? fl - ROAD_LAYER_BASE_Y : outerTerrainY(x, z);
   if (preferY === null || preferY === undefined) return best;
   for (const sp of bridgeSpans) {
-    if (!sp.elevated) continue;
+    if (!sp.elevated && !sp.high) continue;
     const h = spanHeightAt(sp, x, z);
     if (h !== null && Math.abs(h - preferY) < Math.abs(best - preferY)) best = h;
   }
@@ -12555,7 +12567,7 @@ function onPlaceModelReady(entry, gltf) {
       } else if (isCommBase) {
         conformParkHillsCommunityModel(entry, model);
       } else {
-        if (!isParkHillsBldg) {
+        if (!isParkHillsBldg && !/place_옥수역/.test(entry.place.model)) { // 옥수역은 층마다 높이가 이미 맞춰져 있다
           conformModelToSlopedShapes(model, entry.group.position.y + model.position.y, entry.groundY);
         }
         if (entry.place.id === 201) {
