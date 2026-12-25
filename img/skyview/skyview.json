@@ -3423,6 +3423,14 @@
   "width": 18.333,
   "depth": 27.5
  },
+ "models/place_한남역.glb": {
+  "file": "img/skyview/place_한남역.webp",
+  "hash": "4a66618098",
+  "minX": -195.523,
+  "minZ": -10.319,
+  "width": 207.252,
+  "depth": 136.549
+ },
  "models/place_한진노변상가.glb": {
   "file": "img/skyview/place_한진노변상가.webp",
   "hash": "a5de042f6b",
