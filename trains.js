@@ -23,8 +23,8 @@ const COARSE = typeof matchMedia === "function" && matchMedia("(pointer: coarse)
 const NEAR_R = COARSE ? 95 : 150; // 이보다 가까운 칸만 자세한 모델(raw m)
 const PALETTE_N = 64, PALETTE_WINDOW = 51; // 색상표 그림에서 객실 유리 칸 번호 — 밤에 창문만 켠다
 
-const TRAIN_ACCEL = 4.2; // raw m/s²
-const TRAIN_DECEL = 4.8; // raw m/s²
+const TRAIN_ACCEL = 8.4; // raw m/s² (기본 2배속 기준)
+const TRAIN_DECEL = 9.6; // raw m/s² (기본 2배속 기준)
 const DOOR_SPEED = 1.15; // 문 열림/닫힘 속도 (0→1 약 0.87초)
 
 // 역별 구내 선로(routeIdx)의 기본 승강장 방향 (역 모델 route의 남→북 기본 진행방향 기준)
@@ -449,7 +449,7 @@ export const TRAIN_PRESETS = {
     halfW: 1.60, roofH: 3.80, doorY: 2.02, doorH: 1.92, doorW: 1.32, doorZs: [-7.2, -2.4, 2.4, 7.2], doorColor: 0xd8dfe4, doorStripe: 0xf5a200,
   },
 };
-const CRUISE = { ktx: 35, itx: 35, gj: 23, suin: 22, line3: 22 }; // raw m/s — 같은 선로를 쓰는 KTX·ITX는 서로 따라잡지 않게 같은 속도
+const CRUISE = { ktx: 70, itx: 70, gj: 46, suin: 44, line3: 44 }; // raw m/s (기존 2배) — 같은 선로를 쓰는 KTX·ITX는 서로 따라잡지 않게 같은 속도
 
 // 편성 → 칸마다 편성 가운데에서의 거리(at)와 치수(raw m)
 function makeConsist(p) {
@@ -920,7 +920,7 @@ export function createTrainSystem({
     return trains.some((o) => {
       if (o.cor !== tr.cor || stopsAt(o.preset.key, tr.stoppedStop)) return false;
       const d = (tr.s - o.s) * tr.dir; // + = 뒤에서 오는 중
-      return d < 520 && d > -((o.totalLen + tr.totalLen) / 2 + HEADWAY);
+      return d < 720 && d > -((o.totalLen + tr.totalLen) / 2 + HEADWAY);
     });
   }
 
@@ -979,145 +979,157 @@ export function createTrainSystem({
   const pF = { x: 0, y: 0, z: 0 };
   const pR = { x: 0, y: 0, z: 0 };
 
+  function stepTrainPhysics(tr, stepDt) {
+    const { cor, preset } = tr;
+    const margin = tr.totalLen * 0.55;
+
+    // 1) 정차 중이면 출입문을 열고 닫은 뒤 출발
+    if (tr.dwell > 0 || tr.awaitingBoard || tr.awaitingAlight) {
+      const held = tr.awaitingBoard || tr.awaitingAlight;
+      if (held) {
+        tr.dwell = Math.max(tr.dwell, 1.5);
+      } else {
+        tr.dwell = Math.max(yieldToExpress(tr) ? 1.5 : 0, tr.dwell - stepDt);
+      }
+      tr.speed = 0;
+
+      // 역 정차 중엔 문 열기, 출발 1.3초 전부터 문 닫기
+      const wantOpen = tr.stoppedStop && (held || tr.dwell > 1.3);
+      const doorTarget = wantOpen ? 1 : 0;
+      const doorStep = DOOR_SPEED * stepDt;
+      if (tr.doorOpen < doorTarget) tr.doorOpen = Math.min(doorTarget, tr.doorOpen + doorStep);
+      else if (tr.doorOpen > doorTarget) tr.doorOpen = Math.max(doorTarget, tr.doorOpen - doorStep);
+
+      // 문이 아직 덜 닫혔으면 출발을 잠깐 늦춘다
+      if (!held && tr.dwell <= 0 && tr.doorOpen > 0.01) {
+        tr.dwell = 0.02;
+      }
+      // 정차 완료 → 출발 콜백!
+      if (!held && tr.dwell <= 0 && tr.doorOpen <= 0.01) {
+        const departedStop = tr.stoppedStop;
+        tr.stoppedStop = null;
+        tr.boardDeclinedStop = null;
+        if (departedStop) {
+          onTrainDepart?.(tr, departedStop, getNextStopInfo(tr, departedStop));
+        }
+      }
+      return;
+    }
+
+    // 주행 중에는 문이 항상 닫혀 있어야 한다
+    if (tr.doorOpen > 0) tr.doorOpen = Math.max(0, tr.doorOpen - DOOR_SPEED * stepDt);
+
+    // 다음 정차역(또는 회차 끝점)까지 거리를 계산해 부드럽게 감속한다
+    let targetSpeed = tr.cruise;
+    let stopTriggerIdx = -1;
+    let turnTrigger = false;
+
+    // 정차역 확인
+    for (let si = 0; si < cor.stops.length; si++) {
+      if (si === tr.lastStopIdx) continue;
+      const st = cor.stops[si];
+      if (!stopsAt(preset.key, st)) continue;
+      const dist = (st.s - tr.s) * tr.dir;
+      if (dist > -2.5 && dist < 360) {
+        if (dist <= 2.6) {
+          tr.s = st.s;
+          tr.speed = 0;
+          tr.dwell = st.dwell || 7.5;
+          tr.lastStopIdx = si;
+          tr.stoppedStop = st;
+          tr.doorSide = doorSideForStop(cor, st, tr.dir);
+          stopTriggerIdx = si;
+          onTrainStopArrive?.(tr, st, tr.doorSide);
+          break;
+        }
+        const vStop = Math.sqrt(2 * TRAIN_DECEL * Math.max(0.5, dist));
+        targetSpeed = Math.min(targetSpeed, vStop);
+      }
+    }
+
+    // 앞차와 거리 두기: 같은 선로를 여러 열차가 함께 쓰는 복선에서 앞차 뒤에 서거나 천천히 따라간다
+    if (tr.mode === "loop") targetSpeed = Math.min(targetSpeed, followSpeed(tr));
+
+    // 회차 모드(shuttle) 끝점 감속
+    if (stopTriggerIdx < 0 && tr.mode === "shuttle") {
+      const endS = tr.dir > 0 ? Math.max(margin, cor.total - margin) : Math.min(cor.total - margin, margin);
+      const distEnd = (endS - tr.s) * tr.dir;
+      if (distEnd <= 3.0) {
+        tr.s = endS;
+        tr.speed = 0;
+        tr.dir = -tr.dir;
+        tr.dwell = 5.0;
+        tr.lastStopIdx = -1;
+        tr.stoppedStop = null;
+        syncLampDirection(tr);
+        turnTrigger = true;
+      } else if (distEnd < 340) {
+        targetSpeed = Math.min(targetSpeed, Math.sqrt(2 * TRAIN_DECEL * Math.max(0.5, distEnd)));
+      }
+    }
+
+    if (stopTriggerIdx < 0 && !turnTrigger) {
+      const dv = targetSpeed - tr.speed;
+      const maxDv = (dv >= 0 ? TRAIN_ACCEL : TRAIN_DECEL) * stepDt;
+      tr.speed = Math.max(0, tr.speed + Math.max(-maxDv, Math.min(maxDv, dv)));
+      tr.s += tr.dir * tr.speed * stepDt;
+
+      // 지나친 역 기억 해제 (멀어지면 다음 순환 때 다시 정차)
+      if (tr.lastStopIdx >= 0) {
+        const prevStop = cor.stops[tr.lastStopIdx];
+        if (!prevStop || Math.abs(tr.s - prevStop.s) > 40) tr.lastStopIdx = -1;
+      }
+
+      // 루프 모드: 선로 바깥으로 완전히 빠져나가면 반대편 끝(종착역이면 승강장)에서 자연스럽게 재출발
+      if (tr.mode === "loop") {
+        if (tr.dir > 0 && tr.s > cor.total + margin) {
+          const termStop = cor.termStart ? cor.stops.find((st) => st.terminal) : null;
+          if (termStop) {
+            tr.s = termStop.s;
+            tr.speed = 0;
+            tr.dwell = 6.5;
+            tr.lastStopIdx = cor.stops.indexOf(termStop);
+            tr.stoppedStop = termStop;
+            tr.doorSide = doorSideForStop(cor, termStop, tr.dir);
+            onTrainStopArrive?.(tr, termStop, tr.doorSide);
+          } else {
+            tr.s = -margin;
+            tr.lastStopIdx = -1;
+          }
+        } else if (tr.dir < 0 && tr.s < -margin) {
+          const termStop = cor.termEnd ? [...cor.stops].reverse().find((st) => st.terminal) : null;
+          if (termStop) {
+            tr.s = termStop.s;
+            tr.speed = 0;
+            tr.dwell = 6.5;
+            tr.lastStopIdx = cor.stops.indexOf(termStop);
+            tr.stoppedStop = termStop;
+            tr.doorSide = doorSideForStop(cor, termStop, tr.dir);
+            onTrainStopArrive?.(tr, termStop, tr.doorSide);
+          } else {
+            tr.s = cor.total + margin;
+            tr.lastStopIdx = -1;
+          }
+        }
+      }
+    }
+  }
+
   function update(dt, focusWorldX, focusWorldZ, viewRangeRaw = 700) {
     if (!dt || dt <= 0) return;
     const fx = focusWorldX / W, fz = focusWorldZ / W;
     const visR = Math.max(580, viewRangeRaw + 260);
+    // X2~X4 배속 주행 시에도 정차역을 지나치지 않도록 물리 갱신을 0.05초 이하로 나눠 수행한다
+    const subSteps = Math.max(1, Math.ceil(dt / 0.05));
+    const stepDt = dt / subSteps;
+
+    for (let k = 0; k < subSteps; k++) {
+      for (const tr of trains) stepTrainPhysics(tr, stepDt);
+    }
     updatePsd(fx, fz);
 
     for (const tr of trains) {
       const { cor, preset } = tr;
-      const margin = tr.totalLen * 0.55;
-
-      // 1) 정차 중이면 출입문을 열고 닫은 뒤 출발
-      if (tr.dwell > 0 || tr.awaitingBoard || tr.awaitingAlight) {
-        const held = tr.awaitingBoard || tr.awaitingAlight;
-        if (held) {
-          tr.dwell = Math.max(tr.dwell, 1.5);
-        } else {
-          tr.dwell = Math.max(yieldToExpress(tr) ? 1.5 : 0, tr.dwell - dt);
-        }
-        tr.speed = 0;
-
-        // 역 정차 중엔 문 열기, 출발 1.3초 전부터 문 닫기
-        const wantOpen = tr.stoppedStop && (held || tr.dwell > 1.3);
-        const doorTarget = wantOpen ? 1 : 0;
-        const doorStep = DOOR_SPEED * dt;
-        if (tr.doorOpen < doorTarget) tr.doorOpen = Math.min(doorTarget, tr.doorOpen + doorStep);
-        else if (tr.doorOpen > doorTarget) tr.doorOpen = Math.max(doorTarget, tr.doorOpen - doorStep);
-
-        // 문이 아직 덜 닫혔으면 출발을 잠깐 늦춘다
-        if (!held && tr.dwell <= 0 && tr.doorOpen > 0.01) {
-          tr.dwell = 0.02;
-        }
-        // 정차 완료 → 출발 콜백!
-        if (!held && tr.dwell <= 0 && tr.doorOpen <= 0.01) {
-          const departedStop = tr.stoppedStop;
-          tr.stoppedStop = null;
-          tr.boardDeclinedStop = null;
-          if (departedStop) {
-            onTrainDepart?.(tr, departedStop, getNextStopInfo(tr, departedStop));
-          }
-        }
-      } else {
-        // 주행 중에는 문이 항상 닫혀 있어야 한다
-        if (tr.doorOpen > 0) tr.doorOpen = Math.max(0, tr.doorOpen - DOOR_SPEED * dt);
-
-        // 다음 정차역(또는 회차 끝점)까지 거리를 계산해 부드럽게 감속한다
-        let targetSpeed = tr.cruise;
-        let stopTriggerIdx = -1;
-        let turnTrigger = false;
-
-        // 정차역 확인
-        for (let si = 0; si < cor.stops.length; si++) {
-          if (si === tr.lastStopIdx) continue;
-          const st = cor.stops[si];
-          if (!stopsAt(preset.key, st)) continue;
-          const dist = (st.s - tr.s) * tr.dir;
-          if (dist > -2 && dist < 260) {
-            if (dist <= 2.2) {
-              tr.s = st.s;
-              tr.speed = 0;
-              tr.dwell = st.dwell || 7.5;
-              tr.lastStopIdx = si;
-              tr.stoppedStop = st;
-              tr.doorSide = doorSideForStop(cor, st, tr.dir);
-              stopTriggerIdx = si;
-              onTrainStopArrive?.(tr, st, tr.doorSide);
-              break;
-            }
-            const vStop = Math.sqrt(2 * TRAIN_DECEL * Math.max(0.5, dist));
-            targetSpeed = Math.min(targetSpeed, vStop);
-          }
-        }
-
-        // 앞차와 거리 두기: 같은 선로를 여러 열차가 함께 쓰는 복선에서 앞차 뒤에 서거나 천천히 따라간다
-        if (tr.mode === "loop") targetSpeed = Math.min(targetSpeed, followSpeed(tr));
-
-        // 회차 모드(shuttle) 끝점 감속
-        if (stopTriggerIdx < 0 && tr.mode === "shuttle") {
-          const endS = tr.dir > 0 ? Math.max(margin, cor.total - margin) : Math.min(cor.total - margin, margin);
-          const distEnd = (endS - tr.s) * tr.dir;
-          if (distEnd <= 2.5) {
-            tr.s = endS;
-            tr.speed = 0;
-            tr.dir = -tr.dir;
-            tr.dwell = 5.0;
-            tr.lastStopIdx = -1;
-            tr.stoppedStop = null;
-            syncLampDirection(tr);
-            turnTrigger = true;
-          } else if (distEnd < 240) {
-            targetSpeed = Math.min(targetSpeed, Math.sqrt(2 * TRAIN_DECEL * Math.max(0.5, distEnd)));
-          }
-        }
-
-        if (stopTriggerIdx < 0 && !turnTrigger) {
-          const dv = targetSpeed - tr.speed;
-          const maxDv = (dv >= 0 ? TRAIN_ACCEL : TRAIN_DECEL) * dt;
-          tr.speed = Math.max(0, tr.speed + Math.max(-maxDv, Math.min(maxDv, dv)));
-          tr.s += tr.dir * tr.speed * dt;
-
-          // 지나친 역 기억 해제 (멀어지면 다음 순환 때 다시 정차)
-          if (tr.lastStopIdx >= 0) {
-            const prevStop = cor.stops[tr.lastStopIdx];
-            if (!prevStop || Math.abs(tr.s - prevStop.s) > 40) tr.lastStopIdx = -1;
-          }
-
-          // 루프 모드: 선로 바깥으로 완전히 빠져나가면 반대편 끝(종착역이면 승강장)에서 자연스럽게 재출발
-          if (tr.mode === "loop") {
-            if (tr.dir > 0 && tr.s > cor.total + margin) {
-              const termStop = cor.termStart ? cor.stops.find((st) => st.terminal) : null;
-              if (termStop) {
-                tr.s = termStop.s;
-                tr.speed = 0;
-                tr.dwell = 6.5;
-                tr.lastStopIdx = cor.stops.indexOf(termStop);
-                tr.stoppedStop = termStop;
-                tr.doorSide = doorSideForStop(cor, termStop, tr.dir);
-                onTrainStopArrive?.(tr, termStop, tr.doorSide);
-              } else {
-                tr.s = -margin;
-                tr.lastStopIdx = -1;
-              }
-            } else if (tr.dir < 0 && tr.s < -margin) {
-              const termStop = cor.termEnd ? [...cor.stops].reverse().find((st) => st.terminal) : null;
-              if (termStop) {
-                tr.s = termStop.s;
-                tr.speed = 0;
-                tr.dwell = 6.5;
-                tr.lastStopIdx = cor.stops.indexOf(termStop);
-                tr.stoppedStop = termStop;
-                tr.doorSide = doorSideForStop(cor, termStop, tr.dir);
-                onTrainStopArrive?.(tr, termStop, tr.doorSide);
-              } else {
-                tr.s = cor.total + margin;
-                tr.lastStopIdx = -1;
-              }
-            }
-          }
-        }
-      }
 
       // 2) 시야 거리 컬링 — 플레이어 근처에 있는 열차만 차량별 곡선 자세를 계산해 그린다
       sampleCorridor(tr.path, Math.max(0, Math.min(cor.total, tr.s)), pMid);

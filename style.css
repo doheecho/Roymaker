@@ -2434,9 +2434,12 @@ li:last-child { border-bottom: none; }
 .sw-go[disabled] { background: #3a4668; color: #b7c2e0; cursor: default; }
 .sw-warn { color: #ffb3a0; font-size: 13px; }
 .sw-ride-title { font-family: "Jua", sans-serif; font-size: 19px; color: #ffe08a; }
-.sw-ride-head { display: flex; align-items: center; gap: 8px; }
+.sw-ride-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .sw-fast { margin-left: auto; font: inherit; font-size: 13px; padding: 4px 10px; border-radius: 999px; border: 1px solid #44568a; background: #22325a; color: #e8eefc; cursor: pointer; }
 .sw-fast[disabled] { opacity: 0.5; cursor: default; }
+.sw-speed-group { margin-left: auto; display: flex; gap: 4px; }
+.sw-speed-btn { font: inherit; font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 999px; border: 1px solid #44568a; background: #22325a; color: #e8eefc; cursor: pointer; }
+.sw-speed-btn.active { background: var(--accent2, #e86a6a); border-color: #fff; color: #fff; }
 .sw-now { margin: 6px 0 2px; font-size: 14.5px; min-height: 22px; }
 .subway-svg .sw-rider { pointer-events: none; }
 .subway-svg .sw-rider-ring { fill: none; stroke: #ffd23f; stroke-width: 4; }

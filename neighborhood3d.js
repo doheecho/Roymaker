@@ -23,7 +23,7 @@ import { createWalkCollision } from "./walk_collision.js?v=20261226k";
 import { createGlbSurface } from "./glb_surface.js?v=20261222a";
 import { buildAptComplexes, getLowAptKit } from "./apt_complexes.js?v=20261220a";
 import * as RAIL from "./railway.js?v=20261226o";
-import { createTrainSystem, TRAIN_MODEL_SCALE } from "./trains.js?v=20261226o";
+import { createTrainSystem, TRAIN_MODEL_SCALE } from "./trains.js?v=20261226u";
 import { placeWalks } from "./glb_walks.js?v=20261224b";
 import { TOWN_BOXES, HANJIN_EDGE, hanjinWeight, hanjinGroundY, hanjinOuterY, hanjinInside, hanjinOutline, townEdgeHit, townFloorY, geumbukRegion } from "./hanjin_ground.js?v=20261225g"; // 행당한진타운·행당대림아파트 둘레 땅 높이
 
@@ -11852,10 +11852,25 @@ function setBusViewMode(mode) {
 }
 function showBusViewButtons(on) {
   [danceBtnEl, walkBtnEl, runBtnEl, jumpBtnEl, dpadEl].forEach((el) => { if (el) el.hidden = on; });
-  if (busViewGroupEl) busViewGroupEl.hidden = !on;
+  if (busViewGroupEl) {
+    busViewGroupEl.hidden = !on;
+    const driverBtn = busViewGroupEl.querySelector('[data-busview="driver"]');
+    if (driverBtn) driverBtn.textContent = trainFlowState?.phase === "riding" ? "🚆 운전자뷰" : "🚌 운전자뷰";
+  }
+  if (busVoiceBtnEl) busVoiceBtnEl.hidden = !on;
   if (busSpeedGroupEl) busSpeedGroupEl.hidden = !on;
   if (!on) setBusSpeedMultiplier(1);
   else updateBusVoiceBtn();
+}
+let roofSpeedBarShown = false;
+function syncRoofSpeedBar() {
+  if (isRidingTransit()) { roofSpeedBarShown = false; return; }
+  const onRoof = !!ridingRoof && !flyMode && !knockdownState;
+  if (onRoof === roofSpeedBarShown) return;
+  roofSpeedBarShown = onRoof;
+  if (busVoiceBtnEl) busVoiceBtnEl.hidden = true;
+  if (busSpeedGroupEl) busSpeedGroupEl.hidden = !onRoof;
+  if (!onRoof) setBusSpeedMultiplier(1);
 }
 function setBusSpeedMultiplier(mult) {
   busSpeedMultiplier = mult;
@@ -16560,10 +16575,11 @@ function animate() {
   // 🚇 지하철 노선도가 화면을 덮고 있는 동안엔 거리를 그리지 않는다(subway.js가 켜고 끈다)
   if (window.__pause3DRender) return;
   animFrameNo++;
-  // 버스·열차 탑승 중엔 배속(X1~X4)만큼 교통·열차·신호를 실제로 빨리 돌리고, 게임 시계는 그보다 한 번
-  // 더 느린 기본 배율(BUS_RIDE_CLOCK_SLOWDOWN)을 곱해 같은 배수로 같이 빨라지게 한다(위 설명 참고).
+  // 버스·열차(또는 지붕 위) 탑승 중엔 배속(X1~X4)만큼 교통·열차·신호를 실제로 빨리 돌리고, 게임 시계는
+  // 그보다 한 번 더 느린 기본 배율(BUS_RIDE_CLOCK_SLOWDOWN)을 곱해 같은 배수로 같이 빨라지게 한다.
   const ridingNow = isRidingTransit();
-  const rideDt = ridingNow ? dt * busSpeedMultiplier : dt;
+  const speedActive = ridingNow || !!ridingRoof;
+  const rideDt = speedActive ? dt * busSpeedMultiplier : dt;
   updateMovement(dt);
   if (character && !flyMode) {
     if (!walkCollision && ready) initWalkCollision();
@@ -16572,7 +16588,7 @@ function animate() {
     glbSurface?.update(dt, character.position.x, character.position.z);
   }
   updateAnimTestChars(dt);
-  updateFreeRoamClock(ridingNow ? dt * BUS_RIDE_CLOCK_SLOWDOWN * busSpeedMultiplier : dt);
+  updateFreeRoamClock(speedActive ? dt * BUS_RIDE_CLOCK_SLOWDOWN * busSpeedMultiplier : dt);
   updateHomeReturnTrigger();
   updateLocalPlaceTriggers(dt);
   updateRemoteGateTriggers();
@@ -16598,6 +16614,7 @@ function animate() {
   }
   updateTrainRide(rideDt);
   applyRoofRideCarry(); // 🏄 움직이는 자동차·버스·열차 지붕 위에 서 있으면 차량과 같이 이동한다
+  syncRoofSpeedBar(); // 지붕 위에 올라타 있는 동안에도 X1~X4 배속 바를 띄운다
   updateCamera();
   updateSunFollow();
   updateSky(dt);
