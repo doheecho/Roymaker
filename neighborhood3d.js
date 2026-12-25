@@ -10,7 +10,7 @@ import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
 import { TOWN_LANES } from "./town_lanes.js?v=20261226a"; // 아파트 단지 안 차 길
-import * as MAP_DATA from "./map_data.js?v=20261226u";
+import * as MAP_DATA from "./map_data.js?v=20261226v";
 import { RIVERS, RIVER_BANK_ABOVE, RIVER_BED_BELOW } from "./river_data.js?v=20261207c";
 import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D, isElevatedRoad, roadOneway } from "./road_markings.js?v=20261226k";
 import { FENCE_TYPES, DEFAULT_FENCE_TYPE } from "./fence_types.js?v=20261224a";
@@ -25,7 +25,7 @@ import { buildAptComplexes, getLowAptKit } from "./apt_complexes.js?v=20261220a"
 import * as RAIL from "./railway.js?v=20261226o";
 import { createTrainSystem, TRAIN_MODEL_SCALE } from "./trains.js?v=20261226u";
 import { placeWalks } from "./glb_walks.js?v=20261224b";
-import { TOWN_BOXES, HANJIN_EDGE, hanjinWeight, hanjinGroundY, hanjinOuterY, hanjinInside, hanjinOutline, townEdgeHit, townFloorY, geumbukRegion } from "./hanjin_ground.js?v=20261225g"; // 행당한진타운·행당대림아파트 둘레 땅 높이
+import { TOWN_BOXES, HANJIN_EDGE, hanjinWeight, hanjinGroundY, hanjinOuterY, hanjinInside, hanjinOutline, townEdgeHit, townFloorY, geumbukRegion } from "./hanjin_ground.js?v=20261226v"; // 행당한진타운·행당대림아파트 둘레 땅 높이
 
 let bgHouseSystem = null;
 let cityFill = null; // 캐릭터 주변을 실제 성동구처럼 자동으로 채우는 시스템(city_fill.js)
@@ -597,7 +597,8 @@ function normalFogCamForViewDistance(m) {
 // 그 glb를 올려 둔 107동 자리 하나뿐이다. 가장 먼 모서리인 106동 쪽은 그 기준점에서 약
 // 323m 떨어져 있어서 기본 300m 범위를 살짝 넘어 — 106동 쪽에 서면 주변은 다 보이는데 이
 // 건물(모델+플레이스홀더)만 통째로 사라진다. 이 동만 범위를 여유 있게 늘려서 해결한다.
-const VISIBLE_RANGE_OVERRIDE_M = { 7: 400, 244: 550, 245: 550, 381: 650, 635: 1000, 641: 700, 642: 700 };
+const VISIBLE_RANGE_OVERRIDE_M = { 7: 400, 244: 550, 245: 550, 381: 650, 635: 1000, 641: 700, 642: 700, 663: 1550 };
+const NAMSAN_PLACE_ID = 663; // N서울타워 — 1500 밖은 먼 실루엣(updateLandmarkSilhouettes)이 이어받는다
 function visibleRangeFor(id) {
   if (VISIBLE_RANGE_OVERRIDE_M[id] != null) return Math.max(visibleRangeM, VISIBLE_RANGE_OVERRIDE_M[id]) * WORLD_SCALE;
   const pl = PLACES.find((p) => p.id === id);
@@ -819,7 +820,9 @@ async function buildStaticScene() {
       bb.setFromObject(m);
       const hit = terrainShapes.some((S) => S.box && bb.max.x >= S.box[0] && bb.min.x <= S.box[2] && bb.max.z >= S.box[1] && bb.min.z <= S.box[3]);
       // 바깥 조각은 대부분 강처럼 넓고 평평한 구역이라 경계만 잘게(3m), 안쪽은 크게(40m) 나눠 불러오는 시간을 아낀다
-      if (hit) jobs.push([m, { bigRaw: 40, smallRaw: 3 }]);
+      // 남산 정상처럼 땅 높이를 따로 정한 단지가 걸친 조각도(그 네모 안만 6m로)
+      const town = townBoxesW.some((b) => bb.max.x >= b[0] && bb.min.x <= b[2] && bb.max.z >= b[1] && bb.min.z <= b[3]);
+      if (hit || town) jobs.push([m, { bigRaw: 40, smallRaw: 3 }]);
     });
     // 지난번에 다듬어 브라우저에 저장해 둔 결과가 있으면 그걸 쓴다(입력이 하나라도 다르면 열쇠가 달라 새로 계산)
     let keys = null, hits = new Map();
@@ -2116,7 +2119,7 @@ function refineTerrainMeshForShapes(mesh, opts = {}, cached = null) {
   const boxes = terrainShapes.filter((S) => !isCoarse(S)).map((S) => S.box);
   // 바깥 지형 조각은 40m로 크게 나누는데, 손으로 그린 작은 평지(지하 통로·출구 마당 등)는 삼각형이 통째로 건너뛰어 땅이
   // 통로를 막는다 → 그런 구역 근처만 촘촘하게 나눈다
-  const FINE = { big: 4 * W0, small: 0.6 * W0 };
+  const FINE = { big: 4 * W0, small: 0.6 * W0 }, TOWN_FINE = { big: 8 * W0, small: 1.5 * W0 };
   const fineBoxes = (opts.bigRaw ?? 6) > 10 ? terrainShapes.filter((S) => !isCoarse(S) && S.flat && !S.meta && Math.max(S.box[2] - S.box[0], S.box[3] - S.box[1]) < 160 * W0).map((S) => S.box) : [];
   // 넓은 구역은 안쪽을 big 크기로만, 경계는 small 크기까지 나눈다(raw m). 자동 하천은 우리집에서 멀수록 거칠게 —
   // 화면엔 2km 안쪽만 그려지니 먼 곳은 불러오는 시간만 잡아먹는다(지도 전체 하천 경계가 수백 km다).
@@ -2165,6 +2168,7 @@ function refineTerrainMeshForShapes(mesh, opts = {}, cached = null) {
     const z0 = Math.min(a[2], b[2], c[2]) - pad, z1 = Math.max(a[2], b[2], c[2]) + pad;
     const hitBox = ([bx0, bz0, bx1, bz1]) => x1 >= bx0 && x0 <= bx1 && z1 >= bz0 && z0 <= bz1;
     if (fineBoxes.length && fineBoxes.some(hitBox)) return FINE;
+    if ((opts.bigRaw ?? 6) > 10 && townBoxesW.some(hitBox)) return TOWN_FINE;
     const gx0 = Math.floor(x0 / BOXCELL), gx1 = Math.floor(x1 / BOXCELL), gz0 = Math.floor(z0 / BOXCELL), gz1 = Math.floor(z1 / BOXCELL);
     for (let gx = gx0; gx <= gx1; gx++) for (let gz = gz0; gz <= gz1; gz++) {
       const l = boxGrid.get(gx * 100003 + gz);
@@ -7558,6 +7562,7 @@ function entryDistance(entry, x, z) {
 }
 // 테두리 기준으로 잴 때는 건물마다 늘려 둔 범위(VISIBLE_RANGE_OVERRIDE_M)가 필요 없다 — 모두 같은 보기 거리
 function entryVisibleRange(entry) {
+  if (entry.place.id === NAMSAN_PLACE_ID) return visibleRangeFor(NAMSAN_PLACE_ID);
   return entryFootprint(entry) ? visibleRangeM * WORLD_SCALE : visibleRangeFor(entry.place.id);
 }
 // ══ 성능: 씬 순회 비용 줄이기 ═══════════════════════════════════════════════
@@ -12530,12 +12535,25 @@ function loadPlaceModelInto(entry) {
     }
   );
 }
+// 멀리서도 보여야 하는 높은 탑: 안개를 옅게(최대 72%) 먹여 하늘색에 완전히 묻히지 않게 한다
+function thinFogForLandmark(model) {
+  const done = new Set();
+  model.traverse((o) => {
+    for (const m of o.isMesh ? [].concat(o.material) : []) {
+      if (done.has(m)) continue;
+      done.add(m);
+      m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace("#include <fog_fragment>", "#ifdef USE_FOG\n gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, 0.72 * smoothstep(fogNear, max(fogFar, 260.0), vFogDepth));\n#endif"); };
+      m.customProgramCacheKey = () => "thinFog";
+    }
+  });
+}
 function onPlaceModelReady(entry, gltf) {
       entry.loading = false;
       // 로딩하는 동안 캐릭터가 다시 멀어졌으면 받아 둔 모델을 바로 버린다
       const curDist = character ? entryDistance(entry, character.position.x, character.position.z) : Infinity;
       if (curDist > entryVisibleRange(entry) * 1.3) return;
       const model = gltf.scene;
+      if (entry.place.id === NAMSAN_PLACE_ID) thinFogForLandmark(model);
       const doorPivots = tagPlaceDoorPivots(model); // 움직이는 문짝(…Pivot/…Hinge)은 합치기·지형 맞추기·충돌에서 뺀다
       const barrierArms = tagBarrierArms(model);    // 주차 차단기 팔(Boom_Arm_*/Barrier_Arm_*)도 마찬가지
       const modelScale = WORLD_SCALE * placeScaleRatio(entry.place);

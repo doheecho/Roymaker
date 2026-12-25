@@ -5,12 +5,13 @@
 //  · 단지 안: GLB 바닥 바로 밑(지하 1층·램프가 있는 곳은 그 바닥 밑)으로 내려 땅이 모델을 뚫고 나오지 않게 한다
 // 좌표와 높이는 모두 raw(m).
 // 길 건너 행당대림아파트(place_행당대림아파트.glb)도 여기서 함께 다룬다. 그쪽은 둘레 높이를 게임 지형에 맞춰 만들었으므로
-// 바깥 땅은 그대로 두고 단지 안쪽 땅만 GLB 바닥 밑으로 내린다(daelim_ground_data.js). 극동미라주(kukdong_ground_data.js)도 같은 방식이다 —
+// 바깥 땅은 그대로 두고 단지 안쪽 땅만 GLB 바닥 밑으로 내린다(daelim_ground_data.js). 극동미라주(kukdong_ground_data.js)·N서울타워(namsan_ground_data.js)도 같은 방식이다 —
 // 같은 방식의 단지를 더 넣으려면 아래 INNER_DATA에 자료만 추가하면 된다.
 import { HANJIN_GROUND as D } from "./hanjin_ground_data.js?v=20261225g";
 import { DAELIM_GROUND } from "./daelim_ground_data.js?v=20261225g";
 import { KUKDONG_GROUND } from "./kukdong_ground_data.js?v=20261225g";
 
+import { NAMSAN_GROUND as N } from "./namsan_ground_data.js?v=20261226v"; // 남산 정상(N서울타워)
 import { GEUMBUK_GROUND as B } from "./geumbuk_ground_data.js?v=20261225g"; // 금북초 블록
 
 async function unzip(b64) {
@@ -29,7 +30,7 @@ try {
 } catch (e) { console.warn("[한진타운] 둘레 땅 데이터를 못 읽어 원래 지형을 쓴다", e); O = null; }
 
 // 둘레는 게임 지형 그대로 두고 안쪽 땅만 내리는 단지들
-const INNER_DATA = [["행당대림", DAELIM_GROUND], ["극동미라주", KUKDONG_GROUND]];
+const INNER_DATA = [["행당대림", DAELIM_GROUND], ["극동미라주", KUKDONG_GROUND], ["N서울타워", N]];
 const INNER = (await Promise.all(INNER_DATA.map(async ([name, E]) => {
   const [et, es, ec, ecols, erows] = E.i, [nt, ns, nc, ncols, nrows] = E.m, [gx, gz, gk] = E.fit;
   try {
@@ -44,6 +45,18 @@ const INNER = (await Promise.all(INNER_DATA.map(async ([name, E]) => {
     return { name, box, inside: (x, z) => has(EM, x, z), outline: (x, z) => has(EF, x, z), low: (x, z) => at(EI, x, z), floor: (x, z) => at(EJ, x, z), edge: E.edge.map(([t, q]) => [gx + gk * t, gz + gk * q]) };
   } catch (e) { console.warn(`[${name}] 단지 땅 데이터를 못 읽어 원래 지형을 쓴다`, e); return null; }
 }))).filter(Boolean);
+
+// 남산 정상(place_N서울타워.glb): 90m 격자 지형에는 광장·케이블카 승강장 단차가 없어서, 둘레 바깥 산비탈까지 네모 안을 통째로 정한다
+// (네모 가장자리에서는 원래 지형과 같은 높이라 이음매가 없다). 단지 안쪽은 위 INNER와 같은 방식으로 내린다
+const [nox, noz, noc, nocols, norows] = N.o;
+let NO = null;
+try { if (INNER.some((t) => t.name === "N서울타워")) NO = await grid(N.O, nocols); } catch (e) { console.warn("[N서울타워] 둘레 땅 데이터를 못 읽어 원래 지형을 쓴다", e); }
+export const NAMSAN_BOX = NO ? [nox, noz, nox + (nocols - 1) * noc, noz + (norows - 1) * noc] : null; // raw
+const inNamsan = (x, z) => NO !== null && x > NAMSAN_BOX[0] && x < NAMSAN_BOX[2] && z > NAMSAN_BOX[1] && z < NAMSAN_BOX[3];
+const namsanY = (x, z, base) => {
+  const w = Math.min(1, Math.min(x - NAMSAN_BOX[0], NAMSAN_BOX[2] - x, z - NAMSAN_BOX[1], NAMSAN_BOX[3] - z) / 12);
+  return base + (bil(NO, nocols, norows, (x - nox) / noc, (z - noz) / noc) - base) * w;
+};
 
 // 금북초 블록(place_금북초블록.glb): 둘레 안쪽 땅을 통째로 정한다(둘레 밖은 원래 지형 그대로)
 const [bx, bz, bc, bcols, brows] = B.o;
@@ -70,7 +83,7 @@ function bil(F, cols, rows, u, v) {
   return (F[i] * (1 - p) + F[i + 1] * p) * (1 - q) + (F[i + cols] * (1 - p) + F[i + cols + 1] * p) * q;
 }
 const HJ_BOX = O ? [ox, oz, ox + (ocols - 1) * oc, oz + (orows - 1) * oc] : null; // raw
-export const TOWN_BOXES = [HJ_BOX, ...INNER.map((t) => t.box), GB_BOX].filter(Boolean); // 단지별 네모(raw)
+export const TOWN_BOXES = [HJ_BOX, ...INNER.map((t) => t.box), GB_BOX, NAMSAN_BOX].filter(Boolean); // 단지별 네모(raw)
 export const HANJIN_EDGE = D.edge.map(([t, s]) => [fx + fk * t, fz + fk * s]); // 단지 둘레(raw)
 const bitAt = (B, x, z) => {
   if (!O) return false;
@@ -99,12 +112,13 @@ export function townEdgeHit(px, pz, qx, qz) {
 }
 const inBox = (x, z) => O && x >= HJ_BOX[0] && x <= HJ_BOX[2] && z >= HJ_BOX[1] && z <= HJ_BOX[3];
 export function hanjinWeight(x, z) {
-  if (innerAt(x, z) || geumbukInside(x, z)) return 1;
+  if (innerAt(x, z) || geumbukInside(x, z) || inNamsan(x, z)) return 1;
   if (!inBox(x, z)) return 0;
   return hanjinInside(x, z) ? 1 : bil(WT, ocols, orows, (x - ox) / oc, (z - oz) / oc);
 }
 export function hanjinOuterY(x, z, base) {
   if (geumbukInside(x, z)) return gbAt(BF, x, z);
+  if (inNamsan(x, z)) return namsanY(x, z, base);
   if (!inBox(x, z)) return base;
   const u = (x - ox) / oc, v = (z - oz) / oc, w = bil(WT, ocols, orows, u, v);
   return w > 0 ? base + (bil(O, ocols, orows, u, v) - base) * w : base;
@@ -122,6 +136,7 @@ export function hanjinGroundY(x, z, base) {
   if (geumbukInside(x, z)) return gbAt(BG, x, z);
   const t = innerAt(x, z);
   if (t) return t.low(x, z);
+  if (inNamsan(x, z)) return namsanY(x, z, base) - (INNER.some((q) => q.outline(x, z)) ? 0.1 : 0);
   if (!inBox(x, z)) return base;
   if (hanjinInside(x, z)) return bil(I, icols, irows, ((x - fx) / fk - it) / ic, ((z - fz) / fk - is) / ic);
   // 단지 둘레선 안쪽인데 땅을 내리지 않은 좁은 띠(보도 가장자리): 땅이 단지 보도 위로 비치지 않게 조금만 낮춘다

@@ -437,6 +437,7 @@ export const PLACES = [
   { id: 640, name: "", floors: 5, type: "기타", x: -541.29, z: -216.63, model: "models/place_신금호교회블록.glb", rotationDeg: 0, terrain: "baked" },
   { id: 641, name: "응봉역", floors: 1, type: "지하철역", x: 1479, y: 0.3, z: 670, model: "models/place_응봉역.glb", rotationDeg: 0, scaleRatio: 1.585, terrain: "baked", station: "응봉", line: "경의중앙선" }, // 역사·승강장·1·2번 출구·서쪽 길·공영주차장까지 한 덩어리
   { id: 642, name: "한남역", floors: 1, type: "지하철역", x: -1942.86, y: -6.2, z: 4302.77, model: "models/place_한남역.glb", rotationDeg: 0, scaleRatio: 1.585, terrain: "baked", station: "한남", line: "경의중앙선" }, // 승강장 2면·서빙고로 밑 통로·1번 출구·독서당로6길 마당까지 한 덩어리
+  { id: 663, name: "N서울타워", floors: 1, type: "기타", x: -4961.3, y: 0.53, z: 580.6, model: "models/place_N서울타워.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // 남산 정상 전체(케이블카 승강장·봉수대·팔각정·타워·플라자·송신탑·아래 광장·숲)
 ];
 
 // 2026-11-21 갱신: 금호파크힐스 단지 주변(위 네 상수로 폭을 정하던 구간 중 old raw 기준
