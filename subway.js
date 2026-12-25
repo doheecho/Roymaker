@@ -608,16 +608,30 @@ async function subwayRideScreen(route, fromG, toG) {
   const steps = subwayRouteText(route);
   ui.m.classList.add("riding");
   ui.info.innerHTML = `
-    <div class="sw-ride-head"><div class="sw-ride-title">🚇 지하철을 타고 이동 중…</div><button type="button" class="sw-fast">⏩ 빨리 가기</button></div>
+    <div class="sw-ride-head">
+      <div class="sw-ride-title">🚇 지하철을 타고 이동 중…</div>
+      <div class="sw-speed-group" role="group" aria-label="지하철 속도 배율">
+        <button type="button" class="sw-speed-btn active" data-swspeed="1" title="보통 속도">X1</button>
+        <button type="button" class="sw-speed-btn" data-swspeed="2" title="2배 빠르게">X2</button>
+        <button type="button" class="sw-speed-btn" data-swspeed="3" title="3배 빠르게">X3</button>
+        <button type="button" class="sw-speed-btn" data-swspeed="4" title="4배 빠르게">X4</button>
+      </div>
+    </div>
     <div class="sw-now"></div>
     <ol class="sw-steps ride">${steps.map((s) => `<li class="${s.kind}"><i style="background:${subwayLineColor(s.line)}"></i><span>${s.text}</span>${s.sub ? `<small>${s.sub}</small>` : ""}</li>`).join("")}</ol>`;
   let speed = 1;
-  ui.info.querySelector(".sw-fast").onclick = (e) => { speed = 4; e.currentTarget.disabled = true; };
+  const swSpeedBtns = [...ui.info.querySelectorAll(".sw-speed-btn")];
+  swSpeedBtns.forEach((btn) => {
+    btn.onclick = () => {
+      speed = Number(btn.dataset.swspeed) || 1;
+      swSpeedBtns.forEach((b) => b.classList.toggle("active", b === btn));
+    };
+  });
   // 실제로 흐른 시간 × 빠르기로 센다(느린 기기에서 타이머가 밀려도 시간이 늘어나지 않게)
   const wait = async (ms) => {
     let t = 0, last = performance.now();
     while (t < ms) {
-      await subwaySleep(50);
+      await subwaySleep(40);
       const n = performance.now();
       t += (n - last) * speed;
       last = n;
@@ -645,17 +659,18 @@ async function subwayRideScreen(route, fromG, toG) {
     rider.querySelector(".sw-rider-ring").setAttribute("stroke", color);
     if (li === 0) {
       subwayBanner(`🚉 <b>${G[S[leg.fromId].g].name}</b>에서 출발!<br><span class="sw-badge" style="background:${color}">${subwayLineShort(leg.line)}</span> ${leg.toward} 방면`, "start");
-      await wait(1400);
+      await wait(700);
     } else {
       const prev = route.legs[li - 1];
       const tg = G[S[leg.fromId].g];
       subwayBanner(`🔁 <b>환승!</b> ${tg.name}역<br><span class="sw-badge" style="background:${subwayLineColor(prev.line)}">${subwayLineShort(prev.line)}</span> → <span class="sw-badge" style="background:${color}">${subwayLineShort(leg.line)}</span> 로 갈아타요<br><small>${leg.toward} 방면 · ${leg.stops}정거장</small>`, "transfer");
       tg.el.classList.add("xfer");
-      await wait(2200);
+      await wait(1100);
     }
     subwayBanner(null);
     const pts = subwayLegPoints(leg);
-    const segMs = Math.max(260, Math.min(650, 5200 / Math.max(1, pts.length - 1)));
+    // 기본 주행 속도를 기존 대비 2배로 상향
+    const segMs = Math.max(130, Math.min(325, 2600 / Math.max(1, pts.length - 1)));
     for (let i = 0; i < pts.length - 1; i++) {
       const a = pts[i], b = pts[i + 1];
       const nextName = G[b.g].name;
@@ -670,13 +685,13 @@ async function subwayRideScreen(route, fromG, toG) {
         const e = f < 0.5 ? 2 * f * f : 1 - Math.pow(-2 * f + 2, 2) / 2;
         place(a.x + (b.x - a.x) * e, a.y + (b.y - a.y) * e);
       }
-      if (!b.skip && i < pts.length - 2) await wait(120);
+      if (!b.skip && i < pts.length - 2) await wait(60);
     }
   }
   lis.forEach((l) => l.classList.add("on", "done"));
   now.innerHTML = `🎉 <b>${G[toG].name}</b>역에 도착했어요!`;
   subwayBanner(`🎉 <b>${G[toG].name}</b>역 도착!`, "goal");
-  await wait(1500);
+  await wait(800);
   subwayBanner(null);
   SUBWAY.groups.forEach((g) => g.el.classList.remove("xfer"));
   rider.remove();
