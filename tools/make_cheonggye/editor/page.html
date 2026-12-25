@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>청계벽산상가 간판 바꾸기</title>
+<style>
+:root{--ink:#20303f;--sub:#5a6b7a;--line:#d5dce2;--bg:#f4f6f8;--card:#fff;--navy:#3b475f;--hot:#c8451a}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0;height:100%}body{display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr);height:100dvh;font:15px/1.45 "Pretendard","Noto Sans KR",system-ui,sans-serif;color:var(--ink);background:var(--bg)}
+button,label.btn{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}:focus-visible{outline:3px solid #2b7bd6;outline-offset:2px}
+header{display:flex;align-items:center;gap:8px;padding:8px 12px;padding-top:max(8px,env(safe-area-inset-top));background:var(--navy);color:#fff}
+h1{font-size:17px;margin:0;line-height:1.2;white-space:nowrap}#count{font-size:13px;color:#cdd6e2;margin-right:auto;white-space:nowrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);font-weight:600;white-space:nowrap;position:relative}
+.btn input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}.btn:focus-within{outline:3px solid #2b7bd6;outline-offset:2px}
+header .btn{background:transparent;border-color:#8491a8;color:#fff}.main{background:var(--hot)!important;border-color:var(--hot)!important;color:#fff!important}.btn:disabled{opacity:.6}
+#view{position:relative;min-height:0;overflow:hidden}#view canvas{display:block;width:100%;height:100%;touch-action:none}
+#load{position:absolute;inset:0;display:grid;place-items:center;background:#b9d3ea;font-weight:600}
+#msg{position:absolute;left:12px;right:12px;top:12px;margin:auto;max-width:460px;padding:10px 14px;border-radius:8px;background:#20303f;color:#fff;font-size:14px}#msg.bad{background:#9c2f1c}
+#dock{background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);min-width:0}
+#tabs{display:flex;gap:6px;padding:8px 12px 0;overflow-x:auto}#tabs button{min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:20px;background:none;white-space:nowrap}
+[aria-pressed=true]{background:var(--navy)!important;color:#fff!important;border-color:var(--navy)!important}
+#list{display:flex;gap:8px;padding:8px 12px;overflow-x:auto;scrollbar-width:thin}
+.slot{flex:none;width:112px;padding:5px;border:1px solid var(--line);border-radius:8px;background:var(--card);text-align:center;position:relative}.slot canvas{width:100%;display:block;background:#cdbdb9;border-radius:4px}.slot span{display:block;font-size:12px;margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.slot.on::after{content:"";position:absolute;right:9px;top:9px;width:11px;height:11px;border-radius:50%;background:var(--hot);border:2px solid #fff}
+#panel{padding:8px 12px 10px;border-top:1px solid var(--line);max-height:44dvh;overflow:auto}
+.head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.head div{flex:1 1 140px;min-width:0}#name{font-weight:700;font-size:16px}#dim{font-size:13px;color:var(--sub)}
+#opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px 18px;margin-top:10px}
+.row{display:flex;align-items:center;gap:8px;min-height:40px}.row>b{flex:none;width:44px;font-size:13px;color:var(--sub);font-weight:600}.seg{display:flex;flex:1;border:1px solid var(--line);border-radius:8px;overflow:hidden}.seg button{flex:1;min-height:40px;border:0;background:none;padding:0 6px;font-size:14px;white-space:nowrap}.seg button+button{border-left:1px solid var(--line)}
+input[type=range]{flex:1;min-width:0;height:36px;accent-color:var(--navy)}#color{width:44px;height:40px;padding:2px;border:1px solid var(--line);border-radius:8px;background:none}
+@media(max-width:560px){#count{display:none}h1{margin-right:auto;font-size:16px}header .btn{padding:0 10px;font-size:14px}}
+@media(min-width:900px) and (orientation:landscape){body{grid-template:auto minmax(0,1fr)/minmax(0,1fr) 380px}header{grid-column:1/-1}#dock{border-top:0;border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0}#list{flex-wrap:wrap;overflow:auto;flex:1;align-content:flex-start;min-height:120px}#tabs{flex-wrap:wrap}#panel{max-height:none}#opts{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style></head><body>
+<header><h1>상가 간판 바꾸기</h1><span id="count"></span><label class="btn">GLB 열기<input type="file" id="open" accept=".glb,model/gltf-binary"></label><button class="btn main" id="down">GLB 받기</button></header>
+<div id="view"><div id="load">상가를 불러오는 중이에요</div><div id="msg" role="status" hidden></div></div>
+<div id="dock"><div id="tabs"></div><div id="list"></div>
+<div id="panel" hidden><div class="head"><div><span id="name"></span><br><span id="dim"></span></div><button class="btn" id="reset">원래 간판으로</button><label class="btn main"><span id="putl">이미지 넣기</span><input type="file" id="file" accept="image/*"></label></div>
+<div id="opts" hidden><div class="row"><b>맞춤</b><div class="seg" id="fit"><button value="contain">전체 보이기</button><button value="cover">꽉 채우기</button><button value="stretch">늘이기</button></div></div>
+<div class="row"><b>바탕</b><div class="seg" id="bg"><button value="color">색</button><button value="keep">원래 간판</button><button value="none">투명</button></div><input type="color" id="color" aria-label="바탕색"></div>
+<label class="row"><b>크기</b><input type="range" id="size" min=".2" max="3" step=".01"></label><label class="row"><b>가로</b><input type="range" id="px" min="-1" max="1" step=".01"></label><label class="row"><b>세로</b><input type="range" id="py" min="-1" max="1" step=".01"></label></div></div></div>
+<script type="application/json" id="slots">/*SLOTS*/</script><script type="text/plain" id="glb">/*GLB*/</script><script>/*JS*/</script></body></html>
