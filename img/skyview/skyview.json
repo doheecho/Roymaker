@@ -1023,6 +1023,14 @@
   "width": 20.583,
   "depth": 23.917
  },
+ "models/place_KFC블록.glb": {
+  "file": "img/skyview/place_KFC블록.webp",
+  "hash": "66b3549efe",
+  "minX": -46.794,
+  "minZ": -21.999,
+  "width": 83.889,
+  "depth": 121.331
+ },
  "models/place_adamleeds.glb": {
   "file": "img/skyview/place_adamleeds.webp",
   "hash": "f005eda0b3",
@@ -2622,6 +2630,14 @@
   "minZ": -27.5,
   "width": 33.75,
   "depth": 57.583
+ },
+ "models/place_신금호역남동블록.glb": {
+  "file": "img/skyview/place_신금호역남동블록.webp",
+  "hash": "d7de4ef1bc",
+  "minX": -17.374,
+  "minZ": -28.742,
+  "width": 101.031,
+  "depth": 141.85
  },
  "models/place_신기한나라라운지.glb": {
   "file": "img/skyview/place_신기한나라라운지.webp",
