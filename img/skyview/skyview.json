@@ -2071,6 +2071,14 @@
   "width": 17.5,
   "depth": 27.25
  },
+ "models/place_금호산길동쪽블록.glb": {
+  "file": "img/skyview/place_금호산길동쪽블록.webp",
+  "hash": "29fe3eb37f",
+  "minX": -26.851,
+  "minZ": -60.514,
+  "width": 56.511,
+  "depth": 141.832
+ },
  "models/place_금호새마을금고.glb": {
   "file": "img/skyview/place_금호새마을금고.webp",
   "hash": "48f8386e7e",
@@ -2129,11 +2137,11 @@
  },
  "models/place_금호초등학교2.glb": {
   "file": "img/skyview/place_금호초등학교2.webp",
-  "hash": "d1ced7f72a",
+  "hash": "b133bab85b",
   "minX": -50.458,
-  "minZ": -73.529,
-  "width": 100.507,
-  "depth": 148.727
+  "minZ": -72.005,
+  "width": 100.435,
+  "depth": 147.203
  },
  "models/place_금호파출소블록.glb": {
   "file": "img/skyview/place_금호파출소블록.webp",
@@ -2302,6 +2310,14 @@
   "minZ": -28.687,
   "width": 96.986,
   "depth": 109.376
+ },
+ "models/place_무수막길서쪽블록.glb": {
+  "file": "img/skyview/place_무수막길서쪽블록.webp",
+  "hash": "b06be6f377",
+  "minX": -84.471,
+  "minZ": -34.429,
+  "width": 143.212,
+  "depth": 143.773
  },
  "models/place_무학동체육관.glb": {
   "file": "img/skyview/place_무학동체육관.webp",
