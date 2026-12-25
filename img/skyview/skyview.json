@@ -2135,6 +2135,14 @@
   "width": 100.507,
   "depth": 148.727
  },
+ "models/place_금호파출소블록.glb": {
+  "file": "img/skyview/place_금호파출소블록.webp",
+  "hash": "7ac30605b2",
+  "minX": -34.574,
+  "minZ": -49.1,
+  "width": 80.115,
+  "depth": 110.266
+ },
  "models/place_금호파크힐스 (2).glb": {
   "file": "img/skyview/place_금호파크힐스 (2).webp",
   "hash": "ba8fb26b78",
@@ -2287,6 +2295,14 @@
   "width": 35.667,
   "depth": 23.167
  },
+ "models/place_메가커피블록.glb": {
+  "file": "img/skyview/place_메가커피블록.webp",
+  "hash": "c06c2d398c",
+  "minX": -65.211,
+  "minZ": -28.687,
+  "width": 96.986,
+  "depth": 109.376
+ },
  "models/place_무학동체육관.glb": {
   "file": "img/skyview/place_무학동체육관.webp",
   "hash": "021c5c9a0f",
@@ -2366,6 +2382,14 @@
   "minZ": -4.674,
   "width": 14.083,
   "depth": 9.417
+ },
+ "models/place_새마을금고블록.glb": {
+  "file": "img/skyview/place_새마을금고블록.webp",
+  "hash": "f0b916e503",
+  "minX": -45.387,
+  "minZ": -35.763,
+  "width": 60,
+  "depth": 60.833
  },
  "models/place_서울성동경찰서.glb": {
   "file": "img/skyview/place_서울성동경찰서.webp",
@@ -2567,6 +2591,14 @@
   "width": 57.667,
   "depth": 23
  },
+ "models/place_신금호교회블록.glb": {
+  "file": "img/skyview/place_신금호교회블록.webp",
+  "hash": "046b83f869",
+  "minX": -14.744,
+  "minZ": -69.41,
+  "width": 48.667,
+  "depth": 165.38
+ },
  "models/place_신금호두산위브101.glb": {
   "file": "img/skyview/place_신금호두산위브101.webp",
   "hash": "9385457295",
@@ -2614,6 +2646,14 @@
   "minZ": -18.616,
   "width": 49.333,
   "depth": 36.417
+ },
+ "models/place_신금호역3번출구블록.glb": {
+  "file": "img/skyview/place_신금호역3번출구블록.webp",
+  "hash": "b2af7a1547",
+  "minX": -5.642,
+  "minZ": -7.329,
+  "width": 70.015,
+  "depth": 78.844
  },
  "models/place_신금호역4번출구앞건물.glb": {
   "file": "img/skyview/place_신금호역4번출구앞건물.webp",
@@ -3111,6 +3151,14 @@
   "width": 15.167,
   "depth": 15
  },
+ "models/place_응봉역.glb": {
+  "file": "img/skyview/place_응봉역.webp",
+  "hash": "0eec05ab29",
+  "minX": -126.285,
+  "minZ": -79.541,
+  "width": 156.466,
+  "depth": 288.168
+ },
  "models/place_이순신장군동상.glb": {
   "file": "img/skyview/place_이순신장군동상.webp",
   "hash": "8cc444470d",
@@ -3374,6 +3422,14 @@
   "minZ": -13.75,
   "width": 18.333,
   "depth": 27.5
+ },
+ "models/place_한남역.glb": {
+  "file": "img/skyview/place_한남역.webp",
+  "hash": "4a66618098",
+  "minX": -195.523,
+  "minZ": -10.319,
+  "width": 207.252,
+  "depth": 136.549
  },
  "models/place_한진노변상가.glb": {
   "file": "img/skyview/place_한진노변상가.webp",

@@ -82,7 +82,7 @@ export function roadOneway(seg) {
   return o === 1 || o === -1 ? o : 0;
 }
 export function isElevatedRoad(seg) {
-  return !!seg.bridge || Number(seg.elevA) > 0 || Number(seg.elevB) > 0;
+  return !!seg.bridge || !!seg.noPier || Number(seg.elevA) > 0 || Number(seg.elevB) > 0; // noPier: 땅이 꺼진 곳(지하 통로)을 양 끝 높이로 평평하게 건너는 상판
 }
 export function autoLaneCount(width) {
   if (width < 6) return 1;
@@ -307,6 +307,9 @@ export function computeRoadMarkings(segs, midList = [], zones = []) {
       const near = nearestOnPolyline(rk.pts, rk.cum, [e.x, e.z]);
       if (near.dist > rk.half + 3) continue;
       if (near.s < JOIN_THRESH || near.s > rk.L - JOIN_THRESH) continue; // 끝 근처면 ①에서 다룬다
+      // 고가 밑을 지나는 길(또는 그 위 고가)과는 만나지 않는다 — 그 자리 높이가 3m 넘게 다르면 교차로로 치지 않는다
+      const eE = Number(e.which === "a" ? ri.seg.elevA : ri.seg.elevB) || 0, eK = (Number(rk.seg.elevA) || 0) + ((Number(rk.seg.elevB) || 0) - (Number(rk.seg.elevA) || 0)) * (near.s / rk.L);
+      if (Math.abs(eE - eK) > 3) continue;
       const sin = Math.abs(e.dx * near.dz - e.dz * near.dx);
       if (sin < MIN_SIN) continue;
       const cosAbs = Math.abs(e.dx * near.dx + e.dz * near.dz);

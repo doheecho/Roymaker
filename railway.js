@@ -8,6 +8,8 @@
 //     fence     = 울타리 종류(fence_types.js의 이름) 또는 "none", fenceSide = "both" | "left" | "right"(첫 점 → 끝 점 방향 기준)
 //     wire      = false면 전철주·전차선 없음
 //     elev      = 땅에서 띄우는 높이(m). 0이면 땅 위, 크면 기둥 위 고가 선로
+//     endTracks·mergeLen = 끝에서 선로 수가 달라질 때: 첫 점에서 mergeLen(m)까지 가는 동안 tracks개가 가운데 endTracks개로 모인다
+//                 (예: 6선 역을 나와 복선이 되는 곳. tracks와 짝수·홀수가 같아야 한다)
 //     bridge    = true면 처음부터 끝까지 다리(양 끝 땅 높이를 곧게 잇는다). 안 켜도 강을 건너는 구간은 자동으로 다리가 된다
 //     yA·yB     = (다리일 때) 역에 붙지 않은 첫 점·끝 점의 선로 바닥 높이. bridgeColor = 트러스 색, trussFrom = 첫 점에서 이만큼 지난 뒤부터 트러스
 //     bridgeStyle = 다리 모양: "girder"(기본) | "arch" | "truss" | "cable" | "rainbow" — 도로 다리와 같은 모양을 쓴다
@@ -31,6 +33,12 @@ export function railVal(r, key) {
   if (key === "elev") return Math.max(0, num(r.elev, 0));
   return r[key] ?? RAIL_DEFAULTS[key];
 }
+// 선로가 가운데로 모이는 묶음이면 { to: 남는 선로 수, i0: 남는 첫 선로 번호, len: 모이는 길이 }, 아니면 null
+export function railMerge(r) {
+  const n = railVal(r, "tracks"), to = Math.round(num(r.endTracks, n));
+  if (to < 1 || to >= n || (n - to) % 2) return null;
+  return { to, i0: (n - to) / 2, len: Math.max(80, num(r.mergeLen, 300)) };
+}
 export function railAutoWidth(r) { return Math.round(((railVal(r, "tracks") - 1) * railVal(r, "gap") + RAIL_EDGE * 2) * 10) / 10; }
 export function railWidth(r) { return Math.max(railAutoWidth(r), num(r.width, 0)); }
 
@@ -38,6 +46,20 @@ export function railWidth(r) { return Math.max(railAutoWidth(r), num(r.width, 0)
 // 모델 좌표(m, 북쪽이 -z) 기준 — 끝마다 선로 가운데 점 6개와 바깥으로 나가는 방향
 // routes = 역 안에서 기차가 지나는 길(모델에 그려진 레일을 따라 잰 가운데 선). from·to = 첫째·둘째 끝의 선로 번호, to가 null이면 승강장에서 끝나는 선로
 const STATION_RAILS = {
+  "place_한남역.glb": { railY: 4.3, ends: [
+    { name: "서쪽 선로", noPole: 12, dir: [-0.88902, 0.45787], tracks: [[-175.255, 87.787], [-173.24, 91.699]] },
+    { name: "동쪽 선로", noPole: 95, dir: [0.88902, -0.45787], tracks: [[7.883, -6.535], [9.897, -2.623]] },
+  ], routes: [
+      { from: 0, to: 0, path: [[-175.255, 87.787], [-83.686, 40.626], [7.883, -6.535]] },
+      { from: 1, to: 1, path: [[-173.24, 91.699], [-81.671, 44.538], [9.897, -2.623]] },
+    ] },
+  "place_응봉역.glb": { railY: 3.9, ends: [
+    { name: "남쪽 선로", dir: [-0.48479, 0.87463], tracks: [[-112.456, 198.349], [-108.608, 200.482]] },
+    { name: "북쪽 선로", noPole: 80, dir: [0.48479, -0.87463], tracks: [[3.893, -11.562], [7.742, -9.429]] },
+  ], routes: [
+      { from: 0, to: 0, path: [[-112.456, 198.349], [-54.282, 93.394], [3.893, -11.562]] },
+      { from: 1, to: 1, path: [[-108.608, 200.482], [-50.433, 95.527], [7.742, -9.429]] },
+    ] },
   "place_왕십리역_비트플렉스.glb": { railY: 0.4869, ends: [
     { name: "남쪽 선로", dir: [0.1528, 0.9883], tracks: [[40.541, 230.207], [45.155, 229.461], [55.827, 227.732], [61.402, 226.829], [67.171, 225.894], [70.631, 225.334]] },
     { name: "북쪽 선로", dir: [-0.2074, -0.9783], tracks: [[-31.095, -188.329], [-26.769, -189.029], [-10.906, -191.599], [-7.062, -192.222], [2.744, -193.81], [6.59, -194.432]] },
@@ -65,10 +87,10 @@ const STATION_RAILS = {
     { name: "북쪽 선로", dir: [0.7705, -0.6374], tracks: [[309.65, 28.23], [306.08, 23.92], [302.51, 19.6], [298.94, 15.29]] },
     { name: "남쪽 선로", dir: [-0.7241, 0.6897], tracks: [[29.57, 253.3], [25.71, 249.24], [21.84, 245.19], [17.98, 241.13]] },
  ], routes: [
-      { from: 0, to: 0, side: "left", path: [[309.65, 28.23], [300.22, 35.89], [290.68, 43.38], [281.06, 50.72], [271.41, 57.94], [261.79, 65.09], [252.26, 72.27], [242.73, 79.54], [233.15, 86.81], [223.58, 94.05], [214.05, 101.3], [204.56, 108.57], [195.15, 115.89], [185.83, 123.3], [176.58, 130.81], [167.38, 138.43], [158.19, 146.1], [149, 153.82], [139.76, 161.53], [130.46, 169.2], [121.13, 176.81], [111.78, 184.37], [102.44, 191.9], [93.12, 199.43], [83.84, 206.98], [74.63, 214.57], [65.39, 222.26], [56.16, 229.9], [47.06, 237.54], [38.19, 245.3], [29.57, 253.3]] },
+      { from: 0, to: 0, siding: true, side: "left", path: [[309.65, 28.23], [300.22, 35.89], [290.68, 43.38], [281.06, 50.72], [271.41, 57.94], [261.79, 65.09], [252.26, 72.27], [242.73, 79.54], [233.15, 86.81], [223.58, 94.05], [214.05, 101.3], [204.56, 108.57], [195.15, 115.89], [185.83, 123.3], [176.58, 130.81], [167.38, 138.43], [158.19, 146.1], [149, 153.82], [139.76, 161.53], [130.46, 169.2], [121.13, 176.81], [111.78, 184.37], [102.44, 191.9], [93.12, 199.43], [83.84, 206.98], [74.63, 214.57], [65.39, 222.26], [56.16, 229.9], [47.06, 237.54], [38.19, 245.3], [29.57, 253.3]] },
       { from: 1, to: 1, pass: true, side: "left", path: [[306.08, 23.92], [296.73, 31.51], [287.25, 38.95], [277.69, 46.25], [268.06, 53.45], [258.44, 60.61], [248.87, 67.81], [239.33, 75.09], [229.77, 82.35], [220.2, 89.59], [210.65, 96.84], [201.14, 104.13], [191.69, 111.49], [182.32, 118.93], [173.03, 126.49], [163.8, 134.12], [154.6, 141.81], [145.4, 149.52], [136.18, 157.22], [126.91, 164.87], [117.6, 172.46], [108.26, 180.01], [98.92, 187.54], [89.59, 195.08], [80.29, 202.65], [71.05, 210.27], [61.82, 217.94], [52.58, 225.59], [43.42, 233.28], [34.45, 241.14], [25.71, 249.24]] },
       { from: 2, to: 2, pass: true, side: "right", path: [[302.51, 19.6], [293.23, 27.14], [283.83, 34.52], [274.31, 41.78], [264.72, 48.95], [255.09, 56.12], [245.48, 63.35], [235.94, 70.63], [226.39, 77.88], [216.82, 85.13], [207.26, 92.39], [197.72, 99.7], [188.23, 107.08], [178.81, 114.57], [169.48, 122.16], [160.22, 129.82], [151, 137.52], [141.81, 145.23], [132.6, 152.91], [123.36, 160.54], [114.07, 168.11], [104.75, 175.65], [95.41, 183.18], [86.07, 190.73], [76.75, 198.31], [67.47, 205.96], [58.25, 213.63], [49, 221.28], [39.78, 229.03], [30.7, 236.98], [21.84, 245.19]] },
-      { from: 3, to: 3, side: "right", path: [[298.94, 15.29], [289.74, 22.76], [280.4, 30.09], [270.94, 37.31], [261.37, 44.46], [251.74, 51.63], [242.09, 58.89], [232.55, 66.18], [223.01, 73.42], [213.44, 80.66], [203.86, 87.94], [194.3, 95.27], [184.77, 102.68], [175.3, 110.2], [165.92, 117.83], [156.63, 125.51], [147.41, 133.23], [138.21, 140.93], [129.02, 148.61], [119.81, 156.21], [110.54, 163.76], [101.23, 171.29], [91.89, 178.83], [82.54, 186.38], [73.2, 193.98], [63.89, 201.65], [54.68, 209.32], [45.42, 216.97], [36.14, 224.77], [26.96, 232.81], [17.98, 241.13]] },
+      { from: 3, to: 3, siding: true, side: "right", path: [[298.94, 15.29], [289.74, 22.76], [280.4, 30.09], [270.94, 37.31], [261.37, 44.46], [251.74, 51.63], [242.09, 58.89], [232.55, 66.18], [223.01, 73.42], [213.44, 80.66], [203.86, 87.94], [194.3, 95.27], [184.77, 102.68], [175.3, 110.2], [165.92, 117.83], [156.63, 125.51], [147.41, 133.23], [138.21, 140.93], [129.02, 148.61], [119.81, 156.21], [110.54, 163.76], [101.23, 171.29], [91.89, 178.83], [82.54, 186.38], [73.2, 193.98], [63.89, 201.65], [54.68, 209.32], [45.42, 216.97], [36.14, 224.77], [26.96, 232.81], [17.98, 241.13]] },
     ] },
   "place_옥수역_3호선.glb": { railY: 19.5, ends: [
     { name: "북쪽 선로", dir: [-0.2291, -0.9734], tracks: [[-83.18, -220.42], [-88.63, -219.14]] },
@@ -86,12 +108,12 @@ export function railStationAnchors(places) {
     if (!def) return;
     const th = ((p.rotationDeg || 0) * Math.PI) / 180, s = p.scaleRatio ?? 1, c = Math.cos(th), sn = Math.sin(th);
     const T = ([x, z]) => [p.x + s * (c * x + sn * z), p.z + s * (-sn * x + c * z)];
-    const routes = (def.routes || []).map((r) => ({ from: r.from, to: r.to, side: r.side, pass: r.pass, path: r.path.map(T) }));
+    const routes = (def.routes || []).map((r) => ({ from: r.from, to: r.to, side: r.side, pass: r.pass, siding: r.siding, path: r.path.map(T) }));
     def.ends.forEach((e) => {
       const pts = e.tracks.map(T);
       const dx = c * e.dir[0] + sn * e.dir[1], dz = -sn * e.dir[0] + c * e.dir[1];
       const a = pts[0], b = pts[pts.length - 1];
-      out.push({ placeId: p.id, name: `${p.name || "역"} ${e.name}`, x: (a[0] + b[0]) / 2, z: (a[1] + b[1]) / 2, dir: [dx, dz], tracks: pts, railY: def.railY * s, routes });
+      out.push({ placeId: p.id, name: `${p.name || "역"} ${e.name}`, x: (a[0] + b[0]) / 2, z: (a[1] + b[1]) / 2, dir: [dx, dz], tracks: pts, railY: def.railY * s, routes, noPole: e.noPole || 0 }); // noPole: 이 끝에서 그 거리(raw m)까지는 역 건물 밑이라 전철주를 세우지 않는다
     });
   });
   return out;
@@ -149,27 +171,55 @@ export function railLayout(r, anchors) {
   if (!line.length) return null;
   const n = railVal(r, "tracks"), gap = railVal(r, "gap"), half = railWidth(r) / 2, total = line[line.length - 1].s;
   const even = Array.from({ length: n }, (_, i) => (i - (n - 1) / 2) * gap);
-  const joinOffs = (p, an) => {
+  // 모이는 묶음: 바깥 선로가 안쪽부터 차례로 남는 선로에 붙는다(분기기처럼). 다 붙은 뒤에는 같은 자리를 지난다
+  const mg = railMerge(r), half2 = mg ? ((mg.to - 1) * gap + RAIL_EDGE * 2) / 2 : half;
+  const easeIn = (t) => { const q = Math.max(0, Math.min(1, t)); return q * q * (3 - 2 * q); };
+  const mergeOffs = (off, s) => {
+    if (!mg) return off;
+    const lo = mg.i0, hi = mg.i0 + mg.to - 1;
+    return off.map((v, i) => {
+      const d = i < lo ? lo - i : i > hi ? i - hi : 0; // 남는 선로에서 몇 번째 바깥인가
+      if (!d) return v;
+      const span = mg.len * 0.62, s0 = ((mg.len - span) * (d - 1)) / Math.max(1, lo - 1 || 1);
+      return v + (off[i < lo ? lo : hi] - v) * easeIn((s - s0) / span);
+    });
+  };
+  const joinOffs = (p, an, end) => {
     // 역 선로 자리를 이 표본의 옆 거리로 — 왼쪽부터 순서대로. 선로 수가 다르면 가운데에 가까운 것부터 짝짓지 않고 고른 간격 그대로 둔다
-    if (!an || an.tracks.length !== n) return null;
-    return an.tracks.map(([x, z]) => -(x - p.x) * p.uz + (z - p.z) * p.ux).sort((a, b) => a - b);
+    const need = end && mg ? mg.to : n;
+    if (!an || an.tracks.length !== need) return null;
+    const o = an.tracks.map(([x, z]) => -(x - p.x) * p.uz + (z - p.z) * p.ux).sort((a, b) => a - b);
+    return need === n ? o : even.map((_, i) => o[Math.max(0, Math.min(need - 1, i - mg.i0))]);
   };
   const A = anchorAt([line[0].x, line[0].z], anchors), B = anchorAt([line[line.length - 1].x, line[line.length - 1].z], anchors);
-  const ja = joinOffs(line[0], A), jb = joinOffs(line[line.length - 1], B);
+  const ja = joinOffs(line[0], A), jb = joinOffs(line[line.length - 1], B, true);
   const ease = (t) => t * t * (3 - 2 * t);
   const bl = Math.min(JOIN_BLEND, ja && jb ? total / 2 : total);
   const secs = line.map((p) => {
     let off = even;
     if (ja && p.s < bl) { const k = ease(p.s / bl); off = off.map((v, i) => ja[i] + (v - ja[i]) * k); }
+    off = mergeOffs(off, p.s);
     if (jb && total - p.s < bl) { const k = ease((total - p.s) / bl); off = off.map((v, i) => jb[i] + (v - jb[i]) * k); }
-    return { off, l: Math.min(-half, off[0] - RAIL_EDGE), r: Math.max(half, off[n - 1] + RAIL_EDGE) };
+    const h = mg ? half + (half2 - half) * easeIn(p.s / mg.len) : half;
+    // live[i]: 이 자리에서 i번째 선로가 따로 보이는가(남는 선로에 다 붙었으면 false)
+    const live = mg ? off.map((v, i) => (i >= mg.i0 && i < mg.i0 + mg.to) || Math.abs(v - off[i < mg.i0 ? mg.i0 : mg.i0 + mg.to - 1]) > 0.12) : null;
+    return { off, l: Math.min(-h, off[0] - RAIL_EDGE), r: Math.max(h, off[n - 1] + RAIL_EDGE), live };
   });
-  return { line, secs, total, anchorA: A, anchorB: B };
+  return { line, secs, total, anchorA: A, anchorB: B, merge: mg };
 }
 // 표본 p에서 옆으로 d만큼 간 자리(raw). d < 0 = 왼쪽
 export function railSide(p, d) { return [p.x - p.uz * d, p.z + p.ux * d]; }
 // i번째 선로의 가운데 선(raw [x, z] 목록) — 기차를 달리게 할 때 쓴다
-export function railTrackLine(L, i) { return L.line.map((p, k) => railSide(p, L.secs[k].off[i])); }
+export function railTrackLine(L, i) { const k = railTrackEnd(L, i); return L.line.slice(0, k + 1).map((p, j) => railSide(p, L.secs[j].off[i])); }
+// i번째 선로에서 기차가 옆 선로 기차와 부딪히지 않고 갈 수 있는 마지막 표본 번호(모이는 선로는 붙기 전에서 끝난다)
+export function railTrackEnd(L, i) {
+  const n = L.line.length, mg = L.merge;
+  if (!mg || (i >= mg.i0 && i < mg.i0 + mg.to)) return n - 1;
+  const m = i < mg.i0 ? mg.i0 : mg.i0 + mg.to - 1;
+  let k = 0;
+  while (k < n - 1 && Math.abs(L.secs[k + 1].off[i] - L.secs[k + 1].off[m]) >= 5.2) k++;
+  return k;
+}
 // 자갈 바닥 외곽선(에디터 그림용, raw)
 export function railOutline(L) {
   return [...L.line.map((p, k) => railSide(p, L.secs[k].l)), ...L.line.map((p, k) => railSide(p, L.secs[k].r)).reverse()];
@@ -195,7 +245,9 @@ export function planRailway(r, anchors, { groundRaw, wetAt = () => false, anchor
   const L = railLayout(r, anchors);
   if (!L) return null;
   const n = L.line.length, elev = railVal(r, "elev"), g = L.line.map((p) => groundRaw(p.x, p.z));
-  const wet = L.line.map((p, i) => wetAt(p.x, p.z) || wetAt(...railSide(p, L.secs[i].l)) || wetAt(...railSide(p, L.secs[i].r)));
+  const bZones = Array.isArray(r.bridgeZones) ? r.bridgeZones : [];
+  const inBridgeZone = (x, z) => bZones.some((bz) => Math.hypot(x - bz.x, z - bz.z) <= (bz.r || 60));
+  const wet = L.line.map((p, i) => inBridgeZone(p.x, p.z) || wetAt(p.x, p.z) || wetAt(...railSide(p, L.secs[i].l)) || wetAt(...railSide(p, L.secs[i].r)));
   // 물 위는 앞뒤 땅 높이를 잇는다
   for (let i = 0; i < n; i++) if (wet[i]) {
     let a = i, b = i;
@@ -204,6 +256,12 @@ export function planRailway(r, anchors, { groundRaw, wetAt = () => false, anchor
     const ga = a >= 0 ? g[a] : b < n ? g[b] : g[i], gb = b < n ? g[b] : ga;
     g[i] = ga + ((gb - ga) * (i - a)) / Math.max(1, b - a);
   }
+  // 역 끝 바로 밖(20m 안)의 땅이 역 밑으로 푹 꺼져 있으면(옥수역 밑 둔치) 역 높이로 본다 — 안 그러면 그 앞 선로가 불룩 솟는다
+  [[0, 1, L.anchorA], [n - 1, -1, L.anchorB]].forEach(([i0, d, an]) => {
+    const b = an && anchorBaseY(an);
+    if (b === null || b === undefined) return;
+    for (let k = 0; k < Math.min(n, 6); k++) if (g[i0 + d * k] < b - 3) g[i0 + d * k] = b;
+  });
   const W = Math.round(48 / STEP);
   let y = g.map((_, i) => {
     let s = 0, w = 0;
@@ -222,7 +280,11 @@ export function planRailway(r, anchors, { groundRaw, wetAt = () => false, anchor
   // yA·yB = 역에 붙지 않은 끝의 선로 바닥 높이를 직접 정한 값(우리집 = 0, raw m)
   if (r.bridge) { const pick = (an, v, d) => (!an && Number.isFinite(v) ? v : d), a = pick(L.anchorA, r.yA, y[0]), b = pick(L.anchorB, r.yB, y[n - 1]); y = y.map((_, i) => a + ((b - a) * i) / (n - 1)); return { r, L, y, deck: y.map(() => true), wet, n }; }
   // 경사 제한: 역에 붙은 끝은 그대로 두고 나머지를 누른다
-  const fixA = !!L.anchorA, fixB = !!L.anchorB && !fixA;
+  const both = !!L.anchorA && !!L.anchorB, fixA = !!L.anchorA && !both, fixB = !!L.anchorB && !fixA && !both;
+  if (both) { // 양 끝이 다 역이면 두 끝 높이에서 4% 경사로 닿을 수 있는 범위 안에 먼저 가둔다(그래야 아래에서 눌러도 끝이 안 움직인다)
+    const a = y[0], b = y[n - 1];
+    y = y.map((v, i) => { const q = lim * i, w = lim * (n - 1 - i); return Math.max(a - q, b - w, Math.min(a + q, b + w, v)); });
+  }
   for (let pass = 0; pass < 2; pass++) {
     if (!fixB) for (let i = 1; i < n; i++) y[i] = Math.max(y[i - 1] - lim, Math.min(y[i - 1] + lim, y[i]));
     if (!fixA) for (let i = n - 2; i >= 0; i--) y[i] = Math.max(y[i + 1] - lim, Math.min(y[i + 1] + lim, y[i]));
@@ -286,18 +348,19 @@ export function railTerrainShapes(plan) {
   }
   return out;
 }
-// 울타리 토막(FENCES와 같은 모양). crossing[i] = 그 표본이 도로 건널목인가 → 건널목은 비운다
-export function railFences(plan, crossing, worldScale) {
+// 울타리 토막(FENCES와 같은 모양). crossing[i] = 그 표본이 도로 건널목인가 → 건널목·간이역 승강장 자리는 비운다
+export function railFences(plan, crossing, worldScale, skipZones = []) {
   const { r, L, y, deck, n } = plan, type = railVal(r, "fence"), side = railVal(r, "fenceSide"), out = [];
   if (!type || type === "none") return out;
+  const skip = (k) => crossing[k] || (skipZones.length > 0 && skipZones.some((z) => Math.hypot(L.line[k].x - z.x, L.line[k].z - z.z) <= z.r));
   [[-1, "left"], [1, "right"]].forEach(([sg, nm]) => {
     if (side !== "both" && side !== nm) return;
     const q = (k) => railSide(L.line[k], sg < 0 ? L.secs[k].l - FENCE_OUT : L.secs[k].r + FENCE_OUT);
     let i = 0;
     while (i < n - 1) {
-      if (crossing[i] || crossing[i + 1]) { i++; continue; }
+      if (skip(i) || skip(i + 1)) { i++; continue; }
       let j = i + 1;
-      while (j < n - 1 && j - i < 8 && !crossing[j + 1]) {
+      while (j < n - 1 && j - i < 8 && !skip(j + 1)) {
         const a = q(i), b = q(j + 1), m = q((i + j + 1) >> 1), l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
         if (Math.abs((m[0] - a[0]) * (b[1] - a[1]) - (m[1] - a[1]) * (b[0] - a[0])) / l > 0.2) break;
         j++;
@@ -396,6 +459,15 @@ export function buildRailway(plan, crossing, { THREE, worldScale: W, addMesh, gr
         const h = RAIL_TOP - 0.05;
         strip("board", i, a.l, a.r, b.l, b.r, h, h, [[a.l / 3, v0 / 3], [a.r / 3, v0 / 3], [b.r / 3, v1 / 3], [b.l / 3, v1 / 3]]);
       } else {
+        if (a.live) {
+          // 모이는 구간: 자갈을 통째로 깔고 침목은 그 위에 얇게 겹쳐 놓는다
+          strip("ballast", i, a.l, a.r, b.l, b.r, BED_Y - 0.03, BED_Y - 0.03, [[a.l / 5, v0 / 5], [a.r / 5, v0 / 5], [b.r / 5, v1 / 5], [b.l / 5, v1 / 5]]);
+          for (let t = 0; t < nT; t++) {
+            if (!a.live[t] && !b.live[t]) continue;
+            const h = BED_Y + 0.012 * (3 - Math.abs(t - (nT - 1) / 2)) + (t % 2 ? 0.004 : 0);
+            strip("sleeper", i, a.off[t] - SLEEPER_HALF, a.off[t] + SLEEPER_HALF, b.off[t] - SLEEPER_HALF, b.off[t] + SLEEPER_HALF, h, h, [[0, v0 / 3.6], [1, v0 / 3.6], [1, v1 / 3.6], [0, v1 / 3.6]]);
+          }
+        } else {
         const ea = [a.l], eb = [b.l];
         for (let t = 0; t < nT; t++) { ea.push(a.off[t] - SLEEPER_HALF, a.off[t] + SLEEPER_HALF); eb.push(b.off[t] - SLEEPER_HALF, b.off[t] + SLEEPER_HALF); }
         ea.push(a.r); eb.push(b.r);
@@ -404,10 +476,12 @@ export function buildRailway(plan, crossing, { THREE, worldScale: W, addMesh, gr
           if (k % 2) strip("sleeper", i, ea[k], ea[k + 1], eb[k], eb[k + 1], BED_Y, BED_Y, [[0, v0 / 3.6], [1, v0 / 3.6], [1, v1 / 3.6], [0, v1 / 3.6]]);
           else strip("ballast", i, ea[k], ea[k + 1], eb[k], eb[k + 1], BED_Y, BED_Y, [[ea[k] / 5, v0 / 5], [ea[k + 1] / 5, v0 / 5], [eb[k + 1] / 5, v1 / 5], [eb[k] / 5, v1 / 5]]);
         }
+        }
         strip("ballast", i, a.l - 0.6, a.l, b.l - 0.6, b.l, -0.05, BED_Y, [[0, v0 / 5], [0.15, v0 / 5], [0.15, v1 / 5], [0, v1 / 5]]);
         strip("ballast", i, a.r, a.r + 0.6, b.r, b.r + 0.6, BED_Y, -0.05, [[0, v0 / 5], [0.15, v0 / 5], [0.15, v1 / 5], [0, v1 / 5]]);
       }
       for (let t = 0; t < nT; t++) for (const g of [-RAIL_GAUGE / 2, RAIL_GAUGE / 2]) {
+        if (a.live && !a.live[t] && !b.live[t]) continue;
         const p = a.off[t] + g, q = b.off[t] + g, w = 0.07, h0 = BED_Y, h1 = RAIL_TOP;
         strip("railTop", i, p - w, p + w, q - w, q + w, h1, h1);
         if (!cr) {
@@ -433,6 +507,7 @@ export function buildRailway(plan, crossing, { THREE, worldScale: W, addMesh, gr
       const every = 13; // 표본 13개 ≈ 52m
       for (let i = c0; i < c1; i++) {
         if (i % every !== 6 || crossing[i] || inTruss(i)) continue;
+        if (L.line[i].s < (L.anchorA?.noPole || 0) || L.total - L.line[i].s < (L.anchorB?.noPole || 0)) continue;
         const a = L.secs[i], l = a.l + 0.7, rr = a.r - 0.7, H = 10.6, B = 9.4;
         if (a.off[0] - l < 1.9 || rr - a.off[nT - 1] < 1.9) { /* 폭이 좁으면 바깥 */ }
         const pl = Math.min(l, a.off[0] - 2.6), pr = Math.max(rr, a.off[nT - 1] + 2.6);
@@ -440,9 +515,10 @@ export function buildRailway(plan, crossing, { THREE, worldScale: W, addMesh, gr
         box("pole", at(i, pl, B), at(i, pr, B), 0.16, 0.16); box("pole", at(i, pl, B + 0.95), at(i, pr, B + 0.95), 0.16, 0.16);
         const m = Math.max(2, Math.round((pr - pl) / 1.8));
         for (let k = 0; k < m; k++) box("pole", at(i, pl + ((pr - pl) * k) / m, k % 2 ? B + 0.95 : B), at(i, pl + ((pr - pl) * (k + 1)) / m, k % 2 ? B : B + 0.95), 0.1, 0.1);
-        a.off.forEach((d) => box("pole", at(i, d, B), at(i, d, 7.4), 0.09, 0.09));
+        a.off.forEach((d, t) => (a.live && !a.live[t]) || box("pole", at(i, d, B), at(i, d, 7.4), 0.09, 0.09));
       }
       for (let i = c0; i < c1; i++) for (let t = 0; t < nT; t++) {
+        if (L.secs[i].live && !L.secs[i].live[t]) continue;
         const p = L.secs[i].off[t], q = L.secs[i + 1].off[t], sag = (k) => 7.9 + 1.2 * Math.pow(Math.abs((((k - 6) / every) % 1 + 1) % 1 - 0.5) * 2, 2);
         wires.push(...at(i, p, 7.4), ...at(i + 1, q, 7.4), ...at(i, p, sag(i)), ...at(i + 1, q, sag(i + 1)));
         if (i % 3 === 0) wires.push(...at(i, p, 7.4), ...at(i, p, sag(i)));
@@ -465,3 +541,236 @@ export function buildRailway(plan, crossing, { THREE, worldScale: W, addMesh, gr
     addMesh(m);
   }
 }
+
+// ── 🪨 간이역 승강장(플랫폼 돌멩이 1동) 생성: 한남역·서빙고역·이촌역·남영역 등 ──
+// 선로 곡선·경사를 그대로 따라가는 복선 상대식 돌/콘크리트 승강장 + 노란 안전선 + 진입 경사로 + 역명판.
+// 같은 이름의 실제 역 GLB(PLACES)가 이미 있으면 자동으로 생략한다.
+export function filterActiveSimpleStations(simpleStations, places) {
+  const glbNames = new Set(
+    (places || [])
+      .filter((p) => p.model && /place_/.test(p.model) && !/왕십리역3|상왕십리역2|신금호역5/.test(p.model))
+      .flatMap((p) => [p.name, p.station, p.station ? `${p.station}역` : ""].filter(Boolean))
+  );
+  return (simpleStations || []).filter((st) => !glbNames.has(st.name) && !glbNames.has(st.station));
+}
+
+export function buildSimpleStationPlatforms(railPlans, simpleStations, places, { THREE, worldScale: W, addMesh, groundRaw }) {
+  const active = filterActiveSimpleStations(simpleStations, places);
+  const walkPlatforms = [];
+  if (!active.length || !railPlans?.length) return walkPlatforms;
+
+  const stoneTopMat = new THREE.MeshStandardMaterial({ color: 0xc2bfb7, roughness: 0.9, metalness: 0.04 });
+  const stoneSideMat = new THREE.MeshStandardMaterial({ color: 0x7b7871, roughness: 0.94, metalness: 0.03 });
+  const yellowMat = new THREE.MeshStandardMaterial({ color: 0xe6b800, roughness: 0.78, metalness: 0.05 });
+  const poleMat = new THREE.MeshStandardMaterial({ color: 0x3b424c, roughness: 0.55, metalness: 0.45 });
+
+  function makeSignTexture(st) {
+    if (typeof document === "undefined") return null;
+    const c = document.createElement("canvas");
+    c.width = 512; c.height = 192;
+    const g = c.getContext("2d");
+    g.fillStyle = "#ffffff"; g.fillRect(0, 0, 512, 192);
+    g.fillStyle = st.color || "#77C4A3"; g.fillRect(0, 0, 512, 34);
+    g.fillRect(0, 166, 512, 26);
+    g.strokeStyle = "#2b3445"; g.lineWidth = 8; g.strokeRect(4, 4, 504, 184);
+    g.fillStyle = "#18202c";
+    g.font = "bold 76px 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif";
+    g.textAlign = "center"; g.textBaseline = "middle";
+    g.fillText(st.name, 256, 102);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+    return tex;
+  }
+
+  // 삼각형 조각을 누적하는 간단 빌더
+  const makeBag = () => ({ p: [], n: [], u: [], i: [] });
+  const addQuad = (b, v0, v1, v2, v3, nx, ny, nz) => {
+    const base = b.p.length / 3;
+    for (const v of [v0, v1, v2, v3]) { b.p.push(v[0] * W, v[1] * W, v[2] * W); b.n.push(nx, ny, nz); }
+    b.u.push(0, 0, 1, 0, 1, 1, 0, 1);
+    b.i.push(base, base + 1, base + 2, base, base + 2, base + 3);
+  };
+  const flushBag = (b, mat, name) => {
+    if (!b.i.length) return;
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.Float32BufferAttribute(b.p, 3));
+    geo.setAttribute("normal", new THREE.Float32BufferAttribute(b.n, 3));
+    geo.setAttribute("uv", new THREE.Float32BufferAttribute(b.u, 2));
+    geo.setIndex(b.i);
+    geo.computeVertexNormals();
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.name = name;
+    mesh.receiveShadow = true;
+    mesh.castShadow = true;
+    addMesh(mesh);
+  };
+
+  const PLAT_H = RAIL_TOP + 1.55; // 레일 바닥 기준 승강장 윗면 높이(열차 출입문 바닥과 일치)
+  const PLAT_BOT = -2.8;          // 지형 경사에 뜨지 않게 아래로 넉넉히 묻는다
+  const TRACK_CLEAR = 2.48;       // 가장 바깥 선로 중심 → 승강장 안쪽 끝(열차 반폭 2.34m + 14cm 여유)
+  const YELLOW_W = 0.34;
+
+  const topBag = makeBag(), sideBag = makeBag(), yelBag = makeBag();
+
+  for (const st of active) {
+    // 가장 가까운 railPlan 및 표본 위치 찾기
+    let bestPlan = null, bestIdx = -1, bestD = Infinity;
+    for (const rp of railPlans) {
+      const L = rp.plan?.L;
+      if (!L) continue;
+      for (let k = 0; k < L.line.length; k++) {
+        const d = Math.hypot(L.line[k].x - st.x, L.line[k].z - st.z);
+        if (d < bestD) { bestD = d; bestPlan = rp.plan; bestIdx = k; }
+      }
+    }
+    if (!bestPlan || bestD > 55) continue;
+
+    const { L, y, n } = bestPlan;
+    const halfLen = (st.len || 185) / 2;
+    const platW = st.width || 4.8;
+    const sCenter = L.line[bestIdx].s;
+    let i0 = bestIdx, i1 = bestIdx;
+    while (i0 > 0 && sCenter - L.line[i0].s < halfLen) i0--;
+    while (i1 < n - 1 && L.line[i1].s - sCenter < halfLen) i1++;
+    if (i1 - i0 < 2) continue;
+
+    // 양쪽 바깥 상대식 승강장 (sg = -1 왼쪽, +1 오른쪽)
+    for (const sg of [-1, 1]) {
+      const segWalk = [];
+      const edgeOff = (k) => {
+        const sec = L.secs[k];
+        // 살아 있는 선로 중 가장 바깥쪽 선로 중심
+        let outTrack = sg < 0 ? Infinity : -Infinity;
+        for (let t = 0; t < sec.off.length; t++) {
+          if (sec.live && !sec.live[t]) continue;
+          if (sg < 0) outTrack = Math.min(outTrack, sec.off[t]);
+          else outTrack = Math.max(outTrack, sec.off[t]);
+        }
+        const inner = outTrack + sg * TRACK_CLEAR;
+        const outer = inner + sg * platW;
+        return [inner, outer];
+      };
+
+      for (let k = i0; k < i1; k++) {
+        const pA = L.line[k], pB = L.line[k + 1];
+        const [inA, outA] = edgeOff(k);
+        const [inB, outB] = edgeOff(k + 1);
+        const yA = y[k] + PLAT_H, yB = y[k + 1] + PLAT_H;
+        const bA = y[k] + PLAT_BOT, bB = y[k + 1] + PLAT_BOT;
+
+        const aIn = railSide(pA, inA), aOut = railSide(pA, outA);
+        const bIn = railSide(pB, inB), bOut = railSide(pB, outB);
+        // 윗면(돌/콘크리트 바닥) — 반시계(+Y 법선)
+        const v0 = [aIn[0], yA, aIn[1]], v1 = [aOut[0], yA, aOut[1]], v2 = [bOut[0], yB, bOut[1]], v3 = [bIn[0], yB, bIn[1]];
+        if (sg > 0) addQuad(topBag, v0, v3, v2, v1, 0, 1, 0);
+        else addQuad(topBag, v0, v1, v2, v3, 0, 1, 0);
+
+        // 노란 안전선(선로 쪽 끝 0.34m 띠)
+        const yInA = railSide(pA, inA + sg * 0.14), yOutA = railSide(pA, inA + sg * (0.14 + YELLOW_W));
+        const yInB = railSide(pB, inB + sg * 0.14), yOutB = railSide(pB, inB + sg * (0.14 + YELLOW_W));
+        const q0 = [yInA[0], yA + 0.025, yInA[1]], q1 = [yOutA[0], yA + 0.025, yOutA[1]], q2 = [yOutB[0], yB + 0.025, yOutB[1]], q3 = [yInB[0], yB + 0.025, yInB[1]];
+        if (sg > 0) addQuad(yelBag, q0, q3, q2, q1, 0, 1, 0);
+        else addQuad(yelBag, q0, q1, q2, q3, 0, 1, 0);
+
+        // 안쪽(선로 쪽) 옆면 & 바깥쪽 옆면
+        const aInB = [aIn[0], bA, aIn[1]], bInB = [bIn[0], bB, bIn[1]];
+        const aOutB = [aOut[0], bA, aOut[1]], bOutB = [bOut[0], bB, bOut[1]];
+        if (sg > 0) {
+          addQuad(sideBag, v0, aInB, bInB, v3, 0, 0, 0);
+          addQuad(sideBag, v2, bOutB, aOutB, v1, 0, 0, 0);
+        } else {
+          addQuad(sideBag, v3, bInB, aInB, v0, 0, 0, 0);
+          addQuad(sideBag, v1, aOutB, bOutB, v2, 0, 0, 0);
+        }
+        // 앞·뒤 마구리 벽
+        if (k === i0) {
+          if (sg > 0) addQuad(sideBag, v1, aOutB, aInB, v0, 0, 0, 0);
+          else addQuad(sideBag, v0, aInB, aOutB, v1, 0, 0, 0);
+        }
+        if (k === i1 - 1) {
+          if (sg > 0) addQuad(sideBag, v3, bInB, bOutB, v2, 0, 0, 0);
+          else addQuad(sideBag, v2, bOutB, bInB, v3, 0, 0, 0);
+        }
+
+        // 빠른 도보 바닥 판정용 구간(사각형 중심/축/반폭/높이)
+        const mx = (aIn[0] + aOut[0] + bIn[0] + bOut[0]) * 0.25;
+        const mz = (aIn[1] + aOut[1] + bIn[1] + bOut[1]) * 0.25;
+        const dx = pB.x - pA.x, dz = pB.z - pA.z, segL = Math.hypot(dx, dz) || 1;
+        segWalk.push({
+          mx, mz,
+          ux: dx / segL, uz: dz / segL,
+          halfL: segL * 0.52,
+          halfW: platW * 0.52,
+          topY: (yA + yB) * 0.5,
+        });
+      }
+
+      // 승강장 가운데 바깥쪽에 땅에서 올라올 수 있는 완만한 진입 경사로(폭 3.6m, 길이 13m)
+      const pM = L.line[bestIdx];
+      const [, outM] = edgeOff(bestIdx);
+      const topYM = y[bestIdx] + PLAT_H;
+      // 바깥쪽 법선 = sg * (-pM.uz, pM.ux)
+      const ox = -pM.uz * sg, oz = pM.ux * sg;
+      const rampLen = 13, rampHalfW = 1.8;
+      const rStart = railSide(pM, outM);
+      const rEnd = [rStart[0] + ox * rampLen, rStart[1] + oz * rampLen];
+      const groundEndY = groundRaw ? Math.min(topYM - 0.4, groundRaw(rEnd[0], rEnd[1]) - 0.1) : (y[bestIdx] - 0.1);
+      const p0 = [rStart[0] - pM.ux * rampHalfW, topYM, rStart[1] - pM.uz * rampHalfW];
+      const p1 = [rStart[0] + pM.ux * rampHalfW, topYM, rStart[1] + pM.uz * rampHalfW];
+      const p2 = [rEnd[0] + pM.ux * rampHalfW, groundEndY, rEnd[1] + pM.uz * rampHalfW];
+      const p3 = [rEnd[0] - pM.ux * rampHalfW, groundEndY, rEnd[1] - pM.uz * rampHalfW];
+      if (sg > 0) addQuad(topBag, p0, p1, p2, p3, 0, 1, 0);
+      else addQuad(topBag, p1, p0, p3, p2, 0, 1, 0);
+      // 경사로 옆면
+      const p0b = [p0[0], groundEndY - 1.5, p0[2]], p1b = [p1[0], groundEndY - 1.5, p1[2]];
+      const p2b = [p2[0], groundEndY - 1.5, p2[2]], p3b = [p3[0], groundEndY - 1.5, p3[2]];
+      addQuad(sideBag, p0, p3, p3b, p0b, 0, 0, 0);
+      addQuad(sideBag, p2, p1, p1b, p2b, 0, 0, 0);
+
+      // 간단한 역명판(기둥 2개 + 양면 표지판) — 열차 창밖에서도 역 이름이 바로 보인다
+      const signPos = railSide(pM, outM - sg * (platW * 0.48));
+      const signTex = makeSignTexture(st);
+      if (signTex) {
+        const signGroup = new THREE.Group();
+        signGroup.name = `간이역_표지_${st.name}_${sg > 0 ? "R" : "L"}`;
+        signGroup.position.set(signPos[0] * W, topYM * W, signPos[1] * W);
+        signGroup.rotation.y = Math.atan2(pM.ux, pM.uz);
+        const board = new THREE.Mesh(
+          new THREE.BoxGeometry(0.14 * W, 1.05 * W, 2.9 * W),
+          [
+            new THREE.MeshBasicMaterial({ map: signTex }),
+            new THREE.MeshBasicMaterial({ map: signTex }),
+            poleMat, poleMat, poleMat, poleMat,
+          ]
+        );
+        board.position.y = 2.65 * W;
+        board.userData.noCollide = true;
+        const legGeo = new THREE.CylinderGeometry(0.06 * W, 0.06 * W, 2.65 * W, 6);
+        for (const lz of [-0.95, 0.95]) {
+          const leg = new THREE.Mesh(legGeo, poleMat);
+          leg.position.set(0, 1.32 * W, lz * W);
+          leg.userData.noCollide = true;
+          signGroup.add(leg);
+        }
+        signGroup.add(board);
+        addMesh(signGroup);
+      }
+
+      walkPlatforms.push({
+        name: st.name,
+        cx: pM.x, cz: pM.z,
+        radius: halfLen + platW + rampLen + 10,
+        segs: segWalk,
+        ramp: { sx: rStart[0], sz: rStart[1], ox, oz, ux: pM.ux, uz: pM.uz, len: rampLen, halfW: rampHalfW + 0.35, y0: topYM, y1: groundEndY },
+      });
+    }
+  }
+
+  flushBag(topBag, stoneTopMat, "간이역_승강장바닥");
+  flushBag(sideBag, stoneSideMat, "간이역_승강장옆면");
+  flushBag(yelBag, yellowMat, "간이역_안전선");
+
+  return walkPlatforms;
+}
+

@@ -954,7 +954,7 @@ export async function createCityFill(opts) {
         if (x < x0 || x >= x0 + CH || z < z0 || z >= z0 + CH) continue;
         if (r() > 0.86) continue;
         if (landuse(x, z) !== FOREST) continue;
-        if (!isFree(x, z) || nearRoad(x, z, 1.5, "edge") || nearAlley(x, z, A_PAVE + 1.2)) continue;
+        if (!isFree(x, z) || noFillAt(x, z) === 2 || nearRoad(x, z, 1.5, "edge") || nearAlley(x, z, A_PAVE + 1.2)) continue;
         const o = makeObb(x, z, 1.5, 1.5, 0);
         if (obbBlocked(o)) continue;
         const pine = r() < 0.3;
