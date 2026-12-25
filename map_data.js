@@ -73,7 +73,7 @@ export const PLACES = [
   { id: 207, name: "", floors: 4, type: "식당", x: -589, z: 38.6, model: "models/place_KFC블록.glb", rotationDeg: 0, terrain: "baked" },
   { id: 208, name: "", floors: 4, type: "편의점", x: -545.9, z: 49.1, model: "models/place_신금호역남동블록.glb", rotationDeg: 0, terrain: "baked" },
   { id: 209, name: "홈플러스익스프레스", floors: 5, type: "중형마트", x: -456.2, z: 12.9, model: "models/place_홈플러스익스프레스.glb", rotationDeg: 15.7, scaleRatio: 1.3 },
-  { id: 210, name: "", floors: 5, type: "기타", x: -618.2, z: -65.6, model: "models/place_경찰서.glb", rotationDeg: -2, scaleRatio: 1.2 },
+  { id: 210, name: "", floors: 5, type: "기타", x: -630, z: -72, model: "models/place_금호파출소블록.glb", rotationDeg: 0, terrain: "baked" },
   { id: 211, name: "신금호역", floors: 1, type: "지하철역", x: -585.8, z: 19, model: "models/place_신금호역5.glb", rotationDeg: 166.5, station: "신금호", line: "5호선" },
   { id: 212, name: "", floors: 15, type: "기타", x: -550.68, z: -113.52, model: "models/place_신금호역3번출구블록.glb", rotationDeg: 0, terrain: "baked" },
   { id: 217, name: "금호1가동 주민센터", floors: 5, type: "아파트", x: -353.6, z: -73.6, model: "models/place_금호1가동주민센터.glb", rotationDeg: 31.6, scaleRatio: 1.5 },
@@ -121,7 +121,7 @@ export const PLACES = [
   { id: 291, name: "", floors: 1, type: "버스정류장", x: -642.4, z: 304.5, model: "models/asset_버스정류장.glb", rotationDeg: -90.1, stopId: "04741" },
   { id: 292, name: "", floors: 1, type: "버스정류장", x: -642.7, z: 401.1, model: "models/asset_버스정류장.glb", rotationDeg: -90.1, stopId: "04667" },
   { id: 293, name: "", floors: 1, type: "버스정류장", x: -657.7, z: 419.3, model: "models/asset_버스정류장.glb", rotationDeg: 89.9, stopId: "04551" },
-  { id: 294, name: "", floors: 1, type: "버스정류장", x: -599, z: -38.9, model: "models/asset_버스정류장.glb", rotationDeg: 87, stopId: "04536" },
+  { id: 294, name: "", floors: 1, type: "버스정류장", x: -588, z: -62, model: "models/asset_버스정류장.glb", rotationDeg: 87, stopId: "04536" },
   { id: 295, name: "", floors: 1, type: "버스정류장", x: -560.7, z: -293.2, model: "models/asset_버스정류장.glb", rotationDeg: -77.8, stopId: "04143" },
   { id: 296, name: "", floors: 1, type: "버스정류장", x: -595.5, z: -197.3, model: "models/asset_버스정류장.glb", rotationDeg: 87, stopId: "04146" },
   { id: 297, name: "", floors: 1, type: "버스정류장", x: -670.4, z: -379.1, model: "models/asset_버스정류장.glb", rotationDeg: -160.2, stopId: "04529" },
@@ -489,7 +489,8 @@ export const ROAD_SEGMENTS = [
   { a: [-649.9, 284.9], b: [-650.3, 456.6], width: 10, sidewalk: 10, kind: "school", signalB: false },
   { a: [95.5, -96.5], b: [77.6, -126.1], width: 10, curve: [98.4, -110.1], sidewalk: 5 },
   { a: [-400.5, 153.3], b: [-374.6, 136.9], width: 18, sidewalk: 12, lanes: 2 },
-  { a: [-577.3, -258], b: [-577.3, -120.2], width: 30, sidewalk: 9 },
+  { a: [-577.3, -258], b: [-577.3, -172], width: 30, sidewalk: 9 },
+  { a: [-577.3, -172], b: [-573.3, -129.6], width: 24, sidewalk: 9, lanes: 6 },
   { a: [-577.3, -258], b: [-606.2, -382.3], width: 30, curve: [-577.6, -318], sidewalk: 9 },
   { a: [-641.2, -469], b: [-714.7, -614.3], width: 30, curve: [-691.8, -537.2], sidewalk: 5 },
   { a: [-727, -833.4], b: [-787.7, -915.3], width: 30, curve: [-724.8, -898.2] },
@@ -559,8 +560,11 @@ export const ROAD_SEGMENTS = [
   { a: [-649.3, 472.4], b: [-663.4, 708.1], width: 10, curve: [-647.9, 504.5], sidewalk: 10, kind: "school" },
   { a: [-588.2, -16.1], b: [-563.3, -10.2], width: 10, curve: [-576.4, -13.5], sidewalk: 10, crosswalkB: true },
   { a: [-588.2, -16.1], b: [-582, -29], width: 20, sidewalk: 10 },
-  { a: [-668.2, -34.9], b: [-577.3, -120.2], width: 9, curve: [-658.4, -102], sidewalk: 4 },
-  { a: [-577.3, -120.2], b: [-582, -29], width: 30, sidewalk: 9 },
+  { a: [-668.2, -34.9], b: [-659.8, -68.9], width: 8, curve: [-670.4, -54.4], sidewalk: 1.2 },
+  { a: [-659.8, -68.9], b: [-637.4, -99.5], width: 8, sidewalk: 1.2 },
+  { a: [-637.4, -99.5], b: [-573.3, -129.6], width: 8, curve: [-630.3, -109.2], sidewalk: 1.2 },
+  { a: [-573.3, -129.6], b: [-574, -52], width: 22, sidewalk: 8.5 },
+  { a: [-574, -52], b: [-582, -29], width: 22, sidewalk: 8.5 },
   { a: [796.2, -534.5], b: [867.3, -573.3], width: 20, curve: [822.4, -556], sidewalk: 10, lanes: 4 },
   { a: [-822.1, -368.7], b: [-720.9, -373.9], width: 10, curve: [-785.3, -398.2], sidewalk: 5 },
   { a: [-720.9, -373.9], b: [-675.3, -385.1], width: 10, curve: [-701, -371.6], sidewalk: 5 },
@@ -1312,7 +1316,7 @@ export const TERRAIN_SHAPES = [
 // 교차로 구역 — 신금호역 교차로처럼 도로 여러 개가 넓게 모이는 복잡한 다지 교차로를 하나의 구역으로 묶는다.
 // map_editor.html의 "⭕ 교차로 구역"으로 원형(8각형) 생성 후 꼭짓점을 끌어 원하는 모양으로 조절할 수 있다.
 export const INTERSECTION_ZONES = [
-  { name: "신금호역 교차로", sidewalk: 10, pts: [[-534.4, -5.9], [-559.2, 16.2], [-572.8, 15.5], [-595.7, 14.4], [-607, 13], [-598.5, -14], [-600.4, -36.4], [-596.9, -47.1], [-563.2, -46.4], [-533.5, -41.6]] },
+  { name: "신금호역 교차로", sidewalk: 10, pts: [[-534.4, -5.9], [-559.2, 16.2], [-572.8, 15.5], [-595.7, 14.4], [-607, 13], [-598.5, -14], [-597.5, -21], [-591, -34], [-586.5, -47.1], [-563.2, -46.4], [-533.5, -41.6]] },
 ];
 
 // 아파트 단지(지상) 구역 — map_editor.html의 "🅿️ 아파트 단지"로 다룬다.
