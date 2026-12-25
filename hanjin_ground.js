@@ -13,6 +13,7 @@ import { KUKDONG_GROUND } from "./kukdong_ground_data.js?v=20261225g";
 
 import { NAMSAN_GROUND as N } from "./namsan_ground_data.js?v=20261226v"; // 남산 정상(N서울타워)
 import { GEUMBUK_GROUND as B } from "./geumbuk_ground_data.js?v=20261225g"; // 금북초 블록
+import { BANYAN_BOX, banyanInside, banyanGroundY, banyanRegion } from "./banyan_ground.js?v=20261225a"; // 반얀트리 서울 둘레(비탈·길 높이)
 
 async function unzip(b64) {
   const bin = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
@@ -72,7 +73,7 @@ export function geumbukInside(x, z) {
 const gbAt = (F, x, z) => bil(F, bcols, brows, (x - bx) / bc, (z - bz) / bc);
 // 땅 메시를 얼마나 잘게 나눌지 정하는 영역 번호: 둘레 근처는 옹벽처럼(-6), 안쪽은 높이 0.7m마다 다른 번호
 export function geumbukRegion(x, z) {
-  if (!geumbukInside(x, z)) return null;
+  if (!geumbukInside(x, z)) return banyanRegion(x, z);
   for (const [dx, dz] of [[2, 0], [-2, 0], [0, 2], [0, -2]]) if (!geumbukInside(x + dx, z + dz)) return -6;
   return -100 - Math.round((gbAt(BG, x, z) + 30) / 0.7);
 }
@@ -83,7 +84,7 @@ function bil(F, cols, rows, u, v) {
   return (F[i] * (1 - p) + F[i + 1] * p) * (1 - q) + (F[i + cols] * (1 - p) + F[i + cols + 1] * p) * q;
 }
 const HJ_BOX = O ? [ox, oz, ox + (ocols - 1) * oc, oz + (orows - 1) * oc] : null; // raw
-export const TOWN_BOXES = [HJ_BOX, ...INNER.map((t) => t.box), GB_BOX, NAMSAN_BOX].filter(Boolean); // 단지별 네모(raw)
+export const TOWN_BOXES = [HJ_BOX, ...INNER.map((t) => t.box), GB_BOX, NAMSAN_BOX, BANYAN_BOX].filter(Boolean); // 단지별 네모(raw)
 export const HANJIN_EDGE = D.edge.map(([t, s]) => [fx + fk * t, fz + fk * s]); // 단지 둘레(raw)
 const bitAt = (B, x, z) => {
   if (!O) return false;
@@ -112,13 +113,15 @@ export function townEdgeHit(px, pz, qx, qz) {
 }
 const inBox = (x, z) => O && x >= HJ_BOX[0] && x <= HJ_BOX[2] && z >= HJ_BOX[1] && z <= HJ_BOX[3];
 export function hanjinWeight(x, z) {
-  if (innerAt(x, z) || geumbukInside(x, z) || inNamsan(x, z)) return 1;
+  if (innerAt(x, z) || geumbukInside(x, z) || inNamsan(x, z) || banyanInside(x, z)) return 1;
   if (!inBox(x, z)) return 0;
   return hanjinInside(x, z) ? 1 : bil(WT, ocols, orows, (x - ox) / oc, (z - oz) / oc);
 }
 export function hanjinOuterY(x, z, base) {
   if (geumbukInside(x, z)) return gbAt(BF, x, z);
   if (inNamsan(x, z)) return namsanY(x, z, base);
+  const by = banyanGroundY(x, z);
+  if (by !== null) return by;
   if (!inBox(x, z)) return base;
   const u = (x - ox) / oc, v = (z - oz) / oc, w = bil(WT, ocols, orows, u, v);
   return w > 0 ? base + (bil(O, ocols, orows, u, v) - base) * w : base;
@@ -134,6 +137,8 @@ export function townFloorY(x, z) {
 }
 export function hanjinGroundY(x, z, base) {
   if (geumbukInside(x, z)) return gbAt(BG, x, z);
+  const by = banyanGroundY(x, z);
+  if (by !== null) return by;
   const t = innerAt(x, z);
   if (t) return t.low(x, z);
   if (inNamsan(x, z)) return namsanY(x, z, base) - (INNER.some((q) => q.outline(x, z)) ? 0.1 : 0);

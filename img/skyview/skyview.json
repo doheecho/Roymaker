@@ -2351,6 +2351,14 @@
   "width": 15.167,
   "depth": 17.083
  },
+ "models/place_반얀트리서울.glb": {
+  "file": "img/skyview/place_반얀트리서울.webp",
+  "hash": "3911add6c9",
+  "minX": -229.242,
+  "minZ": -184.608,
+  "width": 681.826,
+  "depth": 474.352
+ },
  "models/place_베스킨라빈스.glb": {
   "file": "img/skyview/place_베스킨라빈스.webp",
   "hash": "0371e9da7d",
