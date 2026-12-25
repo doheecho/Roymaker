@@ -207,6 +207,14 @@
   "width": 18875.449,
   "depth": 25657.248
  },
+ "models/GameMap_ngii_west.glb": {
+  "file": "img/skyview/GameMap_ngii_west.webp",
+  "hash": "f4dbb59442",
+  "minX": -26619.696,
+  "minZ": -17263.143,
+  "width": 20211.505,
+  "depth": 25656.919
+ },
  "models/Geumho_2Story_Commercial_NorthDoors.glb": {
   "file": "img/skyview/Geumho_2Story_Commercial_NorthDoors.webp",
   "hash": "79035bdf1d",
