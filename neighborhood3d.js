@@ -9,8 +9,8 @@ import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
-import { TOWN_LANES } from "./town_lanes.js?v=20261226a"; // 아파트 단지 안 차 길
-import * as MAP_DATA from "./map_data.js?v=20261227b";
+import { TOWN_LANES } from "./town_lanes.js?v=20261227s"; // 아파트 단지 안 차 길
+import * as MAP_DATA from "./map_data.js?v=20261227s";
 import { RIVERS, RIVER_BANK_ABOVE, RIVER_BED_BELOW } from "./river_data.js?v=20261207c";
 import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D, isElevatedRoad, roadOneway } from "./road_markings.js?v=20261226k";
 import { FENCE_TYPES, DEFAULT_FENCE_TYPE } from "./fence_types.js?v=20261224a";
@@ -25,7 +25,7 @@ import { buildAptComplexes, getLowAptKit } from "./apt_complexes.js?v=20261220a"
 import * as RAIL from "./railway.js?v=20261226o";
 import { createTrainSystem, TRAIN_MODEL_SCALE } from "./trains.js?v=20261227b";
 import { placeWalks } from "./glb_walks.js?v=20261224b";
-import { TOWN_BOXES, HANJIN_EDGE, hanjinWeight, hanjinGroundY, hanjinOuterY, hanjinInside, hanjinOutline, townEdgeHit, townFloorY, geumbukRegion } from "./hanjin_ground.js?v=20261227a"; // 행당한진타운·행당대림아파트 둘레 땅 높이
+import { TOWN_BOXES, HANJIN_EDGE, hanjinWeight, hanjinGroundY, hanjinOuterY, hanjinInside, hanjinOutline, townEdgeHit, townFloorY, geumbukRegion } from "./hanjin_ground.js?v=20261227s"; // 행당한진타운·행당대림아파트 둘레 땅 높이
 
 let bgHouseSystem = null;
 let cityFill = null; // 캐릭터 주변을 실제 성동구처럼 자동으로 채우는 시스템(city_fill.js)
@@ -106,7 +106,7 @@ function loadOfficeKit() {
   ...FILL_ZONES.filter((z) => z.style === "oldapt").map((z, i) => ({ name: z.name || `구축 대단지 ${i + 1}`, style: "oldapt", seed: Number.isFinite(z.seed) ? z.seed : 200 + i, pts: z.pts })),
 ];
 
-const ASSET_VERSION = "20261227a";
+const ASSET_VERSION = "20261227s";
 // 캐릭터·동작 묶음 glb(char_*.glb)만 따로 올리는 버전 — 12월 12~13일에 자동 최적화로 파일이 바뀌었는데
 // 위 ASSET_VERSION이 그대로라 폰에 예전 파일이 캐시로 남을 수 있었다. 캐릭터 파일을 바꾸면 이것만 올린다.
 const CHAR_ASSET_VERSION = "20261222a";
@@ -597,7 +597,7 @@ function normalFogCamForViewDistance(m) {
 // 그 glb를 올려 둔 107동 자리 하나뿐이다. 가장 먼 모서리인 106동 쪽은 그 기준점에서 약
 // 323m 떨어져 있어서 기본 300m 범위를 살짝 넘어 — 106동 쪽에 서면 주변은 다 보이는데 이
 // 건물(모델+플레이스홀더)만 통째로 사라진다. 이 동만 범위를 여유 있게 늘려서 해결한다.
-const VISIBLE_RANGE_OVERRIDE_M = { 7: 400, 244: 550, 245: 550, 381: 650, 635: 1000, 641: 700, 642: 700, 663: 1550 };
+const VISIBLE_RANGE_OVERRIDE_M = { 7: 400, 244: 550, 245: 550, 381: 650, 635: 1000, 641: 700, 642: 700, 542: 1100, 663: 1550 };
 const NAMSAN_PLACE_ID = 663; // N서울타워 — 1500 밖은 먼 실루엣(updateLandmarkSilhouettes)이 이어받는다
 function visibleRangeFor(id) {
   if (VISIBLE_RANGE_OVERRIDE_M[id] != null) return Math.max(visibleRangeM, VISIBLE_RANGE_OVERRIDE_M[id]) * WORLD_SCALE;
@@ -12650,7 +12650,7 @@ function onPlaceModelReady(entry, gltf) {
       } else if (isCommBase) {
         conformParkHillsCommunityModel(entry, model);
       } else {
-        if (!isParkHillsBldg && !/place_(옥수역|반얀트리|그랜드하얏트)/.test(entry.place.model)) { // 옥수역·반얀트리·하얏트는 층마다 높이가 이미 맞춰져 있다
+        if (!isParkHillsBldg && !/place_(옥수역|반얀트리|그랜드하얏트|신라호텔)/.test(entry.place.model)) { // 옥수역·반얀트리·하얏트는 층마다 높이가 이미 맞춰져 있다
           conformModelToSlopedShapes(model, entry.group.position.y + model.position.y, entry.groundY);
         }
         if (entry.place.id === 201) {
@@ -18001,7 +18001,7 @@ function polyDirSmoothAt(pts, cum, s) {
 
 // 단지 안 차 길(town_lanes.js) — 입구에서 끝나는 길은 입구 토막(townGate)을 타고 바깥 큰길 마디까지 잇는다
 const TOWN_SPEED_FACTOR = 0.5;
-const QUIET_TOWNS = new Set(["eungbong"]); // 막다른 길·주차장이라 차가 몰리지 않게 덜 들여보내는 곳
+const QUIET_TOWNS = new Set(["eungbong", "shilla"]); // 막다른 길·주차장이라 차가 몰리지 않게 덜 들여보내는 곳
 function townRoadSegs() {
   if (!TOWN_BOXES.length) return [];
   const gates = ROAD_SEGMENTS.filter((s) => s.townGate);
