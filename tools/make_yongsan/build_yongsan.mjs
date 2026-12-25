@@ -111,6 +111,8 @@ PLAT.forEach((p, k) => {
   for (const t of ST) {
     const esw = hw > 2.5 ? 1.7 : 0, st = [uc - hw, uc + hw - esw * 1.6];
     stair(A, P, t.b, PF, t.t, H3, ...st, { rcol: "#d6d2c4" }); if (esw) stair(A, P, t.b, PF, t.t, H3, uc + hw - 2.3, uc + hw, { esc: true });
+    // 승강장 지붕과 맞이방 바닥 사이 계단통 벽(없으면 계단에서 옆 지붕 위로 새어 나간다)
+    for (const g of [-1, 1]) bx(A, [Math.min(t.b, t.t) - 1, Math.max(t.b, t.t), uc + g * (hw + 0.4) - 0.12, uc + g * (hw + 0.4) + 0.12, 10.2, 13.6], { e: "stoneW", w: "stoneW" });
     // 계단 옆 판(베이지 격자)과 맞이방 구멍 난간
     for (const y of [0.55, 1.1]) for (const u of [uc - hw - 0.1, uc + hw + 0.1]) A.bar("paint", X(t.b, u, PF + y), X(t.t, u, H3 + y), 0.1, 0.4, "#cfc6ae");
     const lo = Math.min(t.b, t.t), hi = Math.max(t.b, t.t); for (const u of [uc - hw - 0.35, uc + hw + 0.35]) fence(A, P, lo - 0.5, hi, u, H3, 1.7, "#cfd3d6"); { const s = t.b - t.f * 0.7; for (const y of [0.6, 1.15, 1.7]) A.bar("metal", X(s, uc - hw - 0.35, H3 + y), X(s, uc + hw + 0.35, H3 + y), 0.08, 0.08, "#cfd3d6"); }
