@@ -5534,6 +5534,42 @@ window.onBusStopDisembarkChoice = async function onBusStopDisembarkChoice(stopId
   });
 };
 
+// ── 🚆 역 승강장 열차 탑승 / 하차 선택창 ──
+// 승강장에 서 있을 때 열차가 정차해 문이 열리면 "탄다 / 타지 않는다"를 묻는다.
+window.onTrainBoardPrompt = async function onTrainBoardPrompt(info) {
+  try {
+    const dirTxt = info.direction ? ` (${info.direction})` : "";
+    const heading = `🚆 ${info.lineLabel} 열차 문이 열렸다${dirTxt}`;
+    const board = await presentChoice("event-panel", heading, [
+      { label: "탄다", value: true },
+      { label: "타지 않는다", value: false },
+    ], { tone: "event" });
+    if (board) {
+      window.boardTrainNow?.(info.train);
+    } else {
+      window.finishTrainBoardPrompt?.(info.train, info.stop);
+    }
+  } catch (err) {
+    window.finishTrainBoardPrompt?.(info?.train, info?.stop);
+  }
+};
+
+// 열차에 탄 상태로 다음 역에 도착해 문이 열리면 내릴지 계속 탈지 묻는다.
+window.onTrainAlightChoice = async function onTrainAlightChoice(info) {
+  try {
+    const doorKr = info.doorSide === "right" ? "오른쪽" : "왼쪽";
+    const heading = `🚉 ${info.stationName || "역"}에 도착했다 (내리실 문: ${doorKr})`;
+    const choice = await presentChoice("event-panel", heading, [
+      { label: "하차한다", value: "off" },
+      { label: "계속 탄다", value: "stay" },
+    ], { tone: "event", dismissKey: "trainAlight" });
+    if (choice === "closed") return;
+    window.resolveTrainAlightChoice?.(info.train, choice === "off");
+  } catch (err) {
+    window.resolveTrainAlightChoice?.(info?.train, false);
+  }
+};
+
 
 // ── 여행(2026-11 추가) — 한 주(또는 두 주)를 통째로 건너뛰고 날짜 단위로 진행된다 ──
 const TRAVEL_FAMILY_LINES = [
