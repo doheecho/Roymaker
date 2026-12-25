@@ -3335,6 +3335,22 @@
   "width": 54,
   "depth": 29
  },
+ "models/place_청계벽산상가.glb": {
+  "file": "img/skyview/place_청계벽산상가.webp",
+  "hash": "3e3a818c6a",
+  "minX": -140.529,
+  "minZ": -108.024,
+  "width": 180.678,
+  "depth": 209.292
+ },
+ "models/place_청계벽산아파트.glb": {
+  "file": "img/skyview/place_청계벽산아파트.webp",
+  "hash": "f88b76f472",
+  "minX": -140.711,
+  "minZ": -122.869,
+  "width": 282.618,
+  "depth": 225.286
+ },
  "models/place_청계천박물관.glb": {
   "file": "img/skyview/place_청계천박물관.webp",
   "hash": "451b707ea8",
