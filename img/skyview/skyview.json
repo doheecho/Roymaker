@@ -1807,6 +1807,14 @@
   "width": 163.503,
   "depth": 174.161
  },
+ "models/place_금북초블록.glb": {
+  "file": "img/skyview/place_금북초블록.webp",
+  "hash": "85868b258e",
+  "minX": -138.805,
+  "minZ": -120.677,
+  "width": 268.444,
+  "depth": 360.428
+ },
  "models/place_금북초앞주택가.glb": {
   "file": "img/skyview/place_금북초앞주택가.webp",
   "hash": "893821e724",
