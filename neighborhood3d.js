@@ -9,10 +9,10 @@ import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
-import { TOWN_LANES } from "./town_lanes.js?v=20261225d"; // 아파트 단지 안 차 길
-import * as MAP_DATA from "./map_data.js?v=20261225f";
+import { TOWN_LANES } from "./town_lanes.js?v=20261225g"; // 아파트 단지 안 차 길
+import * as MAP_DATA from "./map_data.js?v=20261225g";
 import { RIVERS, RIVER_BANK_ABOVE, RIVER_BED_BELOW } from "./river_data.js?v=20261207c";
-import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D, isElevatedRoad, roadOneway } from "./road_markings.js?v=20261220a";
+import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D, isElevatedRoad, roadOneway } from "./road_markings.js?v=20261225g";
 import { FENCE_TYPES, DEFAULT_FENCE_TYPE } from "./fence_types.js?v=20261224a";
 import { TERRAIN_ALIGN, TERRAIN_GLB_FILE } from "./terrain_align.js?v=20261205a";
 import * as TS from "./terrain_shapes.js?v=20261207b";
@@ -22,10 +22,10 @@ import { createCityFill } from "./city_fill.js?v=20261212c";
 import { createWalkCollision } from "./walk_collision.js?v=20261222a";
 import { createGlbSurface } from "./glb_surface.js?v=20261222a";
 import { buildAptComplexes, getLowAptKit } from "./apt_complexes.js?v=20261220a";
-import * as RAIL from "./railway.js?v=20261225e";
-import { createTrainSystem } from "./trains.js?v=20261225e";
+import * as RAIL from "./railway.js?v=20261225g";
+import { createTrainSystem } from "./trains.js?v=20261225g";
 import { placeWalks } from "./glb_walks.js?v=20261224b";
-import { TOWN_BOXES, HANJIN_EDGE, hanjinWeight, hanjinGroundY, hanjinOuterY, hanjinInside, hanjinOutline, townEdgeHit, townFloorY } from "./hanjin_ground.js?v=20261225d"; // 행당한진타운·행당대림아파트 둘레 땅 높이
+import { TOWN_BOXES, HANJIN_EDGE, hanjinWeight, hanjinGroundY, hanjinOuterY, hanjinInside, hanjinOutline, townEdgeHit, townFloorY, geumbukRegion } from "./hanjin_ground.js?v=20261225g"; // 행당한진타운·행당대림아파트 둘레 땅 높이
 
 let bgHouseSystem = null;
 let cityFill = null; // 캐릭터 주변을 실제 성동구처럼 자동으로 채우는 시스템(city_fill.js)
@@ -106,7 +106,7 @@ function loadOfficeKit() {
   ...FILL_ZONES.filter((z) => z.style === "oldapt").map((z, i) => ({ name: z.name || `구축 대단지 ${i + 1}`, style: "oldapt", seed: Number.isFinite(z.seed) ? z.seed : 200 + i, pts: z.pts })),
 ];
 
-const ASSET_VERSION = "20261225d";
+const ASSET_VERSION = "20261225g";
 // 캐릭터·동작 묶음 glb(char_*.glb)만 따로 올리는 버전 — 12월 12~13일에 자동 최적화로 파일이 바뀌었는데
 // 위 ASSET_VERSION이 그대로라 폰에 예전 파일이 캐시로 남을 수 있었다. 캐릭터 파일을 바꾸면 이것만 올린다.
 const CHAR_ASSET_VERSION = "20261222a";
@@ -2120,6 +2120,8 @@ function refineTerrainMeshForShapes(mesh, opts = {}, cached = null) {
       parkHillsBackGateApproachHeightAt(P[0], P[2]) !== null ||
       parkHillsFrontGateApproachHeightAt(P[0], P[2]) !== null
     ) return -4;
+    const gbR = geumbukRegion(P[0] / W, P[2] / W); // 금북초 블록
+    if (gbR !== null) return gbR;
     const h = shapeHitAt(P[0], P[2], -1, true);
     if (!h) {
       const rx = P[0] / W, rz = P[2] / W;
@@ -5241,7 +5243,7 @@ const ROAD_SURFACE = 0x4a4a4e;
 const ROAD_SURFACE_ALLEY = 0x7a7a7e;
 const LANE_YELLOW = 0xf2c438;
 const LANE_WHITE = 0xf2f2f2;
-const PAVING_TILE_RAW = { walk: 3, school: 2.4, palace: 4.5 }; // palace = 궁궐 어도 판석(크다)
+const PAVING_TILE_RAW = { walk: 3, school: 2.4, block: 3, palace: 4.5 }; // palace = 궁궐 어도 판석(크다)
 // 사람만 다니는 길 — 차도 차선도 교차로 노면표시도 없다
 function isFootRoadKind(kind) { return kind === "walk" || kind === "palace"; } // 포장 무늬 한 장이 덮는 길이(raw m)
 // rank는 도로끼리 겹칠 때(또는 교차로에서) 어느 쪽이 위에 보일지 정하는 우선순위다 — 차로가 많은(=더
@@ -5302,9 +5304,10 @@ function getPavingTexture(kind) {
     }
   } else {
     // 어린이 보호구역: 붉은 미끄럼방지 포장(작은 벽돌 무늬)
-    g.fillStyle = "#8e3a32";
+    const block = kind === "block"; // 회색 벽돌 블록
+    g.fillStyle = block ? "#77757a" : "#8e3a32";
     g.fillRect(0, 0, 256, 256);
-    const cols = ["#b5473d", "#a94238", "#bd5146", "#a03d34", "#b24a40"];
+    const cols = block ? ["#9a989b", "#929095", "#a3a1a3", "#8b898e", "#9d9a9a"] : ["#b5473d", "#a94238", "#bd5146", "#a03d34", "#b24a40"];
     const bw = 32, bh = 16;
     for (let r = 0; r < 256 / bh; r++) {
       const off = r % 2 ? bw / 2 : 0;
@@ -5325,7 +5328,7 @@ function getPavingTexture(kind) {
 const roadSurfaceMats = {};
 function roadSurfaceMaterial(surface) {
   if (roadSurfaceMats[surface]) return roadSurfaceMats[surface];
-  const mat = surface === "walk" || surface === "school" || surface === "palace"
+  const mat = surface === "walk" || surface === "school" || surface === "palace" || surface === "block"
     ? new THREE.MeshStandardMaterial({ map: getPavingTexture(surface), roughness: 1, side: THREE.DoubleSide })
     : new THREE.MeshStandardMaterial({ color: surface === "alley" ? ROAD_SURFACE_ALLEY : ROAD_SURFACE, side: THREE.DoubleSide });
   roadSurfaceMats[surface] = mat;
@@ -7247,6 +7250,7 @@ function placeRoadsideProps(seg, segIndex) {
     const { x, z, dirX, dirZ } = pointAlongPolyline(pts, d);
     const px = -dirZ, pz = dirX;
     const offset = roadW / 2 + STREETLIGHT_OFFSET_GAP;
+    if (Math.hypot((x + px * offset * lightSide) / WORLD_SCALE + 69, (z + pz * offset * lightSide) / WORLD_SCALE + 323) < 10) continue; // 금북초 교문 진입로 입구 한가운데는 비운다
     if (onRailwayAt(x + px * offset * lightSide, z + pz * offset * lightSide)) continue; // 건널목 위에는 세우지 않는다
     streetlightTransforms.push({ x: x + px * offset * lightSide, z: z + pz * offset * lightSide, yaw: Math.atan2(dirX, dirZ) });
   }

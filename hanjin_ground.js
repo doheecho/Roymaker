@@ -7,9 +7,11 @@
 // 길 건너 행당대림아파트(place_행당대림아파트.glb)도 여기서 함께 다룬다. 그쪽은 둘레 높이를 게임 지형에 맞춰 만들었으므로
 // 바깥 땅은 그대로 두고 단지 안쪽 땅만 GLB 바닥 밑으로 내린다(daelim_ground_data.js). 극동미라주(kukdong_ground_data.js)도 같은 방식이다 —
 // 같은 방식의 단지를 더 넣으려면 아래 INNER_DATA에 자료만 추가하면 된다.
-import { HANJIN_GROUND as D } from "./hanjin_ground_data.js?v=20261225d";
-import { DAELIM_GROUND } from "./daelim_ground_data.js?v=20261225d";
-import { KUKDONG_GROUND } from "./kukdong_ground_data.js?v=20261225d";
+import { HANJIN_GROUND as D } from "./hanjin_ground_data.js?v=20261225g";
+import { DAELIM_GROUND } from "./daelim_ground_data.js?v=20261225g";
+import { KUKDONG_GROUND } from "./kukdong_ground_data.js?v=20261225g";
+
+import { GEUMBUK_GROUND as B } from "./geumbuk_ground_data.js?v=20261225g"; // 금북초 블록
 
 async function unzip(b64) {
   const bin = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
@@ -43,13 +45,32 @@ const INNER = (await Promise.all(INNER_DATA.map(async ([name, E]) => {
   } catch (e) { console.warn(`[${name}] 단지 땅 데이터를 못 읽어 원래 지형을 쓴다`, e); return null; }
 }))).filter(Boolean);
 
+// 금북초 블록(place_금북초블록.glb): 둘레 안쪽 땅을 통째로 정한다(둘레 밖은 원래 지형 그대로)
+const [bx, bz, bc, bcols, brows] = B.o;
+let BG = null, BF = null;
+try { [BG, BF] = await Promise.all([grid(B.G, bcols), grid(B.F, bcols)]); } catch (e) { console.warn("[금북초 블록] 땅 데이터를 못 읽어 원래 지형을 쓴다", e); BG = null; }
+const GB_BOX = BG ? [Math.min(...B.edge.map((p) => p[0])), Math.min(...B.edge.map((p) => p[1])), Math.max(...B.edge.map((p) => p[0])), Math.max(...B.edge.map((p) => p[1]))] : null;
+export function geumbukInside(x, z) {
+  if (!GB_BOX || x < GB_BOX[0] || x > GB_BOX[2] || z < GB_BOX[1] || z > GB_BOX[3]) return false;
+  let c = false; const P = B.edge;
+  for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > z) !== (P[j][1] > z) && x < ((P[j][0] - P[i][0]) * (z - P[i][1])) / (P[j][1] - P[i][1]) + P[i][0]) c = !c;
+  return c;
+}
+const gbAt = (F, x, z) => bil(F, bcols, brows, (x - bx) / bc, (z - bz) / bc);
+// 땅 메시를 얼마나 잘게 나눌지 정하는 영역 번호: 둘레 근처는 옹벽처럼(-6), 안쪽은 높이 0.7m마다 다른 번호
+export function geumbukRegion(x, z) {
+  if (!geumbukInside(x, z)) return null;
+  for (const [dx, dz] of [[2, 0], [-2, 0], [0, 2], [0, -2]]) if (!geumbukInside(x + dx, z + dz)) return -6;
+  return -100 - Math.round((gbAt(BG, x, z) + 30) / 0.7);
+}
+
 function bil(F, cols, rows, u, v) {
   const c = Math.max(0, Math.min(cols - 2, Math.floor(u))), r = Math.max(0, Math.min(rows - 2, Math.floor(v)));
   const p = Math.max(0, Math.min(1, u - c)), q = Math.max(0, Math.min(1, v - r)), i = r * cols + c;
   return (F[i] * (1 - p) + F[i + 1] * p) * (1 - q) + (F[i + cols] * (1 - p) + F[i + cols + 1] * p) * q;
 }
 const HJ_BOX = O ? [ox, oz, ox + (ocols - 1) * oc, oz + (orows - 1) * oc] : null; // raw
-export const TOWN_BOXES = [HJ_BOX, ...INNER.map((t) => t.box)].filter(Boolean); // 단지별 네모(raw)
+export const TOWN_BOXES = [HJ_BOX, ...INNER.map((t) => t.box), GB_BOX].filter(Boolean); // 단지별 네모(raw)
 export const HANJIN_EDGE = D.edge.map(([t, s]) => [fx + fk * t, fz + fk * s]); // 단지 둘레(raw)
 const bitAt = (B, x, z) => {
   if (!O) return false;
@@ -59,10 +80,10 @@ const bitAt = (B, x, z) => {
   return ((B[k >> 3] >> (7 - (k & 7))) & 1) === 1;
 };
 const innerAt = (x, z) => INNER.find((t) => t.inside(x, z));
-export const hanjinInside = (x, z) => bitAt(M, x, z) || !!innerAt(x, z);   // 땅을 단지 바닥 밑으로 내리는 자리(옹벽 안쪽)
-export const hanjinOutline = (x, z) => bitAt(FULL, x, z) || INNER.some((t) => t.outline(x, z)); // 단지 GLB 둘레 전체
+export const hanjinInside = (x, z) => bitAt(M, x, z) || !!innerAt(x, z) || geumbukInside(x, z);   // 땅을 단지 바닥 밑으로 내리는 자리(옹벽 안쪽)
+export const hanjinOutline = (x, z) => bitAt(FULL, x, z) || INNER.some((t) => t.outline(x, z)) || geumbukInside(x, z); // 단지 GLB 둘레 전체
 // 바깥길 보도가 단지 둘레선에 닿는 자리: p→q(raw) 선분이 처음 둘레선과 만나는 비율(0~1), 안 만나면 null
-const EDGES = [HJ_BOX && HANJIN_EDGE, ...INNER.map((t) => t.edge)].filter(Boolean);
+const EDGES = [HJ_BOX && HANJIN_EDGE, ...INNER.map((t) => t.edge), GB_BOX && B.edge].filter(Boolean);
 export function townEdgeHit(px, pz, qx, qz) {
   const x0 = Math.min(px, qx), x1 = Math.max(px, qx), z0 = Math.min(pz, qz), z1 = Math.max(pz, qz), dx = qx - px, dz = qz - pz;
   let best = null;
@@ -78,11 +99,12 @@ export function townEdgeHit(px, pz, qx, qz) {
 }
 const inBox = (x, z) => O && x >= HJ_BOX[0] && x <= HJ_BOX[2] && z >= HJ_BOX[1] && z <= HJ_BOX[3];
 export function hanjinWeight(x, z) {
-  if (innerAt(x, z)) return 1;
+  if (innerAt(x, z) || geumbukInside(x, z)) return 1;
   if (!inBox(x, z)) return 0;
   return hanjinInside(x, z) ? 1 : bil(WT, ocols, orows, (x - ox) / oc, (z - oz) / oc);
 }
 export function hanjinOuterY(x, z, base) {
+  if (geumbukInside(x, z)) return gbAt(BF, x, z);
   if (!inBox(x, z)) return base;
   const u = (x - ox) / oc, v = (z - oz) / oc, w = bil(WT, ocols, orows, u, v);
   return w > 0 ? base + (bil(O, ocols, orows, u, v) - base) * w : base;
@@ -97,6 +119,7 @@ export function townFloorY(x, z) {
   return null;
 }
 export function hanjinGroundY(x, z, base) {
+  if (geumbukInside(x, z)) return gbAt(BG, x, z);
   const t = innerAt(x, z);
   if (t) return t.low(x, z);
   if (!inBox(x, z)) return base;

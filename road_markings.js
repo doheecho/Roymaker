@@ -103,6 +103,8 @@ export function roadLaneCount(seg) {
 }
 // 노면 모양 — surface: "asphalt"|"alley"|"walk"|"school", center: null|"dashed"(노란 점선)|"double"(노란 겹실선),
 // perDir: 방향별 차로 수(그 사이에 흰 점선), laneW: 차로 하나 폭(raw), rank: 겹칠 때 위에 그릴 순서(클수록 위)
+// 어린이 보호구역이라도 paving: "block"이면 붉은 포장 대신 회색 벽돌 블록(금북초 앞 행당로1길)
+const schoolSurface = (seg) => (seg.paving === "block" ? "block" : "school");
 export function roadLook(seg) {
   const kind = roadKind(seg);
   const w = seg.width;
@@ -121,12 +123,12 @@ export function roadLook(seg) {
   if (oneway) {
     // 일방통행: 모든 차로가 한 방향 — 중앙선 없음, perDir = 전체 차로 수
     const rank = expressway ? 5 : lanes <= 2 ? 2 : lanes <= 4 ? 3 : 4;
-    return { kind, surface: kind === "school" ? "school" : "asphalt", center: null, lanes, perDir: lanes, laneW: w / lanes, rank, oneway };
+    return { kind, surface: kind === "school" ? schoolSurface(seg) : "asphalt", center: null, lanes, perDir: lanes, laneW: w / lanes, rank, oneway };
   }
   const center = narrow || lanes < 2 ? null : expressway ? "barrier" : lanes >= 4 ? "double" : "dashed";
   const perDir = narrow || lanes < 2 ? 0 : Math.floor(lanes / 2);
   const rank = expressway ? 5 : narrow ? 1 : lanes <= 2 ? 2 : lanes <= 4 ? 3 : 4;
-  return { kind, surface: kind === "school" ? "school" : narrow ? "alley" : "asphalt", center, lanes, perDir, laneW: lanes ? w / lanes : w, rank, oneway: 0 };
+  return { kind, surface: kind === "school" ? schoolSurface(seg) : narrow ? "alley" : "asphalt", center, lanes, perDir, laneW: lanes ? w / lanes : w, rank, oneway: 0 };
 }
 // 교차로 노면표시(정지선·차선 비우기)를 하는 길 — 8m 미만 골목길과 보행용 도로는 아니다
 export function isMarkedRoad(seg) {

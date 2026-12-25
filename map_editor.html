@@ -906,6 +906,8 @@
         const nm = line.match(new RegExp(`\\b${key}:\\s*\\[([^\\]]+)\\]`));
         if (nm) seg[key] = nm[1].split(",").map((v) => parseFloat(v));
       }
+      const pvm = line.match(/\bpaving:\s*"(\w+)"/); // 어린이 보호구역 회색 벽돌 포장
+      if (pvm) seg.paving = pvm[1];
       const nwm = line.match(/\bnoWall:\s*"(L|R|LR)"/);
       if (nwm) seg.noWall = nwm[1];
       const ssm = line.match(/\bswStyle:\s*"(gray|red|beige|twotone)"/);
@@ -1841,7 +1843,7 @@
   // 교차로 노면표시(교차로 안 차선 비우기·정지선·횡단보도)는 게임과 같은 road_markings.js로 계산한다
   let RM = null;
   try {
-    RM = await import("./road_markings.js?v=20261220a");
+    RM = await import("./road_markings.js?v=20261225g");
   } catch (err) {
     console.warn("road_markings.js를 못 불러와서 교차로 표시 없이 그려요", err);
   }
@@ -8044,7 +8046,7 @@
     const curvePart = r.curve ? `, curve: [${fmtNum(r.curve[0])}, ${fmtNum(r.curve[1])}]` : "";
     const sidewalkPart = r.sidewalk ? `, sidewalk: ${fmtNum(r.sidewalk)}` : "";
     const railingPart = r.railing ? ", railing: true" : "";
-    const kindPart = r.kind === "walk" || r.kind === "palace" || r.kind === "school" || r.kind === "expressway" || r.kind === "bike" ? `, kind: "${r.kind}"` : "";
+    const kindPart = r.kind === "walk" || r.kind === "palace" || r.kind === "school" || r.kind === "expressway" || r.kind === "bike" ? `, kind: "${r.kind}"${r.paving ? `, paving: "${r.paving}"` : ""}` : "";
     const bikeStylePart = r.kind === "bike" && (r.bikeStyle === "bikewalk" || r.bikeStyle === "walkway") ? `, bikeStyle: "${r.bikeStyle}"` : "";
     const onewayPart = r.oneway === 1 || r.oneway === -1 ? `, oneway: ${r.oneway}` : "";
     const elevPart = (r.elevA > 0 ? `, elevA: ${fmtNum(r.elevA)}` : "") + (r.elevB > 0 ? `, elevB: ${fmtNum(r.elevB)}` : "");
