@@ -1031,6 +1031,14 @@
   "width": 83.889,
   "depth": 121.331
  },
+ "models/place_N서울타워.glb": {
+  "file": "img/skyview/place_N서울타워.webp",
+  "hash": "6fd3579d57",
+  "minX": -191.407,
+  "minZ": -231.024,
+  "width": 418.397,
+  "depth": 348.664
+ },
  "models/place_adamleeds.glb": {
   "file": "img/skyview/place_adamleeds.webp",
   "hash": "f005eda0b3",
