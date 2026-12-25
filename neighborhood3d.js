@@ -10,7 +10,7 @@ import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
 import { TOWN_LANES } from "./town_lanes.js?v=20261226a"; // 아파트 단지 안 차 길
-import * as MAP_DATA from "./map_data.js?v=20261226m";
+import * as MAP_DATA from "./map_data.js?v=20261226s";
 import { RIVERS, RIVER_BANK_ABOVE, RIVER_BED_BELOW } from "./river_data.js?v=20261207c";
 import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D, isElevatedRoad, roadOneway } from "./road_markings.js?v=20261226k";
 import { FENCE_TYPES, DEFAULT_FENCE_TYPE } from "./fence_types.js?v=20261224a";
@@ -8540,7 +8540,9 @@ function prepareBridgeSpans() {
     // elevated: 사람이 다니지 않는 고가(고속화도로 등) — 사람은 그 밑을 걷고, 차만 자기가 달리는 높이에 맞춰 쓴다.
     // 다리·진입 고가는 보도까지 상판이라 사람도 올라선다(보도 위는 연석만큼 더 높다).
     const sw = seg.sidewalk || 0;
+    const bw = (seg.width / 2 + sw) * WORLD_SCALE, bx = pts.map((q) => q[0]), bz = pts.map((q) => q[1]);
     bridgeSpans.push({
+      x0: Math.min(...bx) - bw, x1: Math.max(...bx) + bw, z0: Math.min(...bz) - bw, z1: Math.max(...bz) + bw, // 멀리 있는 다리는 바로 건너뛴다
       pts, roadW: (seg.width + 2 * sw) * WORLD_SCALE, halfRoad: (seg.width / 2) * WORLD_SCALE, fn: bridgeDeckYFn(seg, total), dists, total,
       elevated: !seg.bridge && !seg.bridgeApproach, walk: sw > 0,
       high: !!seg.bridge && Number.isFinite(seg.deckA), // 땅 위로 높이 지나가는 다리(동호대교) — 밑에 길·역이 있다
@@ -8548,6 +8550,7 @@ function prepareBridgeSpans() {
   });
 }
 function spanHeightAt(b, x, z, withCurb = false) {
+  if (x < b.x0 || x > b.x1 || z < b.z0 || z > b.z1) return null;
   let bestD2 = Infinity, bestT = 0;
   for (let i = 0; i < b.pts.length - 1; i++) {
     const [ax, az] = b.pts[i], [cx, cz] = b.pts[i + 1];
