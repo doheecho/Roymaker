@@ -21,7 +21,7 @@ export function createGlbSurface({ scene, worldScale, isExcluded = () => false }
   const CHW = CELL * CH;
   const UP_MIN = 0.5; // 법선 y가 이보다 커야 "밟을 수 있는 누운 면"으로 본다(45도보다 완만한 면)
   const MERGE = 0.12 * WS; // 이보다 가까운 높이는 같은 층으로 친다
-  const MAX_LAYERS = 8; // 칸 하나에 적어 두는 높이 층 수 상한
+  const MAX_LAYERS = 16; // 칸 하나에 적어 두는 높이 층 수 상한(용산역처럼 여러 층이 겹친 건물은 8층으로는 아래 바닥이 밀려났다)
   const MAX_CELLS_PER_TRI = 20000; // 삼각형 하나가 덮는 칸 수 상한(비정상적으로 큰 면 보호)
 
   const chunks = new Map(); // "cx,cz" → Map(칸 번호 → number[] 오름차순 높이)

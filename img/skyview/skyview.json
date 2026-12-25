@@ -3231,6 +3231,38 @@
   "width": 35,
   "depth": 41.833
  },
+ "models/place_용산선_터널.glb": {
+  "file": "img/skyview/place_용산선_터널.webp",
+  "hash": "3ddc38d3db",
+  "minX": -41.28,
+  "minZ": -49.86,
+  "width": 55.333,
+  "depth": 62.917
+ },
+ "models/place_용산역_간판.glb": {
+  "file": "img/skyview/place_용산역_간판.webp",
+  "hash": "c6624e460f",
+  "minX": -287.298,
+  "minZ": -377.635,
+  "width": 533.44,
+  "depth": 712.491
+ },
+ "models/place_용산역_경부선.glb": {
+  "file": "img/skyview/place_용산역_경부선.webp",
+  "hash": "568ce576ff",
+  "minX": -470.073,
+  "minZ": -414.955,
+  "width": 924.21,
+  "depth": 853.209
+ },
+ "models/place_용산역_광장.glb": {
+  "file": "img/skyview/place_용산역_광장.webp",
+  "hash": "8b17f8011d",
+  "minX": -517.514,
+  "minZ": -458.936,
+  "width": 851.809,
+  "depth": 799.68
+ },
  "models/place_우리농산물직판장.glb": {
   "file": "img/skyview/place_우리농산물직판장.webp",
   "hash": "45e56513a9",

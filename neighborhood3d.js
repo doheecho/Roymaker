@@ -10,20 +10,20 @@ import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
 import { TOWN_LANES } from "./town_lanes.js?v=20261227s"; // 아파트 단지 안 차 길
-import * as MAP_DATA from "./map_data.js?v=20261227w";
+import * as MAP_DATA from "./map_data.js?v=20261228a";
 import { RIVERS, RIVER_BANK_ABOVE, RIVER_BED_BELOW } from "./river_data.js?v=20261227w";
 import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D, isElevatedRoad, roadOneway } from "./road_markings.js?v=20261226k";
 import { FENCE_TYPES, DEFAULT_FENCE_TYPE } from "./fence_types.js?v=20261224a";
 import { TERRAIN_ALIGN, TERRAIN_GLB_FILE, TERRAIN_EXTRA_GLB_FILES } from "./terrain_align.js?v=20261227c";
-import * as TS from "./terrain_shapes.js?v=20261226k";
+import * as TS from "./terrain_shapes.js?v=20261228a";
 import { BG_HOUSES, BG_HOUSE_TINTS } from "./bg_houses_data.js?v=20261207a";
 import { buildBgHouses, bakeGlbGeometry } from "./bg_houses.js?v=20261212b";
 import { createCityFill } from "./city_fill.js?v=20261226u";
 import { createWalkCollision } from "./walk_collision.js?v=20261226k";
-import { createGlbSurface } from "./glb_surface.js?v=20261222a";
+import { createGlbSurface } from "./glb_surface.js?v=20261228a";
 import { buildAptComplexes, getLowAptKit } from "./apt_complexes.js?v=20261220a";
-import * as RAIL from "./railway.js?v=20261226o";
-import { createTrainSystem, TRAIN_MODEL_SCALE } from "./trains.js?v=20261227b";
+import * as RAIL from "./railway.js?v=20261228a";
+import { createTrainSystem, TRAIN_MODEL_SCALE } from "./trains.js?v=20261228a";
 import { placeWalks } from "./glb_walks.js?v=20261224b";
 import { TOWN_BOXES, HANJIN_EDGE, hanjinWeight, hanjinGroundY, hanjinOuterY, hanjinInside, hanjinOutline, townEdgeHit, townFloorY, geumbukRegion } from "./hanjin_ground.js?v=20261227s"; // 행당한진타운·행당대림아파트 둘레 땅 높이
 
@@ -1934,7 +1934,9 @@ function simpleRailPlatformSurfaceAt(wx, wz, baseY) {
   return best;
 }
 // (x, z)(월드)가 땅 위 선로 안인가 — 가로등·가로수를 선로에 세우지 않는다
+// 선로 밑 지하차도(평평한 "지하차도" 구역)도 천장이 있어 나무·가로등을 세우지 않는다
 function onRailwayAt(x, z) {
+  if (terrainShapes.some((S) => S.flat && S.name.includes("지하차도") && x >= S.box[0] && x <= S.box[2] && z >= S.box[1] && z <= S.box[3] && pointInPoly2(x, z, S.poly))) return true;
   return railPlans.some(({ plan, zones }) => !plan.deck[0] && zones.some((q) => {
     q.box ||= [Math.min(...q.poly.map((v) => v[0])), Math.max(...q.poly.map((v) => v[0])), Math.min(...q.poly.map((v) => v[1])), Math.max(...q.poly.map((v) => v[1]))];
     return x >= q.box[0] && x <= q.box[1] && z >= q.box[2] && z <= q.box[3] && pointInPoly2(x, z, q.poly);
@@ -2124,7 +2126,7 @@ function refineTerrainMeshForShapes(mesh, opts = {}, cached = null) {
   // 바깥 지형 조각은 40m로 크게 나누는데, 손으로 그린 작은 평지(지하 통로·출구 마당 등)는 삼각형이 통째로 건너뛰어 땅이
   // 통로를 막는다 → 그런 구역 근처만 촘촘하게 나눈다
   const FINE = { big: 4 * W0, small: 0.6 * W0 }, TOWN_FINE = { big: 8 * W0, small: 1.5 * W0 };
-  const fineBoxes = (opts.bigRaw ?? 6) > 10 ? terrainShapes.filter((S) => !isCoarse(S) && S.flat && !S.meta && Math.max(S.box[2] - S.box[0], S.box[3] - S.box[1]) < 160 * W0).map((S) => S.box) : [];
+  const fineBoxes = (opts.bigRaw ?? 6) > 10 ? terrainShapes.filter((S) => S.name.includes("지하차도") || (!isCoarse(S) && S.flat && !S.meta && Math.max(S.box[2] - S.box[0], S.box[3] - S.box[1]) < 160 * W0)).map((S) => S.box) : [];
   // 넓은 구역은 안쪽을 big 크기로만, 경계는 small 크기까지 나눈다(raw m). 자동 하천은 우리집에서 멀수록 거칠게 —
   // 화면엔 2km 안쪽만 그려지니 먼 곳은 불러오는 시간만 잡아먹는다(지도 전체 하천 경계가 수백 km다).
   const coarseLod = (S) => {
@@ -3228,7 +3230,7 @@ function buildTerrainShapeWalls() {
   terrainShapes.forEach((S, si) => {
     if (!S.walls) return;
     const isRiver = !!S.meta?.river;
-    const sealGap = !!S.meta?.rail || S.name.startsWith("왕십리역") || S.name.startsWith("서울역") || S.name.startsWith("응봉역") || S.name.startsWith("한남역"); // 선로 터·왕십리역 둘레는 땅 이음매 틈을 땅 색 띠로 막는다
+    const sealGap = !!S.meta?.rail || S.name.startsWith("왕십리역") || S.name.startsWith("서울역") || S.name.startsWith("응봉역") || S.name.startsWith("한남역") || S.name.startsWith("용산역"); // 선로 터·왕십리역 둘레는 땅 이음매 틈을 땅 색 띠로 막는다
     const step = isRiver ? [1.5, 5, 14][cgRiverLod(S.meta)] * W : STEP;
     // 먼 하천(2.5km 밖)은 두겁석을 생략한다 — 지그재그 물가에서 흰 띠가 톱니처럼 겹쳐 보이고 삼각형만 늘린다
     const withCap = !isRiver || cgRiverLod(S.meta) === 0;
@@ -3274,7 +3276,7 @@ function buildTerrainShapeWalls() {
         // 인접한 두 TERRAIN_SHAPES 공유 경계는 앞선 구역 한쪽만 옹벽을 세운다(중복 옹벽·깜빡임 방지)
         const midOut = shapeHitAt((A.x + B.x) / 2 + nx * EPS, (A.z + B.z) / 2 + nz * EPS, si);
         if (midOut && terrainShapes[midOut.si].walls && midOut.si < si
-          && !(/^옥수역/.test(S.name) && (terrainShapes[midOut.si].meta?.river || !TS.nearPolyEdge((A.x + B.x) / 2, (A.z + B.z) / 2, terrainShapes[midOut.si].poly, 1.2 * WORLD_SCALE)))) continue; // 겹친 구역이 이 변을 나눠 갖지 않으면 벽을 세운다(옥수역 둔치)
+          && !(/^옥수역|지하차도/.test(S.name) && (terrainShapes[midOut.si].meta?.river || !TS.nearPolyEdge((A.x + B.x) / 2, (A.z + B.z) / 2, terrainShapes[midOut.si].poly, 1.2 * WORLD_SCALE)))) continue; // 겹친 구역이 이 변을 나눠 갖지 않으면 벽을 세운다(옥수역 둔치)
         // 금파힐 커뮤니티 데크·동측 주차장 진입로는 바깥 언덕/보도가 더 높은 절개지(hout > hin) 외곽 경계에만 다크 화강석 옹벽을 세운다.
         if (isParkHillsDeck) {
           if (midOut && (terrainShapes[midOut.si].name.includes("금파힐 커뮤니티") || terrainShapes[midOut.si].name.includes("금파힐 동측 지하주차장"))) continue;
@@ -3384,6 +3386,31 @@ function buildOuterTerrainCaps() {
   const W = WORLD_SCALE;
   const isOut = (x, z) => x < minX + 0.5 * W || x > maxX - 0.5 * W || z < minZ + 0.5 * W || z > maxZ - 0.5 * W;
   const landPos = [], bedPos = [];
+  // 지하차도로 내려가는 길(이름에 "지하차도"가 든 볼록 네모)은 큰 대지 상판에서 그 자리를 오려 낸다 — 안 그러면 상판이 길을 덮는다
+  const cutters = terrainShapes.map((S, i) => ({ S, i })).filter(({ S }) => S.name.includes("지하차도") && S.poly.length === 4);
+  const clipHalf = (P, a, b, keepIn, sgn) => { // P: [[x,y,z]…]를 직선 a→b의 한쪽만 남긴다
+    const side = (p) => sgn * ((b[0] - a[0]) * (p[2] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])) * (keepIn ? 1 : -1), out = [];
+    for (let i = 0; i < P.length; i++) {
+      const p = P[i], q = P[(i + 1) % P.length], sp = side(p), sq = side(q);
+      if (sp >= 0) out.push(p);
+      if ((sp > 0 && sq < 0) || (sp < 0 && sq > 0)) { const t = sp / (sp - sq); out.push(p.map((v, k) => v + (q[k] - v) * t)); }
+    }
+    return out;
+  };
+  const cutOut = (P, S) => {
+    const Q = S.poly, xs = P.map((p) => p[0]), zs = P.map((p) => p[2]);
+    if (Math.min(...xs) >= S.box[2] || Math.max(...xs) <= S.box[0] || Math.min(...zs) >= S.box[3] || Math.max(...zs) <= S.box[1]) return [P];
+    let area = 0;
+    Q.forEach((q, i) => { const r = Q[(i + 1) % Q.length]; area += q[0] * r[1] - r[0] * q[1]; });
+    const sgn = area > 0 ? 1 : -1, out = [];
+    let rest = P;
+    for (let i = 0; i < Q.length && rest.length > 2; i++) {
+      const a = Q[i], b = Q[(i + 1) % Q.length], off = clipHalf(rest, a, b, false, sgn);
+      if (off.length > 2) out.push(off);
+      rest = clipHalf(rest, a, b, true, sgn);
+    }
+    return out;
+  };
   for (const sh of terrainShapes) {
     if (sh.meta?.rail) continue;
     if (!sh.poly || sh.poly.length < 3 || !sh.tris || !sh.tris.length) continue;
@@ -3396,9 +3423,10 @@ function buildOuterTerrainCaps() {
       // 삼각형은 위쪽(+Y)을 향하도록 감기 방향을 맞춘다
       const crossY = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
       const ord = crossY < 0 ? [ia, ib, ic] : [ia, ic, ib];
-      for (const k of ord) {
-        target.push(sh.poly[k][0], sh.hs[k] + yBias, sh.poly[k][1]);
-      }
+      let pieces = [ord.map((k) => [sh.poly[k][0], sh.hs[k] + yBias, sh.poly[k][1]])];
+      const me = terrainShapes.indexOf(sh);
+      if (!isBed && !sh.name.includes("지하차도")) for (const { S, i } of cutters) if (i > me) pieces = pieces.flatMap((q) => cutOut(q, S));
+      for (const q of pieces) for (let t = 1; t + 1 < q.length; t++) target.push(...q[0], ...q[t], ...q[t + 1]);
     }
   }
   const emit = (arr, color, name) => {
@@ -12658,7 +12686,7 @@ function onPlaceModelReady(entry, gltf) {
       } else if (isCommBase) {
         conformParkHillsCommunityModel(entry, model);
       } else {
-        if (!isParkHillsBldg && !/place_(옥수역|반얀트리|그랜드하얏트|신라호텔)/.test(entry.place.model)) { // 옥수역·반얀트리·하얏트는 층마다 높이가 이미 맞춰져 있다
+        if (!isParkHillsBldg && !/place_(옥수역|용산역|용산선|반얀트리|그랜드하얏트|신라호텔)/.test(entry.place.model)) { // 옥수역·반얀트리·하얏트는 층마다 높이가 이미 맞춰져 있다
           conformModelToSlopedShapes(model, entry.group.position.y + model.position.y, entry.groundY);
         }
         if (entry.place.id === 201) {

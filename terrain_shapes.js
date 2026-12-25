@@ -221,7 +221,7 @@ export function shapeWallSegments(shapes, baseY, { scale = 1, onlyShape = -1 } =
         if (Math.abs(A.hin - A.hout) < MIN && Math.abs(B.hin - B.hout) < MIN) continue;
         const midOut = shapeHitAt(shapes, (A.x + B.x) / 2 + nx * EPS, (A.z + B.z) / 2 + nz * EPS, si);
         // 앞선 구역이 이 변을 '나눠 가진' 경우에만 넘긴다 — 큰 구역 안을 파낸 구역(옥수역 둔치)은 앞선 구역의 변이 여기 없어서 벽이 빠지고 하늘이 비쳤다
-        if (midOut && shapes[midOut.si].walls && midOut.si < si && !(/^옥수역/.test(S.name) && (shapes[midOut.si].meta?.river || !nearPolyEdge((A.x + B.x) / 2, (A.z + B.z) / 2, shapes[midOut.si].poly, 1.2 * scale)))) continue;
+        if (midOut && shapes[midOut.si].walls && midOut.si < si && !(/^옥수역|지하차도/.test(S.name) && (shapes[midOut.si].meta?.river || !nearPolyEdge((A.x + B.x) / 2, (A.z + B.z) / 2, shapes[midOut.si].poly, 1.2 * scale)))) continue;
         segs.push({ si, edge: i, ax: A.x, az: A.z, bx: B.x, bz: B.z, nx, nz, aIn: A.hin, aOut: A.hout, bIn: B.hin, bOut: B.hout });
       }
     }
