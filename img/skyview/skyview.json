@@ -2079,6 +2079,14 @@
   "width": 56.511,
   "depth": 141.832
  },
+ "models/place_금호산길서쪽블록.glb": {
+  "file": "img/skyview/place_금호산길서쪽블록.webp",
+  "hash": "e8694320ac",
+  "minX": -25.253,
+  "minZ": -61.787,
+  "width": 48.91,
+  "depth": 131.339
+ },
  "models/place_금호새마을금고.glb": {
   "file": "img/skyview/place_금호새마을금고.webp",
   "hash": "48f8386e7e",
