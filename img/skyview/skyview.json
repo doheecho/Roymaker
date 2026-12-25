@@ -3143,6 +3143,14 @@
   "width": 15.167,
   "depth": 15
  },
+ "models/place_응봉역.glb": {
+  "file": "img/skyview/place_응봉역.webp",
+  "hash": "0326a76ac6",
+  "minX": -126.285,
+  "minZ": -79.541,
+  "width": 156.466,
+  "depth": 288.168
+ },
  "models/place_이순신장군동상.glb": {
   "file": "img/skyview/place_이순신장군동상.webp",
   "hash": "8cc444470d",
