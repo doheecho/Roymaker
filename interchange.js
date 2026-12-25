@@ -665,3 +665,191 @@ function buildTJct(segs, chosen, seed, log, before) {
   if (!made) return { ok: false, reason: log[log.length - 1] || "램프를 만들 자리가 없었어요.", added: 0, log };
   return { ok: true, added: made, log };
 }
+
+// ════════════════════════════════════════════════════════════════════════════
+// 램프 직접 그리기 — 맵 에디터 "🛣 램프 그리기"
+//   points: [[x, z], ...] 첫 점 = 빠져나올 길 위, 끝 점 = 들어갈 길 위, 사이 = 지나갈 자리(고리 모양도 된다).
+//   차가 달리는 순서대로 찍는다. 우측통행이라 램프는 늘 진행 방향 오른쪽에서 갈라지고 오른쪽으로 합쳐진다.
+//   opts.groundAt(x, z): 그 자리 땅 높이(우리집 = 0, raw m). 있으면 두 길의 실제 높이를 이어 경사를 정하고,
+//     도중에 엇갈리는 길·선로는 위나 아래로 비켜 간다. 없으면 땅이 평평하다고 보고 elevA/elevB만으로 정한다.
+//   opts.rails: [{ pts: [[x, z]...] }] 땅 위 선로(위로 넘을 때 전차선 높이만큼 더 띄운다)
+//   opts.absolute: true면 높이를 deckA/deckB(우리집 기준)로 적는다
+// 반환: { ok, reason?, added, log }
+// ════════════════════════════════════════════════════════════════════════════
+const FREE = { width: 8, taper: 55, clear: 8, railClear: 14, grade: 0.07, piece: 40, snap: 30 };
+const deckLike = (s) => !!s.bridge || elevOf(s, "a") > 0 || elevOf(s, "b") > 0;
+const canRamp = (s) => s && s.kind !== "walk" && s.kind !== "bike" && s.kind !== "palace" && s.width >= 6 && !s.townGate;
+function freeEndY(s, w, G) {
+  const d = w === "a" ? s.deckA : s.deckB;
+  if (Number.isFinite(s.deckA) && Number.isFinite(s.deckB) && deckLike(s)) return d;
+  return G(...s[w]) + elevOf(s, w);
+}
+// 구간 s의 매개변수 t(표본 번호 k) 자리 노면 높이
+function freeSurf(s, sm, k, G) {
+  if (!deckLike(s)) return G(...sm.pts[k]);
+  const a = freeEndY(s, "a", G), b = freeEndY(s, "b", G);
+  return a + ((b - a) * sm.cum[k]) / (sm.L || 1);
+}
+function freeNearest(segs, p, pred) {
+  let best = null;
+  segs.forEach((s, i) => {
+    if (!canRamp(s) || (pred && !pred(s, i))) return;
+    const sm = segSamples(s);
+    for (let k = 0; k < sm.pts.length; k++) {
+      const d = Math.max(0, dist(sm.pts[k], p) - s.width / 2);
+      const raw = dist(sm.pts[k], p);
+      if (!best || d < best.d - 0.01 || (Math.abs(d - best.d) <= 0.01 && raw < best.raw)) best = { d, raw, i, k, t: sm.ts[k], sm };
+    }
+  });
+  return best && best.d <= FREE.snap ? best : null;
+}
+// 점 p에서 구간을 나눈다(다리도 된다 — 양쪽 높이를 그대로 이어 준다). 끝점이 가까우면 그 끝점을 쓴다
+function freeCut(segs, i, t, G) {
+  const s = segs[i], p = segPoint(s, t);
+  if (dist(s.a, p) < 10) return s.a;
+  if (dist(s.b, p) < 10) return s.b;
+  const deck = deckLike(s), abs = Number.isFinite(s.deckA) && Number.isFinite(s.deckB) && deck;
+  const ya = deck ? freeEndY(s, "a", G) : 0, yb = deck ? freeEndY(s, "b", G) : 0;
+  const sm = segSamples(s);
+  let k = 0;
+  while (k < sm.ts.length - 1 && sm.ts[k] < t) k++;
+  const f = sm.cum[k] / (sm.L || 1), gap = /^([LR]):([\d.]+)-([\d.]+)$/.exec(s.railGap || "");
+  const M = splitSeg(segs, i, t), A = segs[i], B = segs[segs.length - 1];
+  if (deck) {
+    const ym = ya + (yb - ya) * f;
+    if (abs) { A.deckB = r1(ym); B.deckA = r1(ym); if (s.elevA || s.elevB) { A.elevA = s.elevA || 0.1; A.elevB = 1; B.elevA = 1; B.elevB = s.elevB || 0.1; } }
+    else { const e = Math.max(0, r1(ym - G(...M))); A.elevB = e; B.elevA = e; }
+  }
+  if (gap) { // 난간 틈은 그 거리가 들어 있는 조각에만 남긴다
+    const La = segSamples(A).L;
+    delete A.railGap; delete B.railGap;
+    if (+gap[3] <= La) A.railGap = s.railGap; else if (+gap[2] >= La) B.railGap = `${gap[1]}:${r1(+gap[2] - La)}-${r1(+gap[3] - La)}`;
+  }
+  return M;
+}
+// 길 위 한 점에 붙이기: 차가 나가는(out) / 들어오는(in) 방향을 정하고, 노드와 옆에 붙어 가는 도막을 만든다
+function freeAttach(segs, p, toward, isOut, G, width, log) {
+  const n = freeNearest(segs, p);
+  if (!n) return { reason: `${isOut ? "첫" : "끝"} 점 근처(${FREE.snap}m 안)에 이을 길이 없어요 — 길 위를 눌러 주세요.` };
+  const s = segs[n.i], nameOf = isOut ? "나가는 길" : "들어가는 길";
+  // 땅 위 일반도로의 끝(교차로)이나 중간에는 그냥 T자로 만난다 — 고속화도로·고가·다리만 옆으로 붙는다
+  const plain = !isExp(s) && !deckLike(s) && !s.ramp;
+  const sm = n.sm, here = sm.pts[n.k];
+  if (plain) {
+    const node = freeCut(segs, n.i, n.t, G), h = norm(isOut ? sub(toward, node) : sub(node, toward));
+    return { way: [{ p: [...node], h, e: G(...node) }], node: null, seg: n.i, joint: node };
+  }
+  const k0 = Math.max(0, n.k - 1), k1 = Math.min(sm.pts.length - 1, n.k + 1), hs = norm(sub(sm.pts[k1], sm.pts[k0]));
+  let dir = +s.oneway || 0;
+  const rel = sub(toward, here), onRight = (d) => dot(rel, right(mul(hs, d))) > 0;
+  if (!dir) dir = onRight(1) ? 1 : -1; // 왕복 길: 램프가 오른쪽에 오는 쪽 차로
+  else if (!onRight(dir)) log.push(`${nameOf}이 일방통행이라 램프를 진행 방향 오른쪽에 붙였어요(찍은 점은 왼쪽이에요).`);
+  // 같은 방향으로 이어지는 체인을 따라 테이퍼 자리까지 간다
+  const same = (o, sd) => canRamp(o) && !!o.ramp === !!sd.ramp && (o.kind || "") === (sd.kind || "") && Math.abs(o.width - sd.width) < 0.5 && !!o.oneway === !!sd.oneway && deckLike(o) === deckLike(sd);
+  const node = freeCut(segs, n.i, n.t, G);
+  const near = (q) => { let b = null; segs.forEach((o, i) => { if (!same(o, s)) return; const m = segSamples(o); m.pts.forEach((v, k) => { const d = dist(v, q); if (!b || d < b.d) b = { d, i, k, sm: m }; }); }); return b; };
+  const nb = near(node), ch = buildChain(segs, nb.i, same), sN = chainProject(ch, node).s;
+  const cd = dot(chainAt(ch, sN).h, hs) >= 0 ? dir : -dir; // 체인 방향 기준 차 진행 방향
+  const room = (isOut ? cd > 0 : cd < 0) ? ch.L - sN : sN, tap = Math.min(FREE.taper, Math.max(0, room - 2));
+  const sT = sN + (isOut ? cd : -cd) * tap, T = chainAt(ch, sT), N = chainAt(ch, sN);
+  const edge = s.width / 2 + (s.sidewalk || 0), yAt = (q) => { const b = near(q); return freeSurf(segs[b.i], b.sm, b.k, G); };
+  const yN = yAt(N.p), yT = yAt(T.p), hN = mul(N.h, cd), hT = mul(T.h, cd);
+  const A = { p: add(N.p, mul(right(hN), edge - width / 2)), h: hN, e: yN }, B = { p: add(T.p, mul(right(hT), edge + width / 2 + 0.6)), h: hT, e: yT };
+  if (tap > 12) {
+    // 갈라지는 도막 옆 본선의 난간·방호벽을 뺀다
+    const tb = near(T.p), endT = freeCut(segs, tb.i, tb.sm.ts[tb.k], G);
+    segs.forEach((o) => {
+      if (!same(o, s) || o.ramp) return;
+      const m = segPoint(o, 0.5), q = chainProject(ch, m);
+      if (q.d > 3 || q.s < Math.min(sN, sT) - 1 || q.s > Math.max(sN, sT) + 1) return;
+      const sd = dot(norm(sub(o.b, o.a)), mul(chainAt(ch, q.s).h, cd)) >= 0 ? "R" : "L", cur = typeof o.noWall === "string" ? o.noWall : "";
+      if (!cur.includes(sd)) o.noWall = (cur + sd).split("").sort().join("");
+    });
+    void endT;
+    return isOut ? { way: [{ ...A, taper: true }, B], node, seg: nb.i, joint: node, ch } : { way: [{ ...B, taper: true }, A], node, seg: nb.i, joint: node, ch };
+  }
+  return { way: [{ ...A, p: add(N.p, mul(right(hN), edge + width / 2 + 0.6)) }], node, seg: nb.i, joint: node, ch };
+}
+export function buildFreeRamp(segs, points, opts = {}) {
+  const log = [], before = segs.length, backup = JSON.stringify(segs);
+  const fail = (reason) => { segs.splice(0, segs.length, ...JSON.parse(backup)); return { ok: false, reason, added: 0, log }; };
+  if (!Array.isArray(points) || points.length < 2) return fail("점을 2개 이상 찍어 주세요.");
+  const G0 = opts.groundAt, G = (x, z) => { const v = G0 ? G0(x, z) : 0; return Number.isFinite(v) ? v : 0; };
+  const width = opts.width || FREE.width, lanes = opts.lanes || 1, P0 = points[0], Pn = points[points.length - 1];
+  const S = freeAttach(segs, P0, points[1], true, G, width, log);
+  if (S.reason) return fail(S.reason);
+  const E = freeAttach(segs, Pn, points[points.length - 2], false, G, width, log);
+  if (E.reason) return fail(E.reason);
+  if (dist(S.joint, E.joint) < 25) return fail("첫 점과 끝 점이 너무 가까워요.");
+  // 가운데 점들: 방향은 앞뒤 점을 잇는 쪽
+  const mid = points.slice(1, -1).map((p) => [...p]), all = [S.way[S.way.length - 1].p, ...mid, E.way[0].p];
+  const way = [...S.way, ...mid.map((p, i) => {
+    const a = norm(sub(p, all[i])), b = norm(sub(all[i + 2], p)); let h = add(a, b);
+    if (len(h) < 0.1) h = right(a);
+    return { p, h: norm(h), e: 0 };
+  }), ...E.way];
+  const path = rampPath(way), { pts, cum } = path, L = path.L, n = pts.length;
+  const nS = S.way.length > 1 ? pts.reduce((b, p, i) => (cum[i] < L / 2 && dist(p, S.way[1].p) < dist(pts[b], S.way[1].p) ? i : b), 0) : 0;
+  const nE = E.way.length > 1 ? pts.reduce((b, p, i) => (cum[i] > L / 2 && dist(p, E.way[0].p) < dist(pts[b], E.way[0].p) ? i : b), n - 1) : n - 1;
+  const y0 = S.way[S.way.length - 1].e, y1 = E.way[0].e, sA = cum[nS], sB = cum[nE];
+  if (sB - sA < 10) return fail("램프가 너무 짧아요 — 갈라지는 자리와 들어가는 자리를 더 떨어뜨려 주세요.");
+  // 엇갈리는 길·선로 찾기
+  const over = [], under = [], base = (s) => y0 + ((y1 - y0) * Math.max(0, Math.min(sB - sA, s - sA))) / (sB - sA);
+  const cross = (Q, half, yAt, clear, canUnder) => {
+    for (let i = Math.max(1, nS + 1); i < nE; i++) for (let j = 1; j < Q.length; j++) {
+      const p = pts[i - 1], d1 = sub(pts[i], p), q = Q[j - 1], d2 = sub(Q[j], q), den = d1[0] * d2[1] - d1[1] * d2[0];
+      if (Math.abs(den) < 1e-9) continue;
+      const w = sub(q, p), t = (w[0] * d2[1] - w[1] * d2[0]) / den, u = (w[0] * d1[1] - w[1] * d1[0]) / den;
+      if (t < 0 || t > 1 || u < 0 || u > 1) continue;
+      const s = cum[i - 1] + (cum[i] - cum[i - 1]) * t, y = yAt(j), pad = half / Math.max(0.35, Math.abs(den) / (len(d1) * len(d2) || 1)) + 3;
+      const g = G(...add(p, mul(d1, t))), b = base(s);
+      if (canUnder && y - clear >= g - 1 && Math.abs(b - (y - clear)) < Math.abs(y + clear - b)) under.push({ s, y: y - clear, pad });
+      else over.push({ s, y: y + clear, pad });
+    }
+  };
+  segs.slice(0, before).concat(segs.slice(before)).forEach((o) => {
+    if (o.kind === "walk" || o.kind === "bike" || o.townGate) return;
+    const sm = segSamples(o), deck = deckLike(o);
+    cross(sm.pts, o.width / 2 + (o.sidewalk || 0) + width / 2, (j) => freeSurf(o, sm, j, G), FREE.clear, deck);
+  });
+  (opts.rails || []).forEach((r) => cross(r.pts, 8 + width / 2, (j) => (Number.isFinite(r.y) ? r.y : G(...r.pts[j])), FREE.railClear, false));
+  // 갈라지고 합쳐지는 바로 옆 제 길은 엇갈림으로 치지 않는다
+  const far = (c) => c.s - sA > 14 && sB - c.s > 14;
+  const lo = over.filter(far), hi = under.filter(far), gr = FREE.grade;
+  const Ys = pts.map((p, i) => {
+    const s = cum[i];
+    if (i <= nS && S.way.length > 1) return S.way[0].e + (y0 - S.way[0].e) * (sA ? s / sA : 0);
+    if (i >= nE && E.way.length > 1) return y1 + (E.way[1].e - y1) * (L > sB ? (s - sB) / (L - sB) : 0);
+    let v = Math.max(base(s), G(...p));
+    lo.forEach((c) => { v = Math.max(v, c.y - gr * Math.max(0, Math.abs(s - c.s) - c.pad)); });
+    let cap = Math.min(y0 + gr * 1.3 * (s - sA), y1 + gr * 1.3 * (sB - s));
+    hi.forEach((c) => { cap = Math.min(cap, c.y + gr * Math.max(0, Math.abs(s - c.s) - c.pad)); });
+    return Math.min(v, cap);
+  });
+  // 꺾이는 데를 부드럽게(양 끝 높이는 그대로)
+  const Y = Ys.map((v, i) => {
+    if (i <= nS || i >= nE) return v;
+    const w = Math.min(12, i - nS, nE - i); let a = 0;
+    for (let k = -w; k <= w; k++) a += Ys[i + k];
+    return a / (2 * w + 1);
+  });
+  const at = (s) => { let i = 1; while (i < n - 1 && cum[i] < s) i++; return Y[i]; };
+  lo.forEach((c) => { if (at(c.s) < c.y - 2) log.push(`위로 넘어야 할 길까지 거리가 짧아 ${Math.round(c.y - at(c.s))}m 모자라요 — 램프를 더 길게 돌려 주세요.`); });
+  hi.forEach((c) => { if (at(c.s) > c.y + 2) log.push(`밑으로 지나야 할 길까지 거리가 짧아 ${Math.round(at(c.s) - c.y)}m 높아요 — 램프를 더 길게 돌려 주세요.`); });
+  if (lo.length) log.push(`길·선로 ${lo.length}곳을 위로 넘어가요.`);
+  if (hi.length) log.push(`길 ${hi.length}곳 밑으로 지나가요.`);
+  path.es = pts.map((p, i) => Math.max(0, Y[i] - G(...p)));
+  if (!opts.absolute && Math.max(...path.es) < 1.8) path.es = path.es.map(() => 0); // 거의 땅 높이면 땅 위 길로
+  const made0 = segs.length, keep = P.pieceMax; P.pieceMax = FREE.piece;
+  let res; try { res = emitRamp(segs, path, { nodeA: S.node, nodeB: E.node, lanes, width }); } finally { P.pieceMax = keep; }
+  for (let i = made0; i < segs.length; i++) {
+    const s = segs[i], ia = nearestIdx(pts, s.a), ib = nearestIdx(pts, s.b);
+    if (opts.absolute) { s.elevA = 1; s.elevB = 1; s.deckA = r1(Y[ia]); s.deckB = r1(Y[ib]); }
+  }
+  // 땅 위 길에 T자로 만나는 끝은 정확히 그 점에
+  if (!S.node) segs[made0].a = [...S.joint];
+  if (!E.node) segs[segs.length - 1].b = [...E.joint];
+  if (res.steep) log.push(`가파른 도막이 ${res.steep}개 있어요(7.5% 넘음).`);
+  return { ok: true, added: res.made, log, cut: made0 - before };
+}
+function nearestIdx(pts, p) { let b = 0; for (let i = 1; i < pts.length; i++) if (dist(pts[i], p) < dist(pts[b], p)) b = i; return b; }

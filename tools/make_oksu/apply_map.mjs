@@ -148,6 +148,21 @@ let t = fs.readFileSync(MD, "utf8");
 const block = (name, fn) => { const i = t.indexOf(`export const ${name} = [`), j = t.indexOf("\n];", i); if (i < 0 || j < 0) throw new Error(name); t = t.slice(0, i) + fn(t.slice(i, j)) + t.slice(j); };
 const add = (s, L) => s.replace(/\s*$/, "") + "\n" + L.join("\n");
 block("PLACES", (s) => { const L = s.split("\n").filter((l) => !/\bid: (660|661),/.test(l)), i = L.findIndex((l) => /\bid: 573,/.test(l)); L.splice(i, 1, ...pl); return L.join("\n"); });
+// ── 나들목 램프: 맵 에디터의 "램프 그리기"(interchange.js)와 같은 기능으로 위성사진의 길을 점으로 찍어 만든다(달리는 순서) ──
+{
+  const { buildFreeRamp } = await import(ROOT + "interchange.js"), { makeGround } = await import("./ground.mjs"), ev = (L) => new Function(`return [${L.join("\n")}]`)();
+  const segs = ev(roads), G = await makeGround(ev(shapes), [600, 1200, 2300, 3000]), old = segs.map((q) => JSON.stringify(q)), n0 = segs.length;
+  const RAMPS = [
+    ["용비교 고리(동부간선 → 뚝섬로 성수 방향)", [[1262, 1522], [1150, 1640], [1075, 1712], [1025, 1744], [975, 1745], [925, 1722], [900, 1672], [912, 1618], [950, 1584], [1005, 1578], [1080, 1600], [1180, 1640], [1330, 1682]]],
+    ["서울숲나들목(강변북로 서쪽 방향 → 성수대교 강남)", [[1540, 2375], [1478, 2310], [1425, 2256], [1368, 2236], [1310, 2246], [1278, 2290], [1284, 2345], [1330, 2392], [1410, 2446], [1475, 2502], [1512, 2570], [1552, 2700]]],
+    ["서울숲나들목(강변북로 동쪽 방향 → 성수대교 강남)", [[1090, 2229], [1200, 2322], [1270, 2370], [1405, 2443]]],
+    ["서울숲나들목(성수대교 → 강변북로 서쪽 방향)", [[1552, 2700], [1592, 2608], [1625, 2570], [1690, 2556], [1760, 2558], [1812, 2535], [1826, 2495], [1800, 2458], [1740, 2425], [1600, 2397]]],
+    ["서울숲나들목(성수대교 → 강변북로 동쪽 방향)", [[1690, 2556], [1760, 2580], [1850, 2600], [2010, 2642]]],
+  ];
+  for (const [nm, P] of RAMPS) { const r = buildFreeRamp(segs, P, { groundAt: G, absolute: true, width: 9 }); console.log(r.ok ? "램프" : "실패", nm, r.added, r.reason || "", r.log.join(" ")); }
+  const ser = (q) => { const o = { ...q }, a = o.a, b = o.b; delete o.a; delete o.b; return `  { a: [${a.map(f).join(", ")}], b: [${b.map(f).join(", ")}], ${Object.entries(o).map(([k, v]) => `${k}: ${Array.isArray(v) ? `[${v.map(f).join(", ")}]` : JSON.stringify(v)}`).join(", ")} },`; };
+  segs.forEach((q, i) => { if (i >= n0) roads.push(ser(q)); else if (JSON.stringify(q) !== old[i]) roads[i] = ser(q); });
+}
 const OLD = new Set(fs.existsSync(ROOT + "tools/make_oksu/roads.json") ? JSON.parse(fs.readFileSync(ROOT + "tools/make_oksu/roads.json", "utf8")) : []);
 block("ROAD_SEGMENTS", (s) => add(s.split("\n").filter((l) => !OLD.has(l) && !l.includes("a: [-913.6, 2290.2], b: [50.8, 4033.8]") && !l.includes("a: [-1038.1, 1666.8], b: [-913.6, 2290.2]") && !/\/\/ (강변북로\((옥수 동측|응봉산 남측|성수JC|옥수역 동측 접속)|동부간선도로\(|두무개길·독서당로\(옥수~|독서당로\((서울숲푸르지오 남측|응봉산 아래|용비교 서단)|용비교\(중랑천)/.test(l) && !/a: \[131(\.0)?, 1373\.7\], b: \[-4\.9, 1738\.4\]|a: \[1548\.1, 650(\.0)?\], b: \[1672\.5, 1141\.2\]|a: \[1672\.5, 1141\.2\], b: \[1700\.4, 1515\.1\]|a: \[1700\.4, 1515\.1\], b: \[1324\.9, 4405\.3\]/.test(l)).join("\n"), roads));
 fs.writeFileSync(ROOT + "tools/make_oksu/roads.json", JSON.stringify(roads, null, 1));

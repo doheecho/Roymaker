@@ -340,7 +340,7 @@ export async function createCityFill(opts) {
   const {
     scene, bgHouses, getTerrainY, worldScale: W, landuseUrl, landuseMetaUrl,
     roads = [], places = [], parks = [], intersectionZones = [], fences = [], aptComplexes = [],
-    staticHouses = [], isForbidden = null, isShapeArea = null, buildingFootprints = {}, typeStyles = {},
+    staticHouses = [], isForbidden = null, isShapeArea = null, isWater = null, buildingFootprints = {}, typeStyles = {},
     getCarModel = null, viewRange = 58, noFillZones = [], fillZones = [], getAptKit = null,
     timeListeners = null, getHour = null, officeKit: officeKitP = null,
   } = opts;
@@ -955,6 +955,8 @@ export async function createCityFill(opts) {
         if (r() > 0.86) continue;
         if (landuse(x, z) !== FOREST) continue;
         if (!isFree(x, z) || noFillAt(x, z) === 2 || nearRoad(x, z, 1.5, "edge") || nearAlley(x, z, A_PAVE + 1.2)) continue;
+        // 토지 마스크는 칸이 커서 물가 숲 칸이 수면까지 걸친다 — 나무 밑동 둘레가 물이면 심지 않는다
+        if (isWater && (isWater(x, z) || isWater(x + 3, z) || isWater(x - 3, z) || isWater(x, z + 3) || isWater(x, z - 3))) continue;
         const o = makeObb(x, z, 1.5, 1.5, 0);
         if (obbBlocked(o)) continue;
         const pine = r() < 0.3;

@@ -565,7 +565,7 @@
 </div>
 <div id="dock">
   <div id="dockSub" hidden>
-    <div class="dock-sub" data-cat="road"><button id="addRoadBtn">🛣️ 도로 추가</button> <label id="roadHousesDefaultWrap" title="체크한 상태로 '도로 추가'로 새 도로를 그리면 그 도로 양옆에 한국형 주택이 자동 생성됩니다"><input id="roadHousesDefault" type="checkbox" /> 🏘️ 주택자동</label> <button id="addSignalBtn" title="도로 위를 누르면 그 자리에 횡단보도+신호등을 놓습니다(교차로 끝 근처를 누르면 그 끝의 횡단보도·신호등을 켭니다)">🚦 신호등 추가</button> <button id="addJunctionBtn" title="누른 뒤 지도에서 길끼리 닿거나 가로지르는 자리를 누르면 그 자리만 교차로로 이어 줍니다(이어지지 않은 곳은 주황 점선 원으로 보여요)">🔗 교차로 추가</button> <button id="addZoneBtn" title="누른 뒤 지도를 클릭하면 원형(8각형) 교차로 구역이 생깁니다 — 신금호역처럼 복잡한 다지 교차로 전체를 하나로 묶고 꼭짓점을 끌어 모양을 자유롭게 바꿀 수 있어요">⭕ 교차로 구역</button> <button id="deleteModeBtn" title="누른 뒤 지도에서 교차로(빨간 점선 원)나 신호등(빨간 원)을 누르면 지웁니다">🗑 교차로·신호등 삭제</button></div>
+    <div class="dock-sub" data-cat="road"><button id="addRoadBtn">🛣️ 도로 추가</button> <button id="addRampBtn" title="차가 달리는 순서대로 눌러 진출입로(램프)를 그립니다 — 첫 점 = 빠져나올 길 위, 가운데 = 지나갈 자리(고리 모양도 OK), 끝 점 = 들어갈 길 위. 높이·경사·교차하는 길 넘기는 자동이에요.">↪️ 램프 그리기</button> <label id="rampOpts" title="램프 폭(m) — 1차로 8m, 2차로 11m쯤">램프 <select id="rampLanes"><option value="1">1차로</option><option value="2">2차로</option></select></label> <label id="roadHousesDefaultWrap" title="체크한 상태로 '도로 추가'로 새 도로를 그리면 그 도로 양옆에 한국형 주택이 자동 생성됩니다"><input id="roadHousesDefault" type="checkbox" /> 🏘️ 주택자동</label> <button id="addSignalBtn" title="도로 위를 누르면 그 자리에 횡단보도+신호등을 놓습니다(교차로 끝 근처를 누르면 그 끝의 횡단보도·신호등을 켭니다)">🚦 신호등 추가</button> <button id="addJunctionBtn" title="누른 뒤 지도에서 길끼리 닿거나 가로지르는 자리를 누르면 그 자리만 교차로로 이어 줍니다(이어지지 않은 곳은 주황 점선 원으로 보여요)">🔗 교차로 추가</button> <button id="addZoneBtn" title="누른 뒤 지도를 클릭하면 원형(8각형) 교차로 구역이 생깁니다 — 신금호역처럼 복잡한 다지 교차로 전체를 하나로 묶고 꼭짓점을 끌어 모양을 자유롭게 바꿀 수 있어요">⭕ 교차로 구역</button> <button id="deleteModeBtn" title="누른 뒤 지도에서 교차로(빨간 점선 원)나 신호등(빨간 원)을 누르면 지웁니다">🗑 교차로·신호등 삭제</button></div>
     <div class="dock-sub" data-cat="terrain"><button id="addShapeBtn" title="실제 지형 위에 평지(운동장 등)·경사로(진입로 등) 구역을 그립니다 — 지도를 차례로 눌러 꼭짓점을 찍고, 첫 점을 다시 누르거나 Enter로 끝. 높이가 다른 구역 가장자리엔 게임이 옹벽을 세웁니다">⛰ 평지·경사 구역</button> <button id="pickElevationBtn" title="누른 뒤 지도를 누르면 그 자리의 raw 좌표(x,z)와 실제 지형 고도를 클립보드에 복사합니다 — 제미나이에 새 건물 3D 모델링을 요청할 때 붙여넣으면 됩니다">📍 위치+고도 뽑기</button> <button id="addTerrainBtn" title="(지금 꺼 둔 예전 기능) 금호파크힐스 단지 높이 점 — 노란 점선 = 높이가 있는 구역">⛰ 단지 높이(꺼둠)</button> <button id="addGroundZoneBtn" title="바닥 재질을 바꿀 구역을 그립니다 — 지도를 차례로 눌러 꼭짓점을 찍고 첫 점(큰 원)·Enter로 완료. 오른쪽 패널에서 흙마당(마사토) / 박석(돌바닥)을 고르세요. 가운데를 지나는 판석 길(어도)은 🛣️ 도로 추가로 그린 뒤 도로 종류를 🏯 궁궐 어도로 바꾸면 됩니다">🏯 바닥 구역(흙·박석)</button></div>
     <div class="dock-sub" data-cat="place"><button id="addPlaceBtn">🏢 건물 추가</button> <button id="dupPlaceBtn" title="선택한 건물을 일정 거리 옆에 그대로 복사합니다 (Ctrl+D)" disabled>📋 건물 복사</button> <button id="addSubwayBtn" title="누른 뒤 도로를 클릭하면 누른 쪽 도로 가장자리에 지하철역 출입구가 놓입니다 — 가장 가까운 실제 역(data/subway_stations.tsv)의 역 이름·노선과 노선별 기본 모델이 자동으로 채워집니다. 같은 자리를 다시 누르면 반대편으로">🚇 지하철역 추가</button> <button id="addBusStopBtn" title="누른 뒤 도로를 클릭하면 같은 자리에서 우측 → 좌측 → 양쪽 순으로 버스정류장이 자동 배치됩니다 (도로 가장자리 2.5m · 1층 · asset_버스정류장.glb)">🚏 버스정류장 추가</button> <button id="addAptBtn" title="지도를 차례로 눌러 대형 구역을 그리세요(첫 점 클릭·Enter로 완료) — 15층 구축아파트 대단지, 5층 다세대 필로티 빌라 단지, 지상 주차·조경을 과부하 없는 InstancedMesh로 자동 생성합니다">🏢 아파트·빌라 단지</button> <button id="addFillZoneBtn" title="구역을 그리면 그 안에만 게임이 실제 성동구 주택가처럼 필로티 빌라(4·5층)·다가구·단독·연립·골목길·전봇대·주차 차를 자동으로 채웁니다. 오른쪽 패널에서 주택만 / 상가 섞기 / 5층 소규모 아파트 섞기 / 15층 구축 대단지 / 비우기를 고르세요. 지도를 차례로 눌러 꼭짓점을 찍고 첫 점·Enter로 완료. 위의 🛰️ 위성 주택가를 켜면 위성사진상 주택가(주황)가 보여요">🏘️ 자동 주택가 구역</button> <button id="addAreaZoneBtn" title="지도를 차례로 눌러(클릭-클릭-클릭) 구역을 그리고 이름(예: 금호파크힐스)을 붙이세요 — 집은 채우지 않고, 게임에서 이로이가 이 구역에 들어가면 '금호파크힐스에 도착했다' 메시지가 떠요. 첫 점·Enter로 완료">📛 구역 이름(도착 알림)</button> <button id="satDraftBtn" title="위성사진에서 저층 주택가로 보이는 곳(🛰️ 위성 주택가의 주황)을 큰길로 나눠 자동 주택가 구역 초안을 한꺼번에 만듭니다 — 초안은 구역 안에서도 위성상 주택가 칸만 채워요. 필요 없는 구역은 골라서 지우세요">🛰️ 위성 초안 만들기</button> <button id="satDraftClearBtn" title="위성 초안 구역(이름이 '위성 초안 N'인 것)을 모두 지웁니다 — 직접 그린 구역·이름을 바꾼 구역은 남아요">🧹 위성 초안 지우기</button></div>
     <div class="dock-sub" data-cat="nature"><button id="addParkBtn">🌳 공원 추가</button> <button id="addParkPolyBtn" title="지도를 차례로 눌러 공원 구역 꼭짓점을 찍습니다 — 가로세로 네모가 아니라 원하는 모양대로 그릴 수 있어요. 첫 점(큰 원) 클릭·Enter로 완료">🌳 공원 구역(다각형)</button> <button id="addTreeBtn">🌲 나무 추가</button></div>
@@ -1707,6 +1707,7 @@
   let pendingParkPoly = null; // add-park-poly 모드에서 찍고 있는 꼭짓점들 [[x, z], ...]
   const waterNodes = []; // 강(물) — { water, g, bank, band, line, hit, label, handles }
   const railNodes = []; // { rail, g, handles }
+  let pendingRamp = null; // add-ramp 모드에서 찍고 있는 점들 [[x, z], ...] (차가 달리는 순서)
   let pendingRail = null; // add-rail 모드에서 찍고 있는 점들 [[x, z], ...]
   let pendingWater = null; // add-water 모드에서 찍고 있는 중심선 점들 [[x, z], ...]
   const treeNodes = []; // { tree, dot, hit }
@@ -6923,6 +6924,7 @@
     "add-groundzone": document.getElementById("addGroundZoneBtn"),
     "add-water": document.getElementById("addWaterBtn"),
     "add-rail": document.getElementById("addRailBtn"),
+    "add-ramp": document.getElementById("addRampBtn"),
     "add-tree": document.getElementById("addTreeBtn"),
     "add-signal": document.getElementById("addSignalBtn"),
     "add-fence": document.getElementById("addFenceBtn"),
@@ -6946,6 +6948,7 @@
     "add-groundzone": "바닥 재질을 바꿀 구역을 그리세요 — 지도를 차례로 눌러 꼭짓점을 찍고 첫 점(큰 원) 클릭·Enter로 완료, Esc로 취소. 만든 뒤 오른쪽 패널에서 흙마당 / 박석을 고르세요.",
     "add-water": "지도를 차례로 눌러 물가(강이 차지할 영역)를 빙 둘러 그리세요 — 고도 구역처럼 점을 이어서 그립니다. 첫 점(큰 원) 클릭·Enter로 완료, Esc로 취소. 깊이·고수부지 폭은 오른쪽 패널에서(꼭짓점마다 따로도 가능).",
     "add-rail": "지도를 차례로 눌러 선로가 지나갈 점을 찍으세요 — 사이는 곡선으로 이어져요. 마지막 점을 한 번 더 누르거나 Enter·완료 버튼으로 끝, Esc로 취소. 주황 원(역 선로 끝) 근처를 누르면 역에 딱 붙어요.",
+    "add-ramp": "차가 달리는 순서대로 누르세요: ① 빠져나올 길 위 → ② 지나갈 자리 몇 개 → ③ 들어갈 길 위. 마지막 점을 한 번 더 누르거나 Enter·완료 버튼으로 끝, Backspace로 한 점 취소, Esc로 그만.",
     "add-tree": "지도를 클릭할 때마다 나무가 하나씩 심어집니다(다시 누르면 꺼집니다).",
     "add-signal": "도로 위를 누르면 그 자리에 횡단보도+신호등이 생깁니다. 교차로 끝 근처를 누르면 그 끝의 횡단보도·신호등을 켭니다(다시 누르면 꺼집니다).",
     "add-terrain": "노란 점선(높이 구역) 안을 누르면 높이 점이 생겨요 — 숫자 = 바깥 도로보다 몇 층 높은지. 있는 점을 누르면 골라서 고칠 수 있어요(다시 누르면 꺼짐).",
@@ -6966,7 +6969,7 @@
   };
   const MODE_TO_FILTER = {
     "add-shape": "shape",
-    "add-road": "road", "add-signal": "road", "add-junction": "road", "add-zone": "road", "delete": "road", "add-rail": "road",
+    "add-road": "road", "add-signal": "road", "add-junction": "road", "add-zone": "road", "delete": "road", "add-rail": "road", "add-ramp": "road",
     "add-fence": "fence",
     "add-place": "place",
     "add-park": "nature", "add-park-poly": "nature", "add-tree": "nature", "add-water": "nature",
@@ -7013,6 +7016,7 @@
     pendingFillZone = null;
     pendingParkPoly = null;
     pendingRail = null;
+    pendingRamp = null;
     pendingWater = null;
     busStopCycle = null;
     subwayCycle = null;
@@ -7072,6 +7076,8 @@
   });
   addButtons["add-water"].addEventListener("click", () => setMode("add-water"));
   addButtons["add-rail"].addEventListener("click", () => setMode("add-rail"));
+  addButtons["add-ramp"].addEventListener("click", () => setMode("add-ramp"));
+  document.getElementById("rampLanes").addEventListener("change", () => { if (mode === "add-ramp") drawPendingRamp(); });
   addButtons["add-tree"].addEventListener("click", () => setMode("add-tree"));
   addButtons["add-signal"].addEventListener("click", () => setMode("add-signal"));
   addButtons["add-junction"].addEventListener("click", () => setMode("add-junction"));
@@ -7127,6 +7133,7 @@
   // ── 다각형 그리기 "완료" 버튼(모바일엔 Enter가 없어서) — 강·평지경사·공원 구역·아파트 단지 그리는 중에 지도 아래에 뜬다.
   //    누르면 Enter와 똑같이 지금까지 찍은 꼭짓점으로 구역을 만든다.
   const POLY_FINISH = {
+    "add-ramp": { label: "↪️ 램프 만들기 완료", min: 2, unit: "점", pending: () => pendingRamp, finish: () => finishPendingRamp() },
     "add-rail": { label: "🚆 선로 놓기 완료", min: 2, unit: "점", pending: () => pendingRail, finish: () => finishPendingRail() },
     "add-water": { label: "💧 강 만들기 완료", pending: () => pendingWater, finish: () => finishPendingWater() },
     "add-shape": { label: "⛰ 구역 만들기 완료", pending: () => pendingShape, finish: () => finishPendingShape() },
@@ -7189,6 +7196,12 @@
       ev.preventDefault();
       document.activeElement?.blur?.();
       finishPendingParkPoly();
+      return;
+    }
+    if (mode === "add-ramp" && pendingRamp && document.activeElement?.tagName !== "INPUT" && (ev.key === "Enter" || ev.key === "Backspace")) {
+      ev.preventDefault();
+      document.activeElement?.blur?.();
+      if (ev.key === "Enter") finishPendingRamp(); else { pendingRamp.pop(); drawPendingRamp(); }
       return;
     }
     if (ev.key === "Enter" && mode === "add-rail" && pendingRail && document.activeElement?.tagName !== "INPUT") {
@@ -7706,6 +7719,19 @@
       pendingParkPoly.push(p);
       drawPendingParkPoly();
       statusText.textContent = `공원 구역 꼭짓점 ${pendingParkPoly.length}개 — 첫 점(큰 원) 클릭·Enter로 완료, Esc로 취소`;
+      return;
+    }
+    if (mode === "add-ramp") {
+      if (!pendingRamp) pendingRamp = [];
+      const n = pendingRamp.length;
+      if (n >= 2) { // 마지막 점을 다시 누르면 끝
+        const [lx, ly] = rawToPx(...pendingRamp[n - 1]);
+        if (Math.hypot(lx - pt.x, ly - pt.y) * zoom < (COARSE ? 26 : 14)) { finishPendingRamp(); return; }
+      }
+      const p = [Math.round(rx * 10) / 10, Math.round(rz * 10) / 10];
+      if (n && Math.hypot(p[0] - pendingRamp[n - 1][0], p[1] - pendingRamp[n - 1][1]) < 6) return;
+      pendingRamp.push(p);
+      drawPendingRamp();
       return;
     }
     if (mode === "add-rail") {
@@ -8413,7 +8439,7 @@
   const dockSub = document.getElementById("dockSub");
   const dockCats = [...document.querySelectorAll(".dock-cat")];
   const MODE_TO_CAT = {
-    "add-road": "road", "add-signal": "road", "add-junction": "road", "add-zone": "road", "delete": "road",
+    "add-road": "road", "add-signal": "road", "add-junction": "road", "add-zone": "road", "delete": "road", "add-ramp": "road",
     "add-shape": "terrain", "pick-elevation": "terrain", "add-terrain": "terrain",
     "add-place": "place", "add-busstop": "place", "add-subway": "place", "add-apt": "place", "add-fillzone": "place", "add-groundzone": "terrain",
     "add-park": "nature", "add-park-poly": "nature", "add-tree": "nature", "add-fence": "fence",
@@ -8447,6 +8473,68 @@
   // ── 🌊 자동 하천 보기(읽기 전용) ──
   const riverToggleBtn = document.getElementById("riverToggleBtn");
   let riverDrawn = false;
+  // ── ↪️ 램프 직접 그리기(interchange.js buildFreeRamp) — 달리는 순서대로 점을 찍으면 갈라짐·합류·높이를 알아서 맞춘다 ──
+  let rampTools = null, rampGround = { key: "", at: null }, rampPreviewId = 0;
+  async function loadRampTools() {
+    if (!rampTools) {
+      const V = "20261226u";
+      rampTools = Promise.all([import(`./interchange.js?v=${V}`), import("three"), import("./terrain_shapes.js?v=20261226k")]).catch((err) => { rampTools = null; throw err; });
+    }
+    const [ic, THREE, TSH] = await rampTools;
+    const key = `${terrainLoadInfo.status}|${JSON.stringify(TERRAIN_SHAPES).length}|${TERRAIN_SHAPES.length}`;
+    if (sampleTerrainRaw && rampGround.key !== key) {
+      const base = (x, z) => { const v = sampleTerrainRaw(x, z); return v == null ? 0 : v - terrainOriginRawY; };
+      const shapes = TSH.prepareTerrainShapes(TERRAIN_SHAPES, { THREE, scale: 1, baseY: base });
+      rampGround = { key, at: (x, z) => { const h = shapes.length ? TSH.shapeHeightAt(shapes, x, z, -1) : null; return h !== null ? h : base(x, z); } };
+    }
+    return { ic, groundAt: sampleTerrainRaw ? rampGround.at : null };
+  }
+  async function computeRamp(points) {
+    const { ic, groundAt } = await loadRampTools();
+    const work = JSON.parse(JSON.stringify(ROADS)), lanes = +document.getElementById("rampLanes").value || 1;
+    const rails = RAIL ? RAILWAYS.filter((r) => !r.bridge && !(r.elev > 0)).map((r) => { const L = RAIL.railLayout(r, railAnchors()); return L ? { pts: L.line.map((p) => [p.x, p.z]) } : null; }).filter(Boolean) : [];
+    const res = ic.buildFreeRamp(work, points, { groundAt, rails, lanes, width: lanes === 2 ? 11 : 8 });
+    return { res, work, noGround: !groundAt };
+  }
+  function drawPendingRamp() {
+    if (mode !== "add-ramp") return;
+    const id = ++rampPreviewId, points = (pendingRamp || []).map((p) => [...p]);
+    const dots = () => {
+      pendingLayer.innerHTML = "";
+      if (points.length > 1) pendingLayer.appendChild(el("path", { d: points.map((p, i) => (i ? "L" : "M") + rawToPx(...p).map((v) => v.toFixed(1)).join(" ")).join(""), fill: "none", stroke: "#fff", "stroke-width": 1.5, "stroke-dasharray": "4 5", "pointer-events": "none" }));
+      points.forEach((p, i) => { const [x, y] = rawToPx(...p); pendingLayer.appendChild(el("circle", { cx: x.toFixed(1), cy: y.toFixed(1), r: i === points.length - 1 ? 8 : 6, fill: i ? (i === points.length - 1 ? "#ffb457" : "#fff") : "#4fd18b", stroke: "#333", "stroke-width": 2, "pointer-events": "none" })); });
+    };
+    dots();
+    if (!points.length) { statusText.textContent = MODE_HINT["add-ramp"]; return; }
+    statusText.textContent = points.length < 2 ? "① 빠져나올 자리를 찍었어요 — 이제 지나갈 자리와 들어갈 길을 순서대로 누르세요." : "미리보기 계산 중…";
+    if (points.length < 2) return;
+    computeRamp(points).then(({ res, work, noGround }) => {
+      if (id !== rampPreviewId || mode !== "add-ramp") return;
+      dots();
+      if (!res.ok) { statusText.textContent = res.reason.startsWith("끝 점") ? `점 ${points.length}개 — 지나갈 자리를 더 찍거나, 들어갈 길 위를 누르면 이어져요.` : `아직 이어지지 않았어요: ${res.reason}`; return; }
+      let top = 0;
+      work.slice(-res.added).forEach((r) => {
+        top = Math.max(top, r.elevA || 0, r.elevB || 0);
+        const [ax, ay] = rawToPx(...r.a), [bx, by] = rawToPx(...r.b), c = r.curve ? rawToPx(...r.curve) : null, [ex] = rawToPx(r.a[0] + r.width, r.a[1]);
+        pendingLayer.insertBefore(el("path", { d: `M${ax} ${ay}` + (c ? `Q${c[0]} ${c[1]} ${bx} ${by}` : `L${bx} ${by}`), fill: "none", stroke: (r.elevA || 0) > 2 || (r.elevB || 0) > 2 ? "#ff9f43" : "#ffd97a", "stroke-opacity": 0.75, "stroke-width": Math.max(2, Math.abs(ex - ax)), "stroke-linecap": "round", "pointer-events": "none" }), pendingLayer.firstChild);
+      });
+      statusText.textContent = `램프 미리보기 — 가장 높은 곳 땅에서 ${top.toFixed(0)}m. ${res.log.join(" ")} 마지막 점을 다시 누르거나 Enter·완료 버튼으로 만들기${noGround ? " (지형을 아직 불러오는 중이라 높이는 어림이에요)" : ""}`;
+    }).catch((err) => { console.warn(err); statusText.textContent = "램프 도구를 못 불러왔어요 — 인터넷 연결을 확인하고 다시 눌러 주세요."; });
+  }
+  async function finishPendingRamp() {
+    if (!pendingRamp || pendingRamp.length < 2) { toast("점을 2개 이상 찍어야 램프가 만들어져요."); return; }
+    const points = pendingRamp.map((p) => [...p]);
+    let out;
+    try { out = await computeRamp(points); } catch (err) { console.warn(err); toast("램프 도구를 못 불러왔어요."); return; }
+    if (!out.res.ok) { toast(out.res.reason, 6000); return; }
+    if (out.noGround) { toast("지형 높이를 아직 불러오는 중이에요 — 잠시 뒤 다시 완료를 눌러 주세요.", 5000); return; }
+    checkpoint();
+    replaceAll(ROADS, out.work);
+    rampPreviewId++;
+    if (mode === "add-ramp") setMode("add-ramp"); // 끄고 고르기 모드로
+    rebuildView();
+    toast(`↪️ 램프를 만들었어요(구간 ${out.res.added}개). ${out.res.log.join(" ")} 마음에 안 들면 Ctrl+Z로 되돌리세요.`, 7000);
+  }
   // ── 🛣 진출입로 자동 만들기(interchange.js) — 고속화도로 구간을 고르면 패널에 유형 버튼이 나온다 ──
   let IC = null;
   function interchangeSection(node) {
@@ -8462,7 +8550,7 @@
     grp.className = "btn-group";
     grp.style.flexWrap = "wrap";
     const run = async (type, side) => {
-      try { IC = IC || await import("./interchange.js?v=20261207a"); } catch (err) { toast("interchange.js를 못 불러왔어요."); return; }
+      try { IC = IC || await import("./interchange.js?v=20261226u"); } catch (err) { toast("interchange.js를 못 불러왔어요."); return; }
       const idx = ROADS.indexOf(node.seg);
       if (idx < 0) return;
       checkpoint();
