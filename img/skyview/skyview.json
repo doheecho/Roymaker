@@ -1703,6 +1703,14 @@
   "width": 117.69,
   "depth": 139.7
  },
+ "models/place_그랜드하얏트서울.glb": {
+  "file": "img/skyview/place_그랜드하얏트서울.webp",
+  "hash": "03a3ccf7e1",
+  "minX": -320.118,
+  "minZ": -223.358,
+  "width": 630.842,
+  "depth": 538.023
+ },
  "models/place_극동미라주아파트.glb": {
   "file": "img/skyview/place_극동미라주아파트.webp",
   "hash": "542939bbeb",
