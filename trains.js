@@ -8,7 +8,7 @@
 // - 역 승강장 도착 시 플랫폼 방향 출입문이 슬라이딩으로 열리고, 승강장 안내 팝업·탑승/하차·
 //   차량 지붕 위 탑승(루프 라이딩)·출발 시 다음 역 안내방송 연동을 제공한다.
 
-import { RAIL_TOP, railSide, railTrackEnd } from "./railway.js?v=20261226a";
+import { RAIL_TOP, railSide, railTrackEnd } from "./railway.js?v=20261226b";
 
 // ── 열차 모델: trains/*.glb (원본 → tools/make_trains.mjs로 줄인 것. models/에 두면 자동 최적화가 칸을 합쳐 버리므로 따로 둔다) ──
 //   Car_i(칸) · Car_i_Bogie_Front/Rear(대차) · Coupler_k_Rib_r(연결부 주름막) · Far_i(멀리서 쓰는 가벼운 칸) · extras.layout(편성 치수, m)
@@ -408,6 +408,14 @@ function directionLabelFor(cor, stop, dir, presetKey) {
   return goingNorth ? "상행(북쪽) 방면" : "하행(남쪽) 방면";
 }
 
+// ── 승강장 스크린도어 ── 역 모델에는 문 자리만 뚫려 있고, 문짝은 여기서 그려 열차 문과 함께 여닫는다
+// 역 이름 → 선로(routeIdx)마다 스크린도어 줄: 선로 가운데에서 승강장 쪽으로 lat(raw m), 레일 윗면에서 승강장까지 base,
+// 칸 길이 pitch와 칸 안 문 자리 offs, 문 반폭 half, 높이 h, 칸 수 cars (단위는 모두 raw m, 역 모델 응봉역.glb와 같은 값)
+const K_EB = 1.585;
+const STATION_PSD = {
+  응봉역: { lat: (3.85 + 0.24 - 2.2) * K_EB, base: 1.1 * K_EB, pitch: 18.94 * K_EB, offs: [-6.643, -2.214, 2.214, 6.643].map((v) => v * K_EB), half: 0.79 * K_EB, h: 2.05 * K_EB, cars: 8 },
+};
+
 // ── 메인 API: 열차 시스템 생성 ──
 export function createTrainSystem({
   THREE,
@@ -791,6 +799,57 @@ export function createTrainSystem({
     return Math.sqrt(2 * TRAIN_DECEL * 0.6 * Math.max(0, free - HEADWAY));
   }
 
+  // ── 스크린도어 문짝 ──
+  const psdRows = [];
+  function psdTexture() {
+    const c = document.createElement("canvas"); c.width = 64; c.height = 160;
+    const g = c.getContext("2d");
+    g.fillStyle = "rgba(92,112,118,0.42)"; g.fillRect(0, 0, 64, 160);
+    g.fillStyle = "#1d2124"; g.fillRect(0, 0, 64, 7); g.fillRect(0, 153, 64, 7); g.fillRect(0, 74, 64, 12); g.fillRect(0, 0, 6, 160); g.fillRect(58, 0, 6, 160);
+    g.fillStyle = "#e0a634"; g.fillRect(6, 132, 52, 11);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  }
+  corridors.forEach((cor) => cor.stops.forEach((st) => {
+    const P = STATION_PSD[st.name];
+    if (!P) return;
+    const c = { x: 0, y: 0, z: 0 }; sampleCorridor(cor, st.s, c);
+    const tan = corridorTangentAt(cor, st.s, 1), sg = st.platformSideFwd === "left" ? 1 : -1, nx = tan.z * sg, nz = -tan.x * sg;
+    psdRows.mat ||= new THREE.MeshStandardMaterial({ map: psdTexture(), transparent: true, side: THREE.DoubleSide, roughness: 0.2, metalness: 0.2, depthWrite: false });
+    psdRows.geo ||= new THREE.PlaneGeometry(1, 1);
+    const n = P.cars * P.offs.length, mesh = new THREE.InstancedMesh(psdRows.geo, psdRows.mat, n * 2);
+    mesh.name = "스크린도어_문짝"; mesh.userData.noCollide = true;
+    // 문이 닫혀 있을 때 선로로 걸어 나가지 않게 막는 안 보이는 판
+    const wall = new THREE.Mesh(new THREE.BoxGeometry(P.pitch * P.cars * W, P.h * W, 0.1 * W), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, colorWrite: false }));
+    const x = c.x + nx * P.lat, z = c.z + nz * P.lat, y = c.y + P.base + P.h / 2 + 0.05, yaw = Math.atan2(-tan.z, tan.x);
+    wall.position.set(x * W, y * W, z * W); wall.rotation.y = yaw; wall.updateMatrix(); wall.matrixAutoUpdate = false; wall.name = "스크린도어_막음판";
+    scene.add(wall); scene.add(mesh);
+    const row = { cor, st, P, mesh, x, y, z, tx: tan.x, tz: tan.z, q: new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw), open: -1 };
+    psdRows.push(row);
+    setPsd(row, 0);
+    mesh.computeBoundingSphere();
+  }));
+  function setPsd(row, open) {
+    if (Math.abs(open - row.open) < 0.002) return;
+    row.open = open;
+    const { P, mesh } = row, m = new THREE.Matrix4(), v = new THREE.Vector3(), sc = new THREE.Vector3(P.half * W, P.h * W, 1), live = TRAIN_PRESETS.gj.cars / 2 * P.pitch;
+    let i = 0;
+    for (let c = 0; c < P.cars; c++) for (const o of P.offs) {
+      const at = (c - (P.cars - 1) / 2) * P.pitch + o, slide = Math.abs(at) < live ? open * P.half * 0.94 : 0;
+      for (const k of [-1, 1]) {
+        const d = at + k * (P.half / 2 + slide);
+        mesh.setMatrixAt(i++, m.compose(v.set((row.x + row.tx * d) * W, row.y * W, (row.z + row.tz * d) * W), row.q, sc));
+      }
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+  }
+  function updatePsd(fx, fz) {
+    for (const row of psdRows) {
+      row.mesh.visible = Math.hypot(row.x - fx, row.z - fz) < 620;
+      const tr = trains.find((t) => t.cor === row.cor && t.stoppedStop === row.st);
+      setPsd(row, tr ? tr.doorOpen || 0 : 0);
+    }
+  }
+
   const pMid = { x: 0, y: 0, z: 0 };
   const pF = { x: 0, y: 0, z: 0 };
   const pR = { x: 0, y: 0, z: 0 };
@@ -799,6 +858,7 @@ export function createTrainSystem({
     if (!dt || dt <= 0) return;
     const fx = focusWorldX / W, fz = focusWorldZ / W;
     const visR = Math.max(580, viewRangeRaw + 260);
+    updatePsd(fx, fz);
 
     for (const tr of trains) {
       const { cor, preset } = tr;

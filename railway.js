@@ -47,7 +47,7 @@ export function railWidth(r) { return Math.max(railAutoWidth(r), num(r.width, 0)
 const STATION_RAILS = {
   "place_응봉역.glb": { railY: 3.9, ends: [
     { name: "남쪽 선로", dir: [-0.48479, 0.87463], tracks: [[-112.456, 198.349], [-108.608, 200.482]] },
-    { name: "북쪽 선로", dir: [0.48479, -0.87463], tracks: [[3.893, -11.562], [7.742, -9.429]] },
+    { name: "북쪽 선로", noPole: 80, dir: [0.48479, -0.87463], tracks: [[3.893, -11.562], [7.742, -9.429]] },
   ], routes: [
       { from: 0, to: 0, path: [[-112.456, 198.349], [-54.282, 93.394], [3.893, -11.562]] },
       { from: 1, to: 1, path: [[-108.608, 200.482], [-50.433, 95.527], [7.742, -9.429]] },
@@ -87,7 +87,7 @@ export function railStationAnchors(places) {
       const pts = e.tracks.map(T);
       const dx = c * e.dir[0] + sn * e.dir[1], dz = -sn * e.dir[0] + c * e.dir[1];
       const a = pts[0], b = pts[pts.length - 1];
-      out.push({ placeId: p.id, name: `${p.name || "역"} ${e.name}`, x: (a[0] + b[0]) / 2, z: (a[1] + b[1]) / 2, dir: [dx, dz], tracks: pts, railY: def.railY * s, routes });
+      out.push({ placeId: p.id, name: `${p.name || "역"} ${e.name}`, x: (a[0] + b[0]) / 2, z: (a[1] + b[1]) / 2, dir: [dx, dz], tracks: pts, railY: def.railY * s, routes, noPole: e.noPole || 0 }); // noPole: 이 끝에서 그 거리(raw m)까지는 역 건물 밑이라 전철주를 세우지 않는다
     });
   });
   return out;
@@ -471,6 +471,7 @@ export function buildRailway(plan, crossing, { THREE, worldScale: W, addMesh, gr
       const every = 13; // 표본 13개 ≈ 52m
       for (let i = c0; i < c1; i++) {
         if (i % every !== 6 || crossing[i] || inTruss(i)) continue;
+        if (L.line[i].s < (L.anchorA?.noPole || 0) || L.total - L.line[i].s < (L.anchorB?.noPole || 0)) continue;
         const a = L.secs[i], l = a.l + 0.7, rr = a.r - 0.7, H = 10.6, B = 9.4;
         if (a.off[0] - l < 1.9 || rr - a.off[nT - 1] < 1.9) { /* 폭이 좁으면 바깥 */ }
         const pl = Math.min(l, a.off[0] - 2.6), pr = Math.max(rr, a.off[nT - 1] + 2.6);

@@ -22,8 +22,8 @@ import { createCityFill } from "./city_fill.js?v=20261225i";
 import { createWalkCollision } from "./walk_collision.js?v=20261222a";
 import { createGlbSurface } from "./glb_surface.js?v=20261222a";
 import { buildAptComplexes, getLowAptKit } from "./apt_complexes.js?v=20261220a";
-import * as RAIL from "./railway.js?v=20261226a";
-import { createTrainSystem, TRAIN_MODEL_SCALE } from "./trains.js?v=20261226a";
+import * as RAIL from "./railway.js?v=20261226b";
+import { createTrainSystem, TRAIN_MODEL_SCALE } from "./trains.js?v=20261226b";
 import { placeWalks } from "./glb_walks.js?v=20261224b";
 import { TOWN_BOXES, HANJIN_EDGE, hanjinWeight, hanjinGroundY, hanjinOuterY, hanjinInside, hanjinOutline, townEdgeHit, townFloorY, geumbukRegion } from "./hanjin_ground.js?v=20261225g"; // 행당한진타운·행당대림아파트 둘레 땅 높이
 
