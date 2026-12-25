@@ -1,0 +1,60 @@
+// 모양 부품(반얀트리에서 쓰던 것과 같다): 벽·바닥·난간·나무·차·파라솔…
+import * as THREE from "three";
+export function kit(M, mats) {
+let seed = 3; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, pick = (a) => a[(rnd() * a.length) | 0], rr = (a, b) => a + rnd() * (b - a);
+const v3 = ([x, z], y) => [x, y, z], range = (a, b, d) => { const n = Math.max(1, Math.round((b - a) / d)); return Array.from({ length: n + 1 }, (_, i) => a + ((b - a) * i) / n); };
+const area = (q) => q.reduce((s, p, i) => { const n = q[(i + 1) % q.length]; return s + p[0] * n[1] - n[0] * p[1]; }, 0), ccw = (q) => (area(q) > 0 ? [...q].reverse() : q);
+function flat(m, ring, y, { holes = [], col, f = [1, 0], o = [0, 0], down } = {}) { // 윗면
+  const V = (q) => new THREE.Vector2(...q), all = [ring, ...holes].flat(), tr = THREE.ShapeUtils.triangulateShape(ring.map(V), holes.map((h) => h.map(V))), T0 = mats[m].t || [1, 1];
+  const uv = ([x, z]) => { const a = x - o[0], b = z - o[1]; return [(a * f[0] + b * f[1]) / T0[0], (a * f[1] - b * f[0]) / T0[1]]; }, Y = typeof y === "function" ? y : () => y;
+  for (const [a, b, c] of tr) { let q = [all[a], all[b], all[c]]; if (area(q) > 0 !== !!down) q = [q[0], q[2], q[1]]; const p = q.map((k) => v3(k, Y(k))), u = q.map(uv); M.quad(m, p[0], p[1], p[2], p[2], [u[0], u[1], u[2], u[2]], col); }
+}
+function walls(m, ring, y0, y1, { col, skip = [] } = {}) { // 둘레 벽(바깥을 본다). y0는 함수여도 된다
+  const q = ccw(ring), T0 = mats[m].t || [1, 1], Y = typeof y0 === "function" ? y0 : () => y0; let s = 0;
+  q.forEach((a, i) => { const b = q[(i + 1) % q.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (!skip.includes(i)) M.quad(m, v3(a, Y(a)), v3(b, Y(b)), v3(b, y1), v3(a, y1), [[s / T0[0], Y(a) / T0[1]], [(s + l) / T0[0], Y(b) / T0[1]], [(s + l) / T0[0], y1 / T0[1]], [s / T0[0], y1 / T0[1]]], col); s += l; });
+}
+const block = (m, ring, y0, y1, mt = m, o = {}) => { walls(m, ring, y0, y1, o); flat(mt, ring, y1, { col: o.tcol || o.col, f: o.f }); };
+const rect = (f, u0, u1, v0, v1) => [f(u0, v0), f(u1, v0), f(u1, v1), f(u0, v1)];
+const strip = (m, A, B, y0, y1, col) => { const l = Math.hypot(B[0] - A[0], B[1] - A[1]), t = mats[m].t || [1, 1]; M.quad(m, v3(A, y0), v3(B, y0), v3(B, y1), v3(A, y1), [[0, y0 / t[1]], [l / t[0], y0 / t[1]], [l / t[0], y1 / t[1]], [0, y1 / t[1]]], col); };
+function pic(m, A, B, y0, y1, c) { M.quad(m, v3(A, y0), v3(B, y0), v3(B, y1), v3(A, y1), c ? [[c[0], 1 - c[3]], [c[2], 1 - c[3]], [c[2], 1 - c[1]], [c[0], 1 - c[1]]] : [[0, 0], [1, 0], [1, 1], [0, 1]]); }
+const rail = (pts, y, h, col = "#cdd2d4", d = 5, glass) => { const Y = typeof y === "function" ? y : () => y; for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(l / d)); let p; for (let k = 0; k <= n; k++) { const q = [a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n]; M.bar("metal", v3(q, Y(q)), v3(q, Y(q) + h), 0.14, 0.14, col); if (p) { for (const t of glass ? [1] : [1, 0.55]) M.bar("metal", v3(p, Y(p) + h * t), v3(q, Y(q) + h * t), 0.1, 0.1, col); if (glass) strip("clear", p, q, Y(q) + 0.1, Y(q) + h - 0.05, "#7fb3ac"); } p = q; } } };
+function road(m, P, s0, s1, a, b, dy, { step = 4, col } = {}) { M.sweep(m, P, s0, s1, [[b, dy], [a, dy]], { closed: false, step, col, yf: P.h.length ? (s) => P.y(Math.max(0, Math.min(P.len, s))) : undefined, tv: (i, p) => p[0] / (mats[m].t || [1, 1])[1] }); }
+const curb = (P, s0, s1, u, w, dy, h, col = "#c9c7c1") => M.sweep("paint", P, s0, s1, [[u, dy - 0.4], [u + w, dy - 0.4], [u + w, dy + h], [u, dy + h]], { closed: true, step: 4, col, yf: P.h.length ? (s) => P.y(Math.max(0, Math.min(P.len, s))) : undefined });
+const ell = (c, a, b, deg, n = 40) => Array.from({ length: n }, (_, i) => { const t = (i / n) * Math.PI * 2, d = (deg * Math.PI) / 180, x = Math.cos(t) * a, z = Math.sin(t) * b; return [c[0] + x * Math.cos(d) - z * Math.sin(d), c[1] + x * Math.sin(d) + z * Math.cos(d)]; });
+const scale = (q, c, k) => q.map(([x, z]) => [c[0] + (x - c[0]) * k, c[1] + (z - c[1]) * k]);
+// 잎 덩어리: 울퉁불퉁한 공(잎무늬 × 색)
+const ICO = (() => { const g = new THREE.IcosahedronGeometry(1, 1), p = g.attributes.position, m = new Map(), V = [], I = []; for (let i = 0; i < p.count; i++) { const k = [p.getX(i), p.getY(i), p.getZ(i)].map((q) => q.toFixed(3)).join(); if (!m.has(k)) { m.set(k, V.length); V.push([p.getX(i), p.getY(i), p.getZ(i)]); } I.push(m.get(k)); } return { V, I }; })();
+const lin = (h) => [1, 3, 5].map((i) => { const v = parseInt(h.slice(i, i + 2), 16) / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+function blob([x, z], y, rx, ry, rz, col) {
+  const s = M.s("leaf"), o = s.p.length / 3, c = lin(col).map((v) => Math.min(1, v * 1.75)), a = rnd() * 6.28, ca = Math.cos(a), sa = Math.sin(a);
+  for (const [X, Y, Z] of ICO.V) { const k = 0.84 + rnd() * 0.3, px = (X * ca - Z * sa) * rx * k, pz = (X * sa + Z * ca) * rz * k, sh = 0.62 + 0.38 * (Y * 0.5 + 0.5); s.p.push(x + px, y + Y * ry * k, z + pz); const n = Math.hypot(X / rx, Y / ry, Z / rz); s.n.push((X * ca - Z * sa) / rx / n, Y / ry / n, (X * sa + Z * ca) / rz / n); s.u.push(Math.atan2(Z, X) * 0.8 + rx, Y * ry * 0.3); s.c.push(c[0] * sh, c[1] * sh, c[2] * sh); }
+  for (const i of ICO.I) s.i.push(o + i);
+}
+const GR = ["#5d8a37", "#6b9a40", "#4f7a33", "#76a548", "#587f3a"], PN = ["#3f6636", "#48703a", "#375a31", "#527a40"], RED = ["#8f3b2e", "#a5472f", "#7c3030"];
+function tree(p, y, h, cs = GR) { const r0 = h * rr(0.3, 0.38); M.cyl("paint", p, y - 1, y + h * 0.55, h * 0.03, h * 0.018, { n: 5, col: "#6d5a47" }); const c = pick(cs); blob(p, y + h * 0.66, r0, h * 0.34, r0, c); for (let i = 0; i < 2; i++) { const a = rnd() * 6.28; blob([p[0] + Math.cos(a) * r0 * 0.6, p[1] + Math.sin(a) * r0 * 0.6], y + h * rr(0.5, 0.62), r0 * 0.68, h * 0.21, r0 * 0.68, pick([c, pick(cs)])); } }
+function pine(p, y, h, tall) { // 소나무: 붉은 줄기 + 납작한 솔잎 층
+  const a = rnd() * 6.28, lean = h * (tall ? 0.03 : 0.1), top = [p[0] + Math.cos(a) * lean, p[1] + Math.sin(a) * lean]; M.bar("paint", v3(p, y - 1), v3(top, y + h * 0.9), h * 0.036, h * 0.036, tall ? "#7a5a44" : "#8a5f45");
+  const n = tall ? 6 : 4; for (let i = 0; i < n; i++) { const t = (tall ? 0.52 : 0.45) + ((tall ? 0.46 : 0.53) * i) / (n - 1), b = rnd() * 6.28, d = h * (tall ? 0.1 : 0.17) * (1.15 - t * 0.6) * (i === n - 1 ? 0 : 1), q = [p[0] + Math.cos(a) * lean * t + Math.cos(b) * d, p[1] + Math.sin(a) * lean * t + Math.sin(b) * d], w = h * (tall ? 0.1 : 0.2) * (1.2 - t * 0.4); if (tall) M.bar("paint", v3([p[0] + Math.cos(a) * lean * t, p[1] + Math.sin(a) * lean * t], y + h * (t - 0.03)), v3(q, y + h * t), 0.3, 0.3, "#6b5140"); blob(q, y + h * t, w, h * (tall ? 0.028 : 0.075), w, pick(PN)); }
+}
+const cone = (p, y, h, r0 = h * 0.24) => { M.cyl("leaf", p, y, y + h, r0, 0.05, { n: 7, col: "#6f9450" }); }, shrub = (p, y, s, col) => blob(p, y + s * 0.45, s, s * 0.7, s, col || pick(["#78a040", "#6a9139", "#8aab4a"]));
+const hedge = (pts, y, w, h, col = "#7fa04a") => { for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]), f = [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; M.box("leaf", [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], f, l + w * 0.5, w, y, y + h, { col, faces: "nsewt" }); } };
+const CARS = ["#e9e9e7", "#f1f1ef", "#1d1e21", "#17181a", "#2a2d33", "#8b9096", "#c9ccd0", "#22355a", "#1b2d4d"];
+function car([x, z], f, y, col = pick(CARS)) {
+  const Ln = 7.2, w = 2.9, r = [-f[1], f[0]], q = (a, b, h) => [x + f[0] * a + r[0] * b, y + h, z + f[1] * a + r[1] * b], c = [x, y + 1, z], suv = rnd() < 0.4; M.box("paint", [x, z], f, Ln, w, y + 0.45, y + 1.4, { col, faces: "nsewt" });
+  const top = suv ? 2.6 : 2.25, lo = suv ? [-3.4, 2] : [-3, 2], hi = suv ? [-3.1, 1] : [-1.9, 0.7], b = [q(lo[0], -1.35, 1.4), q(lo[1], -1.35, 1.4), q(lo[1], 1.35, 1.4), q(lo[0], 1.35, 1.4)], t = [q(hi[0], -1.12, top), q(hi[1], -1.12, top), q(hi[1], 1.12, top), q(hi[0], 1.12, top)];
+  for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; M.out("metal", [b[i], b[j], t[j], t[i]], c, "#20262b"); } M.out("paint", t, c, col);
+  for (const a of [-2.2, 2.2]) for (const s of [-1.42, 1.42]) { const p = [0, 1, 2, 3, 4, 5].map((k) => q(a + Math.cos(k * 1.047) * 0.56, s * 1.03, 0.56 + Math.sin(k * 1.047) * 0.56)); M.out("paint", [p[0], p[1], p[2], p[3]], c, "#141516"); M.out("paint", [p[0], p[3], p[4], p[5]], c, "#141516"); }
+  for (const s of [-1, 1]) { M.out("paint", [q(3.62, s - 0.32, 0.9), q(3.62, s + 0.32, 0.9), q(3.62, s + 0.32, 1.17), q(3.62, s - 0.32, 1.17)], c, "#fdf6dc"); M.out("paint", [q(-3.62, s - 0.32, 0.9), q(-3.62, s + 0.32, 0.9), q(-3.62, s + 0.32, 1.17), q(-3.62, s - 0.32, 1.17)], c, "#b3202a"); }
+}
+const unit = (a, b) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; }, mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], add = (p, f, d) => [p[0] + f[0] * d, p[1] + f[1] * d];
+function parkRow(a, b, y, flip = 1, full = 0.75) { const f = unit(a, b), l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.floor(l / 3.9), g = [-f[1] * flip, f[0] * flip]; for (let i = 0; i <= n; i++) { const p = add(a, f, i * 3.9); M.bar("paint", v3(add(p, g, -3.9), y + 0.05), v3(add(p, g, 3.9), y + 0.05), 0.2, 0.06, "#eeeeea"); if (i < n && rnd() < full) car(add(p, f, 1.95), rnd() < 0.5 ? g : g.map((v) => -v), y); } }
+function lamp(p, y, h = 9) { M.cyl("metal", p, y, y + h, 0.2, 0.13, { n: 6, col: "#33363a" }); M.box("metal", p, [1, 0], 1.6, 1.6, y + h, y + h + 0.3, { col: "#33363a" }); M.box("paint", p, [1, 0], 1, 1, y + h - 0.5, y + h, { col: "#f6efd9" }); }
+const coneT = (p, y) => { M.cyl("paint", p, y, y + 1.5, 0.45, 0.12, { n: 6, col: "#25272a" }); M.cyl("paint", p, y + 0.6, y + 0.95, 0.36, 0.28, { n: 6, col: "#f2f2ee" }); };
+function umbrella(p, y, r0 = 3, cols = ["#f7f6f1"], h = 4) { M.cyl("metal", p, y, y + h, 0.09, 0.09, { n: 5, col: "#d9d9d6" }); const n = 8; for (let i = 0; i < n; i++) { const q = (k, r) => { const a = (k / n) * 6.2832; return [p[0] + Math.cos(a) * r, p[1] + Math.sin(a) * r]; }; M.tri("cloth", v3(q(i + 1, r0), y + h - 0.7), v3(q(i, r0), y + h - 0.7), v3(p, y + h + 0.5), cols[i % cols.length]); } }
+function lounger(p, f, y, col = "#1f8f76") { const r = [-f[1], f[0]], q = (a, b, h) => [p[0] + f[0] * a + r[0] * b, y + h, p[1] + f[1] * a + r[1] * b]; M.box("paint", add(p, f, 0.5), f, 2.4, 1.15, y + 0.3, y + 0.55, { col: "#2b2b2c", faces: "nsewt", mt: "paint" }); M.out("paint", [q(-0.7, -0.5, 0.58), q(1.6, -0.5, 0.58), q(1.6, 0.5, 0.58), q(-0.7, 0.5, 0.58)], [p[0], y, p[1]], col); const b = [q(-0.7, -0.55, 0.56), q(-0.7, 0.55, 0.56), q(-1.8, 0.55, 1.35), q(-1.8, -0.55, 1.35)]; M.quad("cloth", ...b, null, col); }
+function table(p, y) { M.cyl("paint", p, y, y + 1.1, 0.1, 0.1, { n: 5, col: "#333" }); M.cyl("paint", p, y + 1.1, y + 1.2, 0.8, 0.8, { n: 8, col: "#3a3532", cap: true }); for (let i = 0; i < 4; i++) { const a = i * 1.571; M.box("paint", [p[0] + Math.cos(a) * 1.4, p[1] + Math.sin(a) * 1.4], [Math.cos(a), Math.sin(a)], 0.7, 0.7, y, y + 0.7, { col: "#26282a", faces: "nsewt" }); } }
+function sail(ps, hub) { const c = hub || [0, 1, 2].map((k) => ps.reduce((s, p) => s + p[k], 0) / ps.length); ps.forEach((p, i) => { const q = ps[(i + 1) % ps.length], m = [0, 1, 2].map((k) => (p[k] + q[k]) / 2 * 0.9 + c[k] * 0.1); m[1] -= 0.4; M.tri("cloth", p, m, c, "#f2f0ea"); M.tri("cloth", m, q, c, "#e9e7e0"); }); }
+function stairs(m, a, b, w, y0, y1, col) { const f = unit(a, b), r = [-f[1], f[0]], l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(Math.abs(y1 - y0) / 0.32), d = l / n, up = y1 > y0; for (let i = 0; i < n; i++) M.box(m, add(a, f, (i + 0.5) * d), f, d, w, Math.min(y0, y1) - 0.3, up ? y0 + ((y1 - y0) * (i + 1)) / n : y0 + ((y1 - y0) * (i + 0.0001)) / n, { col, faces: "nsewt" }); void r; }
+
+return { rnd, pick, rr, v3, range, area, ccw, flat, walls, block, rect, strip, pic, rail, ell, scale, lin, blob, GR, PN, RED, tree, pine, cone, shrub, hedge, CARS, car, unit, mix, add, parkRow, lamp, coneT, umbrella, lounger, table, sail, stairs };
+}
