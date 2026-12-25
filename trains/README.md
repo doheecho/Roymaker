@@ -10,3 +10,5 @@
 
 운행 배치: 왕십리~서울역 복복선 바깥쪽 = 경의중앙선, 안쪽 = KTX-산천·ITX-청춘 / 왕십리역 전용선 = 수인분당선·경의중앙선 / 서울역 종착선 = KTX-산천
 역 안에서 지나는 길은 `railway.js`의 `STATION_RAILS[…].routes`(역 모델의 레일을 잰 값)입니다.
+
+- `line3.glb`(3호선 주황 전동차)는 `node tools/make_oksu/make_line3_train.mjs`가 `gj.glb`의 색을 바꿔 만든다. 로고·편성 번호 자리는 비워 두었다.

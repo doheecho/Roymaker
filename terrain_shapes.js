@@ -183,6 +183,15 @@ export const SHAPE_WALL_MIN_RAW = 0.3;
 // 구역 가장자리를 따라 안팎 높이를 재서 옹벽 조각 목록을 만든다(게임의 기본 옹벽과 같은 규칙):
 // [{ si, ax, az, bx, bz, nx, nz, aIn, aOut, bIn, bOut }] — n = 바깥쪽 방향.
 // 인접한 두 구역의 공유 경계는 앞선 구역 한쪽만 벽을 세운다.
+// (x, z)가 다각형 변에서 d 안에 있는가
+export function nearPolyEdge(x, z, P, d) {
+  for (let i = 0; i < P.length; i++) {
+    const a = P[i], b = P[(i + 1) % P.length], ex = b[0] - a[0], ez = b[1] - a[1], l2 = ex * ex + ez * ez || 1e-9;
+    const t = Math.max(0, Math.min(1, ((x - a[0]) * ex + (z - a[1]) * ez) / l2));
+    if (Math.hypot(a[0] + ex * t - x, a[1] + ez * t - z) < d) return true;
+  }
+  return false;
+}
 export function shapeWallSegments(shapes, baseY, { scale = 1, onlyShape = -1 } = {}) {
   const EPS = 0.25 * scale, STEP = 1.5 * scale, MIN = SHAPE_WALL_MIN_RAW * scale;
   const segs = [];
@@ -211,7 +220,8 @@ export function shapeWallSegments(shapes, baseY, { scale = 1, onlyShape = -1 } =
         const A = sample(k / n), B = sample((k + 1) / n);
         if (Math.abs(A.hin - A.hout) < MIN && Math.abs(B.hin - B.hout) < MIN) continue;
         const midOut = shapeHitAt(shapes, (A.x + B.x) / 2 + nx * EPS, (A.z + B.z) / 2 + nz * EPS, si);
-        if (midOut && shapes[midOut.si].walls && midOut.si < si) continue;
+        // 앞선 구역이 이 변을 '나눠 가진' 경우에만 넘긴다 — 큰 구역 안을 파낸 구역(옥수역 둔치)은 앞선 구역의 변이 여기 없어서 벽이 빠지고 하늘이 비쳤다
+        if (midOut && shapes[midOut.si].walls && midOut.si < si && !(/^옥수역/.test(S.name) && !nearPolyEdge((A.x + B.x) / 2, (A.z + B.z) / 2, shapes[midOut.si].poly, 1.2 * scale))) continue;
         segs.push({ si, edge: i, ax: A.x, az: A.z, bx: B.x, bz: B.z, nx, nz, aIn: A.hin, aOut: A.hout, bIn: B.hin, bOut: B.hout });
       }
     }

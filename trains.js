@@ -8,7 +8,7 @@
 // - 역 승강장 도착 시 플랫폼 방향 출입문이 슬라이딩으로 열리고, 승강장 안내 팝업·탑승/하차·
 //   차량 지붕 위 탑승(루프 라이딩)·출발 시 다음 역 안내방송 연동을 제공한다.
 
-import { RAIL_TOP, railSide } from "./railway.js?v=20261225e";
+import { RAIL_TOP, railSide } from "./railway.js?v=20261225ok";
 
 // ── 열차 모델: trains/*.glb (원본 → tools/make_trains.mjs로 줄인 것. models/에 두면 자동 최적화가 칸을 합쳐 버리므로 따로 둔다) ──
 //   Car_i(칸) · Car_i_Bogie_Front/Rear(대차) · Coupler_k_Rib_r(연결부 주름막) · Far_i(멀리서 쓰는 가벼운 칸) · extras.layout(편성 치수, m)
@@ -116,11 +116,11 @@ function buildPolylinesAndStitch(railPlans, anchors, places) {
           const m = Math.max(1, Math.round((cum[i + 1] - cum[i]) / 6));
           for (let k = i ? 1 : 0; k <= m; k++) { const t = k / m, s = cum[i] + (cum[i + 1] - cum[i]) * t; pts.push({ x: P[i][0] + (P[i + 1][0] - P[i][0]) * t, y: hA + ((yEnd - hA) * s) / total, z: P[i][1] + (P[i + 1][1] - P[i][1]) * t }); }
         }
-        const platformSideFwd = sideTable[routeIdx] || (routeIdx % 2 === 0 ? "left" : "right");
+        const platformSideFwd = r.side || sideTable[routeIdx] || (routeIdx % 2 === 0 ? "left" : "right");
         rawSegs.push({
           pts,
-          // 끝나는 선로는 가장 긴 편성(약 285m)이 다 들어가고 조금 남는 자리에 선다
-          stops: [{ frac: end ? Math.max(0.5, 1 - 185 / total) : 0.5, name: stName, placeId: pid, routeIdx, dwell: end ? 10 : 7.5, terminal: end, platformSideFwd }],
+          // pass = 승강장이 없는 통과 선로(옥수역 안쪽 KTX·ITX 선) — 서지 않고 지나간다. 끝나는 선로는 가장 긴 편성(약 285m)이 다 들어가고 조금 남는 자리에 선다
+          stops: r.pass ? [] : [{ frac: end ? Math.max(0.5, 1 - 185 / total) : 0.5, name: stName, placeId: pid, routeIdx, dwell: end ? 10 : 7.5, terminal: end, platformSideFwd }],
           meta: { railName: `${stName} 구내`, isStation: true, stationName: stName, terminalEnd: end },
         });
       });
@@ -342,13 +342,18 @@ export const TRAIN_PRESETS = {
     cars: 6, ends: EMU, mids: EMU, gap: 0.52, pantoBase: 3.8,
     halfW: 1.60, roofH: 3.80, doorY: 2.02, doorH: 1.92, doorW: 1.32, doorZs: [-7.2, -2.4, 2.4, 7.2], doorColor: 0xd6dde2, doorStripe: 0x77c4a3,
   },
+  line3: {
+    key: "line3", label: "3호선", short: "3호선", color: "#EF7C1C",
+    cars: 6, ends: EMU, mids: EMU, gap: 0.52, pantoBase: 3.8,
+    halfW: 1.60, roofH: 3.80, doorY: 2.02, doorH: 1.92, doorW: 1.32, doorZs: [-7.2, -2.4, 2.4, 7.2], doorColor: 0xd8dde0, doorStripe: 0xef7c1c,
+  },
   suin: {
     key: "suin", label: "수인분당선", short: "수인분당", color: "#F5A200",
     cars: 6, ends: EMU, mids: EMU, gap: 0.52, pantoBase: 3.8,
     halfW: 1.60, roofH: 3.80, doorY: 2.02, doorH: 1.92, doorW: 1.32, doorZs: [-7.2, -2.4, 2.4, 7.2], doorColor: 0xd8dfe4, doorStripe: 0xf5a200,
   },
 };
-const CRUISE = { ktx: 35, itx: 35, gj: 23, suin: 22 }; // raw m/s — 같은 선로를 쓰는 KTX·ITX는 서로 따라잡지 않게 같은 속도
+const CRUISE = { ktx: 35, itx: 35, gj: 23, suin: 22, line3: 22 }; // raw m/s — 같은 선로를 쓰는 KTX·ITX는 서로 따라잡지 않게 같은 속도
 
 // 편성 → 칸마다 편성 가운데에서의 거리(at)와 치수(raw m)
 function makeConsist(p) {
@@ -367,6 +372,7 @@ function makeConsist(p) {
 
 // ── 역·선로·방향별 행선지 안내 문구 생성 ──
 function directionLabelFor(cor, stop, dir, presetKey) {
+  if (presetKey === "line3") return corridorTangentAt(cor, stop.s, dir).z < 0 ? "금호 · 약수 · 대화 방면" : "압구정 · 고속터미널 · 오금 방면";
   // 코리더에 진행방향 앞쪽 역이 있으면 그 역을 행선지로 삼는다
   const ahead = cor.stops.filter((st) => st !== stop && (st.s - stop.s) * dir > 20);
   if (ahead.length) {
@@ -686,9 +692,12 @@ export function createTrainSystem({
   const midPt = (c) => c.pts[c.pts.length >> 1];
   longCors.sort((a, b) => midPt(a).x + midPt(a).z - (midPt(b).x + midPt(b).z));
   longCors.forEach((cor, idx) => {
-    const isInner = longCors.length >= 4 && (idx === 1 || idx === 2);
+    // 옥수역은 바깥 2선에만 승강장이 있다 — 거기 서는 선로가 경의중앙선, 그냥 지나는 안쪽 선로가 KTX·ITX (옥수역이 없으면 놓인 순서로)
+    const viaOksu = [...cor.stations].some((n) => n.includes("옥수역"));
+    const isInner = viaOksu ? !cor.stops.some((st) => st.name.includes("옥수역")) : longCors.length >= 4 && (idx === 1 || idx === 2);
     // 종착 승강장으로 끝나는 선로는 승강장에서 출발하는 방향으로 운행해 건물 벽을 뚫지 않게 한다
-    const dir = cor.termEnd ? -1 : cor.termStart ? 1 : (idx % 2 === 0 ? 1 : -1);
+    const toSeoul = cor.pts[0].x > cor.pts[cor.pts.length - 1].x ? 1 : -1; // 끝나지 않는 두 선로(강 쪽)는 서울역 방향 — 좌측통행
+    const dir = cor.termEnd ? -1 : cor.termStart ? 1 : viaOksu ? toSeoul : (idx % 2 === 0 ? 1 : -1);
     const kinds = isInner ? [TRAIN_PRESETS.ktx, TRAIN_PRESETS.itx] : [TRAIN_PRESETS.gj];
     const count = 4;
     for (let k = 0; k < count; k++) {
@@ -699,6 +708,11 @@ export function createTrainSystem({
   // 2) 역 구내 전용선과 맵 에디터로 새로 그린 선로: 왕십리역 = 수인분당선 · 경의중앙선, 서울역 = KTX-산천
   let wang = 0;
   shortCors.forEach((cor, idx) => {
+    if (cor.names.some((n) => n.includes("3호선"))) { // 3호선: 우측통행 — 남쪽(+s)으로 갈 때 서쪽 선로를 쓴다
+      const south = corridorTangentAt(cor, cor.total / 2, 1).z > 0, west = midPt(cor).x < shortCors.filter((c) => c !== cor && c.names.some((n) => n.includes("3호선"))).reduce((s, c) => s + midPt(c).x, 0);
+      for (const f of [0.15, 0.62]) spawnTrain(cor, TRAIN_PRESETS.line3, { dir: west === south ? 1 : -1, startS: f * cor.total });
+      return;
+    }
     if (!cor.stops.length && cor.names.some((n) => /역 [남북]쪽 선로$/.test(n))) return; // 역 안으로 이어지지 않는 선로 도막
     const at = (st) => [...cor.stations, ...cor.names].some((n) => n.includes(st));
     const { ktx, itx, gj, suin } = TRAIN_PRESETS;
