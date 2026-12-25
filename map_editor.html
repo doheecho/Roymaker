@@ -1271,15 +1271,17 @@
   let naverBg = null;
   try {
     const idx = await (await fetch("img/editor_naver/index.json", { cache: "no-store" })).json();
-    const A = (await import("./terrain_align.js?v=20261202a")).TERRAIN_ALIGN;
+    const A = (await import("./terrain_align.js?v=20261227c")).TERRAIN_ALIGN;
     const toRaw = (L) => ({ ...L, x0: L.minX * A.scale + A.offsetX, z0: L.minZ * A.scale + A.offsetZ, x1: (L.minX + L.width) * A.scale + A.offsetX, z1: (L.minZ + L.depth) * A.scale + A.offsetZ });
     naverBg = { map: idx.layers.map.map(toRaw), sat: idx.layers.sat.map(toRaw) };
   } catch (err) { console.warn("네이버 배경(img/editor_naver/index.json)을 못 불러왔다 — python tools/make_editor_maps.py로 만들 수 있다", err); }
   const WIDE_MAP = localStorage.getItem("editorWideMap") !== "0" && !!naverBg; // 기본으로 켬(끄면 예전처럼 금호동 그림 범위만)
   let OFF_X = 0, OFF_Y = 0, STAGE_W = mapImage.width, STAGE_H = mapImage.height;
   if (WIDE_MAP) {
-    const w = naverBg.map[0], a0 = mapImage.anchorPx;
-    const px0 = a0.x + w.x0 / SCALE, py0 = a0.y + w.z0 / SCALE, px1 = a0.x + w.x1 / SCALE, py1 = a0.y + w.z1 / SCALE;
+    const a0 = mapImage.anchorPx;
+    const minX0 = Math.min(...naverBg.map.map((L) => L.x0)), maxX1 = Math.max(...naverBg.map.map((L) => L.x1));
+    const minZ0 = Math.min(...naverBg.map.map((L) => L.z0)), maxZ1 = Math.max(...naverBg.map.map((L) => L.z1));
+    const px0 = a0.x + minX0 / SCALE, py0 = a0.y + minZ0 / SCALE, px1 = a0.x + maxX1 / SCALE, py1 = a0.y + maxZ1 / SCALE;
     OFF_X = Math.max(0, Math.ceil(-px0)); OFF_Y = Math.max(0, Math.ceil(-py0));
     STAGE_W = Math.ceil(Math.max(mapImage.width, px1) + OFF_X); STAGE_H = Math.ceil(Math.max(mapImage.height, py1) + OFF_Y);
   }
@@ -1549,19 +1551,25 @@
       } catch (err) { console.warn("KTX2 준비 실패", err); }
       const alignMod = await import(`./terrain_align.js?v=${TERRAIN_CACHE_BUST}`);
       const terrainFile = alignMod.TERRAIN_GLB_FILE || "models/GameMap.glb";
+      const extraFiles = Array.isArray(alignMod.TERRAIN_EXTRA_GLB_FILES) ? alignMod.TERRAIN_EXTRA_GLB_FILES : [];
       const A = alignMod.TERRAIN_ALIGN || (await terrainAlign());
-      const gltf = await loader.loadAsync(`${terrainFile}?v=${TERRAIN_CACHE_BUST}`);
-      const terrainRoot = gltf.scene;
-      terrainRoot.scale.set(
-        terrainRoot.scale.x * A.scale,
-        terrainRoot.scale.y * A.scale * (A.yScale ?? 1),
-        terrainRoot.scale.z * A.scale
-      );
-      terrainRoot.position.x += A.offsetX;
-      terrainRoot.position.z += A.offsetZ;
-      terrainRoot.updateMatrixWorld(true);
+      const gltfs = await Promise.all([
+        loader.loadAsync(`${terrainFile}?v=${TERRAIN_CACHE_BUST}`),
+        ...extraFiles.map((f) => loader.loadAsync(`${f}?v=${TERRAIN_CACHE_BUST}`).catch(() => null)),
+      ]);
       const meshes = [];
-      terrainRoot.traverse((o) => { if (o.isMesh && o.geometry?.attributes?.position) meshes.push(o); });
+      gltfs.filter(Boolean).forEach((gltf) => {
+        const terrainRoot = gltf.scene;
+        terrainRoot.scale.set(
+          terrainRoot.scale.x * A.scale,
+          terrainRoot.scale.y * A.scale * (A.yScale ?? 1),
+          terrainRoot.scale.z * A.scale
+        );
+        terrainRoot.position.x += A.offsetX;
+        terrainRoot.position.z += A.offsetZ;
+        terrainRoot.updateMatrixWorld(true);
+        terrainRoot.traverse((o) => { if (o.isMesh && o.geometry?.attributes?.position) meshes.push(o); });
+      });
       const grid = buildEditorTerrainGrid(THREE, meshes);
       sampleTerrainRaw = (x, z) => queryEditorTerrainGrid(grid, x, z);
       terrainOriginRawY = sampleTerrainRaw(0, 0) ?? 0;

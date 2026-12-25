@@ -10,11 +10,11 @@ import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
 import { TOWN_LANES } from "./town_lanes.js?v=20261227s"; // 아파트 단지 안 차 길
-import * as MAP_DATA from "./map_data.js?v=20261227s";
-import { RIVERS, RIVER_BANK_ABOVE, RIVER_BED_BELOW } from "./river_data.js?v=20261207c";
+import * as MAP_DATA from "./map_data.js?v=20261227w";
+import { RIVERS, RIVER_BANK_ABOVE, RIVER_BED_BELOW } from "./river_data.js?v=20261227w";
 import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D, isElevatedRoad, roadOneway } from "./road_markings.js?v=20261226k";
 import { FENCE_TYPES, DEFAULT_FENCE_TYPE } from "./fence_types.js?v=20261224a";
-import { TERRAIN_ALIGN, TERRAIN_GLB_FILE } from "./terrain_align.js?v=20261205a";
+import { TERRAIN_ALIGN, TERRAIN_GLB_FILE, TERRAIN_EXTRA_GLB_FILES } from "./terrain_align.js?v=20261227c";
 import * as TS from "./terrain_shapes.js?v=20261226k";
 import { BG_HOUSES, BG_HOUSE_TINTS } from "./bg_houses_data.js?v=20261207a";
 import { buildBgHouses, bakeGlbGeometry } from "./bg_houses.js?v=20261212b";
@@ -3554,59 +3554,67 @@ function shapeIndexAt(x, z) {
 // 끝날 때까지(지형이 다 뜰 때까지) 기다렸다가 건물을 짓는다 — 그래서 Promise로 돌려준다.
 function buildGlbTerrain(scene) {
   if (!GLB_TERRAIN_ENABLED) return Promise.resolve({ needsFlatGround: true, terrainMesh: null });
-  return new Promise((resolve) => {
-    gltfLoader.load(
-      `${GLB_TERRAIN_FILE}?v=${ASSET_VERSION}`,
-      (gltf) => {
-        const terrain = gltf.scene;
-        // 네이버 지도 기준 raw 좌표에 맞춘다(terrain_align.js) — X·Z는 scale, 높이(Y)는 scale × yScale로 실제 단차에 보정
-        const terrainYScale = TERRAIN_ALIGN.yScale ?? 1;
-        terrain.scale.set(
-          terrain.scale.x * WORLD_SCALE * TERRAIN_ALIGN.scale,
-          terrain.scale.y * WORLD_SCALE * TERRAIN_ALIGN.scale * terrainYScale,
-          terrain.scale.z * WORLD_SCALE * TERRAIN_ALIGN.scale
-        );
-        terrain.position.x += TERRAIN_ALIGN.offsetX * WORLD_SCALE;
-        terrain.position.z += TERRAIN_ALIGN.offsetZ * WORLD_SCALE;
-        let terrainMesh = null; // 첫 메시 = 우리집이 있는 가운데 조각(평지·경사 구역 다듬기는 이 조각에만)
-        const terrainMeshes = [];
-        terrain.traverse((o) => {
-          if (o.isMesh) {
-            o.receiveShadow = true;
-            o.castShadow = false;
-            (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => {
-              if (m) { m.polygonOffset = true; m.polygonOffsetFactor = 2; m.polygonOffsetUnits = 2; }
-            });
-            if (!terrainMesh) terrainMesh = o;
-            terrainMeshes.push(o);
-          }
-        });
-        terrain.updateMatrixWorld(true);
-        glbTerrain = terrain;
-        terrainTriIndex = buildTerrainTriIndex(terrainMeshes);
-        // 걸어갈 수 있는 범위를 지형 끝까지(가장자리 3m 안쪽)로 넓힌다 — 동네 범위보다 좁아지지는 않게
-        const edge = 3 * WORLD_SCALE;
-        WALK_MIN_X = Math.min(AREA_MIN_X, terrainTriIndex.minX + edge); WALK_MAX_X = Math.max(AREA_MAX_X, terrainTriIndex.maxX - edge);
-        WALK_MIN_Z = Math.min(AREA_MIN_Z, terrainTriIndex.minZ + edge); WALK_MAX_Z = Math.max(AREA_MAX_Z, terrainTriIndex.maxZ - edge);
-        const originY = rawTerrainY(0, 0);
-        terrain.position.y -= originY;
-        terrain.updateMatrixWorld(true);
-        // 인덱스에 이미 구워 둔 높이(wy)도 원점 보정만큼 그대로 내린다 — 다시 통째로 만들 필요 없음
-        for (let i = 0; i < terrainTriIndex.wy.length; i++) terrainTriIndex.wy[i] -= originY;
-        // 평지·경사 구역을 준비한다(메시 세분화·금파힐 바닥 눌림 처리는 buildStaticScene에서 통합 GLB 로드 직후 실행)
-        prepareTerrainShapes();
-        autoBridgeRiverCrossings();
-        markBridgeApproaches();
-        prepareBridgeSpans();
-        scene.add(terrain);
-        resolve({ needsFlatGround: false, terrainMesh, terrainMeshes });
-      },
-      undefined,
-      (err) => {
-        console.warn(`[GLB 지형] ${GLB_TERRAIN_FILE}를 못 불러왔다 — 기존 평평한 바닥으로 대신한다`, err);
-        resolve({ needsFlatGround: true, terrainMesh: null });
-      }
+  const extraFiles = Array.isArray(TERRAIN_EXTRA_GLB_FILES) ? TERRAIN_EXTRA_GLB_FILES : [];
+  const loadOne = (file) => new Promise((res, rej) => gltfLoader.load(`${file}?v=${ASSET_VERSION}`, res, undefined, rej));
+  const prepRoot = (root) => {
+    const terrainYScale = TERRAIN_ALIGN.yScale ?? 1;
+    root.scale.set(
+      root.scale.x * WORLD_SCALE * TERRAIN_ALIGN.scale,
+      root.scale.y * WORLD_SCALE * TERRAIN_ALIGN.scale * terrainYScale,
+      root.scale.z * WORLD_SCALE * TERRAIN_ALIGN.scale
     );
+    root.position.x += TERRAIN_ALIGN.offsetX * WORLD_SCALE;
+    root.position.z += TERRAIN_ALIGN.offsetZ * WORLD_SCALE;
+    root.traverse((o) => {
+      if (o.isMesh) {
+        o.receiveShadow = true;
+        o.castShadow = false;
+        (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => {
+          if (m) { m.polygonOffset = true; m.polygonOffsetFactor = 2; m.polygonOffsetUnits = 2; }
+        });
+      }
+    });
+    root.updateMatrixWorld(true);
+    return root;
+  };
+  return Promise.all([
+    loadOne(GLB_TERRAIN_FILE),
+    ...extraFiles.map((f) => loadOne(f).catch((err) => { console.warn(`[GLB 지형] 추가 지형 ${f} 로드 생략:`, err); return null; })),
+  ]).then(([mainGltf, ...extraGltfs]) => {
+    const terrain = prepRoot(mainGltf.scene);
+    const extraRoots = extraGltfs.filter(Boolean).map((g) => prepRoot(g.scene));
+    let terrainMesh = null; // 첫 메시 = 우리집이 있는 가운데 조각(평지·경사 구역 다듬기는 이 조각에만)
+    const terrainMeshes = [];
+    const collect = (root, isMain) => root.traverse((o) => {
+      if (!o.isMesh) return;
+      if (isMain && !terrainMesh) terrainMesh = o;
+      terrainMeshes.push(o);
+    });
+    collect(terrain, true);
+    extraRoots.forEach((r) => collect(r, false));
+    glbTerrain = terrain;
+    terrainTriIndex = buildTerrainTriIndex(terrainMeshes);
+    // 걸어갈 수 있는 범위를 지형 끝까지(가장자리 3m 안쪽)로 넓힌다 — 동네 범위보다 좁아지지는 않게
+    const edge = 3 * WORLD_SCALE;
+    WALK_MIN_X = Math.min(AREA_MIN_X, terrainTriIndex.minX + edge); WALK_MAX_X = Math.max(AREA_MAX_X, terrainTriIndex.maxX - edge);
+    WALK_MIN_Z = Math.min(AREA_MIN_Z, terrainTriIndex.minZ + edge); WALK_MAX_Z = Math.max(AREA_MAX_Z, terrainTriIndex.maxZ - edge);
+    const originY = rawTerrainY(0, 0);
+    terrain.position.y -= originY;
+    terrain.updateMatrixWorld(true);
+    extraRoots.forEach((r) => { r.position.y -= originY; r.updateMatrixWorld(true); });
+    // 인덱스에 이미 구워 둔 높이(wy)도 원점 보정만큼 그대로 내린다 — 다시 통째로 만들 필요 없음
+    for (let i = 0; i < terrainTriIndex.wy.length; i++) terrainTriIndex.wy[i] -= originY;
+    // 평지·경사 구역을 준비한다(메시 세분화·금파힐 바닥 눌림 처리는 buildStaticScene에서 통합 GLB 로드 직후 실행)
+    prepareTerrainShapes();
+    autoBridgeRiverCrossings();
+    markBridgeApproaches();
+    prepareBridgeSpans();
+    scene.add(terrain);
+    extraRoots.forEach((r) => scene.add(r));
+    return { needsFlatGround: false, terrainMesh, terrainMeshes };
+  }).catch((err) => {
+    console.warn(`[GLB 지형] ${GLB_TERRAIN_FILE}를 못 불러왔다 — 기존 평평한 바닥으로 대신한다`, err);
+    return { needsFlatGround: true, terrainMesh: null };
   });
 }
 
