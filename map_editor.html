@@ -1166,6 +1166,8 @@
         if (/\bwire:\s*false/.test(line)) r.wire = false;
         if (/\bbridge:\s*true/.test(line)) r.bridge = true;
         const bs = grab(line, /\bbridgeStyle:\s*"(\w+)"/, String); if (bs && BRIDGE_STYLE_LABEL[bs]) r.bridgeStyle = bs;
+        const bzm = line.match(/\bbridgeZones:\s*(\[[\s\S]*?\])/);
+        if (bzm) { try { const bz = JSON.parse(bzm[1]); if (Array.isArray(bz) && bz.length) r.bridgeZones = bz; } catch (_) {} }
         out.push(r);
       } catch (err) { /* 깨진 줄은 건너뜀 */ }
     }
@@ -2554,7 +2556,7 @@
 
   // ── 🚆 선로(RAILWAYS, railway.js): 점을 찍어 잇는 곡선. 선로 수·간격·폭·울타리·고가·다리는 오른쪽 패널에서 ──
   let RAIL = null;
-  try { RAIL = await import("./railway.js?v=20261226b"); } catch (err) { console.warn("railway.js를 못 불러왔어요", err); }
+  try { RAIL = await import("./railway.js?v=20261226c"); } catch (err) { console.warn("railway.js를 못 불러왔어요", err); }
   const railNew = { tracks: 2, fence: "rail_chain" }; // 새로 그리는 선로의 처음 값(아래 도구 막대에서 고른다)
   // 선로에 쓸 수 있는 울타리(성곽은 뺀다) — 선로용을 앞에
   const RAIL_FENCES = [["none", "없음"], ...Object.entries(FENCE_TYPES).filter(([, t]) => !t.isFortress).sort((a, b) => (b[0].startsWith("rail_") ? 1 : 0) - (a[0].startsWith("rail_") ? 1 : 0)).map(([k, t]) => [k, t.name || k])];
@@ -8091,6 +8093,7 @@
     if (r.elev > 0) parts.push(`elev: ${fmtNum(r.elev)}`);
     if (r.bridge) parts.push("bridge: true");
     if (r.bridgeStyle && r.bridgeStyle !== "girder") parts.push(`bridgeStyle: "${r.bridgeStyle}"`);
+    if (r.bridgeZones?.length) parts.push(`bridgeZones: ${JSON.stringify(r.bridgeZones)}`);
     return `  { ${parts.join(", ")} },`;
   }
   function serializeTree(t) {
