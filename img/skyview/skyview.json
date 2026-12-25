@@ -2287,6 +2287,14 @@
   "width": 35.667,
   "depth": 23.167
  },
+ "models/place_메가커피블록.glb": {
+  "file": "img/skyview/place_메가커피블록.webp",
+  "hash": "c06c2d398c",
+  "minX": -65.211,
+  "minZ": -28.687,
+  "width": 96.986,
+  "depth": 109.376
+ },
  "models/place_무학동체육관.glb": {
   "file": "img/skyview/place_무학동체육관.webp",
   "hash": "021c5c9a0f",
@@ -2366,6 +2374,14 @@
   "minZ": -4.674,
   "width": 14.083,
   "depth": 9.417
+ },
+ "models/place_새마을금고블록.glb": {
+  "file": "img/skyview/place_새마을금고블록.webp",
+  "hash": "f0b916e503",
+  "minX": -45.387,
+  "minZ": -35.763,
+  "width": 60,
+  "depth": 60.833
  },
  "models/place_서울성동경찰서.glb": {
   "file": "img/skyview/place_서울성동경찰서.webp",
@@ -2567,6 +2583,14 @@
   "width": 57.667,
   "depth": 23
  },
+ "models/place_신금호교회블록.glb": {
+  "file": "img/skyview/place_신금호교회블록.webp",
+  "hash": "046b83f869",
+  "minX": -14.744,
+  "minZ": -69.41,
+  "width": 48.667,
+  "depth": 165.38
+ },
  "models/place_신금호두산위브101.glb": {
   "file": "img/skyview/place_신금호두산위브101.webp",
   "hash": "9385457295",
@@ -2614,6 +2638,14 @@
   "minZ": -18.616,
   "width": 49.333,
   "depth": 36.417
+ },
+ "models/place_신금호역3번출구블록.glb": {
+  "file": "img/skyview/place_신금호역3번출구블록.webp",
+  "hash": "b2af7a1547",
+  "minX": -5.642,
+  "minZ": -7.329,
+  "width": 70.015,
+  "depth": 78.844
  },
  "models/place_신금호역4번출구앞건물.glb": {
   "file": "img/skyview/place_신금호역4번출구앞건물.webp",
