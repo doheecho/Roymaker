@@ -2477,6 +2477,43 @@ li:last-child { border-bottom: none; }
 .nb-sw-code { border: 2px solid; border-radius: 10px; padding: 0 6px; font-weight: 700; font-size: 11px; line-height: 16px; }
 .nb-sw-lname { color: #4a5263; font-weight: 600; }
 
+/* 🚉 역 승강장(플랫폼) 안내 팝업 */
+.nb-platform-info {
+  position: absolute; z-index: 12; left: 50%; top: 56px;
+  transform: translate(-50%, -8px) scale(0.95);
+  min-width: 210px; max-width: min(86vw, 310px);
+  border-radius: 11px; overflow: hidden;
+  background: rgba(255, 255, 255, 0.96); color: #1d2330;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.36);
+  pointer-events: none; opacity: 0;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+  font-family: system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+}
+.nb-platform-info.visible { opacity: 1; transform: translate(-50%, 0) scale(1); }
+.nb-plt-head {
+  display: flex; align-items: center; gap: 6px;
+  padding: 8px 11px 6px; font-size: 15px;
+  border-top: 5px solid #2b3445; border-bottom: 1px solid #e6ebf2;
+}
+.nb-plt-tag {
+  margin-left: auto; font-size: 11px; font-weight: 700;
+  color: #1d2330; background: #ffd23f; border-radius: 4px; padding: 1px 6px;
+}
+.nb-plt-track {
+  padding: 6px 11px 7px;
+  border-bottom: 1px solid #eef2f7;
+}
+.nb-plt-track:last-child { border-bottom: 0; }
+.nb-plt-badges { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 3px; }
+.nb-plt-badge {
+  display: inline-flex; align-items: center; padding: 1px 7px;
+  border-radius: 999px; color: #fff; font-weight: 800; font-size: 11px; line-height: 1.4;
+}
+.nb-plt-dir { font-size: 12.5px; font-weight: 700; color: #1f2937; }
+.nb-plt-status { font-size: 11.5px; font-weight: 600; color: #4b5563; margin-top: 2px; }
+.nb-plt-status.approaching { color: #b45309; }
+.nb-plt-status.arrived { color: #047857; font-weight: 800; }
+
 /* ── 왼쪽 패널 1줄 4대 능력치 (신체 · 학습 · 성격 · 비행) ── */
 .stat-inline-bar {
   display: flex;

@@ -23,7 +23,7 @@ import { createWalkCollision } from "./walk_collision.js?v=20261222a";
 import { createGlbSurface } from "./glb_surface.js?v=20261222a";
 import { buildAptComplexes, getLowAptKit } from "./apt_complexes.js?v=20261220a";
 import * as RAIL from "./railway.js?v=20261225g";
-import { createTrainSystem } from "./trains.js?v=20261225g";
+import { createTrainSystem, TRAIN_MODEL_SCALE } from "./trains.js?v=20261225h";
 import { placeWalks } from "./glb_walks.js?v=20261224b";
 import { TOWN_BOXES, HANJIN_EDGE, hanjinWeight, hanjinGroundY, hanjinOuterY, hanjinInside, hanjinOutline, townEdgeHit, townFloorY, geumbukRegion } from "./hanjin_ground.js?v=20261225g"; // 행당한진타운·행당대림아파트 둘레 땅 높이
 
@@ -869,7 +869,22 @@ async function buildStaticScene() {
   freezeStaticObjects([...(bg ? [bg] : []), ...scene.children.filter((o) => !before.has(o))]);
   buildPlaces(preloadedParkHills);
   buildHanjinEdge();
-  trainSystem = createTrainSystem({ THREE, scene, worldScale: WORLD_SCALE, railPlans, anchors: RAIL_ANCHORS, places: PLACES, gltfLoader });
+  trainSystem = createTrainSystem({
+    THREE,
+    scene,
+    worldScale: WORLD_SCALE,
+    railPlans,
+    anchors: RAIL_ANCHORS,
+    places: PLACES,
+    gltfLoader,
+    probePlatformY: (rawX, rawZ, railY) => {
+      if (!glbSurface) return null;
+      const top = glbSurface.topAt(rawX * WORLD_SCALE, rawZ * WORLD_SCALE, (railY + 4.2) * WORLD_SCALE, 0);
+      return top != null ? top / WORLD_SCALE : null;
+    },
+    onTrainStopArrive: handleTrainStopArrive,
+    onTrainDepart: handleTrainDepart,
+  });
   timeListeners.push((_h, night) => trainSystem?.setNight(night));
   before = new Set(scene.children);
   buildTrees();
@@ -11467,6 +11482,11 @@ const busStopCheckPoints = PLACES.filter((p) => p.type === "버스정류장" && 
   stopId: normalizeStopId(p.stopId), x: p.x * WORLD_SCALE, z: p.z * WORLD_SCALE,
 }));
 let busFlowState = null; // null | { phase: "waiting", stopId, selectedBus } | { phase: "riding", car }
+let trainFlowState = null; // null | { phase: "riding", train, playerRequestedStop, alightPromptOpen }
+let trainPromptBusy = false; // 승강장 탑승 선택창 중복 호출 방지
+let platformInfoEl = null, platformInfoKey = null, currentPlatformInfo = null; // 역 승강장 안내 팝업
+let ridingRoof = null; // null | { kind: "car" | "train", ref, train?, slot?, prevX, prevY, prevZ, prevYaw }
+function isRidingTransit() { return busFlowState?.phase === "riding" || trainFlowState?.phase === "riding"; }
 let busStopDismissed = null; // 방금 "지나간다"를 고른 정류장 stopId — 그 반경을 벗어날 때까지 다시 안 뜬다
 let busPromptBusy = false; // 정류장/탑승 팝업이 이미 열려 있는 동안 중복 호출 방지
 let busStopBtnEl = null;
@@ -11587,9 +11607,107 @@ function announceBusStop(curName, nextName, stopKey) {
     } catch (err) { /* 무시 */ }
   }, 340);
 }
+function playTrainDoorChime() {
+  // 지하철·열차 출입문 열림 안내음("딩-동")
+  playTone({ freq: 880, start: 0, dur: 0.18, attack: 0.01, gain: 0.065, type: "sine" });
+  playTone({ freq: 659.25, start: 0.2, dur: 0.24, attack: 0.01, gain: 0.065, type: "sine" });
+}
+function playTrainAnnounceChime() {
+  // 서울 지하철·KTX 출발 안내방송 4음 차임벨
+  playTone({ freq: 523.25, start: 0, dur: 0.16, attack: 0.008, gain: 0.055, type: "triangle" });
+  playTone({ freq: 659.25, start: 0.13, dur: 0.16, attack: 0.008, gain: 0.058, type: "triangle" });
+  playTone({ freq: 783.99, start: 0.26, dur: 0.16, attack: 0.008, gain: 0.062, type: "triangle" });
+  playTone({ freq: 1046.5, start: 0.39, dur: 0.32, attack: 0.008, gain: 0.065, type: "triangle" });
+}
+function formatTrainTransferLines(stationName, currentLineLabel) {
+  const base = String(stationName || "").replace(/역$/, "").trim();
+  const rawInfo = window.getSubwayStationInfo?.(base);
+  const rows = Array.isArray(rawInfo) ? rawInfo : (rawInfo?.lines || []);
+  if (!rows.length) return [];
+  const curNorm = String(currentLineLabel || "").replace(/[-·\s]/g, "");
+  const out = [];
+  for (const l of rows) {
+    if (l.planned) continue;
+    const ln = String(l.line || "").trim();
+    if (!ln) continue;
+    const lNorm = ln.replace(/[-·\s]/g, "");
+    if (curNorm && (lNorm === curNorm || curNorm.includes(lNorm) || lNorm.includes(curNorm))) continue;
+    if (!out.includes(ln)) out.push(ln);
+  }
+  return out;
+}
+function announceTrainStop(stationName, doorSide, lineLabel, stopKey) {
+  if (trainFlowState?.phase !== "riding") return;
+  if (!busVoiceOn || !soundOn || document.hidden) return;
+  if (!stationName || stationName === "-") return;
+  if (stopKey && stopKey === lastAnnouncedStopKey) return;
+  lastAnnouncedStopKey = stopKey || `train:${stationName}:${doorSide}`;
+  stopBusAnnouncement();
+  ensureAudio();
+  if (audioCtx && audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+  playTrainAnnounceChime();
+  if (!("speechSynthesis" in window)) return;
+  const raw = String(stationName).trim();
+  const base = raw.replace(/역$/, "");
+  const spokenSt = raw === "서울역" ? "서울역, 서울역" : `${base}, ${base}역`;
+  const doorKr = doorSide === "right" ? "오른쪽" : "왼쪽";
+  const transfers = formatTrainTransferLines(raw, lineLabel);
+  const transferTxt = transfers.length
+    ? ` ${transfers.join(", ")} 방면으로 갈아타실 승객께서는 이번 역에서 내리시기 바랍니다.`
+    : "";
+  const text = `이번 역은 ${spokenSt}입니다. 내리실 문은 ${doorKr}입니다.${transferTxt}`;
+  busAnnounceTimer = setTimeout(() => {
+    busAnnounceTimer = 0;
+    if (trainFlowState?.phase !== "riding" || !busVoiceOn || !soundOn || document.hidden) return;
+    try {
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = "ko-KR";
+      const voice = pickKoreanVoice();
+      if (voice) utter.voice = voice;
+      utter.rate = 1.02;
+      utter.pitch = 1.03;
+      utter.volume = 0.94;
+      window.speechSynthesis.speak(utter);
+    } catch (err) { /* 무시 */ }
+  }, 560);
+}
+function showTrainLed(tr, nextInfo, announce = false) {
+  if (!ledEl || !ledCurrentEl || !ledNextEl) return;
+  const stName = nextInfo?.stationName || "-";
+  const followName = nextInfo?.followingName || "종착";
+  ledCurrentEl.textContent = stName;
+  ledNextEl.textContent = followName;
+  if (ledRouteEl) {
+    ledRouteEl.textContent = `🚆 ${tr.preset.label}${nextInfo?.direction ? ` (${nextInfo.direction})` : ""}`;
+  }
+  ledEl.hidden = false;
+  if (announce && trainFlowState?.phase === "riding" && trainFlowState.train === tr && stName !== "-") {
+    announceTrainStop(stName, nextInfo?.doorSide || "left", tr.preset.label, `train:${tr.cor.id}:${stName}:${tr.dir}`);
+  }
+}
 function setBusViewMode(mode) {
   busViewMode = mode;
   busViewGroupEl?.querySelectorAll("[data-busview]").forEach((b) => b.classList.toggle("active", b.dataset.busview === mode));
+  if (trainFlowState?.phase === "riding" && trainFlowState.train && trainSystem) {
+    const tr = trainFlowState.train;
+    trainSystem.setTrainRidden(tr, true, mode !== "sky");
+    const pose = trainSystem.getTrainLeadPose(tr);
+    if (!pose) return;
+    const h = pose.yaw;
+    if (mode === "sky") {
+      camYaw = h + Math.PI;
+      camPitch = 0.45;
+      camDistance = 8.5;
+    } else if (mode === "driver") {
+      camYaw = h + Math.PI;
+      camPitch = 0.04;
+    } else {
+      camYaw = h + Math.PI + (mode === "left" ? BUS_SIDE_LOOK : -BUS_SIDE_LOOK);
+      camPitch = 0.05;
+    }
+    return;
+  }
   const car = busFlowState?.phase === "riding" ? busFlowState.car : null;
   if (!car) return;
   const h = busHeadingOf(car);
@@ -11799,7 +11917,7 @@ function hideBusStopInfoPopup() {
 // 정류장 10m 이내면 화면 좌측에 계속 떠 있는 2D 팝업(쉘터 옆 3D 간판 대신) — 타는 중엔
 // 캐릭터 위치가 버스를 따라가서 지나치는 모든 정류장마다 뜨면 정신없으니 숨긴다(전광판이 대신한다).
 function updateBusStopInfoPopup() {
-  if (!busStopPopupEl || !character || flyMode || busFlowState?.phase === "riding" || !busStopCheckPoints.length) {
+  if (!busStopPopupEl || !character || flyMode || isRidingTransit() || !busStopCheckPoints.length) {
     hideBusStopInfoPopup();
     return;
   }
@@ -11837,7 +11955,7 @@ function subwayInfoHtml(place) {
   return `<div class="nb-sw-head"><span class="nb-sw-icon">🚇</span><b>${esc(place.station)}역</b>${exitTxt}</div>${lines}`;
 }
 function updateSubwayInfoPopup() {
-  if (!character || !camera || flyMode || busFlowState?.phase === "riding" || !SUBWAY_EXIT_PLACES.length) {
+  if (!character || !camera || flyMode || isRidingTransit() || currentPlatformInfo || !SUBWAY_EXIT_PLACES.length) {
     if (subwayInfoEl) subwayInfoEl.classList.remove("visible");
     subwayInfoPlace = null;
     return;
@@ -11880,6 +11998,77 @@ function updateSubwayInfoPopup() {
   subwayInfoEl.style.top = `${sy.toFixed(1)}px`;
   subwayInfoEl.classList.add("visible");
 }
+// ── 🚉 역 승강장(플랫폼) 안내 팝업 + 열차 도착 시 문 열림 → 탑승 선택창 ──
+function platformInfoHtml(info) {
+  const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const accent = info.tracks[0]?.lines[0]?.color || "#2b3445";
+  const rows = info.tracks.map((tk) => {
+    const badges = tk.lines.map((l) => `<span class="nb-plt-badge" style="background:${l.color}">${esc(l.label)}</span>`).join("");
+    let statusTxt = "열차 대기 중";
+    let statusCls = "";
+    if (tk.stoppedTrain) {
+      statusTxt = tk.stoppedTrain.doorOpen >= 0.45 ? "🚪 출입문 열림 · 승차 가능" : "🚆 당역 정차 중";
+      statusCls = " arrived";
+    } else if (tk.etaSec != null) {
+      statusTxt = tk.etaSec <= 12 ? "🚆 곧 도착 (진입 중)" : `약 ${tk.etaSec}초 후 도착`;
+      if (tk.etaSec <= 12) statusCls = " approaching";
+    }
+    return `<div class="nb-plt-track"><div class="nb-plt-badges">${badges}</div><div class="nb-plt-dir">▶ ${esc(tk.direction)}</div><div class="nb-plt-status${statusCls}">${esc(statusTxt)}</div></div>`;
+  }).join("");
+  return `<div class="nb-plt-head" style="border-top-color:${accent}"><span class="nb-sw-icon">🚉</span><b>${esc(info.stationName)}</b><span class="nb-plt-tag">승강장</span></div>${rows}`;
+}
+let heldBoardTrain = null;
+function updatePlatformInfoPopup() {
+  if (!character || !trainSystem || flyMode || isRidingTransit() || knockdownState) {
+    if (heldBoardTrain && !trainPromptBusy) { trainSystem?.holdTrainForBoard(heldBoardTrain, false); heldBoardTrain = null; }
+    if (platformInfoEl) platformInfoEl.classList.remove("visible");
+    platformInfoKey = null;
+    currentPlatformInfo = null;
+    return;
+  }
+  const info = trainSystem.getPlatformInfoAt(character.position.x, character.position.z, character.position.y);
+  currentPlatformInfo = info;
+  if (!info) {
+    if (heldBoardTrain && !trainPromptBusy) { trainSystem.holdTrainForBoard(heldBoardTrain, false); heldBoardTrain = null; }
+    if (platformInfoEl) platformInfoEl.classList.remove("visible");
+    platformInfoKey = null;
+    return;
+  }
+  if (!platformInfoEl) {
+    const host = busStopPopupEl?.parentElement || renderer?.domElement?.parentElement;
+    if (!host) return;
+    platformInfoEl = document.createElement("div");
+    platformInfoEl.className = "nb-platform-info";
+    host.appendChild(platformInfoEl);
+  }
+  if (platformInfoKey !== info.key) {
+    platformInfoKey = info.key;
+    platformInfoEl.innerHTML = platformInfoHtml(info);
+  }
+  platformInfoEl.classList.add("visible");
+
+  // 승강장에 서 있는 상태에서 열차가 도착해 정차하면 먼저 문이 열리고, 문이 열린 뒤 "탄다/타지 않는다" 메뉴를 띄운다
+  const bs = info.bestStoppedTrain;
+  if (heldBoardTrain && !trainPromptBusy && bs?.train !== heldBoardTrain) {
+    trainSystem.holdTrainForBoard(heldBoardTrain, false);
+    heldBoardTrain = null;
+  }
+  if (bs && !trainPromptBusy && !busPromptBusy && !busFlowState && !trainFlowState && !currentErrand && !is3DWorldPaused()) {
+    const tr = bs.train;
+    trainSystem.holdTrainForBoard(tr, true);
+    heldBoardTrain = tr;
+    if (!tr._doorChimePlayed) {
+      tr._doorChimePlayed = true;
+      ensureAudio();
+      playTrainDoorChime();
+    }
+    if (tr.doorOpen >= 0.85) {
+      heldBoardTrain = null;
+      trainPromptBusy = true;
+      window.onTrainBoardPrompt?.(bs);
+    }
+  }
+}
 window.setBusPromptBusy = function setBusPromptBusy(v) {
   busPromptBusy = !!v;
 };
@@ -11912,6 +12101,7 @@ window.cancelBusWait = function cancelBusWait() {
 };
 window.boardBusNow = function boardBusNow(car) {
   if (flyMode) setFlyMode(false, { silent: true });
+  ridingRoof = null;
   // 기다리던 중(다른 정류장 대기 루프 등)이었다면 그 대기 약속도 같이 정리한다
   if (busFlowState?.phase === "waiting" && window.onBusArrival) window.onBusArrival({ cancelled: true });
   busFlowState = { phase: "riding", car };
@@ -11926,7 +12116,10 @@ window.boardBusNow = function boardBusNow(car) {
     car.boardDeclinedStop = null;
   }
   if (character) character.visible = false;
-  if (busStopBtnEl) busStopBtnEl.hidden = false;
+  if (busStopBtnEl) {
+    busStopBtnEl.innerHTML = "🚏<br>BUS STOP";
+    busStopBtnEl.hidden = false;
+  }
   if (car?.lastStop) showBusLed(car.lastStop, car);
   // 탑승하면 자동으로 스카이뷰(버스 뒤 위에서 진행방향을 내려다봄)로 — 이후 드래그로 돌려도 그 상대
   // 각도가 버스 회전에 맞춰 그대로 유지된다. 걷기·뛰기 버튼 대신 시점 버튼 4개를 보여 준다.
@@ -11981,9 +12174,165 @@ function disembarkBus(car) {
   }
   syncFlyControls();
 }
+// ── 🚆 열차(지하철·ITX·KTX) 탑승 · 하차 · 출발 안내방송 ──
+window.boardTrainNow = function boardTrainNow(train) {
+  if (!train || !trainSystem) return;
+  if (flyMode) setFlyMode(false, { silent: true });
+  ridingRoof = null;
+  if (busFlowState?.phase === "waiting" && window.onBusArrival) window.onBusArrival({ cancelled: true });
+  busFlowState = null;
+  trainFlowState = { phase: "riding", train, playerRequestedStop: false, alightPromptOpen: false };
+  trainPromptBusy = false;
+  lastAnnouncedStopKey = null;
+  unlockBusSpeech();
+  setBusSpeedMultiplier(1);
+  const stopFrom = train.stoppedStop;
+  trainSystem.setTrainRidden(train, true, false);
+  trainSystem.departAfterBoard(train);
+  if (character) character.visible = false;
+  if (platformInfoEl) platformInfoEl.classList.remove("visible");
+  platformInfoKey = null;
+  currentPlatformInfo = null;
+  if (busStopBtnEl) {
+    busStopBtnEl.innerHTML = "🚉<br>하차하기";
+    busStopBtnEl.hidden = false;
+  }
+  if (!preBusCam) preBusCam = { pitch: camPitch, distance: camDistance };
+  ridingBusLastHeading = null;
+  ridingBusSmoothedGroundY = null;
+  setBusViewMode("sky");
+  showBusViewButtons(true);
+  const nextInfo = trainSystem.getNextStopInfo(train, stopFrom);
+  showTrainLed(train, nextInfo, false); // 문이 닫히고 실제로 출발하는 순간 음성 안내방송이 울린다
+  syncFlyControls();
+};
+window.finishTrainBoardPrompt = function finishTrainBoardPrompt(train, stop) {
+  trainPromptBusy = false;
+  if (train && trainSystem) trainSystem.declineTrainBoard(train, stop);
+};
+function handleTrainStopArrive(train, stop, _doorSide) {
+  train._doorChimePlayed = false;
+  if (trainFlowState?.phase === "riding" && trainFlowState.train === train) {
+    ensureAudio();
+    playTrainDoorChime();
+    trainSystem?.holdTrainForAlight(train, true);
+  }
+}
+function handleTrainDepart(train, prevStop, nextInfo) {
+  train._doorChimePlayed = false;
+  if (trainFlowState?.phase === "riding" && trainFlowState.train === train) {
+    trainFlowState.alightPromptOpen = false;
+    trainFlowState.playerRequestedStop = false;
+    showTrainLed(train, nextInfo, true);
+  }
+}
+window.resolveTrainAlightChoice = function resolveTrainAlightChoice(train, disembark) {
+  if (trainFlowState?.phase === "riding" && trainFlowState.train === train) {
+    trainFlowState.alightPromptOpen = false;
+    trainFlowState.playerRequestedStop = false;
+    if (disembark) disembarkTrain(train);
+    else trainSystem?.holdTrainForAlight(train, false);
+  } else if (train && trainSystem) {
+    trainSystem.holdTrainForAlight(train, false);
+  }
+};
+function disembarkTrain(train) {
+  stopBusAnnouncement();
+  lastAnnouncedStopKey = null;
+  if (trainFlowState?.alightPromptOpen) {
+    trainFlowState.alightPromptOpen = false;
+    window.dismissChoicePrompt?.("trainAlight", "closed");
+  }
+  const stop = train?.stoppedStop || null;
+  if (train && trainSystem) {
+    trainSystem.holdTrainForAlight(train, false);
+    trainSystem.declineTrainBoard(train, stop);
+    trainSystem.setTrainRidden(train, false, false);
+  }
+  const pt = train && trainSystem ? trainSystem.getDisembarkPoint(train, stop) : null;
+  trainFlowState = null;
+  trainPromptBusy = false;
+  ridingBusLastHeading = null;
+  ridingBusSmoothedGroundY = null;
+  if (character) {
+    character.visible = true;
+    if (pt) {
+      const surf = walkSurfaceAt(pt.wx, pt.wz, pt.railY + 3.2 * WORLD_SCALE);
+      character.position.set(pt.wx, surf.y, pt.wz);
+      character.rotation.y = Math.atan2(pt.outX, pt.outZ);
+    }
+  }
+  if (busStopBtnEl) {
+    busStopBtnEl.innerHTML = "🚏<br>BUS STOP";
+    busStopBtnEl.hidden = true;
+  }
+  hideBusLed();
+  showBusViewButtons(false);
+  busViewMode = "sky";
+  if (preBusCam) {
+    camPitch = preBusCam.pitch;
+    camDistance = preBusCam.distance;
+    preBusCam = null;
+  }
+  syncFlyControls();
+}
+function updateTrainRide(dt) {
+  if (trainFlowState?.phase !== "riding" || !trainFlowState.train || !trainSystem || !character) return;
+  const tr = trainFlowState.train;
+  const pose = trainSystem.getTrainLeadPose(tr);
+  if (!pose) return;
+  const heading = pose.yaw;
+  const rawRideY = pose.y + 0.16;
+  const smoothAlpha = 1 - Math.exp(-10 * dt);
+  if (ridingBusLastHeading === null) {
+    ridingBusLastHeading = heading;
+    ridingBusSmoothedGroundY = rawRideY;
+  } else {
+    let dHeading = heading - ridingBusLastHeading;
+    while (dHeading > Math.PI) dHeading -= Math.PI * 2;
+    while (dHeading < -Math.PI) dHeading += Math.PI * 2;
+    const dHeadingSmoothed = dHeading * smoothAlpha;
+    camYaw += dHeadingSmoothed;
+    ridingBusLastHeading += dHeadingSmoothed;
+    ridingBusSmoothedGroundY += (rawRideY - ridingBusSmoothedGroundY) * smoothAlpha;
+  }
+  character.position.set(pose.x, ridingBusSmoothedGroundY, pose.z);
+  character.rotation.y = ridingBusLastHeading;
+
+  // 역 도착 후 문이 충분히 열리면 하차/계속 탑승 선택창을 띄운다
+  if (tr.stoppedStop && tr.awaitingAlight && !trainFlowState.alightPromptOpen && tr.doorOpen >= 0.85 && !is3DWorldPaused()) {
+    trainFlowState.alightPromptOpen = true;
+    window.onTrainAlightChoice?.({
+      train: tr,
+      stop: tr.stoppedStop,
+      stationName: tr.stoppedStop.name,
+      lineLabel: tr.preset.label,
+      doorSide: tr.doorSide,
+    });
+  }
+}
 // 하차벨: 달리는 중이면 다음 정류장에서 내리겠다고 알리고, 이미 정류장에 서 있으면(문 열린 채
 // 정차 중) 바로 내린다. 하차 선택 창이 떠 있는 중에 눌러도 "하차한다"로 친다.
 function pressBusStopBell() {
+  if (trainFlowState?.phase === "riding") {
+    const tr = trainFlowState.train;
+    ensureAudio();
+    playTrainDoorChime();
+    if (trainFlowState.alightPromptOpen) {
+      window.dismissChoicePrompt?.("trainAlight", "off");
+      return;
+    }
+    if (tr.stoppedStop && (tr.dwell > 0 || tr.awaitingAlight) && tr.speed < 0.35) {
+      const name = tr.stoppedStop.name || "역";
+      showBottomToast(`🚉 ${name} 승강장에 내렸다`);
+      disembarkTrain(tr);
+      return;
+    }
+    trainFlowState.playerRequestedStop = true;
+    const nextName = (ledCurrentEl && !ledEl?.hidden && ledCurrentEl.textContent) || "다음 역";
+    showBottomToast(`🚉 다음 역(${nextName})에 도착하면 하차 안내가 뜹니다`);
+    return;
+  }
   if (busFlowState?.phase !== "riding") return;
   const car = busFlowState.car;
   ensureAudio();
@@ -12977,7 +13326,7 @@ function updateFreeRoamClock(dt) {
   freeRoamClockAccum += dt;
   while (freeRoamClockAccum >= FREE_ROAM_SEC_PER_MIN) {
     freeRoamClockAccum -= FREE_ROAM_SEC_PER_MIN;
-    const onFoot = busFlowState?.phase !== "riding";
+    const onFoot = !isRidingTransit();
     const res = window.advanceFreeRoamMinute?.({
       moving: onFoot && characterMoving,
       running: onFoot && characterMoving && moveMode === "run",
@@ -12991,7 +13340,7 @@ function updateFreeRoamClock(dt) {
 }
 
 function updateHomeReturnTrigger() {
-  if (!character || currentErrand || flyMode || busFlowState?.phase === "riding" || is3DWorldPaused()) return;
+  if (!character || currentErrand || flyMode || isRidingTransit() || is3DWorldPaused()) return;
   const home = getHomeTriggerSpec();
   const d = Math.hypot(character.position.x - home.x, character.position.z - home.z);
   if (!homeReturnArmed) {
@@ -13052,7 +13401,7 @@ function build3DTriggerZones() {
 }
 
 function updateLocalPlaceTriggers(dt) {
-  if (!character || currentErrand || flyMode || busFlowState?.phase === "riding" || is3DWorldPaused()) return;
+  if (!character || currentErrand || flyMode || isRidingTransit() || is3DWorldPaused()) return;
   const zones = build3DTriggerZones();
   if (!zones.length) return;
   const cp = character.position;
@@ -13144,7 +13493,7 @@ function gateTouchDist(zone, x, z, y) {
   return Math.hypot(dx, dz);
 }
 function updateRemoteGateTriggers() {
-  if (!character || currentErrand || flyMode || busFlowState?.phase === "riding" || is3DWorldPaused()) return;
+  if (!character || currentErrand || flyMode || isRidingTransit() || is3DWorldPaused()) return;
   const base = buildRemoteGateZones();
   const zones = subwayStops3D.size ? [...base, ...subwayStops3D.values()] : base;
   if (!zones.length) return;
@@ -13333,7 +13682,7 @@ function grantFriendHangout() {
 // 3단계: 불량배·수상한 어른·친구와 마주치면 본편 events.json 대화창으로 직결한다
 function updateNpcEncounters(dt) {
   if (npcEncounterCooldown > 0) npcEncounterCooldown = Math.max(0, npcEncounterCooldown - dt);
-  if (!character || currentErrand || flyMode || busFlowState?.phase === "riding" || is3DWorldPaused() || npcEncounterCooldown > 0) return;
+  if (!character || currentErrand || flyMode || isRidingTransit() || is3DWorldPaused() || npcEncounterCooldown > 0) return;
   const cp = character.position;
   for (const en of enemies) {
     if (en.defeated) continue;
@@ -13439,7 +13788,7 @@ function updateAreaZones(dt) {
   const name = z ? z.name : null;
   if (!areaZoneInit) { areaZoneInit = true; areaZoneCur = name; return; } // 처음 나왔을 때 서 있던 구역은 알리지 않는다
   if (name === areaZoneCur) return;
-  if (flyMode || busFlowState?.phase === "riding") return; // 날거나 버스 타는 중엔 내린 뒤에 알린다
+  if (flyMode || isRidingTransit()) return; // 날거나 버스 타는 중엔 내린 뒤에 알린다
   areaZoneCur = name;
   if (!name) return;
   const now = performance.now() / 1000;
@@ -13746,7 +14095,7 @@ function updateCollection3D(dt) {
   collCheckT -= dt;
   if (collCheckT > 0) return;
   collCheckT = 0.5;
-  if (flyMode || busFlowState?.phase === "riding" || is3DWorldPaused() || currentErrand) return;
+  if (flyMode || isRidingTransit() || is3DWorldPaused() || currentErrand) return;
   const targets = window.getCollectionTargets3D?.();
   if (!targets || !targets.length) return;
   if (!collPlaceById) collPlaceById = new Map(PLACES.map((p) => [p.id, p]));
@@ -13962,7 +14311,7 @@ function updateRoyXray() {
   renderer.getDrawingBufferSize(_royXrayV);
   royXrayUniforms.uRes.value.copy(_royXrayV);
   royXrayUniforms.uPx.value = ROY_XRAY_PX * renderer.getPixelRatio();
-  const on = royXrayEnabled && !(busFlowState?.phase === "riding" && busViewMode !== "sky");
+  const on = royXrayEnabled && !(isRidingTransit() && busViewMode !== "sky");
   for (const [o, a, b] of royXrayMeshes) a.visible = b.visible = on && o.visible;
 }
 
@@ -13986,7 +14335,7 @@ function playAction(name, { loop = true, onFinished } = {}) {
 }
 
 function canUseFlyMode() {
-  return !!(ready && character && !currentErrand && !knockdownState && busFlowState?.phase !== "riding");
+  return !!(ready && character && !currentErrand && !knockdownState && !isRidingTransit());
 }
 
 function syncFlySpeedButtons() {
@@ -14148,7 +14497,7 @@ function updatePalaceInfo(dt) {
   if (palaceInfoTimer > 0) return;
   palaceInfoTimer = 0.2;
   if (palaceInfoGreeting) return;  // 로이가 한마디 하는 중(대화창 때문에 월드가 멈춰 있다)
-  if (!character || flyMode || is3DWorldPaused() || busFlowState?.phase === "riding") {
+  if (!character || flyMode || is3DWorldPaused() || isRidingTransit()) {
     if (palaceInfoNearId !== null) hidePalaceInfoUi();
     return;
   }
@@ -14720,7 +15069,7 @@ function triggerStandUp() {
 }
 
 function triggerCarKnockdown(car) {
-  if (!character || !mixer || knockdownState || flyMode || busFlowState?.phase === "riding") return;
+  if (!character || !mixer || knockdownState || flyMode || isRidingTransit()) return;
   dancing = false;
   jumping = false;
   jumpVelY = 0;
@@ -14827,7 +15176,7 @@ function triggerJump() {
     showToast("🤝 친구를 부축하는 중에는 점프할 수 없어요", 2000);
     return;
   }
-  if (busFlowState?.phase === "riding") return; // 버스 안에서는 점프 대신 시점 버튼을 쓴다
+  if (isRidingTransit()) return; // 버스 안에서는 점프 대신 시점 버튼을 쓴다
   if (currentErrand?.phase === "awaitingDialog") return;
   jumping = true;
   jumpVelY = JUMP_VEL;
@@ -14916,7 +15265,7 @@ function onDanceClick() {
     showToast("🤝 친구를 부축하는 중에는 춤출 수 없어요", 2000);
     return;
   }
-  if (busFlowState?.phase === "riding") return;
+  if (isRidingTransit()) return;
   if (danceLoaded) {
     startRandomDance();
     return;
@@ -15186,10 +15535,116 @@ function initWalkCollision() {
 }
 // 차(승용차·택배차·버스)의 바닥 사각형 — 로이 몸 반지름만큼 넓혀서 본다
 const WALK_BODY_R = 0.18 * WORLD_SCALE;
-function blockedByVehicle(x, z, footRaw) {
+function carBaseYWorld(car) {
+  if (car.type === "bus" && car.groundY != null) return car.groundY;
+  if (car.surfY != null) return car.surfY + 0.01;
+  return groundHeightAt(car.x, car.z) + 0.01;
+}
+function carRoofHeightWorld(car) {
+  if (car.visBox && car.visBox.h > 0.05) {
+    const cap = car.type === "bus" ? 0.50 : car.type === "truck" ? 0.42 : 0.25;
+    return Math.min(car.visBox.h * 0.96, cap);
+  }
+  return car.type === "bus" ? 0.46 : car.type === "truck" ? 0.36 : 0.22;
+}
+// 🏄 움직이는 자동차·버스·기차 지붕 위 표면 탐지 (점프해서 올라서면 차량과 함께 이동한다)
+function movingVehicleRoofAt(x, z, refY) {
+  let best = null;
   for (const car of cars) {
     if (!car.active || car.type === "moto") continue;
     if (car.type === "bus" && busFlowState?.phase === "riding" && busFlowState.car === car) continue;
+    const dx = x - car.x, dz = z - car.z;
+    const along = dx * car.fx + dz * car.fz;
+    const side = dx * (-car.fz) + dz * car.fx;
+    const halfL = car.len * 0.5 + 0.05;
+    const halfW = car.wid * 0.5 + 0.05;
+    if (Math.abs(along) > halfL || Math.abs(side) > halfW) continue;
+    const baseY = carBaseYWorld(car);
+    const roofH = carRoofHeightWorld(car);
+    const roofY = baseY + roofH + Math.sin(car.pitch || 0) * along;
+    const isCurrent = ridingRoof?.kind === "car" && ridingRoof.ref === car;
+    if (refY != null && !isCurrent && refY + TERRAIN_STEP_MAX < roofY) continue;
+    if (isCurrent && refY != null && Math.abs(refY - roofY) > 1.8 * WORLD_SCALE) continue;
+    if (!best || roofY > best.y) {
+      best = {
+        y: roofY,
+        kind: "car",
+        ref: car,
+        x: car.x,
+        yBase: baseY,
+        z: car.z,
+        yaw: Math.atan2(car.fx, car.fz),
+      };
+    }
+  }
+  if (trainSystem) {
+    const tRoof = trainSystem.getTrainCarRoofAt(x, z, refY, ridingRoof?.kind === "train" ? ridingRoof.slot : null);
+    if (tRoof && (!best || tRoof.y > best.y)) {
+      best = {
+        y: tRoof.y,
+        kind: "train",
+        ref: tRoof.slot,
+        train: tRoof.train,
+        slot: tRoof.slot,
+        x: tRoof.x,
+        yBase: tRoof.yBase,
+        z: tRoof.z,
+        yaw: tRoof.yaw,
+      };
+    }
+  }
+  return best;
+}
+function applyRoofRideCarry() {
+  if (!ridingRoof || !character || flyMode || isRidingTransit() || jumping || knockdownState) return;
+  let vx = 0, vy = 0, vz = 0, vyaw = 0;
+  if (ridingRoof.kind === "car") {
+    const car = ridingRoof.ref;
+    if (!car || !car.active) { ridingRoof = null; return; }
+    vx = car.x; vy = carBaseYWorld(car); vz = car.z;
+    vyaw = Math.atan2(car.fx, car.fz);
+  } else if (ridingRoof.kind === "train") {
+    const pose = trainSystem?.getSlotPose(ridingRoof.slot);
+    if (!pose || !pose.active || ridingRoof.train?.ridden) { ridingRoof = null; return; }
+    vx = pose.x; vy = pose.y; vz = pose.z; vyaw = pose.yaw;
+  } else {
+    ridingRoof = null;
+    return;
+  }
+  let dyaw = vyaw - ridingRoof.prevYaw;
+  while (dyaw > Math.PI) dyaw -= Math.PI * 2;
+  while (dyaw < -Math.PI) dyaw += Math.PI * 2;
+  const rx = character.position.x - ridingRoof.prevX;
+  const rz = character.position.z - ridingRoof.prevZ;
+  const c = Math.cos(dyaw), s = Math.sin(dyaw);
+  const rx2 = rx * c + rz * s;
+  const rz2 = -rx * s + rz * c;
+  const nx = vx + rx2;
+  const nz = vz + rz2;
+  const ny = character.position.y + (vy - ridingRoof.prevY);
+  character.position.set(nx, ny, nz);
+  character.rotation.y += dyaw;
+  camYaw += dyaw;
+  // 이동 후에도 차량 지붕 위에 그대로 있는지 확인하고 높이를 정확히 맞춘다
+  const check = movingVehicleRoofAt(nx, nz, ny + 0.5 * WORLD_SCALE);
+  if (check && check.ref === ridingRoof.ref) {
+    character.position.y = check.y;
+    ridingRoof.prevX = vx;
+    ridingRoof.prevY = vy;
+    ridingRoof.prevZ = vz;
+    ridingRoof.prevYaw = vyaw;
+  } else {
+    ridingRoof = null;
+  }
+}
+function blockedByVehicle(x, z, footRaw) {
+  const curY = character ? character.position.y : 0;
+  for (const car of cars) {
+    if (!car.active || car.type === "moto") continue;
+    if (car.type === "bus" && busFlowState?.phase === "riding" && busFlowState.car === car) continue;
+    if (ridingRoof?.kind === "car" && ridingRoof.ref === car) continue;
+    const roofTop = carBaseYWorld(car) + carRoofHeightWorld(car);
+    if (curY >= roofTop - 0.35 * WORLD_SCALE) continue; // 점프로 지붕 높이 가까이 올라섰으면 위로 착지 허용
     const vehH = car.type === "bus" ? 3.2 : car.type === "truck" ? 2.6 : 1.5; // 실제 m — 점프로 그보다 높이 뜨면 넘는다
     if (footRaw > vehH) continue;
     const dx = x - car.x, dz = z - car.z;
@@ -15363,11 +15818,11 @@ function updateMovement(dt) {
       flyUpBtnEl?.classList.remove("pressed");
       flyDownBtnEl?.classList.remove("pressed");
     }
-    if (!jumping && busFlowState?.phase !== "riding") playAction("Idle_02");
+    if (!jumping && !isRidingTransit()) playAction("Idle_02");
     return;
   }
   was3DMovementPaused = false;
-  if (busFlowState?.phase === "riding") return; // 버스에 타고 있는 동안은 멈춰 선다(버스 위치를 그대로 따라간다) — 기다리는 중엔 자유롭게 움직일 수 있다
+  if (isRidingTransit()) return; // 버스·열차에 타고 있는 동안은 멈춰 선다(차량 위치를 그대로 따라간다) — 기다리는 중엔 자유롭게 움직일 수 있다
   const { forward: inputForward, right: inputRight, mag: inputMag } = getMoveInput();
   const moving = inputMag > 0.05;
   if (flyMode) {
@@ -15537,6 +15992,7 @@ function updateMovement(dt) {
   const targetGroundY = surf.water ? surf.y - sinkLocal * (character.scale?.y || 1) : surf.y;
   if (!jumping) royWaterChanged(surf.water);
   if (jumping) {
+    ridingRoof = null;
     jumpAirTime += dt;
     jumpVelY -= JUMP_GRAVITY * dt;
     character.position.y += jumpVelY * dt;
@@ -15547,16 +16003,35 @@ function updateMovement(dt) {
       jumpLaunchSpeed = 0;
       jumping = false;
       royWaterChanged(surf.water);
+      if (surf.roofVeh) {
+        const rv = surf.roofVeh;
+        ridingRoof = { kind: rv.kind, ref: rv.ref, train: rv.train, slot: rv.slot, prevX: rv.x, prevY: rv.yBase, prevZ: rv.z, prevYaw: rv.yaw };
+      }
     } else {
       return;
     }
   } else {
-    // 금파힐 동 앞처럼 바닥 타일이 이가 어긋나거나 끊긴 자리를 지날 때 높이가 순간 "뚝" 튀지
-    // 않게, 한 프레임에 따라갈 수 있는 높이 변화량 자체를 한 번 더 못박는다 — 정상적인 경사로는
-    // 이보다 훨씬 천천히 바뀌어서 그대로 부드럽고, 비정상적으로 큰 단차만 이 속도로 눌러 걸러진다.
-    const dy = (targetGroundY - character.position.y) * Math.min(1, dt * 14);
-    const maxStep = (royStairClimb ? GROUND_FOLLOW_MAX_RATE * 2.5 : GROUND_FOLLOW_MAX_RATE) * dt;
-    character.position.y += Math.max(-maxStep, Math.min(maxStep, dy));
+    if (surf.roofVeh) {
+      const rv = surf.roofVeh;
+      character.position.y = targetGroundY;
+      ridingRoof = { kind: rv.kind, ref: rv.ref, train: rv.train, slot: rv.slot, prevX: rv.x, prevY: rv.yBase, prevZ: rv.z, prevYaw: rv.yaw };
+    } else {
+      const wasOnRoof = !!ridingRoof;
+      ridingRoof = null;
+      if (wasOnRoof && character.position.y - targetGroundY > 0.35 * WORLD_SCALE) {
+        // 움직이는 차량 지붕에서 걸어 내려오면 자연스럽게 낙하한다
+        jumping = true;
+        jumpVelY = 0;
+        jumpAirTime = 0;
+        return;
+      }
+      // 금파힐 동 앞처럼 바닥 타일이 이가 어긋나거나 끊긴 자리를 지날 때 높이가 순간 "뚝" 튀지
+      // 않게, 한 프레임에 따라갈 수 있는 높이 변화량 자체를 한 번 더 못박는다 — 정상적인 경사로는
+      // 이보다 훨씬 천천히 바뀌어서 그대로 부드럽고, 비정상적으로 큰 단차만 이 속도로 눌러 걸러진다.
+      const dy = (targetGroundY - character.position.y) * Math.min(1, dt * 14);
+      const maxStep = (royStairClimb ? GROUND_FOLLOW_MAX_RATE * 2.5 : GROUND_FOLLOW_MAX_RATE) * dt;
+      character.position.y += Math.max(-maxStep, Math.min(maxStep, dy));
+    }
   }
   if (royInWater && actions["Swim_Idle"]) {
     if (moving) {
@@ -15597,20 +16072,21 @@ function swimSurfaceAt(x, z) {
   if (sy - getTerrainY(x, z) < SWIM_MIN_DEPTH_RAW * W) return null;
   return sy;
 }
-// 발 높이 기준 바닥 — 물속이면 수면, 다리 위·땅이면 그 바닥. { y, water }
-// 여기에 GLB 윗면(경복궁 월대·기단·계단 디딤판, 성벽 위)도 바닥 후보로 넣는다.
+// 발 높이 기준 바닥 — 물속이면 수면, 다리 위·땅이면 그 바닥. { y, water, roofVeh? }
+// 여기에 GLB 윗면(경복궁 월대·기단·계단 디딤판, 성벽 위)과 움직이는 차량·열차 지붕도 바닥 후보로 넣는다.
 // 지금 발 높이에서 한 걸음에 오를 수 있는 턱(TERRAIN_STEP_MAX) 이하인 것만 고르기 때문에,
 //  · 계단은 걸어가면 한 단씩 올라가고
-//  · 그보다 높은 턱은 점프로 발이 떠야(refY가 올라가야) 비로소 올라설 수 있고
+//  · 그보다 높은 턱·차량 지붕은 점프로 발이 떠야(refY가 올라가야) 비로소 올라설 수 있고
 //  · 땅에서 걷는 중에 지붕으로 순간이동하지 않는다.
 function walkSurfaceAt(x, z, refY) {
   const g = groundHeightAt(x, z, refY);
   let y = g;
+  let roofVeh = null;
   // 궁궐 문 통로: 그 문 모델의 바닥면(월대·문턱·통로)을 그대로 밟는다
   const gateEntry = placeDoorEntries.size ? gateCorridorAt(x, z) : null;
   if (gateEntry) {
     const gf = gateFloorAt(gateEntry, x, z, g);
-    return { y: gf !== null && gf > g ? gf : g, water: false };
+    return { y: gf !== null && gf > g ? gf : g, water: false, roofVeh: null };
   }
   if (!glbSurface) initGlbSurface();
   if (glbSurface) {
@@ -15619,8 +16095,12 @@ function walkSurfaceAt(x, z, refY) {
     const top = glbSurface.topAt(x, z, base, TERRAIN_STEP_MAX);
     if (top !== null && top > y) y = top;
   }
+  if (refY != null && !isRidingTransit()) {
+    const rv = movingVehicleRoofAt(x, z, refY);
+    if (rv && rv.y > y) { y = rv.y; roofVeh = rv; }
+  }
   const sw = swimSurfaceAt(x, z);
-  return sw !== null && y < sw ? { y: sw, water: true } : { y, water: false };
+  return sw !== null && y < sw ? { y: sw, water: true, roofVeh: null } : { y, water: false, roofVeh };
 }
 // 수영 동작은 엉덩이가 앞으로 미끄러져 나가는(루트 모션) 동작이라, 반복할 때마다 뒤로 "툭" 돌아간다 —
 // 이동은 코드가 하니 엉덩이의 앞뒤·좌우 이동만 첫 프레임 값으로 고정한다(높이는 그대로).
@@ -15737,7 +16217,7 @@ function wireOrbitControls() {
   canvasEl.addEventListener("pointerdown", (ev) => {
     ev.preventDefault();
     const rect = canvasEl.getBoundingClientRect();
-    const ridingBus = busFlowState?.phase === "riding";
+    const ridingBus = isRidingTransit();
     const isLeftHalf = !ridingBus && ev.clientX < rect.left + rect.width / 2;
     try {
       canvasEl.setPointerCapture(ev.pointerId);
@@ -15796,10 +16276,10 @@ function wireOrbitControls() {
     }
     if (!camPointers.has(ev.pointerId)) return;
     camPointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
-    const ridingBus = busFlowState?.phase === "riding";
+    const ridingBus = isRidingTransit();
     const ridingFp = ridingBus && busViewMode !== "sky";
     if (camPointers.size >= 2) {
-      if (ridingFp) return; // 1인칭 버스 시점에선 핀치 줌 안 함
+      if (ridingFp) return; // 1인칭 탑승 시점에선 핀치 줌 안 함
       const dist = pinchDistance();
       const ratio = pinchStartDist > 0 && dist > 0 ? pinchStartDist / dist : 1;
       const distMax = flyMode ? CAM_DIST_FLY_MAX : CAM_DIST_MAX;
@@ -15849,7 +16329,7 @@ function wireOrbitControls() {
     "wheel",
     (ev) => {
       ev.preventDefault();
-      if (busFlowState?.phase === "riding" && busViewMode !== "sky") return;
+      if (isRidingTransit() && busViewMode !== "sky") return;
       const distMax = flyMode ? CAM_DIST_FLY_MAX : CAM_DIST_MAX;
       camDistance = Math.min(distMax, Math.max(CAM_DIST_MIN, camDistance + ev.deltaY * 0.012));
     },
@@ -15870,6 +16350,32 @@ function wireDpad() {
 
 function updateCamera() {
   if (!character) return;
+  // 🚆 열차 탑승 중 1인칭 시점(운전자뷰·좌측뷰·우측뷰)
+  if (trainFlowState?.phase === "riding" && trainFlowState.train && busViewMode !== "sky" && trainSystem) {
+    const pose = trainSystem.getTrainLeadPose(trainFlowState.train);
+    if (pose) {
+      const h = pose.yaw;
+      const rx = -pose.fz, rz = pose.fx; // 진행방향 기준 오른쪽
+      const fwd = busViewMode === "driver" ? pose.halfLen * 0.84 : 0;
+      const lat = busViewMode === "left" ? -(pose.halfW + 0.08) : busViewMode === "right" ? (pose.halfW + 0.08) : 0;
+      const eyeX = pose.x + pose.fx * fwd + rx * lat;
+      const eyeZ = pose.z + pose.fz * fwd + rz * lat;
+      const slopeLift = Math.sin(pose.pitch || 0) * fwd;
+      const eyeH = (busViewMode === "driver" ? 2.55 : 2.35) * TRAIN_MODEL_SCALE * WORLD_SCALE;
+      const eyeY = pose.y + slopeLift + eyeH;
+      const lookYaw = busViewMode === "driver" ? h : camYaw + Math.PI;
+      const basePitch = busViewMode === "driver" ? 0.04 : Math.max(BUS_FP_PITCH_MIN, Math.min(BUS_FP_PITCH_MAX, camPitch));
+      const effPitch = basePitch - (pose.pitch || 0) * Math.cos(lookYaw - h);
+      const lookDist = 10;
+      camera.position.set(eyeX, eyeY, eyeZ);
+      camera.lookAt(
+        eyeX + Math.sin(lookYaw) * Math.cos(effPitch) * lookDist,
+        eyeY - Math.sin(effPitch) * lookDist,
+        eyeZ + Math.cos(lookYaw) * Math.cos(effPitch) * lookDist
+      );
+      return;
+    }
+  }
   // 버스 탑승 중 1인칭 시점(운전자뷰·좌측뷰·우측뷰): 버스 앞쪽 눈높이에 카메라를 두고
   // 운전자뷰는 진행방향 정면을, 좌·우측뷰는 마우스 드래그로 옮긴 시선 방향을 바라본다.
   if (busFlowState?.phase === "riding" && busFlowState.car && busViewMode !== "sky") {
@@ -15926,9 +16432,9 @@ function animate() {
   // 🚇 지하철 노선도가 화면을 덮고 있는 동안엔 거리를 그리지 않는다(subway.js가 켜고 끈다)
   if (window.__pause3DRender) return;
   animFrameNo++;
-  // 버스 탑승 중엔 배속(X1~X4)만큼 버스·교통·신호를 실제로 빨리 돌리고, 게임 시계는 그보다 한 번
+  // 버스·열차 탑승 중엔 배속(X1~X4)만큼 교통·열차·신호를 실제로 빨리 돌리고, 게임 시계는 그보다 한 번
   // 더 느린 기본 배율(BUS_RIDE_CLOCK_SLOWDOWN)을 곱해 같은 배수로 같이 빨라지게 한다(위 설명 참고).
-  const ridingNow = busFlowState?.phase === "riding";
+  const ridingNow = isRidingTransit();
   const rideDt = ridingNow ? dt * busSpeedMultiplier : dt;
   updateMovement(dt);
   if (character && !flyMode) {
@@ -15944,6 +16450,7 @@ function animate() {
   updateRemoteGateTriggers();
   updateBusStopProximity();
   updateBusStopInfoPopup();
+  updatePlatformInfoPopup();
   updateSubwayInfoPopup();
   updateEnemies(dt);
   updateStrangers(dt);
@@ -15961,6 +16468,8 @@ function animate() {
   if (trainSystem && character) {
     trainSystem.update(rideDt, character.position.x, character.position.z, Math.max(480, (visibleRangeM || 300) * 1.8));
   }
+  updateTrainRide(rideDt);
+  applyRoofRideCarry(); // 🏄 움직이는 자동차·버스·열차 지붕 위에 서 있으면 차량과 같이 이동한다
   updateCamera();
   updateSunFollow();
   updateSky(dt);
@@ -16558,7 +17067,7 @@ let royCross = null; // { arm, startAcross, lastAcross, red }
 function checkCharacterRedLight(dt) {
   redLightToastCooldown = Math.max(0, redLightToastCooldown - dt);
   if (!character || !signalArms.size) return;
-  if (flyMode || busFlowState?.phase === "riding") { royCross = null; return; }
+  if (flyMode || isRidingTransit()) { royCross = null; return; }
   const W = WORLD_SCALE;
   const px = character.position.x / W, pz = character.position.z / W;
   let inArm = null, inAcross = 0, red = false;
@@ -18309,12 +18818,14 @@ function updateCars(totalDt) {
     const ax = cp.x - car.x, az = cp.z - car.z;
     const ahead = ax * car.fx + az * car.fz;
     const side = Math.abs(ax * -car.fz + az * car.fx);
-    if (busFlowState?.phase === "riding" || flyMode) car.blockedT = 0;
+    const onOrAboveCar = (ridingRoof?.kind === "car" && ridingRoof.ref === car)
+      || (cp.y - (car.surfY ?? cp.y) >= 0.14);
+    if (isRidingTransit() || flyMode || onOrAboveCar) car.blockedT = 0;
     else {
       const hitNow = !knockdownState && knockdownImmunity <= 0 && car.speed > 0.65
         && ahead > -car.len * 0.42 && ahead < car.len * 0.56
         && side < car.wid * 0.52 + 0.14
-        && Math.abs(cp.y - (car.surfY ?? cp.y)) < 0.35;
+        && Math.abs(cp.y - (car.surfY ?? cp.y)) < 0.14;
       if (hitNow) {
         triggerCarKnockdown(car);
         car.speed = 0;
@@ -21052,7 +21563,7 @@ function updateLostChild(dt) {
     const day = window.getAdventureStatContext?.()?.day ?? null;
     if (day != null && day === jaeiSkipDay) return;
     if (window.canMeetJaei3D && !window.canMeetJaei3D()) return;
-    if (busFlowState?.phase === "riding" || streetFriend) return;
+    if (isRidingTransit() || streetFriend) return;
     if (Math.random() < JAEI_SPAWN_CHANCE) spawnJaei();
     return;
   }
@@ -21075,7 +21586,7 @@ function updateLostChild(dt) {
       if (dRoy > JAEI_LEAVE_RESET) jaei.leftFar = true;
       return;
     }
-    if (dRoy < JAEI_TALK_RADIUS && !is3DWorldPaused() && busFlowState?.phase !== "riding") startJaeiTalk();
+    if (dRoy < JAEI_TALK_RADIUS && !is3DWorldPaused() && !isRidingTransit()) startJaeiTalk();
     return;
   }
   if (jaei.state !== "following") return;
@@ -21328,7 +21839,7 @@ function fallenFriendHudText() {
 // 누워 있는 친구로 만들 행인을 고른다(재이·친구 이벤트와 겹치지 않게)
 function tryStartFallenFriend(dt) {
   fallenFriendCd = Math.max(0, fallenFriendCd - dt);
-  if (fallenFriendCd > 0 || currentErrand || flyMode || is3DWorldPaused() || busFlowState?.phase === "riding") return;
+  if (fallenFriendCd > 0 || currentErrand || flyMode || is3DWorldPaused() || isRidingTransit()) return;
   if (streetFriend) return;
   if (jaei && jaei.state !== "idle" && jaei.state !== "done" && jaei.state !== "left") return;
   const cp = character.position;
@@ -21518,7 +22029,7 @@ function updateStreetFriend(dt) {
   if (parkDanceFriend && parkDanceFriend !== streetFriend?.char) parkDanceFriend.mixer.update(dt); // 공원에서 만난 친구(춤추는 동안)
   if (!streetFriend) {
     streetFriendCd = Math.max(0, streetFriendCd - dt);
-    if (streetFriendCd > 0 || currentErrand || flyMode || is3DWorldPaused() || busFlowState?.phase === "riding") return;
+    if (streetFriendCd > 0 || currentErrand || flyMode || is3DWorldPaused() || isRidingTransit()) return;
     if (jaei && jaei.state !== "idle" && jaei.state !== "done" && jaei.state !== "left") return;
     const cp = character.position;
     const now = performance.now() / 1000;
@@ -21874,7 +22385,7 @@ function moveNpcWithCollision(root, dx, dz) {
 function canMeetStranger() {
   const jaeiBusy = !!(jaei && (jaei.state === "talking" || jaei.state === "following" || jaei.state === "arrived"));
   return !currentErrand && !flyMode && !knockdownState && !dancing && !is3DWorldPaused()
-    && busFlowState?.phase !== "riding" && !streetFriend
+    && !isRidingTransit() && !streetFriend
     && !jaeiBusy
     && (!window.canMeetStranger3D || window.canMeetStranger3D());
 }
@@ -21893,7 +22404,7 @@ function updateStranger(dt) {
   c.mixer.update(dt);
   if (n.state === "off") {
     strangerRespawnCd -= dt;
-    if (strangerRespawnCd <= 0 && !currentErrand && !flyMode && busFlowState?.phase !== "riding" && !spawnStranger()) strangerRespawnCd = 3;
+    if (strangerRespawnCd <= 0 && !currentErrand && !flyMode && !isRidingTransit() && !spawnStranger()) strangerRespawnCd = 3;
     return;
   }
   const dRoy = Math.hypot(cp.x - r.position.x, cp.z - r.position.z);
@@ -22069,7 +22580,7 @@ function updateTeachers(dt) {
   ensureTeachersLoaded();
   if (!activeTeacher) {
     teacherRespawnCd -= dt;
-    if (teacherRespawnCd <= 0 && !currentErrand && !flyMode && busFlowState?.phase !== "riding" && !spawnTeacher()) {
+    if (teacherRespawnCd <= 0 && !currentErrand && !flyMode && !isRidingTransit() && !spawnTeacher()) {
       teacherRespawnCd = 5;
     }
     return;
@@ -22089,7 +22600,7 @@ function updateTeachers(dt) {
     playEventCharClip(c, "Walking");
     n.cd = Math.max(0, (n.cd || 0) - dt);
     const canTalk = !currentErrand && !flyMode && !knockdownState && !dancing && !is3DWorldPaused()
-      && busFlowState?.phase !== "riding" && !(strangerNpc && strangerNpc.state === "chase");
+      && !isRidingTransit() && !(strangerNpc && strangerNpc.state === "chase");
     if (dRoy < TEACHER_MEET_RADIUS && !n.cd && canTalk) {
       n.state = "talk";
       faceEachOther(character, r);
@@ -22155,7 +22666,7 @@ function updatePoliceOfficer(dt) {
   c.mixer.update(dt);
   if (n.state === "off") {
     policeRespawnCd -= dt;
-    if (policeRespawnCd <= 0 && !currentErrand && !flyMode && busFlowState?.phase !== "riding" && !spawnPoliceOfficer()) {
+    if (policeRespawnCd <= 0 && !currentErrand && !flyMode && !isRidingTransit() && !spawnPoliceOfficer()) {
       policeRespawnCd = 8;
     }
     return;
@@ -24475,6 +24986,8 @@ window.startErrand = function startErrand({ storeIds, hudText }) {
   if (ready) {
     if (busFlowState?.phase === "riding" && busFlowState.car) disembarkBus(busFlowState.car);
     else if (busFlowState?.phase === "waiting") window.cancelBusWait?.();
+    if (trainFlowState?.phase === "riding" && trainFlowState.train) disembarkTrain(trainFlowState.train);
+    ridingRoof = null;
     if (character) {
       character.position.set(HOME_SPAWN_X, groundHeightAt(HOME_SPAWN_X, HOME_SPAWN_Z), HOME_SPAWN_Z);
       applyHomeStartCamera();
@@ -24517,6 +25030,8 @@ window.enter3DFreeRoam = function enter3DFreeRoam(clockMin) {
   if (ready && character) {
     if (busFlowState?.phase === "riding" && busFlowState.car) disembarkBus(busFlowState.car);
     else if (busFlowState?.phase === "waiting") window.cancelBusWait?.();
+    if (trainFlowState?.phase === "riding" && trainFlowState.train) disembarkTrain(trainFlowState.train);
+    ridingRoof = null;
     if (mom) mom.visible = false;
     character.position.set(HOME_SPAWN_X, groundHeightAt(HOME_SPAWN_X, HOME_SPAWN_Z), HOME_SPAWN_Z);
     applyHomeStartCamera();
@@ -24552,7 +25067,7 @@ window.get3DCharacterLatLng = function get3DCharacterLatLng() {
     rz: +rz.toFixed(1),
     flying: flyMode,
     altM: flyMode ? Math.round(flyAltitude / WORLD_SCALE) : 0,
-    ridingBus: busFlowState?.phase === "riding",
+    ridingBus: isRidingTransit(),
   };
 };
 window.get3DNearbyContext = get3DNearbyContext;

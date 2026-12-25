@@ -5,6 +5,8 @@
 // - 각 차량은 앞·뒤 대차(bogie) 두 점을 선로 곡선 위에서 따로 샘플링해 곡선과 경사를 부드럽게 따른다.
 // - 멀리 있는 열차는 위치 값(s)만 갱신하고 장면에서 빼 두며, 모델 파일도 가까워질 때 처음 받는다.
 // - 가까운 칸은 자세한 모델, 먼 칸은 가벼운 모델(Far_i)로 그린다.
+// - 역 승강장 도착 시 플랫폼 방향 출입문이 슬라이딩으로 열리고, 승강장 안내 팝업·탑승/하차·
+//   차량 지붕 위 탑승(루프 라이딩)·출발 시 다음 역 안내방송 연동을 제공한다.
 
 import { RAIL_TOP, railSide } from "./railway.js?v=20261225e";
 
@@ -12,7 +14,8 @@ import { RAIL_TOP, railSide } from "./railway.js?v=20261225e";
 //   Car_i(칸) · Car_i_Bogie_Front/Rear(대차) · Coupler_k_Rib_r(연결부 주름막) · Far_i(멀리서 쓰는 가벼운 칸) · extras.layout(편성 치수, m)
 const TRAIN_ASSET_VERSION = "20261225e";
 // 모델은 실제 크기(m)다. 선로 궤간(2.1)이 실제(1.435)의 약 1.463배라 열차도 똑같이 키워야 바퀴가 레일에 맞는다.
-const MODEL_SCALE = 2.1 / 1.435;
+export const TRAIN_MODEL_SCALE = 2.1 / 1.435;
+const MODEL_SCALE = TRAIN_MODEL_SCALE;
 const WIRE_H_ABOVE_RAIL = 7.4 - RAIL_TOP; // 전차선 높이(railway.js) — 팬터그래프를 여기에 맞춰 접는다
 const PANTO_TOP = 4.98; // 모델 팬터그래프 끝 높이(m)
 const LOAD_AHEAD = 260; // 보이기 시작하는 거리보다 이만큼(raw m) 일찍 모델을 받아 둔다
@@ -22,6 +25,16 @@ const PALETTE_N = 64, PALETTE_WINDOW = 51; // 색상표 그림에서 객실 유�
 
 const TRAIN_ACCEL = 4.2; // raw m/s²
 const TRAIN_DECEL = 4.8; // raw m/s²
+const DOOR_SPEED = 1.15; // 문 열림/닫힘 속도 (0→1 약 0.87초)
+
+// 역별 구내 선로(routeIdx)의 기본 승강장 방향 (역 모델 route의 남→북 기본 진행방향 기준)
+// 런타임에서 역 GLB가 불러와지면 probePlatformY로 실제 승강장 바닥을 다시 확인한다.
+const STATION_ROUTE_PLATFORM_SIDE = {
+  왕십리역: ["left", "right", "left", "right", "left", "right"],
+  서울역: ["left", "right", "right", "right", "left", "left"],
+};
+
+function flipSide(side) { return side === "left" ? "right" : "left"; }
 
 // ── 선로 추출 + 역 구내 자동 관통 + 구간 이어 붙이기 ──
 function dist2(a, b) { return Math.hypot(a.x - b.x, a.z - b.z); }
@@ -75,7 +88,8 @@ function buildPolylinesAndStitch(railPlans, anchors, places) {
     const ta = A.tracks.map((pt, i) => ({ pt, l: lat(pt), i })).sort((u, v) => u.l - v.l);
     const tb = B.tracks.map((pt, i) => ({ pt, l: lat(pt), i })).sort((u, v) => u.l - v.l);
 
-    const makeBridge = (p0, y0, p1, y1, stopFrac, dwell, isTerminalStub = false) => {
+    const sideTable = STATION_ROUTE_PLATFORM_SIDE[stName] || [];
+    const makeBridge = (p0, y0, p1, y1, stopFrac, dwell, isTerminalStub = false, routeIdx = 0) => {
       const dist = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]);
       const steps = Math.max(8, Math.round(dist / 12));
       const pts = [];
@@ -83,16 +97,17 @@ function buildPolylinesAndStitch(railPlans, anchors, places) {
         const t = k / steps;
         pts.push({ x: p0[0] + (p1[0] - p0[0]) * t, y: y0 + (y1 - y0) * t, z: p0[1] + (p1[1] - p0[1]) * t });
       }
+      const platformSideFwd = sideTable[routeIdx] || (routeIdx % 2 === 0 ? "left" : "right");
       rawSegs.push({
         pts,
-        stops: [{ frac: stopFrac, name: stName, dwell, terminal: isTerminalStub }],
+        stops: [{ frac: stopFrac, name: stName, placeId: pid, routeIdx, dwell, terminal: isTerminalStub, platformSideFwd }],
         meta: { railName: `${stName} 구내`, isStation: true, stationName: stName, terminalEnd: isTerminalStub },
       });
     };
 
     if (A.routes?.length) {
       // 역 모델의 레일을 따라간다 — 곧게 이으면 굽은 승강장을 뚫고 지나간다
-      A.routes.forEach((r) => {
+      A.routes.forEach((r, routeIdx) => {
         const P = r.path, end = r.to === null, cum = [0];
         for (let i = 1; i < P.length; i++) cum.push(cum[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
         const total = cum[cum.length - 1], yEnd = end ? hA : hB, pts = [];
@@ -101,16 +116,17 @@ function buildPolylinesAndStitch(railPlans, anchors, places) {
           const m = Math.max(1, Math.round((cum[i + 1] - cum[i]) / 6));
           for (let k = i ? 1 : 0; k <= m; k++) { const t = k / m, s = cum[i] + (cum[i + 1] - cum[i]) * t; pts.push({ x: P[i][0] + (P[i + 1][0] - P[i][0]) * t, y: hA + ((yEnd - hA) * s) / total, z: P[i][1] + (P[i + 1][1] - P[i][1]) * t }); }
         }
+        const platformSideFwd = sideTable[routeIdx] || (routeIdx % 2 === 0 ? "left" : "right");
         rawSegs.push({
           pts,
           // 끝나는 선로는 가장 긴 편성(약 285m)이 다 들어가고 조금 남는 자리에 선다
-          stops: [{ frac: end ? Math.max(0.5, 1 - 185 / total) : 0.5, name: stName, dwell: end ? 10 : 7.5, terminal: end }],
+          stops: [{ frac: end ? Math.max(0.5, 1 - 185 / total) : 0.5, name: stName, placeId: pid, routeIdx, dwell: end ? 10 : 7.5, terminal: end, platformSideFwd }],
           meta: { railName: `${stName} 구내`, isStation: true, stationName: stName, terminalEnd: end },
         });
       });
     } else if (ta.length === tb.length) {
       for (let i = 0; i < ta.length; i++) {
-        makeBridge(ta[i].pt, hA, tb[i].pt, hB, 0.5, 7.5, false);
+        makeBridge(ta[i].pt, hA, tb[i].pt, hB, 0.5, 7.5, false, i);
       }
     } else {
       // 서울역처럼 남쪽 6선 ↔ 북쪽 3선: 작은 쪽을 가장 가까운 가로 위치에 1:1 직결, 나머지는 역 승강장 종착 선로로
@@ -119,6 +135,7 @@ function buildPolylinesAndStitch(railPlans, anchors, places) {
       const smallY = ta.length < tb.length ? hA : hB;
       const bigY = ta.length < tb.length ? hB : hA;
       const usedBig = new Set();
+      let rIdx = 0;
       small.forEach((sObj) => {
         let bestJ = -1, bestD = Infinity;
         big.forEach((bObj, j) => {
@@ -128,7 +145,7 @@ function buildPolylinesAndStitch(railPlans, anchors, places) {
         });
         if (bestJ >= 0) {
           usedBig.add(bestJ);
-          makeBridge(big[bestJ].pt, bigY, sObj.pt, smallY, 0.48, 8.5, false);
+          makeBridge(big[bestJ].pt, bigY, sObj.pt, smallY, 0.48, 8.5, false, rIdx++);
         }
       });
       // 종착 승강장 선로(예: 서울역 KTX 시종착 홈) — 앵커에서 역 중심 방향으로 56%까지 들어와 정차·출발
@@ -139,7 +156,7 @@ function buildPolylinesAndStitch(railPlans, anchors, places) {
         if (usedBig.has(j)) return;
         const pEnd = [bObj.pt[0] + vx * 0.56, bObj.pt[1] + vz * 0.56];
         const yEnd = bigY + (smallY - bigY) * 0.56;
-        makeBridge(bObj.pt, bigY, pEnd, yEnd, 0.78, 10.0, true);
+        makeBridge(bObj.pt, bigY, pEnd, yEnd, 0.78, 10.0, true, rIdx++);
       });
     }
   });
@@ -151,7 +168,16 @@ function buildPolylinesAndStitch(railPlans, anchors, places) {
     const len = cum[cum.length - 1];
     return {
       pts: s.pts,
-      stops: s.stops.map((st) => ({ s: st.frac * len, name: st.name, dwell: st.dwell, terminal: !!st.terminal })),
+      stops: s.stops.map((st) => ({
+        s: st.frac * len,
+        name: st.name,
+        placeId: st.placeId ?? null,
+        routeIdx: st.routeIdx ?? 0,
+        dwell: st.dwell,
+        terminal: !!st.terminal,
+        platformSideFwd: st.platformSideFwd || "left",
+        probedSide: false,
+      })),
       names: new Set(s.meta.railName ? [s.meta.railName] : []),
       stations: new Set(s.meta.stationName ? [s.meta.stationName] : []),
       termStart: false,
@@ -171,7 +197,10 @@ function buildPolylinesAndStitch(railPlans, anchors, places) {
 
   const reverseSeg = (seg) => {
     seg.pts.reverse();
-    seg.stops.forEach((st) => { st.s = seg.len - st.s; });
+    seg.stops.forEach((st) => {
+      st.s = seg.len - st.s;
+      st.platformSideFwd = flipSide(st.platformSideFwd);
+    });
     seg.stops.reverse();
     const tmp = seg.termStart;
     seg.termStart = seg.termEnd;
@@ -224,7 +253,7 @@ function buildPolylinesAndStitch(railPlans, anchors, places) {
         const offsetS = A.len;
         const dropFirst = dist2(A.pts[A.pts.length - 1], B.pts[0]) < 1.5 ? 1 : 0;
         for (let k = dropFirst; k < B.pts.length; k++) A.pts.push(B.pts[k]);
-        B.stops.forEach((st) => A.stops.push({ s: offsetS + st.s, name: st.name, dwell: st.dwell, terminal: st.terminal }));
+        B.stops.forEach((st) => A.stops.push({ ...st, s: offsetS + st.s }));
         B.names.forEach((nm) => A.names.add(nm));
         B.stations.forEach((nm) => A.stations.add(nm));
         A.termEnd = B.termEnd;
@@ -286,15 +315,41 @@ function sampleCorridor(cor, s, out) {
   return out;
 }
 
+function corridorTangentAt(cor, s, dir = 1) {
+  const a = { x: 0, y: 0, z: 0 }, b = { x: 0, y: 0, z: 0 };
+  sampleCorridor(cor, s - 2, a);
+  sampleCorridor(cor, s + 2, b);
+  const dx = (b.x - a.x) * dir, dz = (b.z - a.z) * dir;
+  const l = Math.hypot(dx, dz) || 1;
+  return { x: dx / l, z: dz / l };
+}
+
 // ── 열차 종류 ── ends/mids = [앞대차, 뒷대차, 앞 끝, 뒤 끝](칸 가운데에서 m). 모델을 받기 전에도 길이를 알아야 해서 GLB의 layout과 같은 값을 적어 둔다
 const EMU = [6.9, -6.9, 10, 10];
-const TRAIN_PRESETS = {
-  ktx: { key: "ktx", label: "KTX-산천", cars: 10, ends: [5.54, -7.885, 11.075, 11.075], mids: [6.34, -6.34, 9, 9], gap: 0.7, pantoBase: 3.6 },
-  itx: { key: "itx", label: "ITX-청춘", cars: 8, ends: EMU, mids: EMU, gap: 0.52, pantoBase: 3.72 },
-  gj: { key: "gj", label: "경의중앙선", cars: 6, ends: EMU, mids: EMU, gap: 0.52, pantoBase: 3.8 },
-  suin: { key: "suin", label: "수인분당선", cars: 6, ends: EMU, mids: EMU, gap: 0.52, pantoBase: 3.8 },
+export const TRAIN_PRESETS = {
+  ktx: {
+    key: "ktx", label: "KTX-산천", short: "KTX", color: "#1E5AA8",
+    cars: 10, ends: [5.54, -7.885, 11.075, 11.075], mids: [6.34, -6.34, 9, 9], gap: 0.7, pantoBase: 3.6,
+    halfW: 1.48, roofH: 3.55, doorY: 1.98, doorH: 1.88, doorW: 1.06, doorZs: [-6.7, 6.7], doorColor: 0xd8e0ea, doorStripe: 0x1e5aa8,
+  },
+  itx: {
+    key: "itx", label: "ITX-청춘", short: "ITX", color: "#00A651",
+    cars: 8, ends: EMU, mids: EMU, gap: 0.52, pantoBase: 3.72,
+    halfW: 1.60, roofH: 3.72, doorY: 2.02, doorH: 1.92, doorW: 1.24, doorZs: [-6.8, 6.8], doorColor: 0xdce4e8, doorStripe: 0x00a651,
+  },
+  gj: {
+    key: "gj", label: "경의중앙선", short: "경의중앙", color: "#77C4A3",
+    cars: 6, ends: EMU, mids: EMU, gap: 0.52, pantoBase: 3.8,
+    halfW: 1.60, roofH: 3.80, doorY: 2.02, doorH: 1.92, doorW: 1.32, doorZs: [-7.2, -2.4, 2.4, 7.2], doorColor: 0xd6dde2, doorStripe: 0x77c4a3,
+  },
+  suin: {
+    key: "suin", label: "수인분당선", short: "수인분당", color: "#F5A200",
+    cars: 6, ends: EMU, mids: EMU, gap: 0.52, pantoBase: 3.8,
+    halfW: 1.60, roofH: 3.80, doorY: 2.02, doorH: 1.92, doorW: 1.32, doorZs: [-7.2, -2.4, 2.4, 7.2], doorColor: 0xd8dfe4, doorStripe: 0xf5a200,
+  },
 };
 const CRUISE = { ktx: 35, itx: 35, gj: 23, suin: 22 }; // raw m/s — 같은 선로를 쓰는 KTX·ITX는 서로 따라잡지 않게 같은 속도
+
 // 편성 → 칸마다 편성 가운데에서의 거리(at)와 치수(raw m)
 function makeConsist(p) {
   const S = MODEL_SCALE, cars = [];
@@ -310,10 +365,76 @@ function makeConsist(p) {
   return { totalLen: total * S, cars: cars.map((c) => ({ at: (mid - c.at) * S, bf: c.bf * S, br: c.br * S, front: c.front * S, rear: c.rear * S })) };
 }
 
+// ── 역·선로·방향별 행선지 안내 문구 생성 ──
+function directionLabelFor(cor, stop, dir, presetKey) {
+  // 코리더에 진행방향 앞쪽 역이 있으면 그 역을 행선지로 삼는다
+  const ahead = cor.stops.filter((st) => st !== stop && (st.s - stop.s) * dir > 20);
+  if (ahead.length) {
+    ahead.sort((a, b) => Math.abs(a.s - stop.s) - Math.abs(b.s - stop.s));
+    const nxt = ahead[0].name;
+    if (nxt.includes("서울역")) {
+      if (presetKey === "gj") return "서울역 · 문산 방면";
+      if (presetKey === "ktx") return "서울역 · 행신 방면";
+      if (presetKey === "itx") return "서울역 · 용산 방면";
+      return `${nxt} 방면`;
+    }
+    if (nxt.includes("왕십리")) {
+      if (presetKey === "gj") return "왕십리 · 청량리 · 덕소 방면";
+      if (presetKey === "itx") return "왕십리 · 청량리 · 춘천 방면";
+      if (presetKey === "ktx") return "왕십리 · 청량리 · 강릉 방면";
+      return `${nxt} 방면`;
+    }
+    return `${nxt} 방면`;
+  }
+  // 진행방향으로 선로 끝(맵 밖)을 향하는 경우 역 이름·노선·나침반 방향으로 자연스럽게 표기
+  const tan = corridorTangentAt(cor, stop.s, dir);
+  const goingNorth = tan.z < 0;
+  if (stop.name.includes("왕십리")) {
+    if (presetKey === "suin") return goingNorth ? "청량리 방면" : "서울숲 · 수원 · 인천 방면";
+    if (presetKey === "itx") return goingNorth ? "청량리 · 춘천 방면" : "용산 방면";
+    if (presetKey === "ktx") return goingNorth ? "청량리 · 강릉 방면" : "서울역 · 용산 방면";
+    return goingNorth ? "청량리 · 덕소 · 용문 방면" : "응봉 · 용산 · 문산 방면";
+  }
+  if (stop.name.includes("서울역")) {
+    if (presetKey === "gj") return goingNorth ? "신촌 · 문산 방면" : "용산 · 왕십리 방면";
+    return goingNorth ? "행신 · 수색 방면" : "영등포 · 부산 · 목포 방면";
+  }
+  return goingNorth ? "상행(북쪽) 방면" : "하행(남쪽) 방면";
+}
+
 // ── 메인 API: 열차 시스템 생성 ──
-export function createTrainSystem({ THREE, scene, worldScale: W, railPlans, anchors, places, gltfLoader }) {
+export function createTrainSystem({
+  THREE,
+  scene,
+  worldScale: W,
+  railPlans,
+  anchors,
+  places,
+  gltfLoader,
+  probePlatformY = null, // (rawX, rawZ, railY) => rawPlatformY | null
+  onTrainStopArrive = null, // (train, stop, doorSide) => void
+  onTrainDepart = null, // (train, prevStop, nextInfo) => void
+}) {
   const corridors = buildPolylinesAndStitch(railPlans, anchors, places);
-  if (!corridors.length || !gltfLoader) return { corridors, trains: [], update() {}, setNight() {} };
+  if (!corridors.length || !gltfLoader) {
+    return {
+      corridors,
+      trains: [],
+      update() {},
+      setNight() {},
+      getTrainCarRoofAt() { return null; },
+      getSlotPose() { return null; },
+      getPlatformInfoAt() { return null; },
+      getTrainLeadPose() { return null; },
+      getNextStopInfo() { return null; },
+      getDisembarkPoint() { return null; },
+      setTrainRidden() {},
+      holdTrainForBoard() {},
+      declineTrainBoard() {},
+      holdTrainForAlight() {},
+      departAfterBoard() {},
+    };
+  }
 
   const trains = [];
   const rootGroup = new THREE.Group();
@@ -375,6 +496,108 @@ export function createTrainSystem({ THREE, scene, worldScale: W, railPlans, anch
   }
   function setNight(v) { nightAmt = Math.max(0, Math.min(1, v || 0)); Object.values(models).forEach(applyNight); }
 
+  // ── 열차 출입문 슬라이딩 오버레이(정차 시 플랫폼 방향 문이 좌우로 열리며 밝은 객실 내부가 보인다) ──
+  const doorSharedCache = {};
+  function getDoorResources(preset) {
+    if (doorSharedCache[preset.key]) return doorSharedCache[preset.key];
+    const { doorW, doorH, doorColor, doorStripe } = preset;
+    const leafW = doorW * 0.5;
+    const resources = {
+      innerGeo: new THREE.PlaneGeometry(doorW, doorH),
+      frameGeo: new THREE.PlaneGeometry(doorW + 0.14, doorH + 0.12),
+      leafGeo: new THREE.PlaneGeometry(leafW, doorH),
+      winGeo: new THREE.PlaneGeometry(leafW * 0.58, doorH * 0.44),
+      stripeGeo: new THREE.PlaneGeometry(leafW, doorH * 0.14),
+      innerMat: new THREE.MeshBasicMaterial({ color: 0xfff0cc, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }),
+      frameMat: new THREE.MeshBasicMaterial({ color: 0x1e2530, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
+      leafMat: new THREE.MeshStandardMaterial({ color: doorColor, roughness: 0.35, metalness: 0.45, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }),
+      winMat: new THREE.MeshBasicMaterial({ color: 0x263242, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5 }),
+      stripeMat: new THREE.MeshBasicMaterial({ color: doorStripe, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5 }),
+    };
+    doorSharedCache[preset.key] = resources;
+    return resources;
+  }
+
+  function attachDoorOverlays(carObj, preset, carIdx) {
+    // KTX 선두·후미 동력차(0번·마지막 칸)는 객실 출입문이 1개(안쪽 끝)뿐이다
+    const isKtxEnd = preset.key === "ktx" && (carIdx === 0 || carIdx === preset.cars - 1);
+    const zs = isKtxEnd ? [carIdx === 0 ? -6.6 : 6.6] : preset.doorZs;
+    const res = getDoorResources(preset);
+    const { halfW, doorY, doorW, doorH } = preset;
+    const leafW = doorW * 0.5;
+    const sides = {};
+    for (const sideName of ["plus", "minus"]) {
+      const sign = sideName === "plus" ? 1 : -1;
+      const rotY = sign > 0 ? Math.PI / 2 : -Math.PI / 2;
+      const group = new THREE.Group();
+      group.visible = false;
+      const doors = [];
+      for (const dz of zs) {
+        // 어두운 문틀 + 밝은 객실 내부 배경
+        const frame = new THREE.Mesh(res.frameGeo, res.frameMat);
+        frame.position.set(sign * (halfW + 0.014), doorY, dz);
+        frame.rotation.y = rotY;
+        frame.matrixAutoUpdate = false;
+        frame.updateMatrix();
+        group.add(frame);
+
+        const inner = new THREE.Mesh(res.innerGeo, res.innerMat);
+        inner.position.set(sign * (halfW + 0.020), doorY, dz);
+        inner.rotation.y = rotY;
+        inner.matrixAutoUpdate = false;
+        inner.updateMatrix();
+        group.add(inner);
+
+        // 좌·우 슬라이딩 문짝 2개 (열리면 좌우로 미끄러져 객실이 드러남)
+        const makeLeaf = (leafSign) => {
+          const leaf = new THREE.Group();
+          const panel = new THREE.Mesh(res.leafGeo, res.leafMat);
+          const win = new THREE.Mesh(res.winGeo, res.winMat);
+          win.position.set(0, doorH * 0.14, 0.005);
+          const stripe = new THREE.Mesh(res.stripeGeo, res.stripeMat);
+          stripe.position.set(0, -doorH * 0.18, 0.005);
+          leaf.add(panel, win, stripe);
+          const baseZ = dz + leafSign * (leafW * 0.5);
+          leaf.position.set(sign * (halfW + 0.032), doorY, baseZ);
+          leaf.rotation.y = rotY;
+          leaf.updateMatrix();
+          group.add(leaf);
+          return { obj: leaf, baseZ, leafSign };
+        };
+        doors.push({ a: makeLeaf(-1), b: makeLeaf(1) });
+      }
+      group.updateMatrix();
+      carObj.add(group);
+      sides[sideName] = { group, doors, maxSlide: doorW * 0.48 };
+    }
+    return sides;
+  }
+
+  function updateCarDoors(slot, tr) {
+    if (!slot.doorSides) return;
+    const open = tr.doorOpen || 0;
+    const show = open > 0.005;
+    if (!show) {
+      slot.doorSides.plus.group.visible = false;
+      slot.doorSides.minus.group.visible = false;
+      return;
+    }
+    // 진행방향 기준 왼쪽/오른쪽 → 칸 로컬 X 부호 변환 (local +X = corridor +s 왼쪽)
+    const localSign = (tr.doorSide === "left" ? 1 : -1) * tr.dir;
+    const activeName = localSign > 0 ? "plus" : "minus";
+    const otherName = localSign > 0 ? "minus" : "plus";
+    slot.doorSides[otherName].group.visible = false;
+    const active = slot.doorSides[activeName];
+    active.group.visible = true;
+    const slide = open * active.maxSlide;
+    for (const d of active.doors) {
+      d.a.obj.position.z = d.a.baseZ + d.a.leafSign * slide;
+      d.b.obj.position.z = d.b.baseZ + d.b.leafSign * slide;
+      d.a.obj.updateMatrix();
+      d.b.obj.updateMatrix();
+    }
+  }
+
   // 칸 하나를 복제한다. 안쪽 부품은 움직이지 않으니 위치 계산을 고정한다
   function cloneCar(src) {
     const o = src.clone(true);
@@ -397,6 +620,39 @@ export function createTrainSystem({ THREE, scene, worldScale: W, railPlans, anch
   }
   function syncLampDirection(tr) { tr.slots.forEach((c, i) => { if (c.near) syncLamps(tr, c.near, i); if (c.far) syncLamps(tr, c.far, i); }); }
 
+  // ── 정차역 실제 플랫폼 방향 판별 (GLB가 불러와진 경우 바닥 높이로 검증) ──
+  const tmpProbePt = { x: 0, y: 0, z: 0 };
+  function resolveStopPlatformSideFwd(cor, stop) {
+    if (probePlatformY && !stop.probedSide) {
+      sampleCorridor(cor, stop.s, tmpProbePt);
+      const tan = corridorTangentAt(cor, stop.s, 1);
+      // corridor +s 기준 왼쪽 법선 = (tan.z, -tan.x)
+      const lx = tan.z, lz = -tan.x;
+      let leftHits = 0, rightHits = 0;
+      for (const ds of [-20, 0, 20]) {
+        sampleCorridor(cor, stop.s + ds, tmpProbePt);
+        for (const lat of [4.2, 6.2]) {
+          const ly = probePlatformY(tmpProbePt.x + lx * lat, tmpProbePt.z + lz * lat, tmpProbePt.y);
+          if (ly !== null && ly >= tmpProbePt.y + 0.35 && ly <= tmpProbePt.y + 3.8) leftHits++;
+          const ry = probePlatformY(tmpProbePt.x - lx * lat, tmpProbePt.z - lz * lat, tmpProbePt.y);
+          if (ry !== null && ry >= tmpProbePt.y + 0.35 && ry <= tmpProbePt.y + 3.8) rightHits++;
+        }
+      }
+      if (leftHits > 0 || rightHits > 0) {
+        stop.probedSide = true;
+        if (leftHits !== rightHits) {
+          stop.platformSideFwd = leftHits > rightHits ? "left" : "right";
+        }
+      }
+    }
+    return stop.platformSideFwd || "left";
+  }
+
+  function doorSideForStop(cor, stop, dir) {
+    const fwdSide = resolveStopPlatformSideFwd(cor, stop);
+    return dir > 0 ? fwdSide : flipSide(fwdSide);
+  }
+
   function spawnTrain(cor, preset, { dir = 1, startS = 0, mode = "loop" }) {
     const { totalLen, cars } = makeConsist(preset);
     trains.push({
@@ -404,9 +660,22 @@ export function createTrainSystem({ THREE, scene, worldScale: W, railPlans, anch
       dir, // +1 또는 -1 (코리더 s 증가/감소 방향)
       s: startS, // 편성 전체 가운데 위치
       cruise: CRUISE[preset.key], speed: CRUISE[preset.key] * 0.7, dwell: 0, lastStopIdx: -1,
+      stoppedStop: null,
+      doorOpen: 0,
+      doorSide: "left",
+      awaitingBoard: false,
+      awaitingAlight: false,
+      boardDeclinedStop: null,
+      ridden: false,
+      hideLeadCar: false,
       mode, // "loop" (끝 지나면 반대편 끝에서 재진입) | "shuttle" (끝에서 회차)
       totalLen, visible: false,
-      slots: cars.map((c) => ({ ...c, near: null, far: null, ribs: null, isNear: false, shown: null })),
+      slots: cars.map((c) => ({
+        ...c,
+        near: null, far: null, ribs: null, isNear: false, shown: null,
+        doorSides: null,
+        active: false, wx: 0, wy: 0, wz: 0, yaw: 0, pitch: 0, fx: 0, fz: 1,
+      })),
     });
   }
 
@@ -443,6 +712,51 @@ export function createTrainSystem({ THREE, scene, worldScale: W, railPlans, anch
     });
   });
 
+  // 각 코리더별 대표 운행 노선/방향 정보 미리 정리 (승강장 안내 팝업용)
+  corridors.forEach((cor) => {
+    const trs = trains.filter((t) => t.cor === cor);
+    const seen = new Map();
+    trs.forEach((t) => { if (!seen.has(t.preset.key)) seen.set(t.preset.key, t.preset); });
+    cor.linePresets = [...seen.values()];
+    cor.primaryDir = trs.length ? trs[0].dir : 1;
+    cor.isShuttle = trs.some((t) => t.mode === "shuttle");
+  });
+
+  // ── 다음 역 정보 조회 (LED 전광판 · 안내방송용) ──
+  function getNextStopInfo(tr, fromStop = null) {
+    const { cor, dir, preset } = tr;
+    const stops = cor.stops || [];
+    const refS = fromStop ? fromStop.s : tr.s;
+    const ahead = stops.filter((st) => st !== fromStop && (st.s - refS) * dir > 20);
+    ahead.sort((a, b) => Math.abs(a.s - refS) - Math.abs(b.s - refS));
+    if (ahead.length) {
+      const nextStop = ahead[0];
+      const followingStop = ahead[1] || null;
+      return {
+        nextStop,
+        followingStop,
+        stationName: nextStop.name,
+        followingName: followingStop ? followingStop.name : null,
+        doorSide: doorSideForStop(cor, nextStop, dir),
+        direction: directionLabelFor(cor, fromStop || nextStop, dir, preset.key),
+      };
+    }
+    // 코리더 끝에 다른 역이 없으면 루프/회차 후 다시 들를 첫 역을 안내
+    if (stops.length) {
+      const ordered = dir > 0 ? stops : [...stops].reverse();
+      const wrapStop = ordered.find((st) => st !== fromStop) || ordered[0];
+      return {
+        nextStop: wrapStop,
+        followingStop: null,
+        stationName: wrapStop.name,
+        followingName: null,
+        doorSide: doorSideForStop(cor, wrapStop, tr.mode === "shuttle" ? -dir : dir),
+        direction: directionLabelFor(cor, fromStop || wrapStop, dir, preset.key),
+      };
+    }
+    return null;
+  }
+
   const pMid = { x: 0, y: 0, z: 0 };
   const pF = { x: 0, y: 0, z: 0 };
   const pR = { x: 0, y: 0, z: 0 };
@@ -456,12 +770,40 @@ export function createTrainSystem({ THREE, scene, worldScale: W, railPlans, anch
       const { cor, preset } = tr;
       const margin = tr.totalLen * 0.55;
 
-      // 1) 정차 중이면 카운트다운 후 출발
-      if (tr.dwell > 0) {
-        tr.dwell -= dt;
+      // 1) 정차 중이면 출입문을 열고 닫은 뒤 출발
+      if (tr.dwell > 0 || tr.awaitingBoard || tr.awaitingAlight) {
+        const held = tr.awaitingBoard || tr.awaitingAlight;
+        if (held) {
+          tr.dwell = Math.max(tr.dwell, 1.5);
+        } else {
+          tr.dwell = Math.max(0, tr.dwell - dt);
+        }
         tr.speed = 0;
-        if (tr.dwell < 0) tr.dwell = 0;
+
+        // 역 정차 중엔 문 열기, 출발 1.3초 전부터 문 닫기
+        const wantOpen = tr.stoppedStop && (held || tr.dwell > 1.3);
+        const doorTarget = wantOpen ? 1 : 0;
+        const doorStep = DOOR_SPEED * dt;
+        if (tr.doorOpen < doorTarget) tr.doorOpen = Math.min(doorTarget, tr.doorOpen + doorStep);
+        else if (tr.doorOpen > doorTarget) tr.doorOpen = Math.max(doorTarget, tr.doorOpen - doorStep);
+
+        // 문이 아직 덜 닫혔으면 출발을 잠깐 늦춘다
+        if (!held && tr.dwell <= 0 && tr.doorOpen > 0.01) {
+          tr.dwell = 0.02;
+        }
+        // 정차 완료 → 출발 콜백!
+        if (!held && tr.dwell <= 0 && tr.doorOpen <= 0.01) {
+          const departedStop = tr.stoppedStop;
+          tr.stoppedStop = null;
+          tr.boardDeclinedStop = null;
+          if (departedStop) {
+            onTrainDepart?.(tr, departedStop, getNextStopInfo(tr, departedStop));
+          }
+        }
       } else {
+        // 주행 중에는 문이 항상 닫혀 있어야 한다
+        if (tr.doorOpen > 0) tr.doorOpen = Math.max(0, tr.doorOpen - DOOR_SPEED * dt);
+
         // 다음 정차역(또는 회차 끝점)까지 거리를 계산해 부드럽게 감속한다
         let targetSpeed = tr.cruise;
         let stopTriggerIdx = -1;
@@ -478,7 +820,10 @@ export function createTrainSystem({ THREE, scene, worldScale: W, railPlans, anch
               tr.speed = 0;
               tr.dwell = st.dwell || 7.5;
               tr.lastStopIdx = si;
+              tr.stoppedStop = st;
+              tr.doorSide = doorSideForStop(cor, st, tr.dir);
               stopTriggerIdx = si;
+              onTrainStopArrive?.(tr, st, tr.doorSide);
               break;
             }
             const vStop = Math.sqrt(2 * TRAIN_DECEL * Math.max(0.5, dist));
@@ -496,6 +841,7 @@ export function createTrainSystem({ THREE, scene, worldScale: W, railPlans, anch
             tr.dir = -tr.dir;
             tr.dwell = 5.0;
             tr.lastStopIdx = -1;
+            tr.stoppedStop = null;
             syncLampDirection(tr);
             turnTrigger = true;
           } else if (distEnd < 240) {
@@ -524,6 +870,9 @@ export function createTrainSystem({ THREE, scene, worldScale: W, railPlans, anch
                 tr.speed = 0;
                 tr.dwell = 6.5;
                 tr.lastStopIdx = cor.stops.indexOf(termStop);
+                tr.stoppedStop = termStop;
+                tr.doorSide = doorSideForStop(cor, termStop, tr.dir);
+                onTrainStopArrive?.(tr, termStop, tr.doorSide);
               } else {
                 tr.s = -margin;
                 tr.lastStopIdx = -1;
@@ -535,6 +884,9 @@ export function createTrainSystem({ THREE, scene, worldScale: W, railPlans, anch
                 tr.speed = 0;
                 tr.dwell = 6.5;
                 tr.lastStopIdx = cor.stops.indexOf(termStop);
+                tr.stoppedStop = termStop;
+                tr.doorSide = doorSideForStop(cor, termStop, tr.dir);
+                onTrainStopArrive?.(tr, termStop, tr.doorSide);
               } else {
                 tr.s = cor.total + margin;
                 tr.lastStopIdx = -1;
@@ -549,15 +901,16 @@ export function createTrainSystem({ THREE, scene, worldScale: W, railPlans, anch
       const dxC = pMid.x - fx, dzC = pMid.z - fz;
       // 편성이 길어서 가운데가 멀어도 끝은 가까울 수 있다
       const dist = Math.hypot(dxC, dzC) - tr.totalLen * 0.5;
-      if (dist < visR + LOAD_AHEAD) loadModel(preset);
+      if (tr.ridden || dist < visR + LOAD_AHEAD) loadModel(preset);
       const model = models[preset.key];
-      const show = dist <= visR && model?.ready;
+      const show = (tr.ridden || dist <= visR) && model?.ready;
       if (!show) {
         if (tr.visible) tr.slots.forEach(hideSlot);
         tr.visible = false;
         continue;
       }
       tr.visible = true;
+      const leadIdx = tr.dir > 0 ? 0 : tr.slots.length - 1;
       tr.slots.forEach((c, i) => {
         const carS = tr.s + c.at;
         // 선로 양 끝 바깥에 완전히 나가 있는 칸은 숨긴다
@@ -566,21 +919,38 @@ export function createTrainSystem({ THREE, scene, worldScale: W, railPlans, anch
         sampleCorridor(cor, carS + c.br, pR);
         const t = c.bf / (c.bf - c.br), x = pF.x + (pR.x - pF.x) * t, y = pF.y + (pR.y - pF.y) * t, z = pF.z + (pR.z - pF.z) * t;
         const d = Math.hypot(x - fx, z - fz);
-        if (d > visR) { hideSlot(c); return; }
-        c.isNear = d < NEAR_R * (c.isNear ? 1.15 : 1);
+        if (!tr.ridden && d > visR) { hideSlot(c); return; }
+        const yaw = Math.atan2(pF.x - pR.x, pF.z - pR.z);
+        const pitch = -Math.atan2(pF.y - pR.y, Math.hypot(pF.x - pR.x, pF.z - pR.z) || 1e-5);
+        c.active = true;
+        c.wx = x * W; c.wy = y * W; c.wz = z * W;
+        c.yaw = yaw; c.pitch = pitch;
+        c.fx = Math.sin(yaw); c.fz = Math.cos(yaw);
+
+        // 1인칭 탑승 시점(운전자뷰·좌·우측뷰)에서는 타고 있는 선두 칸 외형만 잠시 숨겨 시야를 가리지 않는다
+        if (tr.ridden && tr.hideLeadCar && i === leadIdx) {
+          if (c.shown) { rootGroup.remove(c.shown); c.shown = null; }
+          hideRibs(c);
+          return;
+        }
+        c.isNear = tr.ridden || d < NEAR_R * (c.isNear ? 1.15 : 1);
         const kind = c.isNear ? "near" : "far";
-        if (!c[kind]) { c[kind] = cloneCar(model[kind][i]); syncLamps(tr, c[kind], i); }
+        if (!c[kind]) {
+          c[kind] = cloneCar(model[kind][i]);
+          syncLamps(tr, c[kind], i);
+          if (kind === "near") c.doorSides = attachDoorOverlays(c[kind], preset, i);
+        }
         const o = c[kind];
         if (c.shown !== o) { if (c.shown) rootGroup.remove(c.shown); rootGroup.add(o); c.shown = o; }
-        const yaw = Math.atan2(pF.x - pR.x, pF.z - pR.z);
-        o.position.set(x * W, y * W, z * W);
+        o.position.set(c.wx, c.wy, c.wz);
         o.rotation.y = yaw;
-        o.rotation.x = -Math.atan2(pF.y - pR.y, Math.hypot(pF.x - pR.x, pF.z - pR.z) || 1e-5);
+        o.rotation.x = pitch;
         o.updateMatrix();
         if (c.isNear) {
           c.bogies ||= ["Front", "Rear"].map((n) => o.getObjectByName(`Car_${i}_Bogie_${n}`));
           turnBogie(c.bogies[0], cor, carS + c.bf, yaw);
           turnBogie(c.bogies[1], cor, carS + c.br, yaw);
+          updateCarDoors(c, tr);
         }
       });
       // 연결부 주름막: 두 칸이 모두 보이면 그 사이를 이어 준다
@@ -601,7 +971,11 @@ export function createTrainSystem({ THREE, scene, worldScale: W, railPlans, anch
   }
   const vA = new THREE.Vector3(), vB = new THREE.Vector3(), q0 = { x: 0, y: 0, z: 0 }, q1 = { x: 0, y: 0, z: 0 };
   function hideRibs(c) { if (c.ribsOn) { c.ribs.forEach((r) => rootGroup.remove(r)); c.ribsOn = false; } }
-  function hideSlot(c) { if (c.shown) { rootGroup.remove(c.shown); c.shown = null; } hideRibs(c); }
+  function hideSlot(c) {
+    c.active = false;
+    if (c.shown) { rootGroup.remove(c.shown); c.shown = null; }
+    hideRibs(c);
+  }
   function turnBogie(b, cor, s, yaw) {
     sampleCorridor(cor, s + 2.5, q0);
     sampleCorridor(cor, s - 2.5, q1);
@@ -609,5 +983,232 @@ export function createTrainSystem({ THREE, scene, worldScale: W, railPlans, anch
     b.updateMatrix();
   }
 
-  return { corridors, trains, update, setNight, models };
+  // ── 🏄 움직이는 열차 지붕 위 판정 (루프 라이딩) ──
+  function getTrainCarRoofAt(wx, wz, refY, activeSlot = null) {
+    let best = null;
+    for (const tr of trains) {
+      if (!tr.visible || tr.ridden) continue;
+      const halfW = tr.preset.halfW * MODEL_SCALE * W;
+      const roofH = tr.preset.roofH * MODEL_SCALE * W;
+      for (let i = 0; i < tr.slots.length; i++) {
+        const c = tr.slots[i];
+        if (!c.active) continue;
+        const dx = wx - c.wx, dz = wz - c.wz;
+        const along = dx * c.fx + dz * c.fz;
+        const halfF = c.front * W, halfR = c.rear * W;
+        if (along < -halfR - 0.08 || along > halfF + 0.08) continue;
+        const side = dx * (-c.fz) + dz * c.fx;
+        if (Math.abs(side) > halfW + 0.05) continue;
+        const roofY = c.wy + roofH + Math.sin(-c.pitch) * along;
+        const isCurrent = activeSlot === c;
+        if (refY != null && !isCurrent && refY + 1.05 * W < roofY) continue;
+        if (isCurrent && refY != null && Math.abs(refY - roofY) > 1.8 * W) continue;
+        if (!best || roofY > best.y) {
+          best = { y: roofY, train: tr, slotIdx: i, slot: c, x: c.wx, yBase: c.wy, z: c.wz, yaw: c.yaw };
+        }
+      }
+    }
+    return best;
+  }
+
+  function getSlotPose(slot) {
+    if (!slot || !slot.active) return null;
+    return { active: true, x: slot.wx, y: slot.wy, z: slot.wz, yaw: slot.yaw, pitch: slot.pitch, fx: slot.fx, fz: slot.fz };
+  }
+
+  // ── 🚉 승강장 위치 감지 + 행선지/열차 도착 안내 + 정차 열차 확인 ──
+  const tmpPt = { x: 0, y: 0, z: 0 };
+  function getPlatformInfoAt(wx, wz, wy) {
+    const rx = wx / W, rz = wz / W, ry = wy / W;
+    const nearbyTracks = [];
+    for (const cor of corridors) {
+      if (!cor.stops.length) continue;
+      for (const st of cor.stops) {
+        // 정차 중심 ±145m 구간에서 가장 가까운 선로 점 찾기
+        const sMin = Math.max(0, st.s - 145);
+        const sMax = Math.min(cor.total, st.s + 145);
+        let bestS = st.s, bestD2 = Infinity, bestPt = null;
+        for (let s = sMin; s <= sMax; s += 10) {
+          sampleCorridor(cor, s, tmpPt);
+          const d2 = (tmpPt.x - rx) ** 2 + (tmpPt.z - rz) ** 2;
+          if (d2 < bestD2) { bestD2 = d2; bestS = s; bestPt = { ...tmpPt }; }
+        }
+        // 정밀 탐색 (±10m 구간을 2m 간격으로)
+        for (let s = Math.max(sMin, bestS - 8); s <= Math.min(sMax, bestS + 8); s += 2) {
+          sampleCorridor(cor, s, tmpPt);
+          const d2 = (tmpPt.x - rx) ** 2 + (tmpPt.z - rz) ** 2;
+          if (d2 < bestD2) { bestD2 = d2; bestS = s; bestPt = { ...tmpPt }; }
+        }
+        const latDist = Math.sqrt(bestD2);
+        // 선로 옆 1.4m ~ 13.5m, 높이차 레일 위 +0.2m ~ +4.1m (2층 대합실 +5.2m 이상은 자동 제외!)
+        if (!bestPt || latDist < 1.3 || latDist > 13.5) continue;
+        const dy = ry - bestPt.y;
+        if (dy < 0.2 || dy > 4.1) continue;
+
+        const tan = corridorTangentAt(cor, bestS, 1);
+        const lx = tan.z, lz = -tan.x; // corridor +s 기준 왼쪽
+        const signedLat = (rx - bestPt.x) * lx + (rz - bestPt.z) * lz;
+        const playerSideFwd = signedLat >= 0 ? "left" : "right";
+
+        // 이 선로에서 다가오거나 정차 중인 가장 가까운 열차 찾기
+        let bestTrain = null, bestEta = Infinity, stoppedTrain = null;
+        for (const tr of trains) {
+          if (tr.cor !== cor) continue;
+          if (tr.stoppedStop === st && (tr.dwell > 0 || tr.awaitingBoard)) {
+            stoppedTrain = tr;
+            bestTrain = tr;
+            bestEta = 0;
+            break;
+          }
+          const dAlong = (st.s - tr.s) * tr.dir;
+          if (dAlong > -15 && dAlong < 2600) {
+            const eta = Math.max(0, dAlong / Math.max(6, tr.speed || tr.cruise));
+            if (eta < bestEta) { bestEta = eta; bestTrain = tr; }
+          }
+        }
+        const effDir = bestTrain ? bestTrain.dir : cor.primaryDir;
+        const leadPreset = bestTrain?.preset || cor.linePresets[0] || TRAIN_PRESETS.gj;
+        const direction = directionLabelFor(cor, st, effDir, leadPreset.key);
+        nearbyTracks.push({
+          cor,
+          stop: st,
+          stationName: st.name,
+          latDist,
+          playerSideFwd,
+          lines: cor.linePresets.map((p) => ({ key: p.key, label: p.label, short: p.short, color: p.color })),
+          direction,
+          nextTrain: bestTrain,
+          etaSec: Number.isFinite(bestEta) ? Math.round(bestEta) : null,
+          stoppedTrain,
+        });
+      }
+    }
+    if (!nearbyTracks.length) return null;
+    nearbyTracks.sort((a, b) => a.latDist - b.latDist);
+    // 같은 역의 인접 선로(섬식 승강장 양쪽 최대 2개)만 묶어 보여 준다
+    const stationName = nearbyTracks[0].stationName;
+    const tracks = nearbyTracks.filter((t) => t.stationName === stationName).slice(0, 2);
+
+    // 플레이어가 서 있는 플랫폼에 열차가 정차해 있는지 확인 (가장 가까운 정차 열차 우선)
+    let bestStoppedTrain = null;
+    for (const tk of tracks) {
+      const tr = tk.stoppedTrain;
+      if (!tr || tr.ridden || tr.boardDeclinedStop === tk.stop) continue;
+      // 플레이어가 서 있는 쪽을 향해 문이 열리도록 보정 (실제 3D 승강장에 서 있으니 확실한 쪽!)
+      const sideTowardPlayer = tr.dir > 0 ? tk.playerSideFwd : flipSide(tk.playerSideFwd);
+      if (tr.doorOpen < 0.08) tr.doorSide = sideTowardPlayer;
+      bestStoppedTrain = {
+        train: tr,
+        stop: tk.stop,
+        stationName,
+        lineLabel: tr.preset.label,
+        lineColor: tr.preset.color,
+        presetKey: tr.preset.key,
+        direction: directionLabelFor(tk.cor, tk.stop, tr.dir, tr.preset.key),
+        doorOpen: tr.doorOpen,
+      };
+      break;
+    }
+
+    const key = `${stationName}|${tracks.map((t) => `${t.cor.id}:${t.direction}:${t.stoppedTrain ? "S" : t.etaSec != null && t.etaSec < 15 ? "A" : t.etaSec != null ? Math.floor(t.etaSec / 5) : "-"}`).join(",")}`;
+    return { key, stationName, tracks, bestStoppedTrain };
+  }
+
+  // ── 탑승 중 선두 칸 자세 계산 (카메라 시점용) ──
+  const lpF = { x: 0, y: 0, z: 0 }, lpR = { x: 0, y: 0, z: 0 };
+  function getTrainLeadPose(tr) {
+    if (!tr) return null;
+    const leadIdx = tr.dir > 0 ? 0 : tr.slots.length - 1;
+    const c = tr.slots[leadIdx];
+    const carS = tr.s + c.at;
+    // 진행방향 기준 앞/뒤 대차
+    const sFwd = tr.dir > 0 ? carS + c.bf : carS + c.br;
+    const sRear = tr.dir > 0 ? carS + c.br : carS + c.bf;
+    sampleCorridor(tr.cor, sFwd, lpF);
+    sampleCorridor(tr.cor, sRear, lpR);
+    const midS = carS;
+    const pC = { x: 0, y: 0, z: 0 };
+    sampleCorridor(tr.cor, midS, pC);
+    const dx = lpF.x - lpR.x, dy = lpF.y - lpR.y, dz = lpF.z - lpR.z;
+    const horiz = Math.hypot(dx, dz) || 1e-5;
+    const yaw = Math.atan2(dx, dz); // 항상 열차 진행방향!
+    const pitch = Math.atan2(dy, horiz); // 오르막이면 양수 (버스 car.pitch 부호와 일치)
+    return {
+      x: pC.x * W,
+      y: pC.y * W,
+      z: pC.z * W,
+      fx: dx / horiz,
+      fz: dz / horiz,
+      yaw,
+      pitch,
+      halfLen: Math.max(c.front, c.rear) * W,
+      halfW: tr.preset.halfW * MODEL_SCALE * W,
+      roofH: tr.preset.roofH * MODEL_SCALE * W,
+      leadIdx,
+      speed: tr.speed,
+    };
+  }
+
+  // ── 하차 지점(플랫폼 쪽 열린 문 바로 앞) 계산 ──
+  function getDisembarkPoint(tr, stop = null) {
+    const st = stop || tr.stoppedStop;
+    const sAt = st ? st.s : tr.s;
+    const pC = { x: 0, y: 0, z: 0 };
+    sampleCorridor(tr.cor, sAt, pC);
+    const tan = corridorTangentAt(tr.cor, sAt, tr.dir);
+    // 진행방향 기준 왼쪽 법선 = (tan.z, -tan.x)
+    const sideSign = tr.doorSide === "left" ? 1 : -1;
+    const nx = tan.z * sideSign, nz = -tan.x * sideSign;
+    const latRaw = (tr.preset.halfW + 1.95) * MODEL_SCALE; // 문 바깥 승강장 안전선 안쪽
+    const wx = (pC.x + nx * latRaw) * W;
+    const wz = (pC.z + nz * latRaw) * W;
+    return { wx, wz, railY: pC.y * W, outX: nx, outZ: nz, doorSide: tr.doorSide };
+  }
+
+  function setTrainRidden(tr, on, hideLeadCar = false) {
+    if (!tr) return;
+    tr.ridden = !!on;
+    tr.hideLeadCar = !!hideLeadCar;
+  }
+  function holdTrainForBoard(tr, hold) {
+    if (!tr) return;
+    tr.awaitingBoard = !!hold;
+    if (hold) tr.dwell = Math.max(tr.dwell, 1.5);
+  }
+  function declineTrainBoard(tr, stop) {
+    if (!tr) return;
+    tr.awaitingBoard = false;
+    tr.boardDeclinedStop = stop || tr.stoppedStop || true;
+    if (tr.dwell > 0) tr.dwell = Math.min(tr.dwell, 1.45);
+  }
+  function departAfterBoard(tr) {
+    if (!tr) return;
+    tr.awaitingBoard = false;
+    tr.boardDeclinedStop = null;
+    if (tr.dwell > 0) tr.dwell = Math.min(tr.dwell, 1.25); // 문이 부드럽게 닫힌 뒤 곧 출발
+  }
+  function holdTrainForAlight(tr, hold) {
+    if (!tr) return;
+    tr.awaitingAlight = !!hold;
+    if (hold) tr.dwell = Math.max(tr.dwell, 1.5);
+  }
+
+  return {
+    corridors,
+    trains,
+    update,
+    setNight,
+    models,
+    getTrainCarRoofAt,
+    getSlotPose,
+    getPlatformInfoAt,
+    getTrainLeadPose,
+    getNextStopInfo,
+    getDisembarkPoint,
+    setTrainRidden,
+    holdTrainForBoard,
+    declineTrainBoard,
+    departAfterBoard,
+    holdTrainForAlight,
+  };
 }
