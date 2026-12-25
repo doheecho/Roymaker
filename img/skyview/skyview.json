@@ -2137,7 +2137,7 @@
  },
  "models/place_금호파출소블록.glb": {
   "file": "img/skyview/place_금호파출소블록.webp",
-  "hash": "7ac30605b2",
+  "hash": "456ad0a85d",
   "minX": -34.574,
   "minZ": -49.1,
   "width": 80.115,
@@ -2297,7 +2297,7 @@
  },
  "models/place_메가커피블록.glb": {
   "file": "img/skyview/place_메가커피블록.webp",
-  "hash": "c06c2d398c",
+  "hash": "573a6c6b23",
   "minX": -65.211,
   "minZ": -28.687,
   "width": 96.986,
@@ -2463,6 +2463,14 @@
   "width": 51.75,
   "depth": 51.75
  },
+ "models/place_설내옥블록.glb": {
+  "file": "img/skyview/place_설내옥블록.webp",
+  "hash": "93b6029c8c",
+  "minX": -62.624,
+  "minZ": -35.425,
+  "width": 105.948,
+  "depth": 106.503
+ },
  "models/place_섬진강민물장어.glb": {
   "file": "img/skyview/place_섬진강민물장어.webp",
   "hash": "562ff9d0c2",
@@ -2593,7 +2601,7 @@
  },
  "models/place_신금호교회블록.glb": {
   "file": "img/skyview/place_신금호교회블록.webp",
-  "hash": "046b83f869",
+  "hash": "f7e0c8b9c7",
   "minX": -14.744,
   "minZ": -69.41,
   "width": 48.667,
@@ -2649,7 +2657,7 @@
  },
  "models/place_신금호역3번출구블록.glb": {
   "file": "img/skyview/place_신금호역3번출구블록.webp",
-  "hash": "b2af7a1547",
+  "hash": "682eb6e19e",
   "minX": -5.642,
   "minZ": -7.329,
   "width": 70.015,
@@ -2681,7 +2689,7 @@
  },
  "models/place_신금호역남동블록.glb": {
   "file": "img/skyview/place_신금호역남동블록.webp",
-  "hash": "d7de4ef1bc",
+  "hash": "281693a0d0",
   "minX": -17.374,
   "minZ": -28.742,
   "width": 101.031,
