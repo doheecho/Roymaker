@@ -73,7 +73,7 @@ DEFAULT_SKIP = {"mom.glb", "walk.glb", "dance.glb"}
 
 # 파일별 텍스처 최대 크기 — 넓은 범위에 그림 한 장을 펼치는 지형은 1024로 줄이면 너무 흐려진다
 # (2026-12-02: GameMap_ngii.glb는 10km에 그림 한 장이라 1024면 1px ≈ 10m, 금호동 위성사진이 뭉개졌다).
-TEXTURE_SIZE_OVERRIDE = {"GameMap_ngii.glb": 4096}
+TEXTURE_SIZE_OVERRIDE = {"GameMap_ngii.glb": 4096, "GameMap_ngii_west.glb": 2048}
 
 
 def run_npx(args, **kwargs):

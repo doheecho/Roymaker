@@ -20,3 +20,5 @@ export const TERRAIN_ALIGN = { scale: 1.2367, yScale: 0.641, offsetX: 227.09, of
 // 빈 곳 없는 직사각형 약 14.9×20.3km(북한산·우이동~별내, 중계·노원~압구정·대치)로 정리. 지형이 5km 조각 20개(조각마다 위성사진 한 장)로 나뉘고, 첫 조각이 우리집 조각(그림 4096px)이다.
 // 금호동 위성사진 위치는 예전 GameMap.glb 위성사진에 맞춰서 TERRAIN_ALIGN은 그대로다.
 export const TERRAIN_GLB_FILE = "models/GameMap_ngii.glb";
+// 2026-12-25: 서울역 서부(용산~여의도~영등포~상암~김포공항, 16.0×20.3km) NGII DEM 추가 지형 타일
+export const TERRAIN_EXTRA_GLB_FILES = ["models/GameMap_ngii_west.glb"];

@@ -20,7 +20,7 @@ import { MeshoptDecoder, MeshoptEncoder } from "meshoptimizer";
 import sharp from "sharp";
 
 // 넓은 범위에 그림 한 장을 펼친 지형(위성사진)은 뭉개지면 티가 많이 나서 품질을 높인다
-const QUALITY_OVERRIDE = { "GameMap_ngii.glb": 220 };
+const QUALITY_OVERRIDE = { "GameMap_ngii.glb": 220, "GameMap_ngii_west.glb": 220 };
 const DEFAULT_QUALITY = 128;
 
 function hasBasisu(file) {
