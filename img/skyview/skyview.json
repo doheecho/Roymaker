@@ -1711,6 +1711,14 @@
   "width": 42.833,
   "depth": 6.75
  },
+ "models/place_경복궁_청연루.glb": {
+  "file": "img/skyview/place_경복궁_청연루.webp",
+  "hash": "fd243c20ff",
+  "minX": -4.302,
+  "minZ": -4.925,
+  "width": 8.667,
+  "depth": 9.417
+ },
  "models/place_경복궁_체인당.glb": {
   "file": "img/skyview/place_경복궁_체인당.webp",
   "hash": "218bfb948a",
@@ -1774,6 +1782,14 @@
   "minZ": -42.274,
   "width": 91.177,
   "depth": 94.368
+ },
+ "models/place_경복궁_협경당.glb": {
+  "file": "img/skyview/place_경복궁_협경당.webp",
+  "hash": "04e0cddea4",
+  "minX": -8.859,
+  "minZ": -5.764,
+  "width": 18.833,
+  "depth": 11.583
  },
  "models/place_경복궁_협생문.glb": {
   "file": "img/skyview/place_경복궁_협생문.webp",
