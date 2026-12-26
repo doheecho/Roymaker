@@ -20,10 +20,14 @@ def main(src):
         if '동궁 남쪽' in n: continue
         poly([Y.L2R(x, z) for x, z in ((x0 - 2, z0 - 2), (x1 + 2, z0 - 2), (x1 + 2, z1 + 2), (x0 - 2, z1 + 2))])
     q = [Y.L2R(Y.HB[0] + a, Y.HB[1] + c) for a, c in ((-46, -47), (46, -47), (46, 48), (-46, 48))]; poly(q)
+    poly([Y.L2R(*Y.HBW(*q)) for q in ((-90, -12), (-46, -16), (-46, 26), (-90, 18))])                    # 선의문 앞 잔디밭(거리뷰: 나무 없음)
     import sites as ST
     for P in [p or r[0] for p, r in ST.SITES.values()] + list(ST.MUSEUM.values()) + [ST.PARK]: poly([Y.L2R(*p) for p in P])
     for P in ([(105, 1190), (460, 1190), (460, 1340), (105, 1340)], [(765, 1590), (865, 1590), (865, 1650), (765, 1650)], [(118, 510), (250, 510), (250, 690), (118, 690)]):      # 연구소·공사장(반으로 줄인 위성 그림의 점, 한 점 .8 raw)
         poly([(BOX[0] + x * .8, BOX[1] + y * .8) for x, y in P])
+    for _, runs in ST.DAM.values():                                            # 담 위에는 심지 않는다
+        for pts, _g in runs:
+            for a, c in zip(pts, pts[1:]): cv2.line(no, px(Y.L2R(*a)), px(Y.L2R(*c)), 255, round(7 / K))
     S = [(p[0], p[1]) for p in getattr(Y, 'STREAM', [])]
     for a, c in zip(S, S[1:]): cv2.line(no, px(a), px(c), 255, round(9 / K))
     import re                                                                  # 이미 선 건물
@@ -44,7 +48,8 @@ def main(src):
             if n >= lim: break
         return n
     def t_(x, y): L = lum[y, x]; T.append((x, y, 1 if L < 58 + rng.normal(0, 7) else 0, rng.uniform(.8, 1.35)))
-    n1 = scatter(ok & (tree > 0), 9.6, t_, 4000)
+    grass = cv2.erode(lawn.astype('u1'), e(round(1.2 / K))) > 0                 # 줄기는 풀밭에만(흙길·마당 한가운데 서지 않게)
+    n1 = scatter(ok & grass & (tree > 0), 9.2, t_, 4000)
     # 관목: 숲 밖 잔디의 가장자리(길가)
     er = cv2.erode(lawn.astype('u1'), e(round(2 / K))); er2 = cv2.erode(lawn.astype('u1'), e(round(5 / K))); edge = (er > 0) & (er2 == 0) & ok
     occ[:] = 0

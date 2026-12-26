@@ -298,6 +298,7 @@ export function createWalkCollision({ scene, worldScale, groundHeightAt, surface
         // (벽은 "벽 밑 바닥" 기준으로 잘라 찍는데, 보 밑의 작은 턱을 바닥으로 잡으면 보가 발 높이 벽으로 찍혔다)
         // 단, 정말 밑이 뚫려 있는지(위로 쏜 광선이 보 밑면에 닿는지) 확인한다 — 높은 월대 옆면은 그대로 막힌다
         if (overheadOpen && footWorldY + HEAD_CLEAR * WS < ck.bottoms[k] && overheadOpen(px, pz, footWorldY, ck.bottoms[k])) continue;
+        if (stepUp > 0 && ck.tops[k] <= footWorldY + 0.3 * WS) continue; // 발목 높이 턱(다리 끝 디딤돌 등)은 그냥 넘는다
         if (stepUp > 0 && ck.tops[k] <= footWorldY + stepUp && surfaceBelow) {
           const top = surfaceBelow(px, pz, footWorldY + stepUp);  // 올라설 바닥이 있나
           if (top !== null && top > footWorldY + TOP_EPS) continue;

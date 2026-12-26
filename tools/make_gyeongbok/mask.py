@@ -29,6 +29,7 @@ def main(src):
     B = np.zeros((H, W), 'u1'); pl = lambda A, P, v: cv2.fillPoly(A, [np.round([((q[0] - BOX[0]) / K * 16, (q[1] - BOX[1]) / K * 16) for q in (Y.L2R(*p) for p in P)]).astype(int)], v, cv2.LINE_AA, 4)
     for P in [p or r[0] for p, r in ST.SITES.values()] + list(ST.MUSEUM.values()) + [ST.PARK]: pl(G, P, 0)          # 터·박물관·주차장엔 잔디 없음
     for P in ST.MUSEUM.values(): pl(B, P, 255)                                                                       # 파랑 = 회색 포장
+    pl(G, [Y.HBW(*q) for q in ((-69, -4), (-53, -4), (-53, 18), (-69, 18))], 255); pl(G, [Y.HBW(-46, Y.HBG - 3), Y.HBW(-46, Y.HBG + 3), Y.HBW(-73, Y.HBG + 4.2), Y.HBW(-73, Y.HBG - 4.2)], 0)      # 선의문 앞 곧은 흙길(문 가운데에 맞춤)
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../img/ground'); os.makedirs(out, exist_ok=True)
     cv2.imwrite(out + '/gyeongbok.png', np.dstack([B, I, G]), [cv2.IMWRITE_PNG_COMPRESSION, 9]); print(W, H, os.path.getsize(out + '/gyeongbok.png') // 1024, 'KB', '잔디', round((G[I > 128] > 128).mean(), 2))
 main(sys.argv[1])

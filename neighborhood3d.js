@@ -10,7 +10,7 @@ import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
 import { TOWN_LANES } from "./town_lanes.js?v=20261227s"; // 아파트 단지 안 차 길
-import * as MAP_DATA from "./map_data.js?v=20261230d";
+import * as MAP_DATA from "./map_data.js?v=20261230e";
 import { RIVERS, RIVER_BANK_ABOVE, RIVER_BED_BELOW } from "./river_data.js?v=20261227w";
 import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D, isElevatedRoad, roadOneway } from "./road_markings.js?v=20261226k";
 import { FENCE_TYPES, DEFAULT_FENCE_TYPE } from "./fence_types.js?v=20261224a";
@@ -18,9 +18,9 @@ import { TERRAIN_ALIGN, TERRAIN_GLB_FILE, TERRAIN_EXTRA_GLB_FILES } from "./terr
 import * as TS from "./terrain_shapes.js?v=20261228a";
 import { BG_HOUSES, BG_HOUSE_TINTS } from "./bg_houses_data.js?v=20261207a";
 import { buildBgHouses, bakeGlbGeometry } from "./bg_houses.js?v=20261212b";
-import { createCityFill } from "./city_fill.js?v=20261230d";
-import { PALACE_GARDEN } from "./palace_garden.js?v=20261230d"; // 경복궁 경내 나무·관목 자리
-import { createWalkCollision } from "./walk_collision.js?v=20261226k";
+import { createCityFill } from "./city_fill.js?v=20261230e";
+import { PALACE_GARDEN } from "./palace_garden.js?v=20261230e"; // 경복궁 경내 나무·관목 자리
+import { createWalkCollision } from "./walk_collision.js?v=20261230e";
 import { createGlbSurface } from "./glb_surface.js?v=20261228a";
 import { buildAptComplexes, getLowAptKit } from "./apt_complexes.js?v=20261220a";
 import * as RAIL from "./railway.js?v=20261228c";
@@ -114,7 +114,7 @@ function loadOfficeKit() {
   ...FILL_ZONES.filter((z) => z.style === "oldapt").map((z, i) => ({ name: z.name || `구축 대단지 ${i + 1}`, style: "oldapt", seed: Number.isFinite(z.seed) ? z.seed : 200 + i, pts: z.pts })),
 ];
 
-const ASSET_VERSION = "20261230d";
+const ASSET_VERSION = "20261230e";
 // 캐릭터·동작 묶음 glb(char_*.glb)만 따로 올리는 버전 — 12월 12~13일에 자동 최적화로 파일이 바뀌었는데
 // 위 ASSET_VERSION이 그대로라 폰에 예전 파일이 캐시로 남을 수 있었다. 캐릭터 파일을 바꾸면 이것만 올린다.
 const CHAR_ASSET_VERSION = "20261222a";
@@ -3364,16 +3364,17 @@ function buildTerrainShapeWalls() {
       along += L;
     }
   });
-  const mk = (st, mat, withUv) => {
+  const mk = (st, mat, withUv, asGround) => { // asGround: 땅의 일부로 보이게 — 위를 보는 면처럼 빛을 받고 그림자를 드리우지 않는다
     if (!st.idx.length) return;
     const geo = new THREE.BufferGeometry();
     geo.setAttribute("position", new THREE.Float32BufferAttribute(st.pos, 3));
     if (withUv) geo.setAttribute("uv", new THREE.Float32BufferAttribute(st.uv, 2));
     if (st.col && st.col.length) geo.setAttribute("color", new THREE.Float32BufferAttribute(st.col, 3));
     geo.setIndex(st.idx);
-    geo.computeVertexNormals();
+    if (asGround) geo.setAttribute("normal", new THREE.Float32BufferAttribute(st.pos.map((_, k) => (k % 3 === 1 ? 1 : 0)), 3));
+    else geo.computeVertexNormals();
     const mesh = new THREE.Mesh(geo, mat);
-    mesh.castShadow = true;
+    mesh.castShadow = !asGround;
     mesh.receiveShadow = true;
     mesh.userData.noConform = true;
     mesh.userData.noTerrainTess = true;
@@ -3385,7 +3386,11 @@ function buildTerrainShapeWalls() {
   const wallMat = new THREE.MeshStandardMaterial({ map: tex, color: 0xe8e2d6, roughness: 0.9, side: THREE.DoubleSide });
   const capMat = new THREE.MeshStandardMaterial({ color: 0xc9c3b6, roughness: 0.85, side: THREE.DoubleSide });
   mk(wall, wallMat, true);
-  mk(soilSkirt, new THREE.MeshStandardMaterial({ color: 0xb3a497, roughness: 1, side: THREE.DoubleSide }), false);
+  const soilMat = new THREE.MeshStandardMaterial({ color: 0xa6988c, roughness: 1, side: THREE.DoubleSide });
+  soilMat.onBeforeCompile = (sh) => { // 뒷면도 위를 보는 땅처럼 밝게(양면 재질은 뒷면 법선을 뒤집어 검게 나온다)
+    sh.fragmentShader = sh.fragmentShader.replace("#include <normal_fragment_begin>", "#include <normal_fragment_begin>\nnormal = normalize(vNormal);");
+  };
+  mk(soilSkirt, soilMat, false, true);
   mk(skirt, new THREE.MeshStandardMaterial({ color: 0x3a463a, roughness: 1, side: THREE.DoubleSide }), false);
   // 먼 하천 옹벽은 지형 삼각형이 굵어(6~16m) 벽이 비탈에 반쯤 묻혀 삼각형 톱니로 드러난다 — 밝은 돌색이면
   // 햇빛에 하얗게 떠 보이니 둔치 흙빛에 가까운 어두운 회색으로 칠해 눈에 덜 띄게 한다
@@ -16413,8 +16418,9 @@ function walkSurfaceAt(x, z, refY) {
   let y = g;
   let roofVeh = null;
   // 궁궐 문 통로: 그 문 모델의 바닥면(월대·문턱·통로)을 그대로 밟는다
+  // (물 위까지 뻗은 통로는 빼야 다리 바닥을 밟는다 — 향원정·취향교문 통로가 취향교 끝에 걸쳐 다리에서 물로 떨어졌다)
   const gateEntry = placeDoorEntries.size ? gateCorridorAt(x, z) : null;
-  if (gateEntry) {
+  if (gateEntry && swimSurfaceAt(x, z) === null) {
     const gf = gateFloorAt(gateEntry, x, z, g);
     return { y: gf !== null && gf > g ? gf : g, water: false, roofVeh: null };
   }
@@ -16432,6 +16438,14 @@ function walkSurfaceAt(x, z, refY) {
     if (rv && rv.y > y) { y = rv.y; roofVeh = rv; }
   }
   const sw = swimSurfaceAt(x, z);
+  if (sw !== null && y < sw && refY != null && glbSurface && refY > sw + 0.3 * WORLD_SCALE) {
+    // 나무다리 널 사이의 가는 틈으로 물에 빠지지 않게, 바로 옆(실제 25cm) 칸에 지금 발 높이의 바닥이 있으면 그 바닥을 밟는다
+    const d = 0.39 * WORLD_SCALE, up = 0.35 * WORLD_SCALE;
+    for (const [ox, oz] of [[d, 0], [-d, 0], [0, d], [0, -d]]) {
+      const t = glbSurface.topAt(x + ox, z + oz, refY, up);
+      if (t !== null && t > sw && t > refY - up) return { y: t, water: false, roofVeh: null };
+    }
+  }
   return sw !== null && y < sw ? { y: sw, water: true, roofVeh: null } : { y, water: false, roofVeh };
 }
 // 수영 동작은 엉덩이가 앞으로 미끄러져 나가는(루트 모션) 동작이라, 반복할 때마다 뒤로 "툭" 돌아간다 —

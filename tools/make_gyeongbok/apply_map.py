@@ -28,7 +28,7 @@ def place(i, name, x, z, model=None, rot=None, extra='', note='', sr=None):
     s = f'  {{ id: {i}, name: "{name}", floors: 3, type: "", x: {r1(x):g}, z: {r1(z):g}'
     if model: s += f', model: "models/{model}.glb", rotationDeg: {round(rot, 2):g}, scaleRatio: {sr or Y.S:g}'
     rows[i] = s + extra + ' }, ' + TAG + note
-def mdl(n, f): return ('valued/' if f else '') + f'place_경복궁_{n}'
+def mdl(n, f): return ('valued/' if f else '') + f'place_경복궁_{Y.SWAP.get(n, n)}'
 REACH = {'사정문': 6, '양의문': 6, '사정문행각': 3, '근정문행각우': 5, '흥례문동행각': 4, '흥례문서행각': 4, '사정전동행각': 4}      # 긴 행각의 쪽문은 문 앞뒤 몇 m만 통로로 친다
 dr = lambda n: f', doorReach: {REACH[n]}' if n in REACH else ''
 for n, i, x, z, a, f, *k in Y.B: place(i or nid(n), n, *Y.L2R(x, z), mdl(n, f), a - Y.AX, dr(n), sr=k and round(k[0], 3) or None)
@@ -48,6 +48,8 @@ place(nid('북쪽물길'), '북쪽물길', *Y.STREAM_O[:2], 'place_경복궁_북
 place(nid('향원정'), '향원정', *Y.HISLE[:2], 'place_경복궁_향원정', -Y.AX, note=' 섬 위(북쪽 계단이 취향교 쪽)')
 kx, kz, ku, _, ky = Y.chwi(); place(nid('취향교'), '취향교', kx, kz, 'place_경복궁_취향교', math.degrees(math.atan2(*ku)), f', y: {ky - Y.HY_BED:.2f}' + bk, ' 돌 교대가 있는 +Z 끝이 북쪽 물가')
 import sites as ST
+for n, (o_, _) in ST.DAM.items(): place(nid(n), n, *Y.L2R(*o_), 'place_경복궁_' + n, -Y.AX, nl, ' tools/make_gyeongbok')
+q = 13.9 * 1.56; place(nid('취향교문'), '취향교문', kx + ku[0] * q, kz + ku[1] * q, 'place_경복궁_취향교문', math.degrees(math.atan2(*ku)), ', doorReach: 1.4' + nl, ' 북쪽 끝 일각문과 목책(통로가 다리 위까지 가면 물에 빠진다)')
 for n, (pad, rings) in ST.SITES.items():
     P = pad or [q for r in rings for q in r]; c = (sum(p[0] for p in P) / len(P), sum(p[1] for p in P) / len(P)); place(nid('터 ' + n) if ('터 ' + n) in old else nid(n + ' 터'), n + ' 터', *Y.L2R(*c), f'place_경복궁_터_{n.replace(chr(183), "")}', -Y.AX, ', noBox: true' + bk, ' 기단 윤곽만(건물 GLB가 오면 바꾼다)')
 place(nid('경복궁 주차장'), '경복궁 주차장', *Y.L2R(*ST.PARK_O), 'place_경복궁_주차장', -Y.AX, ', noBox: true' + bk)
