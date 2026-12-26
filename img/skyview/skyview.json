@@ -2865,7 +2865,7 @@
  },
  "models/place_서빙고역.glb": {
   "file": "img/skyview/place_서빙고역.webp",
-  "hash": "35c68bc2dd",
+  "hash": "b53ce8af1d",
   "minX": -466.905,
   "minZ": -63.458,
   "width": 923.819,
@@ -2873,7 +2873,7 @@
  },
  "models/place_서빙고역_출구.glb": {
   "file": "img/skyview/place_서빙고역_출구.webp",
-  "hash": "c0246abb11",
+  "hash": "f16d71f1bd",
   "minX": -0.343,
   "minZ": -2.506,
   "width": 0.75,
@@ -2881,7 +2881,7 @@
  },
  "models/place_서빙고역앞.glb": {
   "file": "img/skyview/place_서빙고역앞.webp",
-  "hash": "b44044ecdc",
+  "hash": "9c2e221c45",
   "minX": -447.179,
   "minZ": -89.077,
   "width": 791.988,
