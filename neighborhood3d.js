@@ -10,7 +10,7 @@ import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
 import { TOWN_LANES } from "./town_lanes.js?v=20261227s"; // 아파트 단지 안 차 길
-import * as MAP_DATA from "./map_data.js?v=20261228c";
+import * as MAP_DATA from "./map_data.js?v=20261230a";
 import { RIVERS, RIVER_BANK_ABOVE, RIVER_BED_BELOW } from "./river_data.js?v=20261227w";
 import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D, isElevatedRoad, roadOneway } from "./road_markings.js?v=20261226k";
 import { FENCE_TYPES, DEFAULT_FENCE_TYPE } from "./fence_types.js?v=20261224a";
@@ -108,7 +108,7 @@ function loadOfficeKit() {
   ...FILL_ZONES.filter((z) => z.style === "oldapt").map((z, i) => ({ name: z.name || `구축 대단지 ${i + 1}`, style: "oldapt", seed: Number.isFinite(z.seed) ? z.seed : 200 + i, pts: z.pts })),
 ];
 
-const ASSET_VERSION = "20261229a";
+const ASSET_VERSION = "20261230a";
 // 캐릭터·동작 묶음 glb(char_*.glb)만 따로 올리는 버전 — 12월 12~13일에 자동 최적화로 파일이 바뀌었는데
 // 위 ASSET_VERSION이 그대로라 폰에 예전 파일이 캐시로 남을 수 있었다. 캐릭터 파일을 바꾸면 이것만 올린다.
 const CHAR_ASSET_VERSION = "20261222a";
@@ -2138,7 +2138,7 @@ function refineTerrainMeshForShapes(mesh, opts = {}, cached = null) {
   // 바깥 지형 조각은 40m로 크게 나누는데, 손으로 그린 작은 평지(지하 통로·출구 마당 등)는 삼각형이 통째로 건너뛰어 땅이
   // 통로를 막는다 → 그런 구역 근처만 촘촘하게 나눈다
   const FINE = { big: 4 * W0, small: 0.6 * W0 }, TOWN_FINE = { big: 8 * W0, small: 1.5 * W0 };
-  const fineBoxes = (opts.bigRaw ?? 6) > 10 ? terrainShapes.filter((S) => S.name.includes("지하차도") || (!isCoarse(S) && S.flat && !S.meta && Math.max(S.box[2] - S.box[0], S.box[3] - S.box[1]) < 160 * W0)).map((S) => S.box) : [];
+  const fineBoxes = (opts.bigRaw ?? 6) > 10 ? terrainShapes.filter((S) => S.name.includes("지하차도") || /^경복궁 (연못|금천|물길)/.test(S.name) || (!isCoarse(S) && S.flat && !S.meta && Math.max(S.box[2] - S.box[0], S.box[3] - S.box[1]) < 160 * W0)).map((S) => S.box) : [];
   // 넓은 구역은 안쪽을 big 크기로만, 경계는 small 크기까지 나눈다(raw m). 자동 하천은 우리집에서 멀수록 거칠게 —
   // 화면엔 2km 안쪽만 그려지니 먼 곳은 불러오는 시간만 잡아먹는다(지도 전체 하천 경계가 수백 km다).
   const coarseLod = (S) => {
@@ -3242,7 +3242,7 @@ function buildTerrainShapeWalls() {
   terrainShapes.forEach((S, si) => {
     if (!S.walls) return;
     const isRiver = !!S.meta?.river;
-    const sealGap = !!S.meta?.rail || S.name.startsWith("왕십리역") || S.name.startsWith("서울역") || S.name.startsWith("응봉역") || S.name.startsWith("한남역") || S.name.startsWith("용산역"); // 선로 터·왕십리역 둘레는 땅 이음매 틈을 땅 색 띠로 막는다
+    const sealGap = !!S.meta?.rail || S.name.startsWith("왕십리역") || S.name.startsWith("서울역") || S.name.startsWith("응봉역") || S.name.startsWith("한남역") || S.name.startsWith("용산역") || S.name.startsWith("경복궁"); // 선로 터·왕십리역 둘레는 땅 이음매 틈을 땅 색 띠로 막는다
     const step = isRiver ? [1.5, 5, 14][cgRiverLod(S.meta)] * W : STEP;
     // 먼 하천(2.5km 밖)은 두겁석을 생략한다 — 지그재그 물가에서 흰 띠가 톱니처럼 겹쳐 보이고 삼각형만 늘린다
     const withCap = !isRiver || cgRiverLod(S.meta) === 0;
@@ -5047,7 +5047,7 @@ function makeParkFoliageMaterial() {
 //   bakseok: 박석(薄石) — 근정전 조정에 깐 울퉁불퉁한 돌바닥. 어도보다 밝고 결이 거칠다
 // 길(어도)은 도로로 그린다(ROAD_SEGMENTS 에 kind:"palace") — 여기는 "면"만 맡는다.
 // 평평하게 만들어 두면 conformToTerrain이 지형에 붙여 주므로 높이는 신경 쓰지 않는다.
-const GROUND_ZONE_TILE_RAW = { dirt: 9, bakseok: 6 };
+const GROUND_ZONE_TILE_RAW = { dirt: 9, bakseok: 10 };
 const groundZoneTextures = {};
 function getGroundZoneTexture(kind) {
   if (groundZoneTextures[kind]) return groundZoneTextures[kind];
@@ -5070,50 +5070,31 @@ function getGroundZoneTexture(kind) {
       g.fillRect(rnd() * 256, rnd() * 256, 1.4, 1.4);
     }
   } else {
-    // 박석(薄石): 크기·모양이 제각각인 돌을 맞물려 깐 바닥.
-    // 멀리서도 "돌을 깔았다"가 분명히 보이도록 줄눈을 짙게 깔고, 돌마다 밝기를 넓게 흩뜨린 뒤
-    // 위쪽 모서리는 밝게·아래쪽은 어둡게 칠해 도톰한 느낌을 준다.
-    g.fillStyle = "#6f6d67";          // 줄눈(짙은 회색) — 돌 사이가 또렷하게 갈라져 보인다
-    g.fillRect(0, 0, 256, 256);
-    const cols = ["#a9a69d", "#b6b3aa", "#9c998f", "#c0bcb2", "#aeaba1", "#b9b6ac", "#939087", "#c7c3b8"];
-    const N = 7, cell = 256 / N;
-    const jx = [], jz = [];
-    for (let r = 0; r <= N; r++) {
-      jx.push([]); jz.push([]);
-      for (let q = 0; q <= N; q++) {
-        jx[r].push(q * cell + (rnd() - 0.5) * cell * 0.6);
-        jz[r].push(r * cell + (rnd() - 0.5) * cell * 0.6);
-      }
-    }
-    for (let r = 0; r < N; r++) for (let q = 0; q < N; q++) {
-      const ax = jx[r][q], az = jz[r][q];
-      const bx = jx[r][q + 1], bz = jz[r][q + 1];
-      const cx2 = jx[r + 1][q + 1], cz2 = jz[r + 1][q + 1];
-      const dx = jx[r + 1][q], dz2 = jz[r + 1][q];
-      const base = cols[Math.floor(rnd() * cols.length)];
-      const path = () => {
-        g.beginPath(); g.moveTo(ax, az); g.lineTo(bx, bz); g.lineTo(cx2, cz2); g.lineTo(dx, dz2); g.closePath();
-      };
-      // 돌 몸통 — 위가 밝고 아래가 어두운 결(도톰해 보이게)
-      const grad = g.createLinearGradient(0, az, 0, cz2);
-      grad.addColorStop(0, base);
-      grad.addColorStop(1, "rgba(0,0,0,0.001)");
-      path(); g.fillStyle = base; g.fill();
-      path(); g.fillStyle = grad; g.globalAlpha = 1; g.fill();
-      path(); g.fillStyle = "rgba(0,0,0,0.13)"; g.globalAlpha = 0.5; g.fill(); g.globalAlpha = 1;
-      path(); g.fillStyle = base; g.globalAlpha = 0.72; g.fill(); g.globalAlpha = 1;
-      // 돌 테두리 — 줄눈 쪽으로 한 번 더 어둡게 눌러 경계를 또렷하게
-      path(); g.strokeStyle = "rgba(60,58,54,0.55)"; g.lineWidth = 2.2; g.stroke();
-      // 윗 모서리 하이라이트
-      g.beginPath(); g.moveTo(ax, az); g.lineTo(bx, bz);
-      g.strokeStyle = "rgba(255,255,250,0.30)"; g.lineWidth = 1.6; g.stroke();
-      // 돌 표면 잔 알갱이
-      for (let k = 0; k < 10; k++) {
-        const t1 = rnd(), t2 = rnd();
-        const px = ax + (bx - ax) * t1 + (dx - ax) * t2;
-        const pz = az + (bz - az) * t1 + (dz2 - az) * t2;
-        g.fillStyle = rnd() < 0.5 ? "rgba(255,255,255,0.20)" : "rgba(40,38,34,0.20)";
-        g.fillRect(px, pz, 1.6, 1.6);
+    // 박석(薄石): 근정전 조정 사진처럼 줄은 대충 맞되 너비·모양이 제각각인 밝은 회색 화강석 — 줄눈은 흙이 낀 갈회색.
+    const S = 1024;
+    c.width = c.height = S;
+    g.fillStyle = "#7d7464"; g.fillRect(0, 0, S, S);
+    const cols = ["#b5b1a8", "#c2beb4", "#a9a59c", "#cbc6ba", "#bab4a7", "#b0aba0", "#c6bfae", "#9f9c95"];
+    const N = 8, rh = S / N;
+    const edge = (r) => (x) => r * rh + Math.sin((x / S) * Math.PI * 2 * 3 + r * 2.1) * 6 + Math.sin((x / S) * Math.PI * 2 * 7 + r * 5.3) * 4; // 줄 경계는 조금 물결친다(타일이 이어지게 주기 함수)
+    for (let r = 0; r < N; r++) {
+      const top = edge(r), bot = edge(r + 1 === N ? 0 : r + 1), oy = r + 1 === N ? S : 0, ws = [];
+      let sum = 0;
+      while (sum < S - 60) { const w = 78 + rnd() * 120; ws.push(w); sum += w; }
+      let x = rnd() * 90;
+      for (const w0 of ws) {
+        const w = (w0 / sum) * S, col = cols[(rnd() * cols.length) | 0], j = [rnd(), rnd(), rnd(), rnd()].map((v) => (v - 0.5) * 16), gp = 3 + rnd() * 2.5, dip = rnd() * 7;
+        for (const X of x + w > S ? [x, x - S] : [x]) {
+          const P = [[X + gp + j[0], top(x) + gp + dip * 0.5], [X + w / 2, top(x + w / 2) + gp - 1], [X + w - gp + j[1], top(x + w) + gp + dip], [X + w - gp + j[2], bot(x + w) + oy - gp], [X + w / 2, bot(x + w / 2) + oy - gp + 1], [X + gp + j[3], bot(x) + oy - gp - dip * 0.4]];
+          g.beginPath(); P.forEach(([a, b], i) => (i ? g.lineTo(a, b) : g.moveTo(a, b))); g.closePath();
+          g.fillStyle = col; g.fill(); g.lineJoin = "round"; g.lineWidth = 3; g.strokeStyle = "rgba(70,62,50,0.35)"; g.stroke();
+          g.beginPath(); g.moveTo(...P[0]); g.lineTo(...P[1]); g.lineTo(...P[2]); g.lineWidth = 3; g.strokeStyle = "rgba(255,252,240,0.35)"; g.stroke();
+          g.save(); g.beginPath(); P.forEach(([a, b], i) => (i ? g.lineTo(a, b) : g.moveTo(a, b))); g.clip();
+          for (let k = 0; k < 4; k++) { g.fillStyle = rnd() < 0.5 ? "rgba(255,250,238,0.13)" : "rgba(96,86,70,0.12)"; g.beginPath(); g.ellipse(X + rnd() * w, r * rh + rnd() * rh, 14 + rnd() * 34, 8 + rnd() * 20, rnd() * 3, 0, 7); g.fill(); }
+          for (let k = 0; k < 60; k++) { g.fillStyle = rnd() < 0.5 ? "rgba(255,255,255,0.22)" : "rgba(60,56,48,0.2)"; g.fillRect(X + rnd() * w, r * rh + rnd() * rh, 2, 2); }
+          g.restore();
+        }
+        x += w; if (x >= S) x -= S;
       }
     }
   }
@@ -5155,7 +5136,8 @@ function buildGroundZones() {
     const tris = THREE.ShapeUtils.triangulateShape(contour, []);
     if (!tris.length) return;
     const fine = [];
-    tris.forEach(([ia, ib, ic]) => splitTriRaw(raw[ia], raw[ib], raw[ic], GROUND_ZONE_EDGE_RAW, fine));
+    // z축이 아래로 가는 평면이라 순서를 뒤집어야 면이 위를 본다(그대로 두면 땅속을 봐서 바닥이 안 보인다)
+    tris.forEach(([ia, ib, ic]) => splitTriRaw(raw[ia], raw[ic], raw[ib], GROUND_ZONE_EDGE_RAW, fine));
     const tile = GROUND_ZONE_TILE_RAW[kind];
     const positions = [], uvs = [];
     const yCache = new Map();
@@ -12698,7 +12680,7 @@ function onPlaceModelReady(entry, gltf) {
       } else if (isCommBase) {
         conformParkHillsCommunityModel(entry, model);
       } else {
-        if (!isParkHillsBldg && !/place_(옥수역|용산역|용산선|반얀트리|그랜드하얏트|신라호텔)/.test(entry.place.model)) { // 옥수역·반얀트리·하얏트는 층마다 높이가 이미 맞춰져 있다
+        if (!isParkHillsBldg && !/place_(옥수역|용산역|용산선|반얀트리|그랜드하얏트|신라호텔|경복궁)/.test(entry.place.model)) { // 옥수역·반얀트리·하얏트는 층마다 높이가 이미 맞춰져 있다
           conformModelToSlopedShapes(model, entry.group.position.y + model.position.y, entry.groundY);
         }
         if (entry.place.id === 201) {
@@ -12941,7 +12923,7 @@ function buildPlaces(preloadedParkHills = null) {
       const colRot = place.rotationDeg != null ? THREE.MathUtils.degToRad(place.rotationDeg) : rotY;
       const cos = Math.cos(colRot);
       const sin = Math.sin(colRot);
-      if (groundY > 0) {
+      if (groundY > 0 && !place.noBox) { // noBox(물길·행각처럼 원점이 마당 한가운데인 모델)는 발판을 깔지 않는다 — 마당에 안 보이는 턱이 생긴다
         groundPlatforms.push({ cx: px, cz: pz, cos, sin, halfW: (colW * 1.4) / 2, halfD: (colD * 1.4) / 2, y: groundY + baseLift }); // 지형 위로 더 얹는 높이(상대값)
       }
 
@@ -12949,7 +12931,7 @@ function buildPlaces(preloadedParkHills = null) {
       // (updateModelStreaming) — 그전엔 모델 없는 동과 같은 임시 매싱을 세워 둔다.
       // 금파힐 커뮤니티 통합 데크(place_금파힐커뮤니티.glb)는 단지 바닥면 자체이므로 가짜 박스 플레이스홀더를 세우지 않는다.
       let placeholder = null;
-      if (!isCommBase) {
+      if (!isCommBase && !place.noBox) { // noBox: 연못·물길·바닥처럼 건물이 아닌 모델 — 멀리서 회색 상자가 서 있지 않게
         placeholder = new THREE.Group();
         if (place.type === "아파트") {
           height = buildApartmentCluster(place, px, pz, floors, placeholder);
@@ -26069,6 +26051,9 @@ function tagPlaceDoorPivots(model) {
   return pivots;
 }
 function setupPlaceDoors(entry, model, pivots) {
+  // 문짝이 열린 채로 만들어진 모델(영추문, 장소에 doorsOpen: true): 경첩 회전을 풀어 닫힌 자세를 기준으로 삼는다.
+  // 안 그러면 문짝이 뻗은 쪽을 문 폭으로 잘못 알아 통로가 90° 돌아간 자리에 생긴다.
+  if (entry.place?.doorsOpen) pivots.forEach((pv) => pv.quaternion.identity());
   model.updateMatrixWorld(true);
   const box = new THREE.Box3(), c = new THREE.Vector3(), inv = new THREE.Matrix4();
   const doors = [];

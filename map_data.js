@@ -326,8 +326,6 @@ export const PLACES = [
   { id: 536, name: "", floors: 15, type: "식당", x: 1695.5, z: -1088.8, model: "models/place_블루라군.glb", rotationDeg: -1.8, scaleRatio: 1.4 },
   { id: 537, name: "", floors: 15, type: "식당", x: 1883, z: -818.7, model: "models/place_서울숲삼부상가.glb" },
   { id: 538, name: "숭례문", floors: 15, type: "기타", x: -6728.9, z: -947.2, model: "models/place_숭례문.glb", rotationDeg: -93.6, scaleRatio: 1.5 },
-  { id: 539, name: "광화문", floors: 15, type: "", x: -6531.7, z: -3687, model: "models/valued/place_경복궁_광화문.glb", rotationDeg: -0.6, scaleRatio: 1.5 },
-  { id: 540, name: "근정전", floors: 15, type: "", x: -6526.1, z: -4145.9, model: "models/valued/place_경복궁_근정전.glb", rotationDeg: -0.6, scaleRatio: 1.5 },
   { id: 541, name: "금남시장", floors: 15, type: "상가", x: -255.4, z: 1034.5, model: "models/place_금남시장.glb", rotationDeg: -2.6 },
   { id: 542, name: "신라호텔·장충체육관", floors: 20, type: "기타", x: -2478, y: -21.73, z: -425, model: "models/place_신라호텔_장충체육관.glb", rotationDeg: 0, scaleRatio: 1.585, terrain: "baked" }, // 호텔 언덕 전체(본관·영빈관·면세점·주차타워·정문)와 체육관
   { id: 543, name: "대한민국역사박물관", floors: 15, type: "박물관", x: -6395, z: -3331.9, model: "models/place_대한민국역사박물관.glb", rotationDeg: 1, scaleRatio: 1.7 },
@@ -382,44 +380,9 @@ export const PLACES = [
   { id: 590, name: "신사역", floors: 1, type: "지하철역", x: -650.2, z: 6708.6, model: "models/place_왕십리역3.glb", rotationDeg: 104.1, station: "신사", line: "신분당선" },
   { id: 591, name: "논현역", floors: 1, type: "지하철역", x: -337.6, z: 7724.2, model: "models/place_왕십리역3.glb", rotationDeg: 110.5, station: "논현", line: "신분당선" },
   { id: 592, name: "신논현역", floors: 1, type: "지하철역", x: 66.9, z: 8800.8, model: "models/place_왕십리역3.glb", rotationDeg: 111.3, station: "신논현", line: "신분당선" },
-  { id: 593, name: "흥례문", floors: 3, type: "", x: -6535.1, z: -3878.8, model: "models/valued/place_경복궁_흥례문.glb", rotationDeg: -0.6, scaleRatio: 1.5 },
-  { id: 594, name: "근정문", floors: 3, type: "", x: -6530.8, z: -4004.9, model: "models/valued/place_경복궁_근정문.glb", rotationDeg: -0.6, scaleRatio: 1.6 },
-  { id: 595, name: "", floors: 3, type: "", x: -6589.5, z: -4101.1, model: "models/place_경복궁_근정문행각좌.glb", rotationDeg: -0.6, scaleRatio: 1.7 },
-  { id: 596, name: "", floors: 3, type: "", x: -6469.9, z: -4100.2, model: "models/place_경복궁_근정문행각우.glb", rotationDeg: -0.6, scaleRatio: 1.7 },
-  { id: 597, name: "수정전", floors: 3, type: "", x: -6657.2, z: -4228.1, model: "models/place_경복궁_수정전.glb", rotationDeg: -90.6, scaleRatio: 1.5 },
-  { id: 598, name: "사정전", floors: 3, type: "", x: -6518.6, z: -4242, model: "models/place_경복궁_사정전.glb", rotationDeg: -0.6, scaleRatio: 1.5 },
-  { id: 599, name: "용성문", floors: 3, type: "", x: -6605.1, z: -3803.4, model: "models/valued/place_경복궁_용성문.glb", rotationDeg: -90.5, scaleRatio: 1.5 },
-  { id: 600, name: "유화문", floors: 3, type: "", x: -6611.9, z: -3974.5, model: "models/valued/place_경복궁_유화문.glb", rotationDeg: -90.6, scaleRatio: 1.6 },
-  { id: 601, name: "경회루", floors: 3, type: "", x: -6660, z: -4359.5, model: "models/place_경복궁_경회루.glb", rotationDeg: -0.6, scaleRatio: 1.5 },
-  { id: 602, name: "협생문", floors: 3, type: "", x: -6484.4, z: -3796.2, model: "models/place_경복궁_협생문.glb", rotationDeg: -89.6, scaleRatio: 1.5 },
   { id: 603, name: "동십자각", floors: 3, type: "", x: -6214.9, z: -3730.5, model: "models/place_경복궁_동십자각.glb", rotationDeg: 0.7, scaleRatio: 1.5 },
-  { id: 604, name: "건춘문", floors: 3, type: "", x: -6199.6, z: -4090.3, model: "models/valued/place_경복궁_건춘문.glb", rotationDeg: 0, scaleRatio: 1.5 },
-  { id: 605, name: "경회루", floors: 3, type: "", x: -6013.3, z: -4244.3, model: "models/place_국립현대미술관.glb", rotationDeg: -3.5, scaleRatio: 1.5 },
+  { id: 605, name: "국립현대미술관", floors: 3, type: "", x: -6013.3, z: -4244.3, model: "models/place_국립현대미술관.glb", rotationDeg: -3.5, scaleRatio: 1.5 },
   { id: 606, name: "서울시청", floors: 15, type: "기타", x: -6362.5, z: -2001.1, model: "models/place_서울시청.glb", rotationDeg: -1.8, scaleRatio: 1.4 },
-  { id: 607, name: "강녕전", floors: 3, type: "", x: -6514.9, z: -4324.4, model: "models/place_경복궁_강녕전.glb", rotationDeg: -0.6, scaleRatio: 1.5 },
-  { id: 608, name: "만춘전", floors: 3, type: "", x: -6472.8, z: -4243, model: "models/place_경복궁_만춘전.glb", rotationDeg: -0.6, scaleRatio: 1.5 },
-  { id: 609, name: "천추전", floors: 3, type: "", x: -6563, z: -4243.2, model: "models/place_경복궁_천추전.glb", rotationDeg: -0.6, scaleRatio: 1.5 },
-  { id: 612, name: "융문루", floors: 3, type: "", x: -6622.9, z: -4079, model: "models/place_경복궁_융문루.glb", rotationDeg: -0.6, scaleRatio: 1.6 },
-  { id: 613, name: "향오문", floors: 3, type: "", x: -6517.5, z: -4269.6, model: "models/valued/place_경복궁_향오문.glb", rotationDeg: -0.6, scaleRatio: 1.5 },
-  { id: 614, name: "사정문", floors: 3, type: "", x: -6527.7, z: -4205.9, model: "models/place_경복궁_사정문.glb", rotationDeg: -0.6, scaleRatio: 1.5 },
-  { id: 615, name: "사정문행각", floors: 3, type: "", x: -6527.7, z: -4205.7, model: "models/place_경복궁_사정문행각.glb", rotationDeg: -0.6, scaleRatio: 1.7 },
-  { id: 616, name: "흥례문서행각", floors: 3, type: "", x: -6539.2, z: -3936.1, model: "models/place_경복궁_흥례문서행각.glb", rotationDeg: 179.4, scaleRatio: 1.7 },
-  { id: 617, name: "기별청", floors: 3, type: "", x: -6611.6, z: -3994.1, model: "models/place_경복궁_기별청.glb", rotationDeg: -0.6, scaleRatio: 1.7 },
-  { id: 618, name: "서행각", floors: 3, type: "", x: -6595.7, z: -4303.4, model: "models/place_경복궁_서행각.glb", rotationDeg: -0.6, scaleRatio: 1.5 },
-  { id: 619, name: "연소당", floors: 3, type: "", x: -6319.2, z: -4249.6, model: "models/place_경복궁_연소당.glb", rotationDeg: -0.6, scaleRatio: 1.5 },
-  { id: 620, name: "청심당", floors: 3, type: "", x: -6480.9, z: -4269.1, model: "models/place_경복궁_청심당.glb", rotationDeg: -0.6, scaleRatio: 1.5 },
-  { id: 621, name: "", floors: 3, type: "", x: -6529, z: -3936.8, model: "models/place_경복궁_흥례문동행각.glb", rotationDeg: 179.4, scaleRatio: 1.7 },
-  { id: 622, name: "응지당", floors: 3, type: "", x: -6562.8, z: -4338.7, model: "models/place_경복궁_응지당.glb", rotationDeg: -0.6, scaleRatio: 1.5 },
-  { id: 623, name: "흥안당", floors: 3, type: "", x: -6445.6, z: -4293.8, model: "models/place_경복궁_흥안당.glb", rotationDeg: -0.6, scaleRatio: 1.5 },
-  { id: 624, name: "연생전", floors: 3, type: "", x: -6469.5, z: -4298.8, model: "models/place_경복궁_연생전.glb", rotationDeg: -90.6, scaleRatio: 1.5 },
-  { id: 625, name: "연길당", floors: 3, type: "", x: -6469.8, z: -4337.5, model: "models/place_경복궁_연길당.glb", rotationDeg: -0.6, scaleRatio: 1.5 },
-  { id: 626, name: "수경당", floors: 3, type: "", x: -6446.4, z: -4236.6, model: "models/place_경복궁_수경당.glb", rotationDeg: -0.6, scaleRatio: 1.5 },
-  { id: 627, name: "계광당", floors: 3, type: "", x: -6392.5, z: -4181.4, model: "models/place_경복궁_계광당.glb", rotationDeg: -0.6, scaleRatio: 1.5 },
-  { id: 628, name: "협선당", floors: 3, type: "", x: -6374.5, z: -4121.1, model: "models/place_경복궁_협선당.glb", rotationDeg: -0.6, scaleRatio: 1.5 },
-  { id: 629, name: "용신당", floors: 3, type: "", x: -6596.3, z: -4235.7, model: "models/place_경복궁_용신당.glb", rotationDeg: -0.6, scaleRatio: 1.5 },
-  { id: 630, name: "사정전동행각", floors: 3, type: "", x: -6286.8, z: -4083.6, model: "models/place_경복궁_사정전동행각.glb", rotationDeg: -0.6, scaleRatio: 1.5 },
-  { id: 631, name: "건순당", floors: 3, type: "", x: -6553.9, z: -4269.9, model: "models/place_경복궁_건순당.glb", rotationDeg: -0.6, scaleRatio: 1.5 },
-  { id: 632, name: "양의문", floors: 3, type: "", x: -6512.8, z: -4351.9, model: "models/place_경복궁_양의문.glb", rotationDeg: -0.6, scaleRatio: 1.5 },
   { id: 633, name: "신세계백화점 본점", floors: 15, type: "대형마트", x: -5988.1, z: -1036.9, model: "models/place_신세계백화점본점.glb", scaleRatio: 1.6 },
   { id: 634, name: "롯데백화점 본점", floors: 15, type: "대형마트", x: -5948, z: -1754.2, model: "models/place_롯데백화점본점_웨스틴조선.glb", scaleRatio: 1.6 },
   { id: 635, name: "서울역", floors: 15, type: "기타", x: -7235.9, z: -80.3, model: "models/place_서울역.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" },
@@ -443,6 +406,65 @@ export const PLACES = [
   { id: 675, name: "남영역", floors: 2, x: -7312, z: 2480, model: "models/place_남영역.glb", rotationDeg: 0, terrain: "baked", type: "지하철역", station: "남영", line: "1호선", exitNo: 1 },
   { id: 676, name: "이촌역", floors: 1, x: -6970, z: 5603, model: "models/place_이촌역.glb", rotationDeg: 0, terrain: "baked", type: "지하철역", station: "이촌", line: "경의중앙선", exitNo: 4 },
   { id: 677, name: "이촌건널목 초소", floors: 1, x: -7265, z: 5534, model: "models/place_이촌건널목_초소.glb", rotationDeg: 0, terrain: "baked", type: "기타", noLabel: true },
+  { id: 539, name: "광화문", floors: 3, type: "", x: -6545.3, z: -3695.4, model: "models/valued/place_경복궁_광화문.glb", rotationDeg: -2.75, scaleRatio: 1.56 }, // [경복궁]
+  { id: 540, name: "근정전", floors: 3, type: "", x: -6524.3, z: -4143.4, model: "models/valued/place_경복궁_근정전.glb", rotationDeg: -2.75, scaleRatio: 1.56 }, // [경복궁]
+  { id: 593, name: "흥례문", floors: 3, type: "", x: -6536.1, z: -3878.5, model: "models/valued/place_경복궁_흥례문.glb", rotationDeg: -2.75, scaleRatio: 1.56 }, // [경복궁]
+  { id: 594, name: "근정문", floors: 3, type: "", x: -6529.8, z: -4014.8, model: "models/valued/place_경복궁_근정문.glb", rotationDeg: -2.75, scaleRatio: 1.56 }, // [경복궁]
+  { id: 595, name: "", floors: 3, type: "", x: -6580.3, z: -4114.1, model: "models/place_경복궁_근정문행각좌.glb", rotationDeg: -2.75, scaleRatio: 1.743, y: 0, noBox: true, terrain: "baked" }, // [경복궁]
+  { id: 596, name: "", floors: 3, type: "", x: -6466.3, z: -4108.6, model: "models/place_경복궁_근정문행각우.glb", rotationDeg: -2.75, scaleRatio: 1.743, y: 0, noBox: true, terrain: "baked" }, // [경복궁]
+  { id: 597, name: "수정전", floors: 3, type: "", x: -6668, z: -4228.6, model: "models/place_경복궁_수정전.glb", rotationDeg: -92.75, scaleRatio: 1.56 }, // [경복궁]
+  { id: 598, name: "사정전", floors: 3, type: "", x: -6517.3, z: -4243.4, model: "models/place_경복궁_사정전.glb", rotationDeg: -2.75, scaleRatio: 1.56 }, // [경복궁]
+  { id: 599, name: "용성문", floors: 3, type: "", x: -6628.9, z: -3800.2, model: "models/valued/place_경복궁_용성문.glb", rotationDeg: -92.75, scaleRatio: 1.56 }, // [경복궁]
+  { id: 600, name: "유화문", floors: 3, type: "", x: -6613.7, z: -3981.3, model: "models/valued/place_경복궁_유화문.glb", rotationDeg: -92.75, scaleRatio: 1.56 }, // [경복궁]
+  { id: 601, name: "경회루", floors: 3, type: "", x: -6660, z: -4363.4, model: "models/place_경복궁_경회루.glb", rotationDeg: -2.75, scaleRatio: 1.5 }, // [경복궁] 배율은 경회루바닥면 난간 안에 들어가게 맞춤
+  { id: 602, name: "협생문", floors: 3, type: "", x: -6447.7, z: -3794.8, model: "models/valued/place_경복궁_협생문.glb", rotationDeg: -92.75, scaleRatio: 1.56 }, // [경복궁]
+  { id: 604, name: "건춘문", floors: 3, type: "", x: -6204.5, z: -4080, model: "models/valued/place_경복궁_건춘문.glb", rotationDeg: 177.25, scaleRatio: 1.56 }, // [경복궁]
+  { id: 607, name: "강녕전", floors: 3, type: "", x: -6514, z: -4325.9, model: "models/place_경복궁_강녕전.glb", rotationDeg: -2.75, scaleRatio: 1.56 }, // [경복궁]
+  { id: 608, name: "만춘전", floors: 3, type: "", x: -6467.6, z: -4249.3, model: "models/place_경복궁_만춘전.glb", rotationDeg: -2.75, scaleRatio: 1.56 }, // [경복궁]
+  { id: 609, name: "천추전", floors: 3, type: "", x: -6564.5, z: -4253.8, model: "models/place_경복궁_천추전.glb", rotationDeg: -2.75, scaleRatio: 1.56 }, // [경복궁]
+  { id: 612, name: "융문루", floors: 3, type: "", x: -6428.7, z: -4087.8, model: "models/place_경복궁_융문루.glb", rotationDeg: 177.25, scaleRatio: 1.56 }, // [경복궁]
+  { id: 613, name: "향오문", floors: 3, type: "", x: -6517.4, z: -4276.5, model: "models/valued/place_경복궁_향오문.glb", rotationDeg: -2.75, scaleRatio: 1.56 }, // [경복궁]
+  { id: 614, name: "사정문", floors: 3, type: "", x: -6519, z: -4217.4, model: "models/place_경복궁_사정문.glb", rotationDeg: -2.75, scaleRatio: 1.56 }, // [경복궁]
+  { id: 615, name: "사정문행각", floors: 3, type: "", x: -6518.2, z: -4217.7, model: "models/place_경복궁_사정문행각.glb", rotationDeg: -2.75, scaleRatio: 1.918, y: 0.3, noBox: true, terrain: "baked" }, // [경복궁]
+  { id: 616, name: "흥례문서행각", floors: 3, type: "", x: -6538.2, z: -3937.7, model: "models/place_경복궁_흥례문서행각.glb", rotationDeg: 177.25, scaleRatio: 1.82, y: 4, noBox: true, terrain: "baked" }, // [경복궁]
+  { id: 617, name: "기별청", floors: 3, type: "", x: -6612.4, z: -4003.4, model: "models/place_경복궁_기별청.glb", rotationDeg: 87.25, scaleRatio: 1.56 }, // [경복궁]
+  { id: 618, name: "서행각", floors: 3, type: "", x: -6592.4, z: -4314.1, model: "models/place_경복궁_서행각.glb", rotationDeg: -2.75, scaleRatio: 1.56 }, // [경복궁]
+  { id: 619, name: "연소당", floors: 3, type: "", x: -6593.5, z: -4291.4 }, // [경복궁] 이름표만(같은 행각 모델이 이미 서 있다)
+  { id: 620, name: "청심당", floors: 3, type: "", x: -6476.9, z: -4274.6, model: "models/place_경복궁_청심당.glb", rotationDeg: -2.75, scaleRatio: 1.56 }, // [경복궁]
+  { id: 621, name: "", floors: 3, type: "", x: -6525.5, z: -3937.1, model: "models/place_경복궁_흥례문동행각.glb", rotationDeg: 177.25, scaleRatio: 1.82, y: 4, noBox: true, terrain: "baked" }, // [경복궁]
+  { id: 622, name: "응지당", floors: 3, type: "", x: -6559.6, z: -4341.3, model: "models/place_경복궁_응지당.glb", rotationDeg: -2.75, scaleRatio: 1.56 }, // [경복궁]
+  { id: 623, name: "흥안당", floors: 3, type: "", x: -6434.2, z: -4311.8, model: "models/place_경복궁_흥안당.glb", rotationDeg: -2.75, scaleRatio: 1.56 }, // [경복궁]
+  { id: 624, name: "연생전", floors: 3, type: "", x: -6460.1, z: -4302.5, model: "models/place_경복궁_연생전.glb", rotationDeg: -92.75, scaleRatio: 1.56 }, // [경복궁]
+  { id: 625, name: "연길당", floors: 3, type: "", x: -6465.3, z: -4334.8, model: "models/place_경복궁_연길당.glb", rotationDeg: -2.75, scaleRatio: 1.56 }, // [경복궁]
+  { id: 626, name: "수경당", floors: 3, type: "", x: -6436.4, z: -4269.8 }, // [경복궁] 이름표만(같은 행각 모델이 이미 서 있다)
+  { id: 627, name: "계광당", floors: 3, type: "", x: -6433.2, z: -4335.8 }, // [경복궁] 이름표만(같은 행각 모델이 이미 서 있다)
+  { id: 628, name: "협선당", floors: 3, type: "", x: -6594.5, z: -4270.4 }, // [경복궁] 이름표만(같은 행각 모델이 이미 서 있다)
+  { id: 629, name: "용신당", floors: 3, type: "", x: -6595.2, z: -4257, model: "models/place_경복궁_용신당.glb", rotationDeg: -2.75, scaleRatio: 1.56 }, // [경복궁]
+  { id: 630, name: "사정전동행각", floors: 3, type: "", x: -6437.8, z: -4250.6, model: "models/place_경복궁_사정전동행각.glb", rotationDeg: -2.75, scaleRatio: 1.56 }, // [경복궁]
+  { id: 631, name: "건순당", floors: 3, type: "", x: -6558.1, z: -4278.5, model: "models/place_경복궁_건순당.glb", rotationDeg: -2.75, scaleRatio: 1.56 }, // [경복궁]
+  { id: 632, name: "양의문", floors: 3, type: "", x: -6512.6, z: -4356.8, model: "models/place_경복궁_양의문.glb", rotationDeg: -2.75, scaleRatio: 1.56 }, // [경복궁]
+  { id: 700, name: "경성전", floors: 3, type: "", x: -6566.6, z: -4310.1, model: "models/place_경복궁_경성전.glb", rotationDeg: 87.25, scaleRatio: 1.56 }, // [경복궁]
+  { id: 701, name: "보의당", floors: 3, type: "", x: -6540.9, z: -4358.1, model: "models/place_경복궁_보의당.glb", rotationDeg: 177.25, scaleRatio: 1.56 }, // [경복궁]
+  { id: 702, name: "승순당", floors: 3, type: "", x: -6485.4, z: -4355.5, model: "models/place_경복궁_승순당.glb", rotationDeg: 177.25, scaleRatio: 1.56 }, // [경복궁]
+  { id: 703, name: "흠경각", floors: 3, type: "", x: -6575.5, z: -4365.4, model: "models/place_경복궁_흠경각.glb", rotationDeg: -2.75, scaleRatio: 1.56 }, // [경복궁]
+  { id: 704, name: "함원전", floors: 3, type: "", x: -6572.9, z: -4408, model: "models/place_경복궁_함원전.glb", rotationDeg: -2.75, scaleRatio: 1.56 }, // [경복궁]
+  { id: 705, name: "함홍각", floors: 3, type: "", x: -6545.1, z: -4396, model: "models/place_경복궁_함홍각.glb", rotationDeg: -2.75, scaleRatio: 1.56 }, // [경복궁]
+  { id: 706, name: "원길헌", floors: 3, type: "", x: -6477.3, z: -4387.8, model: "models/place_경복궁_원길헌.glb", rotationDeg: -2.75, scaleRatio: 1.56 }, // [경복궁]
+  { id: 707, name: "교태전", floors: 3, type: "", x: -6510.8, z: -4397.8, model: "models/place_경복궁_교태전.glb", rotationDeg: -2.75, scaleRatio: 1.56 }, // [경복궁]
+  { id: 708, name: "융무루", floors: 3, type: "", x: -6619, z: -4094.9, model: "models/place_경복궁_융무루.glb", rotationDeg: -2.75, scaleRatio: 1.56 }, // [경복궁]
+  { id: 709, name: "내소주방", floors: 3, type: "", x: -6400, z: -4313, model: "models/place_경복궁_내소주방.glb", rotationDeg: -2.75, scaleRatio: 1.56 }, // [경복궁]
+  { id: 710, name: "자경전", floors: 3, type: "", x: -6368, z: -4459.5, model: "models/place_경복궁_자경전.glb", rotationDeg: -2.75, scaleRatio: 1.56 }, // [경복궁]
+  { id: 711, name: "영추문", floors: 3, type: "", x: -6927, z: -4190, model: "models/valued/place_경복궁_영추문.glb", rotationDeg: -82.1, scaleRatio: 1.56, doorsOpen: true }, // [경복궁] 문짝이 열린 채로 내보내진 모델
+  { id: 712, name: "신무문", floors: 3, type: "", x: -6730, z: -5024, model: "models/valued/place_경복궁_신무문.glb", rotationDeg: -166, scaleRatio: 1.56 }, // [경복궁]
+  { id: 713, name: "영제교", floors: 3, type: "", x: -6533.6, z: -3933.6, model: "models/place_경복궁_영제교.glb", rotationDeg: -2.75, scaleRatio: 1.56, y: -0.11, terrain: "baked" }, // [경복궁] 모델 상판이 원점보다 2.7m 위라 그만큼 내렸다
+  { id: 714, name: "경회지", floors: 3, type: "", x: -6660, z: -4363.4, model: "models/place_경복궁_경회지.glb", rotationDeg: -2.75, scaleRatio: 1.56, noLabel: true, noBox: true, terrain: "baked" }, // [경복궁]
+  { id: 715, name: "향원지", floors: 3, type: "", x: -6515.5, z: -4820, model: "models/place_경복궁_향원지.glb", rotationDeg: 0, scaleRatio: 1.56, noLabel: true, noBox: true, terrain: "baked" }, // [경복궁]
+  { id: 716, name: "북쪽물길", floors: 3, type: "", x: -6640, z: -4530, model: "models/place_경복궁_북쪽물길.glb", rotationDeg: 0, scaleRatio: 1.56, y: -0.31, noLabel: true, noBox: true, terrain: "baked" }, // [경복궁]
+  { id: 717, name: "향원정", floors: 3, type: "", x: -6515.5, z: -4820, model: "models/place_경복궁_향원정.glb", rotationDeg: -2.75, scaleRatio: 1.56 }, // [경복궁] 섬 위(북쪽 계단이 취향교 쪽)
+  { id: 718, name: "취향교", floors: 3, type: "", x: -6507, z: -4856.7, model: "models/place_경복궁_취향교.glb", rotationDeg: 164.77, scaleRatio: 1.56, y: -4.37, terrain: "baked" }, // [경복궁] 돌 교대가 있는 +Z 끝이 북쪽 물가
+  { id: 719, name: "금천", floors: 3, type: "", x: -6533.6, z: -3933.6, model: "models/place_경복궁_금천.glb", rotationDeg: -2.75, scaleRatio: 1.56, y: 4, noLabel: true, noBox: true, terrain: "baked" }, // [경복궁]
+  { id: 720, name: "품계석", floors: 3, type: "", x: -6527.6, z: -4055, model: "models/place_경복궁_품계석.glb", rotationDeg: -2.75, scaleRatio: 1.56, noLabel: true, noBox: true, terrain: "baked" }, // [경복궁]
+  { id: 721, name: "경회루바닥면", floors: 3, type: "", x: -6696.8, z: -4365.1, model: "models/place_경복궁_경회루바닥면.glb", rotationDeg: -2.75, scaleRatio: 1.33, y: -0.27, noLabel: true, noBox: true, terrain: "baked" }, // [경복궁]
 ];
 
 // 2026-11-21 갱신: 금호파크힐스 단지 주변(위 네 상수로 폭을 정하던 구간 중 old raw 기준
@@ -1032,9 +1054,6 @@ export const ROAD_SEGMENTS = [
   { a: [-1605.4, -3048.3], b: [-1189.9, -3213.6], width: 30, sidewalk: 10 },
   { a: [-1152.7, -2684.4], b: [-1189.9, -3213.6], width: 25, sidewalk: 10 },
   { a: [-1189.9, -3213.6], b: [-1175.7, -3219.3], width: 30, sidewalk: 10 },
-  { a: [-6531, -3700], b: [-6535, -3878], width: 9, kind: "palace" },
-  { a: [-6535, -3878], b: [-6530, -4010], width: 9, kind: "palace" },
-  { a: [-6530, -4010], b: [-6524, -4146], width: 9, kind: "palace" },
   // 행당로(한진타운 앞) — 단지 GLB 둘레에 나란히
   { a: [171.0, -205.5], b: [229.4, -220.2], width: 26, curve: [202.9, -211.6], sidewalk: 6, lanes: 6 },
   { a: [229.4, -220.2], b: [282.6, -238.6], width: 26, curve: [255.8, -228.7], sidewalk: 6, lanes: 6 },
@@ -2127,6 +2146,10 @@ export const ROAD_SEGMENTS = [
   { a: [-8238, 4070], b: [-8210, 4091], width: 14, lanes: 2, railing: true, girder: "green", elevA: 7.4, elevB: 10 }, // 청파로 고가(용산역 주차장으로)
   { a: [-8210, 4091], b: [-8187, 4113], width: 14, lanes: 2, railing: true, girder: "green", elevA: 10, elevB: 12.2 }, // 청파로 고가(용산역 주차장으로)
   { a: [-8187, 4113], b: [-8171, 4128], width: 14, lanes: 2, railing: true, girder: "green", elevA: 12.2, elevB: 13 }, // 청파로 고가(용산역 주차장으로)
+  { a: [-6544.2, -3711.4], b: [-6536.9, -3864.2], width: 12.4, kind: "palace" }, // [경복궁]
+  { a: [-6535.6, -3890.2], b: [-6534, -3924.6], width: 12.4, kind: "palace" }, // [경복궁]
+  { a: [-6533.1, -3942.6], b: [-6530.4, -3999.5], width: 12.4, kind: "palace" }, // [경복궁]
+  { a: [-6529.1, -4025.5], b: [-6525.7, -4095.9], width: 12.4, kind: "palace" }, // [경복궁]
 ];
 
 // ── 가로수(TREES) ──
@@ -2202,30 +2225,6 @@ export const FENCES = [
   { a: [-5066.2, 511.4], b: [-5063.2, 520.0], type: "hanyang_wall", innerSide: -1 },
   { a: [-5063.2, 520.0], b: [-5058.2, 527.6], type: "hanyang_wall", innerSide: -1 },
   { a: [-5058.2, 527.6], b: [-5050.4, 543.8], type: "hanyang_wall", innerSide: -1 },
-  { a: [-6202.6, -4060.4], b: [-6205.3, -3794.1], type: "gyeongbok_wall" },
-  { a: [-6205.3, -3794.1], b: [-6239, -3713.6], type: "gyeongbok_wall" },
-  { a: [-6239, -3713.6], b: [-6321.7, -3690.7], type: "gyeongbok_wall" },
-  { a: [-6321.7, -3690.7], b: [-6418.7, -3688.7], type: "gyeongbok_wall" },
-  { a: [-6646.6, -3691.4], b: [-6842.8, -3695.3], type: "gyeongbok_wall" },
-  { a: [-6842.8, -3695.3], b: [-6881.8, -3716.7], type: "gyeongbok_wall" },
-  { a: [-6881.8, -3716.7], b: [-6949.3, -4303.7], type: "gyeongbok_wall" },
-  { a: [-6949.3, -4303.7], b: [-6967.7, -4953.8], type: "gyeongbok_wall" },
-  { a: [-6967.7, -4953.8], b: [-6956.9, -4985.6], type: "gyeongbok_wall" },
-  { a: [-6956.9, -4985.6], b: [-6801.4, -5027.8], type: "gyeongbok_wall" },
-  { a: [-6734, -5039.2], b: [-6602.9, -5042.7], type: "gyeongbok_wall" },
-  { a: [-6602.9, -5042.7], b: [-6452, -5025.8], type: "gyeongbok_wall" },
-  { a: [-6452, -5025.8], b: [-6230.9, -4990.6], type: "gyeongbok_wall" },
-  { a: [-6230.9, -4990.6], b: [-6176.5, -4965.7], type: "gyeongbok_wall" },
-  { a: [-6176.5, -4965.7], b: [-6135.1, -4919.3], type: "gyeongbok_wall" },
-  { a: [-6135.1, -4919.3], b: [-6107.6, -4838.5], type: "gyeongbok_wall" },
-  { a: [-6107.6, -4838.5], b: [-6096.4, -4730.5], type: "gyeongbok_wall" },
-  { a: [-6096.4, -4730.5], b: [-6099.5, -4612.8], type: "gyeongbok_wall" },
-  { a: [-6099.5, -4612.8], b: [-6124, -4507.9], type: "gyeongbok_wall" },
-  { a: [-6124, -4507.9], b: [-6140.9, -4437], type: "gyeongbok_wall" },
-  { a: [-6140.9, -4437], b: [-6180, -4314], type: "gyeongbok_wall" },
-  { a: [-6180, -4314], b: [-6196.8, -4199.1], type: "gyeongbok_wall" },
-  { a: [-6196.8, -4199.1], b: [-6203.3, -4121.7], type: "gyeongbok_wall" },
-  { a: [-6801.4, -5027.8], b: [-6734, -5039.2], type: "gyeongbok_wall" },
   { a: [-2320.1, 4454.7], b: [-2300.2, 4439.6], type: "rail_sound" },
   { a: [-2300.2, 4439.6], b: [-2279.8, 4425.1], type: "rail_sound" },
   { a: [-2279.8, 4425.1], b: [-2258.7, 4411.8], type: "rail_sound" },
@@ -2248,6 +2247,68 @@ export const FENCES = [
   { a: [-6210, 5915], b: [-5940, 6015], type: "rail_sound" }, // 강촌아파트 북측 철도 방음벽
   { a: [-7600, 5495], b: [-7345, 5500], type: "rail_sound" }, // 한강대우아파트 북측 철도 방음벽
   { a: [-7345, 5500], b: [-7120, 5572], type: "rail_sound" }, // 한강대우아파트 북측 철도 방음벽
+  { a: [-6672.2, -3703.8], b: [-6694, -3704.5], type: "gyeongbok_wall" }, // [경복궁]
+  { a: [-6694, -3704.5], b: [-6782, -3709], type: "gyeongbok_wall" }, // [경복궁]
+  { a: [-6782, -3709], b: [-6838, -3713], type: "gyeongbok_wall" }, // [경복궁]
+  { a: [-6838, -3713], b: [-6872, -3719], type: "gyeongbok_wall" }, // [경복궁]
+  { a: [-6872, -3719], b: [-6879, -3731], type: "gyeongbok_wall" }, // [경복궁]
+  { a: [-6879, -3731], b: [-6886.5, -3787], type: "gyeongbok_wall" }, // [경복궁]
+  { a: [-6886.5, -3787], b: [-6893.8, -3860], type: "gyeongbok_wall" }, // [경복궁]
+  { a: [-6893.8, -3860], b: [-6906.1, -3951.9], type: "gyeongbok_wall" }, // [경복궁]
+  { a: [-6906.1, -3951.9], b: [-6913.8, -4023.5], type: "gyeongbok_wall" }, // [경복궁]
+  { a: [-6913.8, -4023.5], b: [-6923, -4110], type: "gyeongbok_wall" }, // [경복궁]
+  { a: [-6923, -4110], b: [-6927, -4161.8], type: "gyeongbok_wall" }, // [경복궁]
+  { a: [-6934.7, -4217.1], b: [-6939.5, -4246.8], type: "gyeongbok_wall" }, // [경복궁]
+  { a: [-6939.5, -4246.8], b: [-6945.3, -4335], type: "gyeongbok_wall" }, // [경복궁]
+  { a: [-6945.3, -4335], b: [-6949.7, -4467], type: "gyeongbok_wall" }, // [경복궁]
+  { a: [-6949.7, -4467], b: [-6953.1, -4570], type: "gyeongbok_wall" }, // [경복궁]
+  { a: [-6953.1, -4570], b: [-6955.1, -4640], type: "gyeongbok_wall" }, // [경복궁]
+  { a: [-6955.1, -4640], b: [-6961, -4870], type: "gyeongbok_wall" }, // [경복궁]
+  { a: [-6961, -4870], b: [-6961, -4938], type: "gyeongbok_wall" }, // [경복궁]
+  { a: [-6961, -4938], b: [-6948.5, -4947], type: "gyeongbok_wall" }, // [경복궁]
+  { a: [-6948.5, -4947], b: [-6942.9, -4986.1], type: "gyeongbok_wall" }, // [경복궁]
+  { a: [-6942.9, -4986.1], b: [-6927.9, -4990.2], type: "gyeongbok_wall" }, // [경복궁]
+  { a: [-6927.9, -4990.2], b: [-6860, -5003.5], type: "gyeongbok_wall" }, // [경복궁]
+  { a: [-6860, -5003.5], b: [-6800, -5011], type: "gyeongbok_wall" }, // [경복궁]
+  { a: [-6800, -5011], b: [-6759.9, -5020.7], type: "gyeongbok_wall" }, // [경복궁]
+  { a: [-6704.5, -5034.5], b: [-6671, -5037], type: "gyeongbok_wall" }, // [경복궁]
+  { a: [-6671, -5037], b: [-6612.3, -5038.2], type: "gyeongbok_wall" }, // [경복궁]
+  { a: [-6612.3, -5038.2], b: [-6567.7, -5036.2], type: "gyeongbok_wall" }, // [경복궁]
+  { a: [-6567.7, -5036.2], b: [-6530.7, -5033.3], type: "gyeongbok_wall" }, // [경복궁]
+  { a: [-6530.7, -5033.3], b: [-6481.4, -5027.9], type: "gyeongbok_wall" }, // [경복궁]
+  { a: [-6481.4, -5027.9], b: [-6422.4, -5018.1], type: "gyeongbok_wall" }, // [경복궁]
+  { a: [-6422.4, -5018.1], b: [-6352, -5006], type: "gyeongbok_wall" }, // [경복궁]
+  { a: [-6352, -5006], b: [-6299.3, -4997.7], type: "gyeongbok_wall" }, // [경복궁]
+  { a: [-6299.3, -4997.7], b: [-6260.3, -4991.2], type: "gyeongbok_wall" }, // [경복궁]
+  { a: [-6260.3, -4991.2], b: [-6222.1, -4983.6], type: "gyeongbok_wall" }, // [경복궁]
+  { a: [-6222.1, -4983.6], b: [-6187.6, -4967.2], type: "gyeongbok_wall" }, // [경복궁]
+  { a: [-6187.6, -4967.2], b: [-6161.9, -4946], type: "gyeongbok_wall" }, // [경복궁]
+  { a: [-6161.9, -4946], b: [-6146.6, -4927.4], type: "gyeongbok_wall" }, // [경복궁]
+  { a: [-6146.6, -4927.4], b: [-6133.4, -4905.3], type: "gyeongbok_wall" }, // [경복궁]
+  { a: [-6133.4, -4905.3], b: [-6119.8, -4872.7], type: "gyeongbok_wall" }, // [경복궁]
+  { a: [-6119.8, -4872.7], b: [-6109.4, -4834.6], type: "gyeongbok_wall" }, // [경복궁]
+  { a: [-6109.4, -4834.6], b: [-6103, -4793.4], type: "gyeongbok_wall" }, // [경복궁]
+  { a: [-6103, -4793.4], b: [-6101, -4706], type: "gyeongbok_wall" }, // [경복궁]
+  { a: [-6101, -4706], b: [-6102, -4647], type: "gyeongbok_wall" }, // [경복궁]
+  { a: [-6102, -4647], b: [-6109.4, -4597], type: "gyeongbok_wall" }, // [경복궁]
+  { a: [-6109.4, -4597], b: [-6121, -4541], type: "gyeongbok_wall" }, // [경복궁]
+  { a: [-6121, -4541], b: [-6136, -4513], type: "gyeongbok_wall" }, // [경복궁]
+  { a: [-6136, -4513], b: [-6157, -4408.4], type: "gyeongbok_wall" }, // [경복궁]
+  { a: [-6157, -4408.4], b: [-6180, -4406], type: "gyeongbok_wall" }, // [경복궁]
+  { a: [-6180, -4406], b: [-6182, -4331], type: "gyeongbok_wall" }, // [경복궁]
+  { a: [-6182, -4331], b: [-6194, -4330], type: "gyeongbok_wall" }, // [경복궁]
+  { a: [-6194, -4330], b: [-6196, -4246], type: "gyeongbok_wall" }, // [경복궁]
+  { a: [-6196, -4246], b: [-6203.4, -4139.8], type: "gyeongbok_wall" }, // [경복궁]
+  { a: [-6203.4, -4139.8], b: [-6199.8, -4112.1], type: "gyeongbok_wall" }, // [경복궁]
+  { a: [-6202.9, -4047.6], b: [-6203, -4006], type: "gyeongbok_wall" }, // [경복궁]
+  { a: [-6203, -4006], b: [-6202.8, -3798], type: "gyeongbok_wall" }, // [경복궁]
+  { a: [-6202.8, -3798], b: [-6225, -3768], type: "gyeongbok_wall" }, // [경복궁]
+  { a: [-6225, -3768], b: [-6250, -3742], type: "gyeongbok_wall" }, // [경복궁]
+  { a: [-6250, -3742], b: [-6266, -3715], type: "gyeongbok_wall" }, // [경복궁]
+  { a: [-6266, -3715], b: [-6290, -3707], type: "gyeongbok_wall" }, // [경복궁]
+  { a: [-6290, -3707], b: [-6330, -3704], type: "gyeongbok_wall" }, // [경복궁]
+  { a: [-6330, -3704], b: [-6400, -3702], type: "gyeongbok_wall" }, // [경복궁]
+  { a: [-6400, -3702], b: [-6418.2, -3691.6], type: "gyeongbok_wall" }, // [경복궁]
 ];
 
 // 지형 높이(단차) — 바깥 도로보다 높은 단지(지금은 금호파크힐스)를 표현한다. map_editor.html의 "⛰ 지형 높이"로 다룬다.
@@ -2613,6 +2674,225 @@ export const TERRAIN_SHAPES = [
   { name: "용산역 지하차도 서쪽 내리막", pts: [[-8054.3, 4000.3, -57.1], [-8146.3, 3908.3, -47.5], [-8169.7, 3931.7, -47.5], [-8077.7, 4023.7, -57.1]] },
   { name: "남영역 터", h: -44.2, walls: false, pts: [[-7362, 2235], [-7264, 2235], [-7264, 2725], [-7362, 2725]] },
   { name: "이촌역·건널목 터", h: -46.5, walls: false, pts: [[-7310, 5435], [-7140, 5420], [-6755, 5580], [-6775, 5730], [-7155, 5605], [-7310, 5595]] },
+  { name: "경복궁 마당 둘레 비탈", walls: false, pts: [[-6628, -3657.3, -26.26], [-6626.5, -3689.3, -26.26], [-6649.5, -3668.4, -26.12], [-6650.8, -3641.2, -26.23]] }, // [경복궁]
+  { name: "경복궁 마당 둘레 비탈", walls: false, pts: [[-6626.5, -3689.3, -26.26], [-6643.4, -3690.1, -26.26], [-6666.5, -3669.2, -26.04], [-6649.5, -3668.4, -26.12]] }, // [경복궁]
+  { name: "경복궁 마당 둘레 비탈", walls: false, pts: [[-6643.4, -3690.1, -26.26], [-6642.4, -3712.1, -26.26], [-6664.4, -3713.1, -25.72], [-6666.5, -3669.2, -26.04]] }, // [경복궁]
+  { name: "경복궁 마당 둘레 비탈", walls: false, pts: [[-6642.4, -3712.1, -26.26], [-6640.5, -3752.3, -25.88], [-6662.4, -3753.3, -25.45], [-6664.4, -3713.1, -25.72]] }, // [경복궁]
+  { name: "경복궁 마당 둘레 비탈", walls: false, pts: [[-6640.5, -3752.3, -25.88], [-6638.5, -3792.5, -25.51], [-6660.5, -3793.5, -25.27], [-6662.4, -3753.3, -25.45]] }, // [경복궁]
+  { name: "경복궁 마당 둘레 비탈", walls: false, pts: [[-6638.5, -3792.5, -25.51], [-6636.6, -3832.7, -25.13], [-6658.6, -3833.7, -25], [-6660.5, -3793.5, -25.27]] }, // [경복궁]
+  { name: "경복궁 마당 둘레 비탈", walls: false, pts: [[-6636.6, -3832.7, -25.13], [-6634.7, -3872.9, -24.76], [-6656.6, -3873.9, -24.66], [-6658.6, -3833.7, -25]] }, // [경복궁]
+  { name: "경복궁 마당 둘레 비탈", walls: false, pts: [[-6634.7, -3872.9, -24.76], [-6632.9, -3908.8, -24.71], [-6654.9, -3909.9, -24.41], [-6656.6, -3873.9, -24.66]] }, // [경복궁]
+  { name: "경복궁 마당 둘레 비탈", walls: false, pts: [[-6632.9, -3908.8, -24.71], [-6631.2, -3944.8, -24.66], [-6653.2, -3945.9, -24.27], [-6654.9, -3909.9, -24.41]] }, // [경복궁]
+  { name: "경복궁 마당 둘레 비탈", walls: false, pts: [[-6631.2, -3944.8, -24.66], [-6629.5, -3980.8, -24.61], [-6651.5, -3981.8, -24.12], [-6653.2, -3945.9, -24.27]] }, // [경복궁]
+  { name: "경복궁 마당 둘레 비탈", walls: false, pts: [[-6629.5, -3980.8, -24.61], [-6627.7, -4016.7, -24.56], [-6648.7, -4039.7, -23.87], [-6651.5, -3981.8, -24.12]] }, // [경복궁]
+  { name: "경복궁 마당 둘레 비탈", walls: false, pts: [[-6627.7, -4016.7, -24.56], [-6619.8, -4016.3, -24.26], [-6640.7, -4039.4, -23.88], [-6648.7, -4039.7, -23.87]] }, // [경복궁]
+  { name: "경복궁 마당 둘레 비탈", walls: false, pts: [[-6619.8, -4016.3, -24.26], [-6617.8, -4058.1, -24.26], [-6639.7, -4059.1, -23.79], [-6640.7, -4039.4, -23.88]] }, // [경복궁]
+  { name: "경복궁 마당 둘레 비탈", walls: false, pts: [[-6617.8, -4058.1, -24.26], [-6615.7, -4099.8, -24.26], [-6637.7, -4100.9, -23.61], [-6639.7, -4059.1, -23.79]] }, // [경복궁]
+  { name: "경복궁 마당 둘레 비탈", walls: false, pts: [[-6615.7, -4099.8, -24.26], [-6613.7, -4141.6, -24.26], [-6635.7, -4142.6, -23.6], [-6637.7, -4100.9, -23.61]] }, // [경복궁]
+  { name: "경복궁 마당 둘레 비탈", walls: false, pts: [[-6613.7, -4141.6, -24.26], [-6611.7, -4183.3, -24.26], [-6633.7, -4184.4, -23.65], [-6635.7, -4142.6, -23.6]] }, // [경복궁]
+  { name: "경복궁 마당 둘레 비탈", walls: false, pts: [[-6611.7, -4183.3, -24.26], [-6609.7, -4225.1, -24.26], [-6630.7, -4248.1, -23.95], [-6633.7, -4184.4, -23.65]] }, // [경복궁]
+  { name: "경복궁 마당 둘레 비탈", walls: false, pts: [[-6609.7, -4225.1, -24.26], [-6603.7, -4224.8, -23.96], [-6624.7, -4247.8, -23.95], [-6630.7, -4248.1, -23.95]] }, // [경복궁]
+  { name: "경복궁 마당 둘레 비탈", walls: false, pts: [[-6603.7, -4224.8, -23.96], [-6602.4, -4252.3, -23.81], [-6624.4, -4253.3, -24], [-6624.7, -4247.8, -23.95]] }, // [경복궁]
+  { name: "경복궁 마당 둘레 비탈", walls: false, pts: [[-6602.4, -4252.3, -23.81], [-6601.1, -4279.7, -23.66], [-6623.1, -4280.8, -24.24], [-6624.4, -4253.3, -24]] }, // [경복궁]
+  { name: "경복궁 마당 둘레 비탈", walls: false, pts: [[-6601.1, -4279.7, -23.66], [-6599.4, -4315.7, -23.56], [-6621.3, -4316.8, -24.47], [-6623.1, -4280.8, -24.24]] }, // [경복궁]
+  { name: "경복궁 마당 둘레 비탈", walls: false, pts: [[-6599.4, -4315.7, -23.56], [-6597.6, -4351.7, -23.46], [-6619.6, -4352.7, -24.13], [-6621.3, -4316.8, -24.47]] }, // [경복궁]
+  { name: "경복궁 마당 둘레 비탈", walls: false, pts: [[-6597.6, -4351.7, -23.46], [-6595.9, -4387.6, -23.36], [-6617.9, -4388.7, -23.57], [-6619.6, -4352.7, -24.13]] }, // [경복궁]
+  { name: "경복궁 마당 둘레 비탈", walls: false, pts: [[-6595.9, -4387.6, -23.36], [-6594.2, -4423.6, -23.26], [-6615.1, -4446.6, -21.95], [-6617.9, -4388.7, -23.57]] }, // [경복궁]
+  { name: "경복궁 마당 둘레 비탈", walls: false, pts: [[-6594.2, -4423.6, -23.26], [-6558.5, -4421.9, -23.26], [-6557.4, -4443.8, -21.88], [-6615.1, -4446.6, -21.95]] }, // [경복궁]
+  { name: "경복궁 마당 둘레 비탈", walls: false, pts: [[-6558.5, -4421.9, -23.26], [-6522.8, -4420.1, -23.26], [-6521.7, -4442.1, -21.61], [-6557.4, -4443.8, -21.88]] }, // [경복궁]
+  { name: "경복궁 마당 둘레 비탈", walls: false, pts: [[-6522.8, -4420.1, -23.26], [-6487.1, -4418.4, -23.26], [-6486, -4440.4, -21.3], [-6521.7, -4442.1, -21.61]] }, // [경복궁]
+  { name: "경복궁 마당 둘레 비탈", walls: false, pts: [[-6487.1, -4418.4, -23.26], [-6451.4, -4416.7, -23.26], [-6428.3, -4437.6, -20.67], [-6486, -4440.4, -21.3]] }, // [경복궁]
+  { name: "경복궁 마당 둘레 비탈", walls: false, pts: [[-6451.4, -4416.7, -23.26], [-6452.9, -4384.3, -23.26], [-6430.9, -4383.2, -21.4], [-6428.3, -4437.6, -20.67]] }, // [경복궁]
+  { name: "경복궁 마당 둘레 비탈", walls: false, pts: [[-6452.9, -4384.3, -23.26], [-6454.5, -4351.8, -23.26], [-6431.4, -4372.7, -21.54], [-6430.9, -4383.2, -21.4]] }, // [경복궁]
+  { name: "경복궁 마당 둘레 비탈", walls: false, pts: [[-6454.5, -4351.8, -23.26], [-6425.5, -4350.4, -23.66], [-6402.5, -4371.3, -21.3], [-6431.4, -4372.7, -21.54]] }, // [경복궁]
+  { name: "경복궁 마당 둘레 비탈", walls: false, pts: [[-6425.5, -4350.4, -23.66], [-6427.6, -4305.8, -23.76], [-6405.7, -4304.7, -22.17], [-6402.5, -4371.3, -21.3]] }, // [경복궁]
+  { name: "경복궁 마당 둘레 비탈", walls: false, pts: [[-6427.6, -4305.8, -23.76], [-6429.8, -4261.2, -23.86], [-6407.8, -4260.1, -22.63], [-6405.7, -4304.7, -22.17]] }, // [경복궁]
+  { name: "경복궁 마당 둘레 비탈", walls: false, pts: [[-6429.8, -4261.2, -23.86], [-6431.9, -4216.6, -23.96], [-6408.9, -4237.5, -22.91], [-6407.8, -4260.1, -22.63]] }, // [경복궁]
+  { name: "경복궁 마당 둘레 비탈", walls: false, pts: [[-6431.9, -4216.6, -23.96], [-6425.9, -4216.3, -24.26], [-6402.9, -4237.2, -22.88], [-6408.9, -4237.5, -22.91]] }, // [경복궁]
+  { name: "경복궁 마당 둘레 비탈", walls: false, pts: [[-6425.9, -4216.3, -24.26], [-6427.9, -4174.5, -24.26], [-6406, -4173.5, -23.57], [-6402.9, -4237.2, -22.88]] }, // [경복궁]
+  { name: "경복궁 마당 둘레 비탈", walls: false, pts: [[-6427.9, -4174.5, -24.26], [-6430, -4132.8, -24.26], [-6408, -4131.7, -23.78], [-6406, -4173.5, -23.57]] }, // [경복궁]
+  { name: "경복궁 마당 둘레 비탈", walls: false, pts: [[-6430, -4132.8, -24.26], [-6432, -4091, -24.26], [-6410, -4090, -24.02], [-6408, -4131.7, -23.78]] }, // [경복궁]
+  { name: "경복궁 마당 둘레 비탈", walls: false, pts: [[-6432, -4091, -24.26], [-6434, -4049.3, -24.26], [-6412, -4048.2, -24.38], [-6410, -4090, -24.02]] }, // [경복궁]
+  { name: "경복궁 마당 둘레 비탈", walls: false, pts: [[-6434, -4049.3, -24.26], [-6436, -4007.5, -24.26], [-6412.9, -4028.4, -24.53], [-6412, -4048.2, -24.38]] }, // [경복궁]
+  { name: "경복궁 마당 둘레 비탈", walls: false, pts: [[-6436, -4007.5, -24.26], [-6430, -4007.2, -24.56], [-6406.9, -4028.1, -24.53], [-6412.9, -4028.4, -24.53]] }, // [경복궁]
+  { name: "경복궁 마당 둘레 비탈", walls: false, pts: [[-6430, -4007.2, -24.56], [-6431.7, -3971.3, -24.61], [-6409.7, -3970.2, -24.78], [-6406.9, -4028.1, -24.53]] }, // [경복궁]
+  { name: "경복궁 마당 둘레 비탈", walls: false, pts: [[-6431.7, -3971.3, -24.61], [-6433.4, -3935.3, -24.66], [-6411.5, -3934.2, -25.06], [-6409.7, -3970.2, -24.78]] }, // [경복궁]
+  { name: "경복궁 마당 둘레 비탈", walls: false, pts: [[-6433.4, -3935.3, -24.66], [-6435.2, -3899.3, -24.71], [-6413.2, -3898.3, -25.38], [-6411.5, -3934.2, -25.06]] }, // [경복궁]
+  { name: "경복궁 마당 둘레 비탈", walls: false, pts: [[-6435.2, -3899.3, -24.71], [-6436.9, -3863.4, -24.76], [-6414.9, -3862.3, -25.71], [-6413.2, -3898.3, -25.38]] }, // [경복궁]
+  { name: "경복궁 마당 둘레 비탈", walls: false, pts: [[-6436.9, -3863.4, -24.76], [-6438.8, -3823.2, -25.13], [-6416.8, -3822.1, -25.97], [-6414.9, -3862.3, -25.71]] }, // [경복궁]
+  { name: "경복궁 마당 둘레 비탈", walls: false, pts: [[-6438.8, -3823.2, -25.13], [-6440.7, -3783, -25.51], [-6418.8, -3781.9, -26.32], [-6416.8, -3822.1, -25.97]] }, // [경복궁]
+  { name: "경복궁 마당 둘레 비탈", walls: false, pts: [[-6440.7, -3783, -25.51], [-6442.7, -3742.8, -25.88], [-6420.7, -3741.7, -26.64], [-6418.8, -3781.9, -26.32]] }, // [경복궁]
+  { name: "경복궁 마당 둘레 비탈", walls: false, pts: [[-6442.7, -3742.8, -25.88], [-6444.6, -3702.6, -26.26], [-6422.6, -3701.5, -26.82], [-6420.7, -3741.7, -26.64]] }, // [경복궁]
+  { name: "경복궁 마당 둘레 비탈", walls: false, pts: [[-6444.6, -3702.6, -26.26], [-6445.7, -3680.6, -26.26], [-6424.7, -3657.6, -27.02], [-6422.6, -3701.5, -26.82]] }, // [경복궁]
+  { name: "경복궁 마당 둘레 비탈", walls: false, pts: [[-6445.7, -3680.6, -26.26], [-6464.6, -3681.5, -26.26], [-6443.7, -3658.5, -27.07], [-6424.7, -3657.6, -27.02]] }, // [경복궁]
+  { name: "경복궁 마당 둘레 비탈", walls: false, pts: [[-6464.6, -3681.5, -26.26], [-6466.4, -3645.5, -26.26], [-6444.4, -3644.5, -27.14], [-6443.7, -3658.5, -27.07]] }, // [경복궁]
+  { name: "경복궁 경회지 둘레 비탈", walls: false, pts: [[-6815.3, -4467.6, -23.16], [-6770.7, -4465.9, -23.16], [-6770.1, -4483.9, -20.46], [-6832.6, -4486.2, -20.12]] }, // [경복궁]
+  { name: "경복궁 경회지 둘레 비탈", walls: false, pts: [[-6770.7, -4465.9, -23.16], [-6726.2, -4464.3, -23.16], [-6725.5, -4482.3, -20.79], [-6770.1, -4483.9, -20.46]] }, // [경복궁]
+  { name: "경복궁 경회지 둘레 비탈", walls: false, pts: [[-6726.2, -4464.3, -23.16], [-6681.6, -4462.7, -23.16], [-6680.9, -4480.7, -20.93], [-6725.5, -4482.3, -20.79]] }, // [경복궁]
+  { name: "경복궁 경회지 둘레 비탈", walls: false, pts: [[-6681.6, -4462.7, -23.16], [-6637, -4461, -23.16], [-6636.4, -4479, -21.16], [-6680.9, -4480.7, -20.93]] }, // [경복궁]
+  { name: "경복궁 경회지 둘레 비탈", walls: false, pts: [[-6637, -4461, -23.16], [-6592.5, -4459.4, -23.16], [-6573.6, -4476.7, -21.24], [-6636.4, -4479, -21.16]] }, // [경복궁]
+  { name: "경복궁 경회지 둘레 비탈", walls: false, pts: [[-6601.9, -4262.5, -23.16], [-6646, -4264.2, -23.16], [-6646.7, -4246.2, -23.94], [-6584.8, -4243.8, -23.92]] }, // [경복궁]
+  { name: "경복궁 경회지 둘레 비탈", walls: false, pts: [[-6646, -4264.2, -23.16], [-6690.2, -4265.9, -23.16], [-6690.9, -4247.9, -23.95], [-6646.7, -4246.2, -23.94]] }, // [경복궁]
+  { name: "경복궁 경회지 둘레 비탈", walls: false, pts: [[-6690.2, -4265.9, -23.16], [-6734.3, -4267.6, -23.16], [-6735, -4249.6, -23.77], [-6690.9, -4247.9, -23.95]] }, // [경복궁]
+  { name: "경복궁 경회지 둘레 비탈", walls: false, pts: [[-6734.3, -4267.6, -23.16], [-6778.4, -4269.3, -23.16], [-6779.1, -4251.3, -23.39], [-6735, -4249.6, -23.77]] }, // [경복궁]
+  { name: "경복궁 경회지 둘레 비탈", walls: false, pts: [[-6778.4, -4269.3, -23.16], [-6822.5, -4271, -23.16], [-6841.2, -4253.7, -22.86], [-6779.1, -4251.3, -23.39]] }, // [경복궁]
+  { name: "경복궁 경회지 둘레 비탈", walls: false, pts: [[-6822.5, -4271, -23.16], [-6821.1, -4310.3, -23.16], [-6839.1, -4311, -22.87], [-6841.2, -4253.7, -22.86]] }, // [경복궁]
+  { name: "경복궁 경회지 둘레 비탈", walls: false, pts: [[-6821.1, -4310.3, -23.16], [-6819.6, -4349.6, -23.16], [-6837.6, -4350.3, -22.4], [-6839.1, -4311, -22.87]] }, // [경복궁]
+  { name: "경복궁 경회지 둘레 비탈", walls: false, pts: [[-6819.6, -4349.6, -23.16], [-6818.2, -4388.9, -23.16], [-6836.2, -4389.6, -21.84], [-6837.6, -4350.3, -22.4]] }, // [경복궁]
+  { name: "경복궁 경회지 둘레 비탈", walls: false, pts: [[-6818.2, -4388.9, -23.16], [-6816.7, -4428.3, -23.16], [-6834.7, -4428.9, -21], [-6836.2, -4389.6, -21.84]] }, // [경복궁]
+  { name: "경복궁 경회지 둘레 비탈", walls: false, pts: [[-6816.7, -4428.3, -23.16], [-6815.3, -4467.6, -23.16], [-6832.6, -4486.2, -20.12], [-6834.7, -4428.9, -21]] }, // [경복궁]
+  { name: "경복궁 경회지 둑", h: -23.156, pts: [[-6815.3, -4467.6], [-6592.5, -4459.4], [-6601.9, -4262.5], [-6822.5, -4271]] }, // [경복궁]
+  { name: "경복궁 광화문 앞", h: -26.256, pts: [[-6642.4, -3712.1], [-6444.6, -3702.6], [-6445.7, -3680.6], [-6464.6, -3681.5], [-6468.1, -3609.6], [-6486.1, -3610.5], [-6504.1, -3611.3], [-6522, -3612.2], [-6540, -3613], [-6558, -3613.9], [-6575.4, -3626.8], [-6592.9, -3637.6], [-6610.4, -3647.5], [-6628, -3657.3], [-6626.5, -3689.3], [-6643.4, -3690.1]] }, // [경복궁]
+  { name: "경복궁 광화문 앞 비탈", walls: false, pts: [[-6628, -3657.3, -26.26], [-6610.4, -3647.5, -26.26], [-6610.9, -3638.5, -26.42], [-6628.4, -3648.3, -26.3]] }, // [경복궁]
+  { name: "경복궁 광화문 앞 비탈", walls: false, pts: [[-6610.4, -3647.5, -26.26], [-6592.9, -3637.6, -26.26], [-6593.3, -3628.6, -26.54], [-6610.9, -3638.5, -26.42]] }, // [경복궁]
+  { name: "경복궁 광화문 앞 비탈", walls: false, pts: [[-6592.9, -3637.6, -26.26], [-6575.4, -3626.8, -26.26], [-6575.8, -3617.8, -26.66], [-6593.3, -3628.6, -26.54]] }, // [경복궁]
+  { name: "경복궁 광화문 앞 비탈", walls: false, pts: [[-6575.4, -3626.8, -26.26], [-6558, -3613.9, -26.26], [-6558.4, -3604.9, -26.88], [-6575.8, -3617.8, -26.66]] }, // [경복궁]
+  { name: "경복궁 광화문 앞 비탈", walls: false, pts: [[-6558, -3613.9, -26.26], [-6540, -3613, -26.26], [-6540.4, -3604.1, -27.04], [-6558.4, -3604.9, -26.88]] }, // [경복궁]
+  { name: "경복궁 광화문 앞 비탈", walls: false, pts: [[-6540, -3613, -26.26], [-6522, -3612.2, -26.26], [-6522.5, -3603.2, -27.2], [-6540.4, -3604.1, -27.04]] }, // [경복궁]
+  { name: "경복궁 광화문 앞 비탈", walls: false, pts: [[-6522, -3612.2, -26.26], [-6504.1, -3611.3, -26.26], [-6504.5, -3602.3, -27.28], [-6522.5, -3603.2, -27.2]] }, // [경복궁]
+  { name: "경복궁 광화문 앞 비탈", walls: false, pts: [[-6504.1, -3611.3, -26.26], [-6486.1, -3610.5, -26.26], [-6486.5, -3601.5, -27.28], [-6504.5, -3602.3, -27.28]] }, // [경복궁]
+  { name: "경복궁 광화문 앞 비탈", walls: false, pts: [[-6486.1, -3610.5, -26.26], [-6468.1, -3609.6, -26.26], [-6468.5, -3600.6, -27.28], [-6486.5, -3601.5, -27.28]] }, // [경복궁]
+  { name: "경복궁 광화문 안마당", pts: [[-6634.7, -3872.9, -24.76], [-6436.9, -3863.4, -24.76], [-6444.6, -3702.6, -26.26], [-6642.4, -3712.1, -26.26]] }, // [경복궁]
+  { name: "경복궁 흥례문 마당", h: -24.556, pts: [[-6627.7, -4016.7], [-6430, -4007.2], [-6436.9, -3863.4], [-6634.7, -3872.9]] }, // [경복궁]
+  { name: "경복궁 근정전 마당", h: -24.256, pts: [[-6609.7, -4225.1], [-6425.9, -4216.3], [-6436, -4007.5], [-6619.8, -4016.3]] }, // [경복궁]
+  { name: "경복궁 사정전 마당", h: -23.956, pts: [[-6601.1, -4279.7], [-6429.3, -4271.5], [-6431.9, -4216.6], [-6603.7, -4224.8]] }, // [경복궁]
+  { name: "경복궁 강녕전 마당", h: -23.656, pts: [[-6597.3, -4358.7], [-6425.5, -4350.4], [-6429.3, -4271.5], [-6601.1, -4279.7]] }, // [경복궁]
+  { name: "경복궁 교태전 마당", h: -23.256, pts: [[-6594.2, -4423.6], [-6451.4, -4416.7], [-6454.5, -4351.8], [-6597.3, -4358.7]] }, // [경복궁]
+  { name: "경복궁 연못 경회지 물", h: -25.756, pts: [[-6807, -4458.7], [-6611.1, -4451.6], [-6617.8, -4271.8], [-6813.6, -4279.3]] }, // [경복궁]
+  { name: "경복궁 연못 경회루 섬", h: -22.856, pts: [[-6687.9, -4407.4], [-6627.9, -4404.6], [-6632, -4319.3], [-6692, -4322.2]] }, // [경복궁]
+  { name: "경복궁 금천", h: -28.556, pts: [[-6637.6, -3945.1], [-6429.5, -3935.1], [-6430.2, -3922.1], [-6638.2, -3932.1]] }, // [경복궁]
+  { name: "경복궁 향원지 둘레 비탈", walls: false, pts: [[-6584.4, -4872, -15.56], [-6582.3, -4881.3, -15.56], [-6605, -4898.1, -12.82], [-6610.5, -4874.6, -13.44]] }, // [경복궁]
+  { name: "경복궁 향원지 둘레 비탈", walls: false, pts: [[-6582.3, -4881.3, -15.56], [-6572.3, -4887.2, -15.56], [-6578.4, -4913.8, -12.55], [-6605, -4898.1, -12.82]] }, // [경복궁]
+  { name: "경복궁 향원지 둘레 비탈", walls: false, pts: [[-6572.3, -4887.2, -15.56], [-6538.2, -4884.3, -15.56], [-6536, -4910.2, -13.33], [-6578.4, -4913.8, -12.55]] }, // [경복궁]
+  { name: "경복궁 향원지 둘레 비탈", walls: false, pts: [[-6538.2, -4884.3, -15.56], [-6504.1, -4881.5, -15.56], [-6502.5, -4907.5, -13.8], [-6536, -4910.2, -13.33]] }, // [경복궁]
+  { name: "경복궁 향원지 둘레 비탈", walls: false, pts: [[-6504.1, -4881.5, -15.56], [-6487, -4880.8, -15.56], [-6481.8, -4906.6, -14], [-6502.5, -4907.5, -13.8]] }, // [경복궁]
+  { name: "경복궁 향원지 둘레 비탈", walls: false, pts: [[-6487, -4880.8, -15.56], [-6471.4, -4875, -15.56], [-6456.4, -4897.1, -14.55], [-6481.8, -4906.6, -14]] }, // [경복궁]
+  { name: "경복궁 향원지 둘레 비탈", walls: false, pts: [[-6471.4, -4875, -15.56], [-6459.6, -4862, -15.56], [-6436.7, -4875.4, -15.25], [-6456.4, -4897.1, -14.55]] }, // [경복궁]
+  { name: "경복궁 향원지 둘레 비탈", walls: false, pts: [[-6459.6, -4862, -15.56], [-6454.2, -4845.7, -15.56], [-6429, -4852.4, -15.44], [-6436.7, -4875.4, -15.25]] }, // [경복궁]
+  { name: "경복궁 향원지 둘레 비탈", walls: false, pts: [[-6454.2, -4845.7, -15.56], [-6447, -4809.8, -15.56], [-6421.5, -4814.9, -15.87], [-6429, -4852.4, -15.44]] }, // [경복궁]
+  { name: "경복궁 향원지 둘레 비탈", walls: false, pts: [[-6447, -4809.8, -15.56], [-6439.8, -4773.8, -15.56], [-6412.8, -4771.4, -16.49], [-6421.5, -4814.9, -15.87]] }, // [경복궁]
+  { name: "경복궁 향원지 둘레 비탈", walls: false, pts: [[-6439.8, -4773.8, -15.56], [-6444.6, -4761.8, -15.56], [-6423.6, -4744.5, -16.98], [-6412.8, -4771.4, -16.49]] }, // [경복궁]
+  { name: "경복궁 향원지 둘레 비탈", walls: false, pts: [[-6444.6, -4761.8, -15.56], [-6455.2, -4754.9, -15.56], [-6445.7, -4730, -17.23], [-6423.6, -4744.5, -16.98]] }, // [경복궁]
+  { name: "경복궁 향원지 둘레 비탈", walls: false, pts: [[-6455.2, -4754.9, -15.56], [-6490.8, -4749.6, -15.56], [-6487, -4723.9, -17.01], [-6445.7, -4730, -17.23]] }, // [경복궁]
+  { name: "경복궁 향원지 둘레 비탈", walls: false, pts: [[-6490.8, -4749.6, -15.56], [-6526.4, -4744.2, -15.56], [-6522.6, -4718.5, -16.82], [-6487, -4723.9, -17.01]] }, // [경복궁]
+  { name: "경복궁 향원지 둘레 비탈", walls: false, pts: [[-6526.4, -4744.2, -15.56], [-6562.1, -4738.9, -15.56], [-6566.1, -4712, -16.88], [-6522.6, -4718.5, -16.82]] }, // [경복궁]
+  { name: "경복궁 향원지 둘레 비탈", walls: false, pts: [[-6562.1, -4738.9, -15.56], [-6573.1, -4744.2, -15.56], [-6590.8, -4723.8, -16.76], [-6566.1, -4712, -16.88]] }, // [경복궁]
+  { name: "경복궁 향원지 둘레 비탈", walls: false, pts: [[-6573.1, -4744.2, -15.56], [-6580.5, -4755.2, -15.56], [-6606.2, -4746.9, -16.66], [-6590.8, -4723.8, -16.76]] }, // [경복궁]
+  { name: "경복궁 향원지 둘레 비탈", walls: false, pts: [[-6580.5, -4755.2, -15.56], [-6581.8, -4794.1, -15.56], [-6607.8, -4793.2, -15.68], [-6606.2, -4746.9, -16.66]] }, // [경복궁]
+  { name: "경복궁 향원지 둘레 비탈", walls: false, pts: [[-6581.8, -4794.1, -15.56], [-6583.1, -4833.1, -15.56], [-6609.1, -4832.2, -14.86], [-6607.8, -4793.2, -15.68]] }, // [경복궁]
+  { name: "경복궁 향원지 둘레 비탈", walls: false, pts: [[-6583.1, -4833.1, -15.56], [-6584.4, -4872, -15.56], [-6610.5, -4874.6, -13.44], [-6609.1, -4832.2, -14.86]] }, // [경복궁]
+  { name: "경복궁 향원지 둑", h: -15.556, pts: [[-6584.4, -4872], [-6582.3, -4881.3], [-6572.3, -4887.2], [-6504.1, -4881.5], [-6487, -4880.8], [-6471.4, -4875], [-6459.6, -4862], [-6454.2, -4845.7], [-6439.8, -4773.8], [-6444.6, -4761.8], [-6455.2, -4754.9], [-6562.1, -4738.9], [-6573.1, -4744.2], [-6580.5, -4755.2]] }, // [경복궁]
+  { name: "경복궁 연못 향원지 물", h: -17.556, pts: [[-6577.8, -4871.3], [-6576.5, -4877], [-6570.7, -4880.4], [-6504.5, -4874.9], [-6488.3, -4874.3], [-6475.3, -4869.4], [-6465.5, -4858.6], [-6460.6, -4844], [-6446.7, -4774.5], [-6450, -4766.2], [-6457.6, -4761.2], [-6561, -4745.7], [-6568.7, -4749.4], [-6573.9, -4757.3]] }, // [경복궁]
+  { name: "경복궁 연못 향원정 섬", h: -14.456, pts: [[-6494, -4820], [-6495.1, -4813.4], [-6498.1, -4807.4], [-6502.9, -4802.6], [-6508.9, -4799.6], [-6515.5, -4798.5], [-6522.1, -4799.6], [-6528.1, -4802.6], [-6532.9, -4807.4], [-6535.9, -4813.4], [-6537, -4820], [-6535.9, -4826.6], [-6532.9, -4832.6], [-6528.1, -4837.4], [-6522.1, -4840.4], [-6515.5, -4841.5], [-6508.9, -4840.4], [-6502.9, -4837.4], [-6498.1, -4832.6], [-6495.1, -4826.6]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6590.6, -5032.1, -11.24], [-6591.3, -5023.1, -11.58], [-6586.8, -5022.8, -11.58], [-6586.1, -5031.8, -11.24]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6591.3, -5023.1, -11.58], [-6591.9, -5014.2, -11.84], [-6587.4, -5013.9, -11.84], [-6586.8, -5022.8, -11.58]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6591.9, -5014.2, -11.84], [-6592.5, -5005.2, -12.03], [-6588, -5004.9, -12.03], [-6587.4, -5013.9, -11.84]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6592.5, -5005.2, -12.03], [-6593.2, -4996.3, -12.25], [-6588.7, -4996, -12.25], [-6588, -5004.9, -12.03]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6593.2, -4996.3, -12.25], [-6593.8, -4987.3, -12.48], [-6589.3, -4987, -12.48], [-6588.7, -4996, -12.25]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6593.8, -4987.3, -12.48], [-6594.4, -4978.4, -12.71], [-6589.9, -4978.1, -12.71], [-6589.3, -4987, -12.48]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6594.4, -4978.4, -12.71], [-6595, -4969.4, -12.93], [-6590.5, -4969.1, -12.93], [-6589.9, -4978.1, -12.71]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6595, -4969.4, -12.93], [-6595.5, -4960.5, -13.16], [-6591, -4960.2, -13.16], [-6590.5, -4969.1, -12.93]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6595.5, -4960.5, -13.16], [-6596.1, -4951.5, -13.4], [-6591.6, -4951.2, -13.4], [-6591, -4960.2, -13.16]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6596.1, -4951.5, -13.4], [-6596.6, -4942.6, -13.65], [-6592.1, -4942.3, -13.65], [-6591.6, -4951.2, -13.4]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6596.6, -4942.6, -13.65], [-6597.1, -4933.6, -13.9], [-6592.6, -4933.3, -13.9], [-6592.1, -4942.3, -13.65]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6597.1, -4933.6, -13.9], [-6597.6, -4924.6, -14.15], [-6593.1, -4924.4, -14.15], [-6592.6, -4933.3, -13.9]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6597.6, -4924.6, -14.15], [-6598.2, -4915.7, -14.38], [-6593.7, -4915.4, -14.38], [-6593.1, -4924.4, -14.15]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6598.2, -4915.7, -14.38], [-6598.8, -4906.8, -14.61], [-6594.3, -4906.5, -14.61], [-6593.7, -4915.4, -14.38]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6598.8, -4906.8, -14.61], [-6599.4, -4897.8, -14.84], [-6594.9, -4897.5, -14.84], [-6594.3, -4906.5, -14.61]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6599.4, -4897.8, -14.84], [-6600.1, -4888.9, -15.07], [-6595.6, -4888.5, -15.07], [-6594.9, -4897.5, -14.84]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6600.1, -4888.9, -15.07], [-6600.8, -4880, -15.32], [-6596.3, -4879.6, -15.32], [-6595.6, -4888.5, -15.07]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6600.8, -4880, -15.32], [-6601.5, -4871, -15.62], [-6597, -4870.7, -15.62], [-6596.3, -4879.6, -15.32]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6601.5, -4871, -15.62], [-6602.2, -4862.1, -15.96], [-6597.7, -4861.7, -15.96], [-6597, -4870.7, -15.62]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6602.2, -4862.1, -15.96], [-6602.8, -4853.1, -16.25], [-6598.3, -4852.8, -16.25], [-6597.7, -4861.7, -15.96]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6602.8, -4853.1, -16.25], [-6603.4, -4844.1, -16.46], [-6598.9, -4843.8, -16.46], [-6598.3, -4852.8, -16.25]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6603.4, -4844.1, -16.46], [-6604, -4835.2, -16.66], [-6599.5, -4834.9, -16.66], [-6598.9, -4843.8, -16.46]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6604, -4835.2, -16.66], [-6604.5, -4826.2, -16.86], [-6600, -4826, -16.86], [-6599.5, -4834.9, -16.66]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6604.5, -4826.2, -16.86], [-6604.9, -4817.2, -17.06], [-6600.4, -4817, -17.06], [-6600, -4826, -16.86]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6604.9, -4817.2, -17.06], [-6605.1, -4808.2, -17.26], [-6600.6, -4808.1, -17.26], [-6600.4, -4817, -17.06]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6605.1, -4808.2, -17.26], [-6605.1, -4799.2, -17.45], [-6600.6, -4799.2, -17.45], [-6600.6, -4808.1, -17.26]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6605.1, -4799.2, -17.45], [-6605, -4790.2, -17.65], [-6600.5, -4790.3, -17.65], [-6600.6, -4799.2, -17.45]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6605, -4790.2, -17.65], [-6604.7, -4781.2, -17.84], [-6600.2, -4781.3, -17.84], [-6600.5, -4790.3, -17.65]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6604.7, -4781.2, -17.84], [-6604.2, -4772.2, -18.02], [-6599.8, -4772.4, -18.02], [-6600.2, -4781.3, -17.84]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6604.2, -4772.2, -18.02], [-6603.9, -4763.2, -18.22], [-6599.4, -4763.4, -18.22], [-6599.8, -4772.4, -18.02]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6603.9, -4763.2, -18.22], [-6603.6, -4754.3, -18.4], [-6599.1, -4754.4, -18.4], [-6599.4, -4763.4, -18.22]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6603.6, -4754.3, -18.4], [-6603.4, -4745.3, -18.59], [-6598.9, -4745.4, -18.59], [-6599.1, -4754.4, -18.4]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6603.4, -4745.3, -18.59], [-6603.1, -4736.4, -18.73], [-6598.6, -4736.5, -18.73], [-6598.9, -4745.4, -18.59]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6603.1, -4736.4, -18.73], [-6603, -4727.4, -18.81], [-6598.5, -4727.5, -18.81], [-6598.6, -4736.5, -18.73]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6603, -4727.4, -18.81], [-6602.8, -4718.4, -18.81], [-6598.3, -4718.5, -18.81], [-6598.5, -4727.5, -18.81]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6602.8, -4718.4, -18.81], [-6602.6, -4709.5, -18.85], [-6598.1, -4709.5, -18.85], [-6598.3, -4718.5, -18.81]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6602.6, -4709.5, -18.85], [-6602.5, -4700.5, -18.96], [-6598, -4700.6, -18.96], [-6598.1, -4709.5, -18.85]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6602.5, -4700.5, -18.96], [-6602.4, -4691.6, -19.08], [-6597.9, -4691.6, -19.08], [-6598, -4700.6, -18.96]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6602.4, -4691.6, -19.08], [-6602.4, -4682.6, -19.2], [-6597.9, -4682.6, -19.2], [-6597.9, -4691.6, -19.08]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6602.4, -4682.6, -19.2], [-6602.4, -4673.7, -19.31], [-6597.9, -4673.6, -19.31], [-6597.9, -4682.6, -19.2]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6602.4, -4673.7, -19.31], [-6602.6, -4664.7, -19.43], [-6598.1, -4664.6, -19.43], [-6597.9, -4673.6, -19.31]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6602.6, -4664.7, -19.43], [-6602.8, -4655.8, -19.55], [-6598.3, -4655.6, -19.55], [-6598.1, -4664.6, -19.43]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6602.8, -4655.8, -19.55], [-6603.1, -4646.8, -19.67], [-6598.6, -4646.6, -19.67], [-6598.3, -4655.6, -19.55]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6603.1, -4646.8, -19.67], [-6603.5, -4637.9, -19.81], [-6599, -4637.6, -19.81], [-6598.6, -4646.6, -19.67]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6603.5, -4637.9, -19.81], [-6604.1, -4629, -19.97], [-6599.6, -4628.7, -19.97], [-6599, -4637.6, -19.81]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6604.1, -4629, -19.97], [-6604.8, -4620.1, -20.12], [-6600.3, -4619.7, -20.12], [-6599.6, -4628.7, -19.97]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6604.8, -4620.1, -20.12], [-6605.5, -4611.1, -20.28], [-6601.1, -4610.7, -20.28], [-6600.3, -4619.7, -20.12]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6605.5, -4611.1, -20.28], [-6606.4, -4602.3, -20.43], [-6602, -4601.8, -20.43], [-6601.1, -4610.7, -20.28]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6606.4, -4602.3, -20.43], [-6607.5, -4593.4, -20.59], [-6603, -4592.8, -20.59], [-6602, -4601.8, -20.43]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6607.5, -4593.4, -20.59], [-6608.6, -4584.5, -20.78], [-6604.2, -4583.9, -20.78], [-6603, -4592.8, -20.59]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6608.6, -4584.5, -20.78], [-6610.1, -4575.7, -20.97], [-6605.6, -4575, -20.97], [-6604.2, -4583.9, -20.78]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6610.1, -4575.7, -20.97], [-6611.6, -4566.9, -21.15], [-6607.2, -4566.1, -21.15], [-6605.6, -4575, -20.97]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6611.6, -4566.9, -21.15], [-6613.4, -4558.2, -21.33], [-6609, -4557.2, -21.33], [-6607.2, -4566.1, -21.15]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6613.4, -4558.2, -21.33], [-6615.4, -4549.6, -21.51], [-6611.1, -4548.4, -21.51], [-6609, -4557.2, -21.33]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6615.4, -4549.6, -21.51], [-6618, -4541.3, -21.69], [-6613.8, -4539.6, -21.69], [-6611.1, -4548.4, -21.51]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6618, -4541.3, -21.69], [-6621.8, -4533.7, -21.85], [-6618.1, -4531.1, -21.85], [-6613.8, -4539.6, -21.69]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6621.8, -4533.7, -21.85], [-6627.2, -4527.8, -21.97], [-6624.6, -4524.2, -21.97], [-6618.1, -4531.1, -21.85]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6627.2, -4527.8, -21.97], [-6634.8, -4524.1, -22.03], [-6633, -4520, -22.03], [-6624.6, -4524.2, -21.97]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6634.8, -4524.1, -22.03], [-6643.1, -4521, -22.07], [-6641.6, -4516.7, -22.07], [-6633, -4520, -22.03]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6643.1, -4521, -22.07], [-6651.5, -4518.4, -22.1], [-6650.3, -4514.1, -22.1], [-6641.6, -4516.7, -22.07]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6651.5, -4518.4, -22.1], [-6660.1, -4516, -22.13], [-6658.9, -4511.6, -22.13], [-6650.3, -4514.1, -22.1]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6660.1, -4516, -22.13], [-6668.7, -4513.7, -22.17], [-6667.7, -4509.3, -22.17], [-6658.9, -4511.6, -22.13]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6668.7, -4513.7, -22.17], [-6677.4, -4511.7, -22.21], [-6676.5, -4507.3, -22.21], [-6667.7, -4509.3, -22.17]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6677.4, -4511.7, -22.21], [-6686.2, -4510, -22.25], [-6685.3, -4505.6, -22.25], [-6676.5, -4507.3, -22.21]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6686.2, -4510, -22.25], [-6694.9, -4508.4, -22.29], [-6694.2, -4504, -22.29], [-6685.3, -4505.6, -22.25]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6694.9, -4508.4, -22.29], [-6703.8, -4507.1, -22.31], [-6703.1, -4502.7, -22.31], [-6694.2, -4504, -22.29]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6703.8, -4507.1, -22.31], [-6712.6, -4505.8, -22.34], [-6712, -4501.4, -22.34], [-6703.1, -4502.7, -22.31]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6712.6, -4505.8, -22.34], [-6721.5, -4504.7, -22.36], [-6721, -4500.2, -22.36], [-6712, -4501.4, -22.34]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6721.5, -4504.7, -22.36], [-6730.4, -4503.7, -22.36], [-6729.9, -4499.2, -22.36], [-6721, -4500.2, -22.36]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6730.4, -4503.7, -22.36], [-6739.3, -4502.8, -22.36], [-6738.8, -4498.3, -22.36], [-6729.9, -4499.2, -22.36]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6739.3, -4502.8, -22.36], [-6748.2, -4501.9, -22.36], [-6747.8, -4497.4, -22.36], [-6738.8, -4498.3, -22.36]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6748.2, -4501.9, -22.36], [-6757.1, -4501.2, -22.36], [-6756.8, -4496.7, -22.36], [-6747.8, -4497.4, -22.36]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6757.1, -4501.2, -22.36], [-6766.1, -4500.5, -22.36], [-6765.7, -4496, -22.36], [-6756.8, -4496.7, -22.36]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6766.1, -4500.5, -22.36], [-6775, -4499.8, -22.36], [-6774.6, -4495.3, -22.36], [-6765.7, -4496, -22.36]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6775, -4499.8, -22.36], [-6783.9, -4499.1, -22.36], [-6783.6, -4494.6, -22.36], [-6774.6, -4495.3, -22.36]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6783.9, -4499.1, -22.36], [-6792.9, -4498.4, -22.36], [-6792.5, -4493.9, -22.36], [-6783.6, -4494.6, -22.36]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6792.9, -4498.4, -22.36], [-6801.8, -4497.7, -22.36], [-6801.5, -4493.2, -22.36], [-6792.5, -4493.9, -22.36]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6801.8, -4497.7, -22.36], [-6810.8, -4497, -22.36], [-6810.4, -4492.5, -22.36], [-6801.5, -4493.2, -22.36]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6810.8, -4497, -22.36], [-6819.7, -4496.4, -22.36], [-6819.4, -4491.9, -22.36], [-6810.4, -4492.5, -22.36]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6819.7, -4496.4, -22.36], [-6828.7, -4495.7, -22.36], [-6828.3, -4491.2, -22.36], [-6819.4, -4491.9, -22.36]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6828.7, -4495.7, -22.36], [-6837.6, -4495, -22.36], [-6837.3, -4490.6, -22.36], [-6828.3, -4491.2, -22.36]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6837.6, -4495, -22.36], [-6846.6, -4494.4, -22.36], [-6846.2, -4489.9, -22.36], [-6837.3, -4490.6, -22.36]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6846.6, -4494.4, -22.36], [-6855.6, -4493.4, -22.36], [-6855, -4489, -22.36], [-6846.2, -4489.9, -22.36]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6855.6, -4493.4, -22.36], [-6864.8, -4491.6, -22.36], [-6863.4, -4487.4, -22.36], [-6855, -4489, -22.36]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6864.8, -4491.6, -22.36], [-6873.4, -4487.2, -22.36], [-6870.6, -4483.7, -22.36], [-6863.4, -4487.4, -22.36]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6873.4, -4487.2, -22.36], [-6879.5, -4479.4, -22.36], [-6875.4, -4477.6, -22.36], [-6870.6, -4483.7, -22.36]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6879.5, -4479.4, -22.36], [-6880.8, -4469.7, -22.36], [-6876.3, -4469.6, -22.36], [-6875.4, -4477.6, -22.36]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6880.8, -4469.7, -22.36], [-6880.3, -4460.5, -22.36], [-6875.8, -4460.9, -22.36], [-6876.3, -4469.6, -22.36]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6880.3, -4460.5, -22.36], [-6879.4, -4451.5, -22.36], [-6874.9, -4452, -22.36], [-6875.8, -4460.9, -22.36]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6879.4, -4451.5, -22.36], [-6878.4, -4442.6, -22.41], [-6873.9, -4443.1, -22.41], [-6874.9, -4452, -22.36]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6878.4, -4442.6, -22.41], [-6877.4, -4433.7, -22.58], [-6872.9, -4434.2, -22.58], [-6873.9, -4443.1, -22.41]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6877.4, -4433.7, -22.58], [-6876.3, -4424.8, -22.77], [-6871.8, -4425.3, -22.77], [-6872.9, -4434.2, -22.58]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6876.3, -4424.8, -22.77], [-6875.2, -4415.8, -22.97], [-6870.8, -4416.4, -22.97], [-6871.8, -4425.3, -22.77]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6875.2, -4415.8, -22.97], [-6874.1, -4406.9, -23.17], [-6869.7, -4407.5, -23.17], [-6870.8, -4416.4, -22.97]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6874.1, -4406.9, -23.17], [-6873, -4398, -23.36], [-6868.6, -4398.6, -23.36], [-6869.7, -4407.5, -23.17]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6873, -4398, -23.36], [-6871.9, -4389.1, -23.55], [-6867.5, -4389.7, -23.55], [-6868.6, -4398.6, -23.36]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6871.9, -4389.1, -23.55], [-6870.8, -4380.2, -23.69], [-6866.4, -4380.8, -23.69], [-6867.5, -4389.7, -23.55]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6870.8, -4380.2, -23.69], [-6869.7, -4371.3, -23.8], [-6865.3, -4371.9, -23.8], [-6866.4, -4380.8, -23.69]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6869.7, -4371.3, -23.8], [-6868.6, -4362.4, -23.93], [-6864.1, -4363, -23.93], [-6865.3, -4371.9, -23.8]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6868.6, -4362.4, -23.93], [-6867.5, -4353.5, -24.05], [-6863.1, -4354.1, -24.05], [-6864.1, -4363, -23.93]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6867.5, -4353.5, -24.05], [-6866.5, -4344.6, -24.18], [-6862, -4345.2, -24.18], [-6863.1, -4354.1, -24.05]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6866.5, -4344.6, -24.18], [-6865.4, -4335.7, -24.3], [-6860.9, -4336.3, -24.3], [-6862, -4345.2, -24.18]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6865.4, -4335.7, -24.3], [-6864.3, -4326.8, -24.43], [-6859.9, -4327.3, -24.43], [-6860.9, -4336.3, -24.3]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6864.3, -4326.8, -24.43], [-6863.3, -4317.9, -24.54], [-6858.9, -4318.4, -24.54], [-6859.9, -4327.3, -24.43]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6863.3, -4317.9, -24.54], [-6862.3, -4309, -24.62], [-6857.9, -4309.5, -24.62], [-6858.9, -4318.4, -24.54]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6862.3, -4309, -24.62], [-6861.4, -4300.1, -24.63], [-6856.9, -4300.5, -24.63], [-6857.9, -4309.5, -24.62]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6861.4, -4300.1, -24.63], [-6860.7, -4291.2, -24.63], [-6856.2, -4291.6, -24.63], [-6856.9, -4300.5, -24.63]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6860.7, -4291.2, -24.63], [-6859.9, -4282.3, -24.64], [-6855.5, -4282.6, -24.64], [-6856.2, -4291.6, -24.63]] }, // [경복궁]
+  { name: "경복궁 물길", pts: [[-6859.9, -4282.3, -24.64], [-6859.2, -4273.3, -24.64], [-6854.8, -4273.7, -24.64], [-6855.5, -4282.6, -24.64]] }, // [경복궁]
 ];
 
 // 교차로 구역 — 신금호역 교차로처럼 도로 여러 개가 넓게 모이는 복잡한 다지 교차로를 하나의 구역으로 묶는다.
@@ -2691,10 +2971,14 @@ export const FILL_ZONES = [
 // pts 는 PLACES 와 같은 raw 좌표다. 맵 에디터에서 그려 넣고 고칠 수 있다.
 // ※ 아래 경복궁 구역은 건물 좌표에서 어림잡아 넣은 출발점이다 — 에디터에서 실제 모델에 맞춰 다듬으면 된다.
 export const GROUND_ZONES = [
-  { name: "광화문 앞마당", kind: "dirt", pts: [[-6600, -3700], [-6465, -3700], [-6465, -3872], [-6600, -3872]] },
-  { name: "흥례문 앞마당", kind: "dirt", pts: [[-6604.4, -3886.9], [-6464.7, -3886.2], [-6461.1, -3998.9], [-6603.7, -3999.3]] },
-  { name: "근정전 조정(박석)", kind: "bakseok", pts: [[-6611.4, -4013.5], [-6451.4, -4012.8], [-6448.7, -4199.7], [-6605.5, -4201.7]] },
   { name: "용산국제업무지구 빈터", kind: "dirt", pts: [[-8400, 4082], [-8342, 4120], [-8330, 4150], [-8420, 4203], [-8505, 4270], [-8655, 4385], [-8650, 4440], [-8620, 4500], [-8790, 4770], [-9150, 5050], [-9420, 5000], [-9400, 4200], [-9000, 4060], [-8700, 4045]] },
+  { name: "광화문 안마당", kind: "dirt", pts: [[-6628.5, -3708.4], [-6457.7, -3700.2], [-6449.9, -3864], [-6620.7, -3872.2]] }, // [경복궁]
+  { name: "흥례문 마당 남쪽", kind: "dirt", pts: [[-6612.4, -3887.3], [-6456.6, -3879.9], [-6454.7, -3918.8], [-6610.6, -3926.3]] }, // [경복궁]
+  { name: "흥례문 마당 북쪽", kind: "dirt", pts: [[-6609.5, -3948.3], [-6453.7, -3940.8], [-6450.6, -4004.2], [-6606.5, -4011.7]] }, // [경복궁]
+  { name: "근정전 조정(박석)", kind: "bakseok", pts: [[-6605.9, -4024.2], [-6449.5, -4016.7], [-6440.4, -4207.9], [-6596.7, -4215.5]] }, // [경복궁]
+  { name: "사정전 마당", kind: "dirt", pts: [[-6590.5, -4228.7], [-6445.2, -4221.7], [-6443, -4268.1], [-6588.3, -4275.1]] }, // [경복궁]
+  { name: "강녕전 마당", kind: "dirt", pts: [[-6587.8, -4285.1], [-6442, -4278.1], [-6438.6, -4348], [-6584.5, -4355]] }, // [경복궁]
+  { name: "교태전 마당", kind: "dirt", pts: [[-6584, -4365], [-6467.1, -4359.4], [-6465.9, -4384.4], [-6582.8, -4390]] }, // [경복궁]
 ];
 
 // 선로(기찻길) — pts(raw m)를 지나는 곡선, tracks=선로 수, gap=선로 간격, width=자갈 바닥 전체 폭(없으면 자동),

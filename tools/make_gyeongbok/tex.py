@@ -1,0 +1,114 @@
+"""무늬 그림(사진을 보고 다시 그린 것). 이름 → dict(tex, t=(가로 m, 세로 m))"""
+import random, math
+from PIL import Image, ImageDraw, ImageFont, ImageFilter
+import numpy as np
+R = random.Random(7)
+def new(w, h, c): im = Image.new('RGB', (w, h), c); return im, ImageDraw.Draw(im)
+def noise(im, a=9, seed=1, blur=0):
+    r = np.random.default_rng(seed); n = r.normal(0, a, (im.height, im.width, 1)); x = np.asarray(im).astype(float) + n
+    return Image.fromarray(x.clip(0, 255).astype('u1'))
+def mix(c, d): return tuple(max(0, min(255, v + d)) for v in c)
+def stones(w, h, rows, wmin, wmax, cols, joint, lw, jit=0, var=14):
+    im, d = new(w, h, joint); y = 0; hs = [h / rows] * rows if isinstance(rows, int) else [r * h for r in rows]
+    for rh in hs:
+        ws = []
+        while sum(ws) < w - wmin / 2: ws.append(R.uniform(wmin, wmax))
+        k = w / sum(ws); x = -R.random() * wmax
+        for ww in (v * k for v in ws):
+            c = mix(R.choice(cols), R.randint(-var, var)); J = [R.uniform(0, jit) for _ in range(8)]
+            for a in (x, x + w):   # 좌우가 이어지게 두 번
+                q = [(a + lw + J[0], y + lw + J[1]), (a + ww - lw - J[2], y + lw + J[3]), (a + ww - lw - J[4], y + rh - lw - J[5]), (a + lw + J[6], y + rh - lw - J[7])]
+                d.polygon(q, fill=c); d.line([q[0], q[1]], fill=mix(c, 16), width=2); d.line([q[3], q[2]], fill=mix(c, -18), width=2)
+            x += ww
+        y += rh
+    return im
+RED, RED2, PINK, GRN, GRN2 = (128, 46, 38), (104, 34, 30), (170, 86, 80), (70, 116, 92), (38, 58, 46)
+def lattice(d, x0, y0, x1, y1, step=7, bg=(34, 44, 38), ln=(78, 104, 84)):
+    d.rectangle([x0, y0, x1, y1], fill=bg)
+    for x in np.arange(x0, x1, step): d.line([x, y0, x, y1], fill=ln)
+    for y in np.arange(y0, y1, step): d.line([x0, y, x1, y], fill=ln)
+    d.rectangle([x0, y0, x1, y1], outline=(96, 124, 98), width=4)
+def beam(d, w, y0, y1):       # 단청 창방
+    d.rectangle([0, y0, w, y1], fill=GRN); h = y1 - y0
+    for x in (0, w):
+        for k, c in enumerate([(196, 110, 84), (224, 196, 160), (60, 86, 120), (150, 56, 44)]):
+            r = 46 - k * 10; d.ellipse([x - r, (y0 + y1) / 2 - h * .42 * (1 - k * .16), x + r, (y0 + y1) / 2 + h * .42 * (1 - k * .16)], fill=c)
+    d.line([0, y0, w, y0], fill=(40, 70, 56), width=3); d.line([0, y1, w, y1], fill=(40, 70, 56), width=3)
+def lower_wall(im, y0, y1, w):   # 화방벽: 아래 네모돌, 위 회색 벽돌
+    h = y1 - y0; m = int(h * .52)
+    b = stones(w, m, 9, 40, 58, [(150, 132, 116), (140, 124, 110), (158, 140, 122)], (206, 196, 180), 1.6); im.paste(b, (0, y0 + 12))
+    s = stones(w, h - m - 12, 5, 44, 66, [(158, 142, 126), (146, 130, 116), (168, 152, 134)], (216, 208, 194), 3, 1.5); im.paste(s, (0, y0 + 12 + m))
+    ImageDraw.Draw(im).rectangle([0, y0, w, y0 + 14], fill=(196, 184, 164))
+def bay(kind):                 # 행각 한 칸 512×448 = 3.9 × 3.4m
+    w, h = 512, 448; im, d = new(w, h, PINK); beam(d, w, 0, 44); d.rectangle([0, 44, w, 58], fill=RED)
+    if kind in ('lat', 'oct'):
+        y1 = 214; d.rectangle([0, 58, w, y1], fill=(158, 74, 68)); d.rectangle([0, y1 - 16, w, y1 + 6], fill=RED)
+        if kind == 'lat':
+            lattice(d, 128, 68, w - 128, y1 - 22)
+            for a in (30, w - 118): d.rectangle([a, 68, a + 88, y1 - 22], fill=(172, 84, 76), outline=RED2, width=4)
+        else:
+            c = 26; x0, x1, a, b = 110, w - 110, 82, y1 - 34; P = [(x0 + c, a), (x1 - c, a), (x1, a + c), (x1, b - c), (x1 - c, b), (x0 + c, b), (x0, b - c), (x0, a + c)]; d.polygon(P, fill=(40, 52, 44))
+            m = Image.new('L', im.size, 0); ImageDraw.Draw(m).polygon(P, fill=255); l, e = new(w, h, (36, 48, 40)); [e.line([x, 0, x, h], fill=(84, 110, 88)) for x in range(0, w, 9)]; [e.line([0, y, w, y], fill=(84, 110, 88)) for y in range(0, h, 9)]; im.paste(l, (0, 0), m); d.line(P + [P[0]], fill=(74, 100, 78), width=8)
+        lower_wall(im, y1 + 6, h, w)
+    elif kind == 'latw':       # 사정문 행각: 넓은 살창
+        y1 = 190; d.rectangle([0, 58, w, y1], fill=RED); lattice(d, 44, 66, w / 2 - 3, y1 - 14); lattice(d, w / 2 + 3, 66, w - 44, y1 - 14); d.rectangle([0, y1 - 8, w, y1 + 8], fill=(150, 58, 46)); lower_wall(im, y1 + 8, h, w)
+    elif kind == 'in':         # 안쪽 판벽 + 작은 살창
+        d.rectangle([0, 58, w, h], fill=(122, 48, 42)); lattice(d, 190, 84, w - 190, 160, 8)
+        for a in (24, 190, w - 178): d.rectangle([a, 190, a + 154, h - 24], outline=RED2, width=5)
+        for a in (24, w - 178): d.rectangle([a, 78, a + 154, 176], outline=RED2, width=5)
+        d.rectangle([0, 176, w, 190], fill=RED2); d.rectangle([0, h - 22, w, h], fill=(150, 140, 126))
+    for x in (0, w - 16): d.rectangle([x, 44, x + 16, h], fill=RED)
+    return noise(im, 6)
+def roof():                    # 기와 바탕(골) — 세로로 겹침 줄
+    im, d = new(128, 256, (52, 56, 60))
+    for y in range(0, 256, 16): c = R.randint(-8, 8); d.rectangle([0, y, 128, y + 15], fill=mix((56, 60, 64), c)); d.line([0, y, 128, y], fill=(30, 32, 35), width=3)
+    return noise(im, 7)
+def rib():
+    im, d = new(64, 256, (84, 88, 92))
+    for y in range(0, 256, 21): c = R.randint(-14, 16); d.rectangle([0, y, 64, y + 20], fill=mix((86, 90, 93), c)); d.line([0, y, 64, y], fill=(48, 50, 54), width=3)
+    return noise(im, 8)
+def rafter():                  # 처마 밑: 서까래(붉은 끝, 초록 몸)
+    im, d = new(256, 128, (96, 58, 46))
+    for x in range(0, 256, 64): d.rectangle([x + 14, 0, x + 50, 128], fill=(74, 118, 94)); d.rectangle([x + 14, 100, x + 50, 128], fill=(178, 92, 72)); d.line([x + 20, 0, x + 20, 128], fill=(110, 150, 122), width=4)
+    return noise(im, 6)
+def mak():                     # 막새(처마 끝)
+    im, d = new(256, 64, (44, 47, 51))
+    for x in range(0, 256, 64): d.ellipse([x + 10, 4, x + 54, 48], fill=(104, 108, 112), outline=(60, 63, 67), width=4); d.arc([x - 22, -10, x + 22, 60], 20, 160, fill=(82, 86, 90), width=9)
+    return im
+def wallbrick(): return noise(stones(512, 128, 8, 60, 76, [(158, 92, 74), (148, 82, 66), (168, 104, 84)], (206, 196, 184), 3), 6)       # 붉은 벽돌 담
+def wallstone(): return noise(stones(512, 256, 6, 56, 84, [(150, 146, 140), (140, 136, 130), (160, 156, 148)], (214, 210, 202), 3.5, 2), 7)  # 사괴석 담
+def ashlar(): return noise(stones(512, 256, [.27, .25, .25, .23], 110, 210, [(178, 168, 152), (166, 158, 144), (188, 178, 162)], (104, 98, 88), 2.2, 2), 9)  # 장대석(연못 벽)
+def rubble(): return noise(stones(512, 256, 6, 40, 90, [(150, 144, 132), (134, 128, 118), (162, 154, 142)], (78, 74, 66), 3, 5), 10)
+def slab(): return noise(stones(512, 512, 6, 120, 190, [(186, 180, 168), (176, 170, 160), (196, 188, 176)], (118, 112, 102), 2.6, 2), 8)    # 다리 바닥 돌
+def brickfloor(): return noise(stones(512, 512, 12, 42.67, 42.67, [(98, 108, 120), (90, 100, 112), (106, 114, 124)], (70, 74, 80), 1.6, 0, 9), 6)
+def granite(): return noise(new(128, 128, (188, 180, 168))[0], 12)
+def grass():
+    im, d = new(256, 256, (118, 128, 72))
+    for _ in range(2600): x, y = R.random() * 256, R.random() * 256; c = R.choice([(98, 116, 60), (140, 142, 84), (112, 132, 66), (150, 140, 92)]); d.line([x, y, x + R.uniform(-3, 3), y - R.uniform(2, 6)], fill=c)
+    return im
+def water():
+    r = np.random.default_rng(3); n = np.asarray(Image.fromarray((r.random((16, 16)) * 255).astype('u1')).resize((256, 256), 3)).astype(float); n = (n + np.roll(n, 128, 0) + np.roll(n, 128, 1)) / 3
+    return Image.fromarray(np.stack([62 + n * .10, 92 + n * .12, 86 + n * .13], -1).clip(0, 255).astype('u1'))
+def leaf():
+    im, d = new(128, 128, (150, 150, 150))
+    for _ in range(900): x, y = R.random() * 128, R.random() * 128; v = R.randint(90, 230); d.ellipse([x, y, x + 5, y + 4], fill=(v, v, v))
+    return im
+RANK = ['正一品', '從一品', '正二品', '從二品', '正三品', '從三品', '正四品', '正五品', '正六品', '正七品', '正八品', '正九品']
+def ranks():
+    im, d = new(768, 192, (170, 164, 152)); im = noise(im, 10); d = ImageDraw.Draw(im); F = ImageFont.truetype('/usr/share/fonts/opentype/noto/NotoSerifCJK-Bold.ttc', 44)
+    for i, t in enumerate(RANK):
+        for j, c in enumerate(t): d.text((i * 64 + 32, 34 + j * 56), c, font=F, fill=(58, 54, 48), anchor='mm')
+    return im
+def door():
+    im, d = new(256, 256, (120, 40, 34))
+    for x in range(0, 256, 32): d.line([x, 0, x, 256], fill=(84, 26, 22), width=3)
+    for y in (24, 128, 226): d.rectangle([0, y - 8, 256, y + 8], fill=(104, 32, 28)); [d.ellipse([x + 12, y - 4, x + 20, y + 4], fill=(40, 34, 32)) for x in range(0, 256, 32)]
+    return noise(im, 6)
+def mats():
+    M = lambda t, s, **k: dict(tex=t, t=s, **k)
+    return dict(
+        lat=M(bay('lat'), (3.9, 3.4)), oct=M(bay('oct'), (3.9, 3.4)), latw=M(bay('latw'), (3.9, 3.4)), inn=M(bay('in'), (3.9, 3.4)),
+        roof=M(roof(), (1, 2.6), rough=.8), rib=M(rib(), (.5, 2.6), rough=.75), rafter=M(rafter(), (1.44, 1.4), two=True), mak=M(mak(), (1.44, .36), rough=.8),
+        brick=M(wallbrick(), (3.2, .8)), wstone=M(wallstone(), (3.4, 1.7)), ashlar=M(ashlar(), (4.4, 2.2)), rubble=M(rubble(), (3.2, 1.6)), slab=M(slab(), (4.6, 4.6)), bfloor=M(brickfloor(), (3.6, 3.6)),
+        gran=M(granite(), (1.5, 1.5)), grass=M(grass(), (3, 3), rough=1), water=M(water(), (14, 14), rough=.12, metal=.05), wshal=dict(M(water(), (9, 9), rough=.1), alpha=.55), leaf=M(leaf(), (2, 2), rough=1), rank=M(ranks(), (1, 1)), door=M(door(), (2, 2)),
+        paint=dict(rough=.85), dark=dict(col='#17181a', rough=1))
