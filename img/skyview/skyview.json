@@ -1433,19 +1433,19 @@
  },
  "models/place_경복궁_동궁담.glb": {
   "file": "img/skyview/place_경복궁_동궁담.webp",
-  "hash": "2534d78b12",
-  "minX": -35.306,
-  "minZ": -1.545,
-  "width": 71.093,
-  "depth": 8.887
+  "hash": "079102a3b2",
+  "minX": -34.281,
+  "minZ": -25.434,
+  "width": 70.067,
+  "depth": 40.781
  },
  "models/place_경복궁_동궁행각.glb": {
   "file": "img/skyview/place_경복궁_동궁행각.webp",
-  "hash": "d4ce144a4f",
+  "hash": "7bde5392f6",
   "minX": -41.506,
-  "minZ": -29.163,
+  "minZ": -29.164,
   "width": 81.091,
-  "depth": 64.619
+  "depth": 71.06
  },
  "models/place_경복궁_동십자각.glb": {
   "file": "img/skyview/place_경복궁_동십자각.webp",
@@ -1537,7 +1537,7 @@
  },
  "models/place_경복궁_소주방담.glb": {
   "file": "img/skyview/place_경복궁_소주방담.webp",
-  "hash": "fd477502b5",
+  "hash": "d64711630d",
   "minX": -33.704,
   "minZ": -1.222,
   "width": 66.522,
@@ -1545,7 +1545,7 @@
  },
  "models/place_경복궁_소주방행각.glb": {
   "file": "img/skyview/place_경복궁_소주방행각.webp",
-  "hash": "10cf0b94ed",
+  "hash": "b939325d78",
   "minX": -33.173,
   "minZ": -29.645,
   "width": 69.807,
@@ -1729,7 +1729,7 @@
  },
  "models/place_경복궁_자경전담.glb": {
   "file": "img/skyview/place_경복궁_자경전담.webp",
-  "hash": "380dcf473e",
+  "hash": "fbe02073c0",
   "minX": -35.199,
   "minZ": -11.227,
   "width": 67.899,
@@ -2017,7 +2017,7 @@
  },
  "models/place_경복궁_흥복전담.glb": {
   "file": "img/skyview/place_경복궁_흥복전담.webp",
-  "hash": "b9b8fc2d92",
+  "hash": "480e3919ba",
   "minX": -25.328,
   "minZ": -27.028,
   "width": 88.732,
@@ -2025,11 +2025,11 @@
  },
  "models/place_경복궁_흥복전바깥행각.glb": {
   "file": "img/skyview/place_경복궁_흥복전바깥행각.webp",
-  "hash": "7750bc287d",
+  "hash": "c3f67ed079",
   "minX": -38.8,
-  "minZ": -29.429,
+  "minZ": -31.741,
   "width": 68.038,
-  "depth": 59.444
+  "depth": 61.748
  },
  "models/place_경복궁_흥복전행각.glb": {
   "file": "img/skyview/place_경복궁_흥복전행각.webp",
