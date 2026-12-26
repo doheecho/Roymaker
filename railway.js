@@ -143,6 +143,15 @@ const STATION_RAILS = {
       { from: 1, to: 1, side: "right", stopFrac: 0.5, path: [[-224.86, -83.94], [-57.03, -18.89], [110.8, 46.17]] },
     ] },
   // ▲ 이촌역
+  // ▼ 서빙고역(tools/make_seobinggo/apply_map.mjs가 넣는다): 경의중앙선 본선 2줄에 선다(바깥 옆 선로는 모양만)
+  "place_서빙고역.glb": { railY: 0.62, ends: [
+    { name: "서쪽 선로", dir: [-0.99908, 0.0429], tracks: [[-466.7, 17.04], [-466.44, 23.03]] },
+    { name: "동쪽 선로", dir: [0.99908, -0.0429], tracks: [[456.45, -22.6], [456.71, -16.61]] },
+  ], routes: [
+      { from: 0, to: 0, side: "left", stopFrac: 0.44048, path: [[-466.7, 17.04], [-60.07, -0.42], [456.45, -22.6]] },
+      { from: 1, to: 1, side: "right", stopFrac: 0.44048, path: [[-466.44, 23.03], [-59.82, 5.57], [456.71, -16.61]] },
+    ] },
+  // ▲ 서빙고역
 };
 export function railStationAnchors(places) {
   const out = [];
@@ -418,7 +427,7 @@ export function railTerrainShapes(plan, crossing = null) {
   for (let a = 0; crossing && a < n - 1; a++) {
     if (!crossing[a] || !crossing[a + 1] || deck[a] || deck[a + 1]) continue;
     let b = a + 1; while (b < n - 1 && b - a < 5 && crossing[b + 1] && !deck[b + 1]) b++;
-    const q = (k, u, h) => [...railSide(L.line[k], u), y[k] + h], sl = (k, d) => L.secs[k].l - d, sr = (k, d) => L.secs[k].r + d;
+    const q = (k, u, h) => [...railSide(L.line[k], u), y[k] + (crossing[k - 1] && crossing[k + 1] ? h : 0)], sl = (k, d) => L.secs[k].l - d, sr = (k, d) => L.secs[k].r + d;
     const add = (Q) => out.push({ name: "선로 건널목 터", pts: Q, walls: false, meta: { rail: true } });
     add([q(a, sl(a, 0.6), UP), q(b, sl(b, 0.6), UP), q(b, sr(b, 0.6), UP), q(a, sr(a, 0.6), UP)]);
     add([q(a, sl(a, RAMP), 0), q(b, sl(b, RAMP), 0), q(b, sl(b, 0.6), UP), q(a, sl(a, 0.6), UP)]); add([q(a, sr(a, 0.6), UP), q(b, sr(b, 0.6), UP), q(b, sr(b, RAMP), 0), q(a, sr(a, RAMP), 0)]);

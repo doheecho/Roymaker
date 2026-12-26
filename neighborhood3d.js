@@ -10,22 +10,22 @@ import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
 import { TOWN_LANES } from "./town_lanes.js?v=20261227s"; // 아파트 단지 안 차 길
-import * as MAP_DATA from "./map_data.js?v=20261231b";
+import * as MAP_DATA from "./map_data.js?v=20270101a";
 import { RIVERS, RIVER_BANK_ABOVE, RIVER_BED_BELOW } from "./river_data.js?v=20261227w";
 import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D, isElevatedRoad, roadOneway } from "./road_markings.js?v=20261226k";
-import { FENCE_TYPES, DEFAULT_FENCE_TYPE } from "./fence_types.js?v=20261231b";
+import { FENCE_TYPES, DEFAULT_FENCE_TYPE } from "./fence_types.js?v=20270101a";
 import { TERRAIN_ALIGN, TERRAIN_GLB_FILE, TERRAIN_EXTRA_GLB_FILES } from "./terrain_align.js?v=20261227c";
 import * as TS from "./terrain_shapes.js?v=20261228a";
 import { BG_HOUSES, BG_HOUSE_TINTS } from "./bg_houses_data.js?v=20261207a";
 import { buildBgHouses, bakeGlbGeometry } from "./bg_houses.js?v=20261212b";
-import { createCityFill } from "./city_fill.js?v=20261231b";
-import { PALACE_GARDEN } from "./palace_garden.js?v=20261231b"; // 경복궁 경내 나무·관목 자리
-import { createWalkCollision } from "./walk_collision.js?v=20261230f";
+import { createCityFill } from "./city_fill.js?v=20270101a";
+import { PALACE_GARDEN } from "./palace_garden.js?v=20270101a"; // 경복궁 경내 나무·관목 자리
+import { createWalkCollision } from "./walk_collision.js?v=20270101a";
 import { createGlbSurface } from "./glb_surface.js?v=20261228a";
 import { buildAptComplexes, getLowAptKit } from "./apt_complexes.js?v=20261220a";
-import * as RAIL from "./railway.js?v=20261231a";
-import { createTrainSystem, TRAIN_MODEL_SCALE } from "./trains.js?v=20261231b";
-import { createRailCrossingSystem } from "./rail_crossings.js?v=20261231b";
+import * as RAIL from "./railway.js?v=20270101a";
+import { createTrainSystem, TRAIN_MODEL_SCALE } from "./trains.js?v=20270101a";
+import { createRailCrossingSystem } from "./rail_crossings.js?v=20270101a";
 import { placeWalks } from "./glb_walks.js?v=20261224b";
 import { TOWN_BOXES, HANJIN_EDGE, hanjinWeight, hanjinGroundY, hanjinOuterY, hanjinInside, hanjinOutline, townEdgeHit, townFloorY, geumbukRegion } from "./hanjin_ground.js?v=20261227s"; // 행당한진타운·행당대림아파트 둘레 땅 높이
 
@@ -115,7 +115,7 @@ function loadOfficeKit() {
   ...FILL_ZONES.filter((z) => z.style === "oldapt").map((z, i) => ({ name: z.name || `구축 대단지 ${i + 1}`, style: "oldapt", seed: Number.isFinite(z.seed) ? z.seed : 200 + i, pts: z.pts })),
 ];
 
-const ASSET_VERSION = "20261231b";
+const ASSET_VERSION = "20270101a";
 // 캐릭터·동작 묶음 glb(char_*.glb)만 따로 올리는 버전 — 12월 12~13일에 자동 최적화로 파일이 바뀌었는데
 // 위 ASSET_VERSION이 그대로라 폰에 예전 파일이 캐시로 남을 수 있었다. 캐릭터 파일을 바꾸면 이것만 올린다.
 const CHAR_ASSET_VERSION = "20261222a";
@@ -3255,10 +3255,10 @@ function buildTerrainShapeWalls() {
     }
   };
   terrainShapes.forEach((S, si) => {
-    const slope = !S.walls && S.name.startsWith("경복궁") && S.name.endsWith("비탈"); // 터 둘레 흙 비탈: 옹벽은 없지만 비탈끼리 어긋난 틈은 흙 치마로 막는다
+    const slope = !S.walls && (S.name.startsWith("경복궁") && S.name.endsWith("비탈") || /^서빙고역 (?!지하차도)/.test(S.name) || S.name === "선로 건널목 터"); // 터 둘레 흙 비탈: 옹벽은 없지만 비탈끼리 어긋난 틈은 흙 치마로 막는다
     if (!S.walls && !slope) return;
     const isRiver = !!S.meta?.river;
-    const sealGap = !!S.meta?.rail || S.name.startsWith("왕십리역") || S.name.startsWith("서울역") || S.name.startsWith("응봉역") || S.name.startsWith("한남역") || S.name.startsWith("용산역") || S.name.startsWith("경복궁"); // 선로 터·왕십리역 둘레는 땅 이음매 틈을 땅 색 띠로 막는다
+    const sealGap = !!S.meta?.rail || S.name.startsWith("왕십리역") || S.name.startsWith("서울역") || S.name.startsWith("응봉역") || S.name.startsWith("한남역") || S.name.startsWith("용산역") || S.name.startsWith("경복궁") || S.name.startsWith("서빙고역") || slope; // 선로 터·왕십리역 둘레는 땅 이음매 틈을 땅 색 띠로 막는다
     // 경복궁 마당: 터끼리 1m 안팎으로 어긋나는 턱은 돌 옹벽 대신 흙 비탈로 보이게 마사토 색 치마만 두른다(연못·물길은 돌벽 그대로)
     const soil = S.name.startsWith("경복궁") && !/연못|금천|물길|계단/.test(S.name);
     const skirtOf = soil ? soilSkirt : skirt, minWall = slope ? Infinity : soil ? 1.7 * W : MIN;

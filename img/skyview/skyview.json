@@ -2863,6 +2863,30 @@
   "width": 60,
   "depth": 60.833
  },
+ "models/place_서빙고역.glb": {
+  "file": "img/skyview/place_서빙고역.webp",
+  "hash": "35c68bc2dd",
+  "minX": -466.905,
+  "minZ": -63.458,
+  "width": 923.819,
+  "depth": 180.433
+ },
+ "models/place_서빙고역_출구.glb": {
+  "file": "img/skyview/place_서빙고역_출구.webp",
+  "hash": "c0246abb11",
+  "minX": -0.343,
+  "minZ": -2.506,
+  "width": 0.75,
+  "depth": 5.083
+ },
+ "models/place_서빙고역앞.glb": {
+  "file": "img/skyview/place_서빙고역앞.webp",
+  "hash": "b44044ecdc",
+  "minX": -447.179,
+  "minZ": -89.077,
+  "width": 791.988,
+  "depth": 125.811
+ },
  "models/place_서울성동경찰서.glb": {
   "file": "img/skyview/place_서울성동경찰서.webp",
   "hash": "8065b63b36",
