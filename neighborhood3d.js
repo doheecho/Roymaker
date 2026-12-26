@@ -10,7 +10,7 @@ import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
 import { TOWN_LANES } from "./town_lanes.js?v=20261227s"; // 아파트 단지 안 차 길
-import * as MAP_DATA from "./map_data.js?v=20261230e";
+import * as MAP_DATA from "./map_data.js?v=20261230f";
 import { RIVERS, RIVER_BANK_ABOVE, RIVER_BED_BELOW } from "./river_data.js?v=20261227w";
 import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D, isElevatedRoad, roadOneway } from "./road_markings.js?v=20261226k";
 import { FENCE_TYPES, DEFAULT_FENCE_TYPE } from "./fence_types.js?v=20261224a";
@@ -18,9 +18,9 @@ import { TERRAIN_ALIGN, TERRAIN_GLB_FILE, TERRAIN_EXTRA_GLB_FILES } from "./terr
 import * as TS from "./terrain_shapes.js?v=20261228a";
 import { BG_HOUSES, BG_HOUSE_TINTS } from "./bg_houses_data.js?v=20261207a";
 import { buildBgHouses, bakeGlbGeometry } from "./bg_houses.js?v=20261212b";
-import { createCityFill } from "./city_fill.js?v=20261230e";
-import { PALACE_GARDEN } from "./palace_garden.js?v=20261230e"; // 경복궁 경내 나무·관목 자리
-import { createWalkCollision } from "./walk_collision.js?v=20261230e";
+import { createCityFill } from "./city_fill.js?v=20261230f";
+import { PALACE_GARDEN } from "./palace_garden.js?v=20261230f"; // 경복궁 경내 나무·관목 자리
+import { createWalkCollision } from "./walk_collision.js?v=20261230f";
 import { createGlbSurface } from "./glb_surface.js?v=20261228a";
 import { buildAptComplexes, getLowAptKit } from "./apt_complexes.js?v=20261220a";
 import * as RAIL from "./railway.js?v=20261228c";
@@ -114,7 +114,7 @@ function loadOfficeKit() {
   ...FILL_ZONES.filter((z) => z.style === "oldapt").map((z, i) => ({ name: z.name || `구축 대단지 ${i + 1}`, style: "oldapt", seed: Number.isFinite(z.seed) ? z.seed : 200 + i, pts: z.pts })),
 ];
 
-const ASSET_VERSION = "20261230e";
+const ASSET_VERSION = "20261230f";
 // 캐릭터·동작 묶음 glb(char_*.glb)만 따로 올리는 버전 — 12월 12~13일에 자동 최적화로 파일이 바뀌었는데
 // 위 ASSET_VERSION이 그대로라 폰에 예전 파일이 캐시로 남을 수 있었다. 캐릭터 파일을 바꾸면 이것만 올린다.
 const CHAR_ASSET_VERSION = "20261222a";

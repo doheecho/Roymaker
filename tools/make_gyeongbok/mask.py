@@ -30,6 +30,10 @@ def main(src):
     for P in [p or r[0] for p, r in ST.SITES.values()] + list(ST.MUSEUM.values()) + [ST.PARK]: pl(G, P, 0)          # 터·박물관·주차장엔 잔디 없음
     for P in ST.MUSEUM.values(): pl(B, P, 255)                                                                       # 파랑 = 회색 포장
     pl(G, [Y.HBW(*q) for q in ((-69, -4), (-53, -4), (-53, 18), (-69, 18))], 255); pl(G, [Y.HBW(-46, Y.HBG - 3), Y.HBW(-46, Y.HBG + 3), Y.HBW(-73, Y.HBG + 4.2), Y.HBW(-73, Y.HBG - 4.2)], 0)      # 선의문 앞 곧은 흙길(문 가운데에 맞춤)
+    # 동궁 남쪽 뜰: 솔숲은 흙바닥에 듬성한 풀, 동남쪽은 잔디밭(위성·거리뷰)
+    N_ = cv2.GaussianBlur(np.random.default_rng(3).normal(0, 1, (H, W)).astype('f4'), (0, 0), 4.5); N_ = (N_ - N_.mean()) / N_.std()
+    for P, t in ((ST.GROVE, .75), ([(157, -16), (212, -16), (212, 25), (157, 25)], .1)): a = np.zeros((H, W), 'u1'); pl(a, P, 255); G = np.where(a > 0, np.clip((N_ - t) * 420 + 60, 0, 255) * (a / 255.) + G * (1 - a / 255.), G).astype('u1')
+    pl(G, [(159, 26), (213, 26), (213, 61), (159, 61)], 255)
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../img/ground'); os.makedirs(out, exist_ok=True)
     cv2.imwrite(out + '/gyeongbok.png', np.dstack([B, I, G]), [cv2.IMWRITE_PNG_COMPRESSION, 9]); print(W, H, os.path.getsize(out + '/gyeongbok.png') // 1024, 'KB', '잔디', round((G[I > 128] > 128).mean(), 2))
 main(sys.argv[1])

@@ -28,6 +28,8 @@ def main(src):
     for _, runs in ST.DAM.values():                                            # 담 위에는 심지 않는다
         for pts, _g in runs:
             for a, c in zip(pts, pts[1:]): cv2.line(no, px(Y.L2R(*a)), px(Y.L2R(*c)), 255, round(7 / K))
+    gv = np.zeros((H, W), 'u1'); cv2.fillPoly(gv, [np.array([px(Y.L2R(*p)) for p in ST.GROVE])], 1); poly([Y.L2R(*p) for p in ((158, -20), (214, -20), (214, 61), (158, 61))])      # 동궁 남쪽: 솔숲 / 나무 없는 잔디밭
+    for x, z, *_ in ST.PINES: cv2.circle(no, px(Y.L2R(x, z)), round(9 / K), 255, -1)
     S = [(p[0], p[1]) for p in getattr(Y, 'STREAM', [])]
     for a, c in zip(S, S[1:]): cv2.line(no, px(a), px(c), 255, round(9 / K))
     import re                                                                  # 이미 선 건물
@@ -47,8 +49,9 @@ def main(src):
             fn(x, y); cv2.circle(occ, (int(x), int(y)), round(gap / K), 1, -1); n += 1
             if n >= lim: break
         return n
-    def t_(x, y): L = lum[y, x]; T.append((x, y, 1 if L < 58 + rng.normal(0, 7) else 0, rng.uniform(.8, 1.35)))
-    grass = cv2.erode(lawn.astype('u1'), e(round(1.2 / K))) > 0                 # 줄기는 풀밭에만(흙길·마당 한가운데 서지 않게)
+    def t_(x, y): L = lum[y, x]; T.append((x, y, 1 if L < 58 + rng.normal(0, 7) or (gv[y, x] and rng.random() < .75) else 0, rng.uniform(.8, 1.35)))
+    for x, z, s, k, _p in ST.PINES: q = Y.L2R(x, z); T.append(((q[0] - BOX[0]) / K - .5, (q[1] - BOX[1]) / K - .5, k, s))
+    grass = cv2.erode(lawn.astype('u1'), e(round(1.2 / K))) > 0; grass |= gv > 0                 # 줄기는 풀밭에만(흙길·마당 한가운데 서지 않게)
     n1 = scatter(ok & grass & (tree > 0), 9.2, t_, 4000)
     # 관목: 숲 밖 잔디의 가장자리(길가)
     er = cv2.erode(lawn.astype('u1'), e(round(2 / K))); er2 = cv2.erode(lawn.astype('u1'), e(round(5 / K))); edge = (er > 0) & (er2 == 0) & ok

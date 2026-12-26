@@ -48,7 +48,7 @@ place(nid('북쪽물길'), '북쪽물길', *Y.STREAM_O[:2], 'place_경복궁_북
 place(nid('향원정'), '향원정', *Y.HISLE[:2], 'place_경복궁_향원정', -Y.AX, note=' 섬 위(북쪽 계단이 취향교 쪽)')
 kx, kz, ku, _, ky = Y.chwi(); place(nid('취향교'), '취향교', kx, kz, 'place_경복궁_취향교', math.degrees(math.atan2(*ku)), f', y: {ky - Y.HY_BED:.2f}' + bk, ' 돌 교대가 있는 +Z 끝이 북쪽 물가')
 import sites as ST
-for n, (o_, _) in ST.DAM.items(): place(nid(n), n, *Y.L2R(*o_), 'place_경복궁_' + n, -Y.AX, nl, ' tools/make_gyeongbok')
+for n, (o_, _) in ST.DAM.items(): place(nid(n), n, *Y.L2R(*o_), 'place_경복궁_' + n, -Y.AX, (', doorReach: 1.3' if n == '동궁담' else '') + nl, ' tools/make_gyeongbok')
 q = 13.9 * 1.56; place(nid('취향교문'), '취향교문', kx + ku[0] * q, kz + ku[1] * q, 'place_경복궁_취향교문', math.degrees(math.atan2(*ku)), ', doorReach: 1.4' + nl, ' 북쪽 끝 일각문과 목책(통로가 다리 위까지 가면 물에 빠진다)')
 for n, (pad, rings) in ST.SITES.items():
     P = pad or [q for r in rings for q in r]; c = (sum(p[0] for p in P) / len(P), sum(p[1] for p in P) / len(P)); place(nid('터 ' + n) if ('터 ' + n) in old else nid(n + ' 터'), n + ' 터', *Y.L2R(*c), f'place_경복궁_터_{n.replace(chr(183), "")}', -Y.AX, ', noBox: true' + bk, ' 기단 윤곽만(건물 GLB가 오면 바꾼다)')
@@ -133,7 +133,7 @@ FX = [gx0 + (gx1 - gx0) * i / 18 for i in range(19)]; front = [(x, zend(x, 2, -.
 add('GROUND_ZONES', [f'  {{ name: "광화문 앞 광장 둘레", kind: "dirt", pts: [' + ', '.join(pt(Y.L2R(*q)) for q in [(gx0, 472), *front, (gx1, 472)]) + f'] }}, {TAG}'])     # 광장 모델과 보도 사이 틈
 lp = lambda x, z, h: (*Y.L2R(x, z), h)
 block = [lp(gx0, front[0][1], Y.H_GATE), lp(gx0, 470, Y.H_GATE), lp(-97, 470, Y.H_GATE), lp(-97, 448, Y.H_GATE), lp(-97, 287, Y.H_HR), lp(-97, 143, Y.H_GJM), lp(-89, 143, Y.H_GJ), lp(-89, -66, Y.H_GJ), lp(-83, -66, Y.H_SJ), lp(-83, -121, Y.H_GN), lp(-83, -200, Y.H_GN), lp(-90, -200, Y.H_GT), lp(-90, -267, Y.H_GT), lp(60, -267, Y.H_GT), lp(60, -200, Y.H_GT), lp(89, -200, Y.H_GN), lp(89, -66, Y.H_SJ), lp(95, -66, Y.H_GJ), lp(95, 143, Y.H_GJ), lp(101, 143, Y.H_GJM), lp(101, 287, Y.H_HR), lp(101, 448, Y.H_GATE), lp(101, 470, Y.H_GATE), lp(gx1, 470, Y.H_GATE), lp(gx1, front[-1][1], Y.H_GATE)]
-for n, P in (('경복궁 동궁', [lp(97, -27, Y.H_DG), lp(97, -116, Y.H_DG), lp(220, -116, Y.H_DG), lp(220, -27, Y.H_DG), lp(220, 60, Y.H_DS), lp(97, 60, Y.H_DS)]), ('경복궁 소주방', [lp(91.5, -133, Y.H_SO), lp(91.5, -187, Y.H_SO), lp(208, -187, Y.H_SO), lp(208, -133, Y.H_SO)]),
+for n, P in (('경복궁 동궁', [lp(95.2, -5, Y.H_DG), lp(95.2, -116, Y.H_DG), lp(220, -116, Y.H_DG), lp(220, -5, Y.H_DG), lp(220, 60, Y.H_DS), lp(95.2, 60, Y.H_DS)]), ('경복궁 소주방', [lp(91.5, -133, Y.H_SO), lp(91.5, -187, Y.H_SO), lp(208, -187, Y.H_SO), lp(208, -133, Y.H_SO)]),
              ('경복궁 생물방', [lp(134, -188, Y.H_SM), lp(134, -233, Y.H_SM), lp(208, -233, Y.H_SM), lp(208, -188, Y.H_SM)]), ('경복궁 자경전', [lp(96, -260, Y.H_JG), lp(96, -348, Y.H_JG), lp(188, -348, Y.H_JG), lp(188, -260, Y.H_JG)])): skirt(n, P, 14)
 skirt('경복궁 마당', block, 22, skip=lambda p: Y.R2L(*p[:2])[1] > min(front[0][1], front[-1][1]) - 1)
 bank = offs(Y.POND, 9); bank[1] = (Y.L2R(-83, Y.R2L(*bank[1])[1])); bank[2] = Y.L2R(-83, Y.R2L(*bank[2])[1]); bankh = [(*p, Y.H_POND) for p in bank]

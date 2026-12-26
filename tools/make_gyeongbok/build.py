@@ -107,9 +107,9 @@ def body(w, t0, t1, m0, m1, outer='lat', inner='open', gaps=(), door=(), found=-
     if m1 == 0: M.out('ashlar', [w.p(t1, -e, found), w.p(t1, e, found), w.p(t1, e, FL), w.p(t1, -e, FL)], w.p(t1 - 1, 0, 0))
     top = FL + w.y; rl = top * 2.6                               # 통로(문 자리) 앞뒤 경사 발판(거리뷰의 경성전 서쪽 통로·유화문 앞). 계단은 게임에서 벽으로 잡히기 쉽다
     for g0, g1 in gaps:
-        a_, b_ = g0 + .25, g1 - .25; ts = MT['slab']['t']
+        a_, b_ = g0 + .25, g1 - .25; rk = STY.get('ramp', 'slab'); ts = MT[rk]['t']
         for s in (-1, 1):
-            y0, u0, u1 = -w.y - .02, s * (e + rl), s * (e - .05); M.out('slab', [w.p(a_, u0, y0), w.p(b_, u0, y0), w.p(b_, u1, FL + .01), w.p(a_, u1, FL + .01)], w.p((a_ + b_) / 2, 0, -99), None, [(0, 0), ((b_ - a_) / ts[0], 0), ((b_ - a_) / ts[0], rl / ts[1]), (0, rl / ts[1])])
+            y0, u0, u1 = -w.y - .02, s * (e + rl), s * (e - .05); M.out(rk, [w.p(a_, u0, y0), w.p(b_, u0, y0), w.p(b_, u1, FL + .01), w.p(a_, u1, FL + .01)], w.p((a_ + b_) / 2, 0, -99), None, [(0, 0), ((b_ - a_) / ts[0], 0), ((b_ - a_) / ts[0], rl / ts[1]), (0, rl / ts[1])])
             for q, d in ((a_, -1), (b_, 1)): M.out('gran', [w.p(q, u0, y0), w.p(q, u1, y0), w.p(q, u1, FL + .01), w.p(q, u0, y0 + .001)], w.p(q - d, (u0 + u1) / 2, 0))
     wh = EH + .3
     def pillar(t, u, r=.17): p = w.p(t, u, 0); c = (p[0], p[2]); M.cyl('paint', c, FL + .16 + w.y, wh + w.y, r, n=7, col=STY['p']); M.obox('gran', c, (1, 0), .56, .56, FL + w.y, FL + .18 + w.y, taper=.8)
@@ -178,16 +178,33 @@ def chim(M, c, f, y0, y1, k='rbrick', w=.95, d=.62):           # 벽에 붙은 �
     M.obox('gran', c, f, w + .12, d + .12, y0 - 1.2, y0 + .3); M.obox(k, c, f, w, d, y0 + .3, y1); r = (-f[1], f[0])
     M.obox('gbrick', c, f, w * .72, d * .8, y1, y1 + .75); M.obox('paint', c, f, w * .95, d * 1.15, y1 + .75, y1 + .86, TL); M.obox('paint', c, f, w * .8, d * .9, y1 + .86, y1 + 1.05, TL2, taper=.5)
 def donggung():
-    """동궁: 자선당·비현각을 두른 행각(육덕문·중광문·덕성문·이모문 자리는 뚫음). 벽은 비현각 북동쪽 거리뷰"""
-    M, X, Z = frame('동궁행각'); low(3.3, 5.1); h = 2.65; g = lambda x, w=3.2: [(X(x) - w / 2, X(x) + w / 2)]; b = dict(bay=2.6)
-    ring(M, X(102), X(155.8), Z(-109.3), Z(-32), h, n=g(120), s=g(128.5)); hall(M, 'x', Z(-56), 1, h, X(102) + .6, X(155.8) - .6, 0, 0, ends=(0, 0), outer=DD, inner=DD, gaps=g(128.5), **b)
+    """동궁: 자선당·비현각을 두른 행각(육덕문·중광문·덕성문·이모문 자리는 뚫음). 북쪽 벽은 자선당 북서·비현각 북동 거리뷰, 남쪽은 중광문·이모문 앞 거리뷰"""
+    M, X, Z = frame('동궁행각'); low(3.3, 5.1); STY['ramp'] = 'plank'; h = 2.65; g = lambda x, w=3.2: [(X(x) - w / 2, X(x) + w / 2)]; b = dict(bay=2.6); o = -(h - 1.4)
+    def leaves(ax, c, sgn, k, hw, u0=o + .16, u1=o + 1.1):            # 방금 지은 채의 뚫린 칸에 열어 둔 문짝 두 장씩. hw = 칸 너비
+        w = Wing(M, ax, c, sgn, h)
+        for a, oc, t in OPEN:
+            if a == ax and abs(oc - c) < 1e-6:
+                for s in (-1, 1): e = t + s * (hw / 2 - .26); w.box(k, e - .035, e + .035, u0, u1, FL + .03, EH - .22)
+    def south(z, x0, x1, m, ends, n, gates, inner, k):                # 남쪽을 보는 채: n칸, gates = 문 칸 번호, 현판은 동쪽 문 칸. 앞에 낮은 장대석 단
+        bw = (x1 - x0) / n; at = lambda i: x0 + bw * (i + .5); w = Wing(M, 'x', z, -1, h)
+        hall(M, 'x', z, -1, h, x0, x1, *m, ends=ends, outer='dg', inner=inner, bay=bw, gaps=[(at(i) - bw / 2, at(i) + bw / 2) for i in gates]); leaves('x', z, -1, 'gdoor', bw)
+        t = at(gates[-1]); w.box('paint', t - .74, t + .74, o - .3, o - .25, 2.84, 3.4, WD, faces='nsewtb'); w.face(k, t - .7, t + .7, o - .31, 2.87, 3.37, -1, [(0, 0), (1, 0), (1, 1), (0, 1)])
+        q = sorted((at(i) - bw / 2 + .2, at(i) + bw / 2 - .2) for i in gates); xs = [x0 - m[0] * h, q[0][0], q[-1][1], x1 + (h if m[1] else 0)]
+        for a_, b_ in ((xs[0], xs[1]), (xs[2], xs[3])): w.box('gran', a_, b_, -(h + .15), -(h - .75), -.4, .13)
+    ring(M, X(102), X(155.8), Z(-109.3), Z(-32), h, 'nwe', n=g(120)); south(Z(-32), X(102), X(155.8), (1, -1), (1, 1), 15, (6, 7), 'dg', 'plq1')              # 중광문: 문 동쪽으로 창 일곱 칸
+    hall(M, 'x', Z(-56), 1, h, X(102) + .6, X(155.8) - .6, 0, 0, ends=(0, 0), outer=DD, inner='dg', gaps=g(128.5), **b)
     ring(M, X(168.5), X(215.4), Z(-110.5), Z(-60.3), h, n=g(197.5), s=g(198.5))
-    hall(M, 'z', X(215.4), -1, h, Z(-60.3) + .8, Z(-15), 0, 0, ends=(0, 1), outer='dg', inner=DD, **b); hall(M, 'x', Z(-41), -1, h, X(166.5), X(215.4) - .6, 0, 0, ends=(1, 0), outer=DD, inner=DD, gaps=g(194), **b)
+    hall(M, 'z', X(215.4), -1, h, Z(-60.3) + .8, Z(-15), 0, 0, ends=(0, 1), outer='dg', inner=['ddi', 'ddi', 'ddi4', 'ddi4', 'ddi', 'dgi', 'dgi', 'ddi4', 'ddi4', 'ddi', 'ddi'], **b)
+    south(Z(-41), X(166.5), X(215.4) - .6, (0, 0), (1, 0), 12, (5, 6), DD, 'plq2')                                          # 이모문: 서쪽 다섯 칸, 문 두 칸
     hall(M, 'x', Z(-59.6), 1, h, X(93.5), X(102) - .6, 0, 0, ends=(0, 0), outer='dg', inner='dg', gaps=[(X(97.7) - 1.6, X(97.7) + 1.6)], bay=2.7)                     # 자선당 서쪽 이음채
-    o = h - 1.4 + .42
+    # 서남쪽 모퉁이의 지붕 있는 문 둘(거리뷰): 중광문 앞길 어귀(동서로 드나듦)와 남쪽으로 나가는 문. 붉은 문짝이 바깥으로 열려 있다
+    low(3.35, 4.95); h = 2.5; o = -(h - 1.4)
+    for ax, c, a_, b_ in (('z', X(108.8), Z(-27.0), Z(-20.4)), ('x', Z(-9.5), X(95.0), X(101.5))):
+        hall(M, ax, c, 1, h, a_, b_, 0, 0, ends=(1, 1), outer='dg', inner='dg', gaps=[(a_, b_)], bay=9); leaves(ax, c, 1, 'door', b_ - a_, .0, 1.25)
+    low(3.3, 5.1); h = 2.65; o = h - 1.4 + .42
     for x, z in ((112.2, -109.3), (148, -109.3), (185, -110.5), (206, -110.5)): chim(M, (X(x), Z(z) - o), (1, 0), 0, EH + .75)
     for z in (-94, -76, -30): chim(M, (X(215.4) + o, Z(z)), (0, 1), 0, EH + .75)
-    print('통로', [(a, round((oc if a == 'z' else t) * S + Y.NEW['동궁행각'][0], 1), round((t if a == 'z' else oc) * S + Y.NEW['동궁행각'][1], 1)) for a, oc, t in OPEN]); low(); M.save(OUT + 'place_경복궁_동궁행각.glb')
+    print('통로', [(a, round((oc if a == 'z' else t) * S + Y.NEW['동궁행각'][0], 1), round((t if a == 'z' else oc) * S + Y.NEW['동궁행각'][1], 1)) for a, oc, t in OPEN]); style(DAN); low(); M.save(OUT + 'place_경복궁_동궁행각.glb')
 def sojubang():
     """소주방 남쪽·동쪽 행각 + 내소주방 동쪽에 붙은 채와 우물 마당(일반지도·골목 거리뷰)"""
     M, X, Z = frame('소주방행각'); low(3.4, 5.5); k = dict(outer='dg', inner=DD, bay=2.6); g = lambda x, w=3.4: (X(x) - w / 2, X(x) + w / 2)
@@ -242,7 +259,7 @@ def heungbok():
     M = Mesh(MT); OPEN.clear(); style(NAM); u = lambda v: v / S; low(3.35, 5.45); h = 3.2; B = 2.9; W, E, N = u(-39.5), u(40.4), u(-40.7); v0, v1, v2 = u(-24.7), u(4.2), u(41.5); L = lambda x, z: tuple(q / S for q in Y.HBL(x, z))
     def pat(n, base, **at): return [at.get(f'i{i}', base) for i in range(n)]
     nb = lambda a, b: max(1, round((b - a) / B))
-    hall(M, 'x', N, 1, h, W, E, 1, -1, outer=pat(nb(W, E), 'hbw', i5='hbd', i13='hbd'), inner='hbi', bay=B)
+    hall(M, 'x', N, 1, h, W, E, 1, -1, outer=pat(nb(W, E), 'hbn', i2='hbd', i14='hbd'), inner='hbi', bay=B)
     hall(M, 'z', W, 1, h, N, v0 + .3, 1, 0, ends=(0, 0), outer=pat(nb(N, v0 + .3), 'hbw', i2='hbd'), inner='hbi', bay=B)
     hall(M, 'z', W, 1, h, v0, v1, 0, 0, lift=.4, ends=(1, 1), outer='hbw', inner='hbi', bay=B)
     hall(M, 'z', W, 1, h, v1 - .3, v2, 0, -1, ends=(0, 0), outer=pat(nb(v1 - .3, v2), 'hbw', i6='hbd'), inner='hbi', bay=B, gaps=[(v1 - .3, v1 + B - .3)])
@@ -250,6 +267,10 @@ def heungbok():
     o = h - 1.4 + .42
     for v, k in ((-22.6, .4), (-9.3, .4), (20, 0), (25, 0)): chim(M, (W - o, u(v)), (0, 1), 0, EH + .7 + k, 'gbrick', 1.0)
     for v in (-10, -21, -32): chim(M, (E + o, u(v)), (0, 1), 0, EH + .7, 'rbrick', 1.0)
+    n_ = nb(W, E); P = lambda p: W + (E - W) * p / n_                 # 북쪽 벽(거리뷰): 기둥마다 붉은 벽돌 굴뚝 일곱, 판문 둘, 앞에 물길
+    for p in (.6, 4, 5, 9, 10, 11, 12): chim(M, (P(p), N - o), (1, 0), 0, EH + .7, 'rbrick', .95)
+    for i in (2, 14): M.obox('gran', (P(i + .5), N - h + .3), (1, 0), 1.9, .7, -.3, .3)
+    for k in (5.0, 5.45): M.box('gran', W - 2.6, E + 2.6, -.4, .05, N - k - .2, N - k)
     # 서쪽 채와 흥복전을 잇는 누마루: 높은 주춧돌 위에 창 달린 방
     c = u(-1.9); x0, x1 = W + h - 1.35, u(-21.5); hz = 1.55; y0, yt = 1.55, 3.95; r = Wing(M, 'x', c, 1, 2.2)
     for i in range(3):
@@ -277,10 +298,16 @@ def dam():
         for pts, gates in runs:
             for a, b in zip(pts, pts[1:]):
                 l = math.dist(a, b); f = ((b[0] - a[0]) / l, (b[1] - a[1]) / l); at = lambda t: (a[0] + f[0] * t, a[1] + f[1] * t); t = 0
-                for q in sorted((q[0] - a[0]) * f[0] + (q[1] - a[1]) * f[1] for q in gates if abs((q[0] - a[0]) * f[1] - (q[1] - a[1]) * f[0]) < 1):
+                kb = 'gbrick' if n == '동궁담' and pts[0][1] < -30 else 'brick'
+                for q, kd in sorted(((q[0] - a[0]) * f[0] + (q[1] - a[1]) * f[1], q[2] if len(q) > 2 else '') for q in gates if abs((q[0] - a[0]) * f[1] - (q[1] - a[1]) * f[0]) < 1):
                     if not 3 < q < l - 3: continue
-                    damjang(M, L(at(t)), L(at(q - 2.3)), yy(at(t)), yy(at(q - 2.3)), 2.15); gate1(M, L(at(q)), f, yy(at(q)) - .03, dk='gdoor' if n == '자경전담' else 'door'); t = q + 2.3
-                damjang(M, L(at(t)), L(b), yy(at(t)), yy(b), 2.15)
+                    damjang(M, L(at(t)), L(at(q - 2.3)), yy(at(t)), yy(at(q - 2.3)), 2.15, kb=kb); gate1(M, L(at(q)), f, yy(at(q)) - .03, dk='gdoor' if n == '자경전담' or kd == 'shut' else 'door', kind=kd); t = q + 2.3
+                damjang(M, L(at(t)), L(b), yy(at(t)), yy(b), 2.15, kb=kb)
+        if n == '동궁담':                                       # 뜰 소나무 받침목(세 갈래)
+            for i, (x, z, s_, k, prop) in enumerate(ST.PINES):
+                if not prop: continue
+                c = L((x, z)); g = yy((x, z))
+                for j in range(3): t = i * 1.3 + j * 2.094; M.bar('paint', (c[0] + math.cos(t) * 1.15, g - .1, c[1] + math.sin(t) * 1.15), (c[0] + math.cos(t) * .1, g + 2.5 * s_, c[1] + math.sin(t) * .1), .09, .09, '#6b5644')
         if n == '자경전담':                                     # 자경전 계단 옆 돌짐승(서수상)
             c = L((144.6, -296.6)); g = yy((144.6, -296.6)); M.obox('gran', c, (1, 0), .62, .62, g - .3, g + 1.05, taper=.86); M.obox('gran', c, (1, 0), .84, .84, g + 1.05, g + 1.22); M.obox('gran', (c[0] - .06, c[1]), (1, 0), .62, .34, g + 1.22, g + 1.5, taper=.8); M.obox('gran', (c[0] + .16, c[1]), (1, 0), .3, .32, g + 1.42, g + 1.82, taper=.75); M.obox('gran', (c[0] + .33, c[1]), (1, 0), .16, .2, g + 1.5, g + 1.66)
         if n == '자경전담':                                     # 십장생굴뚝: 벽돌담에 붙은 넓은 굴뚝벽, 기와지붕 위 연가
@@ -349,13 +376,13 @@ def rope(M, pts, yf):            # 낮은 줄 울타리
             p = (a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n); y = yf(p); M.obox('paint', p, (1, 0), .09, .09, y - .3, y + .75, '#3d342c')
             if q: M.bar('paint', (q[0], q[2] + .62, q[1]), (p[0], y + .62, p[1]), .035, .035, '#8d8577')
             q = (*p, y)
-def damjang(M, a, b, y0, y1=None, H=2.7, side=1):   # 궁 안 담: 사괴석 + 붉은 벽돌 + 기와
+def damjang(M, a, b, y0, y1=None, H=2.7, side=1, kb='brick'):   # 궁 안 담: 사괴석 + 붉은 벽돌 + 기와
     y1 = y0 if y1 is None else y1; L = math.dist(a, b); f = ((b[0] - a[0]) / L, (b[1] - a[1]) / L); r = (-f[1], f[0]); n = max(1, round(L / 9))
     for i in range(n):
         s0, s1 = L * i / n, L * (i + 1) / n; y = y0 + (y1 - y0) * (i + .5) / n; P = lambda s, u: (a[0] + f[0] * s + r[0] * u, a[1] + f[1] * s + r[1] * u); mid = P((s0 + s1) / 2, 0); C = (mid[0], y + 1, mid[1])
         for u in (-.3, .3):
             A, B = P(s0, u), P(s1, u)
-            for k, ya, yb in (('wstone', y - 1.2, y + H * .66), ('brick', y + H * .66, y + H)):
+            for k, ya, yb in (('wstone', y - 1.2, y + H * .66), (kb, y + H * .66, y + H)):
                 t = MT[k]['t']; M.out(k, [(A[0], ya, A[1]), (B[0], ya, B[1]), (B[0], yb, B[1]), (A[0], yb, A[1])], C, None, [(s0 / t[0], 0), (s1 / t[0], 0), (s1 / t[0], (yb - ya) / t[1]), (s0 / t[0], (yb - ya) / t[1])])
         for s in (s0, s1): A, B = P(s, -.3), P(s, .3); M.out('wstone', [(A[0], y - 1, A[1]), (B[0], y - 1, B[1]), (B[0], y + H, B[1]), (A[0], y + H, A[1])], C)
         e0, e1 = s0 - .05, s1 + .05; T = MT['roof']['t']
@@ -383,12 +410,20 @@ def apdam():
             if z0 < 448 < z1 - 1: pass
             sagodam(M, (X(x), Z(z0)), (X(x), Z(z1)), h(z0), h(z1))
     M.save(OUT + 'place_경복궁_흥례문앞담.glb')
-def gate1(M, c, f, y, w=2.5, H=3.1, dk='door'):       # 담에 난 작은 기와문. f = 담 방향
+def gate1(M, c, f, y, w=2.5, H=3.1, dk='door', kind=''):       # kind: shut = 닫힌 두 짝 문(doors.mjs가 경첩을 단다), arch = 위가 둥근 문틀 + 디딤돌
+          # 담에 난 작은 기와문. f = 담 방향
     r = (-f[1], f[0]); P = lambda s, u: (c[0] + f[0] * s + r[0] * u, c[1] + f[1] * s + r[1] * u)
     for s in (-1, 1):
         M.obox('gran', P(s * w / 2, 0), f, .5, .9, y - .8, y + .16); M.obox('paint', P(s * w / 2, 0), f, .26, .3, y + .1, y + H, STY['p'])
-        A = P(s * (w / 2 - .16), .55); M.obox(dk, P(s * (w / 2 - .18), .62), r, 1.05, .07, y + .15, y + H - .45)   # 열린 문짝
+        if not kind: M.obox(dk, P(s * (w / 2 - .18), .62), r, 1.05, .07, y + .15, y + H - .45)   # 열린 문짝
     M.obox('paint', c, f, w + .3, .3, y + H - .36, y + H, STY['g']); M.obox('gran', c, f, w, .9, y - .8, y + .08)
+    if kind == 'shut': M.obox(dk, c, f, w - .34, .07, y + .12, y + H - .42)
+    if kind == 'arch':
+        R_ = w / 2 - .13; top = y + H - .36; e = [(R_ * math.cos(i * math.pi / 10), top - .1 - R_ * .62 * (1 - math.sin(i * math.pi / 10))) for i in range(11)]
+        for (s0, h0), (s1, h1) in zip(e, e[1:]):
+            for u in (-.07, .07): M.out('paint', [(*P(s0, u)[:1], h0, P(s0, u)[1]), (P(s1, u)[0], h1, P(s1, u)[1]), (P(s1, u)[0], top, P(s1, u)[1]), (P(s0, u)[0], top, P(s0, u)[1])], (P(0, -u * 9)[0], top, P(0, -u * 9)[1]), STY['p'])
+            A, B, C_, D_ = P(s0, -.07), P(s0, .07), P(s1, .07), P(s1, -.07); M.out('paint', [(A[0], h0, A[1]), (B[0], h0, B[1]), (C_[0], h1, C_[1]), (D_[0], h1, D_[1])], (c[0], 99, c[1]), WD)
+        for i in range(2): M.obox('gran', P(0, .75 + i * .4), f, w + .3 - i * .1, .5, y - .8, y + .02 - i * .05)
     L = w + 1.5; Q = lambda s, u, h: (lambda p: (p[0], h, p[1]))(P(s, u)); C = (c[0], y + H, c[1])
     for u in (-1, 1):
         M.out('roof', [Q(-L / 2, u * 1.15, y + H + .1), Q(L / 2, u * 1.15, y + H + .1), Q(L / 2, 0, y + H + .95), Q(-L / 2, 0, y + H + .95)], C, None, [(0, 0), (L, 0), (L, .55), (0, .55)]); M.out('mak', [Q(-L / 2, u * 1.15, y + H - .08), Q(L / 2, u * 1.15, y + H - .08), Q(L / 2, u * 1.15, y + H + .16), Q(-L / 2, u * 1.15, y + H + .16)], C, None, [(0, 0), (L / 1.44, 0), (L / 1.44, .9), (0, .9)])
