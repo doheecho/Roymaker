@@ -10,7 +10,7 @@ import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
 import { TOWN_LANES } from "./town_lanes.js?v=20261227s"; // 아파트 단지 안 차 길
-import * as MAP_DATA from "./map_data.js?v=20261228a";
+import * as MAP_DATA from "./map_data.js?v=20261228b";
 import { RIVERS, RIVER_BANK_ABOVE, RIVER_BED_BELOW } from "./river_data.js?v=20261227w";
 import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D, isElevatedRoad, roadOneway } from "./road_markings.js?v=20261226k";
 import { FENCE_TYPES, DEFAULT_FENCE_TYPE } from "./fence_types.js?v=20261224a";
@@ -22,8 +22,8 @@ import { createCityFill } from "./city_fill.js?v=20261226u";
 import { createWalkCollision } from "./walk_collision.js?v=20261226k";
 import { createGlbSurface } from "./glb_surface.js?v=20261228a";
 import { buildAptComplexes, getLowAptKit } from "./apt_complexes.js?v=20261220a";
-import * as RAIL from "./railway.js?v=20261228a";
-import { createTrainSystem, TRAIN_MODEL_SCALE } from "./trains.js?v=20261228a";
+import * as RAIL from "./railway.js?v=20261228b";
+import { createTrainSystem, TRAIN_MODEL_SCALE } from "./trains.js?v=20261228b";
 import { placeWalks } from "./glb_walks.js?v=20261224b";
 import { TOWN_BOXES, HANJIN_EDGE, hanjinWeight, hanjinGroundY, hanjinOuterY, hanjinInside, hanjinOutline, townEdgeHit, townFloorY, geumbukRegion } from "./hanjin_ground.js?v=20261227s"; // 행당한진타운·행당대림아파트 둘레 땅 높이
 

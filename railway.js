@@ -121,6 +121,19 @@ const STATION_RAILS = {
       { from: 1, to: 1, side: "left", stopFrac: 0.49938, only: ["gj", "itx"], path: [[450.28, -339.08], [435.75, -325.33], [421.04, -311.78], [406.12, -298.44], [391.06, -285.26], [375.88, -272.2], [360.63, -259.21], [345.36, -246.25], [330.1, -233.27], [314.9, -220.24], [299.79, -207.1], [284.83, -193.81], [270.05, -180.33], [226.47, -139.09], [182.94, -97.78], [139.42, -56.48], [95.89, -15.18], [52.37, 26.13], [8.85, 67.43], [-34.68, 108.74], [-78.2, 150.04], [-121.73, 191.35], [-165.25, 232.65], [-208.77, 273.95], [-223.5, 287.49], [-238.84, 300.38], [-254.69, 312.73], [-270.93, 324.68], [-287.45, 336.33], [-304.11, 347.83], [-320.81, 359.28], [-337.43, 370.83], [-353.85, 382.58], [-369.95, 394.68], [-385.61, 407.23], [-400.71, 420.37], [-415.28, 434.08]] },
     ] },
   // ▲ 용산역
+  // ▼ 남영역(tools/make_namyeong/build_namyeong.py가 만든 고가 6선 역사 — 동쪽 4·5번 선로 섬식 승강장)
+  "place_남영역.glb": { railY: 8.02, ends: [
+    { name: "북쪽 선로", dir: [0, -1], tracks: [[-15.0, -240.0], [-9.0, -240.0], [-3.0, -240.0], [3.0, -240.0], [9.0, -240.0], [15.0, -240.0]] },
+    { name: "남쪽 선로", dir: [0, 1], tracks: [[-15.0, 240.0], [-9.0, 240.0], [-3.0, 240.0], [3.0, 240.0], [9.0, 240.0], [15.0, 240.0]] },
+  ], routes: [
+      { from: 0, to: 0, pass: true, psd: false, path: [[-15.0, -240.0], [-15.0, -220.0], [-15.0, -200.0], [-15.0, -180.0], [-15.0, -160.0], [-15.0, -140.0], [-15.0, -120.0], [-15.0, -115.0], [-15.0, 15.0], [-15.0, 145.0], [-15.0, 160.0], [-15.0, 180.0], [-15.0, 200.0], [-15.0, 220.0], [-15.0, 240.0]] },
+      { from: 1, to: 1, pass: true, psd: false, path: [[-9.0, -240.0], [-9.0, -220.0], [-9.0, -200.0], [-9.0, -180.0], [-9.0, -160.0], [-9.0, -140.0], [-9.0, -120.0], [-9.0, -115.0], [-9.0, 15.0], [-9.0, 145.0], [-9.0, 160.0], [-9.0, 180.0], [-9.0, 200.0], [-9.0, 220.0], [-9.0, 240.0]] },
+      { from: 2, to: 2, pass: true, psd: false, path: [[-3.0, -240.0], [-3.0, -220.0], [-3.0, -200.0], [-3.0, -180.0], [-3.0, -160.0], [-3.0, -140.0], [-3.0, -120.0], [-3.0, -115.0], [-3.0, 15.0], [-3.0, 145.0], [-3.0, 160.0], [-3.0, 180.0], [-3.0, 200.0], [-3.0, 220.0], [-3.0, 240.0]] },
+      { from: 3, to: 3, pass: true, psd: false, path: [[3.0, -240.0], [3.0, -220.0], [3.0, -200.0], [3.0, -180.0], [3.0, -160.0], [3.0, -140.0], [3.0, -120.0], [3.0, -115.0], [3.0, 15.0], [3.0, 145.0], [3.0, 160.0], [3.0, 180.0], [3.0, 200.0], [3.0, 220.0], [3.0, 240.0]] },
+      { from: 4, to: 4, side: "left", stopFrac: 0.53125, path: [[9.0, -240.0], [9.0, -220.0], [9.0, -200.0], [9.0, -180.0], [9.0, -160.0], [9.0, -140.0], [9.0, -120.0], [9.0, -115.0], [9.0, 15.0], [9.0, 145.0], [9.0, 160.0], [9.0, 180.0], [9.0, 200.0], [9.0, 220.0], [9.0, 240.0]] },
+      { from: 5, to: 5, side: "right", stopFrac: 0.53125, path: [[15.0, -240.0], [15.46, -220.0], [17.15, -200.0], [19.5, -180.0], [21.85, -160.0], [23.54, -140.0], [24.0, -120.0], [24.0, -115.0], [24.0, 15.0], [24.0, 145.0], [23.9, 160.0], [21.91, 180.0], [18.66, 200.0], [15.83, 220.0], [15.0, 240.0]] },
+    ] },
+  // ▲ 남영역
 };
 export function railStationAnchors(places) {
   const out = [];
@@ -290,12 +303,12 @@ export function planRailway(r, anchors, { groundRaw, wetAt = () => false, anchor
     return s / w;
   });
   const step = L.total / (n - 1), lim = 0.04 * step;
-  const pin = (i0, an) => {
-    const b = an && anchorBaseY(an);
-    if (b === null || b === undefined) return;
-    const d = b - y[i0], len = Math.max(110, Math.abs(d) / 0.03);
+  const pinVal = (i0, b, minLen = 110, slope = 0.03) => {
+    if (b === null || b === undefined || !Number.isFinite(b)) return;
+    const d = b - y[i0], len = Math.max(minLen, Math.abs(d) / slope);
     for (let i = 0; i < n; i++) { const t = (Math.abs(i - i0) * step) / len; if (t < 1) y[i] += d * (1 - t * t * (3 - 2 * t)); }
   };
+  const pin = (i0, an) => pinVal(i0, an && anchorBaseY(an));
   const bzLift = (x, z) => {
     let best = 0;
     for (const bz of bZones) {
@@ -315,9 +328,13 @@ export function planRailway(r, anchors, { groundRaw, wetAt = () => false, anchor
   pin(0, L.anchorA); pin(n - 1, L.anchorB);
   // yA·yB = 역에 붙지 않은 끝의 선로 바닥 높이를 직접 정한 값(우리집 = 0, raw m)
   if (r.bridge) { const pick = (an, v, d) => (!an && Number.isFinite(v) ? v : d), a = pick(L.anchorA, r.yA, y[0]), b = pick(L.anchorB, r.yB, y[n - 1]); y = y.map((_, i) => a + ((b - a) * i) / (n - 1)); return { r, L, y, deck: y.map(() => true), wet, n }; }
-  // 경사 제한: 역에 붙은 끝은 그대로 두고 나머지를 누른다
-  const both = !!L.anchorA && !!L.anchorB, fixA = !!L.anchorA && !both, fixB = !!L.anchorB && !fixA && !both;
-  if (both) { // 양 끝이 다 역이면 두 끝 높이에서 4% 경사로 닿을 수 있는 범위 안에 먼저 가둔다(그래야 아래에서 눌러도 끝이 안 움직인다)
+  const hasYA = !L.anchorA && Number.isFinite(r.yA), hasYB = !L.anchorB && Number.isFinite(r.yB);
+  if (hasYA) pinVal(0, r.yA, 220, 0.022);
+  if (hasYB) pinVal(n - 1, r.yB, 220, 0.022);
+  // 경사 제한: 역 또는 지정 높이(yA·yB)에 붙은 끝은 그대로 두고 나머지를 누른다
+  const pinA = !!L.anchorA || hasYA, pinB = !!L.anchorB || hasYB;
+  const both = pinA && pinB, fixA = pinA && !both, fixB = pinB && !fixA && !both;
+  if (both) { // 양 끝이 다 고정이면 두 끝 높이에서 4% 경사로 닿을 수 있는 범위 안에 먼저 가둔다(그래야 아래에서 눌러도 끝이 안 움직인다)
     const a = y[0], b = y[n - 1];
     y = y.map((v, i) => { const q = lim * i, w = lim * (n - 1 - i); return Math.max(a - q, b - w, Math.min(a + q, b + w, v)); });
   }
@@ -329,6 +346,7 @@ export function planRailway(r, anchors, { groundRaw, wetAt = () => false, anchor
   const M = Math.ceil(10 / step);
   const deck = y.map((v, i) => {
     if (elev > 0.5 || bzLift(L.line[i].x, L.line[i].z) > 2.2) return true;
+    if ((hasYA || hasYB) && v - g[i] > 2.5) return true;
     for (let k = -M; k <= M; k++) if (wet[Math.max(0, Math.min(n - 1, i + k))]) return true;
     return false;
   });

@@ -8,7 +8,7 @@
 // - 역 승강장 도착 시 플랫폼 방향 출입문이 슬라이딩으로 열리고, 승강장 안내 팝업·탑승/하차·
 //   차량 지붕 위 탑승(루프 라이딩)·출발 시 다음 역 안내방송 연동을 제공한다.
 
-import { RAIL_TOP, railSide, railTrackEnd, filterActiveSimpleStations } from "./railway.js?v=20261228a";
+import { RAIL_TOP, railSide, railTrackEnd, filterActiveSimpleStations } from "./railway.js?v=20261228b";
 
 // ── 열차 모델: trains/*.glb (원본 → tools/make_trains.mjs로 줄인 것. models/에 두면 자동 최적화가 칸을 합쳐 버리므로 따로 둔다) ──
 //   Car_i(칸) · Car_i_Bogie_Front/Rear(대차) · Coupler_k_Rib_r(연결부 주름막) · Far_i(멀리서 쓰는 가벼운 칸) · extras.layout(편성 치수, m)
@@ -549,6 +549,7 @@ const K_EB = 1.585;
 const STATION_PSD = {
   응봉역: { lat: (3.85 + 0.24 - 2.2) * K_EB, base: 1.1 * K_EB, pitch: 18.94 * K_EB, offs: [-6.643, -2.214, 2.214, 6.643].map((v) => v * K_EB), half: 0.79 * K_EB, h: 2.05 * K_EB, cars: 8 },
   용산역: { lat: (3.85 + 0.24 - 2.2) * K_EB, base: 1.1 * K_EB, pitch: 18.94 * K_EB, offs: [-6.643, -2.214, 2.214, 6.643].map((v) => v * K_EB), half: 0.79 * K_EB, h: 2.05 * K_EB, cars: 8 }, // 1~6번 타는 곳만(routes의 psd)
+  남영역: { lat: (3.85 + 0.24 - 2.2) * K_EB, base: 1.1 * K_EB, pitch: 18.94 * K_EB, offs: [-6.643, -2.214, 2.214, 6.643].map((v) => v * K_EB), half: 0.79 * K_EB, h: 2.05 * K_EB, cars: 8 }, // 동쪽 1호선 완행 섬식 승강장(4·5번 선로)
   한남역: { lat: (3.85 + 0.24 - 2.2) * K_EB, base: 1.1 * K_EB, pitch: 18.94 * K_EB, offs: [-6.643, -2.214, 2.214, 6.643].map((v) => v * K_EB), half: 0.79 * K_EB, h: 2.05 * K_EB, cars: 8 }, // 역 모델 한남역.glb도 같은 치수
 };
 
@@ -863,14 +864,14 @@ export function createTrainSystem({
     }
   });
 
-  // 1-b) 서울역~남영~용산~한강철교 6선: 서쪽 두 줄 KTX·ITX-마음, 가운데 두 줄 1호선, 동쪽 두 줄 1호선 급행. 줄마다 왼쪽 통행
+  // 1-b) 서울역~남영~용산~한강철교 6선: 서쪽 두 줄 KTX·ITX-마음, 가운데 두 줄 1호선 급행, 동쪽 두 줄 1호선 완행(남영역 동측 섬식 승강장 정차). 줄마다 왼쪽 통행
   // 선로마다 길이가 달라 가운데 점으로는 순서가 섞인다 → 용산역 안 선로 순서(서쪽부터)로 줄 세운다
   const ysOrder = (c) => c.stops.find((x) => x.name === "용산역")?.routeIdx ?? 99;
   gbCors.sort((a, b) => ysOrder(a) - ysOrder(b) || midPt(a).x + midPt(a).z - (midPt(b).x + midPt(b).z));
   gbCors.forEach((cor, idx) => {
     const pairIdx = Math.floor(idx / 2), mate = gbCors[idx % 2 === 0 ? idx + 1 : idx - 1];
     const dir = mate ? leftHandDir(cor, mate) : (idx % 2 === 0 ? 1 : -1);
-    const kinds = pairIdx === 0 ? [ktx, maum, ktx] : pairIdx === 1 ? [line1, line1, line1, line1] : [line1x, line1x, line1x];
+    const kinds = pairIdx === 0 ? [ktx, maum, ktx] : pairIdx === 1 ? [line1x, line1x, line1x] : [line1, line1, line1, line1];
     const count = kinds.length;
     for (let k = 0; k < count; k++) {
       const frac = ((k + (idx * 0.17)) % count) / count;
