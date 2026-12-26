@@ -3311,6 +3311,22 @@
   "width": 17.667,
   "depth": 60
  },
+ "models/place_이촌건널목_초소.glb": {
+  "file": "img/skyview/place_이촌건널목_초소.webp",
+  "hash": "49d62c970d",
+  "minX": -9.94,
+  "minZ": -4.535,
+  "width": 15.667,
+  "depth": 10
+ },
+ "models/place_이촌역.glb": {
+  "file": "img/skyview/place_이촌역.webp",
+  "hash": "316543f4e9",
+  "minX": -161.64,
+  "minZ": -64.647,
+  "width": 323.28,
+  "depth": 129.649
+ },
  "models/place_장충체육관.glb": {
   "file": "img/skyview/place_장충체육관.webp",
   "hash": "2753b743c5",
