@@ -10,22 +10,22 @@ import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
 import { TOWN_LANES } from "./town_lanes.js?v=20261227s"; // 아파트 단지 안 차 길
-import * as MAP_DATA from "./map_data.js?v=20270102b";
+import * as MAP_DATA from "./map_data.js?v=20270103a";
 import { RIVERS, RIVER_BANK_ABOVE, RIVER_BED_BELOW } from "./river_data.js?v=20261227w";
 import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D, isElevatedRoad, roadOneway } from "./road_markings.js?v=20261226k";
-import { FENCE_TYPES, DEFAULT_FENCE_TYPE } from "./fence_types.js?v=20270102a";
+import { FENCE_TYPES, DEFAULT_FENCE_TYPE } from "./fence_types.js?v=20270103a";
 import { TERRAIN_ALIGN, TERRAIN_GLB_FILE, TERRAIN_EXTRA_GLB_FILES } from "./terrain_align.js?v=20261227c";
 import * as TS from "./terrain_shapes.js?v=20261228a";
 import { BG_HOUSES, BG_HOUSE_TINTS } from "./bg_houses_data.js?v=20261207a";
 import { buildBgHouses, bakeGlbGeometry } from "./bg_houses.js?v=20261212b";
-import { createCityFill } from "./city_fill.js?v=20270102a";
-import { PALACE_GARDEN } from "./palace_garden.js?v=20270102a"; // 경복궁 경내 나무·관목 자리
-import { createWalkCollision } from "./walk_collision.js?v=20270102a";
+import { createCityFill } from "./city_fill.js?v=20270103a";
+import { PALACE_GARDEN } from "./palace_garden.js?v=20270103a"; // 경복궁 경내 나무·관목 자리
+import { createWalkCollision } from "./walk_collision.js?v=20270103a";
 import { createGlbSurface } from "./glb_surface.js?v=20261228a";
-import { buildAptComplexes, getLowAptKit } from "./apt_complexes.js?v=20261220a";
-import * as RAIL from "./railway.js?v=20270102a";
-import { createTrainSystem, TRAIN_MODEL_SCALE } from "./trains.js?v=20270102a";
-import { createRailCrossingSystem } from "./rail_crossings.js?v=20270102a";
+import { buildAptComplexes, getLowAptKit } from "./apt_complexes.js?v=20270103a";
+import * as RAIL from "./railway.js?v=20270103a";
+import { createTrainSystem, TRAIN_MODEL_SCALE } from "./trains.js?v=20270103a";
+import { createRailCrossingSystem } from "./rail_crossings.js?v=20270103a";
 import { placeWalks } from "./glb_walks.js?v=20261224b";
 import { TOWN_BOXES, HANJIN_EDGE, hanjinWeight, hanjinGroundY, hanjinOuterY, hanjinInside, hanjinOutline, townEdgeHit, townFloorY, geumbukRegion } from "./hanjin_ground.js?v=20261227s"; // 행당한진타운·행당대림아파트 둘레 땅 높이
 
@@ -115,7 +115,7 @@ function loadOfficeKit() {
   ...FILL_ZONES.filter((z) => z.style === "oldapt").map((z, i) => ({ name: z.name || `구축 대단지 ${i + 1}`, style: "oldapt", seed: Number.isFinite(z.seed) ? z.seed : 200 + i, pts: z.pts })),
 ];
 
-const ASSET_VERSION = "20270102a";
+const ASSET_VERSION = "20270103a";
 // 캐릭터·동작 묶음 glb(char_*.glb)만 따로 올리는 버전 — 12월 12~13일에 자동 최적화로 파일이 바뀌었는데
 // 위 ASSET_VERSION이 그대로라 폰에 예전 파일이 캐시로 남을 수 있었다. 캐릭터 파일을 바꾸면 이것만 올린다.
 const CHAR_ASSET_VERSION = "20261222a";
@@ -946,8 +946,8 @@ async function buildStaticScene() {
     bgHouses: bgHouseSystem,
     getTerrainY,
     worldScale: WORLD_SCALE,
-    landuseUrl: "img/landuse_core.png?v=20261211a",
-    landuseMetaUrl: "img/landuse_core.json?v=20261211a",
+    landuseUrl: "img/landuse_seoul.png?v=20270103a",
+    landuseMetaUrl: "img/landuse_seoul.json?v=20270103a",
     roads: ROAD_SEGMENTS.map((seg, i) => ({
       pts: roadPolyline(seg),
       w: seg.width,
@@ -2138,9 +2138,8 @@ function refineTerrainMeshForShapes(mesh, opts = {}, cached = null) {
   const tRefine0 = performance.now();
   if (cached) {
     // 브라우저에 저장해 둔 지난번 결과(지도·코드·모델이 그대로일 때만 맞는 열쇠로 찾는다)를 그대로 쓴다
-    const { pos, uv } = unpackTerrainGeometry(cached);
-    setRefinedTerrainGeometry(mesh, pos, uv);
-    console.info(`[지형] 저장해 둔 다듬은 지형 사용: ${pos.length / 9}삼각형 (${Math.round(performance.now() - tRefine0)}ms)`);
+    setRefinedTerrainGeometry(mesh, cached);
+    console.info(`[지형] 저장해 둔 다듬은 지형 사용: ${cached.idx.length / 3}삼각형 (${Math.round(performance.now() - tRefine0)}ms)`);
     return null;
   }
   const W = WORLD_SCALE;
@@ -2148,7 +2147,8 @@ function refineTerrainMeshForShapes(mesh, opts = {}, cached = null) {
   // 가운데 지형 조각 하나가 삼각형 266만 개가 돼서 불러오기 16초 + 매 프레임 부담이 됐다(2026-12-06 측정).
   const W0 = WORLD_SCALE;
   const isCoarse = (S) => S.coarse || (S.flat && (S.box[2] - S.box[0] > 300 * W0 || S.box[3] - S.box[1] > 300 * W0));
-  const boxes = terrainShapes.filter((S) => !isCoarse(S)).map((S) => S.box);
+  const boxes = [], boxSi = [];
+  terrainShapes.forEach((S, si) => { if (!isCoarse(S)) { boxes.push(S.box); boxSi.push(si); } }); // boxSi 없는 뒤쪽 상자 = 구역이 아닌 특수 자리
   // 바깥 지형 조각은 40m로 크게 나누는데, 손으로 그린 작은 평지(지하 통로·출구 마당 등)는 삼각형이 통째로 건너뛰어 땅이
   // 통로를 막는다 → 그런 구역 근처만 촘촘하게 나눈다
   const FINE = { big: 4 * W0, small: 0.6 * W0 }, TOWN_FINE = { big: 8 * W0, small: 1.5 * W0 };
@@ -2208,6 +2208,17 @@ function refineTerrainMeshForShapes(mesh, opts = {}, cached = null) {
     }
     return cov.lookup(x0, z0, x1, z1);
   };
+  // 이 삼각형 둘레에 si번 말고 다른 구역(또는 특수 자리)이 있나 — 평평한 구역 한가운데는 크게 둬도 모양이 같다
+  const otherBoxNear = (a, b, c, si) => {
+    const x0 = Math.min(a[0], b[0], c[0]) - pad, x1 = Math.max(a[0], b[0], c[0]) + pad;
+    const z0 = Math.min(a[2], b[2], c[2]) - pad, z1 = Math.max(a[2], b[2], c[2]) + pad;
+    if (cov.lookup(x0, z0, x1, z1)) return true;
+    for (let gx = Math.floor(x0 / BOXCELL); gx <= Math.floor(x1 / BOXCELL); gx++) for (let gz = Math.floor(z0 / BOXCELL); gz <= Math.floor(z1 / BOXCELL); gz++) {
+      const l = boxGrid.get(gx * 100003 + gz);
+      if (l) for (const i of l) { if (boxSi[i] === si) continue; const [bx0, bz0, bx1, bz1] = boxes[i]; if (x1 >= bx0 && x0 <= bx1 && z1 >= bz0 && z0 <= bz1) return true; }
+    }
+    return false;
+  };
   // 같은 꼭짓점을 이웃 삼각형들이 여러 번 묻는다 — 구역 번호·높이를 꼭짓점마다 한 번만 계산해 둔다(2026-12-06).
   // 지도 전체 하천이 들어오며 꼭짓점이 수백만 개가 돼 Map(실수 키)이 느리고 GC가 크게 돌았다 — 정수 좌표 해시로(2026-12-07)
   const regionCache = makeVertexCache(), yCache = makeVertexCache();
@@ -2232,10 +2243,10 @@ function refineTerrainMeshForShapes(mesh, opts = {}, cached = null) {
     const S = terrainShapes[h.si];
     // 자동 하천 조각은 400px 타일로 잘려 있다 — 같은 종류(물/고수부지) 조각끼리의 이음매는 높이가 이어지니
     // 같은 영역으로 본다(이음매마다 잘게 쪼개던 게 지형 삼각형 수십만 개를 만들었다, 2026-12-07)
-    if (S.meta && S.meta.river) return S.meta.water ? 999000 : 999001;
+    if (S.meta && S.meta.river) return S.meta.water ? 1e9 : 1e9 + 1; // 구역이 천 곳이 넘어 예전 999000은 구역 번호와 겹쳤다
     return h.si * 1000 + (S.flat || S.coarse ? 0 : h.ti);
   };
-  const walledRegion = (r) => r >= 999000 || (r >= 0 && !!terrainShapes[Math.floor(r / 1000)]?.walls); // 999000+ = 하천(모두 옹벽)
+  const walledRegion = (r) => r >= 1e9 || (r >= 0 && !!terrainShapes[Math.floor(r / 1000)]?.walls); // 1e9+ = 하천(모두 옹벽)
   const meshYAt = (x, z) => yCache.get(x, z, meshYAtRaw);
   const meshYAtRaw = (x, z) => {
     const sm = parkHillsTerrainMaskSample(x, z);
@@ -2264,9 +2275,20 @@ function refineTerrainMeshForShapes(mesh, opts = {}, cached = null) {
   const len2 = (A, B) => (A[0] - B[0]) ** 2 + (A[2] - B[2]) ** 2;
   const mid = (A, B) => [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2, (A[2] + B[2]) / 2];
   const midUV = (A, B) => [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2];
+  const FLAT_BIG2 = (48 * W) ** 2, LINEAR_EPS = 0.05 * W;
+  // 세 변 가운데와 한가운데 높이가 꼭짓점 평균과 같으면 이미 평면이다 — 구역 번호가 달라도 더 쪼갤 필요가 없다
+  // (이어진 비탈 조각끼리의 이음매마다 0.6m로 쪼개던 게 지형 삼각형의 큰 몫이었다)
+  const isPlanar = (A, B, C, eps = LINEAR_EPS) => {
+    const ya = meshYAt(A[0], A[2]), yb = meshYAt(B[0], B[2]), yc = meshYAt(C[0], C[2]);
+    const at = (P, y) => Math.abs(meshYAt(P[0], P[2]) - y) <= eps;
+    const ab = mid(A, B), bc = mid(B, C), ca = mid(C, A);
+    return at(ab, (ya + yb) / 2) && at(bc, (yb + yc) / 2) && at(ca, (yc + ya) / 2) && at([(A[0] + B[0] + C[0]) / 3, 0, (A[2] + B[2] + C[2]) / 3], (ya + yb + yc) / 3)
+      && at(mid(A, ab), ya * 0.75 + yb * 0.25) && at(mid(B, ab), yb * 0.75 + ya * 0.25) && at(mid(B, bc), yb * 0.75 + yc * 0.25) && at(mid(C, bc), yc * 0.75 + yb * 0.25) && at(mid(C, ca), yc * 0.75 + ya * 0.25) && at(mid(A, ca), ya * 0.75 + yc * 0.25);
+  };
   const emit = (A, B, C, ua, ub, uc, depth, touched) => {
     const ab = len2(A, B), bc = len2(B, C), ca = len2(C, A), m = Math.max(ab, bc, ca);
-    const lvl = touched || nearShape(A, B, C);
+    // 큰 삼각형이 구역에 닿았어도 쪼갠 조각은 다시 본다 — 예전엔 조상만 닿아도 끝까지 촘촘하게 쪼갰다
+    const lvl = nearShape(A, B, C);
     const near = lvl !== 0;
     const big = lvl === 2 ? BIG : lvl.big, small = lvl === 2 ? SMALL : lvl.small;
     let split = false;
@@ -2276,6 +2298,19 @@ function refineTerrainMeshForShapes(mesh, opts = {}, cached = null) {
         // 맨 지형은 원래 60m 삼각형이라 더 쪼개도 모양이 같고 삼각형 수만 늘었다(2026-12-07)
         split = !(lvl === 2 && m <= 4 * big * big && region(A) === -1 && region(B) === -1 && region(C) === -1
           && region(mid(A, B)) === -1 && region(mid(B, C)) === -1 && region(mid(C, A)) === -1);
+        if (split && lvl === 2 && m <= FLAT_BIG2) {
+          // 한 평면 안에 통째로 들어 있으면 그대로 — 12m까지는 3m 간격으로 찍어 보고, 그보다 크면 둘레에 다른 구역이 없을 때만
+          const r = region(A);
+          if (r > -7 && r !== -2 && r !== -4 && r !== -1 && r < 1e9 && region(B) === r && region(C) === r) {
+            const wide = m > 4 * big * big, n = 4;
+            let same = !(wide && (r < 0 || otherBoxNear(A, B, C, Math.floor(r / 1000))));
+            for (let i = 0; i <= n && same; i++) for (let j = 0; j <= n - i; j++) {
+              const u = i / n, w = j / n, q = 1 - u - w;
+              if (region([A[0] * q + B[0] * u + C[0] * w, 0, A[2] * q + B[2] * u + C[2] * w]) !== r) { same = false; break; }
+            }
+            if (same && (r >= 0 || isPlanar(A, B, C))) split = false;
+          }
+        }
       } else if (m > small * small) {
         const ra = region(A), rb = region(B), rc = region(C);
         const hasShape = ra >= 0 || rb >= 0 || rc >= 0;
@@ -2285,9 +2320,10 @@ function refineTerrainMeshForShapes(mesh, opts = {}, cached = null) {
           if (ra !== rb || ra !== rc) {
             // 같은 경사 구역 안의 삼각형끼리(면이 꺾이는 접힘선)는 높이가 이어져 있다 — 옹벽 경계처럼 0.6m까지
             // 쪼갤 필요 없이 2m면 충분하다(접힘선마다 잘게 쪼개던 게 우리집 지형 삼각형의 큰 몫이었다, 2026-12-07)
-            const sameShape = ra >= 0 && rb >= 0 && rc >= 0 && ra < 999000 && rb < 999000 && rc < 999000
+            const sameShape = ra >= 0 && rb >= 0 && rc >= 0 && ra < 1e9 && rb < 1e9 && rc < 1e9
               && Math.floor(ra / 1000) === Math.floor(rb / 1000) && Math.floor(ra / 1000) === Math.floor(rc / 1000);
             split = !sameShape || m > PH_STEP_EDGE * PH_STEP_EDGE;
+            if (split && lvl === 2 && ra >= -1 && rb >= -1 && rc >= -1 && ra < 1e9 && rb < 1e9 && rc < 1e9 && isPlanar(A, B, C, m <= PH_STEP_EDGE * PH_STEP_EDGE ? 0.1 * W : LINEAR_EPS)) split = false;
           } else if (ra === -2 || ra === -4) {
             const ya = meshYAt(A[0], A[2]), yb = meshYAt(B[0], B[2]), yc = meshYAt(C[0], C[2]);
             if (Math.max(ya, yb, yc) - Math.min(ya, yb, yc) > 0.8 * W) split = true;
@@ -2333,21 +2369,64 @@ function refineTerrainMeshForShapes(mesh, opts = {}, cached = null) {
     v.set(outP[i], outP[i + 1], outP[i + 2]).applyMatrix4(inv);
     outP[i] = v.x; outP[i + 1] = v.y; outP[i + 2] = v.z;
   }
-  const outPos = new Float32Array(outP), outUv = new Float32Array(outUV);
+  const nOut = outP.length / 9, packed = packVertexAttrs([new Float32Array(outP), new Float32Array(outUV)], [3, 2]);
+  outP.length = outUV.length = outLow.length = 0; // 수백만 칸짜리 배열을 바로 놓아준다
   g.dispose();
-  setRefinedTerrainGeometry(mesh, outPos, outUv);
-  console.info(`[지형] 평지·경사 구역 ${terrainShapes.length}곳 + 금파힐 GLB ${parkHillsWalkIndices.size}곳 반영: 지형 ${P.length / 3} → ${outP.length / 9}삼각형, T자 이음매 ${nHang}곳 메움 (${Math.round(performance.now() - tRefine0)}ms)`);
-  return { pos: outPos, uv: outUv };
+  setRefinedTerrainGeometry(mesh, packed);
+  console.info(`[지형] 평지·경사 구역 ${terrainShapes.length}곳 + 금파힐 GLB ${parkHillsWalkIndices.size}곳 반영: 지형 ${P.length / 3} → ${nOut}삼각형, T자 이음매 ${nHang}곳 메움 (${Math.round(performance.now() - tRefine0)}ms)`);
+  return { packed };
 }
-function setRefinedTerrainGeometry(mesh, pos, uv) {
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-  geo.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
-  geo.computeVertexNormals();
-  geo.computeBoundingSphere();
-  geo.computeBoundingBox();
+// 다듬은 지형을 꼭짓점을 함께 쓰는(인덱스) 형태로 그리고, 큰 조각은 네모 칸으로 나눠 화면 밖 칸은 그리지 않는다.
+// 예전엔 삼각형마다 꼭짓점 셋과 법선을 따로 담아 가운데 조각 하나가 270MB였고, 늘 통째로 그렸다.
+// 면마다 고른 명암은 그대로다(법선 대신 flatShading).
+const TERRAIN_DRAW_CELL = 1300; // raw m
+function setRefinedTerrainGeometry(mesh, packed) {
+  const { v, idx } = packed;
+  const buf = new THREE.InterleavedBuffer(v, 5);
+  const pos = new THREE.InterleavedBufferAttribute(buf, 3, 0), uv = new THREE.InterleavedBufferAttribute(buf, 2, 3);
+  const e = mesh.matrixWorld.elements, cell = TERRAIN_DRAW_CELL * WORLD_SCALE, nT = idx.length / 3;
+  const keyOf = (t) => {
+    const a = idx[t * 3] * 5, b = idx[t * 3 + 1] * 5, c = idx[t * 3 + 2] * 5;
+    const x = (v[a] + v[b] + v[c]) / 3, y = (v[a + 1] + v[b + 1] + v[c + 1]) / 3, z = (v[a + 2] + v[b + 2] + v[c + 2]) / 3;
+    return (Math.floor((e[0] * x + e[4] * y + e[8] * z + e[12]) / cell) + 500) * 1000 + Math.floor((e[2] * x + e[6] * y + e[10] * z + e[14]) / cell) + 500;
+  };
+  const parts = new Map(), of = nT > 40000 ? new Int32Array(nT) : null;
+  if (of) for (let t = 0; t < nT; t++) { const k = keyOf(t); of[t] = k; parts.set(k, (parts.get(k) || 0) + 1); }
+  else parts.set(0, nT);
+  const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+  mats.forEach((m) => { if (m && !m.flatShading) { m.flatShading = true; m.needsUpdate = true; } });
   const old = mesh.geometry;
-  mesh.geometry = geo;
+  (mesh.userData.terrainChunks || []).forEach((c) => { mesh.remove(c); c.geometry.dispose(); });
+  const box = new THREE.Vector3(), Arr = idx.constructor;
+  const make = (index) => {
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", pos);
+    geo.setAttribute("uv", uv);
+    geo.setIndex(new THREE.BufferAttribute(index, 1));
+    const bb = new THREE.Box3();
+    for (let i = 0; i < index.length; i++) { const o = index[i] * 5; bb.expandByPoint(box.set(v[o], v[o + 1], v[o + 2])); }
+    geo.boundingBox = bb;
+    geo.boundingSphere = bb.getBoundingSphere(new THREE.Sphere());
+    return geo;
+  };
+  if (!of) { mesh.geometry = make(idx); mesh.userData.terrainChunks = []; }
+  else {
+    const lists = new Map(), at = new Map();
+    parts.forEach((n, k) => { lists.set(k, new Arr(n * 3)); at.set(k, 0); });
+    for (let t = 0; t < nT; t++) { const k = of[t], l = lists.get(k), o = at.get(k); l[o] = idx[t * 3]; l[o + 1] = idx[t * 3 + 1]; l[o + 2] = idx[t * 3 + 2]; at.set(k, o + 3); }
+    const chunks = [];
+    let first = true;
+    lists.forEach((l) => {
+      const geo = make(l);
+      if (first) { mesh.geometry = geo; first = false; return; } // 첫 칸은 원래 메시가 그대로 맡는다
+      const c = new THREE.Mesh(geo, mesh.material);
+      c.receiveShadow = mesh.receiveShadow; c.castShadow = mesh.castShadow; c.renderOrder = mesh.renderOrder; c.name = mesh.name; c.userData = { ...mesh.userData, terrainChunk: true };
+      delete c.userData.terrainChunks;
+      mesh.add(c); c.updateMatrixWorld(true);
+      chunks.push(c);
+    });
+    mesh.userData.terrainChunks = chunks;
+  }
   old?.dispose();
   if (mesh.parent) {
     const prevGrass = mesh.parent.getObjectByName("ParkHills_OuterGrassSeam");
@@ -2462,7 +2541,6 @@ function unpackVertexAttrs({ v, idx, sizes }) {
   }
   return out;
 }
-function unpackTerrainGeometry(e) { const [pos, uv] = unpackVertexAttrs(e); return { pos, uv }; }
 async function terrainCacheGet(keys) {
   const hits = new Map();
   const db = await terrainCacheDb();
@@ -2497,7 +2575,7 @@ function terrainCacheSave(keys, fresh) {
       const packed = [];
       let t0 = performance.now();
       for (const [k, r] of todo) {
-        const e = r.names ? packVertexAttrs(r.arrays, r.sizes) : packVertexAttrs([r.pos, r.uv], [3, 2]);
+        const e = r.packed || packVertexAttrs(r.arrays, r.sizes);
         if (r.names) { e.names = r.names; e.hadNormal = r.hadNormal; }
         packed.push([k, e]);
         if (performance.now() - t0 > 12) { await new Promise((res) => setTimeout(res, 30)); t0 = performance.now(); }
@@ -4401,33 +4479,56 @@ function fenceTexture(kind) {
 }
 
 function buildTrees() {
-  if (!TREES.length) return;
-  const trunkGeo = new THREE.CylinderGeometry(0.35 * WORLD_SCALE, 0.45 * WORLD_SCALE, 3 * WORLD_SCALE, 6);
-  const trunkMat = new THREE.MeshStandardMaterial({ color: 0x6b4a30 });
-  const trunkInst = new THREE.InstancedMesh(trunkGeo, trunkMat, TREES.length);
-  const foliageGeo = new THREE.ConeGeometry(2.4 * WORLD_SCALE, 4.6 * WORLD_SCALE, 7);
-  const foliageMat = new THREE.MeshStandardMaterial({ color: 0x3f7a3f });
-  const foliageInst = new THREE.InstancedMesh(foliageGeo, foliageMat, TREES.length);
+  // 나무는 배경이다 — 자리표(TREES)가 빽빽한 곳은 솎아서 시야를 가리지 않게 하고, 모양은 가로수·단지 나무(city_fill.js)와
+  // 같은 둥근 활엽수로 맞춘다(예전 원뿔 나무는 이 자리표에서만 달라 보였다).
+  const TREE_GAP = 15; // raw m — 남긴 나무끼리 최소 간격
+  const grid = new Map();
+  const list = [];
+  for (const [x, z] of TREES) {
+    const gx = Math.floor(x / TREE_GAP), gz = Math.floor(z / TREE_GAP);
+    let near = false;
+    for (let i = -1; i <= 1 && !near; i++) for (let j = -1; j <= 1 && !near; j++) for (const t of grid.get(`${gx + i},${gz + j}`) || []) if (Math.hypot(t[0] - x, t[1] - z) < TREE_GAP) { near = true; break; }
+    if (near) continue;
+    const k = `${gx},${gz}`;
+    if (!grid.has(k)) grid.set(k, []);
+    grid.get(k).push([x, z]);
+    list.push([x, z]);
+  }
+  if (!list.length) return;
+  const trunkGeo = new THREE.CylinderGeometry(0.13, 0.24, 1, 5, 1, true);
+  trunkGeo.translate(0, 0.5, 0);
+  const blob = (cx, cy, cz, r) => { // 공 바깥쪽 법선 — 삼각형이 적어도 둥글게 보인다
+    const g = new THREE.IcosahedronGeometry(r, 0);
+    g.translate(cx, cy, cz);
+    const p = g.attributes.position, n = g.attributes.normal, v = new THREE.Vector3();
+    for (let i = 0; i < p.count; i++) { v.set(p.getX(i) - cx, p.getY(i) - cy, p.getZ(i) - cz).normalize(); n.setXYZ(i, v.x, v.y, v.z); }
+    return g;
+  };
+  const leafGeo = mergeGeometries([blob(0, 0, 0, 0.48), blob(0.24, 0.18, -0.1, 0.33), blob(-0.2, 0.16, 0.16, 0.3)], false);
+  const trunkMat = new THREE.MeshStandardMaterial({ color: 0x66574a, roughness: 0.95 });
+  const leafMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 });
+  const greens = [0x4b7a3c, 0x5a8a42, 0x416b36, 0x537f3b].map((c) => new THREE.Color(c));
+  // 동네별로 나눠 담아 화면 밖 것은 통째로 건너뛴다
+  const chunks = new Map();
+  for (const t of list) { const k = `${Math.floor(t[0] / 700)},${Math.floor(t[1] / 700)}`; if (!chunks.has(k)) chunks.set(k, []); chunks.get(k).push(t); }
   const dummy = new THREE.Object3D();
-  TREES.forEach(([rawX, rawZ], i) => {
-    const x = rawX * WORLD_SCALE;
-    const z = rawZ * WORLD_SCALE;
-    const scale = 0.85 + ((i * 37) % 30) / 100; // 170여 그루가 전부 같은 크기면 부자연스러워서 자리마다 살짝 다르게
-    dummy.scale.setScalar(scale);
-    dummy.rotation.y = (i * 2.4) % (Math.PI * 2);
-    const gy = getTerrainY(x, z); // 실제 지형 높이(없으면 0)
-    dummy.position.set(x, gy + 1.5 * WORLD_SCALE * scale, z); // 줄기 밑동이 땅에 닿도록 중심을 절반 높이만큼 띄운다
-    dummy.updateMatrix();
-    trunkInst.setMatrixAt(i, dummy.matrix);
-    dummy.position.y = gy + 3 * WORLD_SCALE * scale + 2.3 * WORLD_SCALE * scale; // 줄기 꼭대기 위에 수관(원뿔)을 얹는다
-    dummy.updateMatrix();
-    foliageInst.setMatrixAt(i, dummy.matrix);
+  chunks.forEach((ts) => {
+    const trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, ts.length), leaves = new THREE.InstancedMesh(leafGeo, leafMat, ts.length);
+    ts.forEach(([rx, rz], i) => {
+      const x = rx * WORLD_SCALE, z = rz * WORLD_SCALE, y = getTerrainY(x, z), h = Math.abs(Math.round(rx * 13 + rz * 7)), s = (0.72 + (h % 30) / 100) * WORLD_SCALE;
+      dummy.rotation.y = (h * 2.399) % (Math.PI * 2);
+      dummy.position.set(x, y - 0.3 * WORLD_SCALE, z);
+      dummy.scale.set(1.1 * s, 4.2 * s, 1.1 * s);
+      dummy.updateMatrix();
+      trunks.setMatrixAt(i, dummy.matrix);
+      dummy.position.y = y + 6.2 * s;
+      dummy.scale.set(6.4 * s, 5.4 * s, 6.4 * s);
+      dummy.updateMatrix();
+      leaves.setMatrixAt(i, dummy.matrix);
+      leaves.setColorAt(i, greens[h % greens.length]);
+    });
+    for (const m of [trunks, leaves]) { m.instanceMatrix.needsUpdate = true; m.castShadow = true; m.computeBoundingSphere(); m.matrixAutoUpdate = false; scene.add(m); }
   });
-  trunkInst.instanceMatrix.needsUpdate = true;
-  foliageInst.instanceMatrix.needsUpdate = true;
-  trunkInst.castShadow = true;
-  foliageInst.castShadow = true;
-  scene.add(trunkInst, foliageInst);
 }
 
 // 차분하고 가벼운 심리스 공원 잔디·녹지 텍스처(256×256) —
@@ -6382,10 +6483,20 @@ function buildRoadFootprints() {
     };
   });
   roadFootprintGrid = new Map();
+  const nearLine = (x, z, pts, r) => {
+    for (let i = 0; i + 1 < pts.length; i++) {
+      const [ax, az] = pts[i], ex = pts[i + 1][0] - ax, ez = pts[i + 1][1] - az, l2 = ex * ex + ez * ez;
+      const t = l2 > 1e-12 ? Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / l2)) : 0;
+      if ((x - ax - ex * t) ** 2 + (z - az - ez * t) ** 2 <= r * r) return true;
+    }
+    return false;
+  };
   roadFootprintsCache.forEach((f) => {
     const m = f.half + 0.05;
     for (let ix = Math.floor((f.minx - m) / ROAD_GRID_CELL); ix <= Math.floor((f.maxx + m) / ROAD_GRID_CELL); ix++) {
       for (let iz = Math.floor((f.minz - m) / ROAD_GRID_CELL); iz <= Math.floor((f.maxz + m) / ROAD_GRID_CELL); iz++) {
+        // 상자가 아니라 길이 실제로 지나는 칸에만 담는다 — 비스듬한 긴 길 하나가 칸 수만 개를 차지해 메모리를 200MB 가까이 썼다
+        if (!nearLine((ix + 0.5) * ROAD_GRID_CELL, (iz + 0.5) * ROAD_GRID_CELL, f.pts, m + ROAD_GRID_CELL * 0.71)) continue;
         const k = gridKey(ix, iz);
         if (!roadFootprintGrid.has(k)) roadFootprintGrid.set(k, []);
         roadFootprintGrid.get(k).push(f);
@@ -6646,9 +6757,12 @@ function emitSidewalkBand(stores, secs, opts) {
   const lineW = SIDEWALK_YELLOW_W_RAW * WORLD_SCALE;
   const inset = SIDEWALK_YELLOW_INSET_RAW * WORLD_SCALE;
   sidewalkHeights(secs);
+  // 곧고 높이·폭이 같은 구간은 한 조각으로 합친 단면(8m 안쪽마다 하나) — 그림·행인 길·걷는 높이가 같이 쓴다.
+  // 0.6m마다 하나씩 다 들고 있으면 서울 강북 도로망에서 메모리를 800MB쯤 썼다
+  const dsecs = decimateSidewalkSecs(secs);
   // 볼라드 자리 판정용: 턱이 다 올라온(보도 높이 그대로인) 조각을 격자에 넣어 둔다
-  for (let i = 0; i < secs.length - 1; i++) {
-    const a = secs[i], b = secs[i + 1];
+  for (let i = 0; i < dsecs.length - 1; i++) {
+    const a = dsecs[i], b = dsecs[i + 1];
     if (a.h < 0.999 || b.h < 0.999) continue;
     const q = [a.inner, a.outer, b.outer, b.inner];
     const cx = (a.inner[0] + b.outer[0]) / 2, cz = (a.inner[1] + b.outer[1]) / 2;
@@ -6662,7 +6776,6 @@ function emitSidewalkBand(stores, secs, opts) {
   const terrainAt = (sc) => getTerrainY(sc.c[0], sc.c[1]); // 행인 경로 높이에만 쓴다(그림은 conformToTerrain이 붙인다)
   // 그림용 단면은 곧고 높이·폭이 같은 구간을 한 조각으로 합친다(판정은 0.6m 간격 그대로 — secs 전체를 쓴다).
   // 예전엔 보도·연석·노란 선이 0.6m마다 잘려 각각 삼각형 60만 개 가까이 됐다(2026-12-06 측정).
-  const dsecs = decimateSidewalkSecs(secs);
   const ys = dsecs.map((sc) => sc.y - SIDEWALK_TOP_Y);
   const A = dsecs.map((sc) => sc.inner), B = dsecs.map((sc) => sc.outer);
   pushStripY(sideStore(stores, opts.style), A, B, ys);
@@ -6692,7 +6805,7 @@ function emitSidewalkBand(stores, secs, opts) {
   if (opts.platform) {
     let run = [];
     const flushRun = () => {
-      if (run.length >= 2) addPolyPlatform([...run.map((sc) => sc.inner), ...run.map((sc) => sc.outer).reverse()], SIDEWALK_TOP_Y);
+      if (run.length >= 2) { const r = decimateSidewalkSecs(run); addPolyPlatform([...r.map((sc) => sc.inner), ...r.map((sc) => sc.outer).reverse()], SIDEWALK_TOP_Y); }
       run = [];
     };
     secs.forEach((sc) => { if (full(sc)) run.push(sc); else flushRun(); });
@@ -6700,12 +6813,12 @@ function emitSidewalkBand(stores, secs, opts) {
   }
   if (opts.ped && secs.length >= 6) {
     // 행인이 걸을 보도 중앙선(월드 좌표, 점마다 높이)
-    const mid = secs.map((sc) => sc.at(Math.min(opts.width, sc.effW ?? opts.width) * 0.62));
+    const mid = dsecs.map((sc) => sc.at(Math.min(opts.width, sc.effW ?? opts.width) * 0.62));
     const pcum = [0];
     for (let i = 1; i < mid.length; i++) pcum.push(pcum[i - 1] + Math.hypot(mid[i][0] - mid[i - 1][0], mid[i][1] - mid[i - 1][1]));
     pedPaths.push({
-      pts: mid, ys: secs.map((sc) => sc.y + terrainAt(sc)), cum: pcum, len: pcum[pcum.length - 1], w: opts.width,
-      curb: secs.map((sc) => sc.at(0)), effW: secs.map((sc) => Math.min(opts.width, sc.effW ?? opts.width)), // 따릉이 대여소 자리 고르기용
+      pts: mid, ys: dsecs.map((sc) => sc.y + terrainAt(sc)), cum: pcum, len: pcum[pcum.length - 1], w: opts.width,
+      curb: dsecs.map((sc) => sc.at(0)), effW: dsecs.map((sc) => Math.min(opts.width, sc.effW ?? opts.width)), // 따릉이 대여소 자리 고르기용
     });
   }
   if (opts.railing) {
@@ -9460,7 +9573,82 @@ function toFloatGeometry(geo) {
 // 도로마다 따로 그리던 조각이 수백 개라 화면 그리기 호출이 많았다(2026-12-06, 우리집 주변 445번).
 // 칸으로 나눠 합치는 건 화면 밖 칸은 여전히 통째로 건너뛰게(프러스텀 컬링) 하려는 것.
 const STATIC_MERGE_CELL_RAW = 1000;
+// ── 먼 동네는 통째로 쉰다 ──
+// 지도가 서울 강북 전체로 넓어지면서 도로·보도 메시가 9천 개가 됐다. 화면에 안 보여도 매 프레임 하나씩 화면 안인지 따지느라
+// 느려지니, 1000m 칸마다 묶음(Group) 하나에 넣고 카메라가 볼 수 있는 거리(camera.far) 밖 칸은 묶음째 끈다.
+// 끄는 건 그리는 동안만이다(scene.onBeforeRender → onAfterRender) — 충돌·바닥 높이 계산은 늘 전부 보이는 것으로 안다.
+const staticCells = new Map(); // "칸x,칸z" → { group, x, z, r }
+const _scV = new THREE.Vector3();
+function addToStaticCell(m) {
+  const cell = STATIC_MERGE_CELL_RAW * WORLD_SCALE;
+  if (m.isInstancedMesh) { if (!m.boundingSphere) m.computeBoundingSphere(); } else if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere();
+  const bs = m.isInstancedMesh ? m.boundingSphere : m.geometry.boundingSphere;
+  if (!bs || !(bs.radius < cell * 3)) return false; // 아주 넓은 것은 그대로 둔다
+  m.updateMatrixWorld(true);
+  _scV.copy(bs.center).applyMatrix4(m.matrixWorld);
+  const r = bs.radius * m.matrixWorld.getMaxScaleOnAxis(), gx = Math.floor(_scV.x / cell), gz = Math.floor(_scV.z / cell), k = `${gx},${gz}`;
+  let c = staticCells.get(k);
+  if (!c) {
+    c = { group: new THREE.Group(), x: (gx + 0.5) * cell, z: (gz + 0.5) * cell, r: 0 };
+    c.group.name = "static-cell";
+    c.group.matrixAutoUpdate = false;
+    c.group.matrixWorldAutoUpdate = false; // 움직이지 않으니 매 프레임 자식까지 훑지 않는다
+    scene.add(c.group);
+    staticCells.set(k, c);
+  }
+  c.r = Math.max(c.r, Math.hypot(_scV.x - c.x, _scV.z - c.z) + r);
+  c.group.add(m); // 묶음은 원점에 그대로라 자리가 바뀌지 않는다
+  return true;
+}
+function installStaticCellCulling() {
+  let hidden = [];
+  scene.onBeforeRender = (_r, _s, cam) => {
+    const cx = cam.matrixWorld.elements[12], cz = cam.matrixWorld.elements[14], far = cam.far ?? Infinity;
+    for (const c of staticCells.values()) if (c.group.visible && Math.hypot(c.x - cx, c.z - cz) - c.r > far) { c.group.visible = false; hidden.push(c.group); }
+  };
+  scene.onAfterRender = () => { for (const g of hidden) g.visible = true; hidden = []; };
+}
+// 보도·연석·노란 선처럼 서울 전체가 메시 하나인 것은 1000m 칸별로 나눈다 — 한 덩어리면 어디서든 삼각형 120만 개를 다 그린다
+function splitWideMesh(o) {
+  const cell = STATIC_MERGE_CELL_RAW * WORLD_SCALE, src = o.geometry, pos = src.attributes.position, ix = src.index, nT = (ix ? ix.count : pos.count) / 3;
+  const e = o.matrixWorld.elements, lists = new Map(), vi = (i) => (ix ? ix.getX(i) : i);
+  for (let t = 0; t < nT; t++) {
+    const a = vi(t * 3), x = pos.getX(a), y = pos.getY(a), z = pos.getZ(a);
+    const k = Math.floor((e[0] * x + e[4] * y + e[8] * z + e[12]) / cell) * 100003 + Math.floor((e[2] * x + e[6] * y + e[10] * z + e[14]) / cell);
+    let l = lists.get(k); if (!l) lists.set(k, (l = [])); l.push(t);
+  }
+  if (lists.size < 2) return [o];
+  const names = Object.keys(src.attributes), out = [], map = new Int32Array(pos.count).fill(-1);
+  lists.forEach((l) => {
+    const order = [], idx = new Uint32Array(l.length * 3);
+    l.forEach((t, q) => { for (let c = 0; c < 3; c++) { const v = vi(t * 3 + c); if (map[v] < 0) { map[v] = order.length; order.push(v); } idx[q * 3 + c] = map[v]; } });
+    const geo = new THREE.BufferGeometry();
+    names.forEach((n) => {
+      const at = src.attributes[n], sz = at.itemSize, arr = new at.array.constructor(order.length * sz);
+      order.forEach((v, i) => { for (let c = 0; c < sz; c++) arr[i * sz + c] = at.array[v * sz + c]; });
+      geo.setAttribute(n, new THREE.BufferAttribute(arr, sz, at.normalized));
+    });
+    order.forEach((v) => { map[v] = -1; });
+    geo.setIndex(new THREE.BufferAttribute(order.length > 65535 ? idx : new Uint16Array(idx), 1));
+    geo.computeBoundingSphere(); geo.computeBoundingBox();
+    const m = new THREE.Mesh(geo, o.material);
+    m.position.copy(o.position); m.quaternion.copy(o.quaternion); m.scale.copy(o.scale);
+    m.castShadow = o.castShadow; m.receiveShadow = o.receiveShadow; m.renderOrder = o.renderOrder; m.name = o.name; m.userData = { ...o.userData };
+    scene.add(m); m.updateMatrixWorld(true);
+    out.push(m);
+  });
+  scene.remove(o);
+  src.dispose();
+  return out;
+}
 function mergeStaticSceneMeshes(objects, skip = new Set()) {
+  objects = objects.flatMap((o) => {
+    if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || o.parent !== scene || o.children.length || skip.has(o) || !o.visible || !o.frustumCulled || Array.isArray(o.material) || o.userData.noMerge) return [o];
+    if (o.onBeforeRender !== THREE.Object3D.prototype.onBeforeRender || !o.geometry?.attributes?.position || o.geometry.groups.length > 1 || Object.values(o.geometry.attributes).some((a) => a.isInterleavedBufferAttribute)) return [o];
+    if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+    o.updateMatrixWorld(true);
+    return o.geometry.boundingSphere.radius > STATIC_MERGE_CELL_RAW * WORLD_SCALE * 1.5 && (o.geometry.index?.count || o.geometry.attributes.position.count) > 9000 ? splitWideMesh(o) : [o];
+  });
   const cell = STATIC_MERGE_CELL_RAW * WORLD_SCALE;
   const groups = new Map();
   const v = new THREE.Vector3();
@@ -9480,6 +9668,7 @@ function mergeStaticSceneMeshes(objects, skip = new Set()) {
     groups.get(key).push(o);
   });
   let before = 0, after = 0;
+  const made = [];
   groups.forEach((meshes) => {
     before += meshes.length;
     if (meshes.length < 2) { after += meshes.length; return; }
@@ -9504,8 +9693,11 @@ function mergeStaticSceneMeshes(objects, skip = new Set()) {
     mesh.userData = { ...m0.userData, mergedStatic: meshes.length };
     scene.add(mesh);
     meshes.forEach((m) => { scene.remove(m); m.geometry.dispose(); });
+    made.push(mesh);
     after += 1;
   });
+  [...objects.filter((o) => o.parent === scene && o.isMesh && !skip.has(o) && o.visible && o.frustumCulled && !o.children.length && !o.userData.noMerge && o.onBeforeRender === THREE.Object3D.prototype.onBeforeRender), ...made.filter((m) => m.frustumCulled)].forEach(addToStaticCell);
+  installStaticCellCulling();
   return { before, after };
 }
 // 건물 GLB는 색만 다른 단색 재질이 수십 개라(재질마다 그리기 1번) 합쳐도 호출이 줄지 않았다.
@@ -9553,6 +9745,13 @@ function mergeModelMeshes(model, opts = {}) {
   const inv = new THREE.Matrix4().copy(model.matrixWorld).invert();
   const groups = new Map();
   const includeWalkable = !!opts.includeWalkable;
+  // 아주 큰 단지(행당대림·한진타운 등)는 네 구역으로 나눠 합친다 — 한 덩어리면 화면 밖 동까지 늘 다 그린다
+  let quad = null;
+  {
+    let tri = 0;
+    model.traverse((o) => { if (o.isMesh && o.geometry?.index) tri += o.geometry.index.count / 3; });
+    if (tri > 250000) { const c = new THREE.Box3().setFromObject(model).getCenter(new THREE.Vector3()), b = new THREE.Box3(), q = new THREE.Vector3(); quad = (o) => { if ((o.geometry.index?.count || 0) < 3000) return ""; b.setFromObject(o).getCenter(q); return `|${q.x > c.x ? 1 : 0}${q.z > c.z ? 1 : 0}`; }; }
+  }
   if (opts.bakeColors !== false) bakeModelSolidColors(model);
   model.traverse((o) => {
     if (!o.isMesh || !o.visible || o.userData._nbEnvProp || o.userData._nbDoor || (!includeWalkable && o.userData._nbWalkPrio) || o.isInstancedMesh || o.isSkinnedMesh || Array.isArray(o.material) || !o.geometry?.attributes?.position) return;
@@ -9560,7 +9759,7 @@ function mergeModelMeshes(model, opts = {}) {
     if (new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld).determinant() < 0) return;
     if (Object.keys(o.geometry.morphAttributes || {}).length) return;
     const geo = o.geometry;
-    const key = `${o.material.uuid}|${o.castShadow ? 1 : 0}|${o.receiveShadow ? 1 : 0}|${Object.keys(geo.attributes).sort().join(",")}|${geo.index ? "i" : "n"}`;
+    const key = `${o.material.uuid}|${o.castShadow ? 1 : 0}|${o.receiveShadow ? 1 : 0}|${Object.keys(geo.attributes).sort().join(",")}|${geo.index ? "i" : "n"}${quad ? quad(o) : ""}`;
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(o);
   });
@@ -21177,6 +21376,7 @@ function buildCrosswalkBollards() {
       }
     }
   }
+  sidewalkQuadGrid.clear(); // 볼라드 자리를 다 골랐으니 놓아준다
   if (!bodies.length) return;
   const body = new THREE.CapsuleGeometry(0.085 * W, 0.62 * W, 2, 8); // 2·8분할이면 충분(4·10은 개당 삼각형 340개였다)
   body.translate(0, 0.31 * W, 0); // 아래 반구는 보도 속에 묻힌다
@@ -26558,7 +26758,7 @@ function chunkStaticInstances() {
       ch.userData = { ...ud };
       ch.computeBoundingSphere();
       const bs = ch.boundingSphere.clone().applyMatrix4(ch.matrixWorld);
-      scene.add(ch);
+      if (!addToStaticCell(ch)) scene.add(ch);
       instChunks.push({ mesh: ch, x: bs.center.x, y: bs.center.y, z: bs.center.z, r: bs.radius, maxD });
     }
     scene.remove(inst);

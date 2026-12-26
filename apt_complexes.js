@@ -1890,7 +1890,7 @@ export function computeAptComplexLayout({
 
     // 4-D) 단지 조경수 (외곽 가로수 + 빈 마당·건물 사이 조경수)
     if (treeMode !== "none") {
-      const spacing = treeMode === "high" ? 7.2 : treeMode === "low" ? 14.5 : 10.2;
+      const spacing = treeMode === "high" ? 11 : treeMode === "low" ? 20 : 15; // 나무는 곁들이는 정도로만
       const keepProb = treeMode === "high" ? 0.85 : treeMode === "low" ? 0.52 : 0.7;
 
       // 외곽선을 따라 일정 간격으로 단지 경계 조경수

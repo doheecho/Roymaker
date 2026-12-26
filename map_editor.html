@@ -297,7 +297,7 @@
   .fillzone-txt { font: 700 13px sans-serif; fill: #fff6ea; paint-order: stroke; stroke: #4a2a08; stroke-width: 4px; text-anchor: middle; pointer-events: all; transform-box: fill-box; transform-origin: center; transform: scale(var(--icon-k, 1)); cursor: pointer; }
   .fillzone-vtx { fill: #ffc27a; stroke: #4a2a08; stroke-width: 2; cursor: grab; pointer-events: all; transform-box: fill-box; transform-origin: center; transform: scale(var(--icon-k, 1)); }
   .fillzone-mid { fill: #fff; fill-opacity: 0.85; stroke: #ec8a2e; stroke-width: 1.5; cursor: pointer; pointer-events: all; transform-box: fill-box; transform-origin: center; transform: scale(var(--icon-k, 1)); }
-  /* 🛰️ 위성 주택가(img/landuse_core.png) — 구역 그릴 때 참고용, 읽기 전용, 버튼으로만 켠다 */
+  /* 🛰️ 위성 주택가(img/landuse_seoul.png) — 구역 그릴 때 참고용, 읽기 전용, 버튼으로만 켠다 */
   #landuseLayer { pointer-events: none; }
   #landuseLayer image { image-rendering: pixelated; }
   #fillToggleBtn.active { background: #b8641f !important; border-color: #e8a04a !important; }
@@ -524,7 +524,7 @@
       <button type="button" data-view="2d" class="active">🗺 2D</button><button type="button" data-view="3d">🧊 3D</button>
     </div>
     <button id="riverToggleBtn" type="button" title="자동으로 만든 하천(river_data.js) — 파랑 = 물, 연두 = 고수부지. 보기만 하는 그림이라 클릭·편집에 끼어들지 않고, 다른 보기 설정과 따로 켜고 끕니다. 다시 만들려면 python3 tools/make_rivers.py">🌊 하천</button>
-    <button id="fillToggleBtn" type="button" title="위성사진(img/landuse_core.png)에서 저층 주택가로 보이는 곳(주황)과 숲(초록)을 지도에 겹쳐 보여 줍니다 — 🏘️ 자동 주택가 구역을 그릴 때 참고하세요. 게임은 이제 직접 그린 구역 안에만 주택가를 만들어요(숲 나무는 초록 자리에 그대로).">🛰️ 위성 주택가</button>
+    <button id="fillToggleBtn" type="button" title="위성사진(img/landuse_seoul.png)에서 저층 주택가로 보이는 곳(주황)과 숲(초록)을 지도에 겹쳐 보여 줍니다 — 🏘️ 자동 주택가 구역을 그릴 때 참고하세요. 게임은 이제 직접 그린 구역 안에만 주택가를 만들어요(숲 나무는 초록 자리에 그대로).">🛰️ 위성 주택가</button>
     <button id="viewPopBtn" type="button" title="배경 지도·라벨·스카이뷰·차선·지형 그림·레이어 보기 설정">👁 보기 ▾</button>
     <span class="hint" id="statusText">neighborhood3d.js 불러오는 중…</span>
     <button id="undoBtn" title="되돌리기 (Ctrl+Z)" disabled>↶ 되돌리기</button>
@@ -2474,7 +2474,7 @@
   // ── 울타리(FENCES): 종류별 색 선 + 기둥 간격 눈금. 고르면 양 끝 손잡이로 늘이고, 선을 끌면 통째로 옮긴다 ──
   let FT = null;
   try {
-    FT = await import("./fence_types.js?v=20270102a");
+    FT = await import("./fence_types.js?v=20270103a");
   } catch (err) {
     console.warn("fence_types.js를 못 불러왔어요", err);
   }
@@ -2573,7 +2573,7 @@
 
   // ── 🚆 선로(RAILWAYS, railway.js): 점을 찍어 잇는 곡선. 선로 수·간격·폭·울타리·고가·다리는 오른쪽 패널에서 ──
   let RAIL = null;
-  try { RAIL = await import("./railway.js?v=20270102a"); } catch (err) { console.warn("railway.js를 못 불러왔어요", err); }
+  try { RAIL = await import("./railway.js?v=20270103a"); } catch (err) { console.warn("railway.js를 못 불러왔어요", err); }
   const railNew = { tracks: 2, fence: "rail_chain" }; // 새로 그리는 선로의 처음 값(아래 도구 막대에서 고른다)
   // 선로에 쓸 수 있는 울타리(성곽은 뺀다) — 선로용을 앞에
   const RAIL_FENCES = [["none", "없음"], ...Object.entries(FENCE_TYPES).filter(([, t]) => !t.isFortress).sort((a, b) => (b[0].startsWith("rail_") ? 1 : 0) - (a[0].startsWith("rail_") ? 1 : 0)).map(([k, t]) => [k, t.name || k])];
@@ -4438,14 +4438,14 @@
 
   FILL_ZONES.forEach(addFillZoneNode);
 
-  // ── 🛰️ 위성 초안: 위성사진의 저층 주택가 칸(img/landuse_core.png)을 큰길(폭 14m↑)로 나누고 약 490m 칸으로 다시 잘라
+  // ── 🛰️ 위성 초안: 위성사진의 저층 주택가 칸(img/landuse_seoul.png)을 큰길(폭 14m↑)로 나누고 약 490m 칸으로 다시 잘라
   //    덩어리마다 "자동 주택가 구역" 하나(sat: true = 구역 안에서도 위성상 주택가 칸만 채움)를 만든다 ──
   let landuseRawCache = null;
   async function loadLanduseRaw() {
     if (landuseRawCache) return landuseRawCache;
     const [meta, img] = await Promise.all([
-      fetch("img/landuse_core.json", { cache: "no-cache" }).then((r) => r.json()),
-      new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = "img/landuse_core.png"; }),
+      fetch("img/landuse_seoul.json", { cache: "no-cache" }).then((r) => r.json()),
+      new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = "img/landuse_seoul.png"; }),
     ]);
     const c = document.createElement("canvas");
     c.width = img.width; c.height = img.height;
@@ -4621,7 +4621,7 @@
   }
   async function makeSatDraftsUI() {
     let L;
-    try { L = await loadLanduseRaw(); } catch (err) { toast("위성 주택가 그림(img/landuse_core.png)을 못 불러왔어요."); return; }
+    try { L = await loadLanduseRaw(); } catch (err) { toast("위성 주택가 그림(img/landuse_seoul.png)을 못 불러왔어요."); return; }
     const zones = satDraftZones(L);
     const had = FILL_ZONES.filter(isSatDraft).length;
     if (!window.confirm(`위성사진의 주택가를 큰길로 나눠 구역 초안 ${zones.length}개를 만들어요${had ? ` (지금 있는 위성 초안 ${had}개는 지우고 새로 만들어요)` : ""}.\n직접 그린 구역·이름을 바꾼 구역은 그대로예요. 만든 뒤 필요 없는 구역은 골라서 지우고, 위성 초안을 통째로 지우려면 🧹 버튼을 누르세요.`)) return;
@@ -4646,12 +4646,12 @@
     toast(`위성 초안 ${n}개를 지웠어요.`);
   });
 
-  // 🛰️ 위성 주택가 보기: 위성사진으로 분류한 토지 이용 마스크(img/landuse_core.png)를 지도 위에 색으로 깐다(구역 그릴 때 참고)
+  // 🛰️ 위성 주택가 보기: 위성사진으로 분류한 토지 이용 마스크(img/landuse_seoul.png)를 지도 위에 색으로 깐다(구역 그릴 때 참고)
   let landuseDrawn = false;
   async function drawLanduse() {
     const [meta, img] = await Promise.all([
-      fetch("img/landuse_core.json", { cache: "no-cache" }).then((r) => r.json()),
-      new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = "img/landuse_core.png"; }),
+      fetch("img/landuse_seoul.json", { cache: "no-cache" }).then((r) => r.json()),
+      new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = "img/landuse_seoul.png"; }),
     ]);
     const c = document.createElement("canvas");
     c.width = img.width; c.height = img.height;
@@ -4682,7 +4682,7 @@
     fillToggleBtn.classList.toggle("active", on);
     try { localStorage.setItem("editorShowLanduse", on ? "1" : "0"); } catch (err) { /* 무시 */ }
     if (on && !landuseDrawn) {
-      try { await drawLanduse(); } catch (err) { console.warn("img/landuse_core.png를 못 불러왔다", err); fillToggleBtn.classList.remove("active"); return; }
+      try { await drawLanduse(); } catch (err) { console.warn("img/landuse_seoul.png를 못 불러왔다", err); fillToggleBtn.classList.remove("active"); return; }
     }
     landuseLayer.style.display = on ? "" : "none";
     if (on) toast("🛰️ 주황 = 위성사진상 저층 주택가, 초록 = 숲(게임이 나무를 심는 곳). 주택가는 🏢 건물 → 🏘️ 자동 주택가 구역으로 그린 곳에만 생겨요.");

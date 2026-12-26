@@ -1,0 +1,5 @@
+// paint.py가 만든 타일 20장을 models/GameMap_ngii_west.glb의 땅 그림으로 바꿔 넣는다: node put.mjs <폴더>
+import fs from "fs"; import path from "path"; import { fileURLToPath } from "url"; import { NodeIO } from "@gltf-transform/core"; import { ALL_EXTENSIONS } from "@gltf-transform/extensions"; import { MeshoptDecoder, MeshoptEncoder } from "meshoptimizer";
+const F = path.join(path.dirname(fileURLToPath(import.meta.url)), "../../models/GameMap_ngii_west.glb"), io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ "meshopt.decoder": MeshoptDecoder, "meshopt.encoder": MeshoptEncoder }), d = await io.read(F); let n = 0;
+for (const t of d.getRoot().listTextures()) { const f = path.join(process.argv[2], t.getName() + ".webp"); if (fs.existsSync(f)) { t.setImage(fs.readFileSync(f)).setMimeType("image/webp"); n++; } }
+const ex = d.getRoot().listExtensionsUsed(); for (const e of ex) if (e.extensionName === "KHR_texture_basisu") e.dispose(); d.createExtension(ALL_EXTENSIONS.find((E) => E.EXTENSION_NAME === "EXT_texture_webp")).setRequired(true); await io.write(F, d); console.log("바꾼 타일", n, (fs.statSync(F).size / 1e6).toFixed(1), "MB");

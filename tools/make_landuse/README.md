@@ -19,3 +19,8 @@
 node extract.mjs <저장소>/models/GameMap_ngii.glb <작업폴더>   # core.webp, core_fit.json
 python3 classify.py <작업폴더> <저장소>/img                    # numpy, pillow, scipy 필요
 ```
+
+## 넓힌 마스크 (landuse_seoul, 2026-12-27)
+`landuse_core`는 동네 가운데(±3900 raw)만 덮어서 용산·이촌·서빙고·종로에 그린 주택가 구역이 비어 있었다.
+`classify_wide.py`가 네이버 위성(`img/editor_naver` sat_wide)에서 가운데 마스크를 정답으로 배워 바깥까지 분류하고,
+가운데는 `landuse_core`를 그대로 붙여 `img/landuse_seoul.png/json`(1700×1479칸)을 만든다. 게임과 맵 에디터는 이 파일을 쓴다.

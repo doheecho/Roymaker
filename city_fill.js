@@ -698,7 +698,7 @@ export async function createCityFill(opts) {
     const cum = [0];
     for (let i = 1; i < line.length; i++) { len += Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]); cum.push(len); }
     if (line.length < 2 || len < (level === 1 ? 20 : 14)) return null;
-    const al = { id, pts: line, cum, len, w, level, joined: !!end, parent: parent ? parent.id : -1 };
+    const al = { id, key: (Math.imul(Math.round(x0 * 7), 73856093) ^ Math.imul(Math.round(z0 * 7), 19349663)) >>> 1, pts: line, cum, len, w, level, joined: !!end, parent: parent ? parent.id : -1 };
     al.at = (d) => {
       let i = 0;
       while (i < line.length - 2 && cum[i + 1] < d) i++;
@@ -716,17 +716,21 @@ export async function createCityFill(opts) {
     }
     return al;
   }
-  async function buildAlleys() {
-    const t0 = performance.now();
-    let tSlice = t0, busy = 0;
-    const breathe = async () => {
-      const now = performance.now();
-      if (now - tSlice > 8) { busy += now - tSlice; await new Promise((res) => setTimeout(res, 0)); tSlice = performance.now(); }
-    };
+  // 구역 계산을 잘게 나눠 화면이 멈추지 않게 쉬어 간다
+  let sliceT = performance.now(), fillBusy = 0;
+  async function breathe() {
+    const now = performance.now();
+    if (now - sliceT > 10) { fillBusy += now - sliceT; await new Promise((res) => setTimeout(res, 0)); sliceT = performance.now(); }
+  }
+  async function buildAlleys(zn) {
+    const [zx0, zz0, zx1, zz1] = zn.box;
+    const from = alleys.length;
     // 1차: 도로 양옆에서 52~72m마다, 안쪽이 저층 주택가면 도로와 수직으로
     const SHIFTS = [0, 4, -4, 8, -8, 12, -12];
     for (const r of roads) {
       if (!r.at || r.deck || r.kind === "expressway" || r.kind === "walk" || r.w < 3.5) continue;
+      const bb = (r.bb ||= [Math.min(...r.pts.map((p) => p[0])), Math.min(...r.pts.map((p) => p[1])), Math.max(...r.pts.map((p) => p[0])), Math.max(...r.pts.map((p) => p[1]))]), pd = r.w + 40;
+      if (bb[2] < zx0 - pd || bb[0] > zx1 + pd || bb[3] < zz0 - pd || bb[1] > zz1 + pd) continue;
       for (const side of [1, -1]) {
         const rr = rngFrom(r.ri, side, 2024);
         for (let d0 = 14 + rr() * 30; d0 < r.len - 14; d0 += 52 + rr() * 20) {
@@ -739,6 +743,7 @@ export async function createCityFill(opts) {
             const nx = -p.uz * side, nz = p.ux * side; // 도로 → 안쪽
             const e = r.w * 0.5 + r.sw - 0.2;
             const sx = p.x + nx * e, sz = p.z + nz * e;
+            if (townZoneAt(sx + nx * 10, sz + nz * 10) !== zn) break;
             if (landuse(sx + nx * 10, sz + nz * 10) !== LOWRISE || landuse(sx + nx * 22, sz + nz * 22) !== LOWRISE) break;
             let ok = true;
             for (const k of [3, 9, 15, 21]) if (!corridorFree(sx + nx * k, sz + nz * k, nx, nz, w * 0.5)) { ok = false; break; }
@@ -751,22 +756,20 @@ export async function createCityFill(opts) {
     }
     // 2차: 1차 골목에서 30~42m마다 양옆으로(도로와 나란히)
     const firstCount = alleys.length;
-    for (let ai = 0; ai < firstCount; ai++) {
+    for (let ai = from; ai < firstCount; ai++) {
       const a = alleys[ai];
-      const rr = rngFrom(a.id, 3, 777);
+      const rr = rngFrom(a.key, 3, 777);
       for (let d = 20 + rr() * 10; d < a.len - 10; d += 30 + rr() * 12) {
         const p = a.at(d);
         for (const side of [1, -1]) {
           if (rr() < 0.22) continue;
           const nx = -p.uz * side, nz = p.ux * side;
           if (landuse(p.x + nx * 12, p.z + nz * 12) !== LOWRISE) continue;
-          growAlley(p.x, p.z, nx, nz, 4.0 + rr() * 1.3, 2, 120, -1, a, a.id * 97 + Math.round(d) * 3 + side);
+          growAlley(p.x, p.z, nx, nz, 4.0 + rr() * 1.3, 2, 120, -1, a, a.key % 1000003 * 97 + Math.round(d) * 3 + side);
         }
       }
       await breathe();
     }
-    busy += performance.now() - tSlice;
-    console.info(`[cityFill] 골목 ${alleys.length}개(1차 ${firstCount}) · 계산 ${busy.toFixed(0)}ms(쉬어 가며 ${(performance.now() - t0).toFixed(0)}ms)`);
   }
   // 집(OBB)이 골목 포장에 걸리는지 — 선분을 집 좌표계로 옮겨 넓힌 상자와 자르기 판정
   function obbOnAlley(o, pad) {
@@ -900,7 +903,7 @@ export async function createCityFill(opts) {
     if (list) return list;
     list = [];
     for (const side of [1, -1]) {
-      const r = rngFrom(a.id, side, 811);
+      const r = rngFrom(a.key, side, 811);
       let s = 0.5 + r() * 2;
       while (s < a.len - 3) {
         const tr = r();
@@ -927,7 +930,7 @@ export async function createCityFill(opts) {
         const o = makeObb(x, z, hw, hd, rot);
         const wy = wide || landuse(x, z) !== LOWRISE ? null : houseFits(o);
         if (wy == null) { s += 3; continue; }
-        list.push({ t: ty, x, z, rot, sx, sy, sz, o, wy, pri: 1 + hash3(a.id, Math.round(s * 4), side), tint });
+        list.push({ t: ty, x, z, rot, sx, sy, sz, o, wy, pri: 1 + hash3(a.key, Math.round(s * 4), side), tint });
         s += hw * 2 + gap;
       }
     }
@@ -961,6 +964,7 @@ export async function createCityFill(opts) {
 
   // ── 2) 숲 나무 / 3) 가로수 ──
   const TREE_P = 9.5;
+  const FOREST_KEEP = 0.25; // 나무는 배경 — 빽빽하면 시야를 가리고 무겁다(예전 0.86)
   function forestForChunk(ci, cj, trees) {
     const x0 = ci * CH, z0 = cj * CH;
     for (let i = Math.floor(x0 / TREE_P); i < Math.ceil((x0 + CH) / TREE_P); i++) {
@@ -968,9 +972,9 @@ export async function createCityFill(opts) {
         const r = rngFrom(i, j, 4242);
         const x = i * TREE_P + (r() - 0.5) * 7, z = j * TREE_P + (r() - 0.5) * 7;
         if (x < x0 || x >= x0 + CH || z < z0 || z >= z0 + CH) continue;
-        if (r() > 0.86) continue;
+        if (r() > FOREST_KEEP) continue;
         if (landuse(x, z) !== FOREST) continue;
-        if (!isFree(x, z) || noFillAt(x, z) === 2 || nearRoad(x, z, 1.5, "edge") || nearAlley(x, z, A_PAVE + 1.2)) continue;
+        if (!isFree(x, z) || noFillAt(x, z) === 2 || nearRoad(x, z, 6, "edge") || nearAlley(x, z, A_PAVE + 1.2)) continue;
         // 토지 마스크는 칸이 커서 물가 숲 칸이 수면까지 걸친다 — 나무 밑동 둘레가 물이면 심지 않는다
         if (isWater && (isWater(x, z) || isWater(x + 3, z) || isWater(x - 3, z) || isWater(x, z + 3) || isWater(x, z - 3))) continue;
         const o = makeObb(x, z, 1.5, 1.5, 0);
@@ -1001,7 +1005,7 @@ export async function createCityFill(opts) {
           roadGrid.query(x, z, 0, tmp);
           if (tmp.some((s) => s.ri !== r.ri && segDist2(x, z, s.ax, s.az, s.bx, s.bz) < (s.w * 0.5 + 0.6) ** 2)) continue;
           const rr = rngFrom(r.ri, Math.round(d), side);
-          trees.push({ x, z, kind: ginkgo ? "ginkgo" : "plane", s: 0.9 + rr() * 0.25, rot: rr() * 6.28, col: rr() });
+          trees.push({ x, z, kind: ginkgo ? "ginkgo" : "plane", s: 0.78 + rr() * 0.2, rot: rr() * 6.28, col: rr() });
         }
       }
     }
@@ -1064,7 +1068,7 @@ export async function createCityFill(opts) {
     }
     // 골목길: 한쪽 가장자리에 전봇대(32~40m마다) + 전선, 넓은 골목은 반대쪽에 주차 차
     for (const a of alleysInChunk) {
-      const ar = rngFrom(a.id, 9, 515);
+      const ar = rngFrom(a.key, 9, 515);
       const side = ar() < 0.5 ? 1 : -1;
       const off = a.w * 0.5 + 0.35;
       let prev = null;
@@ -1074,7 +1078,7 @@ export async function createCityFill(opts) {
         const ok = isFree(x, z) && !roadHit(x, z, -1, 0.6) && !onOtherAlley(x, z, a.id, 0.5);
         const cur = ok ? { x, z, ux: p.ux, uz: p.uz, k } : null;
         if (cur && inChunk(x, z)) {
-          const rr = rngFrom(a.id * 3 + 1, k, 31);
+          const rr = rngFrom((a.key % 1000003) * 3 + 1, k, 31);
           poles.push({ x, z, rot: Math.atan2(p.ux, p.uz), trans: rr() < 0.25 });
           // 골목 건너 집 벽으로 들어가는 인입선(건너편에 집이 있을 때만)
           if (rr() < 0.65) {
@@ -1181,13 +1185,14 @@ export async function createCityFill(opts) {
   }
   const officeMixZones = townZones.filter((zn) => zn.offices);
   // 사무 구역은 여기서(아파트·골목보다 먼저), 주택가에 섞는 사무 빌딩은 골목을 다 낸 뒤에(골목 입구를 막지 않게) 놓는다
-  function placeOffices(areas) {
+  async function placeOffices(areas) {
     for (const { zn, mix } of areas) {
       const [bx0, bz0, bx1, bz1] = zn.box;
       // 1) 큰길가: 구역에 걸친 도로 양옆을 따라 걸으며 정면을 길로 향해 늘어세운다(주택가에 섞을 땐 폭 10m 이상 길만, 띄엄띄엄)
       for (const s of roadSegs) {
         if (s.deck || s.kind === "walk" || s.len < 14 || (mix && s.w < 10)) continue;
         if (Math.max(s.ax, s.bx) < bx0 - 60 || Math.min(s.ax, s.bx) > bx1 + 60 || Math.max(s.az, s.bz) < bz0 - 60 || Math.min(s.az, s.bz) > bz1 + 60) continue;
+        await breathe();
         for (const side of [1, -1]) {
           const nx = -s.uz * side, nz = s.ux * side; // 건물 쪽
           const rot = Math.atan2(-nx, -nz); // 정면(+Z)이 길을 본다
@@ -1218,6 +1223,7 @@ export async function createCityFill(opts) {
       // 2) 안쪽 빈자리: 격자 칸마다 몇 번 던져 보고, 가장 가까운 길을 바라보게(주택가에 섞을 땐 일부 칸만)
       const STEP = 34;
       for (let gi = Math.floor(bx0 / STEP); gi <= Math.floor(bx1 / STEP); gi++) {
+        await breathe();
         for (let gj = Math.floor(bz0 / STEP); gj <= Math.floor(bz1 / STEP); gj++) {
           const r = rngFrom(gi, gj, 7177 + zn.id * 31);
           if (mix && r() > mix.inner) continue;
@@ -1241,9 +1247,6 @@ export async function createCityFill(opts) {
       }
     }
   }
-  let officeMs = performance.now();
-  placeOffices(officeZones.map((zn) => ({ zn, mix: null })));
-  officeMs = performance.now() - officeMs;
   // 사무 건물 모델(GLB)은 따로 불러오니 준비되면 이미 만든 칸에도 붙인다
   let officeKit = null; // 아래 칸 관리(live)가 생긴 뒤에 기다리기 시작한다
 
@@ -1264,11 +1267,11 @@ export async function createCityFill(opts) {
     for (const [x, z] of pts) { const y = getTerrainY(x * W, z * W); lo = Math.min(lo, y); hi = Math.max(hi, y); }
     return (hi - lo) / W <= 7.0; // 지하 기단(9m) 안
   }
-  {
+  async function placeLowApts(zn) {
     const LOW_APT = [{ k: 2, w: 30.0, d: 12.8 }, { k: 1, w: 42.0, d: 12.2 }]; // apt_complexes 원형의 소형(2라인)·중형(복도식)
     const STEP = 80, FRONT = 7.5, BACK = 2.0, SIDE = 2.5; // 앞마당(주차)·뒤·옆 여유
-    for (const zn of townZones) {
-      if (!zn.apts) continue;
+    {
+      if (!zn.apts) return;
       const [bx0, bz0, bx1, bz1] = zn.box;
       let axis = 0, best = -1; // 길이 멀면 구역의 가장 긴 변과 나란히
       for (let i = 0; i < zn.pts.length; i++) {
@@ -1276,6 +1279,7 @@ export async function createCityFill(opts) {
         if (L > best) { best = L; axis = Math.atan2(b[1] - a[1], b[0] - a[0]); }
       }
       for (let gi = Math.floor(bx0 / STEP); gi <= Math.floor(bx1 / STEP); gi++) {
+        await breathe();
         for (let gj = Math.floor(bz0 / STEP); gj <= Math.floor(bz1 / STEP); gj++) {
           const r = rngFrom(gi, gj, 9091 + zn.id * 31);
           if (r() > 0.6) continue;
@@ -1301,16 +1305,38 @@ export async function createCityFill(opts) {
         }
       }
     }
-    if (aptSites.length) console.log(`[cityFill] 5층 소규모 아파트 ${aptSites.length}동`);
   }
 
-  await buildAlleys();
-  if (officeMixZones.length) {
-    const t0 = performance.now();
-    placeOffices(officeMixZones.map((zn) => ({ zn, mix: OFFICE_MIX[zn.offices] })));
-    officeMs += performance.now() - t0;
+  // ── 구역은 로이에게 가까운 것부터 하나씩 계산한다(사무 건물 → 소규모 아파트 → 골목 → 섞는 사무 빌딩) ──
+  // 서울 곳곳으로 구역이 늘어 한꺼번에 계산하면 첫 집이 뜰 때까지 폰에서 1분 가까이 걸린다. 다 된 구역의 칸부터 짓는다.
+  const pendingZones = new Set([...officeZones, ...townZones]);
+  let lastPos = null; // 로이 자리(raw)
+  const boxDist = (b, x, z) => Math.hypot(Math.max(b[0] - x, 0, x - b[2]), Math.max(b[1] - z, 0, z - b[3]));
+  function chunkWaiting(ci, cj) {
+    const x0 = ci * CH - 90, z0 = cj * CH - 90, x1 = x0 + CH + 180, z1 = z0 + CH + 180;
+    for (const zn of pendingZones) if (zn.box[0] < x1 && zn.box[2] > x0 && zn.box[1] < z1 && zn.box[3] > z0) return true;
+    return false;
   }
-  if (officeZones.length || officeMixZones.length) console.log(`[cityFill] 사무 구역 ${officeZones.length}곳 · 사무 빌딩 섞은 주택가 ${officeMixZones.length}곳 · 사무 건물 ${officeSites.length}동 (${Math.round(officeMs)}ms)`);
+  async function processZones() {
+    const t0 = performance.now(), n = pendingZones.size;
+    const FAR = 2500; // raw — 이보다 먼 구역은 가까이 갈 때 계산한다
+    let done = 0;
+    while (pendingZones.size) {
+      let best = null, bd = Infinity;
+      if (lastPos) for (const zn of pendingZones) { const d = boxDist(zn.box, lastPos[0], lastPos[1]) - (zn.id >= 5000 ? 0.5 : 0); if (d < bd) { bd = d; best = zn; } }
+      if (!best || bd > FAR) { await new Promise((res) => setTimeout(res, 1000)); sliceT = performance.now(); continue; }
+      const office = officeZones.includes(best);
+      if (office) await placeOffices([{ zn: best, mix: null }]);
+      else {
+        await placeLowApts(best);
+        await buildAlleys(best);
+        if (best.offices) await placeOffices([{ zn: best, mix: OFFICE_MIX[best.offices] }]); // 골목 입구를 막지 않게 골목 뒤에
+      }
+      pendingZones.delete(best);
+      if (++done === 1 || !pendingZones.size) console.info(`[cityFill] 구역 ${done}/${n} · 골목 ${alleys.length} · 소규모 아파트 ${aptSites.length} · 사무 건물 ${officeSites.length} (계산 ${fillBusy.toFixed(0)}ms, 지금까지 ${(performance.now() - t0).toFixed(0)}ms)`);
+      await breathe();
+    }
+  }
 
   // 🌳 자리를 정해 둔 조경(경복궁 경내 등, garden: [x×10, z×10, 종류, 크기×100] 반복) — 칸마다 나눠 두었다가 숲 나무와 함께 그린다
   let gardenChunks = null;
@@ -1318,6 +1344,7 @@ export async function createCityFill(opts) {
     const KIND = ["garden", "kpine", "shrub", "azalea"];
     gardenChunks = new Map();
     for (let i = 0; i + 3 < garden.length; i += 4) {
+      if (garden[i + 2] < 2 && ((i / 4) * 7919) % 100 < 45) continue; // 큰 나무는 절반쯤만 — 전각이 잘 보이게
       const x = garden[i] / 10, z = garden[i + 1] / 10, key = Math.floor(x / CH) + "," + Math.floor(z / CH);
       if (!gardenChunks.has(key)) gardenChunks.set(key, []);
       gardenChunks.get(key).push({ x, z, kind: KIND[garden[i + 2]], s: garden[i + 3] / 100, rot: (i * 2.399) % 6.28, col: ((i * 7919) % 997) / 997 });
@@ -1564,7 +1591,7 @@ export async function createCityFill(opts) {
     };
     let n = 0;
     for (const a of alist) {
-      const r = rngFrom(a.id, 7, 3131);
+      const r = rngFrom(a.key, 7, 3131);
       const inf = markInfo(a);
       const pw = a.w * 0.5 + A_PAVE - 0.1;
       // 빨간 보호구역 포장(입구~26m) + 글씨
@@ -1680,7 +1707,7 @@ export async function createCityFill(opts) {
   // 저층 주택가 마스크 칸 위에 콘크리트 바닥을 한 겹 깐다. 마스크 가장자리는 한 칸에 걸쳐 흐리게 사라진다.
   // 칸(약 7.6m)을 2×2로 나눠 지형을 따라가고, 도로·보도·골목·집이 모두 그 위에 그려진다.
   const groundMat = new THREE.MeshStandardMaterial({
-    map: alleyMat.map, color: 0xbcb9b2, roughness: 0.97, vertexColors: true, transparent: true, depthWrite: false,
+    map: alleyMat.map, color: 0xd6d8da, roughness: 0.97, vertexColors: true, transparent: true, depthWrite: false,
     polygonOffset: true, polygonOffsetFactor: -0.5, polygonOffsetUnits: -0.5,
   });
   const GROUND_LIFT = 0.022;
@@ -2004,7 +2031,7 @@ export async function createCityFill(opts) {
 
   // ── 칸 관리: 캐릭터 둘레 칸을 하나씩(프레임당 시간 예산 안에서) 만든다 ──
   const live = new Map();
-  if (officeSites.length && officeKitP) {
+  if ((officeZones.length || officeMixZones.length) && officeKitP) {
     Promise.resolve(officeKitP).then((kit) => {
       if (!kit) return;
       officeKit = kit;
@@ -2013,9 +2040,95 @@ export async function createCityFill(opts) {
   }
   let range = viewRange; // 월드 단위
   let enabled = true;
+
+  // ── 먼 동네 실루엣 ──
+  // 집은 보기 거리 안 칸만 짓는다 → 그 너머가 빈 초록 땅이라 서울 같지 않았다. 주택가·사무 구역 칸이면 안개에 묻힐 때까지
+  // 창문 무늬만 있는 상자를 세운다. 전부 한 InstancedMesh라 그리기 명령 1번, 상자 하나가 삼각형 10개다.
+  const FAR_R = 1150, FAR_STEP = 23, FAR_MAX = 7000; // raw m, 상자 개수 상한
+  const farCells = new Map(); // 칸 → Float32Array(상자마다 x, y, z, 폭, 높이, 깊이, 방향, 색 번호)
+  const FAR_COL = [0xd9d2c3, 0xcfc9bd, 0xb98a73, 0xa8a49c, 0xe2ddd2, 0x9c5f4c, 0xc4bba8, 0xb7bcc0].map((c) => new THREE.Color(c));
+  let farMesh = null, farSig = "", farT = 0;
+  function makeFarMesh() {
+    const c = document.createElement("canvas");
+    c.width = c.height = 64;
+    const g = c.getContext("2d");
+    g.fillStyle = "#ffffff"; g.fillRect(0, 0, 64, 64);
+    g.fillStyle = "#6d7b88";
+    for (let r = 0; r < 4; r++) for (let q = 0; q < 4; q++) g.fillRect(4 + q * 15, 6 + r * 14, 9, 7);
+    const map = new THREE.CanvasTexture(c);
+    map.colorSpace = THREE.SRGBColorSpace;
+    const box = new THREE.BoxGeometry(1, 1, 1);
+    box.translate(0, 0.5, 0);
+    // 바닥면은 빼고, 옥상은 창문 없는 자리 + 서울 주택가다운 초록 방수 페인트 빛
+    const idx = [...box.index.array], keep = [];
+    box.groups.forEach((gr, i) => { if (i !== 3) keep.push(...idx.slice(gr.start, gr.start + gr.count)); });
+    box.setIndex(keep); box.clearGroups();
+    const col = new Float32Array(24 * 3).fill(1), uv = box.attributes.uv;
+    for (let i = 8; i < 12; i++) { col[i * 3] = 0.55; col[i * 3 + 1] = 0.82; col[i * 3 + 2] = 0.62; uv.setXY(i, 0.01, 0.99); }
+    box.setAttribute("color", new THREE.BufferAttribute(col, 3));
+    const m = new THREE.InstancedMesh(box, new THREE.MeshLambertMaterial({ map, vertexColors: true }), FAR_MAX);
+    m.setColorAt(0, FAR_COL[0]);
+    m.name = "farCity"; m.count = 0; m.frustumCulled = false; m.matrixAutoUpdate = false; m.castShadow = m.receiveShadow = false;
+    m.userData.noCollide = true;
+    root.add(m);
+    return m;
+  }
+  function farCell(ci, cj) {
+    const out = [];
+    for (let a = 0; a < CH / FAR_STEP - 0.01; a++) for (let b = 0; b < CH / FAR_STEP - 0.01; b++) {
+      const r = rngFrom(ci * 64 + a, cj * 64 + b, 3307);
+      const x = ci * CH + (a + 0.5) * FAR_STEP + (r() - 0.5) * 6, z = cj * CH + (b + 0.5) * FAR_STEP + (r() - 0.5) * 6;
+      const lu = landuse(x, z);
+      if (lu !== LOWRISE && lu !== OFFICE) continue;
+      if (r() < 0.1 || !isFree(x, z) || nearRoad(x, z) || noFillAt(x, z)) continue;
+      const w = 12 + r() * 7, d = 10 + r() * 6;
+      if (obbBlocked(makeObb(x, z, w * 0.5, d * 0.5, 0))) continue;
+      const nr = nearestRoad(x, z, 90), rot = nr ? Math.atan2(nr.tx, nr.tz) : hash3(ci, cj, 9) * 3.1;
+      const h = lu === OFFICE ? 18 + Math.pow(r(), 1.6) * 45 : 8.5 + r() * 8.5;
+      out.push(x, getTerrainY(x * W, z * W) / W - 1.5, z, lu === OFFICE ? w * 1.25 : w, h + 1.5, lu === OFFICE ? d * 1.3 : d, rot, Math.floor(r() * FAR_COL.length));
+    }
+    return new Float32Array(out);
+  }
+  function updateFar(px, pz) {
+    const now = performance.now();
+    if (now - farT < 250) return;
+    farT = now;
+    const k = Math.ceil(FAR_R / CH), pci = Math.floor(px / CH), pcj = Math.floor(pz / CH), list = [];
+    let left = 3; // 한 번에 새 칸 세 개까지만 계산
+    for (let i = pci - k; i <= pci + k; i++) for (let j = pcj - k; j <= pcj + k; j++) {
+      const d = Math.hypot((i + 0.5) * CH - px, (j + 0.5) * CH - pz);
+      if (d > FAR_R + CH * 0.5) continue;
+      const key = i * 100003 + j;
+      if (live.get(key)?.group.visible) continue;
+      // 바로 곁 칸은 진짜 집이 지어질 때까지 비워 둔다(상자 속에 서 있지 않게)
+      if (Math.hypot(Math.max(i * CH - px, 0, px - (i + 1) * CH), Math.max(j * CH - pz, 0, pz - (j + 1) * CH)) < 25) continue;
+      list.push([d, key, i, j]);
+    }
+    list.sort((a, b) => a[0] - b[0]);
+    let sig = "";
+    const use = [];
+    for (const [, key, i, j] of list) {
+      let c = farCells.get(key);
+      if (!c) { if (left <= 0) continue; left--; farCells.set(key, (c = farCell(i, j))); }
+      if (c.length) { use.push(c); sig += key + ","; }
+    }
+    if (farCells.size > 400) for (const key of farCells.keys()) { if (farCells.size <= 250) break; if (!list.some((l) => l[1] === key)) farCells.delete(key); }
+    if (sig === farSig) return;
+    farSig = sig;
+    farMesh ||= makeFarMesh();
+    let n = 0;
+    for (const c of use) for (let i = 0; i < c.length && n < FAR_MAX; i += 8, n++) {
+      setTRS(farMesh, n, c[i] * W, c[i + 1] * W, c[i + 2] * W, c[i + 6], c[i + 3] * W, c[i + 4] * W, c[i + 5] * W);
+      farMesh.setColorAt(n, FAR_COL[c[i + 7]]);
+    }
+    farMesh.count = n;
+    farMesh.instanceMatrix.needsUpdate = true;
+    farMesh.instanceColor.needsUpdate = true;
+  }
   function update(pos) {
     if (!pos) return;
     const px = pos.x / W, pz = pos.z / W; // raw
+    lastPos = [px, pz];
     const loadR = range / W + 40, dropR = loadR + 160;
     const pci = Math.floor(px / CH), pcj = Math.floor(pz / CH);
     const k = Math.ceil(loadR / CH) + 1;
@@ -2024,7 +2137,7 @@ export async function createCityFill(opts) {
       for (let j = pcj - k; j <= pcj + k; j++) {
         const dx = Math.max(i * CH - px, 0, px - (i + 1) * CH), dz = Math.max(j * CH - pz, 0, pz - (j + 1) * CH);
         const d = Math.hypot(dx, dz);
-        if (d < loadR && !live.has(i * 100003 + j)) want.push([d, i, j]);
+        if (d < loadR && !live.has(i * 100003 + j) && !(pendingZones.size && chunkWaiting(i, j))) want.push([d, i, j]);
       }
     }
     want.sort((a, b) => a[0] - b[0]);
@@ -2058,6 +2171,7 @@ export async function createCityFill(opts) {
       if (street.update(px, pz, force, (R) => streetNear(px, pz, R))) { streetDirty = false; streetT = now; }
     }
     street.setVisible(enabled);
+    if (enabled) updateFar(px, pz);
   }
 
   const api = {
@@ -2081,5 +2195,6 @@ export async function createCityFill(opts) {
 
   };
   if (typeof window !== "undefined") window.__cityFill = api;
+  processZones().catch((e) => console.warn("[cityFill] 구역 계산", e));
   return api;
 }

@@ -1,0 +1,67 @@
+// 무거운 건물 GLB를 겉모습은 그대로 두고 가볍게 한다(삼각형 줄이기 + 나무 솎기).
+//   node tools/lighten_glb.mjs            → 아래 목록(JOBS) 전부      node tools/lighten_glb.mjs 이름일부 …  → 고른 것만
+// 하는 일: ① 창틀·난간처럼 가는 막대의 옆면(몇 cm짜리)을 뺀다 ② 바퀴·손잡이·글자처럼 작은데 촘촘한 덩어리를 성기게 한다
+//          ③ 나무는 곁들이는 정도로만 — 큰 나무부터 고르고 서로 가까운 것은 뺀 뒤, 잎 덩어리를 20면으로
+// 이름·재질·텍스처·바닥(걷는 면)은 건드리지 않는다. 이미 줄인 파일은 건너뛴다(asset.extras.lightened).
+import fs from "fs"; import path from "path"; import { fileURLToPath } from "url"; import { NodeIO } from "@gltf-transform/core"; import { ALL_EXTENSIONS } from "@gltf-transform/extensions"; import { MeshoptDecoder, MeshoptEncoder, MeshoptSimplifier } from "meshoptimizer";
+const DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "../models/");
+// bars: 가는 막대 정리할 조각 이름/재질, small: 촘촘한 작은 덩어리, leaf/trunk: 나무, gap: 나무 사이 최소 거리(모델 m), k: 모델 1단위가 실제 몇 raw m인지
+const JOBS = {
+  "place_행당대림아파트.glb": { bars: /_(s|g)$|난간|울타리/, small: /^car_|^fur_|^ply_/, leaf: /나무_(?!줄기)/, trunk: /나무_줄기/, gap: 9 },
+  "place_행당한진타운.glb": { bars: /_(s|g)$|난간|울타리/, small: /^car_|^fur_|^ply_/, leaf: /나무_(?!줄기)/, trunk: /나무_줄기/, gap: 9 },
+  "place_그랜드하얏트서울.glb": { bars: /^metal/, small: /^(paint|metal)/, leaf: /^leaf/, trunk: /^paint/, gap: 11 },
+  "place_반얀트리서울.glb": { bars: /^metal/, small: /^(paint|metal|cloth)/, leaf: /^leaf/, trunk: /^paint/, gap: 11 },
+  "place_청계벽산아파트.glb": { bars: /^rail/, small: /^paint/, leaf: /^leaf/, trunk: /^paint/, gap: 8 },
+  "place_서울역.glb": { small: /나무줄기|흰강관|스테인리스|서울로화분|금속_/, bars: /금속_검정|스테인리스|난간/, leaf: /tre_(활엽|솔잎|은행잎)/, trunk: /tre_나무줄기/, gap: 7 },
+  "place_롯데백화점본점_웨스틴조선.glb": { small: /나무줄기|금속_|스테인리스/, bars: /금속_|백색핀/, leaf: /tree_(활엽|솔잎|은행잎)/, trunk: /tree_나무줄기/, gap: 7 },
+  "place_신라호텔_장충체육관.glb": { small: /나무줄기|금속_|백색|기단석|용마루/, bars: /금속_/, leaf: /trH_(활엽|솔잎|은행잎)/, trunk: /trH_나무줄기/, gap: 9 },
+  "place_신세계백화점본점.glb": { small: /나무줄기|금속_/, bars: /금속_/, leaf: /tree_(활엽|솔잎|은행잎)/, trunk: /tree_나무줄기/, gap: 7 },
+  "place_응봉역.glb": { small: /나무줄기|금속_|스테인리스/, bars: /금속_|스테인리스/, leaf: /나무잎/, trunk: /나무줄기/, gap: 9 },
+  "place_한남역.glb": { small: /나무줄기|금속_|스테인리스/, bars: /금속_|스테인리스/, leaf: /나무잎/, trunk: /나무줄기/, gap: 9 },
+  "place_왕십리자이103.glb": { bars: /Balc_Railing|Win_Frame|AC_Louver|Win_Sill|Trim/ }, "place_왕십리자이105.glb": { bars: /Balc_Railing|Win_Frame|AC_Louver|Win_Sill|Trim/ }, "place_왕십리자이106.glb": { bars: /Balc_Railing|Win_Frame|AC_Louver|Win_Sill|Trim/ },
+  "place_금파힐통합.glb": { small: /Shop_|Buildings_/, bars: /Buildings_/ },
+  "place_금북초블록.glb": { small: /단색|gb_(metal|yellow|black)/, bars: /단색|gb_(white|metal|wood)/ },
+};
+await MeshoptDecoder.ready; await MeshoptEncoder.ready; await MeshoptSimplifier.ready;
+const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ "meshopt.decoder": MeshoptDecoder, "meshopt.encoder": MeshoptEncoder }), tris = (d) => d.getRoot().listMeshes().reduce((a, m) => a + m.listPrimitives().reduce((b, p) => b + (p.getIndices()?.getCount() ?? p.getAttribute("POSITION").getCount()) / 3, 0), 0);
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], len = (a) => Math.hypot(...a);
+// 조각을 붙어 있는 덩어리로 나눈다(월드 m)
+function read(node, prim) { const P = prim.getAttribute("POSITION"), N = P.getCount(), M = node.getWorldMatrix(), I = prim.getIndices() ? Array.from(prim.getIndices().getArray()) : Array.from({ length: N }, (_, i) => i), v = [], wid = new Int32Array(N), key = new Map(), par = []; const f = (i) => { while (par[i] !== i) i = par[i] = par[par[i]]; return i; };
+  for (let i = 0; i < N; i++) { const e = P.getElement(i, []), w = [0, 1, 2].map((k) => M[k] * e[0] + M[4 + k] * e[1] + M[8 + k] * e[2] + M[12 + k]), q = Math.round(w[0] * 400) + "," + Math.round(w[1] * 400) + "," + Math.round(w[2] * 400); v.push(w); let id = key.get(q); if (id === undefined) { key.set(q, (id = par.length)); par.push(id); } wid[i] = id; }
+  for (let i = 0; i < I.length; i += 3) { par[f(wid[I[i]])] = f(wid[I[i + 1]]); par[f(wid[I[i + 1]])] = f(wid[I[i + 2]]); }
+  const C = new Map(); for (let i = 0; i < I.length; i += 3) { const r = f(wid[I[i]]); let c = C.get(r); if (!c) C.set(r, (c = { t: [], b: [1e9, 1e9, 1e9, -1e9, -1e9, -1e9] })); c.t.push(I[i], I[i + 1], I[i + 2]); for (let j = 0; j < 3; j++) for (let k = 0; k < 3; k++) { const x = v[I[i + j]][k]; if (x < c.b[k]) c.b[k] = x; if (x > c.b[k + 3]) c.b[k + 3] = x; } }
+  return { v, wid, comps: [...C.values()] }; }
+// ① 가는 막대(창틀·난간)는 바깥을 보는 앞면만 남긴다. 앞면 = 짝(반대쪽 면)이 없는 면, 헷갈리면 큰 벽·유리와 같은 방향
+const nk = (u) => u.map((q) => Math.round(q * 8)).join();
+function faces(c, v) { const G = new Map(), tn = []; for (let i = 0; i < c.t.length; i += 3) { const [a, b, d] = [v[c.t[i]], v[c.t[i + 1]], v[c.t[i + 2]]], x = cross(sub(b, a), sub(d, a)), l = len(x); if (l < 1e-9) { tn.push(null); continue; } const u = x.map((q) => q / l), e = Math.max(len(sub(b, a)), len(sub(d, b)), len(sub(a, d))), k = nk(u); tn.push(k); let g = G.get(k); if (!g) G.set(k, (g = { u, area: 0, thick: 0 })); g.area += l / 2; g.thick = Math.max(g.thick, l / e); } return { G, tn }; }
+function bars(c, v, big) { const n = c.t.length / 3; if (n < 3 || n > 60) return; const { G, tn } = faces(c, v), E = [...G.entries()]; if (E.length < 2) return; const pair = (g) => E.find(([, h]) => h.u[0] * g.u[0] + h.u[1] * g.u[1] + h.u[2] * g.u[2] < -0.97);
+  const max = Math.max(...E.map(([, g]) => g.area)), drop = new Set(), lone = E.filter(([, g]) => !pair(g) && g.area > max * 0.25 && Math.abs(g.u[1]) < 0.5); let front = null; if (lone.length) front = lone.sort((p, q) => (big.get(q[0]) || 0) - (big.get(p[0]) || 0))[0][0];
+  for (const [k, g] of E) { if (g.thick > 0.17 || k === front) continue; if (front) { drop.add(k); continue; } if (g.area > max * 0.72) continue; const o = pair(g); if (o && Math.abs(o[1].area - g.area) < g.area * 0.35 + 1e-6) drop.add(k); }
+  if (drop.size && drop.size < G.size) { const t = []; tn.forEach((k, i) => { if (k && !drop.has(k)) t.push(c.t[i * 3], c.t[i * 3 + 1], c.t[i * 3 + 2]); }); if (t.length) c.t = t; } }
+// ② 성기게: 위치만 합쳐 줄인 뒤, 새 삼각형마다 방향이 가장 비슷한 원래 꼭짓점을 고른다
+function thinMesh(c, src, nor, target, err, sloppy) { const { v, wid } = src, L = new Map(), pos = [], cand = [], ix = c.t.map((i) => { let l = L.get(wid[i]); if (l === undefined) { L.set(wid[i], (l = cand.length)); pos.push(...v[i]); cand.push([]); } if (!cand[l].includes(i)) cand[l].push(i); return l; });
+  const P = new Float32Array(pos), A = new Uint32Array(ix), goal = Math.max(12, Math.floor(target)) * 3; if (goal >= A.length) return; const [out] = sloppy ? MeshoptSimplifier.simplifySloppy(A, P, 3, null, goal, 1) : MeshoptSimplifier.simplify(A, P, 3, goal, err, ["ErrorAbsolute"]); if (!out.length || out.length >= c.t.length) return; const t = [];
+  for (let i = 0; i < out.length; i += 3) { const q = [out[i], out[i + 1], out[i + 2]].map((k) => [P[k * 3], P[k * 3 + 1], P[k * 3 + 2]]), n = cross(sub(q[1], q[0]), sub(q[2], q[0])); for (let j = 0; j < 3; j++) { let best = -1e9, w = cand[out[i + j]][0]; for (const s of cand[out[i + j]]) { const d = nor ? nor[s * 3] * n[0] + nor[s * 3 + 1] * n[1] + nor[s * 3 + 2] * n[2] : 0; if (d > best) { best = d; w = s; } } t.push(w); } } c.t = t; }
+// 둥근 잎 덩어리: 20면체 꼭짓점 12곳에 가장 가까운 원래 꼭짓점으로 다시 엮는다
+const Q = (1 + Math.sqrt(5)) / 2, ICO = [[-1, Q, 0], [1, Q, 0], [-1, -Q, 0], [1, -Q, 0], [0, -1, Q], [0, 1, Q], [0, -1, -Q], [0, 1, -Q], [Q, 0, -1], [Q, 0, 1], [-Q, 0, -1], [-Q, 0, 1]].map((a) => a.map((x) => x / Math.hypot(1, Q))), IF = [0, 11, 5, 0, 5, 1, 0, 1, 7, 0, 7, 10, 0, 10, 11, 1, 5, 9, 5, 11, 4, 11, 10, 2, 10, 7, 6, 7, 1, 8, 3, 9, 4, 3, 4, 2, 3, 2, 6, 3, 6, 8, 3, 8, 9, 4, 9, 5, 2, 4, 11, 6, 2, 10, 8, 6, 7, 9, 8, 1];
+function round(c, src) { const b = c.b, m = [0, 1, 2].map((k) => (b[k] + b[k + 3]) / 2), h = [0, 1, 2].map((k) => (b[k + 3] - b[k]) / 2 || 1), V = [...new Set(c.t)], pk = ICO.map((d) => { let best = -1e9, w = V[0]; for (const i of V) { const e = [0, 1, 2].map((k) => (src.v[i][k] - m[k]) / h[k]), s = (e[0] * d[0] + e[1] * d[1] + e[2] * d[2]) / (Math.hypot(...e) || 1); if (s > best) { best = s; w = i; } } return w; }); const t = []; for (let i = 0; i < 60; i += 3) { const [p, q, r] = [pk[IF[i]], pk[IF[i + 1]], pk[IF[i + 2]]]; if (src.wid[p] !== src.wid[q] && src.wid[q] !== src.wid[r] && src.wid[p] !== src.wid[r]) t.push(p, q, r); } if (t.length >= 36) c.t = t; }
+const cx = (b) => (b[0] + b[3]) / 2, cz = (b) => (b[2] + b[5]) / 2, size = (b) => Math.max(b[3] - b[0], b[4] - b[1], b[5] - b[2]);
+const pick = process.argv.slice(2);
+for (const [file, J] of Object.entries(JOBS)) {
+  if (pick.length && !pick.some((p) => file.includes(p))) continue; if (!fs.existsSync(DIR + file)) { console.log("없음", file); continue; }
+  const doc = await io.read(DIR + file), root = doc.getRoot(), ex = root.getAsset().extras || {}; if (ex.lightened) { console.log("이미 줄임", file); continue; } const before = tris(doc), kb = fs.statSync(DIR + file).size, L = [], seen = new Set();
+  for (const node of root.listNodes()) { const m = node.getMesh(); if (!m) continue; if (seen.has(m)) { console.log("  같은 메시를 여러 번 씀 — 건너뜀", node.getName()); continue; } seen.add(m); for (const p of m.listPrimitives()) { const nm = (p.getMaterial()?.getName() || "") + "|" + node.getName(), is = (re) => re && nm.split("|").some((s) => re.test(s)); if (p.listTargets().length || node.getSkin()) continue; const o = { p, nm, bars: is(J.bars), small: is(J.small), leaf: is(J.leaf), trunk: is(J.trunk) }; if (o.bars || o.small || o.leaf || o.trunk) L.push(Object.assign(o, read(node, p), { nor: (() => { const N = p.getAttribute("NORMAL"); if (!N) return null; const M = node.getWorldMatrix(), a = new Float32Array(N.getCount() * 3); for (let i = 0; i < N.getCount(); i++) { const e = N.getElement(i, []); for (let k = 0; k < 3; k++) a[i * 3 + k] = M[k] * e[0] + M[4 + k] * e[1] + M[8 + k] * e[2]; } return a; })() })); } }
+  let nt = 0, kt = 0;
+  if (J.leaf) { // ③ 나무 솎기: 줄기(없으면 큰 잎 덩어리)를 중심으로 묶고, 큰 나무부터 남긴다
+    const leaf = [], stem = []; for (const o of L) { if (o.leaf) for (const c of o.comps) if (c.b[4] - c.b[1] > 0.5 && c.t.length / 3 <= 170 && c.b[4] - c.b[1] > (size(c.b)) * 0.28) leaf.push(c); if (o.trunk) for (const c of o.comps) { const w = Math.max(c.b[3] - c.b[0], c.b[5] - c.b[2]), h = c.b[4] - c.b[1]; if (h > 0.4 && w < 2.6 && (J.trunk.source.includes("줄기") || (h > 1.2 && w < 0.9))) stem.push(c); } }
+    const seeds = []; for (const c of leaf.sort((a, b) => size(b.b) - size(a.b))) { const r = Math.min(3, size(c.b) * 0.6); let best = null, bd = 1e9; for (const s of seeds) { const d = Math.hypot(cx(c.b) - s.x, cz(c.b) - s.z); if (d < Math.max(r, s.r) && d < bd) { bd = d; best = s; } } if (best) best.l.push(c); else seeds.push({ x: cx(c.b), z: cz(c.b), r: Math.max(1.6, r), l: [c], y: c.b[1] }); }
+    const keep = []; for (const s of seeds) { s.keep = keep.every((q) => Math.hypot(q.x - s.x, q.z - s.z) > J.gap); if (s.keep) keep.push(s); else for (const c of s.l) c.t = []; }
+    for (const c of stem) { let best = null, bd = 3.2; for (const s of seeds) { const d = Math.hypot(cx(c.b) - s.x, cz(c.b) - s.z); if (d < bd && c.b[1] < s.y + 6 && c.b[4] > s.y - 3) { bd = d; best = s; } } if (best && !best.keep && (J.trunk.source.includes("줄기") || bd < 1)) c.t = []; }
+    nt = seeds.length; kt = keep.length; for (const o of L) if (o.leaf) for (const c of o.comps) if (c.t.length / 3 >= 40 && c.t.length / 3 <= 170) round(c, o); for (const o of L) if (o.trunk) for (const c of o.comps) if (c.t.length / 3 > 40 && size(c.b) < 14 && J.trunk.source.includes("줄기")) thinMesh(c, o, o.nor, 26, 0, true);
+  }
+  for (const o of L) { const big = new Map(); if (o.bars) for (const c of o.comps) if (c.t.length <= 36) for (const [k, g] of faces(c, o.v).G) if (g.thick > 0.4) big.set(k, (big.get(k) || 0) + g.area); for (const c of o.comps) { if (!c.t.length || o.leaf) continue; const n = c.t.length / 3, z = size(c.b); if (o.bars) bars(c, o.v, big); if (o.small && n >= 28 && z < 3) thinMesh(c, o, o.nor, z < 0.7 ? n * 0.3 : n * 0.4, Math.min(0.03, z * 0.04), false); } }
+  const buf = root.listBuffers()[0]; for (const o of L) { const t = o.comps.flatMap((c) => c.t), p = o.p; if (!t.length) { p.dispose(); continue; } const map = new Map(), ord = [], ix = t.map((i) => { let q = map.get(i); if (q === undefined) { map.set(i, (q = ord.length)); ord.push(i); } return q; });
+    for (const s of p.listSemantics()) { const a = p.getAttribute(s), k = a.getElementSize(), A = a.getArray(), B = new A.constructor(ord.length * k); ord.forEach((i, j) => { for (let q = 0; q < k; q++) B[j * k + q] = A[i * k + q]; }); p.setAttribute(s, doc.createAccessor().setType(a.getType()).setNormalized(a.getNormalized()).setArray(B).setBuffer(buf)); } p.setIndices(doc.createAccessor().setType("SCALAR").setArray(ord.length > 65535 ? new Uint32Array(ix) : new Uint16Array(ix)).setBuffer(buf)); }
+  for (const m of root.listMeshes()) if (!m.listPrimitives().length) { for (const n of root.listNodes()) if (n.getMesh() === m) n.setMesh(null); m.dispose(); } for (const a of root.listAccessors()) if (a.listParents().every((q) => q === root)) a.dispose();
+  root.getAsset().extras = { ...ex, lightened: 1 }; const out = (process.env.OUTDIR || DIR) + "/" + file; await io.write(out, doc); console.log(file, "삼각형", Math.round(before), "→", Math.round(tris(doc)), nt ? `나무 ${nt} → ${kt}` : "", "파일", (kb / 1e6).toFixed(1), "→", (fs.statSync(out).size / 1e6).toFixed(1), "MB");
+}
