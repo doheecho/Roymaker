@@ -59,13 +59,34 @@ def bay(kind):                 # 행각 한 칸 512×448 = 3.9 × 3.4m
         d.rectangle([0, 176, w, 190], fill=RED2); d.rectangle([0, h - 22, w, h], fill=(150, 140, 126))
     for x in (0, w - 16): d.rectangle([x, 44, x + 16, h], fill=RED)
     return noise(im, 6)
+def ddi(kind):                  # 방 행각 한 칸: 띠살창(흠경각·경성전 서쪽 거리뷰). ddi 두 짝, ddi4 네 짝, pan 판벽, jjok 쪽문
+    w, h = 512, 448; im, d = new(w, h, (124, 44, 38)); beam(d, w, 0, 44); PK = (166, 88, 84)
+    def door(x0, x1, y0=112, y1=338):
+        d.rectangle([x0, y0, x1, y1], fill=(150, 148, 122)); d.rectangle([x0 + 9, y0 + 10, x1 - 9, y1 - 44], fill=(206, 200, 178)); d.rectangle([x0 + 9, y1 - 36, x1 - 9, y1 - 8], fill=(138, 136, 112))
+        for x in np.arange(x0 + 15, x1 - 9, 8): d.line([x, y0 + 10, x, y1 - 44], fill=(140, 140, 114), width=3)
+        for a in ((y0 + 14, 5), ((y0 + y1) // 2 - 36, 7), (y1 - 74, 5)):
+            for j in range(a[1]): d.line([x0 + 9, a[0] + j * 6, x1 - 9, a[0] + j * 6], fill=(134, 136, 110), width=2)
+        d.rectangle([x0, y0, x1, y1], outline=(104, 104, 84), width=3)
+    def panel(x0, y0, x1, y1): d.rectangle([x0, y0, x1, y1], fill=PK, outline=(92, 28, 26), width=4); d.rectangle([x0 + 9, y0 + 9, x1 - 9, y1 - 9], outline=(186, 118, 112), width=2)
+    if kind == 'ddi': panel(30, 62, w - 30, 102); panel(30, 112, 116, 338); panel(w - 116, 112, w - 30, 338); door(130, 254); door(258, w - 130)
+    elif kind == 'ddi4': panel(30, 62, w - 30, 100); [door(30 + i * 113.5, 30 + i * 113.5 + 111) for i in range(4)]
+    elif kind == 'pan': [panel(30 + i * 228, 62, 254 + i * 228, 190) for i in range(2)]; [panel(30 + i * 228, 204, 254 + i * 228, 400) for i in range(2)]
+    else:                      # 쪽문: 위 홍살·교창, 아래 두 짝 판문
+        d.rectangle([20, 48, w - 20, 120], fill=(44, 48, 44)); [d.rectangle([x, 48, x + 8, 120], fill=(128, 42, 36)) for x in range(24, w - 20, 26)]; panel(30, 130, w - 30, 182)
+        for x in range(60, w - 60, 66): d.ellipse([x, 142, x + 46, 170], outline=(214, 206, 188), width=4)
+        d.rectangle([110, 196, w - 110, h - 26], fill=(74, 82, 66), outline=(48, 54, 44), width=6); d.line([w / 2, 196, w / 2, h - 26], fill=(40, 46, 38), width=5); panel(24, 196, 100, h - 26); panel(w - 100, 196, w - 24, h - 26)
+    if kind[0] == 'd':         # 머름 + 고막이
+        d.rectangle([0, 344, w, 392], fill=(118, 36, 32)); [d.rectangle([x, 358, x + 34, 378], fill=(206, 196, 180), outline=(84, 26, 24), width=3) for x in range(34, w - 50, 56)]
+        im.paste(stones(w, 34, 3, 50, 70, [(150, 138, 126), (140, 128, 116)], (214, 206, 194), 1.6), (0, 392)); d.rectangle([0, 426, w, h], fill=(190, 182, 168)); [d.line([x, 426, x, h], fill=(140, 132, 120), width=2) for x in (150, 360)]
+    for x in (0, w - 16): d.rectangle([x, 44, x + 16, h], fill=(120, 36, 32))
+    return noise(im, 6)
 def roof():                    # 기와 바탕(골) — 세로로 겹침 줄
-    im, d = new(128, 256, (52, 56, 60))
-    for y in range(0, 256, 16): c = R.randint(-8, 8); d.rectangle([0, y, 128, y + 15], fill=mix((56, 60, 64), c)); d.line([0, y, 128, y], fill=(30, 32, 35), width=3)
+    im, d = new(128, 256, (34, 37, 42))
+    for y in range(0, 256, 16): c = R.randint(-8, 8); d.rectangle([0, y, 128, y + 15], fill=mix((38, 42, 48), c)); d.line([0, y, 128, y], fill=(18, 20, 23), width=3)
     return noise(im, 7)
 def rib():
-    im, d = new(64, 256, (84, 88, 92))
-    for y in range(0, 256, 21): c = R.randint(-14, 16); d.rectangle([0, y, 64, y + 20], fill=mix((86, 90, 93), c)); d.line([0, y, 64, y], fill=(48, 50, 54), width=3)
+    im, d = new(64, 256, (58, 63, 70))
+    for y in range(0, 256, 21): c = R.randint(-14, 16); d.rectangle([0, y, 64, y + 20], fill=mix((58, 63, 71), c)); d.line([0, y, 64, y], fill=(30, 33, 37), width=3)
     return noise(im, 8)
 def rafter():                  # 처마 밑: 서까래(붉은 끝, 초록 몸)
     im, d = new(256, 128, (96, 58, 46))
@@ -77,7 +98,7 @@ def mak():                     # 막새(처마 끝)
     return im
 def wallbrick(): return noise(stones(512, 128, 8, 60, 76, [(158, 92, 74), (148, 82, 66), (168, 104, 84)], (206, 196, 184), 3), 6)       # 붉은 벽돌 담
 def wallstone(): return noise(stones(512, 256, 6, 56, 84, [(150, 146, 140), (140, 136, 130), (160, 156, 148)], (214, 210, 202), 3.5, 2), 7)  # 사괴석 담
-def ashlar(): return noise(stones(512, 256, [.27, .25, .25, .23], 110, 210, [(178, 168, 152), (166, 158, 144), (188, 178, 162)], (104, 98, 88), 2.2, 2), 9)  # 장대석(연못 벽)
+def ashlar(): return noise(stones(512, 256, [.27, .25, .25, .23], 110, 210, [(188, 186, 179), (177, 176, 170), (197, 194, 187)], (132, 130, 124), 2.2, 2), 9)  # 장대석(연못 벽)
 def rubble(): return noise(stones(512, 256, 6, 40, 90, [(150, 144, 132), (134, 128, 118), (162, 154, 142)], (78, 74, 66), 3, 5), 10)
 def slab(): return noise(stones(512, 512, 6, 120, 190, [(186, 180, 168), (176, 170, 160), (196, 188, 176)], (118, 112, 102), 2.6, 2), 8)    # 다리 바닥 돌
 def brickfloor(): return noise(stones(512, 512, 12, 42.67, 42.67, [(98, 108, 120), (90, 100, 112), (106, 114, 124)], (70, 74, 80), 1.6, 0, 9), 6)
@@ -99,6 +120,28 @@ def ranks():
     for i, t in enumerate(RANK):
         for j, c in enumerate(t): d.text((i * 64 + 32, 34 + j * 56), c, font=F, fill=(58, 54, 48), anchor='mm')
     return im
+def sago():        # 사고석 담(광화문~흥례문 사이 담 사진): 네모난 화강석 10줄 + 도드라진 흰 줄눈, 맨 밑은 장대석
+    W, H = 1024, 512; im, d = new(W, H, (222, 219, 215)); base = 58; rh = (H - base) / 10
+    for r in range(10):
+        y = r * rh; n = 21; e = [0.] + [i * W / n + R.uniform(-5, 5) for i in range(1, n)] + [float(W)]; o = (r % 2) * W / n / 2 + R.uniform(-6, 6)
+        for a, b in zip(e, e[1:]):
+            v = R.uniform(164, 200); c = (int(v + R.uniform(0, 5)), int(v - 1), int(v - R.uniform(1, 6))); q = [a + 4 + o, y + 4, b - 4 + o, y + rh - 4]
+            for dx in (0, -W):
+                t = [q[0] + dx, q[1], q[2] + dx, q[3]]
+                if t[2] < 0 or t[0] > W: continue
+                d.rectangle(t, fill=c); d.line([t[0], t[3], t[2], t[3]], fill=(142, 138, 134), width=2); d.line([t[2], t[1], t[2], t[3]], fill=(150, 146, 142), width=2); d.line([t[0], t[1], t[2], t[1]], fill=(212, 209, 205), width=2)
+                for _ in range(5): px, py = R.uniform(t[0], t[2]), R.uniform(t[1], t[3]); g = int(v - R.uniform(8, 30)); d.ellipse([px, py, px + 5, py + 4], fill=(g, g - 1, g - 3))
+    d.rectangle([0, H - base, W, H], fill=(186, 183, 178)); d.line([0, H - base, W, H - base], fill=(128, 124, 120), width=3)
+    for x in range(0, W, 256): d.line([x + 6, H - base, x + 6, H], fill=(140, 136, 132), width=3)
+    return noise(im, 9)
+def asphalt():
+    im, d = new(256, 256, (84, 86, 89))
+    for _ in range(2600): x, y = R.random() * 256, R.random() * 256; v = R.choice([64, 72, 98, 108]); d.rectangle([x, y, x + 1.6, y + 1.6], fill=(v, v + 1, v + 3))
+    return noise(im, 5)
+def buswin():      # 버스 옆면: 아래 차체색은 비우고 창문 띠만
+    im, d = new(512, 128, (28, 33, 40))
+    for x in range(0, 512, 64): d.rectangle([x + 4, 8, x + 60, 120], fill=(52, 64, 78)); d.polygon([(x + 10, 120), (x + 34, 8), (x + 46, 8), (x + 22, 120)], fill=(74, 90, 106))
+    return im
 def door():
     im, d = new(256, 256, (120, 40, 34))
     for x in range(0, 256, 32): d.line([x, 0, x, 256], fill=(84, 26, 22), width=3)
@@ -107,8 +150,8 @@ def door():
 def mats():
     M = lambda t, s, **k: dict(tex=t, t=s, **k)
     return dict(
-        lat=M(bay('lat'), (3.9, 3.4)), oct=M(bay('oct'), (3.9, 3.4)), latw=M(bay('latw'), (3.9, 3.4)), inn=M(bay('in'), (3.9, 3.4)),
+        lat=M(bay('lat'), (3.9, 3.4)), oct=M(bay('oct'), (3.9, 3.4)), latw=M(bay('latw'), (3.9, 3.4)), inn=M(bay('in'), (3.9, 3.4)), **{k: M(ddi(k), (3.9, 3.4)) for k in ('ddi', 'ddi4', 'pan', 'jjok')},
         roof=M(roof(), (1, 2.6), rough=.8), rib=M(rib(), (.5, 2.6), rough=.75), rafter=M(rafter(), (1.44, 1.4), two=True), mak=M(mak(), (1.44, .36), rough=.8),
-        brick=M(wallbrick(), (3.2, .8)), wstone=M(wallstone(), (3.4, 1.7)), ashlar=M(ashlar(), (4.4, 2.2)), rubble=M(rubble(), (3.2, 1.6)), slab=M(slab(), (4.6, 4.6)), bfloor=M(brickfloor(), (3.6, 3.6)),
+        brick=M(wallbrick(), (3.2, .8)), asph=M(asphalt(), (6, 6), rough=.95), buswin=M(buswin(), (12, 1.1), rough=.25), sago=M(sago(), (5.6, 2.9)), wstone=M(wallstone(), (3.4, 1.7)), ashlar=M(ashlar(), (4.4, 2.2)), rubble=M(rubble(), (3.2, 1.6)), slab=M(slab(), (4.6, 4.6)), bfloor=M(brickfloor(), (3.6, 3.6)),
         gran=M(granite(), (1.5, 1.5)), grass=M(grass(), (3, 3), rough=1), water=M(water(), (14, 14), rough=.12, metal=.05), wshal=dict(M(water(), (9, 9), rough=.1), alpha=.55), leaf=M(leaf(), (2, 2), rough=1), rank=M(ranks(), (1, 1)), door=M(door(), (2, 2)),
         paint=dict(rough=.85), dark=dict(col='#17181a', rough=1))

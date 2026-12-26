@@ -10,7 +10,7 @@ import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
 import { TOWN_LANES } from "./town_lanes.js?v=20261227s"; // 아파트 단지 안 차 길
-import * as MAP_DATA from "./map_data.js?v=20261230c";
+import * as MAP_DATA from "./map_data.js?v=20261230d";
 import { RIVERS, RIVER_BANK_ABOVE, RIVER_BED_BELOW } from "./river_data.js?v=20261227w";
 import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D, isElevatedRoad, roadOneway } from "./road_markings.js?v=20261226k";
 import { FENCE_TYPES, DEFAULT_FENCE_TYPE } from "./fence_types.js?v=20261224a";
@@ -18,7 +18,8 @@ import { TERRAIN_ALIGN, TERRAIN_GLB_FILE, TERRAIN_EXTRA_GLB_FILES } from "./terr
 import * as TS from "./terrain_shapes.js?v=20261228a";
 import { BG_HOUSES, BG_HOUSE_TINTS } from "./bg_houses_data.js?v=20261207a";
 import { buildBgHouses, bakeGlbGeometry } from "./bg_houses.js?v=20261212b";
-import { createCityFill } from "./city_fill.js?v=20261226u";
+import { createCityFill } from "./city_fill.js?v=20261230d";
+import { PALACE_GARDEN } from "./palace_garden.js?v=20261230d"; // 경복궁 경내 나무·관목 자리
 import { createWalkCollision } from "./walk_collision.js?v=20261226k";
 import { createGlbSurface } from "./glb_surface.js?v=20261228a";
 import { buildAptComplexes, getLowAptKit } from "./apt_complexes.js?v=20261220a";
@@ -71,6 +72,11 @@ const INTERSECTION_ZONES = Array.isArray(MAP_DATA.INTERSECTION_ZONES) ? MAP_DATA
 const APT_COMPLEXES = Array.isArray(MAP_DATA.APT_COMPLEXES) ? MAP_DATA.APT_COMPLEXES : [];
 // 강(맵 에디터 "💧 물(강) 추가"): 중심선(pts)+width(폭)+depth(주변 지형보다 몇 m 아래)+bankWidth(고수부지 폭)
 const WATERS = Array.isArray(MAP_DATA.WATERS) ? MAP_DATA.WATERS : [];
+// 연못: { name, level: 수면 높이(raw), pts: [[x, z], ...], deep?, shallow? } — 강과 똑같이 물결치고 헤엄칠 수 있다.
+// 바닥(물 깊이)은 TERRAIN_SHAPES로 따로 판다(강 WATERS는 둘레 땅에서 깊이를 자동으로 정해 모양이 정해진 연못에는 안 맞는다).
+const PONDS = Array.isArray(MAP_DATA.PONDS) ? MAP_DATA.PONDS : [];
+// 땅 무늬 지도: { name, mask: 그림 파일, box: [x0, z0, x1, z1] } — 그림의 초록 = 이 안의 땅을 새로 칠한다, 빨강 = 잔디(나머지는 마사토)
+const GROUND_SPLATS = Array.isArray(MAP_DATA.GROUND_SPLATS) ? MAP_DATA.GROUND_SPLATS : [];
 // 맵 에디터 "🚫 자동건물 지우기" 구역 — 안에는 자동 주택(위성사진 채움·도로 자동 배치)이 안 생긴다(예전 map_data.js엔 없을 수 있음)
 // 맵 에디터 "🏘️ 자동 주택가 구역" — 자동 주택가(빌라·상가·골목·전봇대 등)는 이 구역 안에만 생긴다.
 // style "town" = 주택가(city_fill.js), "oldapt" = 15층 구축 대단지(apt_complexes.js 단지로 넘김), "empty" = 비우기
@@ -108,7 +114,7 @@ function loadOfficeKit() {
   ...FILL_ZONES.filter((z) => z.style === "oldapt").map((z, i) => ({ name: z.name || `구축 대단지 ${i + 1}`, style: "oldapt", seed: Number.isFinite(z.seed) ? z.seed : 200 + i, pts: z.pts })),
 ];
 
-const ASSET_VERSION = "20261230c";
+const ASSET_VERSION = "20261230d";
 // 캐릭터·동작 묶음 glb(char_*.glb)만 따로 올리는 버전 — 12월 12~13일에 자동 최적화로 파일이 바뀌었는데
 // 위 ASSET_VERSION이 그대로라 폰에 예전 파일이 캐시로 남을 수 있었다. 캐릭터 파일을 바꾸면 이것만 올린다.
 const CHAR_ASSET_VERSION = "20261222a";
@@ -963,6 +969,7 @@ async function buildStaticScene() {
     getCarModel: (key) => carModelCache?.[key] || null,
     viewRange: fillRange,
     noFillZones: NO_FILL_ZONES,
+    garden: PALACE_GARDEN,
     fillZones: FILL_ZONES,
     getAptKit: () => getLowAptKit(timeListeners), // 5층 소규모 아파트(구축아파트 아틀라스 같이 씀)
     officeKit: FILL_ZONES.some((z) => z.style === "office" || ((!z.style || z.style === "town") && z.offices)) ? loadOfficeKit() : null, // 🏢 사무 구역·사무 빌딩 섞은 주택가 건물 20종
@@ -1857,6 +1864,10 @@ function synthesizeWaterShapes() {
     if (isWater) waterZoneInfo.push({ name: r.n, poly, levels, shore: Array.from(r.ew || "", (c) => c === "1"), wide: !!r.wide, dist, cg: r.n === "청계천" });
     else riverBankInfo.push({ name: r.n, poly });
     if (isWater && r.n === "청계천") cgWalkStrips(r, poly, levels, dist, riverOut);
+  });
+  PONDS.forEach((w) => {
+    const poly = (w.pts || []).map(([x, z]) => [x, z]);
+    if (poly.length >= 3 && Number.isFinite(w.level)) waterZoneInfo.push({ name: w.name || "연못", poly, levels: poly.map(() => w.level), shore: null, wide: false, deep: w.deep, shallow: w.shallow });
   });
   const lvl = waterZoneInfo.map((wz) => ({ name: wz.name, pts: wz.poly.map(([x, z], i) => [x, z, wz.levels[i]]) }));
   waterLevelShapes = TS.prepareTerrainShapes(lvl, { THREE, scale: 1, baseY: () => 0 });
@@ -3177,6 +3188,7 @@ function buildTerrainShapeWalls() {
   const wall = { pos: [], uv: [], idx: [] }, cap = { pos: [], idx: [] };
   const parkHillsWall = { pos: [], uv: [], idx: [] };
   const skirt = { pos: [], uv: [], idx: [] };
+  const soilSkirt = { pos: [], uv: [], idx: [] };
   const leftMural = { pos: [], uv: [], idx: [] };
   const eastMural = { pos: [], uv: [], idx: [] };
   const quad = (st, a, b, c, d, uvs) => {
@@ -3240,9 +3252,13 @@ function buildTerrainShapeWalls() {
     }
   };
   terrainShapes.forEach((S, si) => {
-    if (!S.walls) return;
+    const slope = !S.walls && S.name.startsWith("경복궁") && S.name.endsWith("비탈"); // 터 둘레 흙 비탈: 옹벽은 없지만 비탈끼리 어긋난 틈은 흙 치마로 막는다
+    if (!S.walls && !slope) return;
     const isRiver = !!S.meta?.river;
     const sealGap = !!S.meta?.rail || S.name.startsWith("왕십리역") || S.name.startsWith("서울역") || S.name.startsWith("응봉역") || S.name.startsWith("한남역") || S.name.startsWith("용산역") || S.name.startsWith("경복궁"); // 선로 터·왕십리역 둘레는 땅 이음매 틈을 땅 색 띠로 막는다
+    // 경복궁 마당: 터끼리 1m 안팎으로 어긋나는 턱은 돌 옹벽 대신 흙 비탈로 보이게 마사토 색 치마만 두른다(연못·물길은 돌벽 그대로)
+    const soil = S.name.startsWith("경복궁") && !/연못|금천|물길|계단/.test(S.name);
+    const skirtOf = soil ? soilSkirt : skirt, minWall = slope ? Infinity : soil ? 1.7 * W : MIN;
     const step = isRiver ? [1.5, 5, 14][cgRiverLod(S.meta)] * W : STEP;
     // 먼 하천(2.5km 밖)은 두겁석을 생략한다 — 지그재그 물가에서 흰 띠가 톱니처럼 겹쳐 보이고 삼각형만 늘린다
     const withCap = !isRiver || cgRiverLod(S.meta) === 0;
@@ -3276,12 +3292,12 @@ function buildTerrainShapeWalls() {
         if (sealGap && Math.max(Math.abs(A.hin - A.hout), Math.abs(B.hin - B.hout)) > 0.03 * W) {
           const sg = A.hin + B.hin >= A.hout + B.hout ? -1 : 1, dx = nx * sg * 1.8 * W, dz = nz * sg * 1.8 * W, dn = 0.1 * W;
           const yA = Math.max(A.hin, A.hout) - dn, yB = Math.max(B.hin, B.hout) - dn;
-          quad(skirt, [A.x, yA, A.z], [B.x, yB, B.z], [B.x + dx, Math.min(yB, getTerrainY(B.x + dx, B.z + dz) - dn), B.z + dz], [A.x + dx, Math.min(yA, getTerrainY(A.x + dx, A.z + dz) - dn), A.z + dz]);
+          quad(skirtOf, [A.x, yA, A.z], [B.x, yB, B.z], [B.x + dx, Math.min(yB, getTerrainY(B.x + dx, B.z + dz) - dn), B.z + dz], [A.x + dx, Math.min(yA, getTerrainY(A.x + dx, A.z + dz) - dn), A.z + dz]);
         }
-        if (Math.abs(A.hin - A.hout) < MIN && Math.abs(B.hin - B.hout) < MIN) {
+        if (Math.abs(A.hin - A.hout) < minWall && Math.abs(B.hin - B.hout) < minWall) {
           // 옹벽을 세울 만큼 높지 않은 턱(30cm 미만)은 땅 색 치마만 둘러 틈새로 하늘이 비치지 않게 한다
           if (sealGap && Math.max(Math.abs(A.hin - A.hout), Math.abs(B.hin - B.hout)) > 0.03 * W) {
-            quad(skirt, [A.x, Math.min(A.hin, A.hout) - 0.6 * W, A.z], [B.x, Math.min(B.hin, B.hout) - 0.6 * W, B.z], [B.x, Math.max(B.hin, B.hout) - 0.004, B.z], [A.x, Math.max(A.hin, A.hout) - 0.004, A.z]);
+            quad(skirtOf, [A.x, Math.min(A.hin, A.hout) - 0.6 * W, A.z], [B.x, Math.min(B.hin, B.hout) - 0.6 * W, B.z], [B.x, Math.max(B.hin, B.hout) - 0.004, B.z], [A.x, Math.max(A.hin, A.hout) - 0.004, A.z]);
           }
           continue;
         }
@@ -3369,6 +3385,7 @@ function buildTerrainShapeWalls() {
   const wallMat = new THREE.MeshStandardMaterial({ map: tex, color: 0xe8e2d6, roughness: 0.9, side: THREE.DoubleSide });
   const capMat = new THREE.MeshStandardMaterial({ color: 0xc9c3b6, roughness: 0.85, side: THREE.DoubleSide });
   mk(wall, wallMat, true);
+  mk(soilSkirt, new THREE.MeshStandardMaterial({ color: 0xb3a497, roughness: 1, side: THREE.DoubleSide }), false);
   mk(skirt, new THREE.MeshStandardMaterial({ color: 0x3a463a, roughness: 1, side: THREE.DoubleSide }), false);
   // 먼 하천 옹벽은 지형 삼각형이 굵어(6~16m) 벽이 비탈에 반쯤 묻혀 삼각형 톱니로 드러난다 — 밝은 돌색이면
   // 햇빛에 하얗게 떠 보이니 둔치 흙빛에 가까운 어두운 회색으로 칠해 눈에 덜 띄게 한다
@@ -3583,6 +3600,83 @@ function buildParkHillsEastRampSidewalks() {
   addMesh(yelPos, null, yelIdx, new THREE.MeshBasicMaterial({ color: LANE_YELLOW, side: THREE.DoubleSide }));
 }
 
+// ── 땅 무늬 지도(GROUND_SPLATS): 지형 재질 안에서 바로 칠한다 ──
+// 새 면을 덮지 않으니 단차·비탈·연못가를 그대로 따라가고 겹쳐 번쩍이지 않는다. 그림은 0.5m에 한 점이라 흐리지만
+// 가까이서 보이는 알갱이는 되풀이 무늬(마사토·잔디)가 내므로 또렷하다.
+function getSplatTexture(kind) {
+  if (kind === "dirt") return getGroundZoneTexture("dirt");
+  if (groundZoneTextures.grass) return groundZoneTextures.grass;
+  const S = 512, c = document.createElement("canvas");
+  c.width = c.height = S;
+  const g = c.getContext("2d");
+  let seed = 90533;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  g.fillStyle = "#7c8b4b"; g.fillRect(0, 0, S, S);
+  const wrap = (x, y, r, f) => { for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) if (x + ox > -r && x + ox < S + r && y + oy > -r && y + oy < S + r) f(x + ox, y + oy); };
+  for (let i = 0; i < 90; i++) {
+    const r = 24 + rnd() * 60, col = ["rgba(150,148,84,0.10)", "rgba(92,116,56,0.12)", "rgba(120,132,66,0.10)"][i % 3];
+    wrap(rnd() * S, rnd() * S, r, (x, y) => { const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, col); q.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); });
+  }
+  const cols = ["#94a35a", "#6b7d3d", "#a5aa66", "#5f7236", "#879a50", "#b0ab6c"];
+  g.lineWidth = 1.3;
+  for (let i = 0; i < 9000; i++) {
+    const a = -Math.PI / 2 + (rnd() - 0.5) * 2.2, l = 4 + rnd() * 7;
+    g.strokeStyle = cols[(rnd() * cols.length) | 0]; g.globalAlpha = 0.35 + rnd() * 0.4;
+    wrap(rnd() * S, rnd() * S, 12, (x, y) => { g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); });
+  }
+  g.globalAlpha = 1;
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  return (groundZoneTextures.grass = t);
+}
+function applyGroundSplats(meshes) {
+  GROUND_SPLATS.forEach((sp) => {
+    const [x0, z0, x1, z1] = sp.box, W = WORLD_SCALE, bb = new THREE.Box3();
+    const hits = meshes.filter((m) => { bb.setFromObject(m); return bb.max.x > x0 * W && bb.min.x < x1 * W && bb.max.z > z0 * W && bb.min.z < z1 * W; });
+    if (!hits.length) return;
+    const mask = new THREE.TextureLoader().load(`${sp.mask}?v=${ASSET_VERSION}`);
+    mask.flipY = false; mask.colorSpace = THREE.NoColorSpace; mask.anisotropy = 4;
+    const uni = {
+      spMask: { value: mask }, spDirt: { value: getSplatTexture("dirt") }, spGrass: { value: getSplatTexture("grass") },
+      spBox: { value: new THREE.Vector4(x0 * W, z0 * W, 1 / ((x1 - x0) * W), 1 / ((z1 - z0) * W)) }, spScale: { value: 1 / W },
+    };
+    hits.forEach((m) => {
+      const mat = (m.material = m.material.clone());
+      mat.onBeforeCompile = (sh) => {
+        Object.assign(sh.uniforms, uni);
+        sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec2 vSpXZ;")
+          .replace("#include <begin_vertex>", "#include <begin_vertex>\nvSpXZ = (modelMatrix * vec4(position, 1.0)).xz;");
+        sh.fragmentShader = sh.fragmentShader.replace("#include <common>", `#include <common>
+          varying vec2 vSpXZ; uniform sampler2D spMask, spDirt, spGrass; uniform vec4 spBox; uniform float spScale;`)
+          .replace("#include <map_fragment>", `#include <map_fragment>
+          {
+            vec2 q = (vSpXZ - spBox.xy) * spBox.zw;
+            if (q.x > 0.0 && q.x < 1.0 && q.y > 0.0 && q.y < 1.0) {
+              vec4 k = texture2D(spMask, q);
+              if (k.g > 0.02) {
+                vec2 r = vSpXZ * spScale; // raw m
+                vec3 d = mix(texture2D(spDirt, r / 9.0).rgb, texture2D(spDirt, r.yx / 23.0 + 0.37).rgb, 0.4);
+                vec3 gA = texture2D(spGrass, r / 7.0).rgb, gB = texture2D(spGrass, r.yx / 31.0 + 0.21).rgb;
+                vec3 g = mix(gA, gB, 0.45);
+                float big = texture2D(spGrass, r / 173.0).g * 2.2 + texture2D(spDirt, r.yx / 211.0).r * 0.35; // 넓은 얼룩 — 되풀이가 안 보이게
+                d *= 0.86 + 0.2 * clamp(big, 0.0, 1.0); g *= 0.72 + 0.5 * clamp(big, 0.0, 1.0);
+                { // 파랑 = 회색 포장(박물관 자리): 1.9m 판석 줄눈
+                  vec2 j = abs(fract(r / 3.0) - 0.5); float ln = smoothstep(0.485, 0.497, max(j.x, j.y));
+                  vec3 c = vec3(0.60, 0.605, 0.61) * (0.86 + 0.3 * texture2D(spDirt, r / 13.0).r); c = mix(c, c * 0.8, ln);
+                  d = mix(d, c * c, smoothstep(0.35, 0.65, k.b));
+                }
+                float e = k.r + (gA.g - 0.22) * 0.9 * (1.0 - abs(k.r * 2.0 - 1.0)); // 잔디 가장자리를 들쭉날쭉하게
+                diffuseColor.rgb = mix(diffuseColor.rgb, mix(d, g, smoothstep(0.38, 0.62, e)), smoothstep(0.3, 0.7, k.g));
+              }
+            }
+          }`);
+      };
+      mat.customProgramCacheKey = () => "groundSplat";
+      mat.needsUpdate = true;
+    });
+    console.info(`[땅 무늬] ${sp.name} — 지형 ${hits.length}조각`);
+  });
+}
 function shapeIndexAt(x, z) {
   const hit = terrainShapes.length ? shapeHitAt(x, z, -1) : null;
   return hit ? hit.si : -1;
@@ -3633,6 +3727,7 @@ function buildGlbTerrain(scene) {
     collect(terrain, true);
     extraRoots.forEach((r) => collect(r, false));
     glbTerrain = terrain;
+    applyGroundSplats(terrainMeshes);
     terrainTriIndex = buildTerrainTriIndex(terrainMeshes);
     // 걸어갈 수 있는 범위를 지형 끝까지(가장자리 3m 안쪽)로 넓힌다 — 동네 범위보다 좁아지지는 않게
     const edge = 3 * WORLD_SCALE;
@@ -4241,7 +4336,7 @@ function fenceTexture(kind) {
   } else if (kind === "gyeongbok_body") {
     // 경복궁 성곽(궁장) 체성: 건춘문 외곽 성곽과 1:1 매칭 — 9단×7열 정다듬 화강석 장대석(따뜻한 베이지 회색 + 또렷한 줄눈)
     c.width = 512; c.height = 512;
-    g.fillStyle = "#6c675d"; g.fillRect(0, 0, 512, 512);
+    g.fillStyle = "#7b7973"; g.fillRect(0, 0, 512, 512);
     const rows = 9, cols = 7;
     const rh = 512 / rows, bw = 512 / cols;
     for (let r = 0; r < rows; r++) {
@@ -4249,8 +4344,8 @@ function fenceTexture(kind) {
       for (let col = -1; col <= cols; col++) {
         const x = col * bw + off;
         const y = r * rh;
-        const v = 176 + Math.floor((rnd() - 0.5) * 26);
-        const warm = 8 + Math.floor(rnd() * 8);
+        const v = 172 + Math.floor((rnd() - 0.5) * 26);
+        const warm = 1 + Math.floor(rnd() * 4); // 광화문 성벽(GLB)과 같은 회색 화강석
         g.fillStyle = `rgb(${v + warm},${v + Math.floor(warm * 0.6)},${v - Math.floor(warm * 0.7)})`;
         g.fillRect(x + 3, y + 3, bw - 6, rh - 6);
         // 화강암 은은한 하단 풍화 그늘 및 석재 결
@@ -4540,7 +4635,7 @@ function appendWaterGeometry(wz, shoreDist, out) {
   // 물빛: 가운데는 또렷한 강물 파랑, 물가는 얕아 보이는 밝은 청록. 너무 어둡게 잡으면 아침·흐린 날에
   // 수면이 잿빛으로 죽어 "강처럼 안 보인다" — 눈에 바로 파랗게 읽히는 밝기로 잡는다(2026-12-07).
   // 좁은 하천은 가운데까지 금방 닿으니 짙어지는 거리를 짧게 잡는다.
-  const deep = WATER_DEEP_COLOR, shallow = WATER_SHALLOW_COLOR, tmp = new THREE.Color();
+  const deep = wz.deep ? new THREE.Color(wz.deep) : WATER_DEEP_COLOR, shallow = wz.shallow ? new THREE.Color(wz.shallow) : WATER_SHALLOW_COLOR, tmp = new THREE.Color();
   const fade = wz.wide ? WATER_FADE_RAW : 7;
   const cache = new Map();
   const colAt = (x, z) => {
@@ -5057,17 +5152,16 @@ function getGroundZoneTexture(kind) {
   let seed = kind === "dirt" ? 51217 : 7731;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   if (kind === "dirt") {
-    // 마사토 흙마당: 밝은 모래흙 바탕에 잔 알갱이와 옅은 얼룩
-    g.fillStyle = "#c8b79a";
+    // 마사토 흙마당 — 색은 흥례문 앞마당 거리뷰에서 뽑았다(볕 드는 곳 183·170·161, 밟혀 젖은 곳 155·140·130)
+    g.fillStyle = "#b9aa9c";
     g.fillRect(0, 0, 256, 256);
-    for (let i = 0; i < 260; i++) { // 옅은 얼룩(밟혀 다져진 자리)
-      g.fillStyle = `rgba(${150 + rnd() * 40 | 0}, ${132 + rnd() * 36 | 0}, ${104 + rnd() * 30 | 0}, 0.18)`;
-      const r = 10 + rnd() * 34;
-      g.beginPath(); g.arc(rnd() * 256, rnd() * 256, r, 0, Math.PI * 2); g.fill();
-    }
-    for (let i = 0; i < 2600; i++) { // 잔 알갱이
-      g.fillStyle = rnd() < 0.5 ? "rgba(255,248,232,0.5)" : "rgba(108,92,70,0.42)";
-      g.fillRect(rnd() * 256, rnd() * 256, 1.4, 1.4);
+    const blot = (x, y, r, col) => { for (const ox of [-256, 0, 256]) for (const oy of [-256, 0, 256]) { const q = g.createRadialGradient(x + ox, y + oy, 0, x + ox, y + oy, r); q.addColorStop(0, col); q.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = q; g.fillRect(x + ox - r, y + oy - r, r * 2, r * 2); } };
+    for (let i = 0; i < 46; i++) blot(rnd() * 256, rnd() * 256, 14 + rnd() * 34, i % 3 ? "rgba(140,122,108,0.16)" : "rgba(214,204,192,0.20)");
+    for (let i = 0; i < 5200; i++) { // 굵은 모래 알갱이
+      const v = rnd();
+      g.fillStyle = v < 0.42 ? "rgba(226,217,205,0.45)" : v < 0.85 ? "rgba(126,109,95,0.36)" : "rgba(92,78,68,0.42)";
+      const q = 0.7 + rnd() * 1.1;
+      g.fillRect(rnd() * 256, rnd() * 256, q, q);
     }
   } else {
     // 박석(薄石): 근정전 조정 사진처럼 줄은 대충 맞되 너비·모양이 제각각인 밝은 회색 화강석 — 줄눈은 흙이 낀 갈회색.
@@ -5129,6 +5223,7 @@ function splitTriRaw(a, b, c, maxEdge, out) {
 }
 function buildGroundZones() {
   GROUND_ZONES.forEach((zone) => {
+    if (zone.noPaint) return; // 바닥은 땅 무늬 지도가 칠한다 — 여기는 관람객이 다니는 마당 자리만 알려 준다
     const kind = zone.kind === "bakseok" ? "bakseok" : "dirt";
     const raw = zone.pts.map(([x, z]) => [x, z]);
     const contour = raw.map(([x, z]) => new THREE.Vector2(x, z));
@@ -26094,7 +26189,8 @@ function setupPlaceDoors(entry, model, pivots) {
       const off = c.x * d.uz - c.z * d.ux;
       oLo = Math.min(oLo, off); oHi = Math.max(oHi, off);
     }
-    d.offLo = Math.max(oLo - GATE_END_PAD, -60); d.offHi = Math.min(oHi + GATE_END_PAD, 60); // 광화문 월대(약 48m) 계단 앞까지
+    const reach = entry.place?.doorReach ?? 60; // 긴 행각에 난 쪽문은 문 앞뒤만 통로로 친다(안 그러면 행각을 따라 벽이 다 뚫린다)
+    d.offLo = Math.max(oLo - GATE_END_PAD, -reach); d.offHi = Math.min(oHi + GATE_END_PAD, reach); // 광화문 월대(약 48m) 계단 앞까지
   }
   entry.doors = doors;
   entry.gateSphere = { x: sph.center.x, z: sph.center.z, r2: sph.radius * sph.radius };

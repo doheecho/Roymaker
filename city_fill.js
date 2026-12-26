@@ -221,7 +221,23 @@ function makeTreeGeos() {
   const c2 = new THREE.ConeGeometry(0.36, 0.6, 6);
   c2.translate(0, 0.42, 0);
   const pine = mergeParts([c1, c2]);
-  return { trunk, broad, broadHi, pine };
+  // 한국 소나무(궁궐·공원 조경): 납작한 솔잎 덩이가 층층이 어긋난다
+  const kpine = mergeParts([[0, 0.34, 0, 0.3], [0.2, 0.12, 0.08, 0.32], [-0.22, -0.04, -0.1, 0.33], [0.06, -0.24, -0.2, 0.3]].map(([x, y, z, r]) => {
+    const g = new THREE.IcosahedronGeometry(r, 0);
+    g.scale(1, 0.5, 1);
+    g.translate(x, y, z);
+    return blobNormals(g, x, y - 0.1, z);
+  }));
+  // 관목(회양목·철쭉): 낮고 둥근 덩이 둘
+  const s1 = blobNormals(new THREE.IcosahedronGeometry(0.5, 0), 0, -0.2, 0);
+  const s2 = new THREE.IcosahedronGeometry(0.34, 0);
+  s2.translate(0.36, -0.12, 0.2);
+  const shrub = mergeParts([s1, blobNormals(s2, 0.36, -0.3, 0.2)]);
+  // 조경 활엽수: 가까이서도 둥글게 보이는 수관 세 덩이(120면)
+  const m1 = blobNormals(new THREE.IcosahedronGeometry(0.46, 1), 0, 0, 0);
+  const mids = [[0.26, 0.2, -0.1, 0.32], [-0.2, 0.16, 0.18, 0.3]].map(([x, y, z, r]) => { const g = new THREE.IcosahedronGeometry(r, 0); g.translate(x, y, z); return blobNormals(g, x, y, z); });
+  const broadMid = mergeParts([m1, ...mids]);
+  return { trunk, broad, broadHi, pine, kpine, shrub, broadMid };
 }
 // 골목 콘크리트 포장 무늬(256², 반복) — 잔 얼룩·아스팔트 땜질·금
 function makeAlleyTexture() {
@@ -342,7 +358,7 @@ export async function createCityFill(opts) {
     roads = [], places = [], parks = [], intersectionZones = [], fences = [], aptComplexes = [],
     staticHouses = [], isForbidden = null, isShapeArea = null, isWater = null, buildingFootprints = {}, typeStyles = {},
     getCarModel = null, viewRange = 58, noFillZones = [], fillZones = [], getAptKit = null,
-    timeListeners = null, getHour = null, officeKit: officeKitP = null,
+    timeListeners = null, getHour = null, officeKit: officeKitP = null, garden = null,
   } = opts;
   let landuse;
   try {
@@ -1296,6 +1312,18 @@ export async function createCityFill(opts) {
   }
   if (officeZones.length || officeMixZones.length) console.log(`[cityFill] 사무 구역 ${officeZones.length}곳 · 사무 빌딩 섞은 주택가 ${officeMixZones.length}곳 · 사무 건물 ${officeSites.length}동 (${Math.round(officeMs)}ms)`);
 
+  // 🌳 자리를 정해 둔 조경(경복궁 경내 등, garden: [x×10, z×10, 종류, 크기×100] 반복) — 칸마다 나눠 두었다가 숲 나무와 함께 그린다
+  let gardenChunks = null;
+  if (garden && garden.length) {
+    const KIND = ["garden", "kpine", "shrub", "azalea"];
+    gardenChunks = new Map();
+    for (let i = 0; i + 3 < garden.length; i += 4) {
+      const x = garden[i] / 10, z = garden[i + 1] / 10, key = Math.floor(x / CH) + "," + Math.floor(z / CH);
+      if (!gardenChunks.has(key)) gardenChunks.set(key, []);
+      gardenChunks.get(key).push({ x, z, kind: KIND[garden[i + 2]], s: garden[i + 3] / 100, rot: (i * 2.399) % 6.28, col: ((i * 7919) % 997) / 997 });
+    }
+  }
+
   // ── 메시 자원 ──
   const treeGeos = makeTreeGeos();
   const poleGeos = makePoleGeos();
@@ -1308,6 +1336,10 @@ export async function createCityFill(opts) {
     pine: [new THREE.Color(0x2c4f33), new THREE.Color(0x355a3a), new THREE.Color(0x29452d)],
     ginkgo: [new THREE.Color(0x6f9a3e), new THREE.Color(0x7aa344), new THREE.Color(0x86a84a)],
     plane: [new THREE.Color(0x4f7d3c), new THREE.Color(0x5a8a43), new THREE.Color(0x47713a)],
+    garden: [new THREE.Color(0x4b7a3c), new THREE.Color(0x5a8a42), new THREE.Color(0x416b36), new THREE.Color(0x6a9448), new THREE.Color(0x537f3b)],
+    kpine: [new THREE.Color(0x35593a), new THREE.Color(0x2e5034), new THREE.Color(0x3f6641)],
+    shrub: [new THREE.Color(0x4d7a3f), new THREE.Color(0x5b8a45), new THREE.Color(0x416c38)],
+    azalea: [new THREE.Color(0xc7638b), new THREE.Color(0xb9527c), new THREE.Color(0xd9809f)],
   };
   // 크기(raw m): 줄기 높이·굵기, 수관 지름·높이·중심 높이
   const SHAPE = {
@@ -1315,6 +1347,10 @@ export async function createCityFill(opts) {
     pine: { th: 2.2, tw: 1.0, cw: 5.2, ch: 9.5, cy: 6.4, geo: "pine" },
     ginkgo: { th: 3.8, tw: 0.95, cw: 4.6, ch: 7.8, cy: 7.4, geo: "broadHi" },
     plane: { th: 3.4, tw: 1.25, cw: 6.8, ch: 5.6, cy: 6.8, geo: "broadHi" },
+    garden: { th: 3.6, tw: 1.2, cw: 7.2, ch: 6.0, cy: 6.6, geo: "broadMid" },
+    kpine: { th: 6.4, tw: 0.95, cw: 7.6, ch: 5.6, cy: 7.6, geo: "kpine" },
+    shrub: { th: 0.5, tw: 0.7, cw: 3.0, ch: 2.3, cy: 0.9, geo: "shrub" },
+    azalea: { th: 0.5, tw: 0.7, cw: 2.8, ch: 2.0, cy: 0.8, geo: "shrub" },
   };
   const carGeo = {}; // type → { geo, mat }
   function ensureCarGeo(type) {
@@ -1817,6 +1853,7 @@ export async function createCityFill(opts) {
     const trees = [];
     forestForChunk(ci, cj, trees);
     streetTreesForChunk(ci, cj, trees, segsInChunk);
+    if (gardenChunks) for (const t of gardenChunks.get(ci + "," + cj) || []) trees.push(t);
     if (trees.length) {
       const ys = trees.map((t) => getTerrainY(t.x * W, t.z * W));
       const trunks = instanced(treeGeos.trunk, trunkMat, trees, (t, i, m) => {
@@ -1824,7 +1861,7 @@ export async function createCityFill(opts) {
         setTRS(m, i, t.x * W, ys[i] - 0.3 * W, t.z * W, t.rot, S.tw * t.s * W, (S.th + 0.6) * t.s * W, S.tw * t.s * W);
       });
       ch.group.add(trunks); ch.meshes.push(trunks); ch.trunks = trunks;
-      for (const g of ["broad", "broadHi", "pine"]) {
+      for (const g of ["broad", "broadHi", "pine", "kpine", "shrub", "broadMid"]) {
         const list = [], idx = [];
         trees.forEach((t, i) => { if (SHAPE[t.kind].geo === g) { list.push(t); idx.push(i); } });
         const m = instanced(treeGeos[g], leafMat, list, (t, k, mm) => {
