@@ -1527,6 +1527,14 @@
   "width": 42.917,
   "depth": 6.75
  },
+ "models/place_경복궁_영제교.glb": {
+  "file": "img/skyview/place_경복궁_영제교.webp",
+  "hash": "5a0adbf837",
+  "minX": -6.76,
+  "minZ": -6.14,
+  "width": 13.583,
+  "depth": 12.333
+ },
  "models/place_경복궁_영추문.glb": {
   "file": "img/skyview/place_경복궁_영추문.webp",
   "hash": "05ed71310d",
@@ -1662,6 +1670,14 @@
   "minZ": -3.169,
   "width": 11.75,
   "depth": 6.417
+ },
+ "models/place_경복궁_향원정.glb": {
+  "file": "img/skyview/place_경복궁_향원정.webp",
+  "hash": "49a21d10fd",
+  "minX": -7.063,
+  "minZ": -7.34,
+  "width": 14.167,
+  "depth": 14.75
  },
  "models/place_경복궁_협생문.glb": {
   "file": "img/skyview/place_경복궁_협생문.webp",
