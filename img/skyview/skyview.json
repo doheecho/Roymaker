@@ -209,7 +209,7 @@
  },
  "models/GameMap_ngii_west.glb": {
   "file": "img/skyview/GameMap_ngii_west.webp",
-  "hash": "f4dbb59442",
+  "hash": "c2a5bd1706",
   "minX": -26619.696,
   "minZ": -17263.143,
   "width": 20211.505,
@@ -2121,11 +2121,11 @@
  },
  "models/place_그랜드하얏트서울.glb": {
   "file": "img/skyview/place_그랜드하얏트서울.webp",
-  "hash": "03a3ccf7e1",
-  "minX": -320.118,
+  "hash": "c79d6ed96e",
+  "minX": -320.079,
   "minZ": -223.358,
-  "width": 630.842,
-  "depth": 538.023
+  "width": 630.804,
+  "depth": 537.99
  },
  "models/place_극동미라주아파트.glb": {
   "file": "img/skyview/place_극동미라주아파트.webp",
@@ -2241,7 +2241,7 @@
  },
  "models/place_금북초블록.glb": {
   "file": "img/skyview/place_금북초블록.webp",
-  "hash": "85868b258e",
+  "hash": "18b4264a52",
   "minX": -138.805,
   "minZ": -120.677,
   "width": 268.444,
@@ -2401,7 +2401,7 @@
  },
  "models/place_금파힐통합.glb": {
   "file": "img/skyview/place_금파힐통합.webp",
-  "hash": "cbe2ff294a",
+  "hash": "8babe50ac0",
   "minX": -185.001,
   "minZ": -164.561,
   "width": 390.783,
@@ -2593,7 +2593,7 @@
  },
  "models/place_금호파크힐스 (2).glb": {
   "file": "img/skyview/place_금호파크힐스 (2).webp",
-  "hash": "ba8fb26b78",
+  "hash": "c676ea1a53",
   "minX": -172.206,
   "minZ": -115.413,
   "width": 342.572,
@@ -2729,7 +2729,7 @@
  },
  "models/place_롯데백화점본점_웨스틴조선.glb": {
   "file": "img/skyview/place_롯데백화점본점_웨스틴조선.webp",
-  "hash": "d9dd003835",
+  "hash": "cf3ca4f8f5",
   "minX": -196.842,
   "minZ": -138.958,
   "width": 318.426,
@@ -2785,7 +2785,7 @@
  },
  "models/place_반얀트리서울.glb": {
   "file": "img/skyview/place_반얀트리서울.webp",
-  "hash": "d9e7b01ab0",
+  "hash": "f8db9d54ba",
   "minX": -229.242,
   "minZ": -184.608,
   "width": 681.826,
@@ -2817,7 +2817,7 @@
  },
  "models/place_보광언덕.glb": {
   "file": "img/skyview/place_보광언덕.webp",
-  "hash": "438d9521fb",
+  "hash": "0476ac7ac1",
   "minX": -266.933,
   "minZ": -459.43,
   "width": 640.583,
@@ -2953,7 +2953,7 @@
  },
  "models/place_서울역.glb": {
   "file": "img/skyview/place_서울역.webp",
-  "hash": "bebd66744a",
+  "hash": "7ccad7dea1",
   "minX": -310.726,
   "minZ": -430.015,
   "width": 619.384,
@@ -3473,19 +3473,19 @@
  },
  "models/place_신라호텔_장충체육관.glb": {
   "file": "img/skyview/place_신라호텔_장충체육관.webp",
-  "hash": "346b561eef",
+  "hash": "b2200878b4",
   "minX": -188.826,
   "minZ": -199.379,
-  "width": 371.342,
-  "depth": 411.531
+  "width": 371.226,
+  "depth": 411.402
  },
  "models/place_신세계백화점본점.glb": {
   "file": "img/skyview/place_신세계백화점본점.webp",
-  "hash": "9027a64162",
+  "hash": "1c29ebab70",
   "minX": -62.531,
-  "minZ": -72.948,
-  "width": 130.68,
-  "depth": 153.459
+  "minZ": -72.34,
+  "width": 130.759,
+  "depth": 152.851
  },
  "models/place_아담리즈수학.glb": {
   "file": "img/skyview/place_아담리즈수학.webp",
@@ -3585,7 +3585,7 @@
  },
  "models/place_왕십리자이103.glb": {
   "file": "img/skyview/place_왕십리자이103.webp",
-  "hash": "3f77b363de",
+  "hash": "927b1e8c96",
   "minX": -25.21,
   "minZ": -14.209,
   "width": 50,
@@ -3593,7 +3593,7 @@
  },
  "models/place_왕십리자이105.glb": {
   "file": "img/skyview/place_왕십리자이105.webp",
-  "hash": "a0ae05b668",
+  "hash": "4fe97dcf71",
   "minX": -22.72,
   "minZ": -18.02,
   "width": 45.5,
@@ -3601,7 +3601,7 @@
  },
  "models/place_왕십리자이106.glb": {
   "file": "img/skyview/place_왕십리자이106.webp",
-  "hash": "01c0c4ae96",
+  "hash": "9a1ef03b44",
   "minX": -21.96,
   "minZ": -17.91,
   "width": 44,
@@ -3737,7 +3737,7 @@
  },
  "models/place_응봉역.glb": {
   "file": "img/skyview/place_응봉역.webp",
-  "hash": "0eec05ab29",
+  "hash": "81913ad533",
   "minX": -126.285,
   "minZ": -79.541,
   "width": 156.466,
@@ -3881,7 +3881,7 @@
  },
  "models/place_청계벽산아파트.glb": {
   "file": "img/skyview/place_청계벽산아파트.webp",
-  "hash": "f88b76f472",
+  "hash": "592ab1e469",
   "minX": -140.711,
   "minZ": -122.869,
   "width": 282.618,
@@ -4049,7 +4049,7 @@
  },
  "models/place_한남역.glb": {
   "file": "img/skyview/place_한남역.webp",
-  "hash": "4a66618098",
+  "hash": "ad5fae1da5",
   "minX": -195.523,
   "minZ": -10.319,
   "width": 207.252,
@@ -4273,7 +4273,7 @@
  },
  "models/place_행당대림아파트.glb": {
   "file": "img/skyview/place_행당대림아파트.webp",
-  "hash": "29191feaa1",
+  "hash": "cbf101846a",
   "minX": -222.6,
   "minZ": -250.49,
   "width": 448.398,
@@ -4329,7 +4329,7 @@
  },
  "models/place_행당한진타운.glb": {
   "file": "img/skyview/place_행당한진타운.webp",
-  "hash": "bea0d970da",
+  "hash": "66bcf84fd3",
   "minX": -211.552,
   "minZ": -160.869,
   "width": 549.943,
