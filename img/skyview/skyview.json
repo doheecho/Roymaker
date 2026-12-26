@@ -2815,6 +2815,14 @@
   "width": 24.75,
   "depth": 40.333
  },
+ "models/place_보광언덕.glb": {
+  "file": "img/skyview/place_보광언덕.webp",
+  "hash": "438d9521fb",
+  "minX": -266.933,
+  "minZ": -459.43,
+  "width": 640.583,
+  "depth": 578.026
+ },
  "models/place_블루라군.glb": {
   "file": "img/skyview/place_블루라군.webp",
   "hash": "48d99c55bd",
