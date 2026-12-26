@@ -2215,6 +2215,14 @@
   "width": 155.621,
   "depth": 171.966
  },
+ "models/place_남영역.glb": {
+  "file": "img/skyview/place_남영역.webp",
+  "hash": "4882bd52fa",
+  "minX": -42.685,
+  "minZ": -240,
+  "width": 86.875,
+  "depth": 480
+ },
  "models/place_남평화상가.glb": {
   "file": "img/skyview/place_남평화상가.webp",
   "hash": "b4b03025d3",
