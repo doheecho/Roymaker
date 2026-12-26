@@ -10,22 +10,22 @@ import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
 import { TOWN_LANES } from "./town_lanes.js?v=20261227s"; // 아파트 단지 안 차 길
-import * as MAP_DATA from "./map_data.js?v=20261230f";
+import * as MAP_DATA from "./map_data.js?v=20261231a";
 import { RIVERS, RIVER_BANK_ABOVE, RIVER_BED_BELOW } from "./river_data.js?v=20261227w";
 import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D, isElevatedRoad, roadOneway } from "./road_markings.js?v=20261226k";
-import { FENCE_TYPES, DEFAULT_FENCE_TYPE } from "./fence_types.js?v=20261224a";
+import { FENCE_TYPES, DEFAULT_FENCE_TYPE } from "./fence_types.js?v=20261231a";
 import { TERRAIN_ALIGN, TERRAIN_GLB_FILE, TERRAIN_EXTRA_GLB_FILES } from "./terrain_align.js?v=20261227c";
 import * as TS from "./terrain_shapes.js?v=20261228a";
 import { BG_HOUSES, BG_HOUSE_TINTS } from "./bg_houses_data.js?v=20261207a";
 import { buildBgHouses, bakeGlbGeometry } from "./bg_houses.js?v=20261212b";
-import { createCityFill } from "./city_fill.js?v=20261230f";
-import { PALACE_GARDEN } from "./palace_garden.js?v=20261230f"; // 경복궁 경내 나무·관목 자리
+import { createCityFill } from "./city_fill.js?v=20261231a";
+import { PALACE_GARDEN } from "./palace_garden.js?v=20261231a"; // 경복궁 경내 나무·관목 자리
 import { createWalkCollision } from "./walk_collision.js?v=20261230f";
 import { createGlbSurface } from "./glb_surface.js?v=20261228a";
 import { buildAptComplexes, getLowAptKit } from "./apt_complexes.js?v=20261220a";
-import * as RAIL from "./railway.js?v=20261228c";
-import { createTrainSystem, TRAIN_MODEL_SCALE } from "./trains.js?v=20261228c";
-import { createRailCrossingSystem } from "./rail_crossings.js?v=20261228c";
+import * as RAIL from "./railway.js?v=20261231a";
+import { createTrainSystem, TRAIN_MODEL_SCALE } from "./trains.js?v=20261231a";
+import { createRailCrossingSystem } from "./rail_crossings.js?v=20261231a";
 import { placeWalks } from "./glb_walks.js?v=20261224b";
 import { TOWN_BOXES, HANJIN_EDGE, hanjinWeight, hanjinGroundY, hanjinOuterY, hanjinInside, hanjinOutline, townEdgeHit, townFloorY, geumbukRegion } from "./hanjin_ground.js?v=20261227s"; // 행당한진타운·행당대림아파트 둘레 땅 높이
 
@@ -33,6 +33,7 @@ let bgHouseSystem = null;
 let cityFill = null; // 캐릭터 주변을 실제 성동구처럼 자동으로 채우는 시스템(city_fill.js)
 let aptComplexSystem = null;
 let trainSystem = null; // 🚆 서울 지하철 · KTX 열차 운행 시스템(trains.js)
+let railGateToastAt = 0;
 let railCrossingSystem = null; // 🚧 맵 전체 자동 철도건널목 시스템(rail_crossings.js)
 
 const { PLACES, ROAD_SEGMENTS, TREES, PARKS } = MAP_DATA;
@@ -114,7 +115,7 @@ function loadOfficeKit() {
   ...FILL_ZONES.filter((z) => z.style === "oldapt").map((z, i) => ({ name: z.name || `구축 대단지 ${i + 1}`, style: "oldapt", seed: Number.isFinite(z.seed) ? z.seed : 200 + i, pts: z.pts })),
 ];
 
-const ASSET_VERSION = "20261230f";
+const ASSET_VERSION = "20261231a";
 // 캐릭터·동작 묶음 glb(char_*.glb)만 따로 올리는 버전 — 12월 12~13일에 자동 최적화로 파일이 바뀌었는데
 // 위 ASSET_VERSION이 그대로라 폰에 예전 파일이 캐시로 남을 수 있었다. 캐릭터 파일을 바꾸면 이것만 올린다.
 const CHAR_ASSET_VERSION = "20261222a";
@@ -907,6 +908,7 @@ async function buildStaticScene() {
     roadPolyline,
     railPlans,
     groundRaw: (x, z) => getTerrainY(x * WORLD_SCALE, z * WORLD_SCALE) / WORLD_SCALE,
+    avoid: PLACES.map((p) => [p.x, p.z]),
   });
   railCrossingSystem.bindTrains(trainSystem);
   before = new Set(scene.children);
@@ -1899,7 +1901,7 @@ function prepareRailways() {
   const anchorBaseY = (a) => { const p = placeById.get(a.placeId); return p ? groundRaw(p.x, p.z) + (p.y || 0) + a.railY - RAIL.RAIL_TOP : null; };
   // 땅 위 도로(보도 포함)와 만나는 곳 = 건널목
   const flatRoads = ROAD_SEGMENTS.filter((sg) => !isElevatedRoad(sg)).map((sg) => {
-    const pts = roadPolyline(sg), h = sg.width / 2 + (sg.sidewalk || 0), xs = pts.map((q) => q[0]), zs = pts.map((q) => q[1]);
+    const pts = roadPolyline(sg), h = sg.width / 2 + (sg.sidewalk || 0) + 0.6, xs = pts.map((q) => q[0]), zs = pts.map((q) => q[1]);
     return { pts, h, x0: Math.min(...xs) - h, x1: Math.max(...xs) + h, z0: Math.min(...zs) - h, z1: Math.max(...zs) + h };
   });
   const onFlatRoad = (x, z) => flatRoads.some((R) => x > R.x0 && x < R.x1 && z > R.z0 && z < R.z1 && R.pts.some((q, i) => i && distToSegment(x, z, R.pts[i - 1][0], R.pts[i - 1][1], q[0], q[1]) < R.h));
@@ -1915,10 +1917,10 @@ function prepareRailways() {
     });
     const crossing = hit.map((v, i) => v || !!hit[i - 1] || !!hit[i + 1]);
     railPlans.push({ plan, crossing, zones: RAIL.railClearZones(r, RAIL_ANCHORS, 1).map((z) => ({ poly: z.pts.map(([x, y]) => [x * W, y * W]) })) });
-    shapes.push(...RAIL.railTerrainShapes(plan));
+    shapes.push(...RAIL.railTerrainShapes(plan, crossing));
     const simpleSkipZones = RAIL.filterActiveSimpleStations(MAP_DATA.SIMPLE_RAIL_STATIONS || [], PLACES)
       .map((st) => ({ x: st.x, z: st.z, r: (st.len || 185) * 0.54 }));
-    FENCES.push(...RAIL.railFences(plan, crossing, W, simpleSkipZones));
+    FENCES.push(...RAIL.railFences(plan, crossing, W, simpleSkipZones, onFlatRoad));
   });
   return shapes;
 }
@@ -5924,7 +5926,7 @@ function deckHalfWidth(seg) {
   return seg.width / 2 + (seg.sidewalk || 0);
 }
 function deckGirderDepth(seg) {
-  return seg.girder === "green" ? 2.4 : seg.bridge ? 2.6 : 1.6;
+  return seg.noPier && seg.noWall === "LR" ? 0.8 /* 지하 통로 천장에 안 닿는 얇은 상판 */ : seg.girder === "green" ? 2.4 : seg.bridge ? 2.6 : 1.6;
 }
 // 다리·고가·고속화도로 구조물: 방호벽·난간·보도(상판 위)·중앙분리대·거더
 function buildDeckStructure(seg, rawPts, rawLen, deckY, look, surfaceY) {
@@ -16302,6 +16304,13 @@ function updateMovement(dt) {
         else { nx = curX; nz = curZ; }
       }
     }
+    // 🚧 내려온 철길 건널목 차단봉은 못 넘는다(점프도). 안에 있었으면 나오는 건 된다
+    if (railCrossingSystem?.blocksMove(curX, curZ, nx, nz)) {
+      if (!railCrossingSystem.blocksMove(curX, curZ, nx, curZ)) nz = curZ;
+      else if (!railCrossingSystem.blocksMove(curX, curZ, curX, nz)) nx = curX;
+      else { nx = curX; nz = curZ; }
+      if (performance.now() > railGateToastAt) { railGateToastAt = performance.now() + 6000; showToast("🚧 땡땡땡! 기차가 지나가요 — 차단기가 올라갈 때까지 기다려요", 2400); }
+    }
     // 건물 벽·기둥·담·난간(실제 모델 모양)과 차는 벽처럼 막는다 — 담·울타리는 점프로 넘을 수 있다
     if (nx !== curX || nz !== curZ) {
       const hit = (x, z) => walkBlockedAt(x, z);
@@ -18911,10 +18920,23 @@ function buildCars() {
   carMeshes = { wheels, shadow, motoBody, rider, helmet, deliveryBox, brakeLights, signalLights, headLights, headBeams, taxiSign, all };
 }
 
+// 🚧 그 길로 들어서자마자 닫힌 철길 건널목이고, 벌써 한 대가 모퉁이에서 기다리고 있나(더 들어가면 겹친다)
+function railQueueFull(car, m) {
+  const gates = railCrossingSystem?.bySeg.get(m.i);
+  if (!gates) return false;
+  const dir = m.which === "a" ? 1 : -1, g = gates.find((v) => v.dirSign === dir && v.crossing.blocking);
+  if (!g) return false;
+  return cars.some((o) => o !== car && o.active && (o.mode === "turn" ? o.turn?.next.seg === m.i && o.turn.next.dir === dir : o.mode === "road" && o.seg === m.i && o.dir === dir && (g.sStop - o.s) * dir > -4));
+}
 function chooseNextRoad(car) {
   const endWhich = car.dir > 0 ? "b" : "a";
   const node = carNodes.get(`${car.seg}:${endWhich}`);
   const options = node ? node.members.filter((m) => m.i !== car.seg && !(car.type === "bus" && carRoads[m.i].town) && carDirAllowed(m.i, m.which === "a" ? 1 : -1) && carTransitionAllowed(car.seg, car.dir, m)) : [];
+  if (car.type !== "bus" && options.length) { // 막힌 건널목 앞이 찼으면 다른 길로, 다른 길이 없으면 제자리에서 기다린다
+    const free = options.filter((m) => !railQueueFull(car, m));
+    if (!free.length) return "wait";
+    options.splice(0, options.length, ...free);
+  }
   // 노선 버스는 busline.csv 정류장 순서에 맞춰 계산된 routePath를 따라 정확히 분기한다
   if (car.type === "bus" && car.routeStops && car.routeStops.length >= 2) {
     for (let attempt = 0; attempt < 2; attempt++) {
@@ -18958,6 +18980,7 @@ function chooseNextRoad(car) {
 
 function startCarTurn(car) {
   const m = chooseNextRoad(car);
+  if (m === "wait") { const r = carRoads[car.seg]; car.s = car.dir > 0 ? r.L - r.gapB : r.gapA; car.speed = 0; return; }
   if (!m) {
     // 막다른 길 또는 노선 끝 유턴: 반대 차로로 부드럽게 곡선 회전한다
     const r = carRoads[car.seg];
@@ -19285,17 +19308,6 @@ function updateCars(totalDt) {
           }
         }
       }
-      // 🚧 철도건널목 차단기: 열차가 접근·통과 중이면 건널목 앞 정지선에 정차, 통과 후 열리면 출발
-      const railGates = railCrossingSystem?.bySeg.get(car.seg);
-      if (railGates) {
-        for (const g of railGates) {
-          if (g.dirSign !== car.dir || !g.crossing.blocking) continue;
-          const toStop = (g.sStop - car.s) * car.dir;
-          if (toStop > -0.5) {
-            limit = Math.min(limit, speedToStopWithin((toStop - 0.5) * W - car.len * 0.5));
-          }
-        }
-      }
       // 버스정류장: 노선 버스는 busline.csv 순서의 목표 정류장에 정차하고 다음 정류장으로 이동한다
       let stopCandidate = null;
       let stopCandidateTo = Infinity;
@@ -19387,6 +19399,13 @@ function updateCars(totalDt) {
         if (d > 0 && d < gapRaw) { gapRaw = d; lead = o; }
       });
       if (lead) limit = Math.min(limit, speedToStopWithin(gapRaw * W - (car.len + lead.len) * 0.5 - 0.25));
+      // 🚧 철길 건널목: 차단봉이 내려오면 정지선에 선다. 건너편이 막혀 있으면 선로 위에 서지 않게 정지선에서 기다린다
+      const railGates = railCrossingSystem?.bySeg.get(car.seg);
+      if (railGates) for (const g of railGates) {
+        if (g.dirSign !== car.dir) continue;
+        const toStop = (g.sStop - car.s) * car.dir - (car.len / W) * 0.5; // 앞범퍼에서 정지선까지(raw)
+        if (toStop > -1.5 && toStop < 60 && railCrossingSystem.holdCar(g, car, lead)) limit = Math.min(limit, speedToStopWithin((toStop - 0.4) * W));
+      }
       const decelRate = hardBrake ? CAR_DECEL * 2.1 : CAR_DECEL;
       car.speed += Math.max(-decelRate * dt, Math.min(accel * dt, limit - car.speed));
       car.speed = Math.max(0, car.speed);
@@ -19462,6 +19481,19 @@ function updateCars(totalDt) {
             limit = Math.min(limit, speedToStopWithin(Math.max(0, lookAhead) * W));
           }
         }
+      }
+      // 🚧 모퉁이를 돌자마자 철길 건널목이면 도는 동안에도 차단봉을 본다
+      const turnGates = railCrossingSystem?.bySeg.get(tn.next.seg);
+      if (turnGates) for (const g of turnGates) {
+        if (g.dirSign !== tn.next.dir || !g.crossing.blocking) continue;
+        const toStop = ((1 - tn.t) * tn.len) / W + (g.sStop - tn.next.s) * tn.next.dir - (car.len / W) * 0.5;
+        if (toStop > -6 && toStop < 60) limit = Math.min(limit, speedToStopWithin((toStop - 0.4) * W));
+      }
+      // 건널목에 막혀 모퉁이에서 기다리는 차에 겹치지 않게, 같은 쪽을 보는 바로 앞차 뒤에 선다
+      if (turnGates) for (const o of cars) {
+        if (o === car || !o.active || o.x === undefined) continue;
+        const dx = o.x - car.x, dz = o.z - car.z, along = dx * car.fx + dz * car.fz, side = Math.abs(dx * car.fz - dz * car.fx);
+        if (along > 0 && along < 5 && side < 0.36 + along * 0.12 && o.fx * car.fx + o.fz * car.fz > 0.25) limit = Math.min(limit, speedToStopWithin(along - (car.len + o.len) * 0.5 - 0.2));
       }
       const decelRate = hardBrake ? CAR_DECEL * 2.1 : CAR_DECEL;
       car.speed += Math.max(-decelRate * dt, Math.min(accel * dt, Math.min(limit, car.maxSpeed * 0.75) - car.speed));
@@ -20546,7 +20578,11 @@ function updatePedestrians(dt) {
     let fx = ped.fx ?? 0, fz = ped.fz ?? 1;
     let groundY = ped.y != null ? ped.y : y0;
     let walkSpeedMult = 1;
+    const railHurry = !!railCrossingSystem?.insideBlocking(ped.x, ped.z); // 🚧 건널목 안에서 땡땡땡이 울리면 뛰어서 나간다
+    if (railHurry && ped.state === "walk") walkSpeedMult = 2.6;
+    if (railHurry && (ped.state === "idleStop" || ped.state === "chat")) ped.idleTimer = 0;
 
+    const beforeStep = [ped.x, ped.z, ped.d, ped.k, ped.dir];
     if (watching) {
       if (charDist > 1e-3) { fx = toCharX / charDist; fz = toCharZ / charDist; }
     } else if (ped.state === "waitBus") {
@@ -20711,7 +20747,7 @@ function updatePedestrians(dt) {
     } else {
       // 기본 보도 보행 ("walk")
       const path = ped.path;
-      ped.d += ped.dir * ped.speed * (ped.usingModel ? ped.gaitMul || 1 : 1) * dt; // 뛰는 아이는 그만큼 빨리
+      ped.d += ped.dir * ped.speed * (ped.usingModel ? ped.gaitMul || 1 : 1) * walkSpeedMult * dt; // 뛰는 아이는 그만큼 빨리
       let hitEnd = false;
       if (ped.d >= path.len) { ped.d = path.len; ped.dir = -1; hitEnd = true; }
       if (ped.d <= 0) { ped.d = 0; ped.dir = 1; hitEnd = true; }
@@ -20737,7 +20773,7 @@ function updatePedestrians(dt) {
       }
 
       // 가끔 상가·편의점 앞이나 보도에서 잠시 멈춰 서서 구경/휴식
-      if (ped.state === "walk" && ped.type !== "suspicious" && ped.idleCooldown <= 0 && Math.random() < dt * 0.28) {
+      if (ped.state === "walk" && ped.type !== "suspicious" && ped.idleCooldown <= 0 && !railHurry && Math.random() < dt * 0.28) {
         let shopDir = null;
         for (let si = 0; si < shopPausePts.length; si++) {
           const sp = shopPausePts[si];
@@ -20763,6 +20799,13 @@ function updatePedestrians(dt) {
         if (shopDir) { fx = shopDir[0]; fz = shopDir[1]; }
         isStanding = true;
       }
+    }
+
+    // 🚧 차단봉이 내려온 철길 건널목 앞에서는 기차가 지나갈 때까지 서서 기다린다
+    if (railCrossingSystem && (ped.x !== beforeStep[0] || ped.z !== beforeStep[1]) && railCrossingSystem.blocksMove(beforeStep[0], beforeStep[1], ped.x, ped.z)) {
+      [ped.x, ped.z, ped.d, ped.k, ped.dir] = beforeStep;
+      isStanding = true;
+      groundY = ped.y ?? groundY;
     }
 
     ped.fx = fx;

@@ -8,7 +8,7 @@
 // - 역 승강장 도착 시 플랫폼 방향 출입문이 슬라이딩으로 열리고, 승강장 안내 팝업·탑승/하차·
 //   차량 지붕 위 탑승(루프 라이딩)·출발 시 다음 역 안내방송 연동을 제공한다.
 
-import { RAIL_TOP, railSide, railTrackEnd, filterActiveSimpleStations } from "./railway.js?v=20261228c";
+import { RAIL_TOP, railSide, railTrackEnd, filterActiveSimpleStations } from "./railway.js?v=20261231a";
 
 // ── 열차 모델: trains/*.glb (원본 → tools/make_trains.mjs로 줄인 것. models/에 두면 자동 최적화가 칸을 합쳐 버리므로 따로 둔다) ──
 //   Car_i(칸) · Car_i_Bogie_Front/Rear(대차) · Coupler_k_Rib_r(연결부 주름막) · Far_i(멀리서 쓰는 가벼운 칸) · extras.layout(편성 치수, m)
@@ -573,6 +573,7 @@ export function createTrainSystem({
     return {
       corridors,
       trains: [],
+      stopsAt,
       update() {},
       setNight() {},
       getTrainCarRoofAt() { return null; },
@@ -1495,6 +1496,7 @@ export function createTrainSystem({
   return {
     corridors,
     trains,
+    stopsAt,
     update,
     setNight,
     models,

@@ -134,13 +134,13 @@ const STATION_RAILS = {
       { from: 5, to: 5, side: "right", stopFrac: 0.53125, path: [[15.0, -240.0], [15.46, -220.0], [17.15, -200.0], [19.5, -180.0], [21.85, -160.0], [23.54, -140.0], [24.0, -120.0], [24.0, -115.0], [24.0, 15.0], [24.0, 145.0], [23.9, 160.0], [21.91, 180.0], [18.66, 200.0], [15.83, 220.0], [15.0, 240.0]] },
     ] },
   // ▲ 남영역
-  // ▼ 이촌역(tools/make_ichon/build_ichon.py가 만든 지상 2선 상대식 역사)
+  // ▼ 이촌역(tools/make_ichon/apply_map.mjs가 넣는다): 경의중앙선 지상 2선, 바깥쪽 승강장 두 개
   "place_이촌역.glb": { railY: 0.62, ends: [
-    { name: "서쪽 선로", dir: [-0.9382, -0.3461], tracks: [[-158.46, -61.65], [-160.53, -56.02]] },
-    { name: "동쪽 선로", dir: [0.9382, 0.3461], tracks: [[160.53, 56.02], [158.46, 61.65]] },
+    { name: "서쪽 선로", dir: [-0.9324, -0.3614], tracks: [[-222.69, -89.53], [-224.86, -83.94]] },
+    { name: "동쪽 선로", dir: [0.9324, 0.3614], tracks: [[112.97, 40.57], [110.8, 46.17]] },
   ], routes: [
-      { from: 0, to: 0, side: "left", stopFrac: 0.5, path: [[-158.46, -61.65], [1.04, -2.81], [160.53, 56.02]] },
-      { from: 1, to: 1, side: "right", stopFrac: 0.5, path: [[-160.53, -56.02], [-1.04, 2.81], [158.46, 61.65]] },
+      { from: 0, to: 0, side: "left", stopFrac: 0.5, path: [[-222.69, -89.53], [-54.86, -24.48], [112.97, 40.57]] },
+      { from: 1, to: 1, side: "right", stopFrac: 0.5, path: [[-224.86, -83.94], [-57.03, -18.89], [110.8, 46.17]] },
     ] },
   // ▲ 이촌역
 };
@@ -392,7 +392,7 @@ export function railRunSize(plan, run) {
 }
 const DECK_D = 1.7; // 상판 두께
 // 땅 위 구간의 땅을 선로 높이로 다듬는 구역(TERRAIN_SHAPES와 같은 모양). 곧고 고른 곳은 길게, 굽은 곳은 짧게 자른다
-export function railTerrainShapes(plan) {
+export function railTerrainShapes(plan, crossing = null) {
   const { L, y, deck, n } = plan, out = [], pad = FENCE_OUT + 0.9;
   const ok = (i, j) => {
     for (let k = i + 1; k < j; k++) {
@@ -413,28 +413,53 @@ export function railTerrainShapes(plan) {
     out.push({ name: "선로 터", pts: [q(i, -1), q(j, -1), q(j, 1), q(i, 1)], walls: true, edgeWalls: `1${endB ? 1 : 0}1${endA ? 1 : 0}`, meta: { rail: true } });
     i = j;
   }
+  // 건널목: 길바닥이 철판과 거의 같은 높이로 만나게 선로 자리를 살짝 돋우고 양옆을 비탈로 잇는다
+  const UP = 0.34, RAMP = 7;
+  for (let a = 0; crossing && a < n - 1; a++) {
+    if (!crossing[a] || !crossing[a + 1] || deck[a] || deck[a + 1]) continue;
+    let b = a + 1; while (b < n - 1 && b - a < 5 && crossing[b + 1] && !deck[b + 1]) b++;
+    const q = (k, u, h) => [...railSide(L.line[k], u), y[k] + h], sl = (k, d) => L.secs[k].l - d, sr = (k, d) => L.secs[k].r + d;
+    const add = (Q) => out.push({ name: "선로 건널목 터", pts: Q, walls: false, meta: { rail: true } });
+    add([q(a, sl(a, 0.6), UP), q(b, sl(b, 0.6), UP), q(b, sr(b, 0.6), UP), q(a, sr(a, 0.6), UP)]);
+    add([q(a, sl(a, RAMP), 0), q(b, sl(b, RAMP), 0), q(b, sl(b, 0.6), UP), q(a, sl(a, 0.6), UP)]); add([q(a, sr(a, 0.6), UP), q(b, sr(b, 0.6), UP), q(b, sr(b, RAMP), 0), q(a, sr(a, RAMP), 0)]);
+    a = b - 1;
+  }
   return out;
 }
 // 울타리 토막(FENCES와 같은 모양). crossing[i] = 그 표본이 도로 건널목인가 → 건널목·간이역 승강장 자리는 비운다
-export function railFences(plan, crossing, worldScale, skipZones = []) {
+// onCross(x, z) = 그 자리가 건널목 길(보도 포함) 위인가 — 양쪽 울타리를 따로 재서 비스듬한 길에도 울타리가 길을 막지 않고 길가까지 딱 붙는다
+export function railFences(plan, crossing, worldScale, skipZones = [], onCross = null) {
   const { r, L, y, deck, n } = plan, type = railVal(r, "fence"), side = railVal(r, "fenceSide"), out = [];
   if (!type || type === "none") return out;
-  const skip = (k) => crossing[k] || (skipZones.length > 0 && skipZones.some((z) => Math.hypot(L.line[k].x - z.x, L.line[k].z - z.z) <= z.r));
+  const inZone = (k) => skipZones.length > 0 && skipZones.some((z) => Math.hypot(L.line[k].x - z.x, L.line[k].z - z.z) <= z.r);
   [[-1, "left"], [1, "right"]].forEach(([sg, nm]) => {
     if (side !== "both" && side !== nm) return;
     const q = (k) => railSide(L.line[k], sg < 0 ? L.secs[k].l - FENCE_OUT : L.secs[k].r + FENCE_OUT);
+    const cut = L.line.map((_, k) => (onCross ? !deck[k] && onCross(...q(k)) : crossing[k])), skip = (k) => cut[k] || inZone(k);
+    const put = (a, b, i, j) => {
+      const f = { a, b, type, rail: true };
+      if (deck[i] || deck[j]) { const y0 = y[i], y1 = y[j], l2 = (b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2 || 1; f.yAt = (x, z) => (y0 + (y1 - y0) * Math.max(0, Math.min(1, ((x - a[0]) * (b[0] - a[0]) + (z - a[1]) * (b[1] - a[1])) / l2))) * worldScale; }
+      out.push(f);
+    };
     let i = 0;
     while (i < n - 1) {
-      if (skip(i) || skip(i + 1)) { i++; continue; }
+      if (skip(i) || skip(i + 1)) {
+        // 한쪽만 길 위: 길가까지 짧은 토막을 채운다
+        if (onCross && !inZone(i) && !inZone(i + 1) && cut[i] !== cut[i + 1]) {
+          const A = q(i), B = q(i + 1); let lo = cut[i] ? 1 : 0, hi = cut[i] ? 0 : 1; // lo = 길 밖, hi = 길 위
+          for (let k = 0; k < 8; k++) { const m = (lo + hi) / 2; onCross(A[0] + (B[0] - A[0]) * m, A[1] + (B[1] - A[1]) * m) ? (hi = m) : (lo = m); }
+          const E = [A[0] + (B[0] - A[0]) * lo, A[1] + (B[1] - A[1]) * lo], [a, b] = cut[i] ? [E, B] : [A, E];
+          if (Math.hypot(b[0] - a[0], b[1] - a[1]) > 0.6) put(a, b, i, i + 1);
+        }
+        i++; continue;
+      }
       let j = i + 1;
       while (j < n - 1 && j - i < 8 && !skip(j + 1)) {
         const a = q(i), b = q(j + 1), m = q((i + j + 1) >> 1), l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
         if (Math.abs((m[0] - a[0]) * (b[1] - a[1]) - (m[1] - a[1]) * (b[0] - a[0])) / l > 0.2) break;
         j++;
       }
-      const f = { a: q(i), b: q(j), type, rail: true };
-      if (deck[i] || deck[j]) { const y0 = y[i], y1 = y[j], a = f.a, l2 = (f.b[0] - a[0]) ** 2 + (f.b[1] - a[1]) ** 2 || 1; f.yAt = (x, z) => (y0 + (y1 - y0) * Math.max(0, Math.min(1, ((x - a[0]) * (f.b[0] - a[0]) + (z - a[1]) * (f.b[1] - a[1])) / l2))) * worldScale; }
-      out.push(f);
+      put(q(i), q(j), i, j);
       i = j;
     }
   });
@@ -460,7 +485,8 @@ function railTextures(THREE) {
       g.fillStyle = "#5d5047"; [59, 197].forEach((x) => g.fillRect(x - 9, y + 6, 18, 18));
     }
   });
-  const board = mk(128, 128, (g) => { g.fillStyle = "#4d4c4b"; g.fillRect(0, 0, 128, 128); for (let i = 0; i < 1500; i++) { g.fillStyle = rnd() < 0.5 ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.12)"; g.fillRect(rnd() * 128, rnd() * 128, 2, 2); } g.fillStyle = "rgba(0,0,0,0.5)"; for (let i = 0; i < 4; i++) g.fillRect(0, i * 32, 128, 2); });
+  // 건널목 바닥: 마름모 돋을무늬 철판(3 raw마다 이음매)
+  const board = mk(256, 256, (g) => { g.fillStyle = "#6c6f70"; g.fillRect(0, 0, 256, 256); for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const X = x * 16 + 8, Y = y * 16 + 8, k = (x + y) % 2 ? 1 : -1; g.save(); g.translate(X, Y); g.rotate((k * Math.PI) / 4); g.fillStyle = "#3f4243"; g.fillRect(-6, -1.6, 12, 4); g.fillStyle = "#9da1a2"; g.fillRect(-6, -2, 12, 2.6); g.restore(); } for (let i = 0; i < 900; i++) { g.fillStyle = rnd() < 0.5 ? "rgba(255,255,255,0.06)" : "rgba(30,20,10,0.16)"; g.fillRect(rnd() * 256, rnd() * 256, 4, 3); } g.fillStyle = "#222425"; g.fillRect(0, 0, 256, 5); g.fillRect(0, 0, 5, 256); });
   texCache = { ballast, sleeper, board };
   return texCache;
 }

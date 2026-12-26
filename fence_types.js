@@ -39,6 +39,32 @@ export const FENCE_TYPES = {
       { name: "유리", mat: "glass", at: "bay", y0: 1.16, y1: 3.62, d: 0.012, inset: 0.04 },
     ],
   },
+  // 이촌로65가길 한가람아파트 쪽 방음벽: 콘크리트 기단 위에 연두색 타공 흡음판, 위는 길 쪽으로 굽은 갈색 투명판 — 전체 5.6m
+  apt_sound: {
+    name: "이촌 한가람 연두·갈색 방음벽",
+    editorColor: "#b8a15a",
+    spacing: 3.0,
+    height: 5.6,
+    baseH: 0.8,
+    depth: 0.5,
+    mats: {
+      conc: { color: 0xb1ada2, roughness: 0.9 },
+      post: { color: 0x8f9a94, roughness: 0.45, metalness: 0.5 },
+      mint: { color: 0xc3dcc6, tex: "perforated", roughness: 0.6, metalness: 0.2 },
+      amber: { color: 0xa98a4c, opacity: 0.62, roughness: 0.3 },
+    },
+    parts: [
+      { name: "기단", mat: "conc", at: "bay", onBase: true, y0: 0, y1: 0.8, d: 0.45, inset: 0 },
+      { name: "흡음판 아래", mat: "mint", at: "bay", y0: 0.8, y1: 2.2, d: 0.16, inset: 0.05 },
+      { name: "흡음판 위", mat: "mint", at: "bay", y0: 2.24, y1: 3.6, d: 0.16, inset: 0.05 },
+      { name: "가로대", mat: "post", at: "bay", y0: 3.6, y1: 3.72, d: 0.2 },
+      { name: "갈색 투명판", mat: "amber", at: "bay", y0: 3.72, y1: 4.7, d: 0.05, z: 0.05, inset: 0.05 },
+      { name: "갈색 투명판(굽은 위)", mat: "amber", at: "bay", y0: 4.7, y1: 5.3, d: 0.3, z: 0.2, inset: 0.05 },
+      { name: "갈색 투명판(끝)", mat: "amber", at: "bay", y0: 5.3, y1: 5.5, d: 0.75, z: 0.6, inset: 0.05 },
+      { name: "기둥", mat: "post", at: "post", y0: 0.8, y1: 4.8, w: 0.16, d: 0.24 },
+      { name: "기둥 굽은 위", mat: "post", at: "post", y0: 4.8, y1: 5.6, w: 0.16, d: 0.7, z: 0.35 },
+    ],
+  },
   // 행당대림 단지 울타리: 갈색 벽돌 옹벽(1.65m + 두겁석 0.1m) 위에 실버 H형 기둥, 아래는 파랑·초록 번갈아 흡음판,
   // 위는 반투명 서리유리 — 전체 3.85m
   daelim_brick: {
