@@ -10,7 +10,7 @@ import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
 import { TOWN_LANES } from "./town_lanes.js?v=20261227s"; // 아파트 단지 안 차 길
-import * as MAP_DATA from "./map_data.js?v=20261230b";
+import * as MAP_DATA from "./map_data.js?v=20261230c";
 import { RIVERS, RIVER_BANK_ABOVE, RIVER_BED_BELOW } from "./river_data.js?v=20261227w";
 import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D, isElevatedRoad, roadOneway } from "./road_markings.js?v=20261226k";
 import { FENCE_TYPES, DEFAULT_FENCE_TYPE } from "./fence_types.js?v=20261224a";
@@ -108,7 +108,7 @@ function loadOfficeKit() {
   ...FILL_ZONES.filter((z) => z.style === "oldapt").map((z, i) => ({ name: z.name || `구축 대단지 ${i + 1}`, style: "oldapt", seed: Number.isFinite(z.seed) ? z.seed : 200 + i, pts: z.pts })),
 ];
 
-const ASSET_VERSION = "20261230b";
+const ASSET_VERSION = "20261230c";
 // 캐릭터·동작 묶음 glb(char_*.glb)만 따로 올리는 버전 — 12월 12~13일에 자동 최적화로 파일이 바뀌었는데
 // 위 ASSET_VERSION이 그대로라 폰에 예전 파일이 캐시로 남을 수 있었다. 캐릭터 파일을 바꾸면 이것만 올린다.
 const CHAR_ASSET_VERSION = "20261222a";
@@ -26094,7 +26094,7 @@ function setupPlaceDoors(entry, model, pivots) {
       const off = c.x * d.uz - c.z * d.ux;
       oLo = Math.min(oLo, off); oHi = Math.max(oHi, off);
     }
-    d.offLo = Math.max(oLo - GATE_END_PAD, -40); d.offHi = Math.min(oHi + GATE_END_PAD, 40);
+    d.offLo = Math.max(oLo - GATE_END_PAD, -60); d.offHi = Math.min(oHi + GATE_END_PAD, 60); // 광화문 월대(약 48m) 계단 앞까지
   }
   entry.doors = doors;
   entry.gateSphere = { x: sph.center.x, z: sph.center.z, r2: sph.radius * sph.radius };

@@ -54,7 +54,7 @@ GX = {'광화문': ((-81.5, -1.5), (81.5, -1.5)), '건춘문': ((-2, 20.7), (-2,
 GP = {n: (*Y.L2R(x, z), a - Y.AX) for n, i, x, z, a, f in Y.B}; GP.update({n: (x, z, a) for n, i, x, z, a, f in Y.BR})
 def gate_end(k):
     n, s = k[:3], k[3]; x, z, a = GP[n]; u, v = GX[n]['WE'.find(s) if s in 'WE' else 'NS'.find(s)]; c, q = math.cos(math.radians(a)), math.sin(math.radians(a)); return (x + Y.S * (c * u + q * v), z + Y.S * (-q * u + c * v))
-roads = []
+roads = []; curbs = []     # (길 가운데 선, 보도 바깥까지) · (길 가운데 선, 차도 가장자리까지)
 a, b = section('ROAD_SEGMENTS')
 for l in L[a + 1:b]:
     m = re.match(r'\s*\{ a: \[([-\d.]+), ([-\d.]+)\], b: \[([-\d.]+), ([-\d.]+)\], width: ([\d.]+)', l)
@@ -62,6 +62,7 @@ for l in L[a + 1:b]:
     A, B, w = (float(m[1]), float(m[2])), (float(m[3]), float(m[4])), float(m[5]); c = re.search(r'curve: \[([-\d.]+), ([-\d.]+)\]', l); C = (float(c[1]), float(c[2])) if c else ((A[0] + B[0]) / 2, (A[1] + B[1]) / 2)
     if max(A[0], B[0]) < -7100 or min(A[0], B[0]) > -5950 or min(A[1], B[1]) > -3500 or max(A[1], B[1]) < -5250: continue
     sw = re.search(r'sidewalk: ([\d.]+)', l); roads.append(([tuple((1 - t) ** 2 * p + 2 * t * (1 - t) * q + t * t * r for p, q, r in zip(A, C, B)) for t in [k / 60 for k in range(61)]], w / 2 + (float(sw[1]) if sw else 5)))
+    if '"walk"' not in l: curbs.append((roads[-1][0], w / 2, roads[-1][1]))
 CEN = (-6530, -4380); moved = 0
 def push(p):      # 보도에 걸리는 점은 궁 안쪽으로 민다
     global moved
@@ -109,21 +110,23 @@ def skirt(n, P, d, skip=lambda p: False):     # 둘레 비탈: 안쪽 = 정한 �
         if skip(P[i]) and skip(P[j]): continue
         shape(n + ' 둘레 비탈', [P[i], P[j], (*O[j], base(*O[j])), (*O[i], base(*O[i]))], walls=False)
 gx0, gx1 = -80, 82; zf = 551
-# 광화문 앞 평지의 남쪽 끝: 사직로 보도 앞에서 멈춘다. 넘어가면 길바닥이 찢어진다
-def zend(x):
+# 광화문 앞 평지는 사직로 보도 안쪽까지, 거기서 차도 가장자리까지(보도 폭)는 원래 땅으로 내려가는 완만한 비탈.
+# 평지가 차도까지 넘어가면 길바닥이 찢어지고, 보도 앞에서 뚝 끊으면 광장이 턱이 되어 못 올라간다.
+def zend(x, k, add):
     z = 470
-    while z < zf and all(math.dist(Y.L2R(x, z), q) > r + 3 for P, r in roads for q in P): z += 1
+    while z < 600 and all(math.dist(Y.L2R(x, z), q) > c[k] + add for c in curbs for q in c[0]): z += .5
     return z
-front = [(x, zend(x)) for x in [gx0 + (gx1 - gx0) * i / 9 for i in range(10)]]; print('광화문 앞 평지 끝', [round(z) for _, z in front])
+FX = [gx0 + (gx1 - gx0) * i / 18 for i in range(19)]; front = [(x, zend(x, 2, -.3)) for x in FX]; curb = [(x, zend(x, 1, 1.2)) for x in FX]; print('광화문 앞 평지 끝', [round(z) for _, z in front[::3]], [round(z) for _, z in curb[::3]])
+add('GROUND_ZONES', [f'  {{ name: "광화문 앞 광장 둘레", kind: "dirt", pts: [' + ', '.join(pt(Y.L2R(*q)) for q in [(gx0, 472), *front, (gx1, 472)]) + f'] }}, {TAG}'])     # 광장 모델과 보도 사이 틈
 lp = lambda x, z, h: (*Y.L2R(x, z), h)
-block = [lp(gx0, front[0][1] - 9, Y.H_GATE), lp(gx0, 470, Y.H_GATE), lp(-97, 470, Y.H_GATE), lp(-97, 448, Y.H_GATE), lp(-97, 287, Y.H_HR), lp(-97, 143, Y.H_GJM), lp(-89, 143, Y.H_GJ), lp(-89, -66, Y.H_GJ), lp(-83, -66, Y.H_SJ), lp(-83, -121, Y.H_GN), lp(-83, -265, Y.H_GT), lp(60, -265, Y.H_GT), lp(60, -200, Y.H_GT), lp(89, -200, Y.H_GN), lp(89, -66, Y.H_SJ), lp(95, -66, Y.H_GJ), lp(95, 143, Y.H_GJ), lp(101, 143, Y.H_GJM), lp(101, 287, Y.H_HR), lp(101, 448, Y.H_GATE), lp(101, 470, Y.H_GATE), lp(gx1, 470, Y.H_GATE), lp(gx1, front[-1][1] - 9, Y.H_GATE)]
-skirt('경복궁 마당', block, 22, skip=lambda p: Y.R2L(*p[:2])[1] > front[0][1] - 10)
+block = [lp(gx0, front[0][1], Y.H_GATE), lp(gx0, 470, Y.H_GATE), lp(-97, 470, Y.H_GATE), lp(-97, 448, Y.H_GATE), lp(-97, 287, Y.H_HR), lp(-97, 143, Y.H_GJM), lp(-89, 143, Y.H_GJ), lp(-89, -66, Y.H_GJ), lp(-83, -66, Y.H_SJ), lp(-83, -121, Y.H_GN), lp(-83, -265, Y.H_GT), lp(60, -265, Y.H_GT), lp(60, -200, Y.H_GT), lp(89, -200, Y.H_GN), lp(89, -66, Y.H_SJ), lp(95, -66, Y.H_GJ), lp(95, 143, Y.H_GJ), lp(101, 143, Y.H_GJM), lp(101, 287, Y.H_HR), lp(101, 448, Y.H_GATE), lp(101, 470, Y.H_GATE), lp(gx1, 470, Y.H_GATE), lp(gx1, front[-1][1], Y.H_GATE)]
+skirt('경복궁 마당', block, 22, skip=lambda p: Y.R2L(*p[:2])[1] > min(front[0][1], front[-1][1]) - 1)
 bank = offs(Y.POND, 9); bank[1] = (Y.L2R(-83, Y.R2L(*bank[1])[1])); bank[2] = Y.L2R(-83, Y.R2L(*bank[2])[1]); bankh = [(*p, Y.H_POND) for p in bank]
 skirt('경복궁 경회지', bankh, 18, skip=lambda p: Y.R2L(*p[:2])[0] > -84)
 shape('경복궁 경회지 둑', bank, Y.H_POND)
-shape('경복궁 광화문 앞', [Y.L2R(*p) for p in ((-97, 448), (101, 448), (101, 470), (gx1, 470), *[(x, z - 9) for x, z in reversed(front)], (gx0, 470), (-97, 470))], Y.H_GATE)
-for (x0, z0), (x1, z1) in zip(front, front[1:]):       # 보도 높이로 내려가는 완만한 띠
-    shape('경복궁 광화문 앞 비탈', [lp(x0, z0 - 9, Y.H_GATE), lp(x1, z1 - 9, Y.H_GATE), lp(x1, z1, base(*Y.L2R(x1, z1))), lp(x0, z0, base(*Y.L2R(x0, z0)))], walls=False)
+shape('경복궁 광화문 앞', [Y.L2R(*p) for p in ((-97, 448), (101, 448), (101, 470), (gx1, 470), *reversed(front), (gx0, 470), (-97, 470))], Y.H_GATE)
+for (x0, z0), (x1, z1), (_, c0), (_, c1) in zip(front, front[1:], curb, curb[1:]):
+    shape('경복궁 광화문 앞 비탈', [lp(x0, z0, Y.H_GATE), lp(x1, z1, Y.H_GATE), lp(x1, c1, base(*Y.L2R(x1, c1))), lp(x0, c0, base(*Y.L2R(x0, c0)))], walls=False)
 for n, x0, x1, z0, z1, h in Y.PADS:
     if isinstance(h, tuple): shape(n, [lp(x0, z0, h[0]), lp(x1, z0, h[0]), lp(x1, z1, h[1]), lp(x0, z1, h[1])])
     else: shape(n, [Y.L2R(*p) for p in ((x0, z0), (x1, z0), (x1, z1), (x0, z1))], h)
