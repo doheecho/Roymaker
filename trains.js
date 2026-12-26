@@ -8,7 +8,7 @@
 // - 역 승강장 도착 시 플랫폼 방향 출입문이 슬라이딩으로 열리고, 승강장 안내 팝업·탑승/하차·
 //   차량 지붕 위 탑승(루프 라이딩)·출발 시 다음 역 안내방송 연동을 제공한다.
 
-import { RAIL_TOP, railSide, railTrackEnd, filterActiveSimpleStations } from "./railway.js?v=20261228b";
+import { RAIL_TOP, railSide, railTrackEnd, filterActiveSimpleStations } from "./railway.js?v=20261228c";
 
 // ── 열차 모델: trains/*.glb (원본 → tools/make_trains.mjs로 줄인 것. models/에 두면 자동 최적화가 칸을 합쳐 버리므로 따로 둔다) ──
 //   Car_i(칸) · Car_i_Bogie_Front/Rear(대차) · Coupler_k_Rib_r(연결부 주름막) · Far_i(멀리서 쓰는 가벼운 칸) · extras.layout(편성 치수, m)
@@ -550,6 +550,7 @@ const STATION_PSD = {
   응봉역: { lat: (3.85 + 0.24 - 2.2) * K_EB, base: 1.1 * K_EB, pitch: 18.94 * K_EB, offs: [-6.643, -2.214, 2.214, 6.643].map((v) => v * K_EB), half: 0.79 * K_EB, h: 2.05 * K_EB, cars: 8 },
   용산역: { lat: (3.85 + 0.24 - 2.2) * K_EB, base: 1.1 * K_EB, pitch: 18.94 * K_EB, offs: [-6.643, -2.214, 2.214, 6.643].map((v) => v * K_EB), half: 0.79 * K_EB, h: 2.05 * K_EB, cars: 8 }, // 1~6번 타는 곳만(routes의 psd)
   남영역: { lat: (3.85 + 0.24 - 2.2) * K_EB, base: 1.1 * K_EB, pitch: 18.94 * K_EB, offs: [-6.643, -2.214, 2.214, 6.643].map((v) => v * K_EB), half: 0.79 * K_EB, h: 2.05 * K_EB, cars: 8 }, // 동쪽 1호선 완행 섬식 승강장(4·5번 선로)
+  이촌역: { lat: (3.85 + 0.24 - 2.2) * K_EB, base: 1.1 * K_EB, pitch: 18.94 * K_EB, offs: [-6.643, -2.214, 2.214, 6.643].map((v) => v * K_EB), half: 0.79 * K_EB, h: 2.05 * K_EB, cars: 8 }, // 지상 2선 상대식 승강장
   한남역: { lat: (3.85 + 0.24 - 2.2) * K_EB, base: 1.1 * K_EB, pitch: 18.94 * K_EB, offs: [-6.643, -2.214, 2.214, 6.643].map((v) => v * K_EB), half: 0.79 * K_EB, h: 2.05 * K_EB, cars: 8 }, // 역 모델 한남역.glb도 같은 치수
 };
 
