@@ -109,13 +109,10 @@ def skirt(n, P, d, skip=lambda p: False):     # 둘레 비탈: 안쪽 = 정한 �
         if skip(P[i]) and skip(P[j]): continue
         shape(n + ' 둘레 비탈', [P[i], P[j], (*O[j], base(*O[j])), (*O[i], base(*O[i]))], walls=False)
 gx0, gx1 = -80, 82; zf = 551
-# 광화문 앞 평지의 남쪽 끝: 비스듬한 사직로 보도(길 가운데에서 27.5) 앞에서 멈춘다. 넘어가면 길바닥이 찢어진다
-_road = []
-for A, C, B in (((55, 672), Y.R2L(-6538.1, -3568.3), (-87, 542)), ((-87, 542), Y.R2L(-6679, -3639.4), (-185, 510))):
-    _road += [tuple((1 - t) ** 2 * p + 2 * t * (1 - t) * c + t * t * q for p, c, q in zip(A, C, B)) for t in (i / 60 for i in range(61))]
+# 광화문 앞 평지의 남쪽 끝: 사직로 보도 앞에서 멈춘다. 넘어가면 길바닥이 찢어진다
 def zend(x):
-    z = zf
-    while min(math.dist((x, z), q) for q in _road) < 30.5 or z > min(_road, key=lambda q: abs(q[0] - x))[1]: z -= 1
+    z = 470
+    while z < zf and all(math.dist(Y.L2R(x, z), q) > r + 3 for P, r in roads for q in P): z += 1
     return z
 front = [(x, zend(x)) for x in [gx0 + (gx1 - gx0) * i / 9 for i in range(10)]]; print('광화문 앞 평지 끝', [round(z) for _, z in front])
 lp = lambda x, z, h: (*Y.L2R(x, z), h)
