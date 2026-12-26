@@ -3721,7 +3721,7 @@
  },
  "models/place_이촌건널목_초소.glb": {
   "file": "img/skyview/place_이촌건널목_초소.webp",
-  "hash": "19292f2d1e",
+  "hash": "3498013299",
   "minX": -4.591,
   "minZ": -4.077,
   "width": 9.25,
@@ -3729,7 +3729,7 @@
  },
  "models/place_이촌역.glb": {
   "file": "img/skyview/place_이촌역.webp",
-  "hash": "017c925cb2",
+  "hash": "2f32da38bb",
   "minX": -232.689,
   "minZ": -105.538,
   "width": 352.195,
@@ -3737,7 +3737,7 @@
  },
  "models/place_이촌역_출구.glb": {
   "file": "img/skyview/place_이촌역_출구.webp",
-  "hash": "8dc89e0601",
+  "hash": "a48facf205",
   "minX": -1.091,
   "minZ": -2.403,
   "width": 2.25,
