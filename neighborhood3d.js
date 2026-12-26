@@ -10,22 +10,22 @@ import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
 import { TOWN_LANES } from "./town_lanes.js?v=20261227s"; // 아파트 단지 안 차 길
-import * as MAP_DATA from "./map_data.js?v=20261231a";
+import * as MAP_DATA from "./map_data.js?v=20261231b";
 import { RIVERS, RIVER_BANK_ABOVE, RIVER_BED_BELOW } from "./river_data.js?v=20261227w";
 import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D, isElevatedRoad, roadOneway } from "./road_markings.js?v=20261226k";
-import { FENCE_TYPES, DEFAULT_FENCE_TYPE } from "./fence_types.js?v=20261231a";
+import { FENCE_TYPES, DEFAULT_FENCE_TYPE } from "./fence_types.js?v=20261231b";
 import { TERRAIN_ALIGN, TERRAIN_GLB_FILE, TERRAIN_EXTRA_GLB_FILES } from "./terrain_align.js?v=20261227c";
 import * as TS from "./terrain_shapes.js?v=20261228a";
 import { BG_HOUSES, BG_HOUSE_TINTS } from "./bg_houses_data.js?v=20261207a";
 import { buildBgHouses, bakeGlbGeometry } from "./bg_houses.js?v=20261212b";
-import { createCityFill } from "./city_fill.js?v=20261231a";
-import { PALACE_GARDEN } from "./palace_garden.js?v=20261231a"; // 경복궁 경내 나무·관목 자리
+import { createCityFill } from "./city_fill.js?v=20261231b";
+import { PALACE_GARDEN } from "./palace_garden.js?v=20261231b"; // 경복궁 경내 나무·관목 자리
 import { createWalkCollision } from "./walk_collision.js?v=20261230f";
 import { createGlbSurface } from "./glb_surface.js?v=20261228a";
 import { buildAptComplexes, getLowAptKit } from "./apt_complexes.js?v=20261220a";
 import * as RAIL from "./railway.js?v=20261231a";
-import { createTrainSystem, TRAIN_MODEL_SCALE } from "./trains.js?v=20261231a";
-import { createRailCrossingSystem } from "./rail_crossings.js?v=20261231a";
+import { createTrainSystem, TRAIN_MODEL_SCALE } from "./trains.js?v=20261231b";
+import { createRailCrossingSystem } from "./rail_crossings.js?v=20261231b";
 import { placeWalks } from "./glb_walks.js?v=20261224b";
 import { TOWN_BOXES, HANJIN_EDGE, hanjinWeight, hanjinGroundY, hanjinOuterY, hanjinInside, hanjinOutline, townEdgeHit, townFloorY, geumbukRegion } from "./hanjin_ground.js?v=20261227s"; // 행당한진타운·행당대림아파트 둘레 땅 높이
 
@@ -115,7 +115,7 @@ function loadOfficeKit() {
   ...FILL_ZONES.filter((z) => z.style === "oldapt").map((z, i) => ({ name: z.name || `구축 대단지 ${i + 1}`, style: "oldapt", seed: Number.isFinite(z.seed) ? z.seed : 200 + i, pts: z.pts })),
 ];
 
-const ASSET_VERSION = "20261231a";
+const ASSET_VERSION = "20261231b";
 // 캐릭터·동작 묶음 glb(char_*.glb)만 따로 올리는 버전 — 12월 12~13일에 자동 최적화로 파일이 바뀌었는데
 // 위 ASSET_VERSION이 그대로라 폰에 예전 파일이 캐시로 남을 수 있었다. 캐릭터 파일을 바꾸면 이것만 올린다.
 const CHAR_ASSET_VERSION = "20261222a";
@@ -1887,7 +1887,8 @@ function prepareTerrainShapes() {
   // 우선순위(뒤가 이김): 자동 하천 < 손으로 그린 평지·경사 구역(TERRAIN_SHAPES) < 에디터로 그린 강(WATERS)
   const { legacy, rivers } = synthesizeWaterShapes();
   const railShapes = prepareRailways(); // 선로 터 — 강보다는 위, 손으로 그린 구역보다는 아래
-  terrainShapes = TS.prepareTerrainShapes([...rivers, ...railShapes, ...TERRAIN_SHAPES, ...legacy], { THREE, scale: WORLD_SCALE, baseY: rawTerrainY });
+  const isCross = (q) => q.name === "선로 건널목 터"; // 건널목 돋움은 손으로 그린 구역보다 위(길바닥과 철판 높이를 맞춘다)
+  terrainShapes = TS.prepareTerrainShapes([...rivers, ...railShapes.filter((q) => !isCross(q)), ...TERRAIN_SHAPES, ...railShapes.filter(isCross), ...legacy], { THREE, scale: WORLD_SCALE, baseY: rawTerrainY });
 }
 // ── 🚆 선로(RAILWAYS) ── 땅 높이를 길게 고른 "선로 높이"를 정하고, 그 높이로 땅을 다듬는 구역을 돌려준다.
 // 울타리는 FENCES에 끼워 넣어 기존 울타리 만들기·충돌을 그대로 쓴다. 도로와 만나는 곳은 건널목이 된다.
