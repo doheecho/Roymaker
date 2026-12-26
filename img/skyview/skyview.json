@@ -1647,6 +1647,14 @@
   "width": 15,
   "depth": 7.75
  },
+ "models/place_경복궁_취향교.glb": {
+  "file": "img/skyview/place_경복궁_취향교.webp",
+  "hash": "60dd22e071",
+  "minX": -2.36,
+  "minZ": -12.683,
+  "width": 4.75,
+  "depth": 25.25
+ },
  "models/place_경복궁_함원전.glb": {
   "file": "img/skyview/place_경복궁_함원전.webp",
   "hash": "eca8ded2b8",
