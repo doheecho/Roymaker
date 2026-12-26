@@ -1,0 +1,30 @@
+{
+ "roads": [
+  "  { a: [-2989, 5162], b: [-3070, 5222], width: 20, lanes: 4, sidewalk: 3, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // 서빙고로(오산고등학교 밑)",
+  "  { a: [-3070, 5222], b: [-3102, 5262], width: 20, lanes: 4, sidewalk: 3, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // 서빙고로(오산고등학교 밑)",
+  "  { a: [-3102, 5262], b: [-3136, 5335], width: 20, lanes: 4, sidewalk: 3, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // 서빙고로(오산고등학교 밑)",
+  "  { a: [-3136, 5335], b: [-3170, 5403], width: 20, lanes: 4, sidewalk: 3, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // 서빙고로(오산고등학교 밑)",
+  "  { a: [-3170, 5403], b: [-3208, 5468], width: 20, lanes: 4, sidewalk: 3, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // 서빙고로(오산고등학교 밑)",
+  "  { a: [-3208, 5468], b: [-3254, 5521], width: 20, lanes: 4, sidewalk: 3, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // 서빙고로(오산고등학교 밑)",
+  "  { a: [-3254, 5521], b: [-3300, 5561], width: 20, lanes: 4, sidewalk: 3, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // 서빙고로(오산고등학교 밑)",
+  "  { a: [-3300, 5561], b: [-3400, 5622], width: 32, lanes: 6, sidewalk: 4 }, // 서빙고로(보광동)",
+  "  { a: [-3400, 5622], b: [-3544, 5702], width: 32, lanes: 6, sidewalk: 4 }, // 서빙고로(보광동)",
+  "  { a: [-3544, 5702], b: [-3647, 5756], width: 32, lanes: 6, sidewalk: 4 }, // 서빙고로(보광동)",
+  "  { a: [-3647, 5756], b: [-3741, 5804], width: 32, lanes: 6, sidewalk: 4 }, // 서빙고로(보광동)",
+  "  { a: [-3741, 5804], b: [-3850, 5860], width: 32, lanes: 6, sidewalk: 4 }, // 서빙고로(보광동)",
+  "  { a: [-3850, 5860], b: [-3900, 5886], width: 32, lanes: 6, sidewalk: 4 }, // 서빙고로(보광동)",
+  "  { a: [-2989, 5162], b: [-3046, 5245], width: 11, lanes: 2, oneway: 1, railing: true, elevA: 0, elevB: 3, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // 서빙고고가차도(서빙고로 → 강변북로 서쪽 방향)",
+  "  { a: [-3046, 5245], b: [-3094, 5322], width: 11, lanes: 2, oneway: 1, railing: true, elevA: 3, elevB: 7, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // 서빙고고가차도(서빙고로 → 강변북로 서쪽 방향)",
+  "  { a: [-3094, 5322], b: [-3146, 5410], width: 11, lanes: 2, oneway: 1, railing: true, elevA: 7, elevB: 11.5, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // 서빙고고가차도(서빙고로 → 강변북로 서쪽 방향)",
+  "  { a: [-3146, 5410], b: [-3206, 5519], width: 11, lanes: 2, oneway: 1, railing: true, elevA: 11.5, elevB: 12.8, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // 서빙고고가차도(서빙고로 → 강변북로 서쪽 방향)",
+  "  { a: [-3206, 5519], b: [-3257, 5603], width: 11, lanes: 2, oneway: 1, railing: true, elevA: 12.8, elevB: 10, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // 서빙고고가차도(서빙고로 → 강변북로 서쪽 방향)",
+  "  { a: [-3257, 5603], b: [-3303, 5668], width: 11, lanes: 2, oneway: 1, railing: true, elevA: 10, elevB: 6.2, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // 서빙고고가차도(서빙고로 → 강변북로 서쪽 방향)",
+  "  { a: [-3303, 5668], b: [-3348.4, 5715.8], width: 11, lanes: 2, oneway: 1, railing: true, elevA: 6.2, elevB: 2.4, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // 서빙고고가차도(서빙고로 → 강변북로 서쪽 방향)",
+  "  { a: [-3348.4, 5715.8], b: [-3371.8, 5734.6], width: 11, lanes: 2, oneway: 1, railing: true, elevA: 2.4, elevB: 0.8, noWall: \"L\", crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // 서빙고고가차도(서빙고로 → 강변북로 서쪽 방향)",
+  "  { a: [-3371.8, 5734.6], b: [-3390, 5752], width: 11, lanes: 2, oneway: 1, railing: true, elevA: 0.8, elevB: 0, noWall: \"L\", crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // 서빙고고가차도(서빙고로 → 강변북로 서쪽 방향)",
+  "  { a: [-3390, 5752], b: [-3425.3, 5788.4], width: 11, lanes: 2, oneway: 1, railing: true, elevA: 0, elevB: 0, noWall: \"L\", ramp: true, nodeB: [-3433.4, 5802.6], crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // 서빙고고가차도(서빙고로 → 강변북로 서쪽 방향)",
+  "  { a: [-3261.3, 5673.7], b: [-3337.3, 5730.7], width: 24, kind: \"expressway\" }, // 강변북로(서쪽 방향, 서빙고고가차도 만나는 곳)",
+  "  { a: [-3337.3, 5730.7], b: [-3433.4, 5802.6], width: 24, kind: \"expressway\", noWall: \"R\" }, // 강변북로(서쪽 방향, 서빙고고가차도 만나는 곳)",
+  "  { a: [-3433.4, 5802.6], b: [-3458.8, 5821.6], width: 24, kind: \"expressway\" }, // 강변북로(서쪽 방향, 서빙고고가차도 만나는 곳)"
+ ]
+}
