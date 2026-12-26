@@ -10,7 +10,7 @@ import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
 import { TOWN_LANES } from "./town_lanes.js?v=20261227s"; // 아파트 단지 안 차 길
-import * as MAP_DATA from "./map_data.js?v=20261228b";
+import * as MAP_DATA from "./map_data.js?v=20261228c";
 import { RIVERS, RIVER_BANK_ABOVE, RIVER_BED_BELOW } from "./river_data.js?v=20261227w";
 import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D, isElevatedRoad, roadOneway } from "./road_markings.js?v=20261226k";
 import { FENCE_TYPES, DEFAULT_FENCE_TYPE } from "./fence_types.js?v=20261224a";
@@ -22,8 +22,9 @@ import { createCityFill } from "./city_fill.js?v=20261226u";
 import { createWalkCollision } from "./walk_collision.js?v=20261226k";
 import { createGlbSurface } from "./glb_surface.js?v=20261228a";
 import { buildAptComplexes, getLowAptKit } from "./apt_complexes.js?v=20261220a";
-import * as RAIL from "./railway.js?v=20261228b";
-import { createTrainSystem, TRAIN_MODEL_SCALE } from "./trains.js?v=20261228b";
+import * as RAIL from "./railway.js?v=20261228c";
+import { createTrainSystem, TRAIN_MODEL_SCALE } from "./trains.js?v=20261228c";
+import { createRailCrossingSystem } from "./rail_crossings.js?v=20261228c";
 import { placeWalks } from "./glb_walks.js?v=20261224b";
 import { TOWN_BOXES, HANJIN_EDGE, hanjinWeight, hanjinGroundY, hanjinOuterY, hanjinInside, hanjinOutline, townEdgeHit, townFloorY, geumbukRegion } from "./hanjin_ground.js?v=20261227s"; // 행당한진타운·행당대림아파트 둘레 땅 높이
 
@@ -31,6 +32,7 @@ let bgHouseSystem = null;
 let cityFill = null; // 캐릭터 주변을 실제 성동구처럼 자동으로 채우는 시스템(city_fill.js)
 let aptComplexSystem = null;
 let trainSystem = null; // 🚆 서울 지하철 · KTX 열차 운행 시스템(trains.js)
+let railCrossingSystem = null; // 🚧 맵 전체 자동 철도건널목 시스템(rail_crossings.js)
 
 const { PLACES, ROAD_SEGMENTS, TREES, PARKS } = MAP_DATA;
 // ── 🚇 지하철역 출입구: 유형 "지하철역" + station(역 이름, data/subway_stations.tsv의 역명) [+ line(노선명)] ──
@@ -891,6 +893,16 @@ async function buildStaticScene() {
     onTrainDepart: handleTrainDepart,
   });
   timeListeners.push((_h, night) => trainSystem?.setNight(night));
+  railCrossingSystem = createRailCrossingSystem({
+    THREE,
+    scene,
+    WORLD_SCALE,
+    ROAD_SEGMENTS,
+    roadPolyline,
+    railPlans,
+    groundRaw: (x, z) => getTerrainY(x * WORLD_SCALE, z * WORLD_SCALE) / WORLD_SCALE,
+  });
+  railCrossingSystem.bindTrains(trainSystem);
   before = new Set(scene.children);
   buildTrees();
   // 아래 셋은 정적 메시 합치기(mergeStaticSceneMeshes)가 끝난 뒤에 만든다 — 특히 먼 도시는
@@ -16705,6 +16717,7 @@ function animate() {
   if (mixer) mixer.update(dt);
   if (momMixer) momMixer.update(dt);
   updateSignals(rideDt);
+  if (railCrossingSystem) railCrossingSystem.update(rideDt, character?.position || null, (audioVols.master / 100) * (audioVols.sfx / 100));
   updateAlleyEvent(dt);
   updateCars(rideDt); // 버스에 타고 있으면 여기서 캐릭터 위치를 버스에 맞춰 옮긴다 — 카메라는 그 다음에 따라가야
   // 한 프레임 묵은 자리를 보고 버벅이지 않는다(updateCars보다 먼저 돌면 카메라가 한 프레임 늦게 쫓아간다).
@@ -19178,6 +19191,17 @@ function updateCars(totalDt) {
           const toStop = (arm.sStop - car.s) * car.dir;
           if (toStop > -0.3 && !(st === "Y" && toStop < 3)) {
             limit = Math.min(limit, speedToStopWithin((toStop - 0.4) * W - car.len * 0.5));
+          }
+        }
+      }
+      // 🚧 철도건널목 차단기: 열차가 접근·통과 중이면 건널목 앞 정지선에 정차, 통과 후 열리면 출발
+      const railGates = railCrossingSystem?.bySeg.get(car.seg);
+      if (railGates) {
+        for (const g of railGates) {
+          if (g.dirSign !== car.dir || !g.crossing.blocking) continue;
+          const toStop = (g.sStop - car.s) * car.dir;
+          if (toStop > -0.5) {
+            limit = Math.min(limit, speedToStopWithin((toStop - 0.5) * W - car.len * 0.5));
           }
         }
       }
