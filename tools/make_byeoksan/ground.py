@@ -38,6 +38,7 @@ for n, (g, h, b) in PADS.items():
     if n in ('mall', 'edison', 'hana', 'proof', 'p201', 'plib', 'pkid', 'pisr'): g = g.intersection(SITE.buffer(-1.0, join_style=2))
     PADG[n] = g
 PADAT = lambda p: next((PADS[n][1] for n, g in PADG.items() if g.buffer(2.5).contains(Point(p))), None)
+reg.append(('under', EL.line.buffer(6.9, cap_style=2).intersection(SITE).difference(BLK['bi']), c_(-15.4), 'conc'))      # 고가 상판 밑: 상판보다 낮춘다
 for q, w in DRIVE:
     L = LineString(q); r = min(ROADS, key=lambda r: r.line.distance(Point(q[0]))); on = r.line.distance(Point(q[0])) < r.w; h0, s0 = (float(r.h(*q[0])) + .45, r.w / 2 + r.sw) if on else (PADAT(q[0]), 1); h1 = PADAT(q[-1]); assert h0 is not None and h1 is not None, q
     reg.append(('drive', L.buffer(w / 2, cap_style=2, join_style=1).intersection(SITE), (lambda x, z, L=L, h0=h0, h1=h1, s0=s0: h0 + (h1 - h0) * np.clip((shapely.line_locate_point(L, shapely.points(x, z)) - s0) / max(1, L.length - s0 - 1), 0, 1)), 'asphalt'))

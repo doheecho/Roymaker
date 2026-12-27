@@ -61,7 +61,7 @@ def fence(P, m, h, col, H=None, post=.08, every=1):
 def rims():                                             # 옹벽 위 울타리: 밖이 1.3 넘게 낮은 둘레
     for g in geoms(SITE):
         IN = LineString(g.buffer(-.5, join_style=2).exterior.coords) if g.buffer(-.5).geom_type == 'Polygon' else LineString(geoms(g.buffer(-.5))[0].exterior.coords); P = np.array(along(IN, 5.7)); h = ys(P)
-        q = [LineString(g.exterior.coords).interpolate(LineString(g.exterior.coords).project(Point(p))) for p in P]; o = np.array([(2 * c.x - p[0], 2 * c.y - p[1]) for c, p in zip(q, P)]); eo = ys(P + (o - P) * 2.2); low = (h - eo > 1.3) & ~shapely.intersects_xy(PADG['mall'].buffer(4), *P.T); i = 0
+        q = [LineString(g.exterior.coords).interpolate(LineString(g.exterior.coords).project(Point(p))) for p in P]; o = np.array([(2 * c.x - p[0], 2 * c.y - p[1]) for c, p in zip(q, P)]); eo = ys(P + (o - P) * 2.2); low = (h - eo > 1.3) & ~shapely.intersects_xy(PADG['mall'].buffer(4).union(EL.line.buffer(6.6, cap_style=2)), *P.T); i = 0      # 남문 고가가 지나가는 자리는 비운다
         while i < len(P) - 1:
             if low[i] and low[i + 1]:
                 j = i
@@ -104,11 +104,12 @@ def flyover():                                          # 남문 고가: 무늬 
         for o in (-4.2, 4.2):
             p = at(s_, o)
             if NL.distance(Point(p)) < 3.5 + 1.7 or SL.distance(Point(p)) < 5.6 or any(dist(p, q) < 6.6 for q in done): continue
+            if dk(s_) - 2.5 - float(gha(*p)[0]) < 5 or BLK['b1'].buffer(1.2).contains(Point(p)): continue      # 땅이 높은 정문 쪽에는 기둥을 세우지 않는다(상판 위로 나온다)
             done.append(p); y = Y(float(outer(*p)[0])); x, z = X(p[0]), Z(p[1]); cyl('conc', x, z, y - .6, Y(dk(s_) - 2.5), .62, n=14, cap=False)
             for k in range(5): cyl('paint', x, z, y + .1 + k * .24, y + .34 + k * .24, .65, n=14, col='#e8c21f' if k % 2 else '#1c1b19', cap=False)
     print('기둥', len(done))
     for s_ in np.arange(EL.L - 42, EL.L - 2, 8.5): p = at(s_, 0); y = Y(dk(s_)); cyl('conc', X(p[0]), Z(p[1]), y, y + .42, .34, .5, n=12); blob(X(p[0]), y + .5, Z(p[1]), .4, .22, .4, '#7a8a4a', True)
-    L = SL.parallel_offset(5.6, 'left' if SL.parallel_offset(5.6, 'left').distance(EL.line) > SL.parallel_offset(5.6, 'right').distance(EL.line) else 'right'); P = along(L, 4); fence(P, 'rail', .85, '#a9adad', H=outer(*np.array(P).T) + .3)
+    L = SL.parallel_offset(5.6, 'left' if SL.parallel_offset(5.6, 'left').distance(EL.line) > SL.parallel_offset(5.6, 'right').distance(EL.line) else 'right'); _o = unary_union([RD[n].buf(.4) for n in ('독서당로55길 끝', '독서당로55길3')]); P = [p for p in along(L, 4) if not _o.contains(Point(p))]; fence(P, 'rail', .85, '#a9adad', H=outer(*np.array(P).T) + .3)
 if not ONLY or 'danji' in ONLY:
     ground(); apron(); rims()
     stalls(); flyover()
@@ -129,7 +130,7 @@ if not ONLY or 'danji' in ONLY:
         p, q = (a, b) if s > 0 else (b, a); y = Y(float(outer(m[0] + s * n[0] / l * 2, m[1] + s * n[1] / l * 2)[0])) + y0; sign(k, (X(p.x), Z(p.y)), (X(q.x), Z(q.y)), y, y + h, .22); return m, (s * n[0] / l, s * n[1] / l), y - y0
     onwall(176, 389, 'bsapt', 9, 2.8, 2.6); m, n, y = onwall(170, 382, 'rock', .01, .01, 0); r = (m[0] + n[0] * 2.6, m[1] + n[1] * 2.6); blob(X(r[0]), y + 1.1, Z(r[1]), 1.9, 1.3, .8, '#c9c6bd')
     # 나무: 옹벽 위 비탈은 빽빽하게, 동 앞은 드문드문
-    av = unary_union([ALLF.buffer(5), unary_union([r[1] for r in REG if r[0] in ('lot', 'drive', 'play', 'tennis', 'pave', 'isle')]).buffer(2.6)]); T = []
+    av = unary_union([ALLF.buffer(5), unary_union([r[1] for r in REG if r[0] in ('lot', 'drive', 'play', 'tennis', 'pave', 'isle', 'under')]).buffer(2.6)]); T = []
     def plant(poly, n, kinds, gap, s=(.8, 1.1)):
         b = poly.bounds; k = 0; poly = poly.difference(av); shapely.prepare(poly)
         for _ in range(n * 40):

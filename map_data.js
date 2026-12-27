@@ -501,42 +501,6 @@ export const PLACES = [
   { id: 767, name: "새 건물", floors: 15, type: "아파트", x: -6980.1, z: -118.8, model: "models/place_서울스퀘어.glb", scaleRatio: 1.5 },
   { id: 768, name: "동화면세점", floors: 15, type: "아파트", x: -6618.9, z: -2596.8, model: "models/place_광화문동화면세점.glb", scaleRatio: 1.6 },
   { id: 769, name: "동화면세점", floors: 15, type: "아파트", x: -6399.3, z: -2624.1, model: "models/place_광화문동아일보.glb", scaleRatio: 1.6 },
-  { id: 75, name: "벽산아파트 501동", floors: 1, type: "아파트", x: 161.7, z: -41.3, y: 0.62, model: "models/place_금호동벽산501.glb", rotationDeg: 0, scaleRatio: 1.585, terrain: "baked" }, // [벽산]
-  { id: 76, name: "벽산아파트 502동", floors: 1, type: "아파트", x: 258.1, z: -4.8, y: 0.62, model: "models/place_금호동벽산502.glb", rotationDeg: 0, scaleRatio: 1.585, terrain: "baked" }, // [벽산]
-  { id: 77, name: "벽산아파트 503동", floors: 1, type: "아파트", x: 177.4, z: 65.7, y: 0.62, model: "models/place_금호동벽산503.glb", rotationDeg: 0, scaleRatio: 1.585, terrain: "baked" }, // [벽산]
-  { id: 78, name: "벽산아파트 505동", floors: 1, type: "아파트", x: 311.6, z: 97.6, y: 0.62, model: "models/place_금호동벽산505.glb", rotationDeg: 0, scaleRatio: 1.585, terrain: "baked" }, // [벽산]
-  { id: 772, name: "벽산아파트 303동", floors: 1, type: "아파트", x: 187.4, z: 210.1, y: 0.62, model: "models/place_금호동벽산303.glb", rotationDeg: 0, scaleRatio: 1.585, terrain: "baked" }, // [벽산]
-  { id: 773, name: "벽산아파트 305동", floors: 1, type: "아파트", x: 296.3, z: 283.8, y: 0.62, model: "models/place_금호동벽산305.glb", rotationDeg: 0, scaleRatio: 1.585, terrain: "baked" }, // [벽산]
-  { id: 780, name: "벽산아파트 302동", floors: 1, type: "아파트", x: 228.1, z: 304.1, y: 0.62, model: "models/place_금호벽산302.glb", rotationDeg: 0, scaleRatio: 1.585, terrain: "baked" }, // [벽산]
-  { id: 771, name: "벽산아파트 301동", floors: 1, type: "아파트", x: 259.3, z: 422, y: 0.62, model: "models/place_금호동벽산301.glb", rotationDeg: 0, scaleRatio: 1.585, terrain: "baked" }, // [벽산]
-  { id: 781, name: "벽산아파트 207동", floors: 1, type: "아파트", x: 374.8, z: 407.4, y: 0.62, model: "models/place_금호벽산207.glb", rotationDeg: 0, scaleRatio: 1.585, terrain: "baked" }, // [벽산]
-  { id: 782, name: "벽산아파트 206동", floors: 1, type: "아파트", x: 417.8, z: 469.4, y: 0.62, model: "models/place_금호벽산206.glb", rotationDeg: 0, scaleRatio: 1.585, terrain: "baked" }, // [벽산]
-  { id: 783, name: "벽산아파트 205동", floors: 1, type: "아파트", x: 377.5, z: 525.2, y: 0.62, model: "models/place_금호벽산205.glb", rotationDeg: 0, scaleRatio: 1.585, terrain: "baked" }, // [벽산]
-  { id: 784, name: "벽산아파트 203동", floors: 1, type: "아파트", x: 412.3, z: 594, y: 0.62, model: "models/place_금호벽산203.glb", rotationDeg: 0, scaleRatio: 1.585, terrain: "baked" }, // [벽산]
-  { id: 785, name: "벽산아파트 202동", floors: 1, type: "아파트", x: 417, z: 700.8, y: 0.62, model: "models/place_금호벽산202.glb", rotationDeg: 0, scaleRatio: 1.585, terrain: "baked" }, // [벽산]
-  { id: 770, name: "벽산아파트 201동", floors: 1, type: "아파트", x: 468.8, z: 755, y: 0.62, model: "models/place_금호동벽산201.glb", rotationDeg: 0, scaleRatio: 1.585, terrain: "baked" }, // [벽산]
-  { id: 786, name: "벽산아파트 111동", floors: 1, type: "아파트", x: 443.3, z: 298.8, y: 0.62, model: "models/place_금호벽산111.glb", rotationDeg: 0, scaleRatio: 1.585, terrain: "baked" }, // [벽산]
-  { id: 787, name: "벽산아파트 110동", floors: 1, type: "아파트", x: 499.6, z: 359.8, y: 0.62, model: "models/place_금호벽산110.glb", rotationDeg: 0, scaleRatio: 1.585, terrain: "baked" }, // [벽산]
-  { id: 788, name: "벽산아파트 109동", floors: 1, type: "아파트", x: 475.8, z: 415.2, y: 0.62, model: "models/place_금호벽산109.glb", rotationDeg: 0, scaleRatio: 1.585, terrain: "baked" }, // [벽산]
-  { id: 789, name: "벽산아파트 108동", floors: 1, type: "아파트", x: 545.7, z: 458, y: 0.62, model: "models/place_금호벽산108.glb", rotationDeg: 0, scaleRatio: 1.585, terrain: "baked" }, // [벽산]
-  { id: 790, name: "벽산아파트 107동", floors: 1, type: "아파트", x: 500.6, z: 528.3, y: 0.62, model: "models/place_금호벽산107.glb", rotationDeg: 0, scaleRatio: 1.585, terrain: "baked" }, // [벽산]
-  { id: 791, name: "벽산아파트 106동", floors: 1, type: "아파트", x: 558, z: 581.9, y: 0.62, model: "models/place_금호벽산106.glb", rotationDeg: 0, scaleRatio: 1.585, terrain: "baked" }, // [벽산]
-  { id: 792, name: "벽산아파트 105동", floors: 1, type: "아파트", x: 504, z: 640.7, y: 0.62, model: "models/place_금호벽산105.glb", rotationDeg: 0, scaleRatio: 1.585, terrain: "baked" }, // [벽산]
-  { id: 793, name: "벽산아파트 103동", floors: 1, type: "아파트", x: 576.8, z: 699.9, y: 0.62, model: "models/place_금호벽산103.glb", rotationDeg: 0, scaleRatio: 1.585, terrain: "baked" }, // [벽산]
-  { id: 794, name: "벽산아파트 102동", floors: 1, type: "아파트", x: 547.2, z: 756.5, y: 0.62, model: "models/place_금호벽산102.glb", rotationDeg: 0, scaleRatio: 1.585, terrain: "baked" }, // [벽산]
-  { id: 795, name: "벽산아파트 101동", floors: 1, type: "아파트", x: 578.7, z: 812.9, y: 0.62, model: "models/place_금호벽산101.glb", rotationDeg: 0, scaleRatio: 1.585, terrain: "baked" }, // [벽산]
-  { id: 774, name: "금호벽산아파트", floors: 1, type: "아파트", x: 370, z: 400, y: 9.2, noLabel: true, model: "models/place_금호벽산단지.glb", rotationDeg: 0, scaleRatio: 1.585, terrain: "baked" }, // [벽산]
-  { id: 775, name: "벽산하이피아프라자", floors: 1, type: "기타", x: 298.4, z: 548.3, y: 0.62, model: "models/place_벽산하이피아상가.glb", rotationDeg: 0, scaleRatio: 1.585, terrain: "baked" }, // [벽산]
-  { id: 776, name: "금호힐", floors: 1, type: "아파트", x: 219.7, z: 535.6, y: 0.71, model: "models/place_금호힐.glb", rotationDeg: 0, scaleRatio: 1.585, terrain: "baked" }, // [벽산]
-  { id: 777, name: "새마을금고", floors: 1, type: "은행", x: 222, z: 581.8, y: 0.76, model: "models/place_금호로새마을금고.glb", rotationDeg: 0, scaleRatio: 1.585, terrain: "baked" }, // [벽산]
-  { id: 778, name: "금호연풍교회", floors: 1, type: "교회", x: 235.5, z: 626.3, y: 1.13, model: "models/place_금호연풍교회.glb", rotationDeg: 0, scaleRatio: 1.585, terrain: "baked" }, // [벽산]
-  { id: 779, name: "트리니엘어학원", floors: 1, type: "학원", x: 296.7, z: 697, y: 0.8, model: "models/place_트리니엘.glb", rotationDeg: 0, scaleRatio: 1.585, terrain: "baked" }, // [벽산]
-  { id: 798, name: "벽산상가 간판", floors: 1, type: "기타", x: 298.4, z: 548.3, y: 30.8, noLabel: true, model: "models/place_벽산상가간판.glb", rotationDeg: 0, scaleRatio: 1.585, terrain: "baked" }, // [벽산]
-  { id: 796, name: "대현산장미원", floors: 1, type: "공원", x: 650, z: 480, y: 0, model: "models/place_대현산장미원.glb", rotationDeg: 0, scaleRatio: 1.585, terrain: "baked" }, // [벽산]
-  { id: 797, name: "독서당공원", floors: 1, type: "공원", x: 650, z: 770, y: 0, model: "models/place_독서당공원.glb", rotationDeg: 0, scaleRatio: 1.585, terrain: "baked" }, // [벽산]
-  { id: 22, name: "성동구립금호도서관", floors: 1, type: "도서관", x: 100.8, z: 79, y: 0.62, model: "models/place_library.glb", rotationDeg: 0, scaleRatio: 1.5, terrain: "baked" }, // [벽산]
-  { id: 266, name: "구립금일어린이집", floors: 1, type: "기타", x: 99.5, z: 146, y: 0.62, model: "models/place_구립금일어린이집.glb", rotationDeg: 0, scaleRatio: 1.2, terrain: "baked" }, // [벽산]
-  { id: 24, name: "성동아이사랑복합문화센터", floors: 1, type: "기타", x: 161, z: 283, y: 0.62, model: "models/place_성동아이사랑복합문화센터.glb", rotationDeg: 0, scaleRatio: 1.6, terrain: "baked" }, // [벽산]
   { id: 1200, name: "청계광장", floors: 1, type: "기타", x: -6310.8, z: -2543.4, noLabel: true, model: "models/place_청계광장.glb", rotationDeg: 0, terrain: "baked" },
   { id: 1201, name: "청계천산책로01", floors: 1, type: "기타", x: -6084.7, z: -2510.2, noLabel: true, model: "models/place_청계천산책로01.glb", rotationDeg: 0, terrain: "baked" },
   { id: 1202, name: "청계천산책로02", floors: 1, type: "기타", x: -5730.6, z: -2479.7, noLabel: true, model: "models/place_청계천산책로02.glb", rotationDeg: 0, terrain: "baked" },
@@ -585,6 +549,42 @@ export const PLACES = [
   { id: 1258, name: "비우당교", floors: 1, type: "기타", x: 339, z: -2823.6, model: "models/place_청계천_비우당교.glb", rotationDeg: 0, terrain: "baked" },
   { id: 1259, name: "무학교", floors: 1, type: "기타", x: 843.3, z: -2652, model: "models/place_청계천_무학교.glb", rotationDeg: 0, terrain: "baked" },
   { id: 1260, name: "두물다리", floors: 1, type: "기타", x: 1274.1, z: -2822.8, model: "models/place_청계천_두물다리.glb", rotationDeg: 0, terrain: "baked" },
+  { id: 75, name: "벽산아파트 501동", floors: 1, type: "아파트", x: 161.7, z: -41.3, y: 0.62, model: "models/place_금호동벽산501.glb", rotationDeg: 0, scaleRatio: 1.585, terrain: "baked" }, // [벽산]
+  { id: 76, name: "벽산아파트 502동", floors: 1, type: "아파트", x: 258.1, z: -4.8, y: 0.62, model: "models/place_금호동벽산502.glb", rotationDeg: 0, scaleRatio: 1.585, terrain: "baked" }, // [벽산]
+  { id: 77, name: "벽산아파트 503동", floors: 1, type: "아파트", x: 177.4, z: 65.7, y: 0.62, model: "models/place_금호동벽산503.glb", rotationDeg: 0, scaleRatio: 1.585, terrain: "baked" }, // [벽산]
+  { id: 78, name: "벽산아파트 505동", floors: 1, type: "아파트", x: 311.6, z: 97.6, y: 0.62, model: "models/place_금호동벽산505.glb", rotationDeg: 0, scaleRatio: 1.585, terrain: "baked" }, // [벽산]
+  { id: 772, name: "벽산아파트 303동", floors: 1, type: "아파트", x: 187.4, z: 210.1, y: 0.62, model: "models/place_금호동벽산303.glb", rotationDeg: 0, scaleRatio: 1.585, terrain: "baked" }, // [벽산]
+  { id: 773, name: "벽산아파트 305동", floors: 1, type: "아파트", x: 296.3, z: 283.8, y: 0.62, model: "models/place_금호동벽산305.glb", rotationDeg: 0, scaleRatio: 1.585, terrain: "baked" }, // [벽산]
+  { id: 780, name: "벽산아파트 302동", floors: 1, type: "아파트", x: 228.1, z: 304.1, y: 0.62, model: "models/place_금호벽산302.glb", rotationDeg: 0, scaleRatio: 1.585, terrain: "baked" }, // [벽산]
+  { id: 771, name: "벽산아파트 301동", floors: 1, type: "아파트", x: 259.3, z: 422, y: 0.62, model: "models/place_금호동벽산301.glb", rotationDeg: 0, scaleRatio: 1.585, terrain: "baked" }, // [벽산]
+  { id: 781, name: "벽산아파트 207동", floors: 1, type: "아파트", x: 374.8, z: 407.4, y: 0.62, model: "models/place_금호벽산207.glb", rotationDeg: 0, scaleRatio: 1.585, terrain: "baked" }, // [벽산]
+  { id: 782, name: "벽산아파트 206동", floors: 1, type: "아파트", x: 417.8, z: 469.4, y: 0.62, model: "models/place_금호벽산206.glb", rotationDeg: 0, scaleRatio: 1.585, terrain: "baked" }, // [벽산]
+  { id: 783, name: "벽산아파트 205동", floors: 1, type: "아파트", x: 377.5, z: 525.2, y: 0.62, model: "models/place_금호벽산205.glb", rotationDeg: 0, scaleRatio: 1.585, terrain: "baked" }, // [벽산]
+  { id: 784, name: "벽산아파트 203동", floors: 1, type: "아파트", x: 412.3, z: 594, y: 0.62, model: "models/place_금호벽산203.glb", rotationDeg: 0, scaleRatio: 1.585, terrain: "baked" }, // [벽산]
+  { id: 785, name: "벽산아파트 202동", floors: 1, type: "아파트", x: 417, z: 700.8, y: 0.62, model: "models/place_금호벽산202.glb", rotationDeg: 0, scaleRatio: 1.585, terrain: "baked" }, // [벽산]
+  { id: 770, name: "벽산아파트 201동", floors: 1, type: "아파트", x: 468.8, z: 755, y: 0.62, model: "models/place_금호동벽산201.glb", rotationDeg: 0, scaleRatio: 1.585, terrain: "baked" }, // [벽산]
+  { id: 786, name: "벽산아파트 111동", floors: 1, type: "아파트", x: 443.3, z: 298.8, y: 0.62, model: "models/place_금호벽산111.glb", rotationDeg: 0, scaleRatio: 1.585, terrain: "baked" }, // [벽산]
+  { id: 787, name: "벽산아파트 110동", floors: 1, type: "아파트", x: 499.6, z: 359.8, y: 0.62, model: "models/place_금호벽산110.glb", rotationDeg: 0, scaleRatio: 1.585, terrain: "baked" }, // [벽산]
+  { id: 788, name: "벽산아파트 109동", floors: 1, type: "아파트", x: 475.8, z: 415.2, y: 0.62, model: "models/place_금호벽산109.glb", rotationDeg: 0, scaleRatio: 1.585, terrain: "baked" }, // [벽산]
+  { id: 789, name: "벽산아파트 108동", floors: 1, type: "아파트", x: 545.7, z: 458, y: 0.62, model: "models/place_금호벽산108.glb", rotationDeg: 0, scaleRatio: 1.585, terrain: "baked" }, // [벽산]
+  { id: 790, name: "벽산아파트 107동", floors: 1, type: "아파트", x: 500.6, z: 528.3, y: 0.62, model: "models/place_금호벽산107.glb", rotationDeg: 0, scaleRatio: 1.585, terrain: "baked" }, // [벽산]
+  { id: 791, name: "벽산아파트 106동", floors: 1, type: "아파트", x: 558, z: 581.9, y: 0.62, model: "models/place_금호벽산106.glb", rotationDeg: 0, scaleRatio: 1.585, terrain: "baked" }, // [벽산]
+  { id: 792, name: "벽산아파트 105동", floors: 1, type: "아파트", x: 504, z: 640.7, y: 0.62, model: "models/place_금호벽산105.glb", rotationDeg: 0, scaleRatio: 1.585, terrain: "baked" }, // [벽산]
+  { id: 793, name: "벽산아파트 103동", floors: 1, type: "아파트", x: 576.8, z: 699.9, y: 0.62, model: "models/place_금호벽산103.glb", rotationDeg: 0, scaleRatio: 1.585, terrain: "baked" }, // [벽산]
+  { id: 794, name: "벽산아파트 102동", floors: 1, type: "아파트", x: 547.2, z: 756.5, y: 0.62, model: "models/place_금호벽산102.glb", rotationDeg: 0, scaleRatio: 1.585, terrain: "baked" }, // [벽산]
+  { id: 795, name: "벽산아파트 101동", floors: 1, type: "아파트", x: 578.7, z: 812.9, y: 0.62, model: "models/place_금호벽산101.glb", rotationDeg: 0, scaleRatio: 1.585, terrain: "baked" }, // [벽산]
+  { id: 774, name: "금호벽산아파트", floors: 1, type: "아파트", x: 370, z: 400, y: 9.2, noLabel: true, model: "models/place_금호벽산단지.glb", rotationDeg: 0, scaleRatio: 1.585, terrain: "baked" }, // [벽산]
+  { id: 775, name: "벽산하이피아프라자", floors: 1, type: "기타", x: 298.4, z: 548.3, y: 0.62, model: "models/place_벽산하이피아상가.glb", rotationDeg: 0, scaleRatio: 1.585, terrain: "baked" }, // [벽산]
+  { id: 776, name: "금호힐", floors: 1, type: "아파트", x: 219.7, z: 535.6, y: 0.71, model: "models/place_금호힐.glb", rotationDeg: 0, scaleRatio: 1.585, terrain: "baked" }, // [벽산]
+  { id: 777, name: "새마을금고", floors: 1, type: "은행", x: 222, z: 581.8, y: 0.76, model: "models/place_금호로새마을금고.glb", rotationDeg: 0, scaleRatio: 1.585, terrain: "baked" }, // [벽산]
+  { id: 778, name: "금호연풍교회", floors: 1, type: "교회", x: 235.5, z: 626.3, y: 1.13, model: "models/place_금호연풍교회.glb", rotationDeg: 0, scaleRatio: 1.585, terrain: "baked" }, // [벽산]
+  { id: 779, name: "트리니엘어학원", floors: 1, type: "학원", x: 296.7, z: 697, y: 0.8, model: "models/place_트리니엘.glb", rotationDeg: 0, scaleRatio: 1.585, terrain: "baked" }, // [벽산]
+  { id: 798, name: "벽산상가 간판", floors: 1, type: "기타", x: 298.4, z: 548.3, y: 30.8, noLabel: true, model: "models/place_벽산상가간판.glb", rotationDeg: 0, scaleRatio: 1.585, terrain: "baked" }, // [벽산]
+  { id: 796, name: "대현산장미원", floors: 1, type: "공원", x: 650, z: 480, y: 0, model: "models/place_대현산장미원.glb", rotationDeg: 0, scaleRatio: 1.585, terrain: "baked" }, // [벽산]
+  { id: 797, name: "독서당공원", floors: 1, type: "공원", x: 650, z: 770, y: 0, model: "models/place_독서당공원.glb", rotationDeg: 0, scaleRatio: 1.585, terrain: "baked" }, // [벽산]
+  { id: 22, name: "성동구립금호도서관", floors: 1, type: "도서관", x: 100.8, z: 79, y: 0.62, model: "models/place_library.glb", rotationDeg: 0, scaleRatio: 1.5, terrain: "baked" }, // [벽산]
+  { id: 266, name: "구립금일어린이집", floors: 1, type: "기타", x: 99.5, z: 146, y: 0.62, model: "models/place_구립금일어린이집.glb", rotationDeg: 0, scaleRatio: 1.2, terrain: "baked" }, // [벽산]
+  { id: 24, name: "성동아이사랑복합문화센터", floors: 1, type: "기타", x: 161, z: 283, y: 0.62, model: "models/place_성동아이사랑복합문화센터.glb", rotationDeg: 0, scaleRatio: 1.6, terrain: "baked" }, // [벽산]
 ];
 
 // 2026-11-21 갱신: 금호파크힐스 단지 주변(위 네 상수로 폭을 정하던 구간 중 old raw 기준
@@ -2788,220 +2788,6 @@ export const ROAD_SEGMENTS = [
   { a: [-649.9, 284.9], b: [-649.8, 463.6], width: 9.5, sidewalk: 5, kind: "school", signalB: false },
   { a: [-649.8, 463.6], b: [-603.5, 465.4], width: 7, sidewalk: 1, kind: "school", lanes: 1, signalA: false, signalB: false },
   { a: [-441, 471], b: [-406.9, 492.9], width: 11, sidewalk: 4, lanes: 2 },
-  { a: [177.7, 545], b: [205.7, 655.9], width: 25, curve: [184.1, 595.9], sidewalk: 10, lanes: 6 }, // [벽산] 난계로(독서당로51길 앞에서 나눔)
-  { a: [205.7, 655.9], b: [228.9, 713.3], width: 25, curve: [215.7, 683.6], sidewalk: 10, lanes: 6 }, // [벽산] 난계로(독서당로51길 앞에서 나눔)
-  { a: [151, -87.5], b: [132, -66], width: 8.5, curve: [139, -76], sidewalk: 2.2, lanes: 2, swStyle: "red", signalA: false, crosswalkB: false, signalB: false }, // [벽산] 북쪽 진입로 서쪽
-  { a: [132, -66], b: [116.5, -37], width: 8.5, curve: [125, -56], sidewalk: 2.2, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, signalB: false }, // [벽산] 북쪽 진입로 서쪽
-  { a: [156.1, -85.6], b: [207.6, -62.2], width: 11, curve: [192, -69.6], sidewalk: 2.4, lanes: 2, swStyle: "red", signalA: false, crosswalkB: false, signalB: false }, // [벽산] 북동 순환로
-  { a: [207.6, -62.2], b: [240, -48.2], width: 11, curve: [223.2, -54.7], sidewalk: 2.4, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 북동 순환로
-  { a: [240, -48.2], b: [268.5, -36.4], width: 11, curve: [256.8, -41.7], sidewalk: 2.4, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 북동 순환로
-  { a: [268.5, -36.4], b: [285.3, -22.6], width: 11, curve: [280.2, -31.2], sidewalk: 2.4, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 북동 순환로
-  { a: [285.3, -22.6], b: [291.2, -1.1], width: 11, curve: [290.5, -14], sidewalk: 2.4, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 북동 순환로
-  { a: [291.2, -1.1], b: [292.1, 24.1], width: 11, curve: [291.8, 11.7], sidewalk: 2.4, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 북동 순환로
-  { a: [292.1, 24.1], b: [297.8, 45.4], width: 11, curve: [292.5, 36.4], sidewalk: 2.4, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 북동 순환로
-  { a: [297.8, 45.4], b: [313.8, 63.4], width: 11, curve: [303.2, 54.4], sidewalk: 2.4, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 북동 순환로
-  { a: [313.8, 63.4], b: [335.5, 85.8], width: 11, curve: [324.5, 72.4], sidewalk: 2.4, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 북동 순환로
-  { a: [335.5, 85.8], b: [353.4, 116.6], width: 11, curve: [346.5, 99.2], sidewalk: 2.4, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 북동 순환로
-  { a: [353.4, 116.6], b: [373.4, 170.1], width: 11, curve: [360.2, 134], sidewalk: 2.4, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, signalB: false }, // [벽산] 북동 순환로
-  { a: [373.4, 170.1], b: [384.4, 220], width: 11, curve: [381.4, 201.9], sidewalk: 3, lanes: 2, swStyle: "red", signalA: false, crosswalkB: false, signalB: false }, // [벽산] 북동 순환로2
-  { a: [384.4, 220], b: [386.9, 253.5], width: 11, curve: [387.5, 238.1], sidewalk: 3, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 북동 순환로2
-  { a: [386.9, 253.5], b: [367.5, 312], width: 11, curve: [386.3, 268.8], sidewalk: 3, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, signalB: false }, // [벽산] 북동 순환로2
-  { a: [367.5, 312], b: [403.8, 329.3], width: 11, curve: [389.3, 322], sidewalk: 3, lanes: 2, swStyle: "red", signalA: false, crosswalkB: false, signalB: false }, // [벽산] 중앙길
-  { a: [403.8, 329.3], b: [426.4, 343.9], width: 11, curve: [418.2, 336.6], sidewalk: 3, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 중앙길
-  { a: [426.4, 343.9], b: [436.7, 363.7], width: 11, curve: [434.6, 351.1], sidewalk: 3, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 중앙길
-  { a: [436.7, 363.7], b: [440.7, 444.8], width: 11, curve: [438.7, 376.3], sidewalk: 3, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 중앙길
-  { a: [440.7, 444.8], b: [445.7, 631.8], width: 11, curve: [442.6, 513.3], sidewalk: 3, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, signalB: false }, // [벽산] 중앙길
-  { a: [445.7, 631.8], b: [460.5, 664.3], width: 11, curve: [450.3, 655.9], sidewalk: 3, lanes: 2, swStyle: "red", signalA: false, crosswalkB: false, signalB: false }, // [벽산] 중앙길2
-  { a: [460.5, 664.3], b: [483.4, 679.7], width: 11, curve: [470.8, 672.7], sidewalk: 3, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 중앙길2
-  { a: [483.4, 679.7], b: [502.1, 695.6], width: 11, curve: [496.1, 686.7], sidewalk: 3, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 중앙길2
-  { a: [502.1, 695.6], b: [509.7, 720.8], width: 11, curve: [508.1, 704.6], sidewalk: 3, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 중앙길2
-  { a: [509.7, 720.8], b: [511.8, 749.2], width: 11, curve: [511.4, 737], sidewalk: 3, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 중앙길2
-  { a: [511.8, 749.2], b: [512.9, 786.5], width: 11, curve: [512.2, 761.3], sidewalk: 3, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 중앙길2
-  { a: [512.9, 786.5], b: [513.8, 825.7], width: 11, curve: [513.5, 811.7], sidewalk: 3, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 중앙길2
-  { a: [513.8, 825.7], b: [511.5, 860.5], width: 11, curve: [514.1, 839.6], sidewalk: 3, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, signalB: false }, // [벽산] 중앙길2
-  { a: [367.5, 312], b: [349.8, 366.4], width: 11, curve: [357.3, 345.5], sidewalk: 3, lanes: 2, swStyle: "red", signalA: false, crosswalkB: false, signalB: false }, // [벽산] 서쪽 순환로
-  { a: [349.8, 366.4], b: [337.5, 400], width: 11, curve: [342.3, 387.4], sidewalk: 3, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 서쪽 순환로
-  { a: [337.5, 400], b: [332.1, 429.4], width: 11, curve: [332.8, 412.6], sidewalk: 3, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 서쪽 순환로
-  { a: [332.1, 429.4], b: [331.6, 482.5], width: 11, curve: [331.4, 446.1], sidewalk: 3, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, signalB: false }, // [벽산] 서쪽 순환로
-  { a: [331.6, 482.5], b: [338, 530], width: 10, curve: [334.8, 513.3], sidewalk: 2.4, lanes: 2, swStyle: "red", signalA: false, crosswalkB: false, signalB: false }, // [벽산] 서쪽 순환로2
-  { a: [338, 530], b: [350.5, 559.4], width: 10, curve: [341.3, 546.8], sidewalk: 2.4, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 서쪽 순환로2
-  { a: [350.5, 559.4], b: [363.7, 580.3], width: 10, curve: [359.7, 571.9], sidewalk: 2.4, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 서쪽 순환로2
-  { a: [363.7, 580.3], b: [368.6, 599.8], width: 10, curve: [367.7, 588.7], sidewalk: 2.4, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 서쪽 순환로2
-  { a: [368.6, 599.8], b: [370.6, 631.7], width: 10, curve: [369.4, 611], sidewalk: 2.4, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, signalB: false }, // [벽산] 서쪽 순환로2
-  { a: [370.6, 631.7], b: [371.7, 689.2], width: 10, curve: [370.9, 658.5], sidewalk: 2.4, lanes: 2, swStyle: "red", signalA: false, crosswalkB: false, signalB: false }, // [벽산] 서쪽 순환로3
-  { a: [371.7, 689.2], b: [374.5, 731], width: 10, curve: [372.6, 719.9], sidewalk: 2.4, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 서쪽 순환로3
-  { a: [374.5, 731], b: [382, 751.6], width: 10, curve: [376.3, 742], sidewalk: 2.4, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 서쪽 순환로3
-  { a: [382, 751.6], b: [401.5, 773.2], width: 10, curve: [387.7, 761.1], sidewalk: 2.4, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 서쪽 순환로3
-  { a: [401.5, 773.2], b: [430.5, 797.9], width: 10, curve: [415.2, 785.2], sidewalk: 2.4, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 서쪽 순환로3
-  { a: [430.5, 797.9], b: [466.2, 825], width: 10, curve: [445.8, 810.5], sidewalk: 2.4, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 서쪽 순환로3
-  { a: [466.2, 825], b: [495.8, 846.3], width: 10, curve: [486.6, 839.6], sidewalk: 2.4, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 서쪽 순환로3
-  { a: [495.8, 846.3], b: [511.5, 860.5], width: 10, curve: [505, 853], sidewalk: 2.4, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, signalB: false }, // [벽산] 서쪽 순환로3
-  { a: [116.5, -37], b: [123.5, 2.7], width: 8.5, curve: [117.4, -12.7], sidewalk: 2.2, lanes: 2, swStyle: "red", signalA: false, crosswalkB: false, signalB: false }, // [벽산] 서쪽 진입로
-  { a: [123.5, 2.7], b: [132.7, 32.2], width: 8.5, curve: [129.6, 18.2], sidewalk: 2.2, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 서쪽 진입로
-  { a: [132.7, 32.2], b: [135.5, 61.5], width: 8.5, curve: [135.7, 46.2], sidewalk: 2.2, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 서쪽 진입로
-  { a: [135.5, 61.5], b: [134, 110.3], width: 8.5, curve: [135.3, 76.8], sidewalk: 2.2, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, signalB: false }, // [벽산] 서쪽 진입로
-  { a: [134, 110.3], b: [131.1, 160.7], width: 8.5, curve: [131.2, 141.1], sidewalk: 1.4, lanes: 2, swStyle: "red", signalA: false, crosswalkB: false, signalB: false }, // [벽산] 서쪽 진입로2
-  { a: [131.1, 160.7], b: [135, 195.4], width: 8.5, curve: [131, 180.2], sidewalk: 1.4, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 서쪽 진입로2
-  { a: [135, 195.4], b: [147.5, 222], width: 8.5, curve: [139.1, 210.5], sidewalk: 1.4, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 서쪽 진입로2
-  { a: [147.5, 222], b: [163.7, 245.4], width: 8.5, curve: [156, 233.5], sidewalk: 1.4, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 서쪽 진입로2
-  { a: [163.7, 245.4], b: [177.9, 275.9], width: 8.5, curve: [171.4, 257.2], sidewalk: 1.4, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 서쪽 진입로2
-  { a: [177.9, 275.9], b: [184.9, 319.7], width: 8.5, curve: [184.3, 294.6], sidewalk: 1.4, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 서쪽 진입로2
-  { a: [184.9, 319.7], b: [186.4, 360.6], width: 8.5, curve: [185.4, 344.8], sidewalk: 1.4, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 서쪽 진입로2
-  { a: [186.4, 360.6], b: [191.7, 390.4], width: 8.5, curve: [187.3, 376.3], sidewalk: 1.4, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 서쪽 진입로2
-  { a: [191.7, 390.4], b: [207, 416], width: 8.5, curve: [196.2, 404.4], sidewalk: 1.4, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 서쪽 진입로2
-  { a: [207, 416], b: [235.1, 436.6], width: 8.5, curve: [217.8, 427.6], sidewalk: 1.4, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 서쪽 진입로2
-  { a: [235.1, 436.6], b: [268.6, 454], width: 8.5, curve: [252.4, 445.6], sidewalk: 1.4, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 서쪽 진입로2
-  { a: [268.6, 454], b: [299, 469.4], width: 8.5, curve: [284.8, 462.4], sidewalk: 1.4, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 서쪽 진입로2
-  { a: [299, 469.4], b: [331.6, 482.5], width: 8.5, curve: [313.3, 476.4], sidewalk: 1.4, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, signalB: false }, // [벽산] 서쪽 진입로2
-  { a: [134, 110.3], b: [198.5, 141.8], width: 10, curve: [172.1, 128.4], sidewalk: 2.6, lanes: 2, swStyle: "red", signalA: false, crosswalkB: false, signalB: false }, // [벽산] 503·303동 사잇길
-  { a: [198.5, 141.8], b: [250.9, 169.7], width: 10, curve: [224.8, 155.1], sidewalk: 2.6, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 503·303동 사잇길
-  { a: [250.9, 169.7], b: [289.8, 191], width: 10, curve: [276.9, 184.4], sidewalk: 2.6, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 503·303동 사잇길
-  { a: [289.8, 191], b: [313.2, 196.8], width: 10, curve: [302.7, 197.6], sidewalk: 2.6, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 503·303동 사잇길
-  { a: [313.2, 196.8], b: [338.2, 188.1], width: 10, curve: [323.8, 195.9], sidewalk: 2.6, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 503·303동 사잇길
-  { a: [338.2, 188.1], b: [373.4, 170.1], width: 10, curve: [352.5, 180.3], sidewalk: 2.6, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, signalB: false }, // [벽산] 503·303동 사잇길
-  { a: [445.7, 631.8], b: [370.6, 631.7], width: 11, sidewalk: 3, lanes: 2, swStyle: "red", signalA: false, signalB: false }, // [벽산] 가로길
-  { a: [247.6, 473.7], b: [262.1, 468.9], width: 7, curve: [250, 464.7], sidewalk: 1.2, lanes: 2, swStyle: "red", signalA: false, crosswalkB: false, signalB: false }, // [벽산] 상가 뒷길
-  { a: [262.1, 468.9], b: [286, 478.7], width: 7, curve: [274.3, 473.1], sidewalk: 1.2, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 상가 뒷길
-  { a: [286, 478.7], b: [305.7, 490.9], width: 7, curve: [297.8, 484.2], sidewalk: 1.2, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 상가 뒷길
-  { a: [305.7, 490.9], b: [316.7, 507.1], width: 7, curve: [313.7, 497.6], sidewalk: 1.2, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 상가 뒷길
-  { a: [316.7, 507.1], b: [320.8, 537.3], width: 7, curve: [319.7, 516.6], sidewalk: 1.2, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 상가 뒷길
-  { a: [320.8, 537.3], b: [321.9, 580.3], width: 7, curve: [321.9, 558], sidewalk: 1.2, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 상가 뒷길
-  { a: [321.9, 580.3], b: [324.8, 613.2], width: 7, curve: [321.9, 602.6], sidewalk: 1.2, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 상가 뒷길
-  { a: [324.8, 613.2], b: [337.4, 629.1], width: 7, curve: [327.7, 623.7], sidewalk: 1.2, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 상가 뒷길
-  { a: [337.4, 629.1], b: [370.6, 631.7], width: 7, curve: [347.1, 634.4], sidewalk: 1.2, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, signalB: false }, // [벽산] 상가 뒷길
-  { a: [146.8, 402.9], b: [207.7, 442.1], width: 13, curve: [194.2, 427.2], sidewalk: 2.4, lanes: 2, swStyle: "twotone", signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로55길
-  { a: [207.7, 442.1], b: [247.6, 473.7], width: 13, curve: [221.1, 456.9], sidewalk: 2.4, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, signalB: false }, // [벽산] 독서당로55길
-  { a: [247.6, 473.7], b: [261.5, 555.9], width: 13, curve: [257.6, 524.7], sidewalk: 3.2, lanes: 2, swStyle: "twotone", signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로55길2
-  { a: [261.5, 555.9], b: [280.9, 611.3], width: 13, curve: [265.5, 587.1], sidewalk: 3.2, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로55길2
-  { a: [280.9, 611.3], b: [311.9, 657.5], width: 13, curve: [296.3, 635.5], sidewalk: 3.2, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로55길2
-  { a: [311.9, 657.5], b: [333, 724.8], width: 13, curve: [327.5, 679.5], sidewalk: 3.2, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, signalB: false }, // [벽산] 독서당로55길2
-  { a: [333, 724.8], b: [350.1, 758], width: 13, curve: [336.9, 745.3], sidewalk: 3.2, lanes: 2, swStyle: "twotone", signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로55길3
-  { a: [350.1, 758], b: [390.1, 792.9], width: 13, curve: [363.3, 770.7], sidewalk: 3.2, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로55길3
-  { a: [390.1, 792.9], b: [436, 832.5], width: 13, curve: [417, 815.1], sidewalk: 3.2, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로55길3
-  { a: [436, 832.5], b: [483, 873], width: 13, curve: [455, 850], sidewalk: 3.2, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, signalB: false }, // [벽산] 독서당로55길3
-  { a: [607, 966], b: [599.5, 941.5], width: 7, curve: [606, 951], sidewalk: 1.6, lanes: 1, swStyle: "twotone", oneway: 1, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 55길 고가 밑 차로
-  { a: [599.5, 941.5], b: [583, 921.5], width: 7, curve: [593, 932], sidewalk: 1.6, lanes: 1, swStyle: "twotone", oneway: 1, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 55길 고가 밑 차로
-  { a: [583, 921.5], b: [562.5, 902.5], width: 7, curve: [573, 911], sidewalk: 1.6, lanes: 1, swStyle: "twotone", oneway: 1, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 55길 고가 밑 차로
-  { a: [562.5, 902.5], b: [537, 889], width: 7, curve: [552, 894], sidewalk: 1.6, lanes: 1, swStyle: "twotone", oneway: 1, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 55길 고가 밑 차로
-  { a: [537, 889], b: [511, 881], width: 7, curve: [522, 884], sidewalk: 1.6, lanes: 1, swStyle: "twotone", oneway: 1, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 55길 고가 밑 차로
-  { a: [511, 881], b: [483, 873], width: 7, curve: [500, 878], sidewalk: 1.6, lanes: 1, swStyle: "twotone", oneway: 1, crosswalkA: false, signalA: false, signalB: false }, // [벽산] 55길 고가 밑 차로
-  { a: [483, 873], b: [520.5, 907], width: 7, curve: [506, 895], sidewalk: 1.6, lanes: 1, swStyle: "twotone", oneway: 1, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 55길 남쪽 차로
-  { a: [520.5, 907], b: [549, 932], width: 7, curve: [535, 919], sidewalk: 1.6, lanes: 1, swStyle: "twotone", oneway: 1, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 55길 남쪽 차로
-  { a: [549, 932], b: [576.5, 958], width: 7, curve: [563, 945], sidewalk: 1.6, lanes: 1, swStyle: "twotone", oneway: 1, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 55길 남쪽 차로
-  { a: [576.5, 958], b: [601, 979.5], width: 7, curve: [590, 971], sidewalk: 1.6, lanes: 1, swStyle: "twotone", oneway: 1, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 55길 남쪽 차로
-  { a: [601, 979.5], b: [630, 994], width: 7, curve: [612, 988], sidewalk: 1.6, lanes: 1, swStyle: "twotone", oneway: 1, crosswalkA: false, signalA: false, signalB: false }, // [벽산] 55길 남쪽 차로
-  { a: [607, 966], b: [655, 1021], width: 14, curve: [630, 994], sidewalk: 3, lanes: 2, swStyle: "twotone", signalA: false }, // [벽산] 독서당로55길 끝
-  { a: [205.7, 655.9], b: [247.4, 677.9], width: 9, curve: [230.6, 664.1], sidewalk: 1.8, lanes: 2, swStyle: "twotone", signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로51길
-  { a: [247.4, 677.9], b: [280.2, 706], width: 9, curve: [264.2, 691.6], sidewalk: 1.8, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로51길
-  { a: [280.2, 706], b: [333, 724.8], width: 9, curve: [296.1, 720.3], sidewalk: 1.8, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, signalB: false }, // [벽산] 독서당로51길
-  { a: [77.6, -126.1], b: [97.5, -101], width: 7.5, curve: [94, -114], sidewalk: 1.8, lanes: 1, swStyle: "twotone", signalA: false, crosswalkB: false, signalB: false }, // [벽산] 난계로 옆길
-  { a: [97.5, -101], b: [101.8, -71.5], width: 7.5, curve: [101, -88], sidewalk: 1.8, lanes: 1, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 난계로 옆길
-  { a: [101.8, -71.5], b: [102.8, -37.5], width: 7.5, curve: [102.5, -55], sidewalk: 1.8, lanes: 1, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 난계로 옆길
-  { a: [102.8, -37.5], b: [104.5, -4], width: 7.5, curve: [103, -20], sidewalk: 1.8, lanes: 1, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 난계로 옆길
-  { a: [104.5, -4], b: [109.8, 24], width: 7.5, curve: [106, 12], sidewalk: 1.8, lanes: 1, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 난계로 옆길
-  { a: [109.8, 24], b: [117, 47], width: 7.5, curve: [113.5, 36], sidewalk: 1.8, lanes: 1, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 난계로 옆길
-  { a: [117, 47], b: [121.2, 71.5], width: 7.5, curve: [120.5, 58], sidewalk: 1.8, lanes: 1, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 난계로 옆길
-  { a: [121.2, 71.5], b: [121.8, 98.5], width: 7.5, curve: [122, 85], sidewalk: 1.8, lanes: 1, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 난계로 옆길
-  { a: [121.8, 98.5], b: [120.5, 126], width: 7.5, curve: [121.5, 112], sidewalk: 1.8, lanes: 1, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 난계로 옆길
-  { a: [120.5, 126], b: [119, 153], width: 7.5, curve: [119.5, 140], sidewalk: 1.8, lanes: 1, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 난계로 옆길
-  { a: [119, 153], b: [118.5, 179], width: 7.5, curve: [118.5, 166], sidewalk: 1.8, lanes: 1, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 난계로 옆길
-  { a: [118.5, 179], b: [120.2, 203], width: 7.5, curve: [118.5, 192], sidewalk: 1.8, lanes: 1, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 난계로 옆길
-  { a: [120.2, 203], b: [125, 225], width: 7.5, curve: [122, 214], sidewalk: 1.8, lanes: 1, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 난계로 옆길
-  { a: [125, 225], b: [133.5, 249], width: 7.5, curve: [128, 236], sidewalk: 1.8, lanes: 1, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 난계로 옆길
-  { a: [133.5, 249], b: [143, 275], width: 7.5, curve: [139, 262], sidewalk: 1.8, lanes: 1, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 난계로 옆길
-  { a: [143, 275], b: [146.5, 298], width: 7.5, curve: [147, 288], sidewalk: 1.8, lanes: 1, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 난계로 옆길
-  { a: [146.5, 298], b: [130.7, 325.8], width: 7.5, curve: [146, 308], sidewalk: 1.8, lanes: 1, swStyle: "twotone", crosswalkA: false, signalA: false, signalB: false }, // [벽산] 난계로 옆길
-  { a: [308.5, 1135.3], b: [413.5, 1158], width: 30, curve: [380, 1158], sidewalk: 7, lanes: 8, swStyle: "twotone", signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로
-  { a: [413.5, 1158], b: [476, 1138.5], width: 30, curve: [447, 1158], sidewalk: 7, lanes: 8, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로
-  { a: [476, 1138.5], b: [540, 1096.5], width: 30, curve: [505, 1119], sidewalk: 7, lanes: 8, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로
-  { a: [540, 1096.5], b: [655, 1021], width: 30, curve: [575, 1074], sidewalk: 7, lanes: 8, swStyle: "twotone", crosswalkA: false, signalA: false }, // [벽산] 독서당로
-  { a: [655, 1021], b: [702, 990], width: 30, sidewalk: 7, lanes: 8, swStyle: "twotone", signalB: false }, // [벽산] 독서당로2
-  { a: [702, 990], b: [790, 932], width: 30, curve: [760, 952], sidewalk: 7, lanes: 8, swStyle: "twotone", signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로3
-  { a: [790, 932], b: [855, 889], width: 30, curve: [820, 912], sidewalk: 7, lanes: 8, swStyle: "twotone", crosswalkA: false, signalA: false }, // [벽산] 독서당로3
-  { a: [855, 889], b: [922.5, 846], width: 30, curve: [900, 860], sidewalk: 7, lanes: 8, swStyle: "twotone", crosswalkB: false, signalB: false }, // [벽산] 독서당로4
-  { a: [922.5, 846], b: [968.5, 813], width: 30, curve: [945, 832], sidewalk: 7, lanes: 8, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로4
-  { a: [968.5, 813], b: [1012, 772], width: 30, curve: [992, 794], sidewalk: 7, lanes: 8, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로4
-  { a: [1012, 772], b: [1047.5, 727], width: 30, curve: [1032, 750], sidewalk: 7, lanes: 8, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로4
-  { a: [1047.5, 727], b: [1075, 679.5], width: 30, curve: [1063, 704], sidewalk: 7, lanes: 8, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로4
-  { a: [1075, 679.5], b: [1097, 630], width: 30, curve: [1087, 655], sidewalk: 7, lanes: 8, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로4
-  { a: [1097, 630], b: [1119, 562.5], width: 30, curve: [1107, 605], sidewalk: 7, lanes: 8, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로4
-  { a: [1119, 562.5], b: [1144.5, 460], width: 30, curve: [1131, 520], sidewalk: 7, lanes: 8, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로4
-  { a: [1144.5, 460], b: [1177, 309.4], width: 30, curve: [1158, 400], sidewalk: 7, lanes: 8, swStyle: "twotone", crosswalkA: false, signalA: false }, // [벽산] 독서당로4
-  { a: [413.6, 43.9], b: [426.5, 106.5], width: 9, curve: [420, 85], sidewalk: 2.4, lanes: 2, swStyle: "twotone", signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로63길
-  { a: [426.5, 106.5], b: [442.5, 144], width: 9, curve: [433, 128], sidewalk: 2.4, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로63길
-  { a: [442.5, 144], b: [463, 170], width: 9, curve: [452, 160], sidewalk: 2.4, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로63길
-  { a: [463, 170], b: [486, 189.5], width: 9, curve: [474, 180], sidewalk: 2.4, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로63길
-  { a: [486, 189.5], b: [504.5, 212.5], width: 9, curve: [498, 199], sidewalk: 2.4, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로63길
-  { a: [504.5, 212.5], b: [523, 248], width: 9, curve: [511, 226], sidewalk: 2.4, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로63길
-  { a: [523, 248], b: [544.5, 286.5], width: 9, curve: [535, 270], sidewalk: 2.4, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로63길
-  { a: [544.5, 286.5], b: [566, 319], width: 9, curve: [554, 303], sidewalk: 2.4, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, signalB: false }, // [벽산] 독서당로63길
-  { a: [566, 319], b: [593.5, 328], width: 10, curve: [582, 325], sidewalk: 2.4, lanes: 2, swStyle: "twotone", signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로63길 동쪽
-  { a: [593.5, 328], b: [617.5, 332.5], width: 10, curve: [605, 331], sidewalk: 2.4, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로63길 동쪽
-  { a: [617.5, 332.5], b: [648, 336], width: 10, curve: [630, 334], sidewalk: 2.4, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, signalB: false }, // [벽산] 독서당로63길 동쪽
-  { a: [648, 336], b: [677, 305], width: 10, curve: [664, 318], sidewalk: 3, lanes: 2, swStyle: "twotone", signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로63길 동쪽2
-  { a: [677, 305], b: [752.9, 245.1], width: 10, curve: [690, 292], sidewalk: 3, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, signalB: false }, // [벽산] 독서당로63길 동쪽2
-  { a: [566, 319], b: [577, 370], width: 7, curve: [572, 352], sidewalk: 1.6, lanes: 1, swStyle: "twotone", signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로57가길
-  { a: [577, 370], b: [587, 400], width: 7, curve: [582, 388], sidewalk: 1.6, lanes: 1, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로57가길
-  { a: [587, 400], b: [595.5, 426], width: 7, curve: [592, 412], sidewalk: 1.6, lanes: 1, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로57가길
-  { a: [595.5, 426], b: [599, 453], width: 7, curve: [599, 440], sidewalk: 1.6, lanes: 1, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로57가길
-  { a: [599, 453], b: [598.5, 475], width: 7, curve: [599, 466], sidewalk: 1.6, lanes: 1, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로57가길
-  { a: [598.5, 475], b: [597, 493], width: 7, curve: [598, 484], sidewalk: 1.6, lanes: 1, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로57가길
-  { a: [597, 493], b: [597, 512], width: 7, curve: [596, 502], sidewalk: 1.6, lanes: 1, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로57가길
-  { a: [597, 512], b: [602, 530], width: 7, curve: [598, 522], sidewalk: 1.6, lanes: 1, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로57가길
-  { a: [602, 530], b: [611.5, 548], width: 7, curve: [606, 538], sidewalk: 1.6, lanes: 1, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로57가길
-  { a: [611.5, 548], b: [624.5, 566.5], width: 7, curve: [617, 558], sidewalk: 1.6, lanes: 1, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로57가길
-  { a: [624.5, 566.5], b: [642, 581.5], width: 7, curve: [632, 575], sidewalk: 1.6, lanes: 1, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로57가길
-  { a: [642, 581.5], b: [660, 595], width: 7, curve: [652, 588], sidewalk: 1.6, lanes: 1, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로57가길
-  { a: [660, 595], b: [671.5, 616], width: 7, curve: [668, 602], sidewalk: 1.6, lanes: 1, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로57가길
-  { a: [671.5, 616], b: [675.5, 645], width: 7, curve: [675, 630], sidewalk: 1.6, lanes: 1, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로57가길
-  { a: [675.5, 645], b: [678, 676], width: 7, curve: [676, 660], sidewalk: 1.6, lanes: 1, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로57가길
-  { a: [678, 676], b: [685, 704], width: 7, curve: [680, 692], sidewalk: 1.6, lanes: 1, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로57가길
-  { a: [685, 704], b: [697, 738], width: 7, curve: [690, 716], sidewalk: 1.6, lanes: 1, swStyle: "twotone", crosswalkA: false, signalA: false, signalB: false }, // [벽산] 독서당로57가길
-  { a: [648, 336], b: [661, 385], width: 9, curve: [653, 365], sidewalk: 2, lanes: 2, swStyle: "twotone", signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로57길 북쪽
-  { a: [661, 385], b: [675, 423.5], width: 9, curve: [669, 405], sidewalk: 2, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로57길 북쪽
-  { a: [675, 423.5], b: [687, 461], width: 9, curve: [681, 442], sidewalk: 2, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로57길 북쪽
-  { a: [687, 461], b: [698.5, 494], width: 9, curve: [693, 480], sidewalk: 2, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로57길 북쪽
-  { a: [698.5, 494], b: [711.5, 524], width: 9, curve: [704, 508], sidewalk: 2, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로57길 북쪽
-  { a: [711.5, 524], b: [720, 551], width: 9, curve: [719, 540], sidewalk: 2, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로57길 북쪽
-  { a: [720, 551], b: [718.5, 576], width: 9, curve: [721, 562], sidewalk: 2, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로57길 북쪽
-  { a: [718.5, 576], b: [713.5, 607.5], width: 9, curve: [716, 590], sidewalk: 2, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로57길 북쪽
-  { a: [713.5, 607.5], b: [709, 642.5], width: 9, curve: [711, 625], sidewalk: 2, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로57길 북쪽
-  { a: [709, 642.5], b: [704.5, 680], width: 9, curve: [707, 660], sidewalk: 2, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로57길 북쪽
-  { a: [704.5, 680], b: [697, 738], width: 9, curve: [702, 700], sidewalk: 2, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, signalB: false }, // [벽산] 독서당로57길 북쪽
-  { a: [697, 738], b: [694.5, 795], width: 9, curve: [698, 780], sidewalk: 2, lanes: 2, swStyle: "twotone", signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로57길
-  { a: [694.5, 795], b: [683, 824], width: 9, curve: [691, 810], sidewalk: 2, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로57길
-  { a: [683, 824], b: [666, 852], width: 9, curve: [675, 838], sidewalk: 2, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로57길
-  { a: [666, 852], b: [651.5, 878], width: 9, curve: [657, 866], sidewalk: 2, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로57길
-  { a: [651.5, 878], b: [642.5, 905], width: 9, curve: [646, 890], sidewalk: 2, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로57길
-  { a: [642.5, 905], b: [638.5, 932], width: 9, curve: [639, 920], sidewalk: 2, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로57길
-  { a: [638.5, 932], b: [641, 954], width: 9, curve: [638, 944], sidewalk: 2, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로57길
-  { a: [641, 954], b: [652, 972], width: 9, curve: [644, 964], sidewalk: 2, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로57길
-  { a: [652, 972], b: [702, 990], width: 9, curve: [660, 980], sidewalk: 2, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, signalB: false }, // [벽산] 독서당로57길
-  { a: [855, 889], b: [814, 865], width: 12, curve: [826, 872], sidewalk: 3, lanes: 2, swStyle: "twotone", crosswalkB: false, signalB: false }, // [벽산] 신동아 단지 정문길
-  { a: [814, 865], b: [790, 832], width: 12, curve: [802, 858], sidewalk: 3, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, signalB: false }, // [벽산] 신동아 단지 정문길
-  { a: [790, 832], b: [788, 765], width: 10, curve: [788, 790], sidewalk: 2.4, lanes: 2, swStyle: "twotone", signalA: false, crosswalkB: false, signalB: false }, // [벽산] 신동아 단지길 동쪽
-  { a: [788, 765], b: [790, 715], width: 10, curve: [788, 740], sidewalk: 2.4, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 신동아 단지길 동쪽
-  { a: [790, 715], b: [794.5, 670], width: 10, curve: [792, 690], sidewalk: 2.4, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 신동아 단지길 동쪽
-  { a: [794.5, 670], b: [812, 610], width: 10, curve: [797, 650], sidewalk: 2.4, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, signalB: false }, // [벽산] 신동아 단지길 동쪽
-  { a: [790, 832], b: [767, 825], width: 9, curve: [772, 838], sidewalk: 2, lanes: 2, swStyle: "twotone", signalA: false, crosswalkB: false, signalB: false }, // [벽산] 신동아 단지길 서쪽
-  { a: [767, 825], b: [761.5, 791], width: 9, curve: [762, 812], sidewalk: 2, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 신동아 단지길 서쪽
-  { a: [761.5, 791], b: [764, 740], width: 9, curve: [761, 770], sidewalk: 2, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 신동아 단지길 서쪽
-  { a: [764, 740], b: [770, 682.5], width: 9, curve: [767, 710], sidewalk: 2, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 신동아 단지길 서쪽
-  { a: [770, 682.5], b: [776.5, 637.5], width: 9, curve: [773, 655], sidewalk: 2, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 신동아 단지길 서쪽
-  { a: [776.5, 637.5], b: [787.5, 614], width: 9, curve: [780, 620], sidewalk: 2, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 신동아 단지길 서쪽
-  { a: [787.5, 614], b: [812, 610], width: 9, curve: [795, 608], sidewalk: 2, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, signalB: false }, // [벽산] 신동아 단지길 서쪽
-  { a: [772, 838], b: [733, 871], width: 8, curve: [748, 866], sidewalk: 1.6, lanes: 2, swStyle: "twotone", signalA: false, crosswalkB: false, signalB: false }, // [벽산] 신동아 놀이터 둘레길
-  { a: [733, 871], b: [706, 885], width: 8, curve: [718, 876], sidewalk: 1.6, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 신동아 놀이터 둘레길
-  { a: [706, 885], b: [694, 902], width: 8, curve: [694, 894], sidewalk: 1.6, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 신동아 놀이터 둘레길
-  { a: [694, 902], b: [703, 915], width: 8, curve: [694, 910], sidewalk: 1.6, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 신동아 놀이터 둘레길
-  { a: [703, 915], b: [726, 912.5], width: 8, curve: [712, 920], sidewalk: 1.6, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 신동아 놀이터 둘레길
-  { a: [726, 912.5], b: [759, 894.5], width: 8, curve: [740, 905], sidewalk: 1.6, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 신동아 놀이터 둘레길
-  { a: [759, 894.5], b: [802, 858], width: 8, curve: [778, 884], sidewalk: 1.6, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, signalB: false }, // [벽산] 신동아 놀이터 둘레길
-  { a: [511.5, 860.5], b: [522, 880], width: 12, curve: [516, 872], lanes: 2, bridge: true, noPier: true, girder: "#8f8b82", deckA: -14.2, deckB: -14.23, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 남문 고가
-  { a: [522, 880], b: [537, 897.5], width: 12, curve: [528, 888], lanes: 2, bridge: true, noPier: true, girder: "#8f8b82", deckA: -14.23, deckB: -14.33, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 남문 고가
-  { a: [537, 897.5], b: [556.5, 917], width: 12, curve: [546, 907], lanes: 2, bridge: true, noPier: true, girder: "#8f8b82", deckA: -14.33, deckB: -14.57, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 남문 고가
-  { a: [556.5, 917], b: [577.5, 937.5], width: 12, curve: [567, 927], lanes: 2, bridge: true, noPier: true, girder: "#8f8b82", deckA: -14.57, deckB: -15.24, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 남문 고가
-  { a: [577.5, 937.5], b: [607, 966], width: 12, curve: [588, 948], lanes: 2, bridge: true, noPier: true, girder: "#8f8b82", deckA: -15.24, deckB: -16.2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 남문 고가
   { a: [-6179.6, -2700.5], b: [-6181.7, -2543.1], width: 14, sidewalk: 5, lanes: 3, oneway: -1 }, // [청계천]
   { a: [-6181.7, -2543.1], b: [-6181.7, -2537.6], width: 14, sidewalk: 5, lanes: 3, oneway: -1 }, // [청계천]
   { a: [-6181.7, -2537.6], b: [-6181.8, -2488.7], width: 14, sidewalk: 5, bridge: true, deckA: -31.3, deckB: -31.5, noPier: true, noWall: "LR", lanes: 3, oneway: -1 }, // [청계천]
@@ -3272,6 +3058,220 @@ export const ROAD_SEGMENTS = [
   { a: [-4347.4, -2041.7], b: [-3600.2, -2086.2], width: 24, sidewalk: 8, lanes: 6 }, // [청계천]
   { a: [-3600.2, -2086.2], b: [-3585.6, -2087.4], width: 24, sidewalk: 8, lanes: 6 }, // [청계천]
   { a: [-3585.6, -2087.4], b: [-3026.5, -2131.9], width: 24, sidewalk: 8, lanes: 6 }, // [청계천]
+  { a: [177.7, 545], b: [205.7, 655.9], width: 25, curve: [184.1, 595.9], sidewalk: 10, lanes: 6 }, // [벽산] 난계로(독서당로51길 앞에서 나눔)
+  { a: [205.7, 655.9], b: [228.9, 713.3], width: 25, curve: [215.7, 683.6], sidewalk: 10, lanes: 6 }, // [벽산] 난계로(독서당로51길 앞에서 나눔)
+  { a: [151, -87.5], b: [132, -66], width: 8.5, curve: [139, -76], sidewalk: 2.2, lanes: 2, swStyle: "red", signalA: false, crosswalkB: false, signalB: false }, // [벽산] 북쪽 진입로 서쪽
+  { a: [132, -66], b: [116.5, -37], width: 8.5, curve: [125, -56], sidewalk: 2.2, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, signalB: false }, // [벽산] 북쪽 진입로 서쪽
+  { a: [156.1, -85.6], b: [207.6, -62.2], width: 11, curve: [192, -69.6], sidewalk: 2.4, lanes: 2, swStyle: "red", signalA: false, crosswalkB: false, signalB: false }, // [벽산] 북동 순환로
+  { a: [207.6, -62.2], b: [240, -48.2], width: 11, curve: [223.2, -54.7], sidewalk: 2.4, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 북동 순환로
+  { a: [240, -48.2], b: [268.5, -36.4], width: 11, curve: [256.8, -41.7], sidewalk: 2.4, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 북동 순환로
+  { a: [268.5, -36.4], b: [285.3, -22.6], width: 11, curve: [280.2, -31.2], sidewalk: 2.4, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 북동 순환로
+  { a: [285.3, -22.6], b: [291.2, -1.1], width: 11, curve: [290.5, -14], sidewalk: 2.4, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 북동 순환로
+  { a: [291.2, -1.1], b: [292.1, 24.1], width: 11, curve: [291.8, 11.7], sidewalk: 2.4, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 북동 순환로
+  { a: [292.1, 24.1], b: [297.8, 45.4], width: 11, curve: [292.5, 36.4], sidewalk: 2.4, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 북동 순환로
+  { a: [297.8, 45.4], b: [313.8, 63.4], width: 11, curve: [303.2, 54.4], sidewalk: 2.4, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 북동 순환로
+  { a: [313.8, 63.4], b: [335.5, 85.8], width: 11, curve: [324.5, 72.4], sidewalk: 2.4, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 북동 순환로
+  { a: [335.5, 85.8], b: [353.4, 116.6], width: 11, curve: [346.5, 99.2], sidewalk: 2.4, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 북동 순환로
+  { a: [353.4, 116.6], b: [373.4, 170.1], width: 11, curve: [360.2, 134], sidewalk: 2.4, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, signalB: false }, // [벽산] 북동 순환로
+  { a: [373.4, 170.1], b: [384.4, 220], width: 11, curve: [381.4, 201.9], sidewalk: 3, lanes: 2, swStyle: "red", signalA: false, crosswalkB: false, signalB: false }, // [벽산] 북동 순환로2
+  { a: [384.4, 220], b: [386.9, 253.5], width: 11, curve: [387.5, 238.1], sidewalk: 3, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 북동 순환로2
+  { a: [386.9, 253.5], b: [367.5, 312], width: 11, curve: [386.3, 268.8], sidewalk: 3, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, signalB: false }, // [벽산] 북동 순환로2
+  { a: [367.5, 312], b: [403.8, 329.3], width: 11, curve: [389.3, 322], sidewalk: 3, lanes: 2, swStyle: "red", signalA: false, crosswalkB: false, signalB: false }, // [벽산] 중앙길
+  { a: [403.8, 329.3], b: [426.4, 343.9], width: 11, curve: [418.2, 336.6], sidewalk: 3, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 중앙길
+  { a: [426.4, 343.9], b: [436.7, 363.7], width: 11, curve: [434.6, 351.1], sidewalk: 3, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 중앙길
+  { a: [436.7, 363.7], b: [440.7, 444.8], width: 11, curve: [438.7, 376.3], sidewalk: 3, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 중앙길
+  { a: [440.7, 444.8], b: [445.7, 631.8], width: 11, curve: [442.6, 513.3], sidewalk: 3, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, signalB: false }, // [벽산] 중앙길
+  { a: [445.7, 631.8], b: [460.5, 664.3], width: 11, curve: [450.3, 655.9], sidewalk: 3, lanes: 2, swStyle: "red", signalA: false, crosswalkB: false, signalB: false }, // [벽산] 중앙길2
+  { a: [460.5, 664.3], b: [483.4, 679.7], width: 11, curve: [470.8, 672.7], sidewalk: 3, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 중앙길2
+  { a: [483.4, 679.7], b: [502.1, 695.6], width: 11, curve: [496.1, 686.7], sidewalk: 3, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 중앙길2
+  { a: [502.1, 695.6], b: [509.7, 720.8], width: 11, curve: [508.1, 704.6], sidewalk: 3, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 중앙길2
+  { a: [509.7, 720.8], b: [511.8, 749.2], width: 11, curve: [511.4, 737], sidewalk: 3, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 중앙길2
+  { a: [511.8, 749.2], b: [512.9, 786.5], width: 11, curve: [512.2, 761.3], sidewalk: 3, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 중앙길2
+  { a: [512.9, 786.5], b: [513.8, 825.7], width: 11, curve: [513.5, 811.7], sidewalk: 3, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 중앙길2
+  { a: [513.8, 825.7], b: [511.5, 860.5], width: 11, curve: [514.1, 839.6], sidewalk: 3, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, signalB: false }, // [벽산] 중앙길2
+  { a: [367.5, 312], b: [349.8, 366.4], width: 11, curve: [357.3, 345.5], sidewalk: 3, lanes: 2, swStyle: "red", signalA: false, crosswalkB: false, signalB: false }, // [벽산] 서쪽 순환로
+  { a: [349.8, 366.4], b: [337.5, 400], width: 11, curve: [342.3, 387.4], sidewalk: 3, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 서쪽 순환로
+  { a: [337.5, 400], b: [332.1, 429.4], width: 11, curve: [332.8, 412.6], sidewalk: 3, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 서쪽 순환로
+  { a: [332.1, 429.4], b: [331.6, 482.5], width: 11, curve: [331.4, 446.1], sidewalk: 3, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, signalB: false }, // [벽산] 서쪽 순환로
+  { a: [331.6, 482.5], b: [338, 530], width: 10, curve: [334.8, 513.3], sidewalk: 2.4, lanes: 2, swStyle: "red", signalA: false, crosswalkB: false, signalB: false }, // [벽산] 서쪽 순환로2
+  { a: [338, 530], b: [350.5, 559.4], width: 10, curve: [341.3, 546.8], sidewalk: 2.4, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 서쪽 순환로2
+  { a: [350.5, 559.4], b: [363.7, 580.3], width: 10, curve: [359.7, 571.9], sidewalk: 2.4, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 서쪽 순환로2
+  { a: [363.7, 580.3], b: [368.6, 599.8], width: 10, curve: [367.7, 588.7], sidewalk: 2.4, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 서쪽 순환로2
+  { a: [368.6, 599.8], b: [370.6, 631.7], width: 10, curve: [369.4, 611], sidewalk: 2.4, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, signalB: false }, // [벽산] 서쪽 순환로2
+  { a: [370.6, 631.7], b: [371.7, 689.2], width: 10, curve: [370.9, 658.5], sidewalk: 2.4, lanes: 2, swStyle: "red", signalA: false, crosswalkB: false, signalB: false }, // [벽산] 서쪽 순환로3
+  { a: [371.7, 689.2], b: [374.5, 731], width: 10, curve: [372.6, 719.9], sidewalk: 2.4, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 서쪽 순환로3
+  { a: [374.5, 731], b: [382, 751.6], width: 10, curve: [376.3, 742], sidewalk: 2.4, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 서쪽 순환로3
+  { a: [382, 751.6], b: [401.5, 773.2], width: 10, curve: [387.7, 761.1], sidewalk: 2.4, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 서쪽 순환로3
+  { a: [401.5, 773.2], b: [430.5, 797.9], width: 10, curve: [415.2, 785.2], sidewalk: 2.4, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 서쪽 순환로3
+  { a: [430.5, 797.9], b: [466.2, 825], width: 10, curve: [445.8, 810.5], sidewalk: 2.4, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 서쪽 순환로3
+  { a: [466.2, 825], b: [495.8, 846.3], width: 10, curve: [486.6, 839.6], sidewalk: 2.4, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 서쪽 순환로3
+  { a: [495.8, 846.3], b: [511.5, 860.5], width: 10, curve: [505, 853], sidewalk: 2.4, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, signalB: false }, // [벽산] 서쪽 순환로3
+  { a: [116.5, -37], b: [123.5, 2.7], width: 8.5, curve: [117.4, -12.7], sidewalk: 2.2, lanes: 2, swStyle: "red", signalA: false, crosswalkB: false, signalB: false }, // [벽산] 서쪽 진입로
+  { a: [123.5, 2.7], b: [132.7, 32.2], width: 8.5, curve: [129.6, 18.2], sidewalk: 2.2, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 서쪽 진입로
+  { a: [132.7, 32.2], b: [135.5, 61.5], width: 8.5, curve: [135.7, 46.2], sidewalk: 2.2, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 서쪽 진입로
+  { a: [135.5, 61.5], b: [134, 110.3], width: 8.5, curve: [135.3, 76.8], sidewalk: 2.2, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, signalB: false }, // [벽산] 서쪽 진입로
+  { a: [134, 110.3], b: [131.1, 160.7], width: 8.5, curve: [131.2, 141.1], sidewalk: 1.4, lanes: 2, swStyle: "red", signalA: false, crosswalkB: false, signalB: false }, // [벽산] 서쪽 진입로2
+  { a: [131.1, 160.7], b: [135, 195.4], width: 8.5, curve: [131, 180.2], sidewalk: 1.4, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 서쪽 진입로2
+  { a: [135, 195.4], b: [147.5, 222], width: 8.5, curve: [139.1, 210.5], sidewalk: 1.4, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 서쪽 진입로2
+  { a: [147.5, 222], b: [163.7, 245.4], width: 8.5, curve: [156, 233.5], sidewalk: 1.4, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 서쪽 진입로2
+  { a: [163.7, 245.4], b: [177.9, 275.9], width: 8.5, curve: [171.4, 257.2], sidewalk: 1.4, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 서쪽 진입로2
+  { a: [177.9, 275.9], b: [184.9, 319.7], width: 8.5, curve: [184.3, 294.6], sidewalk: 1.4, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 서쪽 진입로2
+  { a: [184.9, 319.7], b: [186.4, 360.6], width: 8.5, curve: [185.4, 344.8], sidewalk: 1.4, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 서쪽 진입로2
+  { a: [186.4, 360.6], b: [191.7, 390.4], width: 8.5, curve: [187.3, 376.3], sidewalk: 1.4, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 서쪽 진입로2
+  { a: [191.7, 390.4], b: [207, 416], width: 8.5, curve: [196.2, 404.4], sidewalk: 1.4, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 서쪽 진입로2
+  { a: [207, 416], b: [235.1, 436.6], width: 8.5, curve: [217.8, 427.6], sidewalk: 1.4, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 서쪽 진입로2
+  { a: [235.1, 436.6], b: [268.6, 454], width: 8.5, curve: [252.4, 445.6], sidewalk: 1.4, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 서쪽 진입로2
+  { a: [268.6, 454], b: [299, 469.4], width: 8.5, curve: [284.8, 462.4], sidewalk: 1.4, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 서쪽 진입로2
+  { a: [299, 469.4], b: [331.6, 482.5], width: 8.5, curve: [313.3, 476.4], sidewalk: 1.4, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, signalB: false }, // [벽산] 서쪽 진입로2
+  { a: [134, 110.3], b: [198.5, 141.8], width: 10, curve: [172.1, 128.4], sidewalk: 2.6, lanes: 2, swStyle: "red", signalA: false, crosswalkB: false, signalB: false }, // [벽산] 503·303동 사잇길
+  { a: [198.5, 141.8], b: [250.9, 169.7], width: 10, curve: [224.8, 155.1], sidewalk: 2.6, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 503·303동 사잇길
+  { a: [250.9, 169.7], b: [289.8, 191], width: 10, curve: [276.9, 184.4], sidewalk: 2.6, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 503·303동 사잇길
+  { a: [289.8, 191], b: [313.2, 196.8], width: 10, curve: [302.7, 197.6], sidewalk: 2.6, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 503·303동 사잇길
+  { a: [313.2, 196.8], b: [338.2, 188.1], width: 10, curve: [323.8, 195.9], sidewalk: 2.6, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 503·303동 사잇길
+  { a: [338.2, 188.1], b: [373.4, 170.1], width: 10, curve: [352.5, 180.3], sidewalk: 2.6, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, signalB: false }, // [벽산] 503·303동 사잇길
+  { a: [445.7, 631.8], b: [370.6, 631.7], width: 11, sidewalk: 3, lanes: 2, swStyle: "red", signalA: false, signalB: false }, // [벽산] 가로길
+  { a: [247.6, 473.7], b: [262.1, 468.9], width: 7, curve: [250, 464.7], sidewalk: 1.2, lanes: 2, swStyle: "red", signalA: false, crosswalkB: false, signalB: false }, // [벽산] 상가 뒷길
+  { a: [262.1, 468.9], b: [286, 478.7], width: 7, curve: [274.3, 473.1], sidewalk: 1.2, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 상가 뒷길
+  { a: [286, 478.7], b: [305.7, 490.9], width: 7, curve: [297.8, 484.2], sidewalk: 1.2, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 상가 뒷길
+  { a: [305.7, 490.9], b: [316.7, 507.1], width: 7, curve: [313.7, 497.6], sidewalk: 1.2, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 상가 뒷길
+  { a: [316.7, 507.1], b: [320.8, 537.3], width: 7, curve: [319.7, 516.6], sidewalk: 1.2, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 상가 뒷길
+  { a: [320.8, 537.3], b: [321.9, 580.3], width: 7, curve: [321.9, 558], sidewalk: 1.2, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 상가 뒷길
+  { a: [321.9, 580.3], b: [324.8, 613.2], width: 7, curve: [321.9, 602.6], sidewalk: 1.2, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 상가 뒷길
+  { a: [324.8, 613.2], b: [337.4, 629.1], width: 7, curve: [327.7, 623.7], sidewalk: 1.2, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 상가 뒷길
+  { a: [337.4, 629.1], b: [370.6, 631.7], width: 7, curve: [347.1, 634.4], sidewalk: 1.2, lanes: 2, swStyle: "red", crosswalkA: false, signalA: false, signalB: false }, // [벽산] 상가 뒷길
+  { a: [146.8, 402.9], b: [207.7, 442.1], width: 13, curve: [194.2, 427.2], sidewalk: 2.4, lanes: 2, swStyle: "twotone", signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로55길
+  { a: [207.7, 442.1], b: [247.6, 473.7], width: 13, curve: [221.1, 456.9], sidewalk: 2.4, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, signalB: false }, // [벽산] 독서당로55길
+  { a: [247.6, 473.7], b: [261.5, 555.9], width: 13, curve: [257.6, 524.7], sidewalk: 3.2, lanes: 2, swStyle: "twotone", signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로55길2
+  { a: [261.5, 555.9], b: [280.9, 611.3], width: 13, curve: [265.5, 587.1], sidewalk: 3.2, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로55길2
+  { a: [280.9, 611.3], b: [311.9, 657.5], width: 13, curve: [296.3, 635.5], sidewalk: 3.2, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로55길2
+  { a: [311.9, 657.5], b: [333, 724.8], width: 13, curve: [327.5, 679.5], sidewalk: 3.2, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, signalB: false }, // [벽산] 독서당로55길2
+  { a: [333, 724.8], b: [350.1, 758], width: 13, curve: [336.9, 745.3], sidewalk: 3.2, lanes: 2, swStyle: "twotone", signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로55길3
+  { a: [350.1, 758], b: [390.1, 792.9], width: 13, curve: [363.3, 770.7], sidewalk: 3.2, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로55길3
+  { a: [390.1, 792.9], b: [436, 832.5], width: 13, curve: [417, 815.1], sidewalk: 3.2, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로55길3
+  { a: [436, 832.5], b: [483, 873], width: 13, curve: [455, 850], sidewalk: 3.2, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, signalB: false }, // [벽산] 독서당로55길3
+  { a: [607, 966], b: [599.5, 941.5], width: 7, curve: [606, 951], sidewalk: 1.6, lanes: 1, swStyle: "twotone", oneway: 1, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 55길 고가 밑 차로
+  { a: [599.5, 941.5], b: [583, 921.5], width: 7, curve: [593, 932], sidewalk: 1.6, lanes: 1, swStyle: "twotone", oneway: 1, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 55길 고가 밑 차로
+  { a: [583, 921.5], b: [562.5, 902.5], width: 7, curve: [573, 911], sidewalk: 1.6, lanes: 1, swStyle: "twotone", oneway: 1, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 55길 고가 밑 차로
+  { a: [562.5, 902.5], b: [537, 889], width: 7, curve: [552, 894], sidewalk: 1.6, lanes: 1, swStyle: "twotone", oneway: 1, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 55길 고가 밑 차로
+  { a: [537, 889], b: [511, 881], width: 7, curve: [522, 884], sidewalk: 1.6, lanes: 1, swStyle: "twotone", oneway: 1, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 55길 고가 밑 차로
+  { a: [511, 881], b: [483, 873], width: 7, curve: [500, 878], sidewalk: 1.6, lanes: 1, swStyle: "twotone", oneway: 1, crosswalkA: false, signalA: false, signalB: false }, // [벽산] 55길 고가 밑 차로
+  { a: [483, 873], b: [520.5, 907], width: 7, curve: [506, 895], sidewalk: 1.6, lanes: 1, swStyle: "twotone", oneway: 1, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 55길 남쪽 차로
+  { a: [520.5, 907], b: [549, 932], width: 7, curve: [535, 919], sidewalk: 1.6, lanes: 1, swStyle: "twotone", oneway: 1, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 55길 남쪽 차로
+  { a: [549, 932], b: [576.5, 958], width: 7, curve: [563, 945], sidewalk: 1.6, lanes: 1, swStyle: "twotone", oneway: 1, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 55길 남쪽 차로
+  { a: [576.5, 958], b: [601, 979.5], width: 7, curve: [590, 971], sidewalk: 1.6, lanes: 1, swStyle: "twotone", oneway: 1, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 55길 남쪽 차로
+  { a: [601, 979.5], b: [630, 994], width: 7, curve: [612, 988], sidewalk: 1.6, lanes: 1, swStyle: "twotone", oneway: 1, crosswalkA: false, signalA: false, signalB: false }, // [벽산] 55길 남쪽 차로
+  { a: [607, 966], b: [655, 1021], width: 14, curve: [630, 994], sidewalk: 3, lanes: 2, swStyle: "twotone", signalA: false }, // [벽산] 독서당로55길 끝
+  { a: [205.7, 655.9], b: [247.4, 677.9], width: 9, curve: [230.6, 664.1], sidewalk: 1.8, lanes: 2, swStyle: "twotone", signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로51길
+  { a: [247.4, 677.9], b: [280.2, 706], width: 9, curve: [264.2, 691.6], sidewalk: 1.8, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로51길
+  { a: [280.2, 706], b: [333, 724.8], width: 9, curve: [296.1, 720.3], sidewalk: 1.8, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, signalB: false }, // [벽산] 독서당로51길
+  { a: [77.6, -126.1], b: [97.5, -101], width: 7.5, curve: [94, -114], sidewalk: 1.8, lanes: 1, swStyle: "twotone", signalA: false, crosswalkB: false, signalB: false }, // [벽산] 난계로 옆길
+  { a: [97.5, -101], b: [101.8, -71.5], width: 7.5, curve: [101, -88], sidewalk: 1.8, lanes: 1, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 난계로 옆길
+  { a: [101.8, -71.5], b: [102.8, -37.5], width: 7.5, curve: [102.5, -55], sidewalk: 1.8, lanes: 1, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 난계로 옆길
+  { a: [102.8, -37.5], b: [104.5, -4], width: 7.5, curve: [103, -20], sidewalk: 1.8, lanes: 1, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 난계로 옆길
+  { a: [104.5, -4], b: [109.8, 24], width: 7.5, curve: [106, 12], sidewalk: 1.8, lanes: 1, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 난계로 옆길
+  { a: [109.8, 24], b: [117, 47], width: 7.5, curve: [113.5, 36], sidewalk: 1.8, lanes: 1, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 난계로 옆길
+  { a: [117, 47], b: [121.2, 71.5], width: 7.5, curve: [120.5, 58], sidewalk: 1.8, lanes: 1, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 난계로 옆길
+  { a: [121.2, 71.5], b: [121.8, 98.5], width: 7.5, curve: [122, 85], sidewalk: 1.8, lanes: 1, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 난계로 옆길
+  { a: [121.8, 98.5], b: [120.5, 126], width: 7.5, curve: [121.5, 112], sidewalk: 1.8, lanes: 1, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 난계로 옆길
+  { a: [120.5, 126], b: [119, 153], width: 7.5, curve: [119.5, 140], sidewalk: 1.8, lanes: 1, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 난계로 옆길
+  { a: [119, 153], b: [118.5, 179], width: 7.5, curve: [118.5, 166], sidewalk: 1.8, lanes: 1, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 난계로 옆길
+  { a: [118.5, 179], b: [120.2, 203], width: 7.5, curve: [118.5, 192], sidewalk: 1.8, lanes: 1, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 난계로 옆길
+  { a: [120.2, 203], b: [125, 225], width: 7.5, curve: [122, 214], sidewalk: 1.8, lanes: 1, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 난계로 옆길
+  { a: [125, 225], b: [133.5, 249], width: 7.5, curve: [128, 236], sidewalk: 1.8, lanes: 1, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 난계로 옆길
+  { a: [133.5, 249], b: [143, 275], width: 7.5, curve: [139, 262], sidewalk: 1.8, lanes: 1, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 난계로 옆길
+  { a: [143, 275], b: [146.5, 298], width: 7.5, curve: [147, 288], sidewalk: 1.8, lanes: 1, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 난계로 옆길
+  { a: [146.5, 298], b: [130.7, 325.8], width: 7.5, curve: [146, 308], sidewalk: 1.8, lanes: 1, swStyle: "twotone", crosswalkA: false, signalA: false, signalB: false }, // [벽산] 난계로 옆길
+  { a: [308.5, 1135.3], b: [413.5, 1158], width: 30, curve: [380, 1158], sidewalk: 7, lanes: 8, swStyle: "twotone", signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로
+  { a: [413.5, 1158], b: [476, 1138.5], width: 30, curve: [447, 1158], sidewalk: 7, lanes: 8, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로
+  { a: [476, 1138.5], b: [540, 1096.5], width: 30, curve: [505, 1119], sidewalk: 7, lanes: 8, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로
+  { a: [540, 1096.5], b: [655, 1021], width: 30, curve: [575, 1074], sidewalk: 7, lanes: 8, swStyle: "twotone", crosswalkA: false, signalA: false }, // [벽산] 독서당로
+  { a: [655, 1021], b: [702, 990], width: 30, sidewalk: 7, lanes: 8, swStyle: "twotone", signalB: false }, // [벽산] 독서당로2
+  { a: [702, 990], b: [790, 932], width: 30, curve: [760, 952], sidewalk: 7, lanes: 8, swStyle: "twotone", signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로3
+  { a: [790, 932], b: [855, 889], width: 30, curve: [820, 912], sidewalk: 7, lanes: 8, swStyle: "twotone", crosswalkA: false, signalA: false }, // [벽산] 독서당로3
+  { a: [855, 889], b: [922.5, 846], width: 30, curve: [900, 860], sidewalk: 7, lanes: 8, swStyle: "twotone", crosswalkB: false, signalB: false }, // [벽산] 독서당로4
+  { a: [922.5, 846], b: [968.5, 813], width: 30, curve: [945, 832], sidewalk: 7, lanes: 8, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로4
+  { a: [968.5, 813], b: [1012, 772], width: 30, curve: [992, 794], sidewalk: 7, lanes: 8, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로4
+  { a: [1012, 772], b: [1047.5, 727], width: 30, curve: [1032, 750], sidewalk: 7, lanes: 8, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로4
+  { a: [1047.5, 727], b: [1075, 679.5], width: 30, curve: [1063, 704], sidewalk: 7, lanes: 8, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로4
+  { a: [1075, 679.5], b: [1097, 630], width: 30, curve: [1087, 655], sidewalk: 7, lanes: 8, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로4
+  { a: [1097, 630], b: [1119, 562.5], width: 30, curve: [1107, 605], sidewalk: 7, lanes: 8, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로4
+  { a: [1119, 562.5], b: [1144.5, 460], width: 30, curve: [1131, 520], sidewalk: 7, lanes: 8, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로4
+  { a: [1144.5, 460], b: [1177, 309.4], width: 30, curve: [1158, 400], sidewalk: 7, lanes: 8, swStyle: "twotone", crosswalkA: false, signalA: false }, // [벽산] 독서당로4
+  { a: [413.6, 43.9], b: [426.5, 106.5], width: 9, curve: [420, 85], sidewalk: 2.4, lanes: 2, swStyle: "twotone", signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로63길
+  { a: [426.5, 106.5], b: [442.5, 144], width: 9, curve: [433, 128], sidewalk: 2.4, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로63길
+  { a: [442.5, 144], b: [463, 170], width: 9, curve: [452, 160], sidewalk: 2.4, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로63길
+  { a: [463, 170], b: [486, 189.5], width: 9, curve: [474, 180], sidewalk: 2.4, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로63길
+  { a: [486, 189.5], b: [504.5, 212.5], width: 9, curve: [498, 199], sidewalk: 2.4, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로63길
+  { a: [504.5, 212.5], b: [523, 248], width: 9, curve: [511, 226], sidewalk: 2.4, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로63길
+  { a: [523, 248], b: [544.5, 286.5], width: 9, curve: [535, 270], sidewalk: 2.4, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로63길
+  { a: [544.5, 286.5], b: [566, 319], width: 9, curve: [554, 303], sidewalk: 2.4, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, signalB: false }, // [벽산] 독서당로63길
+  { a: [566, 319], b: [593.5, 328], width: 10, curve: [582, 325], sidewalk: 2.4, lanes: 2, swStyle: "twotone", signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로63길 동쪽
+  { a: [593.5, 328], b: [617.5, 332.5], width: 10, curve: [605, 331], sidewalk: 2.4, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로63길 동쪽
+  { a: [617.5, 332.5], b: [648, 336], width: 10, curve: [630, 334], sidewalk: 2.4, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, signalB: false }, // [벽산] 독서당로63길 동쪽
+  { a: [648, 336], b: [677, 305], width: 10, curve: [664, 318], sidewalk: 3, lanes: 2, swStyle: "twotone", signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로63길 동쪽2
+  { a: [677, 305], b: [752.9, 245.1], width: 10, curve: [690, 292], sidewalk: 3, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, signalB: false }, // [벽산] 독서당로63길 동쪽2
+  { a: [566, 319], b: [577, 370], width: 7, curve: [572, 352], sidewalk: 1.6, lanes: 1, swStyle: "twotone", signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로57가길
+  { a: [577, 370], b: [587, 400], width: 7, curve: [582, 388], sidewalk: 1.6, lanes: 1, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로57가길
+  { a: [587, 400], b: [595.5, 426], width: 7, curve: [592, 412], sidewalk: 1.6, lanes: 1, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로57가길
+  { a: [595.5, 426], b: [599, 453], width: 7, curve: [599, 440], sidewalk: 1.6, lanes: 1, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로57가길
+  { a: [599, 453], b: [598.5, 475], width: 7, curve: [599, 466], sidewalk: 1.6, lanes: 1, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로57가길
+  { a: [598.5, 475], b: [597, 493], width: 7, curve: [598, 484], sidewalk: 1.6, lanes: 1, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로57가길
+  { a: [597, 493], b: [597, 512], width: 7, curve: [596, 502], sidewalk: 1.6, lanes: 1, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로57가길
+  { a: [597, 512], b: [602, 530], width: 7, curve: [598, 522], sidewalk: 1.6, lanes: 1, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로57가길
+  { a: [602, 530], b: [611.5, 548], width: 7, curve: [606, 538], sidewalk: 1.6, lanes: 1, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로57가길
+  { a: [611.5, 548], b: [624.5, 566.5], width: 7, curve: [617, 558], sidewalk: 1.6, lanes: 1, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로57가길
+  { a: [624.5, 566.5], b: [642, 581.5], width: 7, curve: [632, 575], sidewalk: 1.6, lanes: 1, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로57가길
+  { a: [642, 581.5], b: [660, 595], width: 7, curve: [652, 588], sidewalk: 1.6, lanes: 1, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로57가길
+  { a: [660, 595], b: [671.5, 616], width: 7, curve: [668, 602], sidewalk: 1.6, lanes: 1, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로57가길
+  { a: [671.5, 616], b: [675.5, 645], width: 7, curve: [675, 630], sidewalk: 1.6, lanes: 1, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로57가길
+  { a: [675.5, 645], b: [678, 676], width: 7, curve: [676, 660], sidewalk: 1.6, lanes: 1, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로57가길
+  { a: [678, 676], b: [685, 704], width: 7, curve: [680, 692], sidewalk: 1.6, lanes: 1, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로57가길
+  { a: [685, 704], b: [697, 738], width: 7, curve: [690, 716], sidewalk: 1.6, lanes: 1, swStyle: "twotone", crosswalkA: false, signalA: false, signalB: false }, // [벽산] 독서당로57가길
+  { a: [648, 336], b: [661, 385], width: 9, curve: [653, 365], sidewalk: 2, lanes: 2, swStyle: "twotone", signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로57길 북쪽
+  { a: [661, 385], b: [675, 423.5], width: 9, curve: [669, 405], sidewalk: 2, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로57길 북쪽
+  { a: [675, 423.5], b: [687, 461], width: 9, curve: [681, 442], sidewalk: 2, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로57길 북쪽
+  { a: [687, 461], b: [698.5, 494], width: 9, curve: [693, 480], sidewalk: 2, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로57길 북쪽
+  { a: [698.5, 494], b: [711.5, 524], width: 9, curve: [704, 508], sidewalk: 2, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로57길 북쪽
+  { a: [711.5, 524], b: [720, 551], width: 9, curve: [719, 540], sidewalk: 2, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로57길 북쪽
+  { a: [720, 551], b: [718.5, 576], width: 9, curve: [721, 562], sidewalk: 2, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로57길 북쪽
+  { a: [718.5, 576], b: [713.5, 607.5], width: 9, curve: [716, 590], sidewalk: 2, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로57길 북쪽
+  { a: [713.5, 607.5], b: [709, 642.5], width: 9, curve: [711, 625], sidewalk: 2, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로57길 북쪽
+  { a: [709, 642.5], b: [704.5, 680], width: 9, curve: [707, 660], sidewalk: 2, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로57길 북쪽
+  { a: [704.5, 680], b: [697, 738], width: 9, curve: [702, 700], sidewalk: 2, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, signalB: false }, // [벽산] 독서당로57길 북쪽
+  { a: [697, 738], b: [694.5, 795], width: 9, curve: [698, 780], sidewalk: 2, lanes: 2, swStyle: "twotone", signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로57길
+  { a: [694.5, 795], b: [683, 824], width: 9, curve: [691, 810], sidewalk: 2, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로57길
+  { a: [683, 824], b: [666, 852], width: 9, curve: [675, 838], sidewalk: 2, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로57길
+  { a: [666, 852], b: [651.5, 878], width: 9, curve: [657, 866], sidewalk: 2, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로57길
+  { a: [651.5, 878], b: [642.5, 905], width: 9, curve: [646, 890], sidewalk: 2, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로57길
+  { a: [642.5, 905], b: [638.5, 932], width: 9, curve: [639, 920], sidewalk: 2, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로57길
+  { a: [638.5, 932], b: [641, 954], width: 9, curve: [638, 944], sidewalk: 2, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로57길
+  { a: [641, 954], b: [652, 972], width: 9, curve: [644, 964], sidewalk: 2, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 독서당로57길
+  { a: [652, 972], b: [702, 990], width: 9, curve: [660, 980], sidewalk: 2, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, signalB: false }, // [벽산] 독서당로57길
+  { a: [855, 889], b: [814, 865], width: 12, curve: [826, 872], sidewalk: 3, lanes: 2, swStyle: "twotone", crosswalkB: false, signalB: false }, // [벽산] 신동아 단지 정문길
+  { a: [814, 865], b: [790, 832], width: 12, curve: [802, 858], sidewalk: 3, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, signalB: false }, // [벽산] 신동아 단지 정문길
+  { a: [790, 832], b: [788, 765], width: 10, curve: [788, 790], sidewalk: 2.4, lanes: 2, swStyle: "twotone", signalA: false, crosswalkB: false, signalB: false }, // [벽산] 신동아 단지길 동쪽
+  { a: [788, 765], b: [790, 715], width: 10, curve: [788, 740], sidewalk: 2.4, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 신동아 단지길 동쪽
+  { a: [790, 715], b: [794.5, 670], width: 10, curve: [792, 690], sidewalk: 2.4, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 신동아 단지길 동쪽
+  { a: [794.5, 670], b: [812, 610], width: 10, curve: [797, 650], sidewalk: 2.4, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, signalB: false }, // [벽산] 신동아 단지길 동쪽
+  { a: [790, 832], b: [767, 825], width: 9, curve: [772, 838], sidewalk: 2, lanes: 2, swStyle: "twotone", signalA: false, crosswalkB: false, signalB: false }, // [벽산] 신동아 단지길 서쪽
+  { a: [767, 825], b: [761.5, 791], width: 9, curve: [762, 812], sidewalk: 2, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 신동아 단지길 서쪽
+  { a: [761.5, 791], b: [764, 740], width: 9, curve: [761, 770], sidewalk: 2, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 신동아 단지길 서쪽
+  { a: [764, 740], b: [770, 682.5], width: 9, curve: [767, 710], sidewalk: 2, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 신동아 단지길 서쪽
+  { a: [770, 682.5], b: [776.5, 637.5], width: 9, curve: [773, 655], sidewalk: 2, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 신동아 단지길 서쪽
+  { a: [776.5, 637.5], b: [787.5, 614], width: 9, curve: [780, 620], sidewalk: 2, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 신동아 단지길 서쪽
+  { a: [787.5, 614], b: [812, 610], width: 9, curve: [795, 608], sidewalk: 2, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, signalB: false }, // [벽산] 신동아 단지길 서쪽
+  { a: [772, 838], b: [733, 871], width: 8, curve: [748, 866], sidewalk: 1.6, lanes: 2, swStyle: "twotone", signalA: false, crosswalkB: false, signalB: false }, // [벽산] 신동아 놀이터 둘레길
+  { a: [733, 871], b: [706, 885], width: 8, curve: [718, 876], sidewalk: 1.6, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 신동아 놀이터 둘레길
+  { a: [706, 885], b: [694, 902], width: 8, curve: [694, 894], sidewalk: 1.6, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 신동아 놀이터 둘레길
+  { a: [694, 902], b: [703, 915], width: 8, curve: [694, 910], sidewalk: 1.6, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 신동아 놀이터 둘레길
+  { a: [703, 915], b: [726, 912.5], width: 8, curve: [712, 920], sidewalk: 1.6, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 신동아 놀이터 둘레길
+  { a: [726, 912.5], b: [759, 894.5], width: 8, curve: [740, 905], sidewalk: 1.6, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 신동아 놀이터 둘레길
+  { a: [759, 894.5], b: [802, 858], width: 8, curve: [778, 884], sidewalk: 1.6, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, signalB: false }, // [벽산] 신동아 놀이터 둘레길
+  { a: [511.5, 860.5], b: [522, 880], width: 12, curve: [516, 872], lanes: 2, bridge: true, noPier: true, girder: "#8f8b82", deckA: -14.2, deckB: -14.23, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 남문 고가
+  { a: [522, 880], b: [537, 897.5], width: 12, curve: [528, 888], lanes: 2, bridge: true, noPier: true, girder: "#8f8b82", deckA: -14.23, deckB: -14.33, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 남문 고가
+  { a: [537, 897.5], b: [556.5, 917], width: 12, curve: [546, 907], lanes: 2, bridge: true, noPier: true, girder: "#8f8b82", deckA: -14.33, deckB: -14.57, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 남문 고가
+  { a: [556.5, 917], b: [577.5, 937.5], width: 12, curve: [567, 927], lanes: 2, bridge: true, noPier: true, girder: "#8f8b82", deckA: -14.57, deckB: -15.24, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 남문 고가
+  { a: [577.5, 937.5], b: [607, 966], width: 12, curve: [588, 948], lanes: 2, bridge: true, noPier: true, girder: "#8f8b82", deckA: -15.24, deckB: -16.2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [벽산] 남문 고가
 ];
 
 // ── 가로수(TREES) ──
@@ -3302,8 +3302,8 @@ export const PARKS = [
   { id: 902, name: "이촌 서측 한강공원", pts: [[-7700, 6190], [-8100, 6030], [-8760, 5770], [-9700, 5810], [-9700, 5865], [-8760, 5820], [-8100, 6085], [-7700, 6250]] },
   { id: 903, name: "반포 한강공원", pts: [[-4550, 7920], [-3680, 7540], [-2900, 7000], [-2820, 7080], [-3620, 7640], [-4500, 8040]] },
   { id: 960, name: "용산역 앞 공원", pts: [[-8052, 4549], [-7966, 4634], [-8024, 4724], [-8106, 4626]] },
-  { id: 970, name: "대현산장미원", pts: [[584.5, 377.1], [586.8, 386], [597.5, 415.6], [600.5, 426.8], [602.7, 438.2], [603.6, 449.4], [603.6, 464.4], [601.3, 505.3], [602.4, 516.3], [605.3, 526], [617.8, 549.5], [627.1, 562.3], [637.4, 572.3], [654.9, 584.8], [664.2, 592.5], [668.6, 597.7], [671.9, 603.3], [675.6, 607.3], [684.4, 646.8], [702, 647], [707.8, 604.3], [713.5, 568], [714.2, 557.1], [713.3, 547.6], [709.4, 534.4], [696.8, 505.9], [688.3, 484.1], [666.7, 418], [653.2, 381.5], [648.3, 365.9], [607.1, 358.6]] }, // [벽산]
-  { id: 971, name: "독서당공원", pts: [[585.4, 560.7], [597.6, 609.9], [597.6, 652.9], [608.6, 699.9], [616.6, 750], [621.6, 809], [619.6, 872.1], [612.6, 944], [617.8, 958.4], [617.7, 959.6], [615.8, 961.5], [622, 969], [641.4, 972.6], [641.9, 972], [641.2, 968.4], [637.5, 961.8], [635.1, 955.7], [632.6, 941.8], [632.7, 926.5], [635.6, 907.7], [640.4, 889.7], [646.7, 873.8], [655.1, 858], [678.7, 819.2], [683.1, 810.2], [686.5, 801.1], [689, 791.7], [690.5, 778.3], [691.2, 735.3], [678.7, 700.5], [675.5, 689.2], [672.4, 668], [670.5, 639.4], [669.2, 628.1], [666, 613.8], [661.7, 604.2], [658.6, 600.2], [654.8, 596.7], [632.7, 580.6], [623.2, 572], [613.2, 559.7], [603.5, 543.2], [602.8, 543.3]] }, // [벽산]
+  { id: 970, name: "대현산장미원", pts: [[584.7, 379.7], [597, 413.7], [600.5, 426.8], [602.7, 438.2], [603.6, 449.4], [603.6, 464.4], [601.3, 505.3], [602.4, 516.3], [605.3, 526], [617.8, 549.5], [627.1, 562.3], [637.4, 572.3], [654.9, 584.8], [664.2, 592.5], [668.6, 597.7], [671.9, 603.3], [675.6, 607.3], [684.4, 646.8], [702, 647], [707.8, 604.3], [713.5, 568], [714.2, 557.1], [713.3, 547.6], [709.4, 534.4], [696.8, 505.9], [688.3, 484.1], [666.7, 418], [653.2, 381.5], [648.3, 365.9], [607.1, 358.6], [584.4, 377.2]] }, // [벽산]
+  { id: 971, name: "독서당공원", pts: [[632.6, 948], [633.2, 947.4], [632.4, 931.8], [633.9, 917.5], [637.6, 899.6], [642.3, 884.2], [646.7, 873.8], [653, 861.7], [679.7, 817.4], [683.8, 808.4], [687.6, 797.4], [689.7, 787.2], [690.7, 774.8], [691.2, 735.3], [678.7, 700.5], [675.5, 689.1], [672.4, 668], [669.5, 630], [666.9, 617.1], [663.7, 607.9], [661, 603.1], [656.9, 598.5], [648.1, 591.4], [632.7, 580.6], [623.1, 571.9], [613.2, 559.7], [603.1, 543.2], [585.3, 561.1], [597.6, 609.9], [597.6, 652.9], [608.6, 699.9], [616.6, 750], [621.6, 809], [619.6, 872.1], [612.6, 943.9], [614.4, 948]] }, // [벽산]
   { id: 972, name: "대현산", pts: [[366, 96], [386, 139], [396, 190], [397.9, 231.3], [440.1, 242.4], [478.3, 257.6], [492.5, 299.7], [506.6, 329.9], [521.5, 373.6], [546.3, 397.5], [562.6, 410.2], [567.6, 459.9], [576.6, 494.9], [578.6, 534.9], [584.9, 559.9], [585.8, 560.3], [602.8, 543.2], [594.8, 524.8], [592.2, 511.1], [591.9, 497.7], [594.2, 465.6], [593.8, 442.9], [591.8, 430.7], [588.5, 418.2], [577.9, 389], [571.8, 368.7], [562.3, 325], [560.3, 323.1], [540.2, 292], [514.2, 245.4], [497, 212.1], [493.2, 206.2], [484.8, 197], [467.7, 182.9], [455.4, 171.8], [448, 163.5], [439.4, 151.5], [436, 148], [426.2, 125.3], [420, 108], [414.1, 83.5], [409.3, 58.1], [403.7, 54.6], [400.3, 50], [399.1, 45.9], [399.1, 35.3], [398.1, 28.9], [395.3, 21.7], [392, 16.8], [383.5, 9.1], [376.3, 4.9], [369.1, 1.5], [364.2, -2.6], [330, 0], [312.4, 5.9], [312.1, 6.5], [320, 36.1], [336, 62]] }, // [벽산]
   { id: 973, name: "대현산", pts: [[504, 194], [545, 272], [560.2, 299.6], [568, 310.8], [586, 318], [609.9, 324], [640.1, 319.9], [656, 299.8], [652, 60], [639.7, -61.7], [588, -44], [532, -22], [492, -8], [452, 2], [424, 6.2], [423.3, 12.6], [427.3, 26], [428.4, 40.7], [427.3, 49], [425.2, 52.7], [422.4, 55.9], [428, 84], [440, 124], [458, 154], [478, 172]] }, // [벽산]
 ];

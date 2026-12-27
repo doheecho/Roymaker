@@ -13,22 +13,22 @@ import { TOWN_LANES } from "./town_lanes.js?v=20270111a"; // 아파트 단지 �
 import * as MAP_DATA from "./map_data.js?v=20270111a";
 import { RIVERS, RIVER_BANK_ABOVE, RIVER_BED_BELOW } from "./river_data.js?v=20270111a";
 import { CG_PIECES, CG_PATHS } from "./cheonggye_data.js?v=20270111a"; // 청계천 산책로·화단·길가 땅
-import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D, isElevatedRoad, roadOneway } from "./road_markings.js?v=20270110a";
-import { FENCE_TYPES, DEFAULT_FENCE_TYPE } from "./fence_types.js?v=20270110a";
+import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D, isElevatedRoad, roadOneway } from "./road_markings.js?v=20270110b";
+import { FENCE_TYPES, DEFAULT_FENCE_TYPE } from "./fence_types.js?v=20270110b";
 import { TERRAIN_ALIGN, TERRAIN_GLB_FILE, TERRAIN_EXTRA_GLB_FILES } from "./terrain_align.js?v=20261227c";
 import * as TS from "./terrain_shapes.js?v=20261228a";
 import { BG_HOUSES, BG_HOUSE_TINTS } from "./bg_houses_data.js?v=20261207a";
 import { buildBgHouses, bakeGlbGeometry } from "./bg_houses.js?v=20261212b";
 import { createCityFill } from "./city_fill.js?v=20270111a";
-import { PALACE_GARDEN } from "./palace_garden.js?v=20270110a"; // 경복궁 경내 나무·관목 자리
+import { PALACE_GARDEN } from "./palace_garden.js?v=20270110b"; // 경복궁 경내 나무·관목 자리
 import { createWalkCollision } from "./walk_collision.js?v=20270105b";
 import { createGlbSurface } from "./glb_surface.js?v=20270105b";
-import { buildAptComplexes, getLowAptKit } from "./apt_complexes.js?v=20270110a";
-import * as RAIL from "./railway.js?v=20270110a";
-import { createTrainSystem, TRAIN_MODEL_SCALE } from "./trains.js?v=20270110a";
-import { createRailCrossingSystem } from "./rail_crossings.js?v=20270110a";
+import { buildAptComplexes, getLowAptKit } from "./apt_complexes.js?v=20270110b";
+import * as RAIL from "./railway.js?v=20270110b";
+import { createTrainSystem, TRAIN_MODEL_SCALE } from "./trains.js?v=20270110b";
+import { createRailCrossingSystem } from "./rail_crossings.js?v=20270110b";
 import { placeWalks } from "./glb_walks.js?v=20261224b";
-import { TOWN_BOXES, HANJIN_EDGE, hanjinWeight, hanjinGroundY, hanjinOuterY, hanjinInside, hanjinOutline, townEdgeHit, townFloorY, geumbukRegion } from "./hanjin_ground.js?v=20270110a"; // 행당한진타운·행당대림아파트 둘레 땅 높이
+import { TOWN_BOXES, HANJIN_EDGE, hanjinWeight, hanjinGroundY, hanjinOuterY, hanjinInside, hanjinOutline, townEdgeHit, townFloorY, geumbukRegion } from "./hanjin_ground.js?v=20270110b"; // 행당한진타운·행당대림아파트 둘레 땅 높이
 
 let bgHouseSystem = null;
 let cityFill = null; // 캐릭터 주변을 실제 성동구처럼 자동으로 채우는 시스템(city_fill.js)
@@ -963,8 +963,8 @@ async function buildStaticScene() {
     bgHouses: bgHouseSystem,
     getTerrainY,
     worldScale: WORLD_SCALE,
-    landuseUrl: "img/landuse_seoul.png?v=20270110a",
-    landuseMetaUrl: "img/landuse_seoul.json?v=20270110a",
+    landuseUrl: "img/landuse_seoul.png?v=20270110b",
+    landuseMetaUrl: "img/landuse_seoul.json?v=20270110b",
     roads: ROAD_SEGMENTS.map((seg, i) => ({
       pts: roadPolyline(seg),
       w: seg.width,
