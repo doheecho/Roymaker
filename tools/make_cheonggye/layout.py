@@ -6,7 +6,8 @@ from shapely.geometry import Polygon, Point, LineString, box, MultiPolygon
 from shapely.ops import unary_union
 from shapely import prepared
 HERE = os.path.dirname(os.path.abspath(__file__))
-PPR, RX, RZ, S = 3.04, 653.9, -2765.1, 1.585          # S = 게임 배율(scaleRatio): 모델 1m = raw 1.585
+SHX, SHZ = 6.0, 20.3                                    # 2026-12-28 카카오맵 건물 윤곽과 대어 단지 전체를 동 4m·남 13m 옮김(옛 자리는 청계천로를 덮었다)
+PPR, RX, RZ, S = 3.04, 653.9 + SHX, -2765.1 + SHZ, 1.585          # S = 게임 배율(scaleRatio): 모델 1m = raw 1.585
 C = (1240, 900); K = 1 / PPR / S                       # 모델 원점(105동 가운데), px → 모델 m
 PLACE = (round(RX + C[0] / PPR, 2), round(RZ + C[1] / PPR, 2))
 A, B, D = -42.5, -38.5, -34.5                          # 106·107 단 / 정문길·103·105 단 / 101·102 단
@@ -18,7 +19,8 @@ raw2px = lambda x, z: ((x - RX) * PPR, (z - RZ) * PPR)
 px2raw = lambda x, y: (RX + x / PPR, RZ + y / PPR)
 _n = json.load(open(os.path.join(HERE, 'natural.json'))); _N = np.array(_n['h']).reshape(_n['nz'], _n['nx'])
 def nat(px, py):
-    x, z = px2raw(px, py); u = min(max((x - _n['x0']) / 4, 0), _n['nx'] - 1.001); v = min(max((z - _n['z0']) / 4, 0), _n['nz'] - 1.001)
+    x, z = px2raw(px, py); x -= SHX; z -= SHZ              # 높이는 GLB를 구울 때 쓴 옛 자리 값 그대로
+    u = min(max((x - _n['x0']) / 4, 0), _n['nx'] - 1.001); v = min(max((z - _n['z0']) / 4, 0), _n['nz'] - 1.001)
     i, j = int(u), int(v); p, q = u - i, v - j
     return (_N[j, i] * (1 - p) + _N[j, i + 1] * p) * (1 - q) + (_N[j + 1, i] * (1 - p) + _N[j + 1, i + 1] * p) * q
 SL = 0.24

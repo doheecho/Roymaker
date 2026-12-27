@@ -26,12 +26,13 @@ u, v = -T0 * 2, -S0 * 2; YOFF = round(BASE - float(LO2[v, u]), 2); print('원점
 i, e = seg('PLACES'); old = re.search(r'\{ id: (\d+),[^\n]*place_청계벽산아파트\.glb', s[i:e]); pid = int(old.group(1)) if old else 426; old2 = re.search(r'\{ id: (\d+),[^\n]*place_청계벽산상가\.glb', s[i:e]); pid2 = int(old2.group(1)) if old2 else max(map(int, re.findall(r'\{ id: (\d+),', s[i:e]))) + 1
 edit('PLACES', lambda l: 'place_청계벽산' in l, [f'  {{ id: {pid}, name: "청계벽산아파트", floors: 1, type: "기타", x: {PLACE[0]}, z: {PLACE[1]}, y: {YOFF}, model: "models/place_청계벽산아파트.glb", rotationDeg: 0, scaleRatio: {S}, terrain: "baked" }}, // 단지 전체(101~110동·주차장·놀이터·관리사무소) — tools/make_cheonggye',
     f'  {{ id: {pid2}, name: "청계벽산상가", floors: 1, type: "기타", x: {PLACE[0]}, z: {PLACE[1]}, y: {YOFF}, noLabel: true, model: "models/place_청계벽산상가.glb", rotationDeg: 0, scaleRatio: {S}, terrain: "baked" }}, // 상가 세 곳(위 단지와 같은 자리) — 간판 그림은 cheonggye_shop_editor.html에서 바꾼다'])
-E0 = px2raw(578, 980); ON = (827.8, -2441.3)
+E0 = px2raw(578, 980); ON = (826.6, -2422.4)
 gate = f'  {{ a: [{r1(ON[0])}, {r1(ON[1])}], b: [{r1(E0[0])}, {r1(E0[1])}], width: 14, sidewalk: 0, townGate: true }}, // 청계벽산아파트 정문'
-N1 = px2raw(1496, 326); _q = lambda t: tuple((1 - t) ** 2 * p + 2 * t * (1 - t) * c + t * t * q for p, c, q in zip((975.3, -2611.3), (1149.2, -2648.9), (1271.4, -2765.8))); OR = min((_q(t / 200) for t in range(201)), key=lambda p: hypot(p[0] - N1[0] - 2, p[1] - N1[1]))
+N1 = px2raw(1472, 430); _q = lambda t: tuple((1 - t) ** 2 * p + 2 * t * (1 - t) * c + t * t * q for p, c, q in zip((1095.9, -2622.5), (1159.1, -2649.5), (1209.1, -2689.1))); OR = min((_q(t / 200) for t in range(201)), key=lambda p: hypot(p[0] - N1[0] - 2, p[1] - N1[1]))
 rear = f'  {{ a: [{r1(OR[0])}, {r1(OR[1])}], b: [{r1(N1[0])}, {r1(N1[1])}], width: 11, sidewalk: 0, townGate: true }}, // 청계벽산아파트 후문(청계천로)'
 def inroad(l):
     if '청계벽산아파트' in l: return True
+    if 'townGate' in l and re.search(r'b: \[(844|850|11[34]\d(\.\d)?), -2(4[234]|6[0-9])\d', l): return True   # 맵에디터로 저장해 주석이 사라진 옛 출입구
     m = re.search(r'a: \[(-?[\d.]+), (-?[\d.]+)\], b: \[(-?[\d.]+), (-?[\d.]+)\], width: ([\d.]+)', l)
     if not m: return False
     a, b, c, d, w = map(float, m.groups()); return w <= 6 and LineString([(a, b), (c, d)]).intersection(inner).length > 5
@@ -47,5 +48,5 @@ def D_(k, x, y): return R[k].line.project(Point(x, y))
 J1 = R['gate'].at(D_('gate', 990, 851))[0]; J2 = R['gate'].at(D_('gate', 1404, 752))[0]; J3 = R['mid'].at(D_('mid', 1018, 1040))[0]; J4 = R['east'].at(D_('east', 1402, 957))[0]
 g0 = [(E0[0], E0[1], 0)] + samp('gate', 60, D_('gate', 990, 851) - 12) + [J1]; lane(*g0); lane(J1, *samp('gate', D_('gate', 990, 851) + 12, D_('gate', 1404, 752) - 12), J2)
 lane(J1, *samp('mid', D_('mid', *J1) + 12, D_('mid', *J3) - 12), J3); lane(J3, at(1200, 1050), at(1380, 1050), J4); lane(J2, *samp('east', D_('east', *J2) + 10, D_('east', *J4) - 10), J4)
-rr = [(N1[0], N1[1], 0), (1472, 430), (1438, 474), (1424, 545), (1402, 590), (1388, 636), (1396, 690)]; lane(*rr, J2)
+rr = [(N1[0], N1[1], 0), (1438, 474), (1424, 545), (1402, 590), (1388, 636), (1396, 690)]; lane(*rr, J2)
 L[e:e] = add_; open(ROOT + 'town_lanes.js', 'w', encoding='utf8', newline='').write(nl.join(L)); print('차 길', len(add_))

@@ -219,9 +219,7 @@ qq=at(5526);d=np.array(gy)-np.array(gx);d=d/np.hypot(*d);g=lambda zz:[gx[0]+(zz-
 zS=C[ix(5526)][1]+qq['b']+7;zN=C[ix(5526)][1]-qq['a']-34
 hS=dem(ix(5526),qq['b']+7);hN=dem(ix(5526),-(qq['a']+34))
 road(gx,g(zS),28,8,lanes=6);road(g(zS),g(zN),28,8,lanes=6,bridge=True,deckA=round(float(hS),1),deckB=round(float(hN),1));road(g(zN),gn,28,8,lanes=6);road(gn,gy,25,15,lanes=6)
-# 청계벽산 단지 입구 — 옮긴 천변길에 다시 붙인다
-tg,_=cross('S',[(1146,-2657.9),(1138.1,-2623.7),(1131,-2593)]) if False else cross('S',[(1149,-2670.9),(1138.1,-2623.7)])
-OUT.append((tg,[1138.1,-2623.7],11,0,None,dict(townGate=True)))
+# 청계벽산 단지 입구는 tools/make_cheonggye/apply_map.py가 놓는다(이걸 돌린 뒤 한 번 돌릴 것)
 # 종로·을지로
 n1810=online(JR,[(-3950,-3050),(-3900,-2150)]);jn.append(n1810);road(n1810,(-3950,-3050),32,5,lanes=6)
 for a_,b_ in zip(J:=split(JR,jn),J[1:]): road(a_,b_,36,8,lanes=8)
