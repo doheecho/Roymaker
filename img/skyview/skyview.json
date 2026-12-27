@@ -2073,19 +2073,19 @@
  },
  "models/place_광화문광장블록.glb": {
   "file": "img/skyview/place_광화문광장블록.webp",
-  "hash": "f6f5b5daff",
-  "minX": -225.883,
+  "hash": "6fc49ade72",
+  "minX": -225.885,
   "minZ": -517.4,
-  "width": 482.056,
-  "depth": 920.943
+  "width": 481.14,
+  "depth": 907.9
  },
  "models/place_광화문광장블록_간판.glb": {
   "file": "img/skyview/place_광화문광장블록_간판.webp",
-  "hash": "17df88cf2f",
-  "minX": -155.131,
-  "minZ": -402.334,
-  "width": 283.278,
-  "depth": 788.253
+  "hash": "a8b774bab5",
+  "minX": -183.958,
+  "minZ": -403.166,
+  "width": 312.352,
+  "depth": 791.703
  },
  "models/place_광화문교보빌딩.glb": {
   "file": "img/skyview/place_광화문교보빌딩.webp",
