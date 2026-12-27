@@ -243,20 +243,48 @@ export function computeRoadMarkings(segs, midList = [], zones = []) {
     if (!r.seg.nodeB) ends.push({ i, which: "b", x: r.pts[n - 1][0], z: r.pts[n - 1][1], dx: -db.dx, dz: -db.dz });
   });
 
-  // 끝점들을 교차로 단위로 묶는다
-  const used = new Array(ends.length).fill(false);
+  // 끝점들을 교차로 단위로 묶는다 (공간 격자로 O(N²) → O(N) 가속)
+  const END_CELL = Math.max(JOIN_THRESH * 2, 32);
+  const endGrid = new Map();
+  const endCellKey = (ix, iz) => ix * 100003 + iz;
+  for (let k = 0; k < ends.length; k++) {
+    const ck = endCellKey(Math.floor(ends[k].x / END_CELL), Math.floor(ends[k].z / END_CELL));
+    let bucket = endGrid.get(ck);
+    if (!bucket) endGrid.set(ck, (bucket = []));
+    bucket.push(k);
+  }
+  const used = new Uint8Array(ends.length);
   const groups = [];
+  const endGroupIdx = new Map(); // e -> group index
+  const groupSegSets = []; // gi -> Set(seg index)
   for (let k = 0; k < ends.length; k++) {
     if (used[k]) continue;
-    const g = [ends[k]];
-    used[k] = true;
-    for (let m = k + 1; m < ends.length; m++) {
-      if (!used[m] && Math.hypot(ends[k].x - ends[m].x, ends[k].z - ends[m].z) < JOIN_THRESH) {
+    const ek = ends[k];
+    const g = [ek];
+    const gi = groups.length;
+    const segSet = new Set([ek.i]);
+    used[k] = 1;
+    endGroupIdx.set(ek, gi);
+    const gx = Math.floor(ek.x / END_CELL), gz = Math.floor(ek.z / END_CELL);
+    const cands = [];
+    for (let dx = -1; dx <= 1; dx++) {
+      for (let dz = -1; dz <= 1; dz++) {
+        const b = endGrid.get(endCellKey(gx + dx, gz + dz));
+        if (b) for (let bi = 0; bi < b.length; bi++) if (b[bi] > k && !used[b[bi]]) cands.push(b[bi]);
+      }
+    }
+    if (cands.length > 1) cands.sort((a, b) => a - b);
+    for (let ci = 0; ci < cands.length; ci++) {
+      const m = cands[ci];
+      if (!used[m] && Math.hypot(ek.x - ends[m].x, ek.z - ends[m].z) < JOIN_THRESH) {
         g.push(ends[m]);
-        used[m] = true;
+        used[m] = 1;
+        endGroupIdx.set(ends[m], gi);
+        segSet.add(ends[m].i);
       }
     }
     groups.push(g);
+    groupSegSets.push(segSet);
   }
 
   // arm i가 상대 길(방향 d, 반폭 h)의 가장자리를 벗어나는 데 필요한 거리
@@ -296,12 +324,43 @@ export function computeRoadMarkings(segs, midList = [], zones = []) {
     }
   }
 
-  // ② 도로 끝이 다른 도로의 "중간"에 닿는 T자 길
+  // ② 도로 끝이 다른 도로의 "중간"에 닿는 T자 길 (도로 선분 공간 격자로 O(E·N) → O(E) 가속)
+  const ROAD_CELL = 100;
+  const roadGrid = new Map();
+  for (let k = 0; k < info.length; k++) {
+    const rk = info[k];
+    if (rk.L < 1e-3) continue;
+    const pad = rk.half + 4;
+    const pts = rk.pts;
+    for (let pi = 0; pi < pts.length - 1; pi++) {
+      const ax = pts[pi][0], az = pts[pi][1], bx = pts[pi + 1][0], bz = pts[pi + 1][1];
+      const len = Math.hypot(bx - ax, bz - az);
+      const steps = Math.max(1, Math.ceil(len / (ROAD_CELL * 0.25)));
+      const halfStep = len / (steps * 2) + pad;
+      for (let s = 0; s < steps; s++) {
+        const mx = ax + ((bx - ax) * (s + 0.5)) / steps, mz = az + ((bz - az) * (s + 0.5)) / steps;
+        const ix0 = Math.floor((mx - halfStep) / ROAD_CELL), ix1 = Math.floor((mx + halfStep) / ROAD_CELL);
+        const iz0 = Math.floor((mz - halfStep) / ROAD_CELL), iz1 = Math.floor((mz + halfStep) / ROAD_CELL);
+        for (let ix = ix0; ix <= ix1; ix++) {
+          for (let iz = iz0; iz <= iz1; iz++) {
+            const ck = endCellKey(ix, iz);
+            let bucket = roadGrid.get(ck);
+            if (!bucket) roadGrid.set(ck, (bucket = []));
+            if (bucket[bucket.length - 1] !== k) bucket.push(k);
+          }
+        }
+      }
+    }
+  }
   for (const e of ends) {
     const ri = info[e.i];
-    const group = groups.find((g) => g.includes(e));
-    for (let k = 0; k < info.length; k++) {
-      if (k === e.i || group.some((o) => o.i === k)) continue;
+    const gi = endGroupIdx.get(e);
+    const groupSegs = groupSegSets[gi];
+    const bucket = roadGrid.get(endCellKey(Math.floor(e.x / ROAD_CELL), Math.floor(e.z / ROAD_CELL)));
+    if (!bucket) continue;
+    for (let bi = 0; bi < bucket.length; bi++) {
+      const k = bucket[bi];
+      if (k === e.i || groupSegs.has(k)) continue;
       const rk = info[k];
       if (rk.L < 1e-3 || !nearBox(rk, e.x, e.z, rk.half + 3)) continue;
       const near = nearestOnPolyline(rk.pts, rk.cum, [e.x, e.z]);
@@ -340,9 +399,7 @@ export function computeRoadMarkings(segs, midList = [], zones = []) {
     info.forEach((r, i) => {
       if (r.L < 1e-3) return;
       // 빠른 바운딩박스 제외
-      let rx0 = Infinity, rx1 = -Infinity, rz0 = Infinity, rz1 = -Infinity;
-      r.pts.forEach(([x, z]) => { rx0 = Math.min(rx0, x); rx1 = Math.max(rx1, x); rz0 = Math.min(rz0, z); rz1 = Math.max(rz1, z); });
-      if (rx1 < zx0 || rx0 > zx1 || rz1 < zz0 || rz0 > zz1) return;
+      if (r.x1 < zx0 || r.x0 > zx1 || r.z1 < zz0 || r.z0 > zz1) return;
 
       const steps = Math.max(8, Math.ceil(r.L / 0.75));
       let sFirst = -1, sLast = -1, allIn = true;
@@ -391,8 +448,8 @@ export function computeRoadMarkings(segs, midList = [], zones = []) {
   const junctionKeyOf = (e) => {
     const zk = endZoneKey.get(`${e.i}:${e.which}`);
     if (zk) return zk;
-    const gi = groups.findIndex((g) => g.includes(e));
-    return gi >= 0 && groups[gi].length >= 3 ? `g${gi}` : `t${e.i}${e.which}`;
+    const gi = endGroupIdx.get(e);
+    return gi != null && groups[gi].length >= 3 ? `g${gi}` : `t${e.i}${e.which}`;
   };
   for (const { e, clear, crossing } of endClear.values()) {
     const r = info[e.i];
