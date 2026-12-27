@@ -207,6 +207,14 @@
   "width": 18875.449,
   "depth": 25657.248
  },
+ "models/GameMap_ngii_edge.glb": {
+  "file": "img/skyview/GameMap_ngii_edge.webp",
+  "hash": "e7420d554f",
+  "minX": -26620,
+  "minZ": -19300.078,
+  "width": 44070.439,
+  "depth": 27716.174
+ },
  "models/GameMap_ngii_west.glb": {
   "file": "img/skyview/GameMap_ngii_west.webp",
   "hash": "c2a5bd1706",
