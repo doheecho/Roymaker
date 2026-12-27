@@ -21,4 +21,5 @@ export const TERRAIN_ALIGN = { scale: 1.2367, yScale: 0.641, offsetX: 227.09, of
 // 금호동 위성사진 위치는 예전 GameMap.glb 위성사진에 맞춰서 TERRAIN_ALIGN은 그대로다.
 export const TERRAIN_GLB_FILE = "models/GameMap_ngii.glb";
 // 2026-12-25: 서울역 서부(용산~여의도~영등포~상암~김포공항, 16.0×20.3km) NGII DEM 추가 지형 타일
-export const TERRAIN_EXTRA_GLB_FILES = ["models/GameMap_ngii_west.glb"];
+// 2026-12-28: 북쪽(중랑천 서울시계)·동쪽(한강 서울시계) 바깥 땅 — tools/make_riverside/edge_terrain.mjs
+export const TERRAIN_EXTRA_GLB_FILES = ["models/GameMap_ngii_west.glb", "models/GameMap_ngii_edge.glb"];
