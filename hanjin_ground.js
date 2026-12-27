@@ -10,14 +10,14 @@
 import { HANJIN_GROUND as D } from "./hanjin_ground_data.js?v=20261225g";
 import { DAELIM_GROUND } from "./daelim_ground_data.js?v=20261225g";
 import { KUKDONG_GROUND } from "./kukdong_ground_data.js?v=20261225g";
-import { CHEONGGYE_GROUND } from "./cheonggye_ground_data.js?v=20270115a"; // 청계벽산아파트
+import { CHEONGGYE_GROUND } from "./cheonggye_ground_data.js?v=20270116a"; // 청계벽산아파트
 
 import { NAMSAN_GROUND as N } from "./namsan_ground_data.js?v=20261226v"; // 남산 정상(N서울타워)
 import { SHILLA_GROUND as SL } from "./shilla_ground_data.js?v=20261227s"; // 신라호텔·장충체육관(부지 안쪽 + 둘레 장충단로·동호로)
-import { XI_GROUND as XG } from "./xi_ground_data.js?v=20270115a"; // 금호센트럴자이·하이리버 2단지·주민센터 블록(부지 안쪽 + 둘레 새 도로)
-import { BYEOKSAN_GROUND as BY } from "./byeoksan_ground_data.js?v=20270115a"; // 금호동 벽산아파트(도로로 나뉜 블록들 + 단지 안 도로 둘레)
+import { XI_GROUND as XG } from "./xi_ground_data.js?v=20270116a"; // 금호센트럴자이·하이리버 2단지·주민센터 블록(부지 안쪽 + 둘레 새 도로)
+import { BYEOKSAN_GROUND as BY } from "./byeoksan_ground_data.js?v=20270116a"; // 금호동 벽산아파트(도로로 나뉜 블록들 + 단지 안 도로 둘레)
 import { GEUMBUK_GROUND as B } from "./geumbuk_ground_data.js?v=20261225g"; // 금북초 블록
-import { GEUMHO_GROUND as GH } from "./geumho_ground_data.js?v=20270115a"; // 금호초·열린금호교육문화관 블록(부지 안쪽 + 금호산길·금호산12길 둘레)
+import { GEUMHO_GROUND as GH } from "./geumho_ground_data.js?v=20270116a"; // 금호초·열린금호교육문화관 블록(부지 안쪽 + 금호산길·금호산12길 둘레)
 import { BANYAN_BOX, banyanInside, banyanGroundY, banyanRegion } from "./banyan_ground.js?v=20261225a"; // 반얀트리 서울 둘레(비탈·길 높이)
 import { HYATT_BOX, hyattInside, hyattGroundY, hyattRegion } from "./hyatt_ground.js?v=20261227a"; // 그랜드 하얏트 서울 둘레(비탈·길 높이)
 
@@ -164,16 +164,21 @@ export const hanjinInside = (x, z) => bitAt(M, x, z) || !!innerAt(x, z) || geumb
 export const hanjinOutline = (x, z) => bitAt(FULL, x, z) || INNER.some((t) => t.outline(x, z)) || geumbukInside(x, z) || inGeumho(x, z); // 단지 GLB 둘레 전체
 // 바깥길 보도가 단지 둘레선에 닿는 자리: p→q(raw) 선분이 처음 둘레선과 만나는 비율(0~1), 안 만나면 null
 const EDGES = [HJ_BOX && HANJIN_EDGE, ...INNER.flatMap((t) => [t.edge, ...t.rings]), GB_BOX && B.edge, GH_BOX && GH.edge].filter(Boolean);
+const EDGE_BOX = EDGES.map((P) => P.reduce((b, q) => [Math.min(b[0], q[0]), Math.min(b[1], q[1]), Math.max(b[2], q[0]), Math.max(b[3], q[1])], [Infinity, Infinity, -Infinity, -Infinity]));
 export function townEdgeHit(px, pz, qx, qz) {
   const x0 = Math.min(px, qx), x1 = Math.max(px, qx), z0 = Math.min(pz, qz), z1 = Math.max(pz, qz), dx = qx - px, dz = qz - pz;
   let best = null;
-  for (const P of EDGES) for (let i = 0, n = P.length; i < n; i++) {
+  for (let e = 0; e < EDGES.length; e++) {
+    const P = EDGES[e], B = EDGE_BOX[e];
+    if (x1 < B[0] || x0 > B[2] || z1 < B[1] || z0 > B[3]) continue;
+    for (let i = 0, n = P.length; i < n; i++) {
     const a = P[i], b = P[(i + 1) % n];
     if ((a[0] < x0 && b[0] < x0) || (a[0] > x1 && b[0] > x1) || (a[1] < z0 && b[1] < z0) || (a[1] > z1 && b[1] > z1)) continue;
     const ex = b[0] - a[0], ez = b[1] - a[1], d = dx * ez - dz * ex;
     if (Math.abs(d) < 1e-9) continue;
     const t = ((a[0] - px) * ez - (a[1] - pz) * ex) / d, u = ((a[0] - px) * dz - (a[1] - pz) * dx) / d;
     if (t >= 0 && t <= 1 && u >= 0 && u <= 1 && (best === null || t < best)) best = t;
+    }
   }
   return best;
 }
