@@ -2705,11 +2705,11 @@
  },
  "models/place_금호벽산단지.glb": {
   "file": "img/skyview/place_금호벽산단지.webp",
-  "hash": "a1156a663d",
+  "hash": "02cba8ac9c",
   "minX": -186.535,
   "minZ": -302.559,
-  "width": 350.081,
-  "depth": 680.665
+  "width": 345.153,
+  "depth": 677.947
  },
  "models/place_금호산길동쪽블록.glb": {
   "file": "img/skyview/place_금호산길동쪽블록.webp",
