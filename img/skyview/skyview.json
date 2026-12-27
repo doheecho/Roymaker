@@ -2095,6 +2095,22 @@
   "width": 105.143,
   "depth": 125
  },
+ "models/place_광화문동화면세점.glb": {
+  "file": "img/skyview/place_광화문동화면세점.webp",
+  "hash": "ace9047a58",
+  "minX": -23.721,
+  "minZ": -35,
+  "width": 68.229,
+  "depth": 80
+ },
+ "models/place_광화문동화일보.glb": {
+  "file": "img/skyview/place_광화문동화일보.webp",
+  "hash": "7f8f5f2006",
+  "minX": -45.8,
+  "minZ": -40.236,
+  "width": 84.3,
+  "depth": 78.043
+ },
  "models/place_광희문.glb": {
   "file": "img/skyview/place_광희문.webp",
   "hash": "b108837b55",
