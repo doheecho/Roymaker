@@ -2623,6 +2623,14 @@
   "width": 51.667,
   "depth": 20
  },
+ "models/place_금호벽산108.glb": {
+  "file": "img/skyview/place_금호벽산108.webp",
+  "hash": "b426dc940b",
+  "minX": -14.685,
+  "minZ": -19.23,
+  "width": 25.917,
+  "depth": 38.5
+ },
  "models/place_금호벽산109.glb": {
   "file": "img/skyview/place_금호벽산109.webp",
   "hash": "71d39facb3",
