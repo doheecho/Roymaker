@@ -3599,6 +3599,22 @@
   "width": 36.667,
   "depth": 48.25
  },
+ "models/place_신금호파크자이간판.glb": {
+  "file": "img/skyview/place_신금호파크자이간판.webp",
+  "hash": "7c909e915c",
+  "minX": 71.897,
+  "minZ": -87.202,
+  "width": 19.407,
+  "depth": 91.438
+ },
+ "models/place_신금호파크자이단지.glb": {
+  "file": "img/skyview/place_신금호파크자이단지.webp",
+  "hash": "30f2cdaa5d",
+  "minX": -112.201,
+  "minZ": -147.012,
+  "width": 204.281,
+  "depth": 302.872
+ },
  "models/place_신금호파크자이상가.glb": {
   "file": "img/skyview/place_신금호파크자이상가.webp",
   "hash": "195beed64f",
