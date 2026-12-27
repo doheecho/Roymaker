@@ -14,7 +14,7 @@ const COLL = { defs: null, ready: null, toastQueue: [], toastBusy: false, homeBu
 const PHOTO_KEY = "roymaker-photos-v1";
 const PHOTO_MAX = 30;
 
-COLL.ready = fetch("data/collection.json?v=20261222a")
+COLL.ready = fetch("data/collection.json?v=20270104a")
   .then((r) => (r.ok ? r.json() : null))
   .then((d) => {
     COLL.defs = d;
@@ -248,7 +248,7 @@ window.getCollectionTargets3D = function getCollectionTargets3D() {
   const c = collState();
   const out = [];
   collDefs().spots.forEach((s) => {
-    if (s.placeId != null) out.push({ kind: "spot", id: s.id, placeId: s.placeId, r: s.r ?? 30, done: !!c.stamps[s.id] });
+    if (s.placeId != null) out.push({ kind: "spot", id: s.id, placeId: s.placeId, at: s.at ?? null, r: s.r ?? 30, done: !!c.stamps[s.id] });
   });
   palaceList().forEach((x) => {
     if (x.placeId != null) out.push({ kind: "palace", id: x.id, placeId: x.placeId, r: x.r ?? 30, done: !!c.palace[x.id] });
