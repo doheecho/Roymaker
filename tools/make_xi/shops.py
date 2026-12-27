@@ -101,4 +101,11 @@ fsign('xigate', gf, -.95, -6.2, 2.4, 1.2, yg + 5.22, 'w'); fsign('xigate2', gf, 
 SHOP = '하이리버·공원'; fsign('hrp', PF, -.32, 0, 7.4, .85, yp + 2.95, 'w'); fsign('hrgate', WGF[0], 0, .09, 2.4, .34, WGF[1] + 1.25, 's'); fsign('hrgate', WGF[0], 0, -.09, 2.4, .34, WGF[1] + 1.25, 'n')
 p = R_(1462, 1212); hy = Y(edge_h(*p)); f = Fr(*p, radians(65)); bar('paint', f(0, 0, hy - .2), f(0, 0, hy + 4.4), .14, '#6f8f96'); fsign('hrsign', f, 1.2, .05, 2.4, .75, hy + 3.5, 's'); fsign('hrsign', f, 1.2, -.05, 2.4, .75, hy + 3.5, 'n')
 p = R_(672, 352); hy = Y(gh(*p)); f = Fr(*p, radians(20)); [bar('paint', f(a, 0, hy - .2), f(a, 0, hy + 1.9), .12, '#5b3d2a') for a in (-1.6, 1.6)]; fsign('park', f, 0, .07, 3.4, .68, hy + 1.1, 's'); fsign('park', f, 0, -.07, 3.4, .68, hy + 1.1, 'n')
+# ── 주민센터(성동고딕) ──
+SHOP = '주민센터'; js = lambda k, a, b, w, h, y, side: fsign(k, jf, a, b, w, h, yl + y, side)
+js('jmgate', T1_ + 2.05, 6.97, 4.1, .8, 2.47, 's'); js('jmroof', 7.2, -6.62, 8.6, .99, 14.85, 'n'); js('jmlogoa', 12.35, -6.62, 1.32, 1.03, 14.82, 'n'); js('jmkiosk', KA, KB_ + .74, 2.2, .37, 2.42 + KY - yl, 's')
+js('jmbook', (M0 + M1) / 2 + .2, 5.1, 6.0, .88, 2.55, 's'); js('jmvisit', 1.05, 7.12, 1.1, .55, 3.2, 's'); js('jmlogoc', 1.05, 7.12, .6, .54, 3.8, 's'); js('jmbanner', T1_ + 1.8, 6.25, 1.05, 4.56, 6.6, 's')
+js('jmheight', T0_ - .34, -.55, 2.5, .44, -.88, 'w')
+for b, h in ((-3.48, -1.68), (2.38, -.68)): [js('jmexit', a_, b_, .42, 1.08, h + .31, s_) for a_, b_, s_ in ((-17.16, b, 'w'), (-16.9, b + .26, 's'), (-16.9, b - .26, 'n'))]
+SLOT['jmlogoa']['name'] = '성동구 로고(옥상)'; SLOT['jmlogoc']['name'] = '로고 자리(동주민센터)'
 save(os.path.join(OUT, 'shops.glb'), 'GeumhoXiShops'); json.dump(SLOT, open(os.path.join(HERE, 'shop_slots.json'), 'w'), ensure_ascii=False); print('간판', len(SLOT), '앞벽 길이', round(LS, 1))

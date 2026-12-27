@@ -118,7 +118,7 @@ def save(path, root='CheonggyeByucksan'):
         v = dict(buffer=0, byteOffset=len(B), byteLength=len(b)); tg and v.update(target=tg); B.extend(b); J['bufferViews'].append(v); return len(J['bufferViews']) - 1
     def acc(a, t, ct, tg): a = np.ascontiguousarray(a); v = view(a.tobytes(), tg); d = dict(bufferView=v, componentType=ct, count=len(a), type=t); t == 'VEC3' and d.update(min=a.min(0).tolist(), max=a.max(0).tolist()); J['accessors'].append(d); return len(J['accessors']) - 1
     for m, s in G.items():
-        gl = m in ('front', 'bandwin'); M = dict(name=m, pbrMetallicRoughness=dict(metallicFactor=0, roughnessFactor=.85 if not gl else .6)); at_ = {}
+        gl = m in ('front', 'bandwin', 'jglass', 'jglassd'); M = dict(name=m, pbrMetallicRoughness=dict(metallicFactor=0, roughnessFactor=.85 if not gl else .6)); at_ = {}
         if m in TX: png = m.startswith('shopsign'); J['images'].append(dict(bufferView=view(TX[m][0]), mimeType='image/png' if png else 'image/webp', name=m)); J['textures'].append(dict(sampler=0, source=len(J['images']) - 1) if png else dict(sampler=0, extensions=dict(EXT_texture_webp=dict(source=len(J['images']) - 1)))); M['pbrMetallicRoughness']['baseColorTexture'] = dict(index=len(J['textures']) - 1)
         if m.startswith(('sign', 'shopsign')): M.update(alphaMode='BLEND')
         elif m in MASK: M.update(alphaMode='MASK', alphaCutoff=.45, doubleSided=True)

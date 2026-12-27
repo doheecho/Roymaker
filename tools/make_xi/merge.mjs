@@ -6,7 +6,7 @@ const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies(
 const SRC = JSON.parse(fs.readFileSync(list)), AT = JSON.parse(fs.readFileSync(H + "/placed.json"));
 // 부지 바닥·나무는 새로 만들었으니 건물만 옮긴다
 const PART = { xi101: ["xi101", (n) => !/Yard|Preview|Env_|SiteEnv|Site_|Fence/i.test(n)], xi102: ["xi102", (n) => !/Yard|Preview|Env_|SiteEnv|Site_|Fence/i.test(n)], xi103: ["xi103", (n) => !/Yard|Preview|Env_|SiteEnv|Site_|Fence/i.test(n)], xi104: ["xi104", (n) => !/Yard|Preview|Env_|SiteEnv|Site_|Fence/i.test(n)],
-  hr201: ["hr", (n) => /^B201_/.test(n)], hr202: ["hr", (n) => /^B202_/.test(n)], house: ["hr", (n) => /^House_(?!Foundation)/.test(n)], play: ["hr", (n) => /^Play_/.test(n)], jm: ["jm", (n) => !/^Park_(RampDeck|DrainGrate|YellowCurb|RightRet|LeftRet|WarnPost|WarnBox|RedBeacon|Sensor)|Sign_ExitWarn/.test(n)] };
+  hr201: ["hr", (n) => /^B201_/.test(n)], hr202: ["hr", (n) => /^B202_/.test(n)], house: ["hr", (n) => /^House_(?!Foundation)/.test(n)], play: ["hr", (n) => /^Play_/.test(n)] };
 const doc = await io.read(base), scene = doc.getRoot().listScenes()[0]; const q = (d) => { const a = (d * Math.PI) / 360; return [0, Math.sin(a), 0, Math.cos(a)]; };
 for (const [k, [src, keep]] of Object.entries(PART)) {
   const d = await io.read(SRC[src]); await d.transform(dequantize()); const r = d.getRoot();

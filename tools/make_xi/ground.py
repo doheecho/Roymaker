@@ -32,18 +32,29 @@ _B = unary_union([foot(k) for k in ('xi101', 'xi102', 'xi103', 'xi104')]); _W = 
 PLANT = unary_union([DECK.buffer(-2.2).difference(DECK.buffer(-9)).intersection(G_((860, 380), (1520, 380), (1520, 900), (1300, 700), (860, 700))), DECK.buffer(-.6).intersection(Polygon([*LANE.coords, *P_((700, 780), (1010, 820), (1290, 850))][::1]).buffer(0)), _B.buffer(5.5), Point(R_(990, 555)).buffer(17).difference(Point(R_(990, 555)).buffer(5)), Point(R_(1330, 640)).buffer(11), Point(R_(1560, 830)).buffer(8)]).intersection(DECK.buffer(-.6)).difference(unary_union([_B.buffer(1.2), _W, PLAY0.buffer(2.5), SG.buffer(1), GG.buffer(1)])).buffer(-1).buffer(1)
 HRG = unary_union([DK1, DK2]); _H = unary_union([foot('hr201'), foot('hr202')])
 PLANT2 = unary_union([HRG.buffer(-1.4).difference(HRG.buffer(-6)), _H.buffer(4.2)]).difference(unary_union([_H.buffer(1), PLAY1.buffer(9), RAMPW.buffer(7), WG.buffer(9), LineString(P_((1100, 1226), (1460, 1226))).buffer(1.2)])).intersection(HRG.buffer(-1.4)).buffer(-.8).buffer(.8)
+# 주민센터 지하주차장 경사로와 앞마당 계단(건물 자리표: a = 긴 방향, b = 앞쪽)
+JO = R_(618, 493); _ja = radians(-46.5); jw = lambda a, b: (JO[0] + (a * cos(_ja) + b * sin(_ja)) * S, JO[1] + (-a * sin(_ja) + b * cos(_ja)) * S)
+def ja(x, z): u, v = (x - JO[0]) / S, (z - JO[1]) / S; return u * cos(_ja) - v * sin(_ja), u * sin(_ja) + v * cos(_ja)
+def jlot_h(x, z):                                       # 앞마당: 보도 쪽 끝만 보도 높이까지 완만하게 올라간다
+    p = Point(x, z); d = EDGE.distance(p)
+    if d > 6.5: return LOT
+    e = EDGE.interpolate(EDGE.project(p)); return LOT + max(0, edge_h(e.x, e.y) - LOT) * (1 - d / 6.5)
+JR = lambda a0, a1, b0, b1: Polygon([jw(a0, b0), jw(a1, b0), jw(a1, b1), jw(a0, b1)])
+def jramp_h(x, z): a, b = ja(x, z); o = edge_h(*jw(-18, min(1.8, max(-2.9, b)))); return float(np.interp(a, [-18, -15.2], [o, LOT - 3.0 * S]))
+T0J = -15.05; JRAMP = JR(-20, -8, -2.95, 1.85); _js = edge_h(*jw(-18.2, 4.4))
+JSTEP = [(JR(-20, -16.3, 3.7, 4.4), _js)] + [(JR(-17.95, -16.3, 4.4 + i * .42, 4.82 + i * .42), _js + (LOT - _js) * (i + 1) / 9) for i in range(8)]
 # (이름, 다각형, 높이, 무늬) — 앞의 것이 우선
 c = lambda v: (lambda x, z: v)
 STAIR = []                                             # (이름, 시작(위), 끝(아래), 폭, 위 높이, 아래 높이)
-reg = [('pin', PIN, c(PH), 'asphalt'), ('rampw', RAMPW.buffer(3.4, cap_style=2), rampw_h, 'yblock'), ('wgate', WG, tie(H1, 6.5), 'paver'), ('sgate', SG, tie(D, 8), 'paver'), ('ggate', GG, tie(D, 10), 'paver'), ('gate', GATEROAD, gate_h, 'asphalt'), ('gatewalk', GATEWALK, lambda x, z: gate_h(x, z) + .22, 'yblock'),
+reg = [('jramp', JRAMP, jramp_h, 'ramp'), ('grass', JR(-20, T0J, 2.1, 3.7), c(LOT - .8 * S), 'grass'), *[('jstair', p_, c(h_), 'curb') for p_, h_ in JSTEP], ('pin', PIN, c(PH), 'asphalt'), ('rampw', RAMPW.buffer(3.4, cap_style=2), rampw_h, 'yblock'), ('wgate', WG, tie(H1, 6.5), 'paver'), ('sgate', SG, tie(D, 8), 'paver'), ('ggate', GG, tie(D, 10), 'paver'), ('gate', GATEROAD, gate_h, 'asphalt'), ('gatewalk', GATEWALK, lambda x, z: gate_h(x, z) + .22, 'yblock'),
  ('house', HLOT, c(HOUSE), 'paver'), ('jlot', JLOT, None, 'redbrick'),
  ('play0', PLAY0, c(D), 'rubber'), ('lane', LANE.buffer(3.6, cap_style=2).intersection(DECK), c(D), 'paver'), ('plant', PLANT, c(D + .16), 'grass'), ('deck', DECK, c(D), 'deckpave'),
  ('play1', PLAY1, c(H1), 'rubberb'), ('plant', PLANT2.intersection(DK1.buffer(-.4)), c(H1 + .16), 'grass'), ('plant', PLANT2.intersection(DK2.buffer(-.4)), c(H2 + .16), 'grass'), ('dk1', DK1, c(H1), 'paver'), ('dk2', DK2, c(H2), 'paver')]
-_jr = RD['무수막18길']; reg = [(n, p, (lambda x, z: LOT + .0) if n == 'jlot' else f, m) for n, p, f, m in reg]
+_jr = RD['무수막18길']; reg = [(n, p, jlot_h if n == 'jlot' else f, m) for n, p, f, m in reg]
 used = None; REG = []
 for n, p, f, m in reg:
-    p = p.intersection(SITE).buffer(0); r = p if used is None else p.difference(used); r = r.buffer(-.02).buffer(.02); used = p if used is None else used.union(p)
-    for g in geoms(r): REG.append((n, g.simplify(.08), f, m))
+    p = p.intersection(SITE).buffer(0); eps = .005 if n == 'jstair' else .02; r = p if used is None else p.difference(used); r = r.buffer(-eps).buffer(eps); used = p if used is None else used.union(p)
+    for g in geoms(r): REG.append((n, g.simplify(.02 if n == 'jstair' else .08), f, m))
 # 주차장 문으로 내려가는 터널 안쪽 등은 build.py에서 그린다
 FREE = geoms(SITE.difference(used).buffer(-.02).buffer(.02))
 ST = 2; b0 = SITE.bounds; GX, GZ = floor(b0[0] / ST) * ST - 8, floor(b0[1] / ST) * ST - 8; NX, NZ = int((b0[2] - GX) / ST) + 6, int((b0[3] - GZ) / ST) + 6
@@ -107,7 +118,7 @@ if __name__ == '__main__':
     print('원점', OX, OZ, '터', [round(v) for v in SITE.bounds], round(SITE.area), 'J0', J0, 'GATE', GATE, 'SW', SW, 'SE', SE_); f, a = plt.subplots(figsize=(15, 17))
     im = Image.open('/mnt/user-data/uploads/4519b6cc-image.png').convert('RGB').resize((2408, 1525)); w, h = im.size
     c00, c10, c01 = R_(0, 0), R_(w, 0), R_(0, h); a.imshow(im, extent=[c00[0], c10[0], c01[1], c00[1]], alpha=.9)
-    col = dict(plant='lime', pin='k', rampw='k', wgate='k', sgate='k', ggate='k', gate='k', gatewalk='orange', deck='cyan', lane='yellow', dk1='magenta', dk2='violet', house='brown', jlot='red', free='lime', play0='w', play1='w')
+    col = dict(plant='lime', jramp='k', jstair='w', pin='k', rampw='k', wgate='k', sgate='k', ggate='k', gate='k', gatewalk='orange', deck='cyan', lane='yellow', dk1='magenta', dk2='violet', house='brown', jlot='red', free='lime', play0='w', play1='w')
     for n, g, fn, m in REG: a.plot(*g.exterior.xy, color=col[n], lw=1.5); p = g.representative_point(); a.text(p.x, p.y, f'{n} {fn(p.x, p.y):.1f}', color='w', fontsize=7)
     a.plot(*SITE.exterior.xy, 'r-', lw=2)
     for r in ROADS:

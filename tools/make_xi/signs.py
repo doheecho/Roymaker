@@ -1,12 +1,13 @@
 # 상가 간판 그림 — 거리뷰 사진의 바탕색·글자색·글꼴 모양·글자 자리와 비율에 맞춘다
 # (상표 도안과 전화번호는 넣지 않는다. 도안은 geumhoxi_shop_editor.html에서 넣는다)
-# 글꼴: 모두 OFL 공개 글꼴(@fontsource 꾸러미의 woff2) — webfonts/
+# 주민센터 글씨: 성동고딕(성동구청이 무료로 배포하는 글꼴, @noonnu/sung-dong-gothic)
+# 그 밖의 글꼴: 모두 OFL 공개 글꼴(@fontsource 꾸러미의 woff2) — webfonts/
 import os, random
 from math import cos, sin
 from functools import lru_cache
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 H_ = os.path.dirname(os.path.abspath(__file__))
-FD = {'g5': 'gothic-a1:500', 'g7': 'gothic-a1:700', 'g8': 'gothic-a1:800', 'g9': 'gothic-a1:900', 'mj': 'nanum-myeongjo:400', 'mjb': 'nanum-myeongjo:800', 'dok': 'east-sea-dokdo:400', 'yeon': 'yeon-sung:400', 'bhs': 'black-han-sans:400', 'dh': 'do-hyeon:400', 'jua': 'jua:400', 'mo3': 'montserrat:300', 'mo5': 'montserrat:500', 'mo6': 'montserrat:600', 'nu': 'nunito:700', 'fi': 'fira-sans:700', 'fib': 'fira-sans:800'}
+FD = {'g5': 'gothic-a1:500', 'g7': 'gothic-a1:700', 'g8': 'gothic-a1:800', 'g9': 'gothic-a1:900', 'mj': 'nanum-myeongjo:400', 'mjb': 'nanum-myeongjo:800', 'dok': 'east-sea-dokdo:400', 'yeon': 'yeon-sung:400', 'bhs': 'black-han-sans:400', 'dh': 'do-hyeon:400', 'jua': 'jua:400', 'pen': 'nanum-pen-script:400', 'mo3': 'montserrat:300', 'mo5': 'montserrat:500', 'mo6': 'montserrat:600', 'nu': 'nunito:700', 'fi': 'fira-sans:700', 'fib': 'fira-sans:800', 'sd': 'sungdong-gothic:800', 'sd7': 'sungdong-gothic:700'}
 @lru_cache(None)
 def ft(k, s, z):
     n, w = FD[k].split(':'); p = os.path.join(H_, 'webfonts', f'{n}-{s}-{w}-normal.woff2')
@@ -18,12 +19,12 @@ def T(s, font, col, cx, cy, w, h=None, v=0, ol=None, ow=.05, sp=0, sl=0, sh=None
 def glyphs(s, o, Z=160):                                 # 글자 한 줄 → (속, 테두리까지) 가리개
     pad = int(Z * .3); ow = int(Z * o['ow']) if o['ol'] else 0; b = int(Z * o['bold'])
     def one(ch):
-        f = (ft(o['font'], 'korean', Z) if ord(ch) > 0x2fff else None) or ft(o['font'], 'latin', Z) or ft('g8', 'latin', Z); return f, f.getlength(ch)
+        f = (ft(o['font'], 'korean', Z) if ord(ch) > 0x2fff or o['font'][:2] == 'sd' else None) or ft(o['font'], 'latin', Z) or ft('g8', 'latin', Z); return f, f.getlength(ch) * (.42 if ch == '·' and o['font'][:2] == 'sd' else 1)
     if o['v']: W, H = Z * 2, int(Z * (len(s) * (1 + max(0, o['sp'])) + 1))
     else: W, H = int(sum(one(c)[1] + Z * o['sp'] for c in s)) + 2 * pad, Z * 2
     M = [Image.new('L', (W, H), 0) for _ in 'ab']; D = [ImageDraw.Draw(m) for m in M]; x, y = pad, int(Z * .8) if o['v'] else int(Z * 1.4)
     for c in s:
-        f, L = one(c); p, an = (x, y), 'ls'
+        f, L = one(c); p, an = (x - (f.getlength(c) - L) / 2, y), 'ls'
         if o['v']: p, an = (Z - L / 2, y + Z * .37), 'ls'
         D[0].text(p, c, font=f, fill=255, anchor=an, stroke_width=b); D[1].text(p, c, font=f, fill=255, anchor=an, stroke_width=b + ow)
         if o['v']: y += int(Z * (1 + o['sp'])) if c != ' ' else int(Z * .5)
@@ -38,6 +39,8 @@ def put(im, t):
     im.paste((*hx(o['col']), 255), p, A)
 # 도형: r 네모(x0 y0 x1 y1), b 테두리(…, 굵기, 둥글기), e 동그라미(x y 반지름), p 다각형, l 선(굵기, 점들), g 세로 번짐(위색 아래색 y0 y1). 반지름·굵기는 높이 비율
 def shape(im, q):
+    if q[0] == 'i':                                      # i 그림 파일(이름, x0 y0 x1 y1 안에 비율을 지켜 가운데)
+        g = Image.open(os.path.join(H_, 'img', q[1])).convert('RGBA'); w, h = im.size; r = min((q[4] - q[2]) * w / g.width, (q[5] - q[3]) * h / g.height); g = g.resize((round(g.width * r), round(g.height * r)), Image.LANCZOS); im.alpha_composite(g, (round((q[2] + q[4]) / 2 * w - g.width / 2), round((q[3] + q[5]) / 2 * h - g.height / 2))); return
     d = ImageDraw.Draw(im); W, H = im.size; k, c = q[0], (*hx(q[1]), 255)
     if k == 'r': d.rectangle((q[2] * W, q[3] * H, q[4] * W, q[5] * H), fill=c)
     elif k == 'b': d.rounded_rectangle((q[2] * W, q[3] * H, q[4] * W, q[5] * H), radius=q[7] * H, outline=c, width=max(1, round(q[6] * H)))
@@ -103,6 +106,16 @@ S = {
  'hrp': (640, 70, None, [T('OUT', 'fi', '#f2f2ef', .125, .54, .085, .5), T('P', 'fib', '#f2f2ef', .43, .5, .036, .8), T('IN', 'fi', '#f2f2ef', .685, .5, .05, .56), T('제한높이 2.3m', 'g8', '#f2f2ef', .885, .53, .2, .36)], [('e', '#f2f2ef', .045, .54, .28), ('e', '#b8463f', .045, .54, .22), ('r', '#f2f2ef', .031, .48, .059, .6), ('e', '#f2f2ef', .745, .5, .34), ('e', '#3f9a8c', .745, .5, .29), ('p', '#f2f2ef', [(.745, .27), (.727, .52), (.74, .52), (.74, .73), (.75, .73), (.75, .52), (.763, .52)])]),
  'hrgate': (420, 60, '#3f8a78', [T('래미안하이리버 아파트', 'g7', W, .5, .5, .86, .56)], []),
  'hrsign': (300, 90, '#5c3b48', [T('하이리버', 'g8', W, .43, .5, .64, .5)], [('l', W, .07, [(.8, .5), (.92, .5)]), ('l', W, .07, [(.875, .34), (.925, .5), (.875, .66)])]),
+ # ── 금호2·3가동 주민센터(성동고딕) ── jmlogoa·jmkiosk = 성동구 로고(주인이 준 그림 img/seongdong_logo.png), jmlogoc = 빈 자리(편집기에서 넣는다)
+ 'jmroof': (640, 74, None, [T('금호2·3가동 주민센터', 'sd', '#f4f4f2', .5, .5, .97, .84, ol='#b9b7b4', ow=.02, sh='#2a1d1a')], []),
+ 'jmgate': (640, 124, '#8f8c95', [T('금호2·3가동 주민센터', 'sd', '#f6f6f4', .59, .52, .74, .5, sh='#3a3a44')], [('r', '#7d7a84', .33, 0, .332, 1), ('r', '#7d7a84', .66, 0, .662, 1), ('r', '#26407f', .2, .42, 1, .7)] + [z for i, c in enumerate(('#7a5a5c', '#e8c069', '#c98a63', '#f0dca6', '#8f8c95')) for z in (('e', c, .125, .7, .5 - i * .09),)] + [('r', '#8f8c95', 0, .7, .26, 1)]),
+ 'jmkiosk': (360, 60, '#cfcdd0', [T('무인민원발급창구', 'sd7', '#2f3272', .62, .52, .68, .56), T('성동구', 'sd7', '#4a4a86', .15, .79, .1, .2)], [('b', '#a5a3a8', .005, .03, .995, .97, .04, .02), ('i', 'seongdong_logo.png', .06, .1, .24, .66)]),
+ 'jmbook': (520, 76, '#eeece2', [T('작은', 'pen', '#3c4066', .13, .4, .1, .4), T('책마루', 'pen', '#2f2f78', .64, .52, .52, .8, sp=.45, bold=.03)], [('r', '#9ba0a2', .247, 0, .253, 1), ('r', '#9ba0a2', .497, 0, .503, 1), ('r', '#9ba0a2', .747, 0, .753, 1), ('b', '#9ba0a2', 0, 0, 1, 1, .05, 0)]),
+ 'jmvisit': (200, 100, None, [T('찾아가는', 'sd', '#33363a', .5, .26, .72, .3), T('동주민센터', 'sd', '#33363a', .5, .7, .94, .38)], []),
+ 'jmbanner': (92, 400, '#5145a0', [T('고유가', 'sd', '#f3e04a', .5, .2, .84, .06), T('피해', 'sd', '#f3e04a', .5, .275, .56, .06), T('지원금', 'sd', '#f3e04a', .5, .35, .84, .06), T('신청하세요', 'sd7', '#f4f3fa', .5, .43, .66, .025), T('접수 안내', 'sd7', '#5145a0', .5, .6, .5, .024)], [('b', '#f4f3fa', .1, .565, .9, .85, .03, .015), ('r', '#f4f3fa', .1, .57, .9, .84)] + [('r', '#8f88c4', .2, .65 + i * .032, .8 - (i % 3) * .1, .656 + i * .032) for i in range(6)] + [('e', '#f0a37a', .5, .94, .035)]),
+ 'jmheight': (420, 74, '#f1f1ee', [T('통행 높이 제한', 'g9', '#1c1c1f', .5, .52, .6, .56), T('2.2M', 'g8', '#1c1c1f', .09, .5, .1, .24), T('2.2M', 'g8', '#1c1c1f', .91, .5, .1, .24)], [z for x in (.09, .91) for z in (('e', '#c03a34', x, .5, .42), ('e', '#f1f1ee', x, .5, .35), ('p', '#1c1c1f', [(x - .02, .2), (x + .02, .2), (x, .31)]), ('p', '#1c1c1f', [(x - .02, .8), (x + .02, .8), (x, .69)]))]),
+ 'jmexit': (70, 180, '#23308c', [T('출차주의', 'g9', '#f4f5f8', .5, .5, .5, .84, v=1, sp=.1)], [('b', '#d5d8da', 0, 0, 1, 1, .03, 0)]),
+ 'jmlogoa': (120, 94, None, [], [('i', 'seongdong_logo.png', .01, .01, .99, .99)]), 'jmlogoc': (100, 90, None, [], []),
  'park': (460, 90, '#5b3d2a', [T('금옥소공원', 'jua', '#f4efdc', .5, .5, .7, .62)], []),
 }
 def draw(k, k2=1.5, q=2):

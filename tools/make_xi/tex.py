@@ -48,6 +48,21 @@ def textures():
     T['ramp'] = noise(Image.fromarray(t.np.tile(t.np.where((t.np.arange(128) % 16 < 5)[:, None, None], t.np.array([92, 92, 95]), t.np.array([124, 124, 126])), (1, 128, 1)).astype(t.np.uint8)), 6, 20), [2, 2]; T['hump'] = t.stripes('#ecece6', '#e2b437', 256, 128, 8, 50), [6, 2.6]
     T['rail'] = t.rail(col=(58, 56, 56)), [4, 1]; T['fence'] = t.rail(col=(70, 62, 58), n=26), [4, 1.1]; T['gfence'] = t.rail(col=(74, 150, 66), n=44), [4, 1.8]
     q = Image.new('RGB', (128, 128), (150, 150, 150)); d = ImageDraw.Draw(q); [d.ellipse((x, y, x + R.uniform(4, 9), y + R.uniform(3, 7)), fill=(v, v, v)) for x, y, v in [(R.uniform(-5, 128), R.uniform(-5, 128), R.choice([255, 225, 190, 120, 105])) for _ in range(420)]]; T['leaf'] = q, [2, 2]
+    # 주민센터: 고동색 사이딩 · 흰 석재 · 노출콘크리트풍 판 · 금속판 · 유리(8×8칸)
+    q = Image.new('RGB', (512, 512), hx('#2f211f')); d = ImageDraw.Draw(q); rr = t.random.Random(8)
+    for y in range(0, 512, 16):
+        c = hx(rr.choice(['#5b423c', '#543b36', '#624740', '#4d3632', '#5e443d'])); d.rectangle((0, y + 3, 512, y + 15), fill=c); d.line((0, y + 4, 512, y + 4), fill=tuple(min(255, v + 16) for v in c))
+        for _ in range(5): a = rr.uniform(0, 500); l_ = rr.uniform(8, 46); d.line((a, y + rr.randrange(5, 14), a + l_, y + rr.randrange(5, 14)), fill=hx(rr.choice(['#7a5f57', '#8c746c', '#45302c', '#6e544c'])), width=1)
+    T['jwood'] = noise(q, 5, 81), [4.2, 4.2]; T['jstone'] = noise(noise(blocks(512, 512, 8, 4, '#a5a19f', ['#d2cdcb', '#cbc6c4', '#d8d3d0', '#cec9c7'], 2, .5), 3, 82), 3, 83, 5), [5.6, 5.0]
+    T['jconc'] = noise(noise(blocks(512, 512, 4, 2, '#96969a', ['#c6c5c6', '#bebdbf', '#cccbcb'], 2, 0), 4, 84), 5, 85, 7), [5.4, 5.0]; T['jpanel'] = noise(blocks(256, 256, 4, 4, '#8b97a3', ['#c3ccd6', '#bbc5d0', '#cad2da'], 2, 0), 2, 86), [4.0, 4.0]
+    T['jroof'] = noise(Image.new('RGB', (128, 128), hx('#6f8a74')), 6, 87), [6, 6]
+    for k, cs, seed in (('jglass', ['#7fa6a6', '#8bb0af', '#739a9d', '#9abbb9', '#6a9094', '#86a9ad', '#a9c4c2'], 88), ('jglassd', ['#3d4d55', '#46575e', '#35444c', '#506168'], 89)):
+        q = Image.new('RGB', (512, 512), hx('#aab1b4')); d = ImageDraw.Draw(q); rr = t.random.Random(seed)
+        for i in range(8):
+            for j in range(8):
+                x, y = i * 64, j * 64; c = hx(rr.choice(cs)); d.rectangle((x + 3, y + 3, x + 60, y + 60), fill=c); d.polygon([(x + 3, y + 3), (x + 40, y + 3), (x + 3, y + 46)], fill=tuple(min(255, v + 14) for v in c))
+                if rr.random() < .3: d.rectangle((x + 3, y + 3, x + 60, y + rr.randrange(18, 44)), fill=tuple(min(255, v + 26) for v in c))
+        T[k] = noise(q, 2, seed + 10), [8, 8]
     cell = {}; pg, c2 = shop_atlas(); T.update({f'shopsign{i}': (p, [1, 1]) for i, p in enumerate(pg)}); cell.update({k: (f'shopsign{p}', x / 1024, y / 1024, (x + w) / 1024, (y + h) / 1024) for k, (p, x, y, w, h) in c2.items()}); o = {}
     for k, (im, s) in T.items(): b = io.BytesIO(); im.save(b, 'PNG' if k.startswith('shopsign') else 'WEBP', **({} if k.startswith('shopsign') else dict(quality=88, method=4, exact=True))); o[k] = (b.getvalue(), s)
     return o, cell, c2

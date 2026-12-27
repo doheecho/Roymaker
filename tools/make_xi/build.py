@@ -7,11 +7,11 @@ _t, _c, CELL2 = tex.textures(); TX.update(_t); CELL.update(_c)
 OUT = sys.argv[1]; YD = Y(D); BLK = '#2a2a2d'
 V3 = lambda p, y: (X(p[0]), y, Z(p[1]))
 # ════ 땅과 옹벽 ════
-WM = dict(gate='lstone', gatewalk='lstone', dk1='lstone', dk2='lstone', deck='gstone', free='gstone', house='lstone', jlot='lstone')
+WM = dict(gate='lstone', gatewalk='lstone', dk1='lstone', dk2='lstone', deck='gstone', free='gstone', house='lstone', jlot='lstone', jramp='lstone', jstair='lstone')
 def ground():
     for n, g, f, m in REG:
-        t = TX[m][1]; flat = n in ('deck', 'lane', 'dk1', 'dk2', 'plant', 'house', 'jlot', 'play0', 'play1', 'pin')
-        for q_ in ([g] if flat else cells(g, 4 if n in ('free', 'rampw', 'wgate', 'sgate', 'ggate') else 8)):
+        t = TX[m][1]; flat = n in ('deck', 'lane', 'dk1', 'dk2', 'plant', 'house', 'play0', 'play1', 'pin')
+        for q_ in ([g] if flat else cells(g, 4 if n in ('free', 'jlot', 'rampw', 'wgate', 'sgate', 'ggate') else 8)):
             V, T = earcut(q_)
             for a, b, c in T:
                 P = [V[i] for i in (a, b, c)]
@@ -135,7 +135,8 @@ fence(along(sub((690, 345), (838, 412)), 4), 'fence', 1.0, '#6b5a48', .1)
 def bench(px, py, ang=0): f = Fr(*R_(px, py), ang); y = Y(gh(*R_(px, py))); box3('paint', f, -.9, .9, -.22, .22, y + .4, y + .48, '#a5673c'); [box3('paint', f, a - .05, a + .05, -.2, .2, y, y + .4, '#3b3b3d') for a in (-.7, .7)]; box3('paint', f, -.9, .9, -.26, -.2, y + .6, y + .85, '#a5673c')
 for b in ((690, 412, .9), (735, 462, .3), (712, 486, 1.2)): bench(*b)
 jf = Fr(*R_(618, 493), radians(-46.5)); yl = Y(LOT)
-for i, (a, c_) in enumerate(((5.5, '#2c3a8c'), (8.2, '#eceef0'), (10.9, None))): p = jf(a, 10.2, 0); q0 = [jf(a + s * 1.25, b, yl + .035) for s, b in ((-1, 12.7), (1, 12.7), (1, 7.7), (-1, 7.7))]; quad('park', *q0, ((0, 0), (1, 0), (1, 1), (0, 1))); c_ and car(p[0] * S + OX, p[2] * S + OZ, atan2(jf(0, 1, 0)[2] - jf(0, 0, 0)[2], jf(0, 1, 0)[0] - jf(0, 0, 0)[0]), c_)
+exec(open(os.path.join(HERE, 'jumin.py'), encoding='utf8').read())
+for i, (a, c_) in enumerate(((10.2, None), (12.9, None), (15.6, None))): p = jf(a, 10.2, 0); q0 = [jf(a + s * 1.25, b, ygj(a + s * 1.25, b) + .035) for s, b in ((-1, 12.7), (1, 12.7), (1, 7.7), (-1, 7.7))]; quad('park', *q0, ((0, 0), (1, 0), (1, 1), (0, 1))); c_ and car(p[0] * S + OX, p[2] * S + OZ, atan2(jf(0, 1, 0)[2] - jf(0, 0, 0)[2], jf(0, 1, 0)[0] - jf(0, 0, 0)[0]), c_)
 # ════ 단지 안: 놀이터·찻길 표시·가로등·차 ════
 slide(*R_(1192, 594), .3); swing(*R_(1172, 618), .2)
 for k, (x, y, a) in enumerate(((1520, 921, 0), (1390, 862, 0))): p = R_(x, y)
@@ -146,8 +147,6 @@ for i in range(18):
     a, b = [GR.interpolate(18 + i * 5.4 + t) for t in (0, 2.8)]; n = (-sin(ga) * .16, cos(ga) * .16)
     if b.distance(Point(GR.coords[-1])) > 6: flat([(a.x + n[0], a.y + n[1]), (a.x - n[0], a.y - n[1]), (b.x - n[0], b.y - n[1]), (b.x + n[0], b.y + n[1])], '#e0b73c')
 for x, y in ((1540, 912), (1440, 868), (1010, 505), (1130, 560), (1260, 610), (880, 480), (1420, 640), (960, 726), (1130, 762), (1340, 950), (1420, 1180), (1290, 1200), (1370, 1260), (1215, 1390)): lamp(*R_(x, y))
-for x, y, a in ((1352, 640, .3), (1330, 700, 1.2), (960, 500, .25)): car(*R_(x, y), a)
-p = GR.interpolate(60); car(p.x + sin(ga) * -5.4, p.y + cos(ga) * 5.4, ga, '#e3b91f'); p = GR.interpolate(26); car(p.x - sin(ga) * 3.6, p.y + cos(ga) * 3.6, ga, '#25272a')
 # ════ 나무(적당히) ════
 bl = unary_union([foot(k).buffer(5) for k in PL]); hard = unary_union([bl, GATEWALK.buffer(2.5), PIN.buffer(3), RAMPW.buffer(6), WG.buffer(4), SG.buffer(4), GG.buffer(3), LANE.buffer(4.4), PLAY0.buffer(3), PLAY1.buffer(3), LineString(PATH).buffer(4.5), JLOT.buffer(1), HLOT.buffer(2)]); T = []
 def plant(poly, n, kinds, gap, s=(.8, 1.1), tries=2500, avoid=hard):
