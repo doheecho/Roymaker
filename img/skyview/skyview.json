@@ -2575,6 +2575,22 @@
   "width": 64,
   "depth": 62.833
  },
+ "models/place_금호센트럴자이상가.glb": {
+  "file": "img/skyview/place_금호센트럴자이상가.webp",
+  "hash": "262ab2879f",
+  "minX": -119.755,
+  "minZ": -105.62,
+  "width": 227.607,
+  "depth": 202.713
+ },
+ "models/place_금호센트럴자이하이리버.glb": {
+  "file": "img/skyview/place_금호센트럴자이하이리버.webp",
+  "hash": "44499d75ee",
+  "minX": -156.063,
+  "minZ": -104.396,
+  "width": 263.807,
+  "depth": 267.288
+ },
  "models/place_금호초등학교.glb": {
   "file": "img/skyview/place_금호초등학교.webp",
   "hash": "1bb6795cdc",
