@@ -3543,6 +3543,14 @@
   "width": 60.333,
   "depth": 48.833
  },
+ "models/place_신금호파크자이106.glb": {
+  "file": "img/skyview/place_신금호파크자이106.webp",
+  "hash": "0b4d7165c7",
+  "minX": -12.275,
+  "minZ": -10.533,
+  "width": 24.583,
+  "depth": 19.083
+ },
  "models/place_신금호파크자이107.glb": {
   "file": "img/skyview/place_신금호파크자이107.webp",
   "hash": "a7ccda7458",
