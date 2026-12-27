@@ -33,7 +33,7 @@ def side(W_, dx, dz): return max(W_, key=lambda w: (w.n[0] * dx + w.n[1] * dz) *
 def done(name, ps):
     c = Polygon([R_(*p) for p in ps]).centroid; y = Y(gh(c.x, c.y)); o = (X(c.x), y, Z(c.y)); AT[name] = [round(c.x, 1), round(c.y, 1), round(gh(c.x, c.y), 2)]; ox_, oz_, oy_ = X(AT[name][0]), Z(AT[name][1]), Y(AT[name][2])
     for m, s in G.items(): s[0][:] = [(v[0] - ox_, v[1] - oy_, v[2] - oz_) for v in s[0]]
-    save(os.path.join(OUT, name + '.glb'), name); G.clear()
+    save(os.path.join(OUT, name + '.glb'), name); G.clear(); keep_signs(name.replace('place_', ''))
 lo = lambda ps: min(Y(gh(*R_(*p))) for p in ps) - 1.2
 hi = lambda ps: max(Y(gh(*R_(*p))) for p in ps)
 # ════ 금호힐 오피스텔: 석재 2층 + 흰 5층, 북서쪽 모퉁이 높은 탑 ════

@@ -14,10 +14,10 @@ import { CHEONGGYE_GROUND } from "./cheonggye_ground_data.js?v=20261226y"; // �
 
 import { NAMSAN_GROUND as N } from "./namsan_ground_data.js?v=20261226v"; // 남산 정상(N서울타워)
 import { SHILLA_GROUND as SL } from "./shilla_ground_data.js?v=20261227s"; // 신라호텔·장충체육관(부지 안쪽 + 둘레 장충단로·동호로)
-import { XI_GROUND as XG } from "./xi_ground_data.js?v=20270109a"; // 금호센트럴자이·하이리버 2단지·주민센터 블록(부지 안쪽 + 둘레 새 도로)
-import { BYEOKSAN_GROUND as BY } from "./byeoksan_ground_data.js?v=20270109a"; // 금호동 벽산아파트(도로로 나뉜 블록들 + 단지 안 도로 둘레)
+import { XI_GROUND as XG } from "./xi_ground_data.js?v=20270110a"; // 금호센트럴자이·하이리버 2단지·주민센터 블록(부지 안쪽 + 둘레 새 도로)
+import { BYEOKSAN_GROUND as BY } from "./byeoksan_ground_data.js?v=20270110a"; // 금호동 벽산아파트(도로로 나뉜 블록들 + 단지 안 도로 둘레)
 import { GEUMBUK_GROUND as B } from "./geumbuk_ground_data.js?v=20261225g"; // 금북초 블록
-import { GEUMHO_GROUND as GH } from "./geumho_ground_data.js?v=20270109a"; // 금호초·열린금호교육문화관 블록(부지 안쪽 + 금호산길·금호산12길 둘레)
+import { GEUMHO_GROUND as GH } from "./geumho_ground_data.js?v=20270110a"; // 금호초·열린금호교육문화관 블록(부지 안쪽 + 금호산길·금호산12길 둘레)
 import { BANYAN_BOX, banyanInside, banyanGroundY, banyanRegion } from "./banyan_ground.js?v=20261225a"; // 반얀트리 서울 둘레(비탈·길 높이)
 import { HYATT_BOX, hyattInside, hyattGroundY, hyattRegion } from "./hyatt_ground.js?v=20261227a"; // 그랜드 하얏트 서울 둘레(비탈·길 높이)
 
@@ -98,6 +98,8 @@ const BY_BOX = BYO ? [byx, byz, byx + (bycols - 1) * byc, byz + (byrows - 1) * b
 const byW = (x, z) => (BY_BOX && x > BY_BOX[0] && x < BY_BOX[2] && z > BY_BOX[1] && z < BY_BOX[3] ? bil(BYW, bycols, byrows, (x - byx) / byc, (z - byz) / byc) : 0);
 const byO = (x, z) => bil(BYO, bycols, byrows, (x - byx) / byc, (z - byz) / byc);
 const byY = (x, z, base, w) => base + (byO(x, z) - base) * w;
+// 벽산 둘레의 옅은 자리(비중 0~1)는 한진타운 둘레 땅 위에 얹는다
+const hjOuter = (x, z, base) => { if (!inBox(x, z)) return base; const u = (x - ox) / oc, v = (z - oz) / oc, w = bil(WT, ocols, orows, u, v); return w > 0 ? base + (bil(O, ocols, orows, u, v) - base) * w : base; };
 const byRegion = (x, z) => (byW(x, z) <= 0.02 || INNER.some((t) => t.inside(x, z)) ? null : -15000 - Math.round((byO(x, z) + 60) / 0.6));
 
 // 금북초 블록(place_금북초블록.glb): 둘레 안쪽 땅을 통째로 정한다(둘레 밖은 원래 지형 그대로)
@@ -195,7 +197,7 @@ export function hanjinOuterY(x, z, base) {
   const xw = xiW(x, z);
   if (xw > 0) return xiY(x, z, base, xw);
   const bw = byW(x, z);
-  if (bw > 0) return byY(x, z, base, bw);
+  if (bw > 0) return byY(x, z, hjOuter(x, z, base), bw);
   if (!inBox(x, z)) return base;
   const u = (x - ox) / oc, v = (z - oz) / oc, w = bil(WT, ocols, orows, u, v);
   return w > 0 ? base + (bil(O, ocols, orows, u, v) - base) * w : base;
@@ -223,7 +225,7 @@ export function hanjinGroundY(x, z, base) {
   const xw = xiW(x, z);
   if (xw > 0) return xiY(x, z, base, xw);
   const bw = byW(x, z);
-  if (bw > 0) return byY(x, z, base, bw);
+  if (bw > 0) return byY(x, z, hjOuter(x, z, base), bw);
   if (!inBox(x, z)) return base;
   if (hanjinInside(x, z)) return bil(I, icols, irows, ((x - fx) / fk - it) / ic, ((z - fz) / fk - is) / ic);
   // 단지 둘레선 안쪽인데 땅을 내리지 않은 좁은 띠(보도 가장자리): 땅이 단지 보도 위로 비치지 않게 조금만 낮춘다

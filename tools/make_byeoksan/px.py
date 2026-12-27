@@ -8,3 +8,8 @@ def R(q):
     q = np.atleast_2d(np.array(q, float)); return np.c_[np.ones(len(q)), q] @ M + _f(q / 100)
 def R_(x, y): return tuple(float(v) for v in R([(x, y)])[0])
 P_ = lambda *q: [tuple(float(v) for v in p) for p in R(q)]
+# 카카오맵 화면 캡처(1px = 0.33m) → raw. 캡처 이름은 화면 한가운데의 카카오 좌표로 적어 둔다(위성·지도 같은 식)
+SH = dict(A=(506047, 1126368), B=(506047, 1125656), C=(506400, 1124943), D=(506900, 1125450), E=(506972, 1126368), F=(506972, 1125656), G=(506972, 1124943), S=(506047, 1124943))
+_W = np.array([[1332.49768, 1357.05513], [2.15133757, -.0162048668], [.00138759836, -2.16526955]])
+def K(k, x, y):
+    cx, cy = SH[k]; s = 1600 / 1211; q = np.array([1, cx / 2.5 + (x * s - 995) * .25 - 202400, cy / 2.5 - (y * s - 600) * .25 - 450100]) @ _W; return tuple(float(v) for v in R(q)[0])
