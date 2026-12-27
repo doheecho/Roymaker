@@ -79,7 +79,7 @@ export const PLACES = [
   { id: 217, name: "금호1가동 주민센터", floors: 5, type: "아파트", x: -353.6, z: -73.6, model: "models/place_금호1가동주민센터.glb", rotationDeg: 31.6, scaleRatio: 1.5 },
   { id: 68, name: "극동미라주", floors: 15, type: "아파트", x: -100, z: -632 }, // 이름표·추억 이벤트 자리(건물은 단지 GLB 639)
   { id: 218, name: "GS25", floors: 3, type: "편의점", x: -31.4, z: -584.2 }, // 건물은 극동미라주 단지 GLB(639) 안에 있다
-  { id: 225, name: "금호초등학교", floors: 5, type: "학교", x: -561.6, z: 336.6, y: 0.5, model: "models/place_금호초등학교2.glb", rotationDeg: 2.5, scaleRatio: 1.7 },
+  { id: 225, name: "금호초등학교", floors: 5, type: "학교", x: -561.6, z: 336.6, y: -25.40, model: "models/place_금호초열린금호.glb", rotationDeg: 0, terrain: "baked" }, // [금호초블록] 학교·열린금호교육문화관·유치원·금호산길 상가·성덕주택 — tools/make_geumho
   { id: 227, name: "성동중앙교회", floors: 5, type: "기타", x: 41.3, z: 213.1, y: 1, model: "models/place_성동중앙교회.glb", rotationDeg: -1.3, scaleRatio: 2 },
   { id: 231, name: "", floors: 1, type: "버스정류장", x: 48.9, z: -551.1, model: "models/asset_버스정류장.glb", rotationDeg: -61.9, stopId: "04560" },
   { id: 232, name: "", floors: 1, type: "버스정류장", x: 64.2, z: -280.3, model: "models/asset_버스정류장.glb", rotationDeg: 89.9, stopId: "04672" },
@@ -116,9 +116,9 @@ export const PLACES = [
   { id: 288, name: "", floors: 1, type: "버스정류장", x: -75, z: -770.1, model: "models/asset_버스정류장.glb", rotationDeg: 87.5, stopId: "04658" },
   { id: 289, name: "", floors: 15, type: "버스정류장", x: 156.9, z: 528.5, model: "models/asset_버스정류장.glb", rotationDeg: 98.4, stopId: "04150" },
   { id: 290, name: "", floors: 1, type: "버스정류장", x: -599.3, z: 24.1, model: "models/asset_버스정류장.glb", rotationDeg: -115.8, stopId: "04674" },
-  { id: 291, name: "", floors: 1, type: "버스정류장", x: -642.4, z: 304.5, model: "models/asset_버스정류장.glb", rotationDeg: -90.1, stopId: "04741" },
-  { id: 292, name: "", floors: 1, type: "버스정류장", x: -642.7, z: 401.1, model: "models/asset_버스정류장.glb", rotationDeg: -90.1, stopId: "04667" },
-  { id: 293, name: "", floors: 1, type: "버스정류장", x: -657.7, z: 419.3, model: "models/asset_버스정류장.glb", rotationDeg: 89.9, stopId: "04551" },
+  { id: 291, name: "", floors: 1, type: "버스정류장", x: -642.6, z: 309, model: "models/asset_버스정류장.glb", rotationDeg: -90.1, stopId: "04741" },
+  { id: 292, name: "", floors: 1, type: "버스정류장", x: -642.6, z: 410, model: "models/asset_버스정류장.glb", rotationDeg: -90.1, stopId: "04667" },
+  { id: 293, name: "", floors: 1, type: "버스정류장", x: -656.6, z: 419.3, model: "models/asset_버스정류장.glb", rotationDeg: 89.9, stopId: "04551" },
   { id: 294, name: "", floors: 1, type: "버스정류장", x: -588, z: -62, model: "models/asset_버스정류장.glb", rotationDeg: 87, stopId: "04536" },
   { id: 295, name: "", floors: 1, type: "버스정류장", x: -560.7, z: -293.2, model: "models/asset_버스정류장.glb", rotationDeg: -77.8, stopId: "04143" },
   { id: 296, name: "", floors: 1, type: "버스정류장", x: -595.5, z: -197.3, model: "models/asset_버스정류장.glb", rotationDeg: 87, stopId: "04146" },
@@ -562,7 +562,6 @@ export const ROAD_SEGMENTS = [
   { a: [-54.1, -1005.7], b: [-50.9, -887.2], width: 25, curve: [-49.7, -948.9], sidewalk: 10, lanes: 6 },
   { a: [-649.9, 284.9], b: [-649, 273], width: 9, curve: [-649.5, 278.9], sidewalk: 3.8, kind: "school", signalA: false, signalB: false },
   { a: [-649, 273], b: [-643.6, 135.4], width: 9, curve: [-644, 199.8], sidewalk: 3.8, kind: "school", signalA: false },
-  { a: [-649.9, 284.9], b: [-650.3, 456.6], width: 10, sidewalk: 10, kind: "school", signalB: false },
   { a: [95.5, -96.5], b: [77.6, -126.1], width: 10, curve: [98.4, -110.1], sidewalk: 5 },
   { a: [-400.5, 153.3], b: [-374.6, 136.9], width: 18, sidewalk: 12, lanes: 2 },
   { a: [-577.3, -258], b: [-577.3, -172], width: 30, sidewalk: 9 },
@@ -572,8 +571,6 @@ export const ROAD_SEGMENTS = [
   { a: [-727, -833.4], b: [-787.7, -915.3], width: 30, curve: [-724.8, -898.2] },
   { a: [-932.1, -897.3], b: [-787.7, -915.3], width: 30, curve: [-894.2, -962.6] },
   { a: [-932.1, -897.3], b: [-1129.4, -849.5], width: 30, curve: [-1037.2, -799.8] },
-  { a: [-483.6, 227.3], b: [-479.3, 355.1], width: 15, curve: [-479.6, 282.4], sidewalk: 5, kind: "school" },
-  { a: [-479.3, 355.1], b: [-436.1, 470.6], width: 15, curve: [-475.4, 430.5], sidewalk: 5, kind: "school" },
   { a: [-406.9, 492.9], b: [-337.1, 546.3], width: 15, curve: [-346.2, 528.3], sidewalk: 5 },
   { a: [-668.2, -34.9], b: [-676.2, 20.1], width: 8, curve: [-672.1, -1.5], sidewalk: 1.2 },
   { a: [-676.2, 20.1], b: [-703.7, 68.6], width: 8, curve: [-702.4, 54.6], sidewalk: 1.2 },
@@ -613,9 +610,6 @@ export const ROAD_SEGMENTS = [
   { a: [35, 224.9], b: [9.6, 218.1], width: 5, curve: [13.9, 215.7], sidewalk: 5, lanes: 1 },
   { a: [-448.1, 105.5], b: [-400.5, 153.3], width: 22, sidewalk: 6, lanes: 4 },
   { a: [-563.3, -10.2], b: [-547.9, 5.2], width: 30, sidewalk: 15 },
-  { a: [-436.1, 470.6], b: [-649.3, 472.4], width: 10, curve: [-601.2, 480.7], sidewalk: 5, kind: "school", signalA: false, signalB: false },
-  { a: [-436.1, 470.6], b: [-406.9, 492.9], width: 15, sidewalk: 5 },
-  { a: [-650.3, 456.6], b: [-649.3, 472.4], width: 10, sidewalk: 10, kind: "school" },
   { a: [-547.9, 5.2], b: [-565, 4.8], width: 20, sidewalk: 10 },
   { a: [-597.9, 4], b: [-588.2, -16.1], width: 20, sidewalk: 10 },
   { a: [-547.9, 5.2], b: [-448.1, 105.5], width: 22, curve: [-495, 52.3], sidewalk: 6, lanes: 4 },
@@ -631,7 +625,6 @@ export const ROAD_SEGMENTS = [
   { a: [62.5, 81.2], b: [66.3, 62.9], width: 25, sidewalk: 10, lanes: 6, signalA: false },
   { a: [-596, 213.5], b: [-573.8, 202.3], width: 6, curve: [-589.5, 201], sidewalk: 1.1, kind: "school", lanes: 1 },
   { a: [66.3, 62.9], b: [67.2, 28], width: 25, curve: [67.2, 46.1], sidewalk: 10, lanes: 6 },
-  { a: [-649.3, 472.4], b: [-663.4, 708.1], width: 10, curve: [-647.9, 504.5], sidewalk: 10, kind: "school" },
   { a: [-588.2, -16.1], b: [-563.3, -10.2], width: 10, curve: [-576.4, -13.5], sidewalk: 10, crosswalkB: true },
   { a: [-588.2, -16.1], b: [-582, -29], width: 20, sidewalk: 10 },
   { a: [-668.2, -34.9], b: [-659.8, -68.9], width: 8, curve: [-670.4, -54.4], sidewalk: 1.2 },
@@ -2895,6 +2888,17 @@ export const ROAD_SEGMENTS = [
   { a: [-337.1, 546.3], b: [-226.4, 601.7], width: 10, curve: [-291.9, 595.8], sidewalk: 3, lanes: 2 }, // [자이블록] 무수막길 동쪽
   { a: [-226.4, 601.7], b: [-144.1, 609.5], width: 10, sidewalk: 3, lanes: 2 }, // [자이블록] 무수막길 동쪽
   { a: [-47.8, 401.3], b: [-59.1, 395.3], width: 14, sidewalk: 0, townGate: true }, // [자이블록] 자이 정문
+  { a: [-649.9, 284.9], b: [-649.8, 463.6], width: 9.5, sidewalk: 5, kind: "school", signalB: false }, // [금호초블록] 금호산길
+  { a: [-649.8, 463.6], b: [-663.4, 708.1], curve: [-649.5, 504.5], width: 9.5, sidewalk: 5, kind: "school", signalA: false }, // [금호초블록] 금호산길 남쪽
+  { a: [-649.8, 463.6], b: [-603.5, 465.4], width: 7, sidewalk: 1, lanes: 1, kind: "school", signalA: false, signalB: false }, // [금호초블록] 금호산12길 계단 아래
+  { a: [-483.6, 227.3], b: [-479, 340], curve: [-480.8, 283], width: 9.5, sidewalk: 4.5, lanes: 2, kind: "school", swStyle: "red" }, // [금호초블록] 무수막길
+  { a: [-479, 340], b: [-466, 430], curve: [-477.8, 394], width: 9.5, sidewalk: 4.5, lanes: 2, kind: "school", swStyle: "red" }, // [금호초블록] 무수막길
+  { a: [-466, 430], b: [-441, 471], curve: [-460.7, 446.2], width: 9.5, sidewalk: 4.5, lanes: 2, kind: "school", swStyle: "red" }, // [금호초블록] 무수막길
+  { a: [-441, 471], b: [-406.9, 492.9], width: 11, sidewalk: 4, lanes: 2 }, // [금호초블록] 무수막길
+  { a: [-441, 471], b: [-505, 476.6], curve: [-452, 479.5], width: 6.5, sidewalk: 1, lanes: 1, kind: "school", signalA: false, signalB: false }, // [금호초블록] 금호산12길 계단 위
+  { a: [-505, 476.6], b: [-574.5, 466.6], curve: [-543, 475], width: 6.5, sidewalk: 1, lanes: 1, kind: "school", signalA: false, signalB: false }, // [금호초블록] 금호산12길 계단 위
+  { a: [-466, 430], b: [-412.8, 294.8], curve: [-452, 408], width: 5.5, sidewalk: 1, lanes: 1, kind: "school", signalA: false, signalB: false }, // [금호초블록] 무수막16길
+  { a: [-441, 471], b: [-380.6, 321], curve: [-428, 448], width: 5.5, sidewalk: 1, lanes: 1, kind: "school", signalA: false, signalB: false }, // [금호초블록] 학교 앞 골목
 ];
 
 // ── 가로수(TREES) ──
@@ -4699,6 +4703,9 @@ export const FILL_ZONES = [
   { name: "채움 한강대로 후암동 쪽", style: "office", floors: [10,22], pts: [[-7170, -480], [-6900, -480], [-6880, 1540], [-7170, 1540]] },
   { name: "채움 한양대학교 쪽", style: "office", floors: [4,8], pts: [[2420, -800], [3080, -950], [3230, -200], [2420, -230]] },
   { name: "금호센트럴자이 블록", style: "empty", pts: [[-417.9, 176.7], [-472.5, 226], [-454.4, 243.5], [-413.5, 278.3], [-378.5, 304.4], [-344.5, 326.4], [-314.9, 332.7], [-275.2, 333.5], [-253.7, 335.6], [-215.4, 343.4], [-199.2, 348.8], [-185.9, 355.7], [-175.2, 364.4], [-169, 372.1], [-163.4, 384.4], [-162.1, 404.6], [-181.3, 478.5], [-215.2, 593.5], [-213.9, 594.8], [-158.6, 599.6], [-111.3, 484.2], [-63.7, 394.9], [-56.9, 354.3], [-55, 297.9], [-101.2, 277.4], [-155.7, 256.1], [-186.3, 252.7], [-238.8, 243.3], [-280.7, 233.3], [-319.5, 221.5], [-372.9, 200]] }, // [자이블록]
+  { name: "금호초 블록", style: "empty", pts: [[-639.9, 293], [-633.2, 286.6], [-592.6, 215.6], [-584, 206.9], [-507, 213.2], [-497, 224.8], [-491.9, 246.3], [-490.3, 283.7], [-488.9, 321.4], [-487.8, 353.7], [-485.8, 379], [-482.5, 402.1], [-477.7, 423.2], [-473, 435], [-462.9, 472.4], [-481.1, 473.1], [-504.8, 472.4], [-523.2, 471.1], [-540.8, 469.1], [-557.5, 466.2], [-573.5, 462.5], [-574.6, 470.4], [-602.8, 460]] }, // [금호초블록]
+  { name: "채움 금호동 학교 앞", style: "town", shops: true, floors: [3,5], pts: [[-471, 256], [-425, 303], [-352, 345], [-275, 353], [-216, 363], [-181, 405], [-200, 480], [-237, 590], [-290, 580], [-335, 535], [-400, 486], [-432, 462], [-455, 425], [-467, 390], [-470, 340]] }, // [금호초블록]
+  { name: "채움 금호동 학교 뒤", style: "town", shops: true, floors: [3,5], pts: [[-560, 484], [-505, 488], [-455, 488], [-430, 492], [-400, 514], [-345, 562], [-318, 600], [-330, 626], [-430, 612], [-520, 628], [-560, 632]] }, // [금호초블록]
 ];
 
 // ── 바닥 구역: 이 다각형 안은 바닥 재질이 바뀐다 ──────────────────────

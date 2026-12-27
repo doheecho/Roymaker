@@ -14,8 +14,9 @@ import { CHEONGGYE_GROUND } from "./cheonggye_ground_data.js?v=20261226y"; // �
 
 import { NAMSAN_GROUND as N } from "./namsan_ground_data.js?v=20261226v"; // 남산 정상(N서울타워)
 import { SHILLA_GROUND as SL } from "./shilla_ground_data.js?v=20261227s"; // 신라호텔·장충체육관(부지 안쪽 + 둘레 장충단로·동호로)
-import { XI_GROUND as XG } from "./xi_ground_data.js?v=20270107a"; // 금호센트럴자이·하이리버 2단지·주민센터 블록(부지 안쪽 + 둘레 새 도로)
+import { XI_GROUND as XG } from "./xi_ground_data.js?v=20270108a"; // 금호센트럴자이·하이리버 2단지·주민센터 블록(부지 안쪽 + 둘레 새 도로)
 import { GEUMBUK_GROUND as B } from "./geumbuk_ground_data.js?v=20261225g"; // 금북초 블록
+import { GEUMHO_GROUND as GH } from "./geumho_ground_data.js?v=20270108a"; // 금호초·열린금호교육문화관 블록(부지 안쪽 + 금호산길·금호산12길 둘레)
 import { BANYAN_BOX, banyanInside, banyanGroundY, banyanRegion } from "./banyan_ground.js?v=20261225a"; // 반얀트리 서울 둘레(비탈·길 높이)
 import { HYATT_BOX, hyattInside, hyattGroundY, hyattRegion } from "./hyatt_ground.js?v=20261227a"; // 그랜드 하얏트 서울 둘레(비탈·길 높이)
 
@@ -92,6 +93,29 @@ const xiRegion = (x, z) => (xiW(x, z) <= 0.02 || INNER.some((t) => t.inside(x, z
 const [bx, bz, bc, bcols, brows] = B.o;
 let BG = null, BF = null;
 try { [BG, BF] = await Promise.all([grid(B.G, bcols), grid(B.F, bcols)]); } catch (e) { console.warn("[금북초 블록] 땅 데이터를 못 읽어 원래 지형을 쓴다", e); BG = null; }
+// 금호초·열린금호교육문화관 블록(place_금호초열린금호.glb): 둘레 안쪽은 금북초 블록과 같은 방식(G 땅 메시, F 걷는 바닥), 바깥 금호산길·금호산12길 둘레는 자이블록과 같은 방식(높이 O, 비중 W)
+const [hx, hz, hc, hcols, hrows] = GH.o, [hox, hoz, hoc, hocols, horows] = GH.p;
+let HG = null, HF = null, HO = null, HW = null;
+try { [HG, HF, HO, HW] = await Promise.all([grid(GH.G, hcols), grid(GH.F, hcols), grid(GH.O, hocols), grid(GH.W, hocols)]); } catch (e) { console.warn("[금호초 블록] 땅 데이터를 못 읽어 원래 지형을 쓴다", e); HG = null; }
+const GH_BOX = HG ? [Math.min(...GH.edge.map((p) => p[0])), Math.min(...GH.edge.map((p) => p[1])), Math.max(...GH.edge.map((p) => p[0])), Math.max(...GH.edge.map((p) => p[1]))] : null;
+const GHO_BOX = HG ? [hox, hoz, hox + (hocols - 1) * hoc, hoz + (horows - 1) * hoc] : null; // raw
+function inGeumho(x, z) {
+  if (!GH_BOX || x < GH_BOX[0] || x > GH_BOX[2] || z < GH_BOX[1] || z > GH_BOX[3]) return false;
+  let c = false; const P = GH.edge;
+  for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > z) !== (P[j][1] > z) && x < ((P[j][0] - P[i][0]) * (z - P[i][1])) / (P[j][1] - P[i][1]) + P[i][0]) c = !c;
+  return c;
+}
+const ghAt = (F, x, z) => bil(F, hcols, hrows, (x - hx) / hc, (z - hz) / hc);
+const ghW = (x, z) => (GHO_BOX && x > GHO_BOX[0] && x < GHO_BOX[2] && z > GHO_BOX[1] && z < GHO_BOX[3] ? bil(HW, hocols, horows, (x - hox) / hoc, (z - hoz) / hoc) : 0);
+const ghO = (x, z) => bil(HO, hocols, horows, (x - hox) / hoc, (z - hoz) / hoc);
+const ghY = (x, z, base, w) => base + (ghO(x, z) - base) * w;
+function geumhoRegion(x, z) {
+  if (inGeumho(x, z)) {
+    for (const [dx, dz] of [[2, 0], [-2, 0], [0, 2], [0, -2]]) if (!inGeumho(x + dx, z + dz)) return -7;
+    return -13000 - Math.round((ghAt(HG, x, z) + 30) / 0.7);
+  }
+  return ghW(x, z) > 0.02 ? -14000 - Math.round((ghO(x, z) + 60) / 0.6) : null;
+}
 const GB_BOX = BG ? [Math.min(...B.edge.map((p) => p[0])), Math.min(...B.edge.map((p) => p[1])), Math.max(...B.edge.map((p) => p[0])), Math.max(...B.edge.map((p) => p[1]))] : null;
 export function geumbukInside(x, z) {
   if (!GB_BOX || x < GB_BOX[0] || x > GB_BOX[2] || z < GB_BOX[1] || z > GB_BOX[3]) return false;
@@ -102,7 +126,7 @@ export function geumbukInside(x, z) {
 const gbAt = (F, x, z) => bil(F, bcols, brows, (x - bx) / bc, (z - bz) / bc);
 // 땅 메시를 얼마나 잘게 나눌지 정하는 영역 번호: 둘레 근처는 옹벽처럼(-6), 안쪽은 높이 0.7m마다 다른 번호
 export function geumbukRegion(x, z) {
-  if (!geumbukInside(x, z)) return banyanRegion(x, z) ?? hyattRegion(x, z) ?? shillaRegion(x, z) ?? xiRegion(x, z);
+  if (!geumbukInside(x, z)) return geumhoRegion(x, z) ?? banyanRegion(x, z) ?? hyattRegion(x, z) ?? shillaRegion(x, z) ?? xiRegion(x, z);
   for (const [dx, dz] of [[2, 0], [-2, 0], [0, 2], [0, -2]]) if (!geumbukInside(x + dx, z + dz)) return -6;
   return -100 - Math.round((gbAt(BG, x, z) + 30) / 0.7);
 }
@@ -113,7 +137,7 @@ function bil(F, cols, rows, u, v) {
   return (F[i] * (1 - p) + F[i + 1] * p) * (1 - q) + (F[i + cols] * (1 - p) + F[i + cols + 1] * p) * q;
 }
 const HJ_BOX = O ? [ox, oz, ox + (ocols - 1) * oc, oz + (orows - 1) * oc] : null; // raw
-export const TOWN_BOXES = [HJ_BOX, ...INNER.map((t) => t.box), GB_BOX, NAMSAN_BOX, BANYAN_BOX, HYATT_BOX, SHILLA_BOX, XI_BOX].filter(Boolean); // 단지별 네모(raw)
+export const TOWN_BOXES = [HJ_BOX, ...INNER.map((t) => t.box), GB_BOX, NAMSAN_BOX, BANYAN_BOX, HYATT_BOX, SHILLA_BOX, XI_BOX, GHO_BOX].filter(Boolean); // 단지별 네모(raw)
 export const HANJIN_EDGE = D.edge.map(([t, s]) => [fx + fk * t, fz + fk * s]); // 단지 둘레(raw)
 const bitAt = (B, x, z) => {
   if (!O) return false;
@@ -123,10 +147,10 @@ const bitAt = (B, x, z) => {
   return ((B[k >> 3] >> (7 - (k & 7))) & 1) === 1;
 };
 const innerAt = (x, z) => INNER.find((t) => t.inside(x, z));
-export const hanjinInside = (x, z) => bitAt(M, x, z) || !!innerAt(x, z) || geumbukInside(x, z);   // 땅을 단지 바닥 밑으로 내리는 자리(옹벽 안쪽)
-export const hanjinOutline = (x, z) => bitAt(FULL, x, z) || INNER.some((t) => t.outline(x, z)) || geumbukInside(x, z); // 단지 GLB 둘레 전체
+export const hanjinInside = (x, z) => bitAt(M, x, z) || !!innerAt(x, z) || geumbukInside(x, z) || inGeumho(x, z);   // 땅을 단지 바닥 밑으로 내리는 자리(옹벽 안쪽)
+export const hanjinOutline = (x, z) => bitAt(FULL, x, z) || INNER.some((t) => t.outline(x, z)) || geumbukInside(x, z) || inGeumho(x, z); // 단지 GLB 둘레 전체
 // 바깥길 보도가 단지 둘레선에 닿는 자리: p→q(raw) 선분이 처음 둘레선과 만나는 비율(0~1), 안 만나면 null
-const EDGES = [HJ_BOX && HANJIN_EDGE, ...INNER.map((t) => t.edge), GB_BOX && B.edge].filter(Boolean);
+const EDGES = [HJ_BOX && HANJIN_EDGE, ...INNER.map((t) => t.edge), GB_BOX && B.edge, GH_BOX && GH.edge].filter(Boolean);
 export function townEdgeHit(px, pz, qx, qz) {
   const x0 = Math.min(px, qx), x1 = Math.max(px, qx), z0 = Math.min(pz, qz), z1 = Math.max(pz, qz), dx = qx - px, dz = qz - pz;
   let best = null;
@@ -142,14 +166,17 @@ export function townEdgeHit(px, pz, qx, qz) {
 }
 const inBox = (x, z) => O && x >= HJ_BOX[0] && x <= HJ_BOX[2] && z >= HJ_BOX[1] && z <= HJ_BOX[3];
 export function hanjinWeight(x, z) {
-  if (innerAt(x, z) || geumbukInside(x, z) || inNamsan(x, z) || banyanInside(x, z) || hyattInside(x, z) || inShilla(x, z)) return 1;
-  const xw = xiW(x, z);
+  if (innerAt(x, z) || geumbukInside(x, z) || inGeumho(x, z) || inNamsan(x, z) || banyanInside(x, z) || hyattInside(x, z) || inShilla(x, z)) return 1;
+  const xw = Math.max(xiW(x, z), ghW(x, z));
   if (xw > 0) return xw;
   if (!inBox(x, z)) return 0;
   return hanjinInside(x, z) ? 1 : bil(WT, ocols, orows, (x - ox) / oc, (z - oz) / oc);
 }
 export function hanjinOuterY(x, z, base) {
   if (geumbukInside(x, z)) return gbAt(BF, x, z);
+  if (inGeumho(x, z)) return ghAt(HF, x, z);
+  const hw = ghW(x, z);
+  if (hw > 0) return ghY(x, z, base, hw);
   if (inNamsan(x, z)) return namsanY(x, z, base);
   if (inShilla(x, z)) return shillaY(x, z);
   const by = banyanGroundY(x, z) ?? hyattGroundY(x, z);
@@ -171,6 +198,9 @@ export function townFloorY(x, z) {
 }
 export function hanjinGroundY(x, z, base) {
   if (geumbukInside(x, z)) return gbAt(BG, x, z);
+  if (inGeumho(x, z)) return ghAt(HG, x, z);
+  const hw = ghW(x, z);
+  if (hw > 0) return ghY(x, z, base, hw);
   const by = banyanGroundY(x, z) ?? hyattGroundY(x, z);
   if (by !== null) return by;
   const t = innerAt(x, z);
