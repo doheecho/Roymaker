@@ -3087,6 +3087,22 @@
   "width": 45.083,
   "depth": 24.333
  },
+ "models/place_래미안금호하이리버정문.glb": {
+  "file": "img/skyview/place_래미안금호하이리버정문.webp",
+  "hash": "54612bfe40",
+  "minX": -10.625,
+  "minZ": -10.3,
+  "width": 20.583,
+  "depth": 13.667
+ },
+ "models/place_래미안금호하이리버후문.glb": {
+  "file": "img/skyview/place_래미안금호하이리버후문.webp",
+  "hash": "ffb8aebcc4",
+  "minX": -8.91,
+  "minZ": -14.051,
+  "width": 17.917,
+  "depth": 17.167
+ },
  "models/place_롯데마트.glb": {
   "file": "img/skyview/place_롯데마트.webp",
   "hash": "dea82fbcdf",
