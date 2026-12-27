@@ -3087,6 +3087,22 @@
   "width": 45.083,
   "depth": 24.333
  },
+ "models/place_래미안금호하이리버간판.glb": {
+  "file": "img/skyview/place_래미안금호하이리버간판.webp",
+  "hash": "6bd97b5b97",
+  "minX": -29.359,
+  "minZ": -130.749,
+  "width": 85.066,
+  "depth": 132.517
+ },
+ "models/place_래미안금호하이리버단지.glb": {
+  "file": "img/skyview/place_래미안금호하이리버단지.webp",
+  "hash": "a6d8995bf2",
+  "minX": -118.673,
+  "minZ": -154.432,
+  "width": 226.349,
+  "depth": 349.069
+ },
  "models/place_래미안금호하이리버정문.glb": {
   "file": "img/skyview/place_래미안금호하이리버정문.webp",
   "hash": "54612bfe40",
