@@ -132,6 +132,8 @@ export function buildRiverside({ scene, worldScale: W, getTerrainY, waterLevelAt
       if (k === 0 || k === 13) { const q = at(6 + R() * 7); if (flat(q) && !taken(q[0], q[1], 4) && R() < 0.75) tree(q[0], q[1], R); }
     }
   });
+  // 둔치 안 찻길(나들목 ↔ 주차장): 잔디에 덮이지 않게 아스팔트를 한 겹 더 깐다
+  (data.DRIVES || []).forEach((r) => ribbon(dense(r.p, 5), r.w || 8, 0.085, C.asphalt, true));
   // ② 물가 풀
   (data.EDGES || []).forEach((e, ei) => {
     const P = dense(e, 9), R = rnd(e[0] * 5 + e[1] + ei);
@@ -186,10 +188,41 @@ export function buildRiverside({ scene, worldScale: W, getTerrainY, waterLevelAt
       pairs.forEach(([v]) => { for (let u = -w / 2 + 6; u <= w / 2 - 6; u += bay) ring(at, [[u, v - dep / 2], [u, v + dep / 2]], 0.18, C.line, up, c); });
     }
   });
+  // 둔치 옆 비탈: 둔치와 바깥 땅이 만나는 턱을 실제 한강 둑처럼 풀 비탈로 덮는다(거친 지형 삼각형이 옹벽 앞으로 삐죽 나오는 것도 가린다)
+  const trench = (rivers || []).filter((r) => r.nd).map((r) => { const v = []; for (let i = 0; i < r.p.length; i += 3) v.push([r.p[i], r.p[i + 1]]); return v; });
+  const inTrench = (x, z) => trench.some((v) => {
+    if (Math.abs(v[0][0] - x) > 90 || Math.abs(v[0][1] - z) > 90) return false;
+    for (let i = 0; i < v.length; i++) { const [ax, az] = v[i], [bx, bz] = v[(i + 1) % v.length], dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); if (Math.hypot(ax + dx * t - x, az + dz * t - z) < 2) return true; }
+    let k = false;
+    for (let i = 0, j = v.length - 1; i < v.length; j = i++) if (v[i][1] > z !== v[j][1] > z && x < ((v[j][0] - v[i][0]) * (z - v[i][1])) / (v[j][1] - v[i][1]) + v[i][0]) k = !k;
+    return k;
+  });
+  const slopeTop = lin([0.4, 0.5, 0.26]), slopeLow = lin([0.47, 0.58, 0.32]);
+  (rivers || []).forEach((r) => {
+    if (r.jn !== 2 || r.nd || r.k !== "b" || !r.ew) return; // 중랑천(jn 1)은 산책로가 옹벽 가까이라 비탈을 두지 않는다
+    const n = r.p.length / 3;
+    let area = 0;
+    for (let i = 0; i < n; i++) { const j = (i + 1) % n; area += r.p[i * 3] * r.p[j * 3 + 1] - r.p[j * 3] * r.p[i * 3 + 1]; }
+    const sg = area > 0 ? 1 : -1;
+    for (let i = 0; i < n; i++) {
+      if (r.ew[i] === "0") continue;
+      const j = (i + 1) % n, ax = r.p[i * 3], az = r.p[i * 3 + 1], al = r.p[i * 3 + 2] + bankAbove, bx = r.p[j * 3], bz = r.p[j * 3 + 1], bl = r.p[j * 3 + 2] + bankAbove, L = Math.hypot(bx - ax, bz - az);
+      if (L < 0.5) continue;
+      const nx = (-(bz - az) / L) * sg, nz = ((bx - ax) / L) * sg, m = Math.max(1, Math.ceil(L / 9)); // 안쪽(둔치 쪽)
+      let prev = null;
+      for (let k = 0; k <= m; k++) {
+        const t = k / m, x = ax + (bx - ax) * t, z = az + (bz - az) * t, low = al + (bl - al) * t, ox = x - nx * 1.6, oz = z - nz * 1.6;
+        const top = waterLevelAt(ox, oz) != null ? low : gy(ox, oz), H = top - low;
+        const q = H > 0.8 && H < 26 && !inTrench(x, z) && !inTrench(x + nx * 6, z + nz * 6) ? { t: [x - nx * 0.9, top + 0.03, z - nz * 0.9], b: [x + nx * Math.max(7.5, H * 1.15), low + 0.02, z + nz * Math.max(7.5, H * 1.15)] } : null;
+        if (q && prev) { const c = cellAt(x, z), v = vtx(c, ...prev.t, slopeTop); vtx(c, ...prev.b, slopeLow); vtx(c, ...q.b, slopeLow); vtx(c, ...q.t, slopeTop); if (sg > 0) c.i.push(v, v + 2, v + 1, v, v + 3, v + 2); else c.i.push(v, v + 1, v + 2, v, v + 2, v + 3); }
+        prev = q;
+      }
+    }
+  });
   // ⑤ 둔치 잔디: 새로 만든 둔치 조각(jn 표시) 위에 풀 무늬를 한 겹 깐다
   const grass = new Map();
   (rivers || []).forEach((r) => {
-    if (!r.jn || r.k !== "b") return;
+    if (!r.jn || r.nd || r.k !== "b") return;
     const n = r.p.length / 3, V = [];
     let cx = 0, cz = 0;
     for (let i = 0; i < n; i++) { V.push(new THREE.Vector2(r.p[i * 3], r.p[i * 3 + 1])); cx += r.p[i * 3] / n; cz += r.p[i * 3 + 1] / n; }

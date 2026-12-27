@@ -10,14 +10,14 @@
 import { HANJIN_GROUND as D } from "./hanjin_ground_data.js?v=20261225g";
 import { DAELIM_GROUND } from "./daelim_ground_data.js?v=20261225g";
 import { KUKDONG_GROUND } from "./kukdong_ground_data.js?v=20261225g";
-import { CHEONGGYE_GROUND } from "./cheonggye_ground_data.js?v=20270114a"; // 청계벽산아파트
+import { CHEONGGYE_GROUND } from "./cheonggye_ground_data.js?v=20270115a"; // 청계벽산아파트
 
 import { NAMSAN_GROUND as N } from "./namsan_ground_data.js?v=20261226v"; // 남산 정상(N서울타워)
 import { SHILLA_GROUND as SL } from "./shilla_ground_data.js?v=20261227s"; // 신라호텔·장충체육관(부지 안쪽 + 둘레 장충단로·동호로)
-import { XI_GROUND as XG } from "./xi_ground_data.js?v=20270114a"; // 금호센트럴자이·하이리버 2단지·주민센터 블록(부지 안쪽 + 둘레 새 도로)
-import { BYEOKSAN_GROUND as BY } from "./byeoksan_ground_data.js?v=20270114a"; // 금호동 벽산아파트(도로로 나뉜 블록들 + 단지 안 도로 둘레)
+import { XI_GROUND as XG } from "./xi_ground_data.js?v=20270115a"; // 금호센트럴자이·하이리버 2단지·주민센터 블록(부지 안쪽 + 둘레 새 도로)
+import { BYEOKSAN_GROUND as BY } from "./byeoksan_ground_data.js?v=20270115a"; // 금호동 벽산아파트(도로로 나뉜 블록들 + 단지 안 도로 둘레)
 import { GEUMBUK_GROUND as B } from "./geumbuk_ground_data.js?v=20261225g"; // 금북초 블록
-import { GEUMHO_GROUND as GH } from "./geumho_ground_data.js?v=20270114a"; // 금호초·열린금호교육문화관 블록(부지 안쪽 + 금호산길·금호산12길 둘레)
+import { GEUMHO_GROUND as GH } from "./geumho_ground_data.js?v=20270115a"; // 금호초·열린금호교육문화관 블록(부지 안쪽 + 금호산길·금호산12길 둘레)
 import { BANYAN_BOX, banyanInside, banyanGroundY, banyanRegion } from "./banyan_ground.js?v=20261225a"; // 반얀트리 서울 둘레(비탈·길 높이)
 import { HYATT_BOX, hyattInside, hyattGroundY, hyattRegion } from "./hyatt_ground.js?v=20261227a"; // 그랜드 하얏트 서울 둘레(비탈·길 높이)
 

@@ -1,0 +1,1 @@
+cd /home/claude/gw/han; python3 build_h.py | grep "도로 줄\|조각\|높은\|낮은\|가파\|걸친\|자리"; python3 park_h.py; cp out_*_h.json /home/claude/roymaker/tools/make_riverside/; cd /home/claude/roymaker; python3 tools/make_riverside/apply.py h; for f in map_data river_data riverside_data riverside neighborhood3d; do node --check $f.js; done
