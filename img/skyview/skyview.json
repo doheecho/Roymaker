@@ -2967,6 +2967,14 @@
   "width": 40.833,
   "depth": 38.667
  },
+ "models/place_서울스퀘어.glb": {
+  "file": "img/skyview/place_서울스퀘어.webp",
+  "hash": "8cca97174b",
+  "minX": -37.499,
+  "minZ": -78.5,
+  "width": 100.19,
+  "depth": 158
+ },
  "models/place_서울시청.glb": {
   "file": "img/skyview/place_서울시청.webp",
   "hash": "e343bccfc6",
