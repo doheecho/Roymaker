@@ -602,6 +602,20 @@ export const PLACES = [
   { id: 991, name: "신금호파크자이 간판", floors: 1, type: "기타", x: -740, z: -140, y: -22, noLabel: true, model: "models/place_신금호파크자이간판.glb", rotationDeg: 0, scaleRatio: 1.585, terrain: "baked" }, // [파크자이]
   { id: 992, name: "구립신금호자이어린이집", floors: 1, type: "학교", x: -693.1, z: -6.9, y: -0.11, model: "models/place_구립신금호자이어린이집.glb", rotationDeg: 0, scaleRatio: 1.585, terrain: "baked" }, // [파크자이]
   { id: 993, name: "금호중앙교회", floors: 1, type: "교회", x: -761.2, z: 114.1, y: -3.44, model: "models/place_금호중앙교회.glb", rotationDeg: 9.6, scaleRatio: 1.585, terrain: "baked" }, // [파크자이]
+  { id: 1000, name: "래미안금호하이리버 101동", floors: 1, type: "아파트", x: 14.5, z: 389.9, y: 0.7, model: "models/place_래미안금호하이리버101.glb", rotationDeg: -9.7, scaleRatio: 1.4, terrain: "baked" }, // [하이리버]
+  { id: 1001, name: "래미안금호하이리버 102동", floors: 1, type: "아파트", x: 74.4, z: 420.2, y: 0.7, model: "models/place_래미안금호하이리버102.glb", rotationDeg: -25.8, scaleRatio: 1.4, terrain: "baked" }, // [하이리버]
+  { id: 1002, name: "래미안금호하이리버 103동", floors: 1, type: "아파트", x: -26.4, z: 484.5, y: 0.7, model: "models/place_래미안금호하이리버103.glb", rotationDeg: -5.1, scaleRatio: 1.4, terrain: "baked" }, // [하이리버]
+  { id: 1003, name: "래미안금호하이리버 104동", floors: 1, type: "아파트", x: 26.2, z: 517.3, y: 0.7, model: "models/place_래미안금호하이리버104.glb", rotationDeg: -25.5, scaleRatio: 1.4, terrain: "baked" }, // [하이리버]
+  { id: 1004, name: "래미안금호하이리버 105동", floors: 1, type: "아파트", x: 78.2, z: 526.4, y: 0.7, model: "models/place_래미안금호하이리버105.glb", rotationDeg: -3, scaleRatio: 1.4, terrain: "baked" }, // [하이리버]
+  { id: 1005, name: "래미안금호하이리버 106동", floors: 1, type: "아파트", x: -69.7, z: 574, y: 0.7, model: "models/place_래미안금호하이리버106.glb", rotationDeg: 0.8, scaleRatio: 1.4, terrain: "baked" }, // [하이리버]
+  { id: 1006, name: "래미안금호하이리버 107동", floors: 1, type: "아파트", x: -20.2, z: 617, y: 0.7, model: "models/place_래미안금호하이리버107.glb", rotationDeg: -20.8, scaleRatio: 1.4, terrain: "baked" }, // [하이리버]
+  { id: 1007, name: "래미안금호하이리버 108동", floors: 1, type: "아파트", x: 31.8, z: 625, y: 0.7, model: "models/place_래미안금호하이리버108.glb", rotationDeg: -16.4, scaleRatio: 1.4, terrain: "baked" }, // [하이리버]
+  { id: 1008, name: "래미안금호하이리버 109동", floors: 1, type: "아파트", x: 108.9, z: 672.3, y: 0.7, model: "models/place_래미안금호하이리버109.glb", rotationDeg: -6.2, scaleRatio: 1.4, terrain: "baked" }, // [하이리버]
+  { id: 1009, name: "래미안금호하이리버 110동", floors: 1, type: "아파트", x: 164.6, z: 725.8, y: 0.7, model: "models/place_래미안금호하이리버110.glb", rotationDeg: -70.8, scaleRatio: 1.4, terrain: "baked" }, // [하이리버]
+  { id: 1010, name: "래미안금호하이리버", floors: 1, type: "아파트", x: 60, z: 560, y: 6.6, noLabel: true, model: "models/place_래미안금호하이리버단지.glb", rotationDeg: 0, scaleRatio: 1.585, terrain: "baked" }, // [하이리버]
+  { id: 1011, name: "래미안금호하이리버 간판", floors: 1, type: "기타", x: 60, z: 560, y: 6.6, noLabel: true, model: "models/place_래미안금호하이리버간판.glb", rotationDeg: 0, scaleRatio: 1.585, terrain: "baked" }, // [하이리버]
+  { id: 1012, name: "래미안금호하이리버 정문", floors: 1, type: "기타", x: -14.9, z: 411.3, y: 0.75, model: "models/place_래미안금호하이리버정문.glb", rotationDeg: -113.2, scaleRatio: 1.585, terrain: "baked" }, // [하이리버]
+  { id: 1013, name: "래미안금호하이리버 후문", floors: 1, type: "기타", x: 45.8, z: 687, y: 1.1, model: "models/place_래미안금호하이리버후문.glb", rotationDeg: -20.8, scaleRatio: 1.585, terrain: "baked" }, // [하이리버]
 ];
 
 // 2026-11-21 갱신: 금호파크힐스 단지 주변(위 네 상수로 폭을 정하던 구간 중 old raw 기준
@@ -8128,6 +8142,23 @@ export const ROAD_SEGMENTS = [
   { a: [-818.1, 169.4], b: [-838, 178.5], width: 6.4, curve: [-829.6, 174.6], sidewalk: 1.2, lanes: 1, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [파크자이] 금호중앙교회 앞길
   { a: [-838, 178.5], b: [-866.3, 189.7], width: 6.4, curve: [-846.3, 182.4], sidewalk: 1.2, lanes: 1, crosswalkA: false, signalA: false, signalB: false }, // [파크자이] 금호중앙교회 앞길
   { a: [-577.3, -258], b: [-601.6, -263.3], width: 16.4, sidewalk: 3, lanes: 2, crosswalkB: false, signalA: false, signalB: false }, // [파크자이] 정문 앞(보도를 끊는 짧은 길)
+  { a: [-144.1, 609.5], b: [-107.2, 637.5], width: 9.5, curve: [-123.9, 633.6], sidewalk: 2.6, lanes: 2, signalA: false, crosswalkB: false, signalB: false }, // [하이리버] 무수막길
+  { a: [-107.2, 637.5], b: [-71.5, 647.6], width: 9.5, curve: [-90.6, 641.5], sidewalk: 2.6, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [하이리버] 무수막길
+  { a: [-71.5, 647.6], b: [-36.6, 664.1], width: 9.5, curve: [-52.4, 653.8], sidewalk: 2.6, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [하이리버] 무수막길
+  { a: [-36.6, 664.1], b: [-5, 683.9], width: 9.5, curve: [-20.8, 674.5], sidewalk: 2.6, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [하이리버] 무수막길
+  { a: [-5, 683.9], b: [26.2, 701], width: 9.5, curve: [10.8, 693.4], sidewalk: 2.6, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [하이리버] 무수막길
+  { a: [26.2, 701], b: [63.6, 717.3], width: 9.5, curve: [41.7, 708.5], sidewalk: 2.6, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [하이리버] 무수막길
+  { a: [63.6, 717.3], b: [98.9, 733.6], width: 9.5, curve: [85.6, 726.1], sidewalk: 2.6, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [하이리버] 무수막길
+  { a: [98.9, 733.6], b: [122.5, 750.4], width: 9.5, curve: [112.2, 741.2], sidewalk: 2.6, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [하이리버] 무수막길
+  { a: [122.5, 750.4], b: [138.5, 771.7], width: 9.5, curve: [132.8, 759.6], sidewalk: 2.6, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [하이리버] 무수막길
+  { a: [138.5, 771.7], b: [145.3, 797.4], width: 9.5, curve: [144.3, 783.7], sidewalk: 2.6, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [하이리버] 무수막길
+  { a: [145.3, 797.4], b: [145.4, 824.1], width: 9.5, curve: [146.2, 811.1], sidewalk: 2.6, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [하이리버] 무수막길
+  { a: [145.4, 824.1], b: [148.1, 848.3], width: 9.5, curve: [144.5, 837], sidewalk: 2.6, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [하이리버] 무수막길
+  { a: [148.1, 848.3], b: [165, 874], width: 9.5, curve: [151.7, 859.6], sidewalk: 2.6, lanes: 2, crosswalkA: false, signalA: false, signalB: false }, // [하이리버] 무수막길
+  { a: [165, 874], b: [197, 863], width: 6, curve: [185.7, 865.3], sidewalk: 1.2, lanes: 1, signalA: false, crosswalkB: false, signalB: false }, // [하이리버] 공원 남쪽 골목
+  { a: [197, 863], b: [251.5, 861], width: 6, curve: [208.3, 860.7], sidewalk: 1.2, lanes: 1, crosswalkA: false, signalA: false, signalB: false }, // [하이리버] 공원 남쪽 골목
+  { a: [-47.8, 401.3], b: [-30.2, 403.9], width: 14.8, sidewalk: 2.6, lanes: 2, crosswalkB: false, signalA: false, signalB: false }, // [하이리버] 정문 앞
+  { a: [39.6, 707.2], b: [42.4, 699.2], width: 9.8, sidewalk: 2.6, lanes: 2, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [하이리버] 후문 앞
 ];
 
 // ── 가로수(TREES) ──
@@ -8167,6 +8198,7 @@ export const PARKS = [
   { id: 992, name: "매봉산 숲", pts: [[-922.5, -199.2], [-921.6, -199], [-915.9, -220.5], [-908.6, -239.1], [-900.7, -252.5], [-879.9, -279.1], [-873.9, -288.3], [-867, -303.6], [-862.8, -319.4], [-921.3, -248.8]] }, // [파크자이]
   { id: 993, name: "매봉산 숲", pts: [[-829.1, -344.6], [-828.5, -343.8], [-801.2, -358.5], [-768, -365.8], [-741.1, -360], [-711.3, -356.5], [-654.6, -371.9], [-630.7, -373.2], [-630.2, -373.7], [-632.1, -378.3], [-641.9, -378.9], [-650.6, -378.2], [-663, -375.8], [-699.6, -365], [-716.9, -362.9], [-735.5, -364.7], [-763.8, -370.5], [-771.3, -371], [-779.8, -370.3], [-790.6, -367.6], [-803.3, -361.8], [-816.7, -354]] }, // [파크자이]
   { id: 994, name: "매봉산 숲", pts: [[-942.7, 137.1], [-943, 138], [-916.1, 159.7], [-885.1, 170], [-895.7, 149.6], [-899.2, 139.6], [-901.8, 128.9], [-928.9, 136.3]] }, // [파크자이]
+  { id: 1000, name: "금동어린이공원", pts: [[146.7, 771.4], [151.4, 786], [152.9, 796.7], [153.4, 812.1], [152.9, 830.8], [154.4, 842.3], [156, 847.6], [158.7, 853.1], [162.8, 859.4], [169.1, 867.1], [186.2, 861.2], [196.2, 858.6], [205.2, 857.4], [228.9, 856.2], [229, 825.3], [226.8, 797.4], [223.8, 777.3], [218.6, 754.5]] }, // [하이리버]
 ];
 
 // 길 중간 횡단보도·신호등 — x,z(raw)는 도로 위 자리(가장 가까운 도로에 붙는다), signal: false면 신호등 없이 횡단보도만.
@@ -9862,6 +9894,7 @@ export const FILL_ZONES = [
   { name: "채움 금호동 학교 앞", style: "town", shops: true, apts: false, pts: [[-471, 256], [-425, 303], [-352, 345], [-275, 353], [-216, 363], [-181, 405], [-200, 480], [-237, 590], [-290, 580], [-335, 535], [-400, 486], [-432, 462], [-455, 425], [-467, 390], [-470, 340]] },
   { name: "청계벽산아파트", style: "empty", pts: [[856, -2550.7], [857.9, -2572.1], [951, -2572.8], [992.1, -2574.4], [1031.6, -2583], [1058.6, -2596.1], [1087.5, -2608.6], [1123.7, -2621.1], [1130.3, -2629], [1143.5, -2636.9], [1161.2, -2643.5], [1173.1, -2600.1], [1186.2, -2584.6], [1219.1, -2552.4], [1239.5, -2534.3], [1265.2, -2509.6], [1278.3, -2491.5], [1286.5, -2433.9], [1292.1, -2404.3], [1265.2, -2387.9], [1250.4, -2379.7], [1230.6, -2379], [1219.1, -2374.7], [1209.9, -2353.4], [1193.5, -2353.4], [1182.9, -2377], [1155, -2361.6], [1126.3, -2359.3], [1120.4, -2346.1], [1105.6, -2347.8], [1018.5, -2328], [965.8, -2311.2], [909.9, -2300.7], [858.9, -2286.9], [846.1, -2293.5], [850.7, -2395.5], [844.8, -2400.7], [844.8, -2441.5], [854, -2448.1]] },
   { name: "신금호파크자이·금호중앙교회", style: "empty", pts: [[-960.3, 28.1], [-956, 127.5], [-916.1, 159.7], [-872.9, 174.6], [-817, 147.6], [-814.7, 148], [-813.3, 149.9], [-812.9, 162.8], [-762.1, 140.4], [-702.3, 133.8], [-704.4, 82.8], [-706.8, 82.4], [-708.3, 80.3], [-707.7, 66.7], [-700.4, 48.4], [-680.1, 18.1], [-672.5, -34.7], [-672.1, -49.8], [-669, -61.2], [-663.1, -71.5], [-638.5, -104.5], [-623.6, -113.7], [-596.9, -125.3], [-593.7, -131.3], [-596.1, -158.4], [-600.2, -170], [-600.3, -257.8], [-601.4, -278.8], [-602.9, -281.9], [-607.4, -315.2], [-611.8, -331.5], [-624.5, -366.7], [-628.6, -373.4], [-654.8, -372.7], [-711.3, -357.4], [-740.9, -360.8], [-768.1, -366.6], [-801.5, -359.2], [-830, -343.9], [-840.6, -330.8], [-842.9, -330.9], [-844.4, -332.7], [-844.5, -342.2], [-921.4, -248.8], [-925.3, -77]] }, // [파크자이]
+  { name: "래미안금호하이리버·금동어린이공원", style: "empty", pts: [[-129, 614.8], [-128.6, 616.9], [-122.5, 622.3], [-110.8, 629.6], [-69.5, 641.6], [-45.7, 651.5], [15.1, 688.1], [37.8, 699.4], [93.9, 723.8], [109.4, 732.6], [124.7, 743.9], [137.6, 757.7], [147.3, 776.3], [151.6, 796.8], [151.6, 830.9], [153.1, 842.6], [157.6, 853.8], [168.4, 868.2], [196.5, 859.8], [230, 856.9], [230.5, 832.5], [229.4, 811], [227.2, 790.4], [222.4, 764.1], [213.5, 733.2], [187.3, 668.1], [170.4, 616], [163, 585.9], [156.5, 548.6], [128.3, 419.3], [22.7, 338.3], [-19.5, 314.3], [-22.2, 315.9], [-23.3, 347.5], [-25.6, 372.3], [-32.9, 407.1], [-81.1, 497.5]] }, // [하이리버]
 ];
 
 // ── 바닥 구역: 이 다각형 안은 바닥 재질이 바뀐다 ──────────────────────
