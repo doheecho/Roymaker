@@ -2575,6 +2575,78 @@
   "width": 17.5,
   "depth": 27.25
  },
+ "models/place_금호벽산101.glb": {
+  "file": "img/skyview/place_금호벽산101.webp",
+  "hash": "c2b9eed0cf",
+  "minX": -9.455,
+  "minZ": -20.43,
+  "width": 15.75,
+  "depth": 40.917
+ },
+ "models/place_금호벽산102.glb": {
+  "file": "img/skyview/place_금호벽산102.webp",
+  "hash": "71914c5592",
+  "minX": -12.93,
+  "minZ": -9.855,
+  "width": 25.917,
+  "depth": 16.583
+ },
+ "models/place_금호벽산103.glb": {
+  "file": "img/skyview/place_금호벽산103.webp",
+  "hash": "0ba7e29953",
+  "minX": -14.405,
+  "minZ": -19.23,
+  "width": 25.667,
+  "depth": 38.5
+ },
+ "models/place_금호벽산105.glb": {
+  "file": "img/skyview/place_금호벽산105.webp",
+  "hash": "f9aa2ae7c5",
+  "minX": -25.83,
+  "minZ": -9.855,
+  "width": 51.667,
+  "depth": 16.583
+ },
+ "models/place_금호벽산106.glb": {
+  "file": "img/skyview/place_금호벽산106.webp",
+  "hash": "50fd2a188b",
+  "minX": -14.365,
+  "minZ": -19.23,
+  "width": 25.583,
+  "depth": 38.5
+ },
+ "models/place_금호벽산107.glb": {
+  "file": "img/skyview/place_금호벽산107.webp",
+  "hash": "62f9912304",
+  "minX": -25.83,
+  "minZ": -11.555,
+  "width": 51.667,
+  "depth": 20
+ },
+ "models/place_금호벽산109.glb": {
+  "file": "img/skyview/place_금호벽산109.webp",
+  "hash": "71d39facb3",
+  "minX": -12.93,
+  "minZ": -9.855,
+  "width": 25.917,
+  "depth": 16.583
+ },
+ "models/place_금호벽산110.glb": {
+  "file": "img/skyview/place_금호벽산110.webp",
+  "hash": "2769504612",
+  "minX": -15.372,
+  "minZ": -15.83,
+  "width": 23.583,
+  "depth": 31.667
+ },
+ "models/place_금호벽산111.glb": {
+  "file": "img/skyview/place_금호벽산111.webp",
+  "hash": "270cecdd9e",
+  "minX": -25.83,
+  "minZ": -9.855,
+  "width": 51.667,
+  "depth": 16.583
+ },
  "models/place_금호벽산단지.glb": {
   "file": "img/skyview/place_금호벽산단지.webp",
   "hash": "ba6b073df9",
