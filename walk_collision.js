@@ -13,8 +13,9 @@
 //   올라섰을 때처럼) 그 칸은 더 이상 막지 않는다. 안 그러면 성벽 위에 올라가 놓고 가장자리에서
 //   자기 발밑 벽에 막혀 못 걷는다.
 // · 로이 둘레만 필요할 때 계산한다(칸 묶음 단위). 도시 채우기처럼 나중에 생기는 메시가 있어서
-//   정적 메시 수가 바뀌면 계산해 둔 것을 버리고 다시 한다.
+//   정적 메시가 바뀌면 그 자리에 걸친 칸 묶음만 조금씩 다시 계산한다(static_watch.js).
 import * as THREE from "three";
+import { createStaticWatch, createChunkStore, instanceBoxes, shownNow } from "./static_watch.js?v=20270103b";
 
 export function createWalkCollision({ scene, worldScale, groundHeightAt, surfaceBelow = null, isExcluded = () => false, overheadOpen = null }) {
   const WS = worldScale;
@@ -25,83 +26,16 @@ export function createWalkCollision({ scene, worldScale, groundHeightAt, surface
   const LEVELS = [0.35, 0.8, 1.3, 2.0, 3.0, 4.5, 6.0];
   const BODY = 1.35; // 로이 키(실제 m) — 발 위 이 높이까지 걸리는 것만 막는다
   const MIN_FOOTPRINT = 0.5 * WS; // 이보다 가는 것(가로등 기둥·나무줄기·표지판 기둥)은 무시한다
-  const chunks = new Map(); // "cx,cz" → Uint8Array(CH*CH)
-  let meshes = null; // [{ mesh, box(world) }] — 정적 메시 목록(가끔 다시 모은다)
-  let signature = -1;
-  let sigTimer = 0;
   const bucketCache = new WeakMap(); // mesh → Map(chunkKey → number[] 삼각형 번호)
-  const instBoxCache = new WeakMap(); // instancedMesh → { count, boxes: Float32Array(minx,minz,maxx,maxz) }
 
   const _m = new THREE.Matrix4();
   const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3();
-  const _box = new THREE.Box3();
 
-  // 정적 메시(고정된 것) + userData.collide 표시가 달린 묶음(거리에 따라 불러오는 건물) 안의 메시
-  // 모아 둔 뒤에 숨겨진 메시(모델이 붙어 사라진 임시 상자 등)는 칸을 계산할 때 건너뛴다
-  function shownNow(o) {
-    for (let q = o; q; q = q.parent) if (!q.visible) return false;
-    return true;
-  }
-  function walkCandidates(fn) {
-    const rec = (o, flagged) => {
-      if (!o.visible) return;
-      const f = flagged || !!o.userData?.collide;
-      if (o.isMesh && !o.isSkinnedMesh && (f || o.matrixAutoUpdate === false) && !o.userData?.noCollide) fn(o);
-      for (const c of o.children) rec(c, f);
-    };
-    rec(scene, false);
-  }
-  function collectMeshes() {
-    const out = [];
-    scene.updateMatrixWorld();
-    walkCandidates((o) => {
-      if (isExcluded(o)) return;
-      const g = o.geometry;
-      if (!g?.attributes?.position) return;
-      if (!g.boundingBox) g.computeBoundingBox();
-      if (o.isInstancedMesh) {
-        if (!o.count) return;
-        _box.makeEmpty();
-        // 인스턴스 전체 범위(대충) — 각 인스턴스 상자는 따로 캐시한다
-        const ib = instanceBoxes(o);
-        for (let i = 0; i < o.count; i++) {
-          _box.expandByPoint(_a.set(ib.boxes[i * 4], 0, ib.boxes[i * 4 + 1]));
-          _box.expandByPoint(_a.set(ib.boxes[i * 4 + 2], 0, ib.boxes[i * 4 + 3]));
-        }
-        out.push({ mesh: o, minx: _box.min.x, minz: _box.min.z, maxx: _box.max.x, maxz: _box.max.z });
-      } else {
-        _box.copy(g.boundingBox).applyMatrix4(o.matrixWorld);
-        if (Math.max(_box.max.x - _box.min.x, _box.max.z - _box.min.z) < MIN_FOOTPRINT) return;
-        out.push({ mesh: o, minx: _box.min.x, minz: _box.min.z, maxx: _box.max.x, maxz: _box.max.z });
-      }
-    });
-    return out;
-  }
-  function instanceBoxes(mesh) {
-    let c = instBoxCache.get(mesh);
-    if (c && c.count === mesh.count) return c;
-    const boxes = new Float32Array(mesh.count * 4);
-    const bb = mesh.geometry.boundingBox;
-    for (let i = 0; i < mesh.count; i++) {
-      mesh.getMatrixAt(i, _m);
-      _m.premultiply(mesh.matrixWorld);
-      _box.copy(bb).applyMatrix4(_m);
-      boxes[i * 4] = _box.min.x; boxes[i * 4 + 1] = _box.min.z; boxes[i * 4 + 2] = _box.max.x; boxes[i * 4 + 3] = _box.max.z;
-    }
-    c = { count: mesh.count, boxes };
-    instBoxCache.set(mesh, c);
-    return c;
-  }
-  // 정적 메시 "구성"의 지문 — 개수만 보면 하나가 숨고 다른 게 생길 때(임시 상자 → 실제 모델 등) 못 알아채서
-  // 사라진 물체가 벽으로 남았다(금파힐 후문). 그래서 메시 번호·인스턴스 수·놓인 자리까지 섞어 본다.
-  function staticSignature() {
-    let n = 0;
-    walkCandidates((o) => {
-      const e = o.matrixWorld.elements;
-      n = (n * 31 + o.id * 7 + (o.isInstancedMesh ? o.count * 131 : 0) + Math.round(e[12] * 10) * 3 + Math.round(e[14] * 10)) % 2147483647;
-    });
-    return n;
-  }
+  const watch = createStaticWatch({
+    scene, isExcluded,
+    // 바닥에 깔린 그림(userData.flat)과 아주 가는 것은 벽이 될 수 없다
+    accept: (o, e) => !o.userData.flat && (o.isInstancedMesh || Math.max(e.maxx - e.minx, e.maxz - e.minz) >= MIN_FOOTPRINT),
+  });
 
   function triCount(g) {
     return g.index ? g.index.count / 3 : g.attributes.position.count / 3;
@@ -115,13 +49,14 @@ export function createWalkCollision({ scene, worldScale, groundHeightAt, surface
     c.fromBufferAttribute(pos, i2).applyMatrix4(mat);
   }
   // 큰 메시는 삼각형을 칸 묶음별로 한 번만 나눠 둔다(다음부터는 그 묶음 것만 본다)
-  function buckets(mesh) {
+  function* buckets(mesh) {
     let bk = bucketCache.get(mesh);
     if (bk) return bk;
     bk = new Map();
     const g = mesh.geometry;
     const n = triCount(g);
     for (let t = 0; t < n; t++) {
+      if (t % 1500 === 1499) yield; // 큰 메시는 여러 프레임에 나눠서
       triVerts(g, t, mesh.matrixWorld, _a, _b, _c);
       const x0 = Math.floor(Math.min(_a.x, _b.x, _c.x) / CHW), x1 = Math.floor(Math.max(_a.x, _b.x, _c.x) / CHW);
       const z0 = Math.floor(Math.min(_a.z, _b.z, _c.z) / CHW), z1 = Math.floor(Math.max(_a.z, _b.z, _c.z) / CHW);
@@ -160,6 +95,7 @@ export function createWalkCollision({ scene, worldScale, groundHeightAt, surface
   // 삼각형 하나를 칸 묶음 grid에 찍는다
   const _n = new THREE.Vector3(), _e1 = new THREE.Vector3(), _e2 = new THREE.Vector3();
   function stampTri(grid, tops, ox, oz, a, b, c) {
+    if (Math.max(a.x, b.x, c.x) < ox || Math.min(a.x, b.x, c.x) > ox + CHW || Math.max(a.z, b.z, c.z) < oz || Math.min(a.z, b.z, c.z) > oz + CHW) return;
     _e1.subVectors(b, a); _e2.subVectors(c, a);
     _n.crossVectors(_e1, _e2);
     const len = _n.length();
@@ -218,19 +154,19 @@ export function createWalkCollision({ scene, worldScale, groundHeightAt, surface
     for (let i = 0; i < L.length; i += 2) if (L[i] < footY + HEAD_CLEAR * WS && L[i + 1] > footY + TOP_EPS) return true;
     return false;
   }
-  function buildChunk(cx, cz) {
+  function* buildChunk(cx, cz) {
     const grid = new Uint8Array(CH * CH);
     const tops = new Float32Array(CH * CH).fill(-Infinity);
     const bottoms = new Float32Array(CH * CH).fill(Infinity);
-    curBottoms = bottoms;
-    const spans = curSpans = new Map();
+    const spans = new Map();
+    let n0 = 0;
+    const stamp = () => { curBottoms = bottoms; curSpans = spans; stampTri(grid, tops, ox, oz, _a, _b, _c); };
     const ox = cx * CHW, oz = cz * CHW;
     const ex = ox + CHW, ez = oz + CHW;
     const key = cx + "," + cz;
-    for (const m of meshes) {
-      if (m.maxx < ox || m.minx > ex || m.maxz < oz || m.minz > ez) continue;
-      if (!shownNow(m.mesh)) continue;
-      const mesh = m.mesh, g = mesh.geometry;
+    for (const mesh of watch.near(ox, oz, ex, ez)) {
+      if (!shownNow(mesh)) continue;
+      const g = mesh.geometry;
       if (mesh.isInstancedMesh) {
         const ib = instanceBoxes(mesh);
         const n = triCount(g);
@@ -240,26 +176,22 @@ export function createWalkCollision({ scene, worldScale, groundHeightAt, surface
           if (Math.max(b[i * 4 + 2] - b[i * 4], b[i * 4 + 3] - b[i * 4 + 1]) < MIN_FOOTPRINT) continue;
           mesh.getMatrixAt(i, _m);
           _m.premultiply(mesh.matrixWorld);
-          for (let t = 0; t < n; t++) { triVerts(g, t, _m, _a, _b, _c); stampTri(grid, tops, ox, oz, _a, _b, _c); }
+          const M = _m.clone(); // 쉬는 사이 _m을 다른 데서 쓴다
+          for (let t = 0; t < n; t++) { if (++n0 % 150 === 0) yield; triVerts(g, t, M, _a, _b, _c); stamp(); }
         }
       } else {
-        const list = buckets(mesh).get(key);
+        const list = (yield* buckets(mesh)).get(key);
         if (!list) continue;
-        for (const t of list) { triVerts(g, t, mesh.matrixWorld, _a, _b, _c); stampTri(grid, tops, ox, oz, _a, _b, _c); }
+        for (const t of list) { if (++n0 % 150 === 0) yield; triVerts(g, t, mesh.matrixWorld, _a, _b, _c); stamp(); }
       }
     }
     return { grid, tops, bottoms, spans };
   }
 
+  const store = createChunkStore({ watch, CHW, build: buildChunk });
   function chunkAt(x, z) {
     const cx = Math.floor(x / CHW), cz = Math.floor(z / CHW);
-    const key = cx + "," + cz;
-    let ck = chunks.get(key);
-    if (!ck) {
-      if (!meshes) meshes = collectMeshes();
-      ck = buildChunk(cx, cz);
-      chunks.set(key, ck);
-    }
+    const ck = store.get(cx, cz);
     const ix = Math.floor((x - cx * CHW) / CELL), iz = Math.floor((z - cz * CHW) / CELL);
     return { ck, k: iz * CH + ix };
   }
@@ -309,32 +241,5 @@ export function createWalkCollision({ scene, worldScale, groundHeightAt, surface
     return false;
   }
 
-  function ensureChunk(cx, cz) {
-    const key = cx + "," + cz;
-    if (chunks.has(key)) return false;
-    if (!meshes) meshes = collectMeshes();
-    chunks.set(key, buildChunk(cx, cz));
-    return true;
-  }
-  // 정적 메시가 새로 생기거나(도시 채우기·건물 모델 스트리밍) 보이기/숨기기가 바뀌면 다시 계산한다.
-  // 그리고 로이 둘레 3×3 칸 묶음을 프레임마다 하나씩 미리 계산해 둔다(걷다가 한꺼번에 몰려 끊기지 않게).
-  function update(dt, x, z) {
-    sigTimer -= dt;
-    if (sigTimer <= 0) {
-      sigTimer = 1.5;
-      const s = staticSignature();
-      if (s !== signature) {
-        signature = s;
-        meshes = null;
-        chunks.clear();
-      }
-    }
-    if (x == null) return;
-    const cx = Math.floor(x / CHW), cz = Math.floor(z / CHW);
-    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
-      if (ensureChunk(cx + dx, cz + dz)) return;
-    }
-  }
-
-  return { blocked, update, levelAt, reset() { meshes = null; chunks.clear(); }, CELL, LEVELS };
+  return { blocked, update: store.update, levelAt, reset: store.touch, CELL, LEVELS };
 }
