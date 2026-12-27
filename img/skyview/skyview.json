@@ -2143,6 +2143,14 @@
   "width": 31.75,
   "depth": 28
  },
+ "models/place_구립신금호자이어린이집.glb": {
+  "file": "img/skyview/place_구립신금호자이어린이집.webp",
+  "hash": "1746857d3f",
+  "minX": -6.499,
+  "minZ": -12.3,
+  "width": 13.583,
+  "depth": 24.333
+ },
  "models/place_국립현대미술관.glb": {
   "file": "img/skyview/place_국립현대미술관.webp",
   "hash": "f148b404d1",
@@ -3582,6 +3590,14 @@
   "minZ": -24.59,
   "width": 36.667,
   "depth": 48.25
+ },
+ "models/place_신금호파크자이상가.glb": {
+  "file": "img/skyview/place_신금호파크자이상가.webp",
+  "hash": "195beed64f",
+  "minX": -27.501,
+  "minZ": -44.1,
+  "width": 55.799,
+  "depth": 90.718
  },
  "models/place_신기한나라라운지.glb": {
   "file": "img/skyview/place_신기한나라라운지.webp",
