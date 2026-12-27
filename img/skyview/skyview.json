@@ -2561,7 +2561,7 @@
  },
  "models/place_금호로새마을금고.glb": {
   "file": "img/skyview/place_금호로새마을금고.webp",
-  "hash": "fb9938bc6a",
+  "hash": "aaa0d4a9ca",
   "minX": -8.529,
   "minZ": -7.788,
   "width": 25.833,
@@ -2705,11 +2705,11 @@
  },
  "models/place_금호벽산단지.glb": {
   "file": "img/skyview/place_금호벽산단지.webp",
-  "hash": "ba6b073df9",
-  "minX": -186.531,
-  "minZ": -301.495,
-  "width": 339.931,
-  "depth": 647.047
+  "hash": "a1156a663d",
+  "minX": -186.535,
+  "minZ": -302.559,
+  "width": 350.081,
+  "depth": 680.665
  },
  "models/place_금호산길동쪽블록.glb": {
   "file": "img/skyview/place_금호산길동쪽블록.webp",
@@ -2785,7 +2785,7 @@
  },
  "models/place_금호연풍교회.glb": {
   "file": "img/skyview/place_금호연풍교회.webp",
-  "hash": "f1df699b8d",
+  "hash": "530c81e170",
   "minX": -13.543,
   "minZ": -20.967,
   "width": 51.083,
@@ -2841,8 +2841,8 @@
  },
  "models/place_금호힐.glb": {
   "file": "img/skyview/place_금호힐.webp",
-  "hash": "6312a42131",
-  "minX": -12.525,
+  "hash": "8e4e4a1c45",
+  "minX": -12.523,
   "minZ": -19.855,
   "width": 25.25,
   "depth": 38.583
@@ -2918,6 +2918,22 @@
   "minZ": -18.625,
   "width": 33,
   "depth": 35.25
+ },
+ "models/place_대현산장미원.glb": {
+  "file": "img/skyview/place_대현산장미원.webp",
+  "hash": "ac705d893d",
+  "minX": -35.735,
+  "minZ": -71.847,
+  "width": 74.922,
+  "depth": 163.003
+ },
+ "models/place_독서당공원.glb": {
+  "file": "img/skyview/place_독서당공원.webp",
+  "hash": "40ae77b4b2",
+  "minX": -37.1,
+  "minZ": -135.425,
+  "width": 71.991,
+  "depth": 255.97
  },
  "models/place_동대문종합시장.glb": {
   "file": "img/skyview/place_동대문종합시장.webp",
@@ -3063,6 +3079,14 @@
   "width": 85.238,
   "depth": 53.274
  },
+ "models/place_벽산상가간판.glb": {
+  "file": "img/skyview/place_벽산상가간판.webp",
+  "hash": "ac989119d8",
+  "minX": -62.182,
+  "minZ": -24.871,
+  "width": 100.993,
+  "depth": 137.279
+ },
  "models/place_벽산하이마트.glb": {
   "file": "img/skyview/place_벽산하이마트.webp",
   "hash": "fe941db503",
@@ -3073,10 +3097,10 @@
  },
  "models/place_벽산하이피아상가.glb": {
   "file": "img/skyview/place_벽산하이피아상가.webp",
-  "hash": "50a95cb62a",
+  "hash": "cf73a738fc",
   "minX": -18,
   "minZ": -33.35,
-  "width": 41.601,
+  "width": 40.037,
   "depth": 66.7
  },
  "models/place_보광언덕.glb": {
@@ -4217,7 +4241,7 @@
  },
  "models/place_트리니엘.glb": {
   "file": "img/skyview/place_트리니엘.webp",
-  "hash": "846ed5a64c",
+  "hash": "ba9e2b3ba5",
   "minX": -8.985,
   "minZ": -10.016,
   "width": 15.667,
