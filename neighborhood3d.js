@@ -9,16 +9,17 @@ import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
-import { TOWN_LANES } from "./town_lanes.js?v=20270110a"; // 아파트 단지 안 차 길
-import * as MAP_DATA from "./map_data.js?v=20270110a";
-import { RIVERS, RIVER_BANK_ABOVE, RIVER_BED_BELOW } from "./river_data.js?v=20261227w";
+import { TOWN_LANES } from "./town_lanes.js?v=20270111a"; // 아파트 단지 안 차 길
+import * as MAP_DATA from "./map_data.js?v=20270111a";
+import { RIVERS, RIVER_BANK_ABOVE, RIVER_BED_BELOW } from "./river_data.js?v=20270111a";
+import { CG_PIECES, CG_PATHS } from "./cheonggye_data.js?v=20270111a"; // 청계천 산책로·화단·길가 땅
 import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D, isElevatedRoad, roadOneway } from "./road_markings.js?v=20270110a";
 import { FENCE_TYPES, DEFAULT_FENCE_TYPE } from "./fence_types.js?v=20270110a";
 import { TERRAIN_ALIGN, TERRAIN_GLB_FILE, TERRAIN_EXTRA_GLB_FILES } from "./terrain_align.js?v=20261227c";
 import * as TS from "./terrain_shapes.js?v=20261228a";
 import { BG_HOUSES, BG_HOUSE_TINTS } from "./bg_houses_data.js?v=20261207a";
 import { buildBgHouses, bakeGlbGeometry } from "./bg_houses.js?v=20261212b";
-import { createCityFill } from "./city_fill.js?v=20270105b";
+import { createCityFill } from "./city_fill.js?v=20270111a";
 import { PALACE_GARDEN } from "./palace_garden.js?v=20270110a"; // 경복궁 경내 나무·관목 자리
 import { createWalkCollision } from "./walk_collision.js?v=20270105b";
 import { createGlbSurface } from "./glb_surface.js?v=20270105b";
@@ -115,7 +116,7 @@ function loadOfficeKit() {
   ...FILL_ZONES.filter((z) => z.style === "oldapt").map((z, i) => ({ name: z.name || `구축 대단지 ${i + 1}`, style: "oldapt", seed: Number.isFinite(z.seed) ? z.seed : 200 + i, pts: z.pts })),
 ];
 
-const ASSET_VERSION = "20270110a";
+const ASSET_VERSION = "20270111a";
 // 캐릭터·동작 묶음 glb(char_*.glb)만 따로 올리는 버전 — 12월 12~13일에 자동 최적화로 파일이 바뀌었는데
 // 위 ASSET_VERSION이 그대로라 폰에 예전 파일이 캐시로 남을 수 있었다. 캐릭터 파일을 바꾸면 이것만 올린다.
 const CHAR_ASSET_VERSION = "20261222a";
@@ -970,6 +971,7 @@ async function buildStaticScene() {
       sw: seg.sidewalk || 0,
       deck: isDeckRoad(seg),
       kind: roadLook(seg).kind,
+      bike: seg.bikeLane || null,
       gaps: roadMarkings.gaps[i] || [],
       lightSide: hashSeed(seg.a[0], seg.a[1], seg.b[0], seg.b[1], "light") % 2 === 0 ? 1 : -1,
     })),
@@ -981,7 +983,7 @@ async function buildStaticScene() {
     staticHouses: bgHouseSystem.staticEntries || [],
     isForbidden: (wx, wz) => hanjinInside(wx / WORLD_SCALE, wz / WORLD_SCALE) || parkHillsWalkHeightAt(wx, wz) !== null || bikeLaneHit(wx, wz) || onRailwayAt(wx, wz), // 자전거도로 위엔 나무를 심지 않는다
     isShapeArea: (x, z) => shapeHitAt(x, z, -1, true) != null,
-    isWater: (x, z) => waterLevelAt(x, z) !== null, // 숲 나무를 수면 위에 심지 않는다
+    isWater: (x, z) => waterLevelAt(x, z) !== null || inCheonggye(x, z), // 숲 나무를 수면 위에 심지 않는다
     buildingFootprints: BUILDING_FOOTPRINT_OVERRIDE,
     typeStyles: TYPE_STYLE,
     getCarModel: (key) => carModelCache?.[key] || null,
@@ -1920,7 +1922,15 @@ function synthesizeWaterShapes() {
     });
     if (isWater) waterZoneInfo.push({ name: r.n, poly, levels, shore: Array.from(r.ew || "", (c) => c === "1"), wide: !!r.wide, dist, cg: r.n === "청계천" });
     else riverBankInfo.push({ name: r.n, poly });
-    if (isWater && r.n === "청계천") cgWalkStrips(r, poly, levels, dist, riverOut);
+    if (isWater && r.n === "청계천" && !r.cg) cgWalkStrips(r, poly, levels, dist, riverOut);
+  });
+  // 청계천 도심 구간: 산책로 둔치·화단·길가 땅 띠(cheonggye_data.js) — 꼭짓점마다 절대 높이
+  (CG_PIECES || []).forEach((r) => {
+    const pts = [], n = r.p.length / 3;
+    let cx = 0, cz = 0;
+    for (let i = 0; i < n; i++) { pts.push([r.p[i * 3], r.p[i * 3 + 1], r.p[i * 3 + 2]]); cx += r.p[i * 3]; cz += r.p[i * 3 + 1]; }
+    riverOut.push({ name: r.n, pts, walls: true, coarse: true, edgeWalls: r.ew, meta: { river: true, water: false, wide: false, dist: Math.hypot(cx / n, cz / n), cg: true, band: r.b + 1, cgWall: 1 + (r.t || 0) } });
+    if (r.b !== 3) riverBankInfo.push({ name: "청계천", poly: pts.map(([x, z]) => [x, z]) });
   });
   PONDS.forEach((w) => {
     const poly = (w.pts || []).map(([x, z]) => [x, z]);
@@ -1937,6 +1947,8 @@ function riverLod(dist) { return dist < 2500 ? 0 : dist < 6000 ? 1 : 2; }
 function waterLevelAt(x, z) { return waterLevelShapes.length ? TS.shapeHeightAt(waterLevelShapes, x, z, -1) : null; }
 // (x, z) raw 자리가 강(물 또는 고수부지) 안인지
 function inRiverArea(x, z) { return riverAreaShapes.length ? !!TS.shapeHitAt(riverAreaShapes, x, z, -1) : false; }
+// (x, z) raw 자리가 청계천 산책로·화단 안인지(자동 나무를 심지 않는다)
+function inCheonggye(x, z) { const h = shapeHitAt(x * WORLD_SCALE, z * WORLD_SCALE, -1, true), m = h && terrainShapes[h.si].meta; return !!(m && m.cg && m.band && m.band !== 4); }
 let terrainShapes = []; // { name, poly: [[x,z]], hs: [y], tris: [[i,j,k]], box, flat, walls } — 계산은 terrain_shapes.js(에디터 3D 미리보기와 공용)
 function prepareTerrainShapes() {
   // 우선순위(뒤가 이김): 자동 하천 < 손으로 그린 평지·경사 구역(TERRAIN_SHAPES) < 에디터로 그린 강(WATERS)
@@ -2076,7 +2088,7 @@ function terrainRegionAt(x, z) {
     if (apR > 0.01) return 2.8e7 + Math.round(getTerrainY(x, z) / (0.3 * WORLD_SCALE)) * 1000 + (hit ? (hit.si + 1) % 1000 : 0);
     if (hit) {
       const S = terrainShapes[hit.si];
-      if (S.meta && S.meta.river) return S.meta.water ? 1.9e7 : 1.9e7 + 1; // 하천 타일 이음매는 같은 영역
+      if (S.meta && S.meta.river) return S.meta.water ? 1.9e7 : 1.9e7 + 1 + (S.meta.band || 0); // 하천 타일 이음매는 같은 영역
       return 1e7 + hit.si * 1000 + (S.flat || S.coarse ? 0 : hit.ti);
     }
   }
@@ -2319,7 +2331,7 @@ function refineTerrainMeshForShapes(mesh, opts = {}, cached = null) {
     const S = terrainShapes[h.si];
     // 자동 하천 조각은 400px 타일로 잘려 있다 — 같은 종류(물/고수부지) 조각끼리의 이음매는 높이가 이어지니
     // 같은 영역으로 본다(이음매마다 잘게 쪼개던 게 지형 삼각형 수십만 개를 만들었다, 2026-12-07)
-    if (S.meta && S.meta.river) return S.meta.water ? 1e9 : 1e9 + 1; // 구역이 천 곳이 넘어 예전 999000은 구역 번호와 겹쳤다
+    if (S.meta && S.meta.river) return S.meta.water ? 1e9 : 1e9 + 1 + (S.meta.band || 0); // 구역이 천 곳이 넘어 예전 999000은 구역 번호와 겹쳤다
     return h.si * 1000 + (S.flat || S.coarse ? 0 : h.ti);
   };
   const walledRegion = (r) => r >= 1e9 || (r >= 0 && !!terrainShapes[Math.floor(r / 1000)]?.walls); // 1e9+ = 하천(모두 옹벽)
@@ -3241,6 +3253,36 @@ function riverStoneWallTexture() {
   riverStoneWallTexCache = tex;
   return tex;
 }
+// 청계천 돌벽: 반듯하게 다듬은 화강석을 엇갈려 쌓은 벽(로드뷰 기준 한 장 약 1.2 × 0.5m). 1장 = 가로 4.8m · 세로 2m
+let cgWallTexCache = null;
+function cgAshlarTexture() {
+  if (cgWallTexCache) return cgWallTexCache;
+  const c = document.createElement("canvas");
+  c.width = 512; c.height = 256;
+  const g = c.getContext("2d");
+  let seed = 911;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  g.fillStyle = "#96938b"; g.fillRect(0, 0, 512, 256);
+  for (let row = 0; row < 4; row++) {
+    let x = row % 2 ? -64 : 0;
+    const ws = row % 2 ? [128, 150, 106, 128] : [142, 114, 136, 120];
+    for (let k = 0; k < 5; k++) {
+      const w = ws[k % 4], v = 214 + rnd() * 26, y = row * 64;
+      g.fillStyle = `rgb(${v | 0},${(v - 3) | 0},${(v - 11) | 0})`;
+      g.fillRect(x + 1.5, y + 1.5, w - 3, 61);
+      const gr = g.createLinearGradient(0, y, 0, y + 64);
+      gr.addColorStop(0, "rgba(255,255,255,0.16)"); gr.addColorStop(0.2, "rgba(255,255,255,0)"); gr.addColorStop(0.8, "rgba(0,0,0,0)"); gr.addColorStop(1, "rgba(0,0,0,0.2)");
+      g.fillStyle = gr; g.fillRect(x + 1.5, y + 1.5, w - 3, 61);
+      for (let i = 0; i < 110; i++) { g.fillStyle = `rgba(${rnd() < 0.5 ? "70,66,60" : "245,242,232"},${rnd() * 0.16})`; g.fillRect(x + 3 + rnd() * (w - 7), y + 3 + rnd() * 57, 1.6, 1.6); }
+      x += w;
+    }
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.anisotropy = 8;
+  return (cgWallTexCache = tex);
+}
 // 옹벽 위에서 늘어진 덩굴(담쟁이·개나리 줄기 느낌) 알파 텍스처
 let riverVineTexCache = null;
 function riverVineTexture() {
@@ -3372,7 +3414,7 @@ function buildTerrainShapeWalls() {
   const riverCell = (x, z) => {
     const k = Math.floor(x / RIVER_WALL_CELL) * 100003 + Math.floor(z / RIVER_WALL_CELL);
     let c = riverCells.get(k);
-    if (!c) { c = { wall: { pos: [], uv: [], idx: [], col: [] }, wallFar: { pos: [], uv: [], idx: [] }, cap: { pos: [], idx: [] }, vines: [], drains: [] }; riverCells.set(k, c); }
+    if (!c) { c = { wall: { pos: [], uv: [], idx: [], col: [] }, cgWall: { pos: [], uv: [], idx: [], col: [] }, wallFar: { pos: [], uv: [], idx: [] }, cap: { pos: [], idx: [] }, vines: [], drains: [] }; riverCells.set(k, c); }
     return c;
   };
   const riverStainCol = (k) => [1 - 0.3 * k, 1 - 0.24 * k, 1 - 0.34 * k];
@@ -3436,12 +3478,15 @@ function buildTerrainShapeWalls() {
       if (pointInPoly2(mx + nx * EPS, mz + nz * EPS, P)) { nx = -nx; nz = -nz; }
       const n = Math.max(1, Math.ceil(L / step));
       const rc = isRiver ? riverCell(mx, mz) : null;
+      const inset = S.meta?.cgWall ? Math.min(0.45, (0.3 * W) / L) : 0; // 청계천: 모서리에서는 옆 조각 높이를 읽지 않게 살짝 안쪽에서 잰다
       const sample = (t) => {
+        const cx = a[0] + (b[0] - a[0]) * t, cz = a[1] + (b[1] - a[1]) * t;
+        if (inset) t = Math.min(1 - inset, Math.max(inset, t));
         const x = a[0] + (b[0] - a[0]) * t, z = a[1] + (b[1] - a[1]) * t;
         const hin = shapeHeightAt(x - nx * EPS, z - nz * EPS, -1);
         const out = shapeHeightAt(x + nx * EPS, z + nz * EPS, si);
         const hout = out !== null ? out : rawTerrainY(x + nx * EPS, z + nz * EPS);
-        return { x, z, hin: hin !== null ? hin : S.hs[i], hout };
+        return { x: cx, z: cz, hin: hin !== null ? hin : S.hs[i], hout };
       };
       for (let k = 0; k < n; k++) {
         const A = sample(k / n), B = sample((k + 1) / n);
@@ -3501,6 +3546,13 @@ function buildTerrainShapeWalls() {
           const vTB = Math.min(1, Math.max(0.05, (tB - bB) / (7.0 * W)));
           quad(eastMural, [pA[0], bA, pA[1]], [pB[0], bB, pB[1]], [pB[0], tB, pB[1]], [pA[0], tA, pA[1]],
             [[uA, 0], [uB, 0], [uB, vTB], [uA, vTA]]);
+        } else if (rc && (S.meta.cgWall || (midOut && terrainShapes[midOut.si].meta?.cgWall && !S.meta.water))) {
+          // 청계천 화강석 벽(아래쪽 물때, 일부 구간은 분홍빛 돌)
+          quad(rc.cgWall, [pA[0], bA, pA[1]], [pB[0], bB, pB[1]], [pB[0], tB, pB[1]], [pA[0], tA, pA[1]],
+            [[dA / (7.5 * W), bA / (3.12 * W)], [dB / (7.5 * W), bB / (3.12 * W)], [dB / (7.5 * W), tB / (3.12 * W)], [dA / (7.5 * W), tA / (3.12 * W)]]);
+          const pk = S.meta.cgWall === 2 ? [1, 0.88, 0.8] : [1, 1, 1], dk = tA - bA > 1.5 * W ? 0.8 : 0.9;
+          rc.cgWall.col.push(pk[0] * dk, pk[1] * dk, pk[2] * dk, pk[0] * dk, pk[1] * dk, pk[2] * dk, ...pk, ...pk);
+          if (tA - bA > 4 * W) riverDecoAdd(rc, A, B, tA, tB, bA, bB, nx, nz, o, dA, dB);
         } else if (rc && withCap) {
           // 가까운 하천 옹벽: 자연석 쌓기 텍스처(가로 4m 반복) + 아래쪽 물때·이끼(정점 색) + 덩굴·배수구 장식
           quad(rc.wall, [pA[0], bA, pA[1]], [pB[0], bB, pB[1]], [pB[0], tB, pB[1]], [pA[0], tA, pA[1]],
@@ -3553,8 +3605,9 @@ function buildTerrainShapeWalls() {
   // 햇빛에 하얗게 떠 보이니 둔치 흙빛에 가까운 어두운 회색으로 칠해 눈에 덜 띄게 한다
   const farWallMat = new THREE.MeshStandardMaterial({ map: tex, color: 0x7d7a70, roughness: 0.95, side: THREE.DoubleSide });
   const nearRiverWallMat = new THREE.MeshStandardMaterial({ map: riverStoneWallTexture(), roughness: 0.93, vertexColors: true, side: THREE.DoubleSide });
+  const cgWallMat = new THREE.MeshStandardMaterial({ map: cgAshlarTexture(), roughness: 0.92, vertexColors: true, side: THREE.DoubleSide });
   for (const c of riverCells.values()) {
-    mk(c.wall, nearRiverWallMat, true); mk(c.wallFar, farWallMat, true); mk(c.cap, capMat, false);
+    mk(c.wall, nearRiverWallMat, true); mk(c.cgWall, cgWallMat, true); mk(c.wallFar, farWallMat, true); mk(c.cap, capMat, false);
     buildRiverWallDeco(c);
   }
   if (parkHillsWall.idx.length) {
@@ -5886,6 +5939,8 @@ function polylineTangents(pts) {
   });
 }
 
+const bikeLaneMat = new THREE.MeshStandardMaterial({ color: 0xa8483a, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -3 }); // 빨간 자전거길
+const bikeEdgeMat = new THREE.MeshBasicMaterial({ color: 0xe6e2da, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -5 });
 const yellowLineMat = new THREE.MeshBasicMaterial({ color: LANE_YELLOW, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
 let schoolDecals = []; // 어린이 보호구역 글씨 자리 { x, z(가운데, 월드), fx, fz(차가 달리는 방향), w, l(월드), y }
 // 다리(seg.bridge: true) 도로는 강(고수부지·수면)을 지나도 안 꺼지게, 일반 지형 추종(conformToTerrain)을
@@ -6208,7 +6263,7 @@ function buildDeckStructure(seg, rawPts, rawLen, deckY, look, surfaceY) {
     }
   });
   // ③ 중앙분리대: 고속화도로(왕복)·왕복 4차로 이상 다리
-  if (look.center === "barrier" || (deckY && seg.bridge && look.center === "double")) buildWallStrip(rawPts, 0, 0.6, -0.05, 0.85, baseY, expresswayWallMat);
+  if (look.center === "barrier" || (deckY && seg.bridge && look.center === "double" && !(seg.noPier && noWall === "LR"))) buildWallStrip(rawPts, 0, 0.6, -0.05, 0.85, baseY, expresswayWallMat);
   if (!deckY) return;
   // ④ 상판 슬래브(가장자리 밖으로 살짝 나온 판) + 그 밑 상자형 거더
   const gd = deckGirderDepth(seg);
@@ -6318,6 +6373,22 @@ function buildRoadRibbon(seg, segIndex) {
         line.userData.flat = true;
         if (deckY) line.userData.noConform = true;
         scene.add(line);
+      });
+    }
+  }
+  // 보도 위 빨간 자전거길(청계천로): bikeLane "L"/"R" = a→b 진행 기준 그쪽 보도의 찻길 가까운 띠
+  if ((seg.bikeLane === "L" || seg.bikeLane === "R") && seg.sidewalk > 3 && !deckY) {
+    const off = (seg.bikeLane === "R" ? 1 : -1) * (seg.width / 2 + 0.55 + 1.15) * WORLD_SCALE;
+    for (const [s0, s1] of ranges) {
+      if (s1 - s0 < 3) continue;
+      const sub = slicePolyline(rawPts, s0, s1).map(([x, z]) => [x * WORLD_SCALE, z * WORLD_SCALE]), subT = polylineTangents(sub);
+      [[2.3, off, bikeLaneMat, 0.004], [0.16, off + 1.05 * WORLD_SCALE, bikeEdgeMat, 0.006], [0.16, off - 1.05 * WORLD_SCALE, bikeEdgeMat, 0.006]].forEach(([w, o, mat, up]) => {
+        const m = new THREE.Mesh(buildRibbonGeometry(sub, subT, w * WORLD_SCALE, o), mat);
+        m.position.y = SIDEWALK_TOP_Y + up;
+        m.receiveShadow = true;
+        m.userData.noCollide = true;
+        m.userData.flat = true;
+        scene.add(m);
       });
     }
   }
@@ -7887,6 +7958,16 @@ function buildRoads() {
   deckRailPosts = [];
   buildRoadSidewalks(); // (다리 보도 행인 길은 buildRoadRibbon이 pedPaths에 더하므로 보도를 먼저 만든다 — 여기서 pedPaths를 비운다)
   if (ph2PedPaths.length) pedPaths.push(...ph2PedPaths); // 새 파크힐스 단지 안 산책로·보도
+  // 청계천 산책로를 걷는 사람들
+  (CG_PATHS || []).forEach((r) => {
+    const pts = [], ys = [], cum = [];
+    for (let i = 0; i + 2 < r.p.length; i += 3) {
+      const x = r.p[i] * WORLD_SCALE, z = r.p[i + 1] * WORLD_SCALE;
+      cum.push(pts.length ? cum[cum.length - 1] + Math.hypot(x - pts[pts.length - 1][0], z - pts[pts.length - 1][1]) : 0);
+      pts.push([x, z]); ys.push(r.p[i + 2] * WORLD_SCALE);
+    }
+    if (pts.length > 1) pedPaths.push({ pts, ys, cum, len: cum[cum.length - 1], w: r.w * WORLD_SCALE });
+  });
   addGlbWalkPaths(); // 서울로7017처럼 건물 모델 안에 있는 보행 고가·계단
   ROAD_SEGMENTS.forEach(buildRoadRibbon);
   buildPalaceVisitorPaths(); // 궁궐 마당을 가로지르는 관람객 길(보도를 비운 뒤라 여기서 더한다)
@@ -25550,7 +25631,7 @@ async function initNeighborhood3D() {
     preloadCharacter().catch(() => {}); // 실패는 loadCharacter에서 다시 드러난다
     await buildStaticScene();
     // [임시 디버그 — GLB 지형 실험 끝나면 지울 것] 브라우저 콘솔에서 바로 scene·camera를 들여다보려고
-    window.__nbDebug = {
+    window.__nbDebug = { rawTerrainY,
       scene, camera, renderer, getTerrainY, groundHeightAt, keys,
       getCharacter: () => character,
       // GLB 윗면 밟기 점검용 — 지형 높이와 "실제로 밟는 높이"가 어떻게 다른지 본다

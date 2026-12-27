@@ -989,10 +989,11 @@ export async function createCityFill(opts) {
   function streetTreesForChunk(ci, cj, trees, segsInChunk) {
     const x0 = ci * CH, z0 = cj * CH;
     for (const r of segsInChunk) {
-      if (r.w < 14 || r.sw < 2 || r.deck || r.kind === "expressway" || r.kind === "walk") continue;
+      if ((r.w < 14 && !r.bike) || r.sw < 2 || r.deck || r.kind === "expressway" || r.kind === "walk") continue;
       const ginkgo = hash3(r.ri, 1, 77) < 0.55;
-      const off = r.w * 0.5 + Math.min(r.sw * 0.45, 2.4);
+      const off0 = r.w * 0.5 + Math.min(r.sw * 0.45, 2.4);
       for (const side of [-1, 1]) {
+        const off = (side > 0 ? "R" : "L") === r.bike ? r.w * 0.5 + 4.2 : off0; // 자전거길이 있는 쪽은 물가 쪽 띠에 심는다
         // 42m마다(예전 14m의 1/3) — 양쪽은 엇갈리게
         for (let d = 9 + (side > 0 ? 21 : 0); d < r.len - 5; d += 42) {
           if (r.gaps.some(([g0, g1]) => d > g0 - 4 && d < g1 + 4)) continue;

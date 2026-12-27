@@ -1,0 +1,4 @@
+node_modules
+__pycache__/
+layout.json
+out_pieces.json

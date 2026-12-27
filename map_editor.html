@@ -917,6 +917,9 @@
       const rgm = line.match(/\brailGap:\s*"([LR]:[\d.]+-[\d.]+)"/); // 난간 틈(역 출구 등)
       if (rgm) seg.railGap = rgm[1];
       if (/\bnoPier:\s*true/.test(line)) seg.noPier = true; // 교각 없는 고가
+      if (/\bnoLamp:\s*true/.test(line)) seg.noLamp = true; // 가로등 없음(지하차도) — 저장할 때 지키게 읽어 둔다
+      const blm = line.match(/\bbikeLane:\s*"(L|R)"/); // 보도 위 빨간 자전거길(청계천로)
+      if (blm) seg.bikeLane = blm[1];
       if (/\bgirder:\s*"green"/.test(line)) seg.girder = "green"; // 초록 강판 거더
       const ssm = line.match(/\bswStyle:\s*"(gray|red|beige|twotone)"/);
       if (ssm && ssm[1] !== "gray") seg.swStyle = ssm[1];
@@ -8121,7 +8124,7 @@
       + ["nodeA", "nodeB"].filter((k) => Array.isArray(r[k])).map((k) => `, ${k}: [${fmtNum(r[k][0])}, ${fmtNum(r[k][1])}]`).join("")
       + (r.noWall === "L" || r.noWall === "R" || r.noWall === "LR" ? `, noWall: "${r.noWall}"` : "")
       + (r.railGap ? `, railGap: "${r.railGap}"` : "")
-      + (r.noPier ? ", noPier: true" : "") + (r.girder === "green" ? ', girder: "green"' : "");
+      + (r.noPier ? ", noPier: true" : "") + (r.noLamp ? ", noLamp: true" : "") + (r.bikeLane ? `, bikeLane: "${r.bikeLane}"` : "") + (r.girder === "green" ? ', girder: "green"' : "");
     const endParts = ["crosswalkA", "crosswalkB", "signalA", "signalB"].filter((k) => typeof r[k] === "boolean").map((k) => `, ${k}: ${r[k]}`).join("") +
       ["joinA", "joinB"].filter((k) => r[k] === false).map((k) => `, ${k}: false`).join("");
     return `  { a: [${fmtNum(r.a[0])}, ${fmtNum(r.a[1])}], b: [${fmtNum(r.b[0])}, ${fmtNum(r.b[1])}], width: ${fmtNum(r.width)}${curvePart}${sidewalkPart}${railingPart}${kindPart}${bikeStylePart}${onewayPart}${lanesPart}${swPart}${housesPart}${houseRowsPart}${houseStylePart}${bridgePart}${elevPart}${deckPart}${rampPart}${endParts} },`;
@@ -8595,7 +8598,7 @@
   }
   function loadAutoRivers() {
     if (!autoRiversPromise) {
-      autoRiversPromise = import("./river_data.js?v=20261207c").then((mod) => {
+      autoRiversPromise = import("./river_data.js?v=20270111a").then((mod) => {
         const list = Array.isArray(mod.RIVERS) ? mod.RIVERS : [];
         autoRiverCount = list.length;
         return list;
