@@ -10,22 +10,22 @@ import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
 import { TOWN_LANES } from "./town_lanes.js?v=20261227s"; // 아파트 단지 안 차 길
-import * as MAP_DATA from "./map_data.js?v=20270103a";
+import * as MAP_DATA from "./map_data.js?v=20270104a";
 import { RIVERS, RIVER_BANK_ABOVE, RIVER_BED_BELOW } from "./river_data.js?v=20261227w";
 import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D, isElevatedRoad, roadOneway } from "./road_markings.js?v=20261226k";
-import { FENCE_TYPES, DEFAULT_FENCE_TYPE } from "./fence_types.js?v=20270103a";
+import { FENCE_TYPES, DEFAULT_FENCE_TYPE } from "./fence_types.js?v=20270104a";
 import { TERRAIN_ALIGN, TERRAIN_GLB_FILE, TERRAIN_EXTRA_GLB_FILES } from "./terrain_align.js?v=20261227c";
 import * as TS from "./terrain_shapes.js?v=20261228a";
 import { BG_HOUSES, BG_HOUSE_TINTS } from "./bg_houses_data.js?v=20261207a";
 import { buildBgHouses, bakeGlbGeometry } from "./bg_houses.js?v=20261212b";
-import { createCityFill } from "./city_fill.js?v=20270103b";
-import { PALACE_GARDEN } from "./palace_garden.js?v=20270103a"; // 경복궁 경내 나무·관목 자리
-import { createWalkCollision } from "./walk_collision.js?v=20270103b";
-import { createGlbSurface } from "./glb_surface.js?v=20270103b";
-import { buildAptComplexes, getLowAptKit } from "./apt_complexes.js?v=20270103a";
-import * as RAIL from "./railway.js?v=20270103a";
-import { createTrainSystem, TRAIN_MODEL_SCALE } from "./trains.js?v=20270103a";
-import { createRailCrossingSystem } from "./rail_crossings.js?v=20270103a";
+import { createCityFill } from "./city_fill.js?v=20270104b";
+import { PALACE_GARDEN } from "./palace_garden.js?v=20270104a"; // 경복궁 경내 나무·관목 자리
+import { createWalkCollision } from "./walk_collision.js?v=20270104b";
+import { createGlbSurface } from "./glb_surface.js?v=20270104b";
+import { buildAptComplexes, getLowAptKit } from "./apt_complexes.js?v=20270104a";
+import * as RAIL from "./railway.js?v=20270104a";
+import { createTrainSystem, TRAIN_MODEL_SCALE } from "./trains.js?v=20270104a";
+import { createRailCrossingSystem } from "./rail_crossings.js?v=20270104a";
 import { placeWalks } from "./glb_walks.js?v=20261224b";
 import { TOWN_BOXES, HANJIN_EDGE, hanjinWeight, hanjinGroundY, hanjinOuterY, hanjinInside, hanjinOutline, townEdgeHit, townFloorY, geumbukRegion } from "./hanjin_ground.js?v=20261227s"; // 행당한진타운·행당대림아파트 둘레 땅 높이
 
@@ -115,7 +115,7 @@ function loadOfficeKit() {
   ...FILL_ZONES.filter((z) => z.style === "oldapt").map((z, i) => ({ name: z.name || `구축 대단지 ${i + 1}`, style: "oldapt", seed: Number.isFinite(z.seed) ? z.seed : 200 + i, pts: z.pts })),
 ];
 
-const ASSET_VERSION = "20270103a";
+const ASSET_VERSION = "20270104a";
 // 캐릭터·동작 묶음 glb(char_*.glb)만 따로 올리는 버전 — 12월 12~13일에 자동 최적화로 파일이 바뀌었는데
 // 위 ASSET_VERSION이 그대로라 폰에 예전 파일이 캐시로 남을 수 있었다. 캐릭터 파일을 바꾸면 이것만 올린다.
 const CHAR_ASSET_VERSION = "20261222a";
@@ -606,7 +606,7 @@ function normalFogCamForViewDistance(m) {
 // 그 glb를 올려 둔 107동 자리 하나뿐이다. 가장 먼 모서리인 106동 쪽은 그 기준점에서 약
 // 323m 떨어져 있어서 기본 300m 범위를 살짝 넘어 — 106동 쪽에 서면 주변은 다 보이는데 이
 // 건물(모델+플레이스홀더)만 통째로 사라진다. 이 동만 범위를 여유 있게 늘려서 해결한다.
-const VISIBLE_RANGE_OVERRIDE_M = { 7: 400, 244: 550, 245: 550, 381: 650, 635: 1000, 641: 700, 642: 700, 542: 1100, 663: 1550 };
+const VISIBLE_RANGE_OVERRIDE_M = { 7: 400, 244: 550, 245: 550, 381: 650, 635: 1000, 641: 700, 642: 700, 542: 1100, 663: 1550, 760: 1000, 761: 700 };
 const NAMSAN_PLACE_ID = 663; // N서울타워 — 1500 밖은 먼 실루엣(updateLandmarkSilhouettes)이 이어받는다
 function visibleRangeFor(id) {
   if (VISIBLE_RANGE_OVERRIDE_M[id] != null) return Math.max(visibleRangeM, VISIBLE_RANGE_OVERRIDE_M[id]) * WORLD_SCALE;
@@ -946,8 +946,8 @@ async function buildStaticScene() {
     bgHouses: bgHouseSystem,
     getTerrainY,
     worldScale: WORLD_SCALE,
-    landuseUrl: "img/landuse_seoul.png?v=20270103a",
-    landuseMetaUrl: "img/landuse_seoul.json?v=20270103a",
+    landuseUrl: "img/landuse_seoul.png?v=20270104a",
+    landuseMetaUrl: "img/landuse_seoul.json?v=20270104a",
     roads: ROAD_SEGMENTS.map((seg, i) => ({
       pts: roadPolyline(seg),
       w: seg.width,
@@ -1968,7 +1968,7 @@ function onRailwayAt(x, z) {
       const xs = poly.map((v) => v[0]), zs = poly.map((v) => v[1]);
       list.push({ x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs), poly });
     };
-    for (const S of terrainShapes) if (S.flat && S.name.includes("지하차도")) add(S.poly);
+    for (const S of terrainShapes) if ((S.flat || S.name.startsWith("광화문 지하차도")) && S.name.includes("지하차도")) add(S.poly);
     for (const { plan, zones } of railPlans) if (!plan.deck[0]) for (const q of zones) add(q.poly);
     railwayZones = { shapes: terrainShapes, plans: railPlans, n: railPlans.length, list };
   }
@@ -7673,6 +7673,7 @@ function pointAlongPolyline(pts, dist) {
 let streetlightTransforms = []; // { x, z, yaw }
 
 function placeRoadsideProps(seg, segIndex) {
+  if (seg.noLamp) return; // 지하차도 안 도로(맵에서 noLamp: true)
   if (isDeckRoad(seg)) { placeDeckLamps(seg); return; } // 다리·고가는 상판 위 양쪽 가장자리에
   const gaps = roadMarkings.gaps[segIndex] || []; // 교차로 안쪽(차선을 비운 구간)에는 가로등도 세우지 않는다
   const pts = roadPolyline(seg).map(([x, z]) => [x * WORLD_SCALE, z * WORLD_SCALE]);
@@ -13039,7 +13040,7 @@ function onPlaceModelReady(entry, gltf) {
       } else if (isCommBase) {
         conformParkHillsCommunityModel(entry, model);
       } else {
-        if (!isParkHillsBldg && !/place_(옥수역|용산역|용산선|반얀트리|그랜드하얏트|신라호텔|경복궁)/.test(entry.place.model)) { // 옥수역·반얀트리·하얏트는 층마다 높이가 이미 맞춰져 있다
+        if (!isParkHillsBldg && !/place_(옥수역|용산역|용산선|반얀트리|그랜드하얏트|신라호텔|경복궁|광화문광장블록)/.test(entry.place.model)) { // 옥수역·반얀트리·하얏트는 층마다 높이가 이미 맞춰져 있다
           conformModelToSlopedShapes(model, entry.group.position.y + model.position.y, entry.groundY);
         }
         if (entry.place.id === 201) {

@@ -13,7 +13,7 @@
 // · 로이 둘레만 필요할 때 계산한다(칸 묶음 단위). walk_collision.js와 같은 방식이고,
 //   정적 메시가 바뀌면 그 자리에 걸친 칸 묶음만 조금씩 다시 계산한다(static_watch.js).
 import * as THREE from "three";
-import { createStaticWatch, createChunkStore, instanceBoxes, shownNow } from "./static_watch.js?v=20270103b";
+import { createStaticWatch, createChunkStore, instanceBoxes, shownNow } from "./static_watch.js?v=20270104b";
 
 export function createGlbSurface({ scene, worldScale, isExcluded = () => false }) {
   const WS = worldScale;

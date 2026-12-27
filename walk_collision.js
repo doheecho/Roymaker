@@ -15,7 +15,7 @@
 // · 로이 둘레만 필요할 때 계산한다(칸 묶음 단위). 도시 채우기처럼 나중에 생기는 메시가 있어서
 //   정적 메시가 바뀌면 그 자리에 걸친 칸 묶음만 조금씩 다시 계산한다(static_watch.js).
 import * as THREE from "three";
-import { createStaticWatch, createChunkStore, instanceBoxes, shownNow } from "./static_watch.js?v=20270103b";
+import { createStaticWatch, createChunkStore, instanceBoxes, shownNow } from "./static_watch.js?v=20270104b";
 
 export function createWalkCollision({ scene, worldScale, groundHeightAt, surfaceBelow = null, isExcluded = () => false, overheadOpen = null }) {
   const WS = worldScale;
