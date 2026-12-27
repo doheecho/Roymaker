@@ -4111,6 +4111,14 @@
   "width": 108.15,
   "depth": 84.07
  },
+ "models/place_청계광장.glb": {
+  "file": "img/skyview/place_청계광장.webp",
+  "hash": "ea27bfc886",
+  "minX": -77.255,
+  "minZ": -2.144,
+  "width": 151.698,
+  "depth": 47.603
+ },
  "models/place_청계벽산101.glb": {
   "file": "img/skyview/place_청계벽산101.webp",
   "hash": "d601a67157",
@@ -4183,6 +4191,174 @@
   "width": 282.618,
   "depth": 225.286
  },
+ "models/place_청계천_관수교.glb": {
+  "file": "img/skyview/place_청계천_관수교.webp",
+  "hash": "17bc07d39e",
+  "minX": -13.707,
+  "minZ": -14.446,
+  "width": 32.25,
+  "depth": 39.333
+ },
+ "models/place_청계천_광교.glb": {
+  "file": "img/skyview/place_청계천_광교.webp",
+  "hash": "ced5daf7ed",
+  "minX": -27.711,
+  "minZ": -18.617,
+  "width": 58.167,
+  "depth": 49.667
+ },
+ "models/place_청계천_광통교.glb": {
+  "file": "img/skyview/place_청계천_광통교.webp",
+  "hash": "2ae8a3bbab",
+  "minX": -12.488,
+  "minZ": -19.079,
+  "width": 24.167,
+  "depth": 46.5
+ },
+ "models/place_청계천_나래교.glb": {
+  "file": "img/skyview/place_청계천_나래교.webp",
+  "hash": "ad5479c931",
+  "minX": -9.362,
+  "minZ": -13.545,
+  "width": 18.917,
+  "depth": 36.833
+ },
+ "models/place_청계천_다산교.glb": {
+  "file": "img/skyview/place_청계천_다산교.webp",
+  "hash": "af3cd334a4",
+  "minX": -31.45,
+  "minZ": -25.982,
+  "width": 50,
+  "depth": 53.917
+ },
+ "models/place_청계천_두물다리.glb": {
+  "file": "img/skyview/place_청계천_두물다리.webp",
+  "hash": "b67e5762e3",
+  "minX": -17.12,
+  "minZ": -19.197,
+  "width": 51.25,
+  "depth": 58.583
+ },
+ "models/place_청계천_마전교.glb": {
+  "file": "img/skyview/place_청계천_마전교.webp",
+  "hash": "5446009db1",
+  "minX": -33.487,
+  "minZ": -15.788,
+  "width": 47.583,
+  "depth": 42.833
+ },
+ "models/place_청계천_맑은내다리.glb": {
+  "file": "img/skyview/place_청계천_맑은내다리.webp",
+  "hash": "e32863d8ae",
+  "minX": -13.512,
+  "minZ": -18.649,
+  "width": 27.167,
+  "depth": 45.583
+ },
+ "models/place_청계천_모전교.glb": {
+  "file": "img/skyview/place_청계천_모전교.webp",
+  "hash": "b27d8c55d4",
+  "minX": -14.535,
+  "minZ": -17.477,
+  "width": 27.25,
+  "depth": 45.667
+ },
+ "models/place_청계천_무학교.glb": {
+  "file": "img/skyview/place_청계천_무학교.webp",
+  "hash": "e3b7ac27b1",
+  "minX": -24.145,
+  "minZ": -19.62,
+  "width": 42.22,
+  "depth": 72.539
+ },
+ "models/place_청계천_배오개다리.glb": {
+  "file": "img/skyview/place_청계천_배오개다리.webp",
+  "hash": "c71d278cc5",
+  "minX": -14.191,
+  "minZ": -14.83,
+  "width": 30.833,
+  "depth": 43.833
+ },
+ "models/place_청계천_버들다리.glb": {
+  "file": "img/skyview/place_청계천_버들다리.webp",
+  "hash": "a1079f3516",
+  "minX": -12.151,
+  "minZ": -15.658,
+  "width": 25.083,
+  "depth": 41.25
+ },
+ "models/place_청계천_비우당교.glb": {
+  "file": "img/skyview/place_청계천_비우당교.webp",
+  "hash": "e888d06ac8",
+  "minX": -42.227,
+  "minZ": -27.837,
+  "width": 49.877,
+  "depth": 80.474
+ },
+ "models/place_청계천_삼일교.glb": {
+  "file": "img/skyview/place_청계천_삼일교.webp",
+  "hash": "7cd89e0e0a",
+  "minX": -30.62,
+  "minZ": -13.425,
+  "width": 58.75,
+  "depth": 38.417
+ },
+ "models/place_청계천_새벽다리.glb": {
+  "file": "img/skyview/place_청계천_새벽다리.webp",
+  "hash": "13ef72e80e",
+  "minX": -9.527,
+  "minZ": -15.535,
+  "width": 21.167,
+  "depth": 39.583
+ },
+ "models/place_청계천_세운교.glb": {
+  "file": "img/skyview/place_청계천_세운교.webp",
+  "hash": "6dc5b3d4d4",
+  "minX": -26.044,
+  "minZ": -16.047,
+  "width": 52.583,
+  "depth": 42.333
+ },
+ "models/place_청계천_수표교.glb": {
+  "file": "img/skyview/place_청계천_수표교.webp",
+  "hash": "8ce3b7a9d6",
+  "minX": -7.012,
+  "minZ": -14.317,
+  "width": 15.167,
+  "depth": 40.417
+ },
+ "models/place_청계천_영도교.glb": {
+  "file": "img/skyview/place_청계천_영도교.webp",
+  "hash": "ed469d2b8c",
+  "minX": -22.689,
+  "minZ": -22.258,
+  "width": 49.833,
+  "depth": 53.583
+ },
+ "models/place_청계천_오간수교.glb": {
+  "file": "img/skyview/place_청계천_오간수교.webp",
+  "hash": "8f13854c17",
+  "minX": -44.015,
+  "minZ": -14.693,
+  "width": 95.244,
+  "depth": 39.189
+ },
+ "models/place_청계천_장통교.glb": {
+  "file": "img/skyview/place_청계천_장통교.webp",
+  "hash": "f21d29659b",
+  "minX": -11.067,
+  "minZ": -18.332,
+  "width": 24,
+  "depth": 48.917
+ },
+ "models/place_청계천_황학교.glb": {
+  "file": "img/skyview/place_청계천_황학교.webp",
+  "hash": "736ed50fa5",
+  "minX": -45.421,
+  "minZ": -24.491,
+  "width": 60.292,
+  "depth": 74.086
+ },
  "models/place_청계천박물관.glb": {
   "file": "img/skyview/place_청계천박물관.webp",
   "hash": "451b707ea8",
@@ -4190,6 +4366,214 @@
   "minZ": -28.274,
   "width": 104.699,
   "depth": 75.798
+ },
+ "models/place_청계천산책로01.glb": {
+  "file": "img/skyview/place_청계천산책로01.webp",
+  "hash": "dcf081f82e",
+  "minX": -153.759,
+  "minZ": -29.592,
+  "width": 306.776,
+  "depth": 74.297
+ },
+ "models/place_청계천산책로02.glb": {
+  "file": "img/skyview/place_청계천산책로02.webp",
+  "hash": "d3adc08148",
+  "minX": -204.248,
+  "minZ": -33.86,
+  "width": 408.434,
+  "depth": 102.64
+ },
+ "models/place_청계천산책로03.glb": {
+  "file": "img/skyview/place_청계천산책로03.webp",
+  "hash": "1bae16d181",
+  "minX": -204.397,
+  "minZ": -64.998,
+  "width": 402.896,
+  "depth": 139.02
+ },
+ "models/place_청계천산책로04.glb": {
+  "file": "img/skyview/place_청계천산책로04.webp",
+  "hash": "31d6c9a53b",
+  "minX": -204.759,
+  "minZ": -26.336,
+  "width": 424.091,
+  "depth": 53.011
+ },
+ "models/place_청계천산책로05.glb": {
+  "file": "img/skyview/place_청계천산책로05.webp",
+  "hash": "b2283f6f2e",
+  "minX": -202.9,
+  "minZ": -36.47,
+  "width": 409.655,
+  "depth": 82.144
+ },
+ "models/place_청계천산책로06.glb": {
+  "file": "img/skyview/place_청계천산책로06.webp",
+  "hash": "cf0adee495",
+  "minX": -203.302,
+  "minZ": -37.395,
+  "width": 407.213,
+  "depth": 81.655
+ },
+ "models/place_청계천산책로07.glb": {
+  "file": "img/skyview/place_청계천산책로07.webp",
+  "hash": "2e7bb3e3e4",
+  "minX": -201.715,
+  "minZ": -54.182,
+  "width": 406.259,
+  "depth": 107.913
+ },
+ "models/place_청계천산책로08.glb": {
+  "file": "img/skyview/place_청계천산책로08.webp",
+  "hash": "19b7395cb3",
+  "minX": -200.551,
+  "minZ": -61.425,
+  "width": 410.403,
+  "depth": 136.801
+ },
+ "models/place_청계천산책로09.glb": {
+  "file": "img/skyview/place_청계천산책로09.webp",
+  "hash": "ee61379f5a",
+  "minX": -206.219,
+  "minZ": -16.411,
+  "width": 409.162,
+  "depth": 57.006
+ },
+ "models/place_청계천산책로10.glb": {
+  "file": "img/skyview/place_청계천산책로10.webp",
+  "hash": "d83626adb9",
+  "minX": -203.986,
+  "minZ": -23.417,
+  "width": 407.527,
+  "depth": 48.818
+ },
+ "models/place_청계천산책로11.glb": {
+  "file": "img/skyview/place_청계천산책로11.webp",
+  "hash": "5b6e0e7655",
+  "minX": -203.452,
+  "minZ": -16.718,
+  "width": 406.708,
+  "depth": 55.075
+ },
+ "models/place_청계천산책로12.glb": {
+  "file": "img/skyview/place_청계천산책로12.webp",
+  "hash": "cd9e84f1f1",
+  "minX": -204.02,
+  "minZ": -23.101,
+  "width": 406.987,
+  "depth": 51.403
+ },
+ "models/place_청계천산책로13.glb": {
+  "file": "img/skyview/place_청계천산책로13.webp",
+  "hash": "f26d3827c5",
+  "minX": -203.445,
+  "minZ": -31.958,
+  "width": 409.413,
+  "depth": 63.971
+ },
+ "models/place_청계천산책로14.glb": {
+  "file": "img/skyview/place_청계천산책로14.webp",
+  "hash": "16eb0ed4fa",
+  "minX": -188.965,
+  "minZ": -127.232,
+  "width": 376.12,
+  "depth": 227.922
+ },
+ "models/place_청계천산책로15.glb": {
+  "file": "img/skyview/place_청계천산책로15.webp",
+  "hash": "403384b1ec",
+  "minX": -183.463,
+  "minZ": -87.822,
+  "width": 383.185,
+  "depth": 222.028
+ },
+ "models/place_청계천산책로16.glb": {
+  "file": "img/skyview/place_청계천산책로16.webp",
+  "hash": "4d93f99e8a",
+  "minX": -208.924,
+  "minZ": -34.997,
+  "width": 413.545,
+  "depth": 151.848
+ },
+ "models/place_청계천산책로17.glb": {
+  "file": "img/skyview/place_청계천산책로17.webp",
+  "hash": "135123aee8",
+  "minX": -212.585,
+  "minZ": -91.244,
+  "width": 411.853,
+  "depth": 215.579
+ },
+ "models/place_청계천산책로18.glb": {
+  "file": "img/skyview/place_청계천산책로18.webp",
+  "hash": "5c38cf51cf",
+  "minX": -209.768,
+  "minZ": -95.233,
+  "width": 409.336,
+  "depth": 213.729
+ },
+ "models/place_청계천산책로19.glb": {
+  "file": "img/skyview/place_청계천산책로19.webp",
+  "hash": "687c1e31be",
+  "minX": -210.89,
+  "minZ": -90.35,
+  "width": 422.731,
+  "depth": 150.268
+ },
+ "models/place_청계천산책로20.glb": {
+  "file": "img/skyview/place_청계천산책로20.webp",
+  "hash": "329457f4f8",
+  "minX": -135.759,
+  "minZ": -123.319,
+  "width": 288.409,
+  "depth": 264.375
+ },
+ "models/place_청계천산책로21.glb": {
+  "file": "img/skyview/place_청계천산책로21.webp",
+  "hash": "30fef29f57",
+  "minX": -128.297,
+  "minZ": -76.699,
+  "width": 263.163,
+  "depth": 195.659
+ },
+ "models/place_청계천산책로22.glb": {
+  "file": "img/skyview/place_청계천산책로22.webp",
+  "hash": "61e31a9cb2",
+  "minX": -429.754,
+  "minZ": -50.328,
+  "width": 868.789,
+  "depth": 188.916
+ },
+ "models/place_청계천산책로23.glb": {
+  "file": "img/skyview/place_청계천산책로23.webp",
+  "hash": "3b444357a8",
+  "minX": -403.038,
+  "minZ": -242.686,
+  "width": 716.773,
+  "depth": 599.331
+ },
+ "models/place_청계천산책로24.glb": {
+  "file": "img/skyview/place_청계천산책로24.webp",
+  "hash": "238ecd5cfa",
+  "minX": -221.193,
+  "minZ": -413.23,
+  "width": 418.779,
+  "depth": 835.383
+ },
+ "models/place_청계천산책로25.glb": {
+  "file": "img/skyview/place_청계천산책로25.webp",
+  "hash": "6e6fbad570",
+  "minX": -218.705,
+  "minZ": -397.25,
+  "width": 391.917,
+  "depth": 813.493
+ },
+ "models/place_청계천산책로26.glb": {
+  "file": "img/skyview/place_청계천산책로26.webp",
+  "hash": "b4f6834a71",
+  "minX": -203.002,
+  "minZ": -412.97,
+  "width": 236.298,
+  "depth": 836.3
  },
  "models/place_충무아트센터.glb": {
   "file": "img/skyview/place_충무아트센터.webp",
