@@ -3007,6 +3007,86 @@
   "width": 44.417,
   "depth": 55.167
  },
+ "models/place_래미안금호하이리버101.glb": {
+  "file": "img/skyview/place_래미안금호하이리버101.webp",
+  "hash": "b0b9bdc8d8",
+  "minX": -21.059,
+  "minZ": -20.105,
+  "width": 36.333,
+  "depth": 39.75
+ },
+ "models/place_래미안금호하이리버102.glb": {
+  "file": "img/skyview/place_래미안금호하이리버102.webp",
+  "hash": "ce93330e1d",
+  "minX": -22.88,
+  "minZ": -14.486,
+  "width": 45.833,
+  "depth": 21.417
+ },
+ "models/place_래미안금호하이리버103.glb": {
+  "file": "img/skyview/place_래미안금호하이리버103.webp",
+  "hash": "14dc149e43",
+  "minX": -20.707,
+  "minZ": -21.943,
+  "width": 39.917,
+  "depth": 44.5
+ },
+ "models/place_래미안금호하이리버104.glb": {
+  "file": "img/skyview/place_래미안금호하이리버104.webp",
+  "hash": "d6a23a427b",
+  "minX": -12.97,
+  "minZ": -12.036,
+  "width": 26,
+  "depth": 21.333
+ },
+ "models/place_래미안금호하이리버105.glb": {
+  "file": "img/skyview/place_래미안금호하이리버105.webp",
+  "hash": "93f05def64",
+  "minX": -20.707,
+  "minZ": -21.943,
+  "width": 39.917,
+  "depth": 44.5
+ },
+ "models/place_래미안금호하이리버106.glb": {
+  "file": "img/skyview/place_래미안금호하이리버106.webp",
+  "hash": "ea54e335e3",
+  "minX": -23.723,
+  "minZ": -27.032,
+  "width": 47.417,
+  "depth": 54.25
+ },
+ "models/place_래미안금호하이리버107.glb": {
+  "file": "img/skyview/place_래미안금호하이리버107.webp",
+  "hash": "9712a55601",
+  "minX": -12.97,
+  "minZ": -12.036,
+  "width": 26,
+  "depth": 21.333
+ },
+ "models/place_래미안금호하이리버108.glb": {
+  "file": "img/skyview/place_래미안금호하이리버108.webp",
+  "hash": "952c75b36f",
+  "minX": -17.441,
+  "minZ": -28.64,
+  "width": 34.583,
+  "depth": 57.75
+ },
+ "models/place_래미안금호하이리버109.glb": {
+  "file": "img/skyview/place_래미안금호하이리버109.webp",
+  "hash": "9b4c247918",
+  "minX": -23.609,
+  "minZ": -22.745,
+  "width": 47.167,
+  "depth": 41.75
+ },
+ "models/place_래미안금호하이리버110.glb": {
+  "file": "img/skyview/place_래미안금호하이리버110.webp",
+  "hash": "19f4a5913e",
+  "minX": -22.52,
+  "minZ": -12.641,
+  "width": 45.083,
+  "depth": 24.333
+ },
  "models/place_롯데마트.glb": {
   "file": "img/skyview/place_롯데마트.webp",
   "hash": "dea82fbcdf",
