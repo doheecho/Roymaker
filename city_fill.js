@@ -29,7 +29,8 @@ const SUB = 60; // raw m — 집 줄 방향을 정하는 작은 칸
 const PU = 15.5, PN = 14.0; // 집 배치 격자(길 방향 / 길과 수직)
 const LOWRISE = 120, FOREST = 240, OFFICE = 160; // OFFICE = 사무 구역 칸(골목·주택은 안 들어가고 바닥만 깐다)
 const VILLA_W = 13.0, VILLA_D = 9.5; // bg_houses.js VILLA_GLB_W/D와 같은 값
-const CAR_TYPES = ["ray", "avante", "sorento", "granduer"];
+// 단순형(삼각형 250개) 차종만 — 그랜저는 1.2만 개짜리 정밀 모델로 바뀌어서 골목마다 세우면 심하게 버벅인다
+const CAR_TYPES = ["ray", "avante", "sorento", "avante"];
 const CAR_COLORS = [
   [0xf2f2f0, 34], [0xd9dadc, 12], [0xa9adb2, 12], [0x2b2d31, 18], [0x55585e, 7], [0x1f3550, 5], [0x8c1c22, 4], [0xcfc2a2, 4], [0x3c5a44, 2], [0x6f4a32, 2],
 ];
@@ -1818,7 +1819,8 @@ export async function createCityFill(opts) {
   }
 
   const aptTmp = [];
-  function buildChunk(ci, cj) {
+  // 한 칸을 여러 프레임에 나눠 만든다(yield마다 쉬어 갈 수 있다) — 다 되면 한꺼번에 장면에 붙인다
+  function* buildChunk(ci, cj) {
     const ch = { ci, cj, key: ci * 100003 + cj, group: new THREE.Group(), meshes: [], houseHandle: null, carItems: [], carsBuilt: false, trunks: null, carMeshes: [] };
     ch.cx = (ci + 0.5) * CH * W;
     ch.cz = (cj + 0.5) * CH * W;
@@ -1832,6 +1834,7 @@ export async function createCityFill(opts) {
     // 집
     const houses = housesForChunk(ci, cj);
     ch.houses = houses;
+    yield;
     if (houses.length) {
       ch.houseHandle = bgHouses.placeHouses(houses.map((h) => [h.t, h.x, h.z, (h.rot * 180) / Math.PI, h.sx, h.sy, h.sz, h.tint, h.wy]));
       // 필로티 빌라 1층 주차장에 차 1~2대
@@ -1846,8 +1849,10 @@ export async function createCityFill(opts) {
         }
       }
     }
+    yield;
     // 사무 건물(칸 안 전부를 한 메시로)
     addOffices(ch);
+    yield;
     // 5층 소규모 아파트 + 앞마당 주차
     const apts = [];
     aptSiteGrid.query((ci + 0.5) * CH, (cj + 0.5) * CH, 0, aptTmp);
@@ -1876,6 +1881,7 @@ export async function createCityFill(opts) {
         }
       }
     }
+    yield;
     // 나무
     const trees = [];
     forestForChunk(ci, cj, trees);
@@ -1897,9 +1903,10 @@ export async function createCityFill(opts) {
           const pal = LEAF[t.kind];
           mm.setColorAt(k, pal[Math.floor(t.col * pal.length)]);
         });
-        if (m) { ch.group.add(m); ch.meshes.push(m); }
+        if (m) { if (g !== "shrub") m.userData.noCollide = true; ch.group.add(m); ch.meshes.push(m); } // 머리 위 잎은 안 막는다
       }
     }
+    yield;
     // 전봇대·전선·골목 주차
     const poles = [], wires = [];
     // 골목길 포장 + 골목 전봇대·주차
@@ -1911,13 +1918,16 @@ export async function createCityFill(opts) {
       for (const id of [...ids].sort((a, b) => a - b)) alleysInChunk.push(alleys[id]);
     }
     const am = alleyMesh(alleysInChunk, ci * CH, cj * CH);
-    if (am) { ch.group.add(am); ch.meshes.push(am); }
+    if (am) { am.userData.flat = true; ch.group.add(am); ch.meshes.push(am); }
+    yield;
     const tMk = performance.now();
     const mk = markMesh(alleysInChunk, ci * CH, cj * CH);
     markMs += performance.now() - tMk;
-    if (mk) { ch.group.add(mk); ch.meshes.push(mk); }
+    if (mk) { mk.userData.flat = true; ch.group.add(mk); ch.meshes.push(mk); }
+    yield;
     const gm = groundMesh(ci, cj);
-    if (gm) { ch.group.add(gm); ch.meshes.push(gm); }
+    if (gm) { gm.userData.flat = true; ch.group.add(gm); ch.meshes.push(gm); }
+    yield;
     polesForChunk(ci, cj, poles, wires, ch.carItems, segsInChunk, alleysInChunk);
     for (const kind of ["plain", "trans"]) {
       const list = poles.filter((p) => (kind === "trans") === p.trans);
@@ -1950,6 +1960,7 @@ export async function createCityFill(opts) {
       lines.matrixAutoUpdate = false;
       ch.group.add(lines); ch.meshes.push(lines); ch.wires = lines;
     }
+    yield;
     buildCars(ch);
     ch.group.matrixAutoUpdate = false;
     root.add(ch.group);
@@ -2031,6 +2042,7 @@ export async function createCityFill(opts) {
 
   // ── 칸 관리: 캐릭터 둘레 칸을 하나씩(프레임당 시간 예산 안에서) 만든다 ──
   const live = new Map();
+  let building = null; // { i, j, gen } 만드는 중인 칸
   if ((officeZones.length || officeMixZones.length) && officeKitP) {
     Promise.resolve(officeKitP).then((kit) => {
       if (!kit) return;
@@ -2142,12 +2154,17 @@ export async function createCityFill(opts) {
     }
     want.sort((a, b) => a[0] - b[0]);
     const t0 = performance.now();
-    for (const [, i, j] of want) {
-      if (!enabled) break;
-      const ch = buildChunk(i, j);
-      live.set(ch.key, ch);
+    // 만들기 시작한 칸은 끝까지 만든다(멀어졌으면 다음에 치운다)
+    for (const [, i, j] of !enabled ? [] : building ? [[0, building.i, building.j], ...want] : want) {
+      if (live.has(i * 100003 + j)) continue;
+      building ||= { i, j, gen: buildChunk(i, j) };
+      let r;
+      do r = building.gen.next(); while (!r.done && performance.now() - t0 < 4);
+      if (!r.done) break;
+      building = null;
+      live.set(r.value.key, r.value);
       streetDirty = true;
-      if (performance.now() - t0 > 6) break;
+      if (performance.now() - t0 > 4) break;
     }
     for (const [key, ch] of live) {
       const dx = Math.max(ch.ci * CH - px, 0, px - (ch.ci + 1) * CH), dz = Math.max(ch.cj * CH - pz, 0, pz - (ch.cj + 1) * CH);

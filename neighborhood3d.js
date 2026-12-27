@@ -18,10 +18,10 @@ import { TERRAIN_ALIGN, TERRAIN_GLB_FILE, TERRAIN_EXTRA_GLB_FILES } from "./terr
 import * as TS from "./terrain_shapes.js?v=20261228a";
 import { BG_HOUSES, BG_HOUSE_TINTS } from "./bg_houses_data.js?v=20261207a";
 import { buildBgHouses, bakeGlbGeometry } from "./bg_houses.js?v=20261212b";
-import { createCityFill } from "./city_fill.js?v=20270105a";
+import { createCityFill } from "./city_fill.js?v=20270105b";
 import { PALACE_GARDEN } from "./palace_garden.js?v=20270105a"; // 경복궁 경내 나무·관목 자리
-import { createWalkCollision } from "./walk_collision.js?v=20270105a";
-import { createGlbSurface } from "./glb_surface.js?v=20261228a";
+import { createWalkCollision } from "./walk_collision.js?v=20270105b";
+import { createGlbSurface } from "./glb_surface.js?v=20270105b";
 import { buildAptComplexes, getLowAptKit } from "./apt_complexes.js?v=20270105a";
 import * as RAIL from "./railway.js?v=20270105a";
 import { createTrainSystem, TRAIN_MODEL_SCALE } from "./trains.js?v=20270105a";
@@ -1961,12 +1961,19 @@ function simpleRailPlatformSurfaceAt(wx, wz, baseY) {
 }
 // (x, z)(월드)가 땅 위 선로 안인가 — 가로등·가로수를 선로에 세우지 않는다
 // 선로 밑 지하차도(평평한 "지하차도" 구역)도 천장이 있어 나무·가로등을 세우지 않는다
+let railwayZones = null; // { shapes, plans, list: [{ x0, x1, z0, z1, poly }] } — 나무·집 자리마다 묻는 거라 구역을 미리 추려 둔다
 function onRailwayAt(x, z) {
-  if (terrainShapes.some((S) => (S.flat || S.name.startsWith("광화문 지하차도")) && S.name.includes("지하차도") && x >= S.box[0] && x <= S.box[2] && z >= S.box[1] && z <= S.box[3] && pointInPoly2(x, z, S.poly))) return true;
-  return railPlans.some(({ plan, zones }) => !plan.deck[0] && zones.some((q) => {
-    q.box ||= [Math.min(...q.poly.map((v) => v[0])), Math.max(...q.poly.map((v) => v[0])), Math.min(...q.poly.map((v) => v[1])), Math.max(...q.poly.map((v) => v[1]))];
-    return x >= q.box[0] && x <= q.box[1] && z >= q.box[2] && z <= q.box[3] && pointInPoly2(x, z, q.poly);
-  }));
+  if (!railwayZones || railwayZones.shapes !== terrainShapes || railwayZones.plans !== railPlans || railwayZones.n !== railPlans.length) {
+    const list = [], add = (poly) => {
+      const xs = poly.map((v) => v[0]), zs = poly.map((v) => v[1]);
+      list.push({ x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs), poly });
+    };
+    for (const S of terrainShapes) if ((S.flat || S.name.startsWith("광화문 지하차도")) && S.name.includes("지하차도")) add(S.poly);
+    for (const { plan, zones } of railPlans) if (!plan.deck[0]) for (const q of zones) add(q.poly);
+    railwayZones = { shapes: terrainShapes, plans: railPlans, n: railPlans.length, list };
+  }
+  for (const q of railwayZones.list) if (x >= q.x0 && x <= q.x1 && z >= q.z0 && z <= q.z1 && pointInPoly2(x, z, q.poly)) return true;
+  return false;
 }
 function buildRailways() {
   const groundRaw = (x, z) => getTerrainY(x * WORLD_SCALE, z * WORLD_SCALE) / WORLD_SCALE;
@@ -8862,6 +8869,23 @@ function prepareBridgeSpans() {
     });
   });
 }
+let spanGrid = null, spanGridOf = null;
+function spansAt(x, z) { // 그 자리 가까이 지나는 다리·고가만
+  if (spanGridOf !== bridgeSpans) {
+    spanGridOf = bridgeSpans;
+    spanGrid = lazyGrid(bridgeSpans, (b, add) => {
+      const r = b.roadW / 2 + 0.01;
+      for (let i = 0; i < b.pts.length - 1; i++) {
+        const [ax, az] = b.pts[i], [cx, cz] = b.pts[i + 1], k = Math.max(1, Math.ceil(Math.hypot(cx - ax, cz - az) / 3));
+        for (let q = 0; q < k; q++) {
+          const x0 = ax + ((cx - ax) * q) / k, z0 = az + ((cz - az) * q) / k, x1 = ax + ((cx - ax) * (q + 1)) / k, z1 = az + ((cz - az) * (q + 1)) / k;
+          add(b, Math.min(x0, x1) - r, Math.min(z0, z1) - r, Math.max(x0, x1) + r, Math.max(z0, z1) + r);
+        }
+      }
+    });
+  }
+  return spanGrid.at(x, z);
+}
 function spanHeightAt(b, x, z, withCurb = false) {
   if (x < b.x0 || x > b.x1 || z < b.z0 || z > b.z1) return null;
   let bestD2 = Infinity, bestT = 0;
@@ -8880,7 +8904,7 @@ function spanHeightAt(b, x, z, withCurb = false) {
 }
 // refY(월드)를 주면(캐릭터 발 높이) 상판이 그보다 한참 위·아래면 무시한다 — 다리 밑 고수부지를 걸을 때 다리 위로 순간이동하지 않게
 function bridgeHeightAt(x, z, refY = null, withCurb = false) {
-  for (const b of bridgeSpans) {
+  for (const b of spansAt(x, z)) {
     // 고가(다리 아님)는 차 전용으로 보되, 보도가 있으면 이미 그 높이에 올라온 사람은 걸을 수 있다(밑에 있는 사람은 그대로 밑)
     if (b.elevated && (!b.walk || refY === null || refY === undefined)) continue;
     const h = spanHeightAt(b, x, z, withCurb);
@@ -8903,7 +8927,7 @@ function vehicleSurfaceY(x, z, preferY = null) {
   const fl = b === null ? townFloorAt(x, z) : null; // 아파트 단지 안이면 단지 도로 면
   let best = b !== null ? b : fl !== null ? fl - ROAD_LAYER_BASE_Y : outerTerrainY(x, z);
   if (preferY === null || preferY === undefined) return best;
-  for (const sp of bridgeSpans) {
+  for (const sp of spansAt(x, z)) {
     if (!sp.elevated && !sp.high) continue;
     const h = spanHeightAt(sp, x, z);
     if (h !== null && Math.abs(h - preferY) < Math.abs(best - preferY)) best = h;
@@ -8937,6 +8961,39 @@ function townApronAt(x, z) {
   }
   return null;
 }
+// 보도 띠·발판이 도시 전체에 수만 개라, 발밑 높이를 물을 때마다 다 훑지 않게 칸으로 나눠 둔다.
+// 목록이 늘거나 새로 만들어지면 알아서 다시 나눈다. 칸 안 순서는 원래 목록 순서 그대로다.
+function lazyGrid(arr, put) {
+  const CELL = 3, NONE = [];
+  let cells = new Map(), n = 0, first = null;
+  const add = (it, x0, z0, x1, z1) => {
+    for (let i = Math.floor(x0 / CELL); i <= Math.floor(x1 / CELL); i++) for (let j = Math.floor(z0 / CELL); j <= Math.floor(z1 / CELL); j++) {
+      const k = i * 100003 + j, l = cells.get(k);
+      if (!l) cells.set(k, [it]);
+      else if (l[l.length - 1] !== it) l.push(it);
+    }
+  };
+  return { at(x, z) {
+    if (n !== arr.length || first !== arr[0]) {
+      if (arr.length < n || first !== arr[0]) { cells = new Map(); n = 0; first = arr[0]; }
+      for (; n < arr.length; n++) put(arr[n], add);
+    }
+    return cells.get(Math.floor(x / CELL) * 100003 + Math.floor(z / CELL)) || NONE;
+  } };
+}
+const platformGrid = lazyGrid(groundPlatforms, (p, add) => {
+  if (p.poly) return add(p, p.minx, p.minz, p.maxx, p.maxz);
+  const r = Math.hypot(p.halfW, p.halfD) + 0.01;
+  add(p, p.cx - r, p.cz - r, p.cx + r, p.cz + r);
+});
+const dipGrid = lazyGrid(walkDips, (d, add) => add(d, d.minx, d.minz, d.maxx, d.maxz));
+const bandGrid = lazyGrid(walkBands, (s, add) => {
+  const l = Math.hypot(s.bx - s.ax, s.bz - s.az), k = Math.max(1, Math.ceil(l / 3)), r = s.outer + 0.001;
+  for (let i = 0; i < k; i++) { // 긴 띠는 토막마다 가까운 칸에만
+    const x0 = s.ax + ((s.bx - s.ax) * i) / k, z0 = s.az + ((s.bz - s.az) * i) / k, x1 = s.ax + ((s.bx - s.ax) * (i + 1)) / k, z1 = s.az + ((s.bz - s.az) * (i + 1)) / k;
+    add(s, Math.min(x0, x1) - r, Math.min(z0, z1) - r, Math.max(x0, x1) + r, Math.max(z0, z1) + r);
+  }
+});
 function groundHeightAt(x, z, refY = null) {
   const brY = bridgeHeightAt(x, z, refY, true);
   if (brY !== null) return brY + ROAD_LAYER_BASE_Y; // 다리 위는 다른 어떤 지형 판정보다 우선
@@ -8969,21 +9026,21 @@ function groundHeightAt(x, z, refY = null) {
       }
     }
   }
-  for (const p of groundPlatforms) {
+  for (const p of platformGrid.at(x, z)) {
     if (p.poly) {
       if (x < p.minx || x > p.maxx || z < p.minz || z > p.maxz) continue;
       if (pointInPolygon(x, z, p.poly)) return p.fn ? p.fn(x, z, base) : base + p.y;
     } else if (insideRect(x, z, p.cx, p.cz, p.cos, p.sin, p.halfW, p.halfD)) return base + p.y;
   }
   // 다른 도로가 지나가서 내려앉았거나 경사진 보도
-  for (const d of walkDips) {
+  for (const d of dipGrid.at(x, z)) {
     if (x < d.minx || x > d.maxx || z < d.minz || z > d.maxz) continue;
     if (!pointInPolygon(x, z, d.poly)) continue;
     const t = Math.max(0, Math.min(1, ((x - d.ax) * d.ux + (z - d.az) * d.uz) / d.len2));
     return base + d.y0 + (d.y1 - d.y0) * t;
   }
   // 보도 위면 턱만큼 높다(도로에서 보도로 올라서면 캐릭터도 같이 올라간다)
-  for (const s of walkBands) {
+  for (const s of bandGrid.at(x, z)) {
     if (Math.max(s.ax, s.bx) < x - s.outer || Math.min(s.ax, s.bx) > x + s.outer) continue;
     if (Math.max(s.az, s.bz) < z - s.outer || Math.min(s.az, s.bz) > z + s.outer) continue;
     const d = distToSegment(x, z, s.ax, s.az, s.bx, s.bz);
@@ -13053,7 +13110,7 @@ function onPlaceModelReady(entry, gltf) {
       if (entry.placeholder) entry.placeholder.visible = false;
       resetWalkGrids(); // 임시 상자가 사라지고 실제 모델이 붙었으니 충돌·바닥 격자를 새로 잰다
 }
-// 충돌 격자·GLB 바닥 격자를 비운다(로이 둘레부터 한 프레임에 한 칸씩 다시 계산된다)
+// 충돌 격자·GLB 바닥 격자에 바뀐 곳을 바로 찾아보게 한다(바뀐 자리만 조금씩 다시 계산된다)
 function resetWalkGrids() {
   overheadMemo.clear();
   walkCollision?.reset();
@@ -17010,9 +17067,9 @@ function animate() {
   updateMovement(dt);
   if (character && !flyMode) {
     if (!walkCollision && ready) initWalkCollision();
-    walkCollision?.update(dt, character.position.x, character.position.z);
+    // 밟는 면이 먼저 준비돼야 벽 밑동 높이를 안다 — 밟는 면을 만드는 프레임에는 벽 계산을 쉰다
+    if (!glbSurface?.update(dt, character.position.x, character.position.z)) walkCollision?.update(dt, character.position.x, character.position.z);
     updatePalaceInfo(dt);
-    glbSurface?.update(dt, character.position.x, character.position.z);
   }
   updateAnimTestChars(dt);
   updateFreeRoamClock(speedActive ? dt * BUS_RIDE_CLOCK_SLOWDOWN * busSpeedMultiplier : dt);
