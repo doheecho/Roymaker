@@ -2,7 +2,7 @@
 import sys, os
 sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../make_xi'))
 from kit import *; import btex
-_t, _c = btex.textures(); TX.update(_t); CELL.update(_c); MASK.update(('wfence', 'bfence')); OUTD = sys.argv[1]
+_t, _c = btex.textures(); TX.update(_t); CELL.update(_c); MASK.update(('wfence', 'bfence', 'wire')); OUTD = sys.argv[1]
 _src = open(os.path.join(HERE, '../make_byeoksan/build.py'), encoding='utf8').read()
 _sign0 = sign; SQ = []
 def sign(k, p0, p1, y0, y1, off=.05):                   # 바꿀 수 있는 간판은 모아서 간판 GLB 하나로
@@ -13,16 +13,30 @@ def signa(k, p, r, y, h=None, off=.08, w=None):         # p→r(raw, 바깥에�
 V3 = lambda p, y: (X(p[0]), y, Z(p[1]))
 def ys(P): return gha([p[0] for p in P], [p[1] for p in P])
 ALLB, BRK = unary_union([l.buffer(h) for l, h in KEEP] + [r.line.buffer(r.w / 2 + r.sw) for r in ROADS]), G_((1150, 1240), (1300, 1300), (1130, 1430), (1040, 1425), (1040, 1330), (1100, 1250))
-STONE = unary_union([box(-900, -330, -850, 200), G_((640, 1780), (1000, 1770), (1000, 1850), (640, 1850))])
+STONE = unary_union([box(-900, -330, -850, 200), G_((560, 1790), (1000, 1740), (1000, 1850), (560, 1850))])
 # 벽산아파트의 땅·옹벽 그리기를 그대로 쓰되 옹벽 무늬만 자리마다 바꾼다: 화강석 판(기본)·붉은 벽돌(13길 모퉁이)·돌쌓기(서쪽)
 _g = _src[_src.index('def ground():'):_src.index('def apron():')]; _g = _g[:_g.index("    vb = ")] + _g[_g.index("    for n, g, f, m in REG:"):]
 _g = _g.replace("flat = n in ('lot', 'walk', 'lawn', 'slab', 'pave', 'play', 'tennis')", "flat = n in ('walk', 'lawn', 'court', 'stair', 'pond', 'ev', 'hole')").replace("mt == 'pstone'", "mt != 'curb'").replace("'pstone' if ea[i] - ha[i] > 1.2", "wm(p) if ea[i] - ha[i] > 1.2").replace("else 'vblock' if vb.contains(Point(p)) else 'pstone'", "else wm(p)")
 STR = unary_union([r[1] for r in REG if r[0] == 'stair']).buffer(1.2); wm = lambda p: 'gwall' if STR.contains(Point(p)) else 'brickw' if BRK.contains(Point(p)) else 'rough' if STONE.contains(Point(p)) else 'gwall'
 exec(_g); exec(_src[_src.index('def along('):_src.index('def rims():')]); exec(_src[_src.index('def strip('):_src.index('def flyover():')])
 GATEC = LineString(D_((1330, 808), (1200, 808))).buffer(12)
+def part(a, b):                                          # 단지 둘레에서 a→b(px) 구간(짧은 쪽)
+    E_ = LineString(SITE.exterior.coords); u, v = [E_.project(Point(D(*p))) for p in (a, b)]; L = E_.length; d = (v - u) % L; sg = 1 if d < L - d else -1; d = min(d, L - d); return [np.array(E_.interpolate((u + sg * d * i / 160) % L).coords[0]) for i in range(161)]
+PERI1, PERI2 = part((1293, 784), (1222, 486)), part((1222, 486), (500, 752)); PERI = LineString(PERI1 + PERI2[1:])
+def perimeter():                                        # 109동 동쪽: 낮은 돌담 위 유리 난간 / 매봉18길 쪽: 나무 울타리와 키 큰 철망
+    inn = SITE.buffer(-.7)
+    for Q, k in ((PERI1, 0), (PERI2, 1)):
+        P = along(LineString([LineString(inn.exterior.coords).interpolate(LineString(inn.exterior.coords).project(Point(q))).coords[0] for q in Q[::4]]).simplify(.2), 3.8 if not k else 3.4); g = ys(P); o = outer(*np.array(P).T) + .45; b = np.maximum(g, o)
+        if not k:
+            for i in range(len(P) - 1):
+                p, r = np.array(P[i]), np.array(P[i + 1]); u = (r - p) / dist(p, r); n = np.array((-u[1], u[0])) * .22; ya, yb, y0 = Y(b[i]) + .45, Y(b[i + 1]) + .45, Y(min(g[i], g[i + 1], o[i], o[i + 1])) - .6
+                for s in (1, -1): A, B = (p + n * s, r + n * s); q = [V3(A, y0), V3(B, y0), V3(B, yb), V3(A, ya)]; quad('gwall', *(q if s > 0 else [q[1], q[0], q[3], q[2]]))
+                quad('curb', V3(p + n, ya), V3(r + n, yb), V3(r - n, yb), V3(p - n, ya))
+            fence(P, 'signglass', 1.75, '#2b2d2e', b + .45 * S, .07)
+        else: fence(P, 'wfence', 1.15, '#54402f', b, .13); inn2 = [tuple(np.array(p) + (0, 0)) for p in P]; fence(inn2, 'wire', 2.1, '#4a3b30', b, .08, 2)
 def rims():
     ex = LineString(SITE.buffer(-.6).exterior.coords); P = np.array(along(ex, 4)); h = ys(P); E_ = LineString(SITE.exterior.coords); q = [E_.interpolate(E_.project(Point(p))) for p in P]; o = np.array([(2 * c.x - p[0], 2 * c.y - p[1]) for c, p in zip(q, P)]); oh = outer(*(P + (o - P) * 1.6).T) + .45
-    low = h - oh > 1.2; hi = oh - h > 1.6; i = 0
+    skip = np.array([PERI.distance(Point(p)) < 3 for p in P]); low = (h - oh > 1.2) & ~skip; hi = (oh - h > 1.6) & ~skip; i = 0
     while i < len(P) - 1:
         for flag, up in ((low, 0), (hi, 1)):
             if flag[i] and flag[i + 1]:
@@ -37,9 +51,9 @@ def rail(q, h, gaps=(), m='bfence', hh=1.15):            # 단 끝 난간(px 꺾
             if len(run) > 1: fence(run, m, hh, None, [h] * len(run))
             run = []
         else: run.append(p)
-ground(); rims()
-rail([(981, 500), (981, 770)], T2, [(981, 530, 5)]); rail([(981, 846), (981, 1200)], T2, [(981, 1118, 6)]); rail([(989, 772), (1290, 771)], T4); rail([(989, 845), (1288, 845)], T3); rail([(692, 650), (692, 1790)], T1 if 0 else T2 + .05, [(692, 1120, 7), (692, 1437, 7), (692, 1797, 8)], 'bfence', .01)
-rail([(684, 650), (684, 1788)], T1, [(684, 1120, 7), (684, 1437, 7)]); rail([(979, 1470), (979, 1700)], T2, [], 'bfence')
+ground(); rims(); perimeter()
+rail([(981, 500), (981, 770)], T2, [(981, 530, 5)]); rail([(981, 846), (981, 1200)], T2, [(981, 1118, 6)]); rail([(989, 772), (1290, 771)], T4); rail([(989, 845), (1288, 845)], T3); rail([(692, 650), (692, 1762)], T1 if 0 else T2 + .05, [(692, 1120, 7), (692, 1437, 7), (692, 1783, 8)], 'bfence', .01)
+rail([(684, 650), (684, 1762)], T1, [(684, 1120, 7), (684, 1437, 7)]); rail([(979, 1470), (979, 1700)], T2, [], 'bfence')
 # ── 문주·주차장 입구 ──
 def bx(m, p, r, d, y0, y1, col=None, faces='nsewtb'):   # p→r(raw) 앞면, 안쪽으로 d(raw)만큼 두꺼운 상자
     a, b = np.array(p, float), np.array(r, float); f = Fr(*a, -atan2(b[1] - a[1], b[0] - a[0])); box3(m, f, 0, dist(a, b) / S, -d / S, 0, y0, y1, col, faces)
@@ -105,8 +119,8 @@ p0, p1 = np.array(D(1144, 1292)), np.array(D(1112, 1214)); [box3('gwall', Fr(*(p
 strip('wood', LineString(D_((460, 1140), (400, 1138), (342, 1134))), 4.6, .28, 2); L = LineString(D_((460, 1140), (400, 1138), (342, 1134)))
 for s in (-2.2, 2.2): P = along(L.parallel_offset(abs(s), 'left' if s < 0 else 'right'), 3); fence(P, 'wfence', 1.0, None, outer(*np.array(P).T) + .4)
 # ── 어린이집 앞 울타리, 놀이터, 연못가, 정자, 조형물 ──
-fence(along(LineString(D_((1070, 1478), (1068, 1560), (1052, 1604))), 3), 'bfence', 1.1, None); fence(along(LineString(D_((1000, 1612), (1046, 1612), (1046, 1668), (1000, 1668))), 3), 'wfence', 1.0, None)
-slide(*D(1022, 1640), 1.3); slide(*D(746, 868), .1); slide(*D(752, 1478), .3); swing(*D(576, 792), 0); slide(*D(1076, 872), 0)
+_k = LineString(D_((1070, 1478), (1068, 1560), (1058, 1597))).intersection(SITE.buffer(-1.6)); [fence(along(q, 3), 'bfence', 1.1, None) for q in getattr(_k, 'geoms', [_k]) if q.length > 3]; fence(along(LineString(PLAYK.exterior.coords), 3), 'wfence', 1.0, None)
+_c = PLAYK.buffer(-2).centroid; slide(_c.x + -1.5, _c.y + 5, 1.2); slide(*D(746, 868), .1); slide(*D(752, 1478), .3); swing(*D(576, 792), 0); slide(*D(1076, 872), 0)
 fence(along(LineString(D_((994, 1270), (1030, 1270), (1030, 1352), (994, 1352), (994, 1270))), 4), 'bfence', 2.6, None)
 q = [D(998, 1276), D(1026, 1276), D(1026, 1346), D(998, 1346)]; y = Y(T2) + .04; [bar('paint', V3(q[i], y), V3(q[(i + 1) % 4], y), .08, '#f2f2ee') for i in range(4)]; bar('paint', V3(D(998, 1311), y), V3(D(1026, 1311), y), .08, '#f2f2ee')
 def pavil(px, py, h=None):                               # 정자
@@ -128,7 +142,7 @@ I = SITE.buffer(-2.4)
 plant(G_((1290, 846), (1240, 846), (1240, 1160), (1290, 1160)).intersection(I), 14, ['pine', 'round'], 7, (.6, .8)); plant(G_((1040, 1220), (1160, 1240), (1090, 1410), (1030, 1410)).intersection(I), 26, ['pine', 'round'], 7, (.7, .95))
 plant(SITE.intersection(BX(440, 505, 640, 1850)), 34, ['round', 'round', 'pine', 'maple'], 9, (.8, 1.1)); plant(I.intersection(BX(480, 1000, 440, 620)), 24, ['pine', 'round', 'maple'], 9); plant(I, 170, ['round', 'pine', 'pine', 'ginkgo', 'maple'], 11, (.7, 1.0))
 KIN = [p for p in T if 0]
-for p in along(LineString(D_((484, 830), (480, 1300), (490, 1740), (690, 1786))), 40) + along(LineString(D_((968, 520), (968, 760))), 36) + along(LineString(D_((968, 860), (968, 1400))), 40) + along(LineString(D_((700, 660), (700, 1780))), 44) + along(LineString(D_((1060, 795), (1250, 795))), 30): 
+for p in along(LineString(D_((484, 830), (480, 1300), (490, 1736), (690, 1766))), 40) + along(LineString(D_((968, 520), (968, 760))), 36) + along(LineString(D_((968, 860), (968, 1400))), 40) + along(LineString(D_((700, 660), (700, 1780))), 44) + along(LineString(D_((1060, 795), (1250, 795))), 30): 
     if SITE.contains(Point(p)) and not ALLF.buffer(1.5).contains(Point(p)): lamp(*p)
 for px, py, a in ((1200, 818, pi), (1150, 798, 0), (1050, 1455, pi)): car(*D(px, py), a)
 save(os.path.join(OUTD, 'danji.glb'), 'SingeumhoParkXi'); G.clear()

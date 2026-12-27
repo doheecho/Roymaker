@@ -1,0 +1,4 @@
+// 금호중앙교회 GLB를 가로(동서)로 늘린다: node church.mjs 입력 출력 비율 — 이미 늘린 파일이면 비율만 다시 맞춘다
+import { NodeIO } from "@gltf-transform/core"; import { ALL_EXTENSIONS } from "@gltf-transform/extensions"; import { MeshoptDecoder, MeshoptEncoder } from "meshoptimizer";
+await MeshoptDecoder.ready; await MeshoptEncoder.ready; const [, , a, b, k] = process.argv, io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ "meshopt.decoder": MeshoptDecoder, "meshopt.encoder": MeshoptEncoder }), d = await io.read(a), sc = d.getRoot().getDefaultScene() || d.getRoot().listScenes()[0];
+let n = sc.listChildren().find((c) => c.getName() === "stretchX"); if (!n) { n = d.createNode("stretchX"); for (const c of sc.listChildren()) n.addChild(c); sc.addChild(n); } n.setScale([+k, 1, 1]); await io.write(b, d); console.log("ok", sc.listChildren().length);

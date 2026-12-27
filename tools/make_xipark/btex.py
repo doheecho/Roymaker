@@ -35,6 +35,7 @@ def textures():
     q = f('#7a5f49'); d = ImageDraw.Draw(q); [d.rectangle((0, y, 256, y + 3), fill=hx('#4d3b2d')) for y in range(0, 256, 32)]; T['wood'] = noise(noise(q, 9, 9), 7, 10, 3), [1.6, 1.6]; q = noise(noise(f('#3f7f8c'), 9, 11), 7, 12, 6); T['water'] = q, [5, 5]
     q = f('#3e3d3f'); d = ImageDraw.Draw(q); [d.rectangle((0, y, 256, y + 9), fill=hx('#7b7a7c')) for y in range(4, 256, 24)]; T['louver'] = noise(q, 3, 13), [2, 2.6]; T['subg'] = noise(f('#1f9a48'), 4, 14), [6, 6]; T['teal'] = noise(f('#2e6468'), 4, 15), [6, 6]
     import random; q = Image.new('RGBA', (512, 128), (90, 66, 48, 0)); d = ImageDraw.Draw(q); [d.rectangle((0, y, 512, y + 13), fill=(112, 82, 60, 255)) for y in (14, 54, 94)]; d.rectangle((0, 0, 26, 128), fill=(84, 60, 44, 255)); T['wfence'] = q, [2.2, 1.2]
+    q = Image.new('RGBA', (256, 256), (70, 58, 48, 0)); d = ImageDraw.Draw(q); [d.rectangle((0, y, 256, y + 4), fill=(74, 62, 52, 255)) for y in range(4, 256, 25)]; [d.rectangle((x, 0, x + 3, 256), fill=(74, 62, 52, 255)) for x in range(0, 256, 64)]; T['wire'] = q, [2.1, 2.1]
     T['bfence'] = b.t.rail(col=(44, 42, 41), n=26), [2.6, 1.2]; T['signglass'] = glass(), [2.4, 1.5]
     for i in range(4): T[f'shop{i}'] = shopf(i + 3), [1, 1]
     for k, (im, s) in T.items(): u = io.BytesIO(); im.save(u, 'WEBP', quality=86, method=4, exact=True); o[k] = (u.getvalue(), s)
