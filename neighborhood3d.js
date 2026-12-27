@@ -9,28 +9,28 @@ import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
-import { TOWN_LANES } from "./town_lanes.js?v=20270118a"; // 아파트 단지 안 차 길
-import * as MAP_DATA from "./map_data.js?v=20270118a";
-import { RIVERS, RIVER_BANK_ABOVE, RIVER_BED_BELOW } from "./river_data.js?v=20270118a";
-import { CG_PIECES, CG_PATHS } from "./cheonggye_data.js?v=20270118a"; // 청계천 산책로·화단·길가 땅
-import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D, isElevatedRoad, roadOneway } from "./road_markings.js?v=20270118a";
-import { FENCE_TYPES, DEFAULT_FENCE_TYPE } from "./fence_types.js?v=20270118a";
-import { TERRAIN_ALIGN, TERRAIN_GLB_FILE, TERRAIN_EXTRA_GLB_FILES } from "./terrain_align.js?v=20270118a";
+import { TOWN_LANES } from "./town_lanes.js?v=20270119a"; // 아파트 단지 안 차 길
+import * as MAP_DATA from "./map_data.js?v=20270119a";
+import { RIVERS, RIVER_BANK_ABOVE, RIVER_BED_BELOW } from "./river_data.js?v=20270119a";
+import { CG_PIECES, CG_PATHS } from "./cheonggye_data.js?v=20270119a"; // 청계천 산책로·화단·길가 땅
+import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D, isElevatedRoad, roadOneway } from "./road_markings.js?v=20270119a";
+import { FENCE_TYPES, DEFAULT_FENCE_TYPE } from "./fence_types.js?v=20270119a";
+import { TERRAIN_ALIGN, TERRAIN_GLB_FILE, TERRAIN_EXTRA_GLB_FILES } from "./terrain_align.js?v=20270119a";
 import * as TS from "./terrain_shapes.js?v=20261228a";
 import { BG_HOUSES, BG_HOUSE_TINTS } from "./bg_houses_data.js?v=20261207a";
 import { buildBgHouses, bakeGlbGeometry } from "./bg_houses.js?v=20261212b";
-import { createCityFill } from "./city_fill.js?v=20270118a";
-import { buildRiverside } from "./riverside.js?v=20270118a"; // 중랑천·한강 둔치 공원
-import * as RIVERSIDE from "./riverside_data.js?v=20270118a";
-import { PALACE_GARDEN } from "./palace_garden.js?v=20270118a"; // 경복궁 경내 나무·관목 자리
+import { createCityFill } from "./city_fill.js?v=20270119a";
+import { buildRiverside } from "./riverside.js?v=20270119a"; // 중랑천·한강 둔치 공원
+import * as RIVERSIDE from "./riverside_data.js?v=20270119a";
+import { PALACE_GARDEN } from "./palace_garden.js?v=20270119a"; // 경복궁 경내 나무·관목 자리
 import { createWalkCollision } from "./walk_collision.js?v=20270105b";
 import { createGlbSurface } from "./glb_surface.js?v=20270105b";
-import { buildAptComplexes, getLowAptKit } from "./apt_complexes.js?v=20270118a";
-import * as RAIL from "./railway.js?v=20270118a";
-import { createTrainSystem, TRAIN_MODEL_SCALE } from "./trains.js?v=20270118a";
-import { createRailCrossingSystem } from "./rail_crossings.js?v=20270118a";
+import { buildAptComplexes, getLowAptKit } from "./apt_complexes.js?v=20270119a";
+import * as RAIL from "./railway.js?v=20270119a";
+import { createTrainSystem, TRAIN_MODEL_SCALE } from "./trains.js?v=20270119a";
+import { createRailCrossingSystem } from "./rail_crossings.js?v=20270119a";
 import { placeWalks } from "./glb_walks.js?v=20261224b";
-import { TOWN_BOXES, HANJIN_EDGE, hanjinWeight, hanjinGroundY, hanjinOuterY, hanjinInside, hanjinOutline, townEdgeHit, townFloorY, geumbukRegion } from "./hanjin_ground.js?v=20270118a"; // 행당한진타운·행당대림아파트 둘레 땅 높이
+import { TOWN_BOXES, HANJIN_EDGE, hanjinWeight, hanjinGroundY, hanjinOuterY, hanjinInside, hanjinOutline, townEdgeHit, townFloorY, geumbukRegion } from "./hanjin_ground.js?v=20270119a"; // 행당한진타운·행당대림아파트 둘레 땅 높이
 
 let bgHouseSystem = null;
 let cityFill = null; // 캐릭터 주변을 실제 성동구처럼 자동으로 채우는 시스템(city_fill.js)
@@ -118,7 +118,7 @@ function loadOfficeKit() {
   ...FILL_ZONES.filter((z) => z.style === "oldapt").map((z, i) => ({ name: z.name || `구축 대단지 ${i + 1}`, style: "oldapt", seed: Number.isFinite(z.seed) ? z.seed : 200 + i, pts: z.pts })),
 ];
 
-const ASSET_VERSION = "20270118a";
+const ASSET_VERSION = "20270119a";
 // 캐릭터·동작 묶음 glb(char_*.glb)만 따로 올리는 버전 — 12월 12~13일에 자동 최적화로 파일이 바뀌었는데
 // 위 ASSET_VERSION이 그대로라 폰에 예전 파일이 캐시로 남을 수 있었다. 캐릭터 파일을 바꾸면 이것만 올린다.
 const CHAR_ASSET_VERSION = "20261222a";
@@ -977,8 +977,8 @@ async function buildStaticScene() {
     bgHouses: bgHouseSystem,
     getTerrainY,
     worldScale: WORLD_SCALE,
-    landuseUrl: "img/landuse_seoul.png?v=20270118a",
-    landuseMetaUrl: "img/landuse_seoul.json?v=20270118a",
+    landuseUrl: "img/landuse_seoul.png?v=20270119a",
+    landuseMetaUrl: "img/landuse_seoul.json?v=20270119a",
     roads: ROAD_SEGMENTS.map((seg, i) => ({
       pts: roadPolyline(seg),
       w: seg.width,
