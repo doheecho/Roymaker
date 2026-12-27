@@ -2631,6 +2631,14 @@
   "width": 100.435,
   "depth": 147.203
  },
+ "models/place_금호초열린금호.glb": {
+  "file": "img/skyview/place_금호초열린금호.webp",
+  "hash": "24ba3c2276",
+  "minX": -79.902,
+  "minZ": -130.2,
+  "width": 189.254,
+  "depth": 267.038
+ },
  "models/place_금호파출소블록.glb": {
   "file": "img/skyview/place_금호파출소블록.webp",
   "hash": "456ad0a85d",
@@ -2817,7 +2825,7 @@
  },
  "models/place_무수막길서쪽블록.glb": {
   "file": "img/skyview/place_무수막길서쪽블록.webp",
-  "hash": "b06be6f377",
+  "hash": "924f3ae229",
   "minX": -84.471,
   "minZ": -34.429,
   "width": 143.212,
