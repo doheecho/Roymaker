@@ -9,26 +9,28 @@ import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
-import { TOWN_LANES } from "./town_lanes.js?v=20270113a"; // 아파트 단지 안 차 길
-import * as MAP_DATA from "./map_data.js?v=20270113a";
-import { RIVERS, RIVER_BANK_ABOVE, RIVER_BED_BELOW } from "./river_data.js?v=20270113a";
-import { CG_PIECES, CG_PATHS } from "./cheonggye_data.js?v=20270113a"; // 청계천 산책로·화단·길가 땅
-import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D, isElevatedRoad, roadOneway } from "./road_markings.js?v=20270113a";
-import { FENCE_TYPES, DEFAULT_FENCE_TYPE } from "./fence_types.js?v=20270113a";
-import { TERRAIN_ALIGN, TERRAIN_GLB_FILE, TERRAIN_EXTRA_GLB_FILES } from "./terrain_align.js?v=20261227c";
+import { TOWN_LANES } from "./town_lanes.js?v=20270114a"; // 아파트 단지 안 차 길
+import * as MAP_DATA from "./map_data.js?v=20270114a";
+import { RIVERS, RIVER_BANK_ABOVE, RIVER_BED_BELOW } from "./river_data.js?v=20270114a";
+import { CG_PIECES, CG_PATHS } from "./cheonggye_data.js?v=20270114a"; // 청계천 산책로·화단·길가 땅
+import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D, isElevatedRoad, roadOneway } from "./road_markings.js?v=20270114a";
+import { FENCE_TYPES, DEFAULT_FENCE_TYPE } from "./fence_types.js?v=20270114a";
+import { TERRAIN_ALIGN, TERRAIN_GLB_FILE, TERRAIN_EXTRA_GLB_FILES } from "./terrain_align.js?v=20270114a";
 import * as TS from "./terrain_shapes.js?v=20261228a";
 import { BG_HOUSES, BG_HOUSE_TINTS } from "./bg_houses_data.js?v=20261207a";
 import { buildBgHouses, bakeGlbGeometry } from "./bg_houses.js?v=20261212b";
-import { createCityFill } from "./city_fill.js?v=20270113a";
-import { PALACE_GARDEN } from "./palace_garden.js?v=20270113a"; // 경복궁 경내 나무·관목 자리
+import { createCityFill } from "./city_fill.js?v=20270114a";
+import { buildRiverside } from "./riverside.js?v=20270114a"; // 중랑천·한강 둔치 공원
+import * as RIVERSIDE from "./riverside_data.js?v=20270114a";
+import { PALACE_GARDEN } from "./palace_garden.js?v=20270114a"; // 경복궁 경내 나무·관목 자리
 import { createWalkCollision } from "./walk_collision.js?v=20270105b";
 import { createGlbSurface } from "./glb_surface.js?v=20270105b";
-import { buildAptComplexes, getLowAptKit } from "./apt_complexes.js?v=20270113a";
-import * as RAIL from "./railway.js?v=20270113a";
-import { createTrainSystem, TRAIN_MODEL_SCALE } from "./trains.js?v=20270113a";
-import { createRailCrossingSystem } from "./rail_crossings.js?v=20270113a";
+import { buildAptComplexes, getLowAptKit } from "./apt_complexes.js?v=20270114a";
+import * as RAIL from "./railway.js?v=20270114a";
+import { createTrainSystem, TRAIN_MODEL_SCALE } from "./trains.js?v=20270114a";
+import { createRailCrossingSystem } from "./rail_crossings.js?v=20270114a";
 import { placeWalks } from "./glb_walks.js?v=20261224b";
-import { TOWN_BOXES, HANJIN_EDGE, hanjinWeight, hanjinGroundY, hanjinOuterY, hanjinInside, hanjinOutline, townEdgeHit, townFloorY, geumbukRegion } from "./hanjin_ground.js?v=20270113a"; // 행당한진타운·행당대림아파트 둘레 땅 높이
+import { TOWN_BOXES, HANJIN_EDGE, hanjinWeight, hanjinGroundY, hanjinOuterY, hanjinInside, hanjinOutline, townEdgeHit, townFloorY, geumbukRegion } from "./hanjin_ground.js?v=20270114a"; // 행당한진타운·행당대림아파트 둘레 땅 높이
 
 let bgHouseSystem = null;
 let cityFill = null; // 캐릭터 주변을 실제 성동구처럼 자동으로 채우는 시스템(city_fill.js)
@@ -116,7 +118,7 @@ function loadOfficeKit() {
   ...FILL_ZONES.filter((z) => z.style === "oldapt").map((z, i) => ({ name: z.name || `구축 대단지 ${i + 1}`, style: "oldapt", seed: Number.isFinite(z.seed) ? z.seed : 200 + i, pts: z.pts })),
 ];
 
-const ASSET_VERSION = "20270113a";
+const ASSET_VERSION = "20270114a";
 // 캐릭터·동작 묶음 glb(char_*.glb)만 따로 올리는 버전 — 12월 12~13일에 자동 최적화로 파일이 바뀌었는데
 // 위 ASSET_VERSION이 그대로라 폰에 예전 파일이 캐시로 남을 수 있었다. 캐릭터 파일을 바꾸면 이것만 올린다.
 const CHAR_ASSET_VERSION = "20261222a";
@@ -930,6 +932,10 @@ async function buildStaticScene() {
   railCrossingSystem.bindTrains(trainSystem);
   before = new Set(scene.children);
   buildTrees();
+  buildRiverside({
+    scene, worldScale: WORLD_SCALE, getTerrainY, waterLevelAt, data: RIVERSIDE, timeListeners, rivers: RIVERS, bankAbove: RIVER_BANK_ABOVE,
+    roads: ROAD_SEGMENTS.filter((sg) => roadLook(sg).kind !== "bike").map((sg) => ({ pts: roadPolyline(sg), h: sg.width / 2 + (sg.sidewalk || 0) })),
+  });
   // 아래 셋은 정적 메시 합치기(mergeStaticSceneMeshes)가 끝난 뒤에 만든다 — 특히 먼 도시는
   // 카메라를 따라다녀야 해서 다른 메시와 합쳐지면 안 된다.
   buildContactShadows(); // 건물·나무 밑 접지 그림자(물체가 땅에 가라앉아 보이게)
@@ -963,8 +969,8 @@ async function buildStaticScene() {
     bgHouses: bgHouseSystem,
     getTerrainY,
     worldScale: WORLD_SCALE,
-    landuseUrl: "img/landuse_seoul.png?v=20270113a",
-    landuseMetaUrl: "img/landuse_seoul.json?v=20270113a",
+    landuseUrl: "img/landuse_seoul.png?v=20270114a",
+    landuseMetaUrl: "img/landuse_seoul.json?v=20270114a",
     roads: ROAD_SEGMENTS.map((seg, i) => ({
       pts: roadPolyline(seg),
       w: seg.width,
@@ -1772,7 +1778,7 @@ function cgWalkStrips(r, poly, levels, dist, riverOut) {
     }
   }
 }
-function cgRiverLod(meta) { return meta && meta.cg ? 0 : riverLod(meta ? meta.dist : 0); }
+function cgRiverLod(meta) { return meta && meta.cg ? 0 : Math.min(meta && meta.jn ? 1 : 2, riverLod(meta ? meta.dist : 0)); } // jn: 카카오맵으로 새로 만든 강변(멀어도 경계를 곱게)
 function makeCgPaverTexture() {
   const c = document.createElement("canvas");
   c.width = c.height = 256;
@@ -1918,7 +1924,7 @@ function synthesizeWaterShapes() {
       walls: true,
       coarse: true,
       edgeWalls: r.ew,
-      meta: { river: true, water: isWater, wide: !!r.wide, dist, cg: r.n === "청계천" },
+      meta: { river: true, water: isWater, wide: !!r.wide, dist, cg: r.n === "청계천", jn: !!r.jn },
     });
     if (isWater) waterZoneInfo.push({ name: r.n, poly, levels, shore: Array.from(r.ew || "", (c) => c === "1"), wide: !!r.wide, dist, cg: r.n === "청계천" });
     else riverBankInfo.push({ name: r.n, poly });
@@ -7959,7 +7965,7 @@ function buildRoads() {
   buildRoadSidewalks(); // (다리 보도 행인 길은 buildRoadRibbon이 pedPaths에 더하므로 보도를 먼저 만든다 — 여기서 pedPaths를 비운다)
   if (ph2PedPaths.length) pedPaths.push(...ph2PedPaths); // 새 파크힐스 단지 안 산책로·보도
   // 청계천 산책로를 걷는 사람들
-  (CG_PATHS || []).forEach((r) => {
+  [...(CG_PATHS || []), ...(RIVERSIDE.PEDS || [])].forEach((r) => {
     const pts = [], ys = [], cum = [];
     for (let i = 0; i + 2 < r.p.length; i += 3) {
       const x = r.p[i] * WORLD_SCALE, z = r.p[i + 1] * WORLD_SCALE;
