@@ -2807,6 +2807,14 @@
   "width": 51.083,
   "depth": 61.833
  },
+ "models/place_금호중앙교회.glb": {
+  "file": "img/skyview/place_금호중앙교회.webp",
+  "hash": "8f9a4391cb",
+  "minX": -25.7,
+  "minZ": -11.31,
+  "width": 50.583,
+  "depth": 23.833
+ },
  "models/place_금호초등학교.glb": {
   "file": "img/skyview/place_금호초등학교.webp",
   "hash": "1bb6795cdc",
