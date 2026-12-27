@@ -2809,10 +2809,10 @@
  },
  "models/place_금호중앙교회.glb": {
   "file": "img/skyview/place_금호중앙교회.webp",
-  "hash": "8f9a4391cb",
-  "minX": -25.7,
+  "hash": "fba36278f1",
+  "minX": -32.125,
   "minZ": -11.31,
-  "width": 50.583,
+  "width": 63.167,
   "depth": 23.833
  },
  "models/place_금호초등학교.glb": {
@@ -3705,11 +3705,11 @@
  },
  "models/place_신금호파크자이단지.glb": {
   "file": "img/skyview/place_신금호파크자이단지.webp",
-  "hash": "30f2cdaa5d",
-  "minX": -112.201,
+  "hash": "182b5262f8",
+  "minX": -112.199,
   "minZ": -147.012,
-  "width": 204.281,
-  "depth": 302.872
+  "width": 204.327,
+  "depth": 302.941
  },
  "models/place_신금호파크자이상가.glb": {
   "file": "img/skyview/place_신금호파크자이상가.webp",
