@@ -3503,6 +3503,30 @@
   "width": 101.031,
   "depth": 141.85
  },
+ "models/place_신금호파크자이101.glb": {
+  "file": "img/skyview/place_신금호파크자이101.webp",
+  "hash": "45d33bcc2f",
+  "minX": -20.874,
+  "minZ": -29.875,
+  "width": 41.833,
+  "depth": 59.833
+ },
+ "models/place_신금호파크자이102.glb": {
+  "file": "img/skyview/place_신금호파크자이102.webp",
+  "hash": "6bdf7025dd",
+  "minX": -20.874,
+  "minZ": -24.375,
+  "width": 41.833,
+  "depth": 48.833
+ },
+ "models/place_신금호파크자이103.glb": {
+  "file": "img/skyview/place_신금호파크자이103.webp",
+  "hash": "db64a42241",
+  "minX": -26.275,
+  "minZ": -26.176,
+  "width": 52.583,
+  "depth": 52.5
+ },
  "models/place_신금호파크자이104.glb": {
   "file": "img/skyview/place_신금호파크자이104.webp",
   "hash": "08b8d2fa44",
@@ -3542,6 +3566,14 @@
   "minZ": -26.774,
   "width": 60.333,
   "depth": 48.833
+ },
+ "models/place_신금호파크자이110.glb": {
+  "file": "img/skyview/place_신금호파크자이110.webp",
+  "hash": "2d6d227c51",
+  "minX": -18.23,
+  "minZ": -24.59,
+  "width": 36.667,
+  "depth": 48.25
  },
  "models/place_신기한나라라운지.glb": {
   "file": "img/skyview/place_신기한나라라운지.webp",
