@@ -2655,6 +2655,14 @@
   "width": 171.781,
   "depth": 155.9
  },
+ "models/place_논골상가.glb": {
+  "file": "img/skyview/place_논골상가.webp",
+  "hash": "39aec3f539",
+  "minX": -7.88,
+  "minZ": -35.9,
+  "width": 47.43,
+  "depth": 123.9
+ },
  "models/place_대림독서실.glb": {
   "file": "img/skyview/place_대림독서실.webp",
   "hash": "0d292b82a0",
