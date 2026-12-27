@@ -29,7 +29,7 @@ def us(p): return (p[0] - PW[0]) * UD[0] + (p[1] - PW[1]) * UD[1]
 SW0, SE1 = us(JW), us(JE); JW, JE = up(SW0, 0), up(SE1, 0)
 HW, DEEP, FO = 7.2, 8.0, 12.2            # 터널 반폭, 깊이, 옆 차로 가운데까지
 # ── 도로 ──
-SJ = (-6512.0, -3561.0); K1 = P('A3', 1030, 652); K2 = P('A4', 1050, 541); X = (-6497.0, -2697.9); X9 = (-6582.0, -2697.0); S5 = (-6792.7, -2695.5); W8 = P('B2', 805, 318); W5N = (-6894.6, -3670.7); W23 = P('B3', 945, 850); J9 = P('A4', 322, 487)
+SJ = (-6512.0, -3561.0); K1 = P('A3', 1030, 652); K2 = P('A4', 1050, 541); X = (-6497.0, -2697.9); X9 = (-6582.0, -2697.0); S5 = (-6792.7, -2695.5); W8 = P('B2', 805, 318); W5N = (-6894.6, -3670.7); W23 = P('B3', 945, 850); J9 = P('A4', 303, 487)
 def cross(o):         # 지하차도 옆 차로가 세종대로 가운데 선과 만나는 점
     a, b = SJ, K1; best = min((abs((q[0] - PW[0]) * UN[0] + (q[1] - PW[1]) * UN[1] - o), q) for q in (lerp(a, b, i / 4000) for i in range(4001))); return best[1]
 NN, NS = cross(-FO), cross(FO); JN = P('A2', 690, 566); ST = (-6612.0, -3586.5); SM = (-6604.2, -3525.4); LP = P('A2', 688, 648)
@@ -50,9 +50,9 @@ road('종로1길 북쪽 옆 차로', up(SE1 + 5, -FO), NN, width=8, lanes=1, one
 road('종로1길(지하차도 동쪽)', JE, ROT, width=33, sidewalk=6, lanes=6, crosswalkA=False, signalA=False)
 road('삼봉로', (-6306.3, -3140.7), K1, width=15, sidewalk=10, signalB=False); road('종로3길', (-6299.0, -2936.5), K2, width=15, sidewalk=15)
 road('세종대로23길', W23, J9, width=11, sidewalk=6, lanes=2)
-_9 = [J9, P('A4', 402, 626), P('A4', 470, 770), P('A5', 562, 198), P('A5', 682, 328), P('A5', 765, 402)]
-for i, (a, b) in enumerate(zip(_9, _9[1:])): road('새문안로9길', a, b, width=9, sidewalk=1.6, lanes=1, oneway=-1)
-road('새문안로9길', _9[-1], X9, width=9, sidewalk=1.6, lanes=1, oneway=-1)
+_9 = [J9, P('A4', 346, 570), P('A4', 390, 652), P('A4', 444, 757), P('A5', 494, 100), P('A5', 564, 200), P('A5', 655, 300), P('A5', 764, 402)]
+for i, (a, b) in enumerate(zip(_9, _9[1:])): road('새문안로9길', a, b, width=8.4, sidewalk=1, lanes=1, oneway=-1)
+road('새문안로9길', _9[-1], X9, width=8.4, sidewalk=1, lanes=1, oneway=-1)
 road('새문안로', X, X9, width=50, sidewalk=10, lanes=8); road('새문안로', X9, S5, width=50, sidewalk=10, lanes=8); road('새문안로', S5, (-7127.2, -2692.8), width=42, sidewalk=12, lanes=8)
 road('종로', (-6313.9, -2699.4), X, width=36, sidewalk=12, lanes=8)
 AL = [P('B3', 853, 156), P('A3', 250, 524), P('A3', 520, 508)]; road('세종문화회관 뒷길(막힌 길)', AL[0], AL[1], width=10, lanes=2); road('세종문화회관 뒷길(막힌 길)', AL[1], AL[2], width=10, lanes=2)

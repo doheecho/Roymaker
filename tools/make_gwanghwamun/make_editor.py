@@ -9,10 +9,10 @@ def rep(s, L):
         assert a in s, a[:60]; s = s.replace(a, b)
     return s
 js = rep(rd(E + '/editor.js'), [
-    ('"cheonggye-shop-signs"', '"gwanghwamun-block-signs"'), ('place_청계벽산상가.glb', 'place_광화문광장블록_간판.glb'), ('이 편집기에서 받은 상가 GLB가', '이 편집기에서 받은 광화문 간판 GLB가'),
+    ('"cheonggye-shop-signs"', '"gwanghwamun-block-signs-2"'), ('place_청계벽산상가.glb', 'place_광화문광장블록_간판.glb'), ('이 편집기에서 받은 상가 GLB가', '이 편집기에서 받은 광화문 간판 GLB가'),
     ('new T.PerspectiveCamera(50, 1, 0.1, 900)', 'new T.PerspectiveCamera(50, 1, 0.5, 2500)'),
     ('o.material.map = t; o.userData.page', 'o.material.map = t; if (o.material.emissiveMap) o.material.emissiveMap = t; o.userData.page'), # 스스로 빛나는 간판이라 빛나는 그림도 같이 바꾼다
-    ('const SHOPS = [...new Set(Object.values(SLOTS).map((s) => s.shop))];', 'const SHOPS = ["광장·세종대로", "세종문화회관", "포시즌스·새문안로", "당주동 골목", "정부청사"];'),
+    ('const SHOPS = [...new Set(Object.values(SLOTS).map((s) => s.shop))];', 'const SHOPS = ["세종문화회관", "정부청사", "광장·세종대로", "새문안로·포시즌스", "새문안로5길(서쪽)", "세종대로23길(북쪽)"];'),
     # 묶음(탭)을 고르면 첫 간판 앞으로 간다(같은 간판이 곳곳에 있어 가운데로 가면 벽 속이다)
     ('const shopView = (n) => {', 'const shopView = (n) => { const s0 = Object.values(SLOTS).find((s) => s.shop === n); look(s0.at[0], Math.max(14, s0.w * (cam.aspect < 1 ? 2.6 : 1.7))); }; const shopView0 = (n) => {'),
     ('const s = SLOTS[k], st = state[k], a = s.at[i] || s.at[0];', 'const s = SLOTS[k], st = state[k], a = s.at[i] || s.at[0]; $("#sizev").textContent = Math.round((st?.size || 1) * 100) + "%";'),
