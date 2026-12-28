@@ -12,7 +12,7 @@ import { RAIL_TOP, railSide, railTrackEnd, filterActiveSimpleStations } from "./
 
 // ── 열차 모델: trains/*.glb (원본 → tools/make_trains.mjs로 줄인 것. models/에 두면 자동 최적화가 칸을 합쳐 버리므로 따로 둔다) ──
 //   Car_i(칸) · Car_i_Bogie_Front/Rear(대차) · Coupler_k_Rib_r(연결부 주름막) · Far_i(멀리서 쓰는 가벼운 칸) · extras.layout(편성 치수, m)
-const TRAIN_ASSET_VERSION = "20261226y";
+const TRAIN_ASSET_VERSION = "20261228a";
 // 모델은 실제 크기(m)다. 선로 궤간(2.1)이 실제(1.435)의 약 1.463배라 열차도 똑같이 키워야 바퀴가 레일에 맞는다.
 export const TRAIN_MODEL_SCALE = 2.1 / 1.435;
 const MODEL_SCALE = TRAIN_MODEL_SCALE;
@@ -42,7 +42,7 @@ const STATION_STOPS_ONLY = {
   한남역: ["gj"],
   서빙고역: ["gj"],
   이촌역: ["gj"],
-  남영역: ["line1"], // 1호선 급행(line1x)·KTX는 지나간다
+  남영역: ["line1", "line1k"], // 1호선 급행(line1x·line1kx)·KTX는 지나간다
 };
 // st.only = 그 선로에만 정한 것(용산역 1·2번 타는 곳 = 경의중앙선·ITX-청춘, railway.js routes의 only)
 const stopsAt = (presetKey, st) => (!st.only || st.only.includes(presetKey)) && (!STATION_STOPS_ONLY[st.name] || STATION_STOPS_ONLY[st.name].includes(presetKey));
@@ -459,7 +459,7 @@ export const TRAIN_PRESETS = {
   },
   maum: {
     key: "maum", label: "ITX-마음", short: "ITX-마음", color: "#C4182A",
-    cars: 8, ends: EMU, mids: EMU, gap: 0.52, pantoBase: 3.72,
+    cars: 6, ends: [5.65, -6.64, 10, 9.68], mids: [6.65, -6.65, 9.68, 9.68], gap: 0.62, pantoBase: 3.72,
     halfW: 1.60, roofH: 3.72, doorY: 2.02, doorH: 1.92, doorW: 1.24, doorZs: [-6.8, 6.8], doorColor: 0xc4182a, doorStripe: 0xe8e4d8,
   },
   suin: {
@@ -468,8 +468,10 @@ export const TRAIN_PRESETS = {
     halfW: 1.60, roofH: 3.80, doorY: 2.02, doorH: 1.92, doorW: 1.32, doorZs: [-7.2, -2.4, 2.4, 7.2], doorColor: 0xd8dfe4, doorStripe: 0xf5a200,
   },
 };
+TRAIN_PRESETS.line1k = { ...TRAIN_PRESETS.line1, key: "line1k", file: "line1_kwangwoon" }; // 1호선 광운대행(line1과 혼용 운행)
 TRAIN_PRESETS.line1x = { ...TRAIN_PRESETS.line1, key: "line1x", file: "line1", label: "1호선 급행", short: "1호선 급행" }; // 남영역을 지나친다
-const CRUISE = { ktx: 70, itx: 70, gj: 46, suin: 44, line3: 44, line1: 46, line1x: 60, maum: 70 }; // raw m/s (기존 2배) — 같은 선로를 쓰는 KTX·ITX는 서로 따라잡지 않게 같은 속도
+TRAIN_PRESETS.line1kx = { ...TRAIN_PRESETS.line1k, key: "line1kx", file: "line1_kwangwoon", label: "1호선 급행", short: "1호선 급행" };
+const CRUISE = { ktx: 70, itx: 70, gj: 46, suin: 44, line3: 44, line1: 46, line1k: 46, line1x: 60, line1kx: 60, maum: 70 }; // raw m/s (기존 2배) — 같은 선로를 쓰는 KTX·ITX는 서로 따라잡지 않게 같은 속도
 
 // 편성 → 칸마다 편성 가운데에서의 거리(at)와 치수(raw m)
 function makeConsist(p) {
@@ -598,19 +600,20 @@ export function createTrainSystem({
 
   // ── 모델 받기: 열차가 가까워질 때 종류마다 한 번만 받는다(그 전에는 용량도 메모리도 안 쓴다) ──
   const models = {};
-  let nightAmt = 0, windowTex = null;
-  function getWindowTex() {
-    if (windowTex) return windowTex;
+  let nightAmt = 0;
+  const windowTexByN = {};
+  function getWindowTex(n = PALETTE_N) {
+    if (windowTexByN[n]) return windowTexByN[n];
     const c = document.createElement("canvas");
-    c.width = PALETTE_N; c.height = 1;
+    c.width = n; c.height = 1;
     const g = c.getContext("2d");
-    g.fillStyle = "#000"; g.fillRect(0, 0, PALETTE_N, 1);
+    g.fillStyle = "#000"; g.fillRect(0, 0, n, 1);
     g.fillStyle = "#ffe2a4"; g.fillRect(PALETTE_WINDOW, 0, 1, 1);
-    windowTex = new THREE.CanvasTexture(c);
-    windowTex.colorSpace = THREE.SRGBColorSpace;
-    windowTex.magFilter = windowTex.minFilter = THREE.NearestFilter;
-    windowTex.generateMipmaps = false;
-    return windowTex;
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.magFilter = tex.minFilter = THREE.NearestFilter;
+    tex.generateMipmaps = false;
+    return (windowTexByN[n] = tex);
   }
   function applyNight(m) {
     const { Parts_Palette: pal, Lamp_Head_On: head, Lamp_Tail_On: tail, LED_Destination: led } = m.mats;
@@ -625,11 +628,15 @@ export function createTrainSystem({
     gltfLoader.loadAsync(`trains/${p.file || p.key}.glb?v=${TRAIN_ASSET_VERSION}`).then((gltf) => {
       const by = (n) => gltf.scene.getObjectByName(n);
       m.near = []; m.far = []; m.ribs = [];
+      let missingFar = false;
       for (let i = 0; i < p.cars; i++) {
-        m.near.push(by(`Car_${i}`)); m.far.push(by(`Far_${i}`));
+        const near = by(`Car_${i}`), far = by(`Far_${i}`);
+        if (!far) missingFar = true;
+        m.near.push(near); m.far.push(far || near);
         if (i) m.ribs.push([0, 1, 2].map((r) => by(`Coupler_${i - 1}_Rib_${r}`)));
       }
       if ([...m.near, ...m.far, ...m.ribs.flat()].some((o) => !o)) throw new Error("칸 구조가 다른 GLB");
+      if (missingFar) console.warn(`Far LOD가 없는 원본 열차 GLB입니다(${p.label}) — make_trains.mjs 최적화를 권장합니다`);
       m.ribY = m.ribs[0][0].position.y;
       const k = (WIRE_H_ABOVE_RAIL / MODEL_SCALE - p.pantoBase) / (PANTO_TOP - p.pantoBase);
       gltf.scene.traverse((o) => {
@@ -642,7 +649,11 @@ export function createTrainSystem({
       });
       m.near.forEach((c) => c.traverse((o) => { if (o.isMesh && /^(Body_Stainless|Parts_Palette|Nose_Paint)$/.test(o.material.name)) o.castShadow = true; }));
       const { Parts_Palette: pal, Decals: dec } = m.mats;
-      if (pal) { pal.emissive.set(0xffffff); pal.emissiveMap = getWindowTex(); pal.needsUpdate = true; }
+      if (pal) {
+        const palW = pal.map?.image?.width || PALETTE_N * 4;
+        const palN = Math.max(PALETTE_N, Math.round(palW / 4));
+        pal.emissive.set(0xffffff); pal.emissiveMap = getWindowTex(palN); pal.needsUpdate = true;
+      }
       if (dec) { dec.polygonOffset = true; dec.polygonOffsetFactor = -2; dec.polygonOffsetUnits = -2; }
       applyNight(m);
       m.ready = true;
@@ -852,7 +863,7 @@ export function createTrainSystem({
   const isGyeongbu = (c) => c.names.some((n) => /경부선|한강철교/.test(n));
   const gbCors = longCors.filter(isGyeongbu);
   const gjCors = longCors.filter((c) => !isGyeongbu(c));
-  const { ktx, itx, gj, line1, line1x, maum } = TRAIN_PRESETS;
+  const { ktx, itx, gj, line1, line1k, line1x, line1kx, maum } = TRAIN_PRESETS;
 
   // 1-a) 용산~이촌~한남~옥수~응봉~왕십리 복선(경의중앙·ITX·KTX)
   gjCors.sort((a, b) => midPt(a).x + midPt(a).z - (midPt(b).x + midPt(b).z));
@@ -874,7 +885,11 @@ export function createTrainSystem({
   gbCors.forEach((cor, idx) => {
     const pairIdx = Math.floor(idx / 2), mate = gbCors[idx % 2 === 0 ? idx + 1 : idx - 1];
     const dir = mate ? leftHandDir(cor, mate) : (idx % 2 === 0 ? 1 : -1);
-    const kinds = pairIdx === 0 ? [ktx, maum, ktx] : pairIdx === 1 ? [line1x, line1x, line1x] : [line1, line1, line1, line1];
+    const kinds = pairIdx === 0
+      ? [ktx, maum, ktx]
+      : pairIdx === 1
+        ? (idx % 2 === 0 ? [line1x, line1kx, line1x] : [line1kx, line1x, line1kx])
+        : [line1, line1k, line1, line1k];
     const count = kinds.length;
     for (let k = 0; k < count; k++) {
       const frac = ((k + (idx * 0.17)) % count) / count;
@@ -1368,6 +1383,12 @@ export function createTrainSystem({
         const effDir = bestTrain ? bestTrain.dir : cor.primaryDir;
         const leadPreset = bestTrain?.preset || cor.linePresets.find((p) => stopsAt(p.key, st)) || TRAIN_PRESETS.gj;
         const direction = directionLabelFor(cor, st, effDir, leadPreset.key);
+        const stopLines = [];
+        for (const p of cor.linePresets) {
+          if (stopsAt(p.key, st) && !stopLines.some((l) => l.label === p.label)) {
+            stopLines.push({ key: p.key, label: p.label, short: p.short, color: p.color });
+          }
+        }
         nearbyTracks.push({
           cor,
           stop: st,
@@ -1375,7 +1396,7 @@ export function createTrainSystem({
           latDist,
           playerSideFwd,
           px: bestPt.x - rx, pz: bestPt.z - rz,
-          lines: cor.linePresets.filter((p) => stopsAt(p.key, st)).map((p) => ({ key: p.key, label: p.label, short: p.short, color: p.color })),
+          lines: stopLines,
           direction,
           nextTrain: bestTrain,
           etaSec: Number.isFinite(bestEta) ? Math.round(bestEta) : null,

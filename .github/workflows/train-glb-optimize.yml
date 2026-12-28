@@ -1,0 +1,88 @@
+# 열차 GLB 자동 최적화
+# - trains/ 폴더에 .glb를 올리면(깃허브 웹 "Add file → Upload files"로 올려도) 자동으로 돈다.
+# - 깃허브 저장소의 Actions 탭 → "열차 GLB 최적화" → Run workflow 버튼으로 직접 돌릴 수도 있다.
+# - 하는 일: 아직 최적화 안 된 trains/*.glb만 tools/make_trains.mjs --new 로 최적화
+#   (금속값 제거 · 원거리 LOD Far_i 생성 · WebP 텍스처 · meshopt 압축, 칸/대차/주름막 구조 보존) →
+#   바뀐 파일이 있으면 TRAIN_ASSET_VERSION과 trains.js/neighborhood3d.js ?v= 캐시 버전을 자동 갱신해 main에 커밋.
+name: 열차 GLB 최적화
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "trains/*.glb"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "이미 최적화된 열차 GLB도 전부 다시 최적화할까요? (보통은 false)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: train-glb-optimize
+  cancel-in-progress: false
+
+jobs:
+  optimize-trains:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: 도구 설치 (gltf-transform, sharp, meshoptimizer)
+        run: |
+          npm install --no-save --no-package-lock @gltf-transform/core@4 @gltf-transform/extensions@4 @gltf-transform/functions@4 sharp meshoptimizer
+
+      - name: 열차 GLB 최적화 (Far LOD · WebP · meshopt)
+        run: |
+          if [ "${{ inputs.force }}" = "true" ]; then
+            node tools/make_trains.mjs --force trains
+          else
+            node tools/make_trains.mjs --new trains
+          fi
+
+      - name: 바뀐 열차가 있으면 캐시 버전 자동 갱신
+        run: |
+          if git diff --quiet trains/; then
+            echo "최적화할 열차 GLB가 없어요."
+            exit 0
+          fi
+          VER="$(date -u +%Y%m%d%H%M)"
+          node -e '
+            const fs = require("fs");
+            const ver = process.argv[1];
+            const bump = (file, re, rep) => {
+              const s = fs.readFileSync(file, "utf8");
+              const n = s.replace(re, rep);
+              if (n !== s) fs.writeFileSync(file, n, "utf8");
+            };
+            bump("trains.js", /const TRAIN_ASSET_VERSION = "[^"]+";/, `const TRAIN_ASSET_VERSION = "${ver}";`);
+            bump("neighborhood3d.js", /(\.\/trains\.js\?v=)[^"\x27]+/, `$1${ver}`);
+            bump("index.html", /(neighborhood3d\.js\?v=)[^"\x27]+/, `$1${ver}`);
+          ' "$VER"
+          echo "캐시 버전 갱신: $VER"
+
+      - name: 바뀐 파일 커밋
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add trains trains.js neighborhood3d.js index.html
+          if git diff --cached --quiet; then
+            echo "바뀐 파일이 없어요."
+            exit 0
+          fi
+          git commit -m "열차 GLB 자동 최적화"
+          for i in 1 2 3; do
+            git pull --rebase origin main && git push origin HEAD:main && exit 0
+            sleep 5
+          done
+          exit 1
