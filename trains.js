@@ -1282,9 +1282,10 @@ export function createTrainSystem({
   }
 
   // ── 🏄 움직이는 열차 지붕 위 판정 (루프 라이딩) ──
-  function getTrainCarRoofAt(wx, wz, refY, activeSlot = null) {
+  function getTrainCarRoofAt(wx, wz, refY, activeSlot = null, onlyTrain = null) {
     let best = null;
     for (const tr of trains) {
+      if (onlyTrain && tr !== onlyTrain) continue;
       if (!tr.visible || tr.ridden) continue;
       const halfW = tr.preset.halfW * MODEL_SCALE * W;
       const roofH = tr.preset.roofH * MODEL_SCALE * W;

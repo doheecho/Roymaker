@@ -8284,6 +8284,17 @@ const VIEW_DISTANCE_OPTIONS = [
 ];
 const DEFAULT_VIEW_DISTANCE_M = 300;
 
+const LABEL_DISTANCE_KEY = "roymaker-label-distance-m-v1";
+const LABEL_DISTANCE_OPTIONS = [
+  { value: 0, label: "끄기" },
+  { value: 100, label: "100m" },
+  { value: 150, label: "150m" },
+  { value: 300, label: "300m" },
+  { value: 500, label: "500m" },
+  { value: 1000, label: "1km" },
+];
+const DEFAULT_LABEL_DISTANCE_M = 300;
+
 const PED_COUNT_KEY = "roymaker-ped-count-v1";
 const PED_COUNT_OPTIONS = [15, 20, 30, 40];
 const DEFAULT_PED_COUNT = 30;
@@ -8308,6 +8319,31 @@ function saveViewDistanceM(meters) {
 
 function formatViewDistanceLabel(meters) {
   return VIEW_DISTANCE_OPTIONS.find((o) => o.value === meters)?.label ?? `${meters}m`;
+}
+
+function loadLabelDistanceM() {
+  try {
+    const raw = localStorage.getItem(LABEL_DISTANCE_KEY);
+    if (raw !== null && raw !== "") {
+      const v = Number(raw);
+      if (LABEL_DISTANCE_OPTIONS.some((o) => o.value === v)) return v;
+    }
+  } catch (err) {
+    // ignore storage errors
+  }
+  return DEFAULT_LABEL_DISTANCE_M;
+}
+
+function saveLabelDistanceM(meters) {
+  try {
+    localStorage.setItem(LABEL_DISTANCE_KEY, String(meters));
+  } catch (err) {
+    // ignore storage errors
+  }
+}
+
+function formatLabelDistanceLabel(meters) {
+  return LABEL_DISTANCE_OPTIONS.find((o) => o.value === meters)?.label ?? `${meters}m`;
 }
 
 function loadPedCount() {
@@ -8416,11 +8452,13 @@ function wireSettings() {
   let hiddenMenus = loadHiddenMenus();
   let audioVols = loadAudioVolumes();
   let viewDistanceM = loadViewDistanceM();
+  let labelDistanceM = loadLabelDistanceM();
   let pedCount = loadPedCount();
   applyMenuVisibility(hiddenMenus);
   window.set3DAudioVolumes?.(audioVols);
   applyMainBgmVolume(audioVols);
   window.set3DViewDistance?.(viewDistanceM);
+  window.set3DLabelDistance?.(labelDistanceM);
   window.set3DPedMaxCount?.(pedCount);
   if (!modal || !bodyEl) return;
 
@@ -8520,7 +8558,7 @@ function wireSettings() {
     bodyEl.innerHTML = "";
     const desc = document.createElement("p");
     desc.className = "settings-desc";
-    desc.textContent = "선택한 거리 안의 건물과 이름이 모두 표시돼요. (기본값: 300m)";
+    desc.textContent = "선택한 거리 안의 건물이 표시돼요. 장소 라벨은 '라벨 보기'에서 따로 정할 수 있어요. (기본값: 300m)";
     bodyEl.appendChild(desc);
 
     const grid = document.createElement("div");
@@ -8536,6 +8574,34 @@ function wireSettings() {
         saveViewDistanceM(viewDistanceM);
         window.set3DViewDistance?.(viewDistanceM);
         renderViewDistanceSettings();
+      });
+      grid.appendChild(btn);
+    });
+    bodyEl.appendChild(grid);
+  };
+
+  const renderLabelDistanceSettings = () => {
+    if (titleEl) titleEl.textContent = "🏷️ 라벨 보기";
+    if (backBtn) backBtn.hidden = false;
+    bodyEl.innerHTML = "";
+    const desc = document.createElement("p");
+    desc.className = "settings-desc";
+    desc.textContent = "선택한 거리 안의 장소 라벨만 표시돼요. '끄기'로 해도 목적지 라벨은 항상 강조되어 표시돼요. (기본값: 300m)";
+    bodyEl.appendChild(desc);
+
+    const grid = document.createElement("div");
+    grid.className = "settings-choice-grid";
+    LABEL_DISTANCE_OPTIONS.forEach(({ value, label }) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `settings-choice-btn${labelDistanceM === value ? " active" : ""}`;
+      btn.textContent = label;
+      btn.setAttribute("aria-pressed", labelDistanceM === value ? "true" : "false");
+      btn.addEventListener("click", () => {
+        labelDistanceM = value;
+        saveLabelDistanceM(labelDistanceM);
+        window.set3DLabelDistance?.(labelDistanceM);
+        renderLabelDistanceSettings();
       });
       grid.appendChild(btn);
     });
@@ -8597,6 +8663,13 @@ function wireSettings() {
     viewBtn.innerHTML = `<span>👁️ 시야</span><span class="settings-menu-state">${formatViewDistanceLabel(viewDistanceM)} ›</span>`;
     viewBtn.addEventListener("click", renderViewDistanceSettings);
     list.appendChild(viewBtn);
+
+    const labelBtn = document.createElement("button");
+    labelBtn.type = "button";
+    labelBtn.className = "settings-item";
+    labelBtn.innerHTML = `<span>🏷️ 라벨 보기</span><span class="settings-menu-state">${formatLabelDistanceLabel(labelDistanceM)} ›</span>`;
+    labelBtn.addEventListener("click", renderLabelDistanceSettings);
+    list.appendChild(labelBtn);
 
     const pedBtn = document.createElement("button");
     pedBtn.type = "button";
