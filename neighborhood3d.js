@@ -860,7 +860,6 @@ async function buildStaticScene() {
     preloadParkHillsBaseModel(),
     loadSkyviewIndex(), // 건물 GLB 거리 기준(테두리)용 — 스카이뷰 범위 목록
     loadBusStopData(),
-    loadBusLineData(),
   ]);
   const needsFlatGround = terrainRes.needsFlatGround;
   if (preloadedParkHills?.model) {
