@@ -8,7 +8,7 @@
 // - 역 승강장 도착 시 플랫폼 방향 출입문이 슬라이딩으로 열리고, 승강장 안내 팝업·탑승/하차·
 //   차량 지붕 위 탑승(루프 라이딩)·출발 시 다음 역 안내방송 연동을 제공한다.
 
-import { RAIL_TOP, railSide, railTrackEnd, filterActiveSimpleStations } from "./railway.js?v=20270119a";
+import { RAIL_TOP, railSide, railTrackSpan, filterActiveSimpleStations } from "./railway.js?v=20270120a";
 
 // ── 열차 모델: trains/*.glb (원본 → tools/make_trains.mjs로 줄인 것. models/에 두면 자동 최적화가 칸을 합쳐 버리므로 따로 둔다) ──
 //   Car_i(칸) · Car_i_Bogie_Front/Rear(대차) · Coupler_k_Rib_r(연결부 주름막) · Far_i(멀리서 쓰는 가벼운 칸) · extras.layout(편성 치수, m)
@@ -67,14 +67,16 @@ function buildPolylinesAndStitch(railPlans, anchors, places, simpleStations = []
     if (L.anchorB) anchorHeight.set(L.anchorB, y[n - 1] + RAIL_TOP);
     const mg = L.merge && L.anchorA?.routes?.some((q) => q.siding) ? L.merge : null; // 대피선이 있는 역(옥수역)에서 모이는 선로
     for (let t = 0; t < nT; t++) {
-      if (mg && (t < mg.i0 || t >= mg.i0 + mg.to)) { // 바깥 두 줄은 따로 도는 선로가 아니라 본선에서 갈라지는 대피선이다(아래 3)
+      if (mg && (t < mg.i0 || t >= mg.i0 + mg.nMin)) { // 바깥 두 줄은 따로 도는 선로가 아니라 본선에서 갈라지는 대피선이다(아래 3)
         const pts = [];
         for (let i = 0; i < n && (!L.secs[i].live || L.secs[i].live[t]); i++) { const [x, z] = railSide(L.line[i], L.secs[i].off[t]); pts.push({ x, y: y[i] + RAIL_TOP, z }); }
         sidingStubs.push(pts);
         continue;
       }
-      const pts = [], last = railTrackEnd(L, t); // 가운데로 모이는 선로는 붙기 전에서 끝낸다
-      for (let i = 0; i <= last; i++) {
+      const [first, last] = railTrackSpan(L, t); // 합류·분기 선로는 옆 선로와 떨어진 구간만
+      if (last - first < 1) continue;
+      const pts = [];
+      for (let i = first; i <= last; i++) {
         const [x, z] = railSide(L.line[i], L.secs[i].off[t]);
         pts.push({ x, y: y[i] + RAIL_TOP, z });
       }

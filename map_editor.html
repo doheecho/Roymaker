@@ -1123,7 +1123,8 @@
         const pts = JSON.parse(pm[1]).filter((p) => Array.isArray(p) && p.length >= 2).map((p) => [+p[0], +p[1]]);
         if (pts.length < 2) continue;
         const r = { name: grab(line, /name:\s*"([^"]*)"/, String) || "", pts };
-        ["tracks", "gap", "width", "elev", "endTracks", "mergeLen"].forEach((k) => { const v = grab(line, new RegExp(`\\b${k}:\\s*([\\d.]+)`), Number); if (Number.isFinite(v)) r[k] = v; });
+        ["tracks", "gap", "width", "elev", "elevA", "elevB", "endTracks", "mergeLen"].forEach((k) => { const v = grab(line, new RegExp(`\\b${k}:\\s*([\\d.]+)`), Number); if (Number.isFinite(v)) r[k] = v; });
+        const ma = grab(line, /\bmergeAt:\s*"(start|end|full)"/, String); if (ma) r.mergeAt = ma;
         const f = grab(line, /\bfence:\s*"(\w+)"/, String); if (f) r.fence = f;
         const fs = grab(line, /\bfenceSide:\s*"(both|left|right)"/, String); if (fs) r.fenceSide = fs;
         ["yA", "yB", "trussFrom"].forEach((k) => { const v = grab(line, new RegExp(`\\b${k}:\\s*(-?[\\d.]+)`), Number); if (Number.isFinite(v)) r[k] = v; });
@@ -1247,7 +1248,7 @@
   function pxToRaw(px, py) { return [(px - ANCHOR.x) * SCALE, (py - ANCHOR.y) * SCALE]; }
 
   // ── 화면 구성 (뷰포트 크기 Canvas 2D + 활성 핸들 전용 경량 SVG) ──
-  const { createEditorCanvas } = await import("./editor_canvas.js?v=20270118b");
+  const { createEditorCanvas } = await import("./editor_canvas.js?v=20270120a");
   const mapCanvas = document.getElementById("mapCanvas");
   const stageWrap = document.getElementById("stageWrap");
   const svg = document.getElementById("overlay");
@@ -2207,7 +2208,7 @@
 
   // ── 🚆 선로(RAILWAYS, railway.js) ──
   let RAIL = null;
-  try { RAIL = await import("./railway.js?v=20270119a"); } catch (err) { console.warn("railway.js를 못 불러왔어요", err); }
+  try { RAIL = await import("./railway.js?v=20270120a"); } catch (err) { console.warn("railway.js를 못 불러왔어요", err); }
   const railNew = { tracks: 2, fence: "rail_chain" };
   const RAIL_FENCES = [["none", "없음"], ...Object.entries(FENCE_TYPES).filter(([, t]) => !t.isFortress).sort((a, b) => (b[0].startsWith("rail_") ? 1 : 0) - (a[0].startsWith("rail_") ? 1 : 0)).map(([k, t]) => [k, t.name || k])];
   {
@@ -5260,7 +5261,40 @@
         const t = document.createElement("span"); t.textContent = text; wrap.append(box, t);
         return wrap;
       };
-      panelBody.appendChild(pick("선로 수", Array.from({ length: RAIL.RAIL_MAX_TRACKS }, (_, i) => [String(i + 1), `${i + 1}개`]), String(RAIL.railVal(r, "tracks")), (v) => { r.tracks = +v; if (r.width && r.width < RAIL.railAutoWidth(r)) delete r.width; }));
+      const curTracks = RAIL.railVal(r, "tracks");
+      const curEndTracks = RAIL.railMerge(r) ? RAIL.railMerge(r).to : curTracks;
+      panelBody.appendChild(pick("선로 수 (시작)", Array.from({ length: RAIL.RAIL_MAX_TRACKS }, (_, i) => [String(i + 1), `${i + 1}개`]), String(curTracks), (v) => {
+        r.tracks = +v;
+        if (r.endTracks === r.tracks) { delete r.endTracks; delete r.mergeLen; delete r.mergeAt; }
+        if (r.width && r.width < RAIL.railAutoWidth(r)) delete r.width;
+      }));
+      panelBody.appendChild(pick("끝 선로 수 (합류·분기)", [
+        ["same", `시작과 같음 (${curTracks}개)`],
+        ...Array.from({ length: RAIL.RAIL_MAX_TRACKS }, (_, i) => [String(i + 1), `${i + 1}개`]),
+      ], curEndTracks === curTracks ? "same" : String(curEndTracks), (v) => {
+        if (v === "same" || +v === curTracks) { delete r.endTracks; delete r.mergeLen; delete r.mergeAt; }
+        else {
+          r.endTracks = +v;
+          if (!r.mergeAt && !r.mergeLen) r.mergeAt = "full";
+        }
+        if (r.width && r.width < RAIL.railAutoWidth(r)) delete r.width;
+      }, "6→4, 4→2, 4→3, 2→4처럼 선로 수가 바뀌는 구간을 분기기처럼 매끈하게 잇습니다."));
+      const curMg = RAIL.railMerge(r);
+      if (curMg) {
+        panelBody.appendChild(pick("합류·분기 위치", [
+          ["full", "전체 구간에 걸쳐 서서히"],
+          ["start", "첫 점 쪽에서 (길이 지정)"],
+          ["end", "끝 점 쪽에서 (길이 지정)"],
+        ], curMg.at, (v) => {
+          if (v === "start") delete r.mergeAt; else r.mergeAt = v;
+          if (v === "full") delete r.mergeLen; else if (!r.mergeLen) r.mergeLen = 200;
+        }));
+        if (curMg.at !== "full") {
+          panelBody.appendChild(fieldNum("합류·분기 길이 (m)", curMg.len, (v) => {
+            if (v >= 40 && v <= 2000) { r.mergeLen = Math.round(v); redo(); refreshInfo(); }
+          }, { step: "20", note: "이 길이에 걸쳐 선로가 서서히 모이거나 벌어져요." }));
+        }
+      }
       panelBody.appendChild(fieldNum("선로 사이 간격 (m)", RAIL.railVal(r, "gap"), (v) => { if (v >= RAIL.RAIL_GAP_MIN && v <= 40) { r.gap = Math.round(v * 10) / 10; redo(); refreshInfo(); } }, { step: "0.5", note: `옆 선로 가운데까지의 거리예요. 가장 좁게는 ${RAIL.RAIL_GAP_MIN}m, 보통 6m.` }));
       panelBody.appendChild(fieldNum("바닥 전체 너비 (m)", RAIL.railWidth(r), (v) => { const auto = RAIL.railAutoWidth(r); if (v > auto + 0.05 && v <= 200) r.width = Math.round(v * 10) / 10; else delete r.width; redo(); refreshInfo(); }, { step: "1", note: `자갈 바닥의 폭이에요. 선로가 들어갈 최소 폭(지금 ${RAIL.railAutoWidth(r)}m)보다 넓게만 바뀌어요.` }));
       panelBody.appendChild(pick("울타리 종류", RAIL_FENCES, RAIL.railVal(r, "fence"), (v) => { r.fence = v; }));
@@ -5268,7 +5302,21 @@
       panelBody.appendChild(check("⚡ 전철주와 전차선", r.wire !== false, (on) => { if (on) delete r.wire; else r.wire = false; }));
       panelBody.appendChild(check("🌉 처음부터 끝까지 다리로 (강을 건너는 구간은 안 켜도 자동으로 다리가 돼요)", !!r.bridge, (on) => { if (on) r.bridge = true; else delete r.bridge; }));
       panelBody.appendChild(pick("🌉 다리 모양", Object.entries(BRIDGE_STYLE_LABEL), r.bridgeStyle || "girder", (v) => { if (v === "girder") delete r.bridgeStyle; else r.bridgeStyle = v; }, "다리인 구간에만 보여요. 트러스교가 한강철교 느낌이에요."));
-      panelBody.appendChild(fieldNum("땅에서 띄우기 (m · 고가 선로)", RAIL.railVal(r, "elev"), (v) => { if (v >= 0 && v <= 60) { if (v > 0) r.elev = Math.round(v * 10) / 10; else delete r.elev; redo(); } }, { step: "1", note: "0이면 땅 위(도로와 만나면 건널목). 12 정도면 도로 위로 지나가는 고가가 돼요." }));
+      const [curElevA, curElevB] = RAIL.railElevEnds ? RAIL.railElevEnds(r) : [RAIL.railVal(r, "elev"), RAIL.railVal(r, "elev")];
+      const setRailElev = (a, b) => {
+        const ea = Math.max(0, Math.min(60, Math.round(a * 10) / 10));
+        const eb = Math.max(0, Math.min(60, Math.round(b * 10) / 10));
+        if (Math.abs(ea - eb) < 0.05) {
+          delete r.elevA; delete r.elevB;
+          if (ea > 0) r.elev = ea; else delete r.elev;
+        } else {
+          delete r.elev;
+          r.elevA = ea; r.elevB = eb;
+        }
+        redo(); refreshInfo();
+      };
+      panelBody.appendChild(fieldNum("고가 높이 시작·첫 점 (m · 0=평지)", curElevA, (v) => { if (v >= 0 && v <= 60) setRailElev(v, RAIL.railElevEnds(r)[1]); }, { step: "1" }));
+      panelBody.appendChild(fieldNum("고가 높이 끝·끝 점 (m · 0=평지)", curElevB, (v) => { if (v >= 0 && v <= 60) setRailElev(RAIL.railElevEnds(r)[0], v); }, { step: "1", note: "시작 0 → 끝 12로 두면 평지에서 서서히 고가로 올라가는 경사로가 돼요(낮은 구간은 옹벽, 2.2m 넘으면 자동 교각). 양쪽을 같은 값으로 두면 일정한 고가 선로예요." }));
       const tip = document.createElement("p");
       tip.className = "note";
       tip.textContent = "주황 점을 끌면 모양이 바뀌고, 흰 점을 누르면 점이 늘어나요. 끝 점은 왕십리역 선로 끝이나 다른 선로 끝 가까이 가면 딱 붙어요.";
@@ -7767,14 +7815,22 @@
   }
   function serializeRailway(r) {
     const parts = [`name: ${JSON.stringify(r.name || "")}`, `pts: [${r.pts.map((p) => `[${fmtNum(p[0])}, ${fmtNum(p[1])}]`).join(", ")}]`, `tracks: ${r.tracks || 2}`];
-    if (r.endTracks) parts.push(`endTracks: ${r.endTracks}`);
-    if (r.mergeLen) parts.push(`mergeLen: ${fmtNum(r.mergeLen)}`);
+    if (r.endTracks && r.endTracks !== (r.tracks || 2)) parts.push(`endTracks: ${r.endTracks}`);
+    if (r.mergeAt && r.mergeAt !== "start") parts.push(`mergeAt: "${r.mergeAt}"`);
+    if (r.mergeLen && r.mergeAt !== "full") parts.push(`mergeLen: ${fmtNum(r.mergeLen)}`);
     if (r.gap) parts.push(`gap: ${fmtNum(r.gap)}`);
     if (r.width) parts.push(`width: ${fmtNum(r.width)}`);
     parts.push(`fence: ${JSON.stringify(r.fence || "rail_chain")}`);
     if (r.fenceSide && r.fenceSide !== "both") parts.push(`fenceSide: "${r.fenceSide}"`);
     if (r.wire === false) parts.push("wire: false");
-    if (r.elev > 0) parts.push(`elev: ${fmtNum(r.elev)}`);
+    if (Number.isFinite(r.elevA) || Number.isFinite(r.elevB)) {
+      const ea = Number.isFinite(r.elevA) ? r.elevA : (r.elev || 0);
+      const eb = Number.isFinite(r.elevB) ? r.elevB : (r.elev || 0);
+      if (Math.abs(ea - eb) < 0.05) { if (ea > 0) parts.push(`elev: ${fmtNum(ea)}`); }
+      else { parts.push(`elevA: ${fmtNum(ea)}`, `elevB: ${fmtNum(eb)}`); }
+    } else if (r.elev > 0) {
+      parts.push(`elev: ${fmtNum(r.elev)}`);
+    }
     if (r.bridge) parts.push("bridge: true");
     if (r.bridgeStyle && r.bridgeStyle !== "girder") parts.push(`bridgeStyle: "${r.bridgeStyle}"`);
     if (r.bridgeColor) parts.push(`bridgeColor: "${r.bridgeColor}"`);

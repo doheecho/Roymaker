@@ -33,13 +33,27 @@ export function railVal(r, key) {
   if (key === "elev") return Math.max(0, num(r.elev, 0));
   return r[key] ?? RAIL_DEFAULTS[key];
 }
-// 선로가 가운데로 모이는 묶음이면 { to: 남는 선로 수, i0: 남는 첫 선로 번호, len: 모이는 길이 }, 아니면 null
-export function railMerge(r) {
-  const n = railVal(r, "tracks"), to = Math.round(num(r.endTracks, n));
-  if (to < 1 || to >= n || (n - to) % 2) return null;
-  return { to, i0: (n - to) / 2, len: Math.max(80, num(r.mergeLen, 300)) };
+// 고가 높이 양 끝 [첫 점, 끝 점](m). elevA·elevB가 없으면 기존 elev 하나로 양쪽을 맞춘다
+export function railElevEnds(r) {
+  const base = railVal(r, "elev");
+  const a = r.elevA !== undefined && r.elevA !== null && r.elevA !== "" ? Math.max(0, num(r.elevA, base)) : base;
+  const b = r.elevB !== undefined && r.elevB !== null && r.elevB !== "" ? Math.max(0, num(r.elevB, base)) : base;
+  return [a, b];
 }
-export function railAutoWidth(r) { return Math.round(((railVal(r, "tracks") - 1) * railVal(r, "gap") + RAIL_EDGE * 2) * 10) / 10; }
+// 선로 수가 시작(tracks) → 끝(endTracks)에서 달라지는 묶음이면
+// { from, to, nMax, nMin, i0, dir(-1=합류, +1=분기), len, at("start"|"end"|"full") }, 아니면 null
+export function railMerge(r) {
+  const from = railVal(r, "tracks");
+  const to = Math.max(1, Math.min(RAIL_MAX_TRACKS, Math.round(num(r.endTracks, from))));
+  if (to === from) return null;
+  const nMax = Math.max(from, to), nMin = Math.min(from, to);
+  const at = r.mergeAt === "end" || r.mergeAt === "full" || r.mergeAt === "start" ? r.mergeAt : "start";
+  return { from, to, nMax, nMin, i0: Math.floor((nMax - nMin) / 2), dir: to < from ? -1 : 1, len: Math.max(40, num(r.mergeLen, 300)), at };
+}
+export function railAutoWidth(r) {
+  const mg = railMerge(r), n = mg ? mg.nMax : railVal(r, "tracks");
+  return Math.round(((n - 1) * railVal(r, "gap") + RAIL_EDGE * 2) * 10) / 10;
+}
 export function railWidth(r) { return Math.max(railAutoWidth(r), num(r.width, 0)); }
 
 // ── 선로가 들어 있는 역 모델: 양 끝에서 선로 묶음이 레일까지 딱 이어지게 하는 자리표 ──
@@ -221,56 +235,88 @@ export function railCenterline(r, anchors) {
 export function railLayout(r, anchors) {
   const line = railCenterline(r, anchors);
   if (!line.length) return null;
-  const n = railVal(r, "tracks"), gap = railVal(r, "gap"), half = railWidth(r) / 2, total = line[line.length - 1].s;
-  const even = Array.from({ length: n }, (_, i) => (i - (n - 1) / 2) * gap);
-  // 모이는 묶음: 바깥 선로가 안쪽부터 차례로 남는 선로에 붙는다(분기기처럼). 다 붙은 뒤에는 같은 자리를 지난다
-  const mg = railMerge(r), half2 = mg ? ((mg.to - 1) * gap + RAIL_EDGE * 2) / 2 : half;
+  const n = railVal(r, "tracks"), gap = railVal(r, "gap"), total = line[line.length - 1].s;
+  const mg = railMerge(r);
+  const nMax = mg ? mg.nMax : n, nMin = mg ? mg.nMin : n;
+  const wideEven = Array.from({ length: nMax }, (_, i) => (i - (nMax - 1) / 2) * gap);
+  const narrowEven = Array.from({ length: nMin }, (_, i) => (i - (nMin - 1) / 2) * gap);
+  const halfWide = Math.max(((nMax - 1) * gap + RAIL_EDGE * 2) / 2, num(r.width, 0) / 2);
+  const halfNarrow = ((nMin - 1) * gap + RAIL_EDGE * 2) / 2;
   const easeIn = (t) => { const q = Math.max(0, Math.min(1, t)); return q * q * (3 - 2 * q); };
-  const mergeOffs = (off, s) => {
+  // 합류·분기 구간 [sStart, sEnd] 계산
+  let sStart = 0, sEnd = total;
+  if (mg) {
+    const ml = Math.min(total, mg.len);
+    if (mg.at === "full") { sStart = 0; sEnd = total; }
+    else if (mg.at === "end") { sStart = Math.max(0, total - ml); sEnd = total; }
+    else { sStart = 0; sEnd = ml; }
+  }
+  const lo = mg ? mg.i0 : 0, hi = mg ? mg.i0 + nMin - 1 : nMax - 1;
+  const maxD = mg ? Math.max(lo, nMax - 1 - hi, 1) : 1;
+  const mergeSpan = maxD > 1 ? 0.62 : 1.0;
+  // p = 0이면 넓은 쪽(nMax), p = 1이면 좁은 쪽(nMin)
+  const mergeProgress = (s) => {
+    if (!mg) return 0;
+    const u = (s - sStart) / Math.max(1e-6, sEnd - sStart);
+    return mg.dir < 0 ? u : 1 - u;
+  };
+  const mergeOffs = (off, p) => {
     if (!mg) return off;
-    const lo = mg.i0, hi = mg.i0 + mg.to - 1;
     return off.map((v, i) => {
-      const d = i < lo ? lo - i : i > hi ? i - hi : 0; // 남는 선로에서 몇 번째 바깥인가
-      if (!d) return v;
-      const span = mg.len * 0.62, s0 = ((mg.len - span) * (d - 1)) / Math.max(1, lo - 1 || 1);
-      return v + (off[i < lo ? lo : hi] - v) * easeIn((s - s0) / span);
+      const d = i < lo ? lo - i : i > hi ? i - hi : 0;
+      const target = i < lo ? narrowEven[0] : i > hi ? narrowEven[nMin - 1] : narrowEven[i - lo];
+      if (!d) return v + (target - v) * easeIn(p);
+      const p0 = maxD > 1 ? ((1 - mergeSpan) * (d - 1)) / (maxD - 1) : 0;
+      return v + (target - v) * easeIn((p - p0) / mergeSpan);
     });
   };
   const joinOffs = (p, an, end) => {
-    // 역 선로 자리를 이 표본의 옆 거리로 — 왼쪽부터 순서대로. 선로 수가 다르면 가운데에 가까운 것부터 짝짓지 않고 고른 간격 그대로 둔다
-    const need = end && mg ? mg.to : n;
+    // 역 선로 자리를 이 표본의 옆 거리로 — 왼쪽부터 순서대로. 선로 수가 다르면 고른 간격 그대로 둔다
+    const need = mg ? (end ? mg.to : mg.from) : n;
     if (!an || an.tracks.length !== need) return null;
     const o = an.tracks.map(([x, z]) => -(x - p.x) * p.uz + (z - p.z) * p.ux).sort((a, b) => a - b);
-    return need === n ? o : even.map((_, i) => o[Math.max(0, Math.min(need - 1, i - mg.i0))]);
+    return need === nMax ? o : wideEven.map((_, i) => o[Math.max(0, Math.min(need - 1, i - lo))]);
   };
   const A = anchorAt([line[0].x, line[0].z], anchors), B = anchorAt([line[line.length - 1].x, line[line.length - 1].z], anchors);
-  const ja = joinOffs(line[0], A), jb = joinOffs(line[line.length - 1], B, true);
+  const ja = joinOffs(line[0], A, false), jb = joinOffs(line[line.length - 1], B, true);
   const ease = (t) => t * t * (3 - 2 * t);
   const bl = Math.min(JOIN_BLEND, ja && jb ? total / 2 : total);
   const secs = line.map((p) => {
-    let off = even;
-    if (ja && p.s < bl) { const k = ease(p.s / bl); off = off.map((v, i) => ja[i] + (v - ja[i]) * k); }
-    off = mergeOffs(off, p.s);
-    if (jb && total - p.s < bl) { const k = ease((total - p.s) / bl); off = off.map((v, i) => jb[i] + (v - jb[i]) * k); }
-    const h = mg ? half + (half2 - half) * easeIn(p.s / mg.len) : half;
+    const mp = mergeProgress(p.s);
+    let off = wideEven;
+    if (ja && (!mg || mg.dir < 0) && p.s < bl) { const k = ease(p.s / bl); off = off.map((v, i) => ja[i] + (v - ja[i]) * k); }
+    if (jb && mg && mg.dir > 0 && total - p.s < bl) { const k = ease((total - p.s) / bl); off = off.map((v, i) => jb[i] + (v - jb[i]) * k); }
+    off = mergeOffs(off, mp);
+    if (ja && mg && mg.dir > 0 && p.s < bl) { const k = ease(p.s / bl); off = off.map((v, i) => ja[i] + (v - ja[i]) * k); }
+    if (jb && (!mg || mg.dir < 0) && total - p.s < bl) { const k = ease((total - p.s) / bl); off = off.map((v, i) => jb[i] + (v - jb[i]) * k); }
+    const h = mg ? halfWide + (halfNarrow - halfWide) * easeIn(mp) : halfWide;
     // live[i]: 이 자리에서 i번째 선로가 따로 보이는가(남는 선로에 다 붙었으면 false)
-    const live = mg ? off.map((v, i) => (i >= mg.i0 && i < mg.i0 + mg.to) || Math.abs(v - off[i < mg.i0 ? mg.i0 : mg.i0 + mg.to - 1]) > 0.12) : null;
-    return { off, l: Math.min(-h, off[0] - RAIL_EDGE), r: Math.max(h, off[n - 1] + RAIL_EDGE), live };
+    const live = mg ? off.map((v, i) => (i >= lo && i <= hi) || Math.abs(v - off[i < lo ? lo : hi]) > 0.12) : null;
+    return { off, l: Math.min(-h, off[0] - RAIL_EDGE), r: Math.max(h, off[nMax - 1] + RAIL_EDGE), live };
   });
   return { line, secs, total, anchorA: A, anchorB: B, merge: mg };
 }
 // 표본 p에서 옆으로 d만큼 간 자리(raw). d < 0 = 왼쪽
 export function railSide(p, d) { return [p.x - p.uz * d, p.z + p.ux * d]; }
-// i번째 선로의 가운데 선(raw [x, z] 목록) — 기차를 달리게 할 때 쓴다
-export function railTrackLine(L, i) { const k = railTrackEnd(L, i); return L.line.slice(0, k + 1).map((p, j) => railSide(p, L.secs[j].off[i])); }
-// i번째 선로에서 기차가 옆 선로 기차와 부딪히지 않고 갈 수 있는 마지막 표본 번호(모이는 선로는 붙기 전에서 끝난다)
-export function railTrackEnd(L, i) {
+// i번째 선로에서 기차가 옆 선로 기차와 부딪히지 않고 갈 수 있는 [시작, 끝] 표본 번호(합류·분기 선로는 붙기 전/벌어진 뒤만)
+export function railTrackSpan(L, i) {
   const n = L.line.length, mg = L.merge;
-  if (!mg || (i >= mg.i0 && i < mg.i0 + mg.to)) return n - 1;
-  const m = i < mg.i0 ? mg.i0 : mg.i0 + mg.to - 1;
-  let k = 0;
-  while (k < n - 1 && Math.abs(L.secs[k + 1].off[i] - L.secs[k + 1].off[m]) >= 5.2) k++;
-  return k;
+  if (!mg || (i >= mg.i0 && i < mg.i0 + mg.nMin)) return [0, n - 1];
+  const m = i < mg.i0 ? mg.i0 : mg.i0 + mg.nMin - 1;
+  let k0 = -1, k1 = -1;
+  for (let k = 0; k < n; k++) {
+    if (Math.abs(L.secs[k].off[i] - L.secs[k].off[m]) >= 5.2) {
+      if (k0 < 0) k0 = k;
+      k1 = k;
+    }
+  }
+  return k0 < 0 ? [0, -1] : [k0, k1];
+}
+export function railTrackEnd(L, i) { return railTrackSpan(L, i)[1]; }
+// i번째 선로의 가운데 선(raw [x, z] 목록) — 기차를 달리게 할 때 쓴다
+export function railTrackLine(L, i) {
+  const [k0, k1] = railTrackSpan(L, i);
+  return k1 < k0 ? [] : L.line.slice(k0, k1 + 1).map((p, j) => railSide(p, L.secs[k0 + j].off[i]));
 }
 // 자갈 바닥 외곽선(에디터 그림용, raw)
 export function railOutline(L) {
@@ -296,7 +342,12 @@ export function railClearZones(r, anchors, pad = 4) {
 export function planRailway(r, anchors, { groundRaw, wetAt = () => false, anchorBaseY = () => null }) {
   const L = railLayout(r, anchors);
   if (!L) return null;
-  const n = L.line.length, elev = railVal(r, "elev"), g = L.line.map((p) => groundRaw(p.x, p.z));
+  const n = L.line.length, [elevA, elevB] = railElevEnds(r), g = L.line.map((p) => groundRaw(p.x, p.z));
+  const hasElev = elevA > 0.01 || elevB > 0.01, hasRamp = Math.abs(elevB - elevA) > 0.05;
+  const elevAt = L.line.map((p) => {
+    const t = p.s / Math.max(1e-6, L.total);
+    return elevA + (elevB - elevA) * (t * t * (3 - 2 * t));
+  });
   const bZones = Array.isArray(r.bridgeZones) ? r.bridgeZones : [];
   const inBridgeZone = (x, z) => bZones.some((bz) => Math.hypot(x - bz.x, z - bz.z) <= (bz.r || 60));
   const wet = L.line.map((p, i) => inBridgeZone(p.x, p.z) || wetAt(p.x, p.z) || wetAt(...railSide(p, L.secs[i].l)) || wetAt(...railSide(p, L.secs[i].r)));
@@ -327,6 +378,11 @@ export function planRailway(r, anchors, { groundRaw, wetAt = () => false, anchor
     for (let i = 0; i < n; i++) { const t = (Math.abs(i - i0) * step) / len; if (t < 1) y[i] += d * (1 - t * t * (3 - 2 * t)); }
   };
   const pin = (i0, an) => pinVal(i0, an && anchorBaseY(an));
+  // 고가·경사로 끝점은 실제 땅 높이(g[0]·g[n-1])에 맞춰 두어 인접한 선로끼리 이음새 단차 없이 딱 맞물리게 한다
+  if (hasElev) {
+    if (!L.anchorA && !Number.isFinite(r.yA)) pinVal(0, g[0], 45, 0.08);
+    if (!L.anchorB && !Number.isFinite(r.yB)) pinVal(n - 1, g[n - 1], 45, 0.08);
+  }
   const bzLift = (x, z) => {
     let best = 0;
     for (const bz of bZones) {
@@ -342,28 +398,30 @@ export function planRailway(r, anchors, { groundRaw, wetAt = () => false, anchor
     }
     return best;
   };
-  y = y.map((v, i) => v + elev + bzLift(L.line[i].x, L.line[i].z));
+  y = y.map((v, i) => v + elevAt[i] + bzLift(L.line[i].x, L.line[i].z));
   pin(0, L.anchorA); pin(n - 1, L.anchorB);
   // yA·yB = 역에 붙지 않은 끝의 선로 바닥 높이를 직접 정한 값(우리집 = 0, raw m)
   if (r.bridge) { const pick = (an, v, d) => (!an && Number.isFinite(v) ? v : d), a = pick(L.anchorA, r.yA, y[0]), b = pick(L.anchorB, r.yB, y[n - 1]); y = y.map((_, i) => a + ((b - a) * i) / (n - 1)); return { r, L, y, deck: y.map(() => true), wet, n }; }
   const hasYA = !L.anchorA && Number.isFinite(r.yA), hasYB = !L.anchorB && Number.isFinite(r.yB);
   if (hasYA) pinVal(0, r.yA, 220, 0.022);
   if (hasYB) pinVal(n - 1, r.yB, 220, 0.022);
-  // 경사 제한: 역 또는 지정 높이(yA·yB)에 붙은 끝은 그대로 두고 나머지를 누른다
-  const pinA = !!L.anchorA || hasYA, pinB = !!L.anchorB || hasYB;
+  // 경사 제한: 역 또는 지정 높이(yA·yB·elevA/B)에 붙은 끝은 그대로 두고 나머지를 누른다
+  const pinA = !!L.anchorA || hasYA || hasElev, pinB = !!L.anchorB || hasYB || hasElev;
+  const effLim = hasRamp ? Math.max(lim, (Math.abs(y[n - 1] - y[0]) / Math.max(1, n - 1)) * 1.55) : lim;
   const both = pinA && pinB, fixA = pinA && !both, fixB = pinB && !fixA && !both;
-  if (both) { // 양 끝이 다 고정이면 두 끝 높이에서 4% 경사로 닿을 수 있는 범위 안에 먼저 가둔다(그래야 아래에서 눌러도 끝이 안 움직인다)
+  if (both) { // 양 끝이 다 고정이면 두 끝 높이에서 경사로 닿을 수 있는 범위 안에 먼저 가둔다(그래야 아래에서 눌러도 끝이 안 움직인다)
     const a = y[0], b = y[n - 1];
-    y = y.map((v, i) => { const q = lim * i, w = lim * (n - 1 - i); return Math.max(a - q, b - w, Math.min(a + q, b + w, v)); });
+    y = y.map((v, i) => { const q = effLim * i, w = effLim * (n - 1 - i); return Math.max(a - q, b - w, Math.min(a + q, b + w, v)); });
   }
   for (let pass = 0; pass < 2; pass++) {
-    if (!fixB) for (let i = 1; i < n; i++) y[i] = Math.max(y[i - 1] - lim, Math.min(y[i - 1] + lim, y[i]));
-    if (!fixA) for (let i = n - 2; i >= 0; i--) y[i] = Math.max(y[i + 1] - lim, Math.min(y[i + 1] + lim, y[i]));
+    if (!fixB) for (let i = 1; i < n; i++) y[i] = Math.max(y[i - 1] - effLim, Math.min(y[i - 1] + effLim, y[i]));
+    if (!fixA) for (let i = n - 2; i >= 0; i--) y[i] = Math.max(y[i + 1] - effLim, Math.min(y[i + 1] + effLim, y[i]));
     if (fixA || fixB) break;
   }
   const M = Math.ceil(10 / step);
+  const allHigh = elevA > 0.5 && elevB > 0.5;
   const deck = y.map((v, i) => {
-    if (elev > 0.5 || bzLift(L.line[i].x, L.line[i].z) > 2.2) return true;
+    if (allHigh || elevAt[i] > 2.2 || bzLift(L.line[i].x, L.line[i].z) > 2.2) return true;
     if ((hasYA || hasYB) && v - g[i] > 2.5) return true;
     for (let k = -M; k <= M; k++) if (wet[Math.max(0, Math.min(n - 1, i + k))]) return true;
     return false;
@@ -514,7 +572,7 @@ function railMaterials(THREE) {
 // 3D 모양 만들기. addMesh(mesh)로 장면에 넣는다(움직이지 않는 물체로 다뤄진다)
 export function buildRailway(plan, crossing, { THREE, worldScale: W, addMesh, groundRaw, onRoad = () => false }) {
   const { r, L, y, deck, n } = plan, mats = railMaterials(THREE), CH = 60; // 표본 60개(약 240m)마다 메시를 나눈다
-  const nT = railVal(r, "tracks"), wires = [], runs = railDeckRuns(plan);
+  const nT = L.secs[0]?.off?.length || railVal(r, "tracks"), wires = [], runs = railDeckRuns(plan);
   // 트러스교 안에서는 전차선이 트러스에 매달리므로 전철주를 세우지 않는다
   const inTruss = (i) => r.bridgeStyle === "truss" && runs.some((q) => q.bridge && i >= q.i0 && i <= q.i1);
   for (let c0 = 0; c0 < n - 1; c0 += CH) {
@@ -596,6 +654,8 @@ export function buildRailway(plan, crossing, { THREE, worldScale: W, addMesh, gr
         strip("deck", i, l0, a.l - 0.6, l1, b.l - 0.6, 0, 0); strip("deck", i, a.r + 0.6, r0, b.r + 0.6, r1, 0, 0);
         quad("deck", at(i, l0, -D), at(i, l0, 0), at(i + 1, l1, 0), at(i + 1, l1, -D)); quad("deck", at(i, r0, 0), at(i, r0, -D), at(i + 1, r1, -D), at(i + 1, r1, 0));
         quad("deck", at(i, r0, -D), at(i, l0, -D), at(i + 1, l1, -D), at(i + 1, r1, -D));
+        if (i === 0 || !deck[i - 1]) quad("deck", at(i, l0, -D), at(i, r0, -D), at(i, r0, 0), at(i, l0, 0));
+        if (i + 1 === n - 1 || !deck[i + 2]) quad("deck", at(i + 1, r1, -D), at(i + 1, l1, -D), at(i + 1, l1, 0), at(i + 1, r1, 0));
       }
     }
     // 자갈 바닥이 끝나는 단면
@@ -611,8 +671,9 @@ export function buildRailway(plan, crossing, { THREE, worldScale: W, addMesh, gr
         if (i % every !== 6 || crossing[i] || inTruss(i)) continue;
         if (L.line[i].s < (L.anchorA?.noPole || 0) || L.total - L.line[i].s < (L.anchorB?.noPole || 0)) continue;
         const a = L.secs[i], l = a.l + 0.7, rr = a.r - 0.7, H = 10.6, B = 9.4;
-        if (a.off[0] - l < 1.9 || rr - a.off[nT - 1] < 1.9) { /* 폭이 좁으면 바깥 */ }
-        const pl = Math.min(l, a.off[0] - 2.6), pr = Math.max(rr, a.off[nT - 1] + 2.6);
+        const liveOffs = a.live ? a.off.filter((_, t) => a.live[t]) : a.off;
+        const minOff = liveOffs.length ? liveOffs[0] : a.off[0], maxOff = liveOffs.length ? liveOffs[liveOffs.length - 1] : a.off[nT - 1];
+        const pl = Math.min(l, minOff - 2.6), pr = Math.max(rr, maxOff + 2.6);
         for (const d of [pl, pr]) box("pole", at(i, d, 0), at(i, d, H), 0.42, 0.42);
         box("pole", at(i, pl, B), at(i, pr, B), 0.16, 0.16); box("pole", at(i, pl, B + 0.95), at(i, pr, B + 0.95), 0.16, 0.16);
         const m = Math.max(2, Math.round((pr - pl) / 1.8));

@@ -444,16 +444,24 @@ export function createEditorCanvas(cfg) {
     if (!L) { node._c = null; node._box = null; return; }
     const outline = RAIL.railOutline(L).map(([x, z]) => rawToPx(x, z));
     const { box } = polyBBoxAndCenter(outline);
-    const tracks = RAIL.railVal(r, "tracks");
+    const tracks = L.secs[0]?.off?.length || RAIL.railVal(r, "tracks");
     const trackLines = [];
     const railPairs = [];
     for (let i = 0; i < tracks; i++) {
       trackLines.push(RAIL.railTrackLine(L, i).map(([x, z]) => rawToPx(x, z)));
+      let run = [];
+      const flushRun = (sd) => {
+        if (run.length >= 2) railPairs.push(run);
+        run = [];
+      };
       for (const sd of [-1, 1]) {
-        railPairs.push(L.line.map((p, k) => {
+        run = [];
+        L.line.forEach((p, k) => {
+          if (L.secs[k].live && !L.secs[k].live[i]) { flushRun(sd); return; }
           const [rx, rz] = RAIL.railSide(p, L.secs[k].off[i] + (sd * RAIL.RAIL_GAUGE) / 2);
-          return rawToPx(rx, rz);
-        }));
+          run.push(rawToPx(rx, rz));
+        });
+        flushRun(sd);
       }
     }
     const fences = [];
@@ -473,12 +481,14 @@ export function createEditorCanvas(cfg) {
     }
     const mid = L.line[L.line.length >> 1];
     const [tx, ty] = rawToPx(mid.x, mid.z);
+    const [eA, eB] = RAIL.railElevEnds ? RAIL.railElevEnds(r) : [RAIL.railVal(r, "elev"), RAIL.railVal(r, "elev")];
+    const mg = RAIL.railMerge(r);
     node._box = [box[0] - 12, box[1] - 12, box[2] + 12, box[3] + 12];
     node._c = {
       L, outline, trackLines, railPairs, fences,
-      elev: RAIL.railVal(r, "elev") > 0.5 || !!r.bridge,
+      elev: Math.max(eA, eB) > 0.5 || !!r.bridge,
       tx, ty,
-      label: r.name || `선로 ${tracks}개`,
+      label: r.name || (mg ? `선로 ${mg.from}→${mg.to}개` : `선로 ${tracks}개`),
       totalM: Math.round(L.total),
       tracks,
       widthM: RAIL.railWidth(r),
