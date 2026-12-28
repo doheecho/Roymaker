@@ -709,10 +709,9 @@
     const csvText = decodeCsvBuffer(csvBuf);
     const lines = csvText.split(/\r?\n/).filter((l) => l.trim().length > 0);
     if (lines.length) {
-      const sep = lines[0].includes("\t") ? "\t" : ",";
-      const header = lines[0].split(sep).map((h) => h.trim());
+      const header = lines[0].split(lines[0].includes("\t") ? "\t" : ",").map((h) => h.trim());
       lines.slice(1).forEach((line) => {
-        const cells = line.split(sep);
+        const cells = line.split(line.includes("\t") ? "\t" : ",");
         const row = {};
         header.forEach((h, i) => { row[h] = (cells[i] ?? "").trim(); });
         const stopId = normalizeStopId(row.stopId);

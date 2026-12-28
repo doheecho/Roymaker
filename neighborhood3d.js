@@ -12543,9 +12543,8 @@ function decodeCsvBuffer(buf) {
 }
 function parseDelimitedRows(text) {
   const lines = text.split(/\r?\n/).filter((l) => l.trim().length > 0);
-  if (!lines.length) return [];
-  const sep = lines[0].includes("\t") ? "\t" : ",";
-  return lines.map((l) => l.split(sep));
+  // 헤더는 쉼표(,)인데 아래에 엑셀 표를 탭(\t)으로 붙여 넣은 경우도 줄마다 자동 판별한다
+  return lines.map((l) => l.split(l.includes("\t") ? "\t" : ","));
 }
 // stopId는 실제로 5자리(ARS 번호, 앞자리가 0인 경우가 많다 — "03455", "04546" 등)가 정식 형태다.
 // 4자리로 입력됐거나 엑셀 저장 시 앞 0이 떨어졌으면 앞에 0을 채워 5자리로 맞춘다.
@@ -12557,8 +12556,8 @@ function normalizeStopId(v) {
 async function loadBusStopData() {
   try {
     const [stopsBuf, infoBuf] = await Promise.all([
-      (await fetch(`${BUS_STOP_CSV_PATH}?v=${ASSET_VERSION}`)).arrayBuffer(),
-      (await fetch(`${BUS_INFO_CSV_PATH}?v=${ASSET_VERSION}`)).arrayBuffer(),
+      (await fetch(BUS_STOP_CSV_PATH, { cache: "no-cache" })).arrayBuffer(),
+      (await fetch(BUS_INFO_CSV_PATH, { cache: "no-cache" })).arrayBuffer(),
     ]);
     const infoRows = parseDelimitedRows(decodeCsvBuffer(infoBuf));
     const infoHeader = (infoRows[0] || []).map((h) => h.trim());
@@ -12606,7 +12605,7 @@ const BUS_LINE_CSV_PATH = "busline.csv";
 let busRoutes = new Map(); // 노선 이름(예: "성동01") → 정차 순서대로의 5자리 stopId 배열
 async function loadBusLineData() {
   try {
-    const buf = await (await fetch(`${BUS_LINE_CSV_PATH}?v=${ASSET_VERSION}`)).arrayBuffer();
+    const buf = await (await fetch(BUS_LINE_CSV_PATH, { cache: "no-cache" })).arrayBuffer();
     const rows = parseDelimitedRows(decodeCsvBuffer(buf));
     if (!rows.length) return;
     const header = rows[0];
