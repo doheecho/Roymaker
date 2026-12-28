@@ -12531,6 +12531,18 @@ const BUS_INFO_CSV_PATH = "businfo.csv";
 // type·desc는 businfo.csv(노선번호 기준 전체 노선 정보)에서 busNo로 찾아 붙인다.
 let busStopData = new Map();
 let busInfoByNo = new Map(); // 노선번호 → { type, desc }
+let busRoutes = new Map(); // 노선 이름(예: "성동01") → busstops.csv 행 순서대로의 5자리 stopId 배열
+// businfo.csv에 아직 없는 노선도 서울 버스 번호 규칙으로 유형(간선·지선·광역·공항·마을)을 자동 판별한다.
+function inferBusType(busNo) {
+  const s = String(busNo ?? "").trim();
+  if (!s) return "";
+  if (/^[가-힣]/.test(s)) return "마을";
+  if (/^6\d{3}$/.test(s)) return "공항";
+  if (/^9\d{3}$/.test(s)) return "광역";
+  if (/^\d{3}$/.test(s)) return "간선";
+  if (/^\d{4}$/.test(s)) return "지선";
+  return "";
+}
 function decodeCsvBuffer(buf) {
   let text;
   try {
@@ -12555,23 +12567,27 @@ function normalizeStopId(v) {
 }
 async function loadBusStopData() {
   try {
-    const [stopsBuf, infoBuf] = await Promise.all([
-      (await fetch(BUS_STOP_CSV_PATH, { cache: "no-cache" })).arrayBuffer(),
-      (await fetch(BUS_INFO_CSV_PATH, { cache: "no-cache" })).arrayBuffer(),
+    const [stopsRes, infoRes] = await Promise.all([
+      fetch(BUS_STOP_CSV_PATH, { cache: "no-cache" }),
+      fetch(BUS_INFO_CSV_PATH, { cache: "no-cache" }).catch(() => null),
     ]);
-    const infoRows = parseDelimitedRows(decodeCsvBuffer(infoBuf));
-    const infoHeader = (infoRows[0] || []).map((h) => h.trim());
     const busInfo = new Map(); // busNo → { type, desc }
-    infoRows.slice(1).forEach((cells) => {
-      const row = {};
-      infoHeader.forEach((h, i) => { row[h] = (cells[i] ?? "").trim(); });
-      if (row["노선번호"]) busInfo.set(row["노선번호"], { type: row.Type || "", desc: row.Desc || "" });
-    });
+    if (infoRes && infoRes.ok) {
+      const infoRows = parseDelimitedRows(decodeCsvBuffer(await infoRes.arrayBuffer()));
+      const infoHeader = (infoRows[0] || []).map((h) => h.trim());
+      infoRows.slice(1).forEach((cells) => {
+        const row = {};
+        infoHeader.forEach((h, i) => { row[h] = (cells[i] ?? "").trim(); });
+        if (row["노선번호"]) busInfo.set(row["노선번호"], { type: row.Type || "", desc: row.Desc || "" });
+      });
+    }
     busInfoByNo = busInfo;
 
-    const stopRows = parseDelimitedRows(decodeCsvBuffer(stopsBuf));
+    const stopRows = parseDelimitedRows(decodeCsvBuffer(await stopsRes.arrayBuffer()));
     const stopHeader = (stopRows[0] || []).map((h) => h.trim());
     const next = new Map();
+    const nextRoutes = new Map(); // busNo → [stopId, ...] (busstops.csv 행 순서 그대로)
+    const seenRouteTuples = new Set(); // 같은 노선 블록이 중복 붙여넣기 된 경우(예: 7212 2회 반복) 방지
     stopRows.slice(1).forEach((cells) => {
       const row = {};
       stopHeader.forEach((h, i) => { row[h] = (cells[i] ?? "").trim(); });
@@ -12584,45 +12600,29 @@ async function loadBusStopData() {
       if (!routes.some((rt) => rt.busNo === row.busNo && rt.prevStopId === prevStopId && rt.nextStopId === nextStopId)) {
         routes.push({ busNo: row.busNo, prevStopId, nextStopId });
       }
+      const tupleKey = `${row.busNo}|${stopId}|${prevStopId}|${nextStopId}`;
+      if (!seenRouteTuples.has(tupleKey)) {
+        seenRouteTuples.add(tupleKey);
+        if (!nextRoutes.has(row.busNo)) nextRoutes.set(row.busNo, []);
+        const seq = nextRoutes.get(row.busNo);
+        if (!seq.length || seq[seq.length - 1] !== stopId) seq.push(stopId);
+      }
     });
     // prevStopId·nextStopId는 다른 행의 stopId를 가리키니 같은 표에서 정류장 이름을 찾아 붙이고,
-    // businfo.csv에서 노선 유형(Type)·설명(Desc)도 함께 연결한다.
+    // businfo.csv에서 노선 유형(Type)·설명(Desc)도 함께 연결한다(없으면 번호 규칙으로 유형 자동 판별).
     next.forEach((info) => {
       info.routes.forEach((rt) => {
         rt.prevStop = next.get(rt.prevStopId)?.stopName || rt.prevStopId || "";
         rt.nextStop = next.get(rt.nextStopId)?.stopName || rt.nextStopId || "";
         const bi = busInfo.get(rt.busNo);
-        rt.type = bi?.type || "";
+        rt.type = bi?.type || inferBusType(rt.busNo);
         rt.desc = bi?.desc || "";
       });
     });
     busStopData = next;
+    busRoutes = nextRoutes;
   } catch (err) {
-    console.warn("busstops.csv/businfo.csv를 못 불러왔다 — 버스정류장 안내판은 빈 쉘터만 보인다", err);
-  }
-}
-const BUS_LINE_CSV_PATH = "busline.csv";
-let busRoutes = new Map(); // 노선 이름(예: "성동01") → 정차 순서대로의 5자리 stopId 배열
-async function loadBusLineData() {
-  try {
-    const buf = await (await fetch(BUS_LINE_CSV_PATH, { cache: "no-cache" })).arrayBuffer();
-    const rows = parseDelimitedRows(decodeCsvBuffer(buf));
-    if (!rows.length) return;
-    const header = rows[0];
-    const next = new Map();
-    header.forEach((label, ci) => {
-      const name = (label || "").trim();
-      if (!name) return;
-      const ids = [];
-      for (let ri = 1; ri < rows.length; ri++) {
-        const v = normalizeStopId(rows[ri][ci]);
-        if (v) ids.push(v); // 중간에 빈 칸이 있으면 건너뛰고 그 아래 값을 계속 찾는다
-      }
-      if (ids.length) next.set(name, ids);
-    });
-    busRoutes = next;
-  } catch (err) {
-    console.warn("busline.csv를 못 불러왔다 — 버스 전광판에 실제 노선 순서가 안 쓰인다", err);
+    console.warn("busstops.csv를 못 불러왔다 — 버스정류장 안내판·노선 버스가 기본값으로 동작한다", err);
   }
 }
 // 정류장 안내는 쉘터 옆 3D 간판 대신, 10m 이내로 들어오면 화면 좌측에 뜨는 2D 팝업으로 보여준다
@@ -18442,26 +18442,30 @@ const CITY_BUS_DEFS = [
 const CITY_BUS_COUNT = 6; // 빨강·파랑·초록 2대씩
 const CITY_BUS_SUBURB_MAX = 2; // 도심(광화문·종로 쪽)이 아니면 이만큼만 다닌다
 const CITY_BUS_DOWNTOWN_X = -3500; // raw x가 이보다 작으면(서쪽) 도심
-// busline.csv 1행의 노선번호 순서대로 채워지는 실제 버스 정의 목록
+// busstops.csv에서 추출한 노선 중 지도에 정류장이 2개 이상 실제로 놓인 노선만 자동 운행 목록으로 채운다
 let busDefs = DEFAULT_BUS_TYPES.slice();
 let busModelCache = {}; // modelPath → 로드된 원본 Object3D(scene에 직접 넣지 않고 버스마다 clone)
 const busModelRequested = new Set();
 const busModelFailed = new Set();
 function initBusDefsFromCsv() {
   if (busRoutes.size > 0) {
-    busDefs = [...busRoutes.keys()].map((busNo) => {
-      const bi = busInfoByNo.get(busNo);
-      const fallbackModel = bi?.type === "간선" ? "models/bus_241.glb" : "models/bus_성동01.glb";
-      return {
-        key: busNo,
-        label: busNo,
-        model: `models/bus_${busNo}.glb`,
-        fallbackModel,
-      };
-    });
-  } else {
-    busDefs = DEFAULT_BUS_TYPES.slice();
+    const activeNos = [...busRoutes.keys()].filter((busNo) => buildBusRouteStops(busNo).length >= 2);
+    if (activeNos.length > 0) {
+      busDefs = activeNos.map((busNo) => {
+        const bi = busInfoByNo.get(busNo);
+        const type = bi?.type || inferBusType(busNo);
+        const fallbackModel = type === "간선" ? "models/bus_241.glb" : "models/bus_성동01.glb";
+        return {
+          key: busNo,
+          label: busNo,
+          model: `models/bus_${busNo}.glb`,
+          fallbackModel,
+        };
+      });
+      return;
+    }
   }
+  busDefs = DEFAULT_BUS_TYPES.slice();
 }
 function loadBusModelPath(path, onFail) {
   if (!path || busModelRequested.has(path)) return;
