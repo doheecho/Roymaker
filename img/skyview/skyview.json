@@ -4967,6 +4967,14 @@
   "width": 216,
   "depth": 170.156
  },
+ "models/place_한국은행.glb": {
+  "file": "img/skyview/place_한국은행.webp",
+  "hash": "c4c27870d3",
+  "minX": -60.49,
+  "minZ": -59.021,
+  "width": 177.547,
+  "depth": 190.441
+ },
  "models/place_한남대교전망카페.glb": {
   "file": "img/skyview/place_한남대교전망카페.webp",
   "hash": "d8dfaf90e8",
