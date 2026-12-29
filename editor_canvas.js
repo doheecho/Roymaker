@@ -1356,6 +1356,35 @@ export function createEditorCanvas(cfg) {
         }
         ctx.restore();
       }
+
+      // 9f. 도로 서식 복사(버튼 모드 / F4 누른 상태) 기준 도로 하이라이트
+      if (st.styleSourceRoad && st.styleSourceRoad._c && st.styleSourceRoad._c.pts && st.styleSourceRoad._c.pts.length >= 2) {
+        const c = st.styleSourceRoad._c;
+        ctx.save();
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        ctx.strokeStyle = "rgba(255, 204, 0, 0.9)";
+        ctx.lineWidth = Math.max(c.widthPx + 7 / zoom, 11 / zoom);
+        strokePolyline(ctx, c.pts);
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = Math.max(2.6 / zoom, 1.8);
+        ctx.setLineDash([7 / zoom, 5 / zoom]);
+        strokePolyline(ctx, c.pts);
+        ctx.setLineDash([]);
+        const mid = c.pts[c.pts.length >> 1];
+        const padX = 18 * iconK, padY = 10 * iconK;
+        ctx.fillStyle = "#d97706";
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 2 * iconK;
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(mid[0] - padX, mid[1] - padY, padX * 2, padY * 2, 6 * iconK);
+        else ctx.rect(mid[0] - padX, mid[1] - padY, padX * 2, padY * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.font = `700 ${(11 * iconK).toFixed(2)}px sans-serif`;
+        drawOutlinedText(ctx, "서식", mid[0], mid[1] + 0.5 * iconK, "#ffffff", "#78350f", 1.8 * iconK);
+        ctx.restore();
+      }
     }
 
     // 10. 선로(RAILWAYS)

@@ -97,6 +97,7 @@
   #mapCanvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
   #overlay { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
   #overlay.mode-add { cursor: crosshair; }
+  #overlay.mode-copy-style, #overlay.f4-copy-mode { cursor: copy !important; }
   .ui-fixed { transform-box: fill-box; transform-origin: center; transform: scale(var(--icon-k, 1)); }
   .ui-handle-fixed { transform-box: fill-box; transform-origin: center; transform: scale(var(--handle-k, 1)); }
   .marker-dot { cursor: grab; transform-box: fill-box; transform-origin: center; transform: scale(var(--icon-k, 1)); }
@@ -528,7 +529,7 @@
 </div>
 <div id="dock">
   <div id="dockSub" hidden>
-    <div class="dock-sub" data-cat="road"><button id="addRoadBtn">🛣️ 도로 추가</button> <button id="mergeRoadsBtn" title="여러 도로 구간을 차례로 클릭해 선택한 뒤 오른쪽 패널의 '병합 시행'을 누르면 하나의 도로로 합칩니다">🧲 도로 병합</button> <button id="addRampBtn" title="차가 달리는 순서대로 눌러 진출입로(램프)를 그립니다 — 첫 점 = 빠져나올 길 위, 가운데 = 지나갈 자리(고리 모양도 OK), 끝 점 = 들어갈 길 위. 높이·경사·교차하는 길 넘기는 자동이에요.">↪️ 램프 그리기</button> <label id="rampOpts" title="램프 폭(m) — 1차로 8m, 2차로 11m쯤">램프 <select id="rampLanes"><option value="1">1차로</option><option value="2">2차로</option></select></label> <label id="roadHousesDefaultWrap" title="체크한 상태로 '도로 추가'로 새 도로를 그리면 그 도로 양옆에 한국형 주택이 자동 생성됩니다"><input id="roadHousesDefault" type="checkbox" /> 🏘️ 주택자동</label> <button id="addSignalBtn" title="도로 위를 누르면 그 자리에 횡단보도+신호등을 놓습니다(교차로 끝 근처를 누르면 그 끝의 횡단보도·신호등을 켭니다)">🚦 신호등 추가</button> <button id="addJunctionBtn" title="누른 뒤 지도에서 길끼리 닿거나 가로지르는 자리를 누르면 그 자리만 교차로로 이어 줍니다(이어지지 않은 곳은 주황 점선 원으로 보여요)">🔗 교차로 추가</button> <button id="addZoneBtn" title="누른 뒤 지도를 클릭하면 원형(8각형) 교차로 구역이 생깁니다 — 신금호역처럼 복잡한 다지 교차로 전체를 하나로 묶고 꼭짓점을 끌어 모양을 자유롭게 바꿀 수 있어요">⭕ 교차로 구역</button> <button id="deleteModeBtn" title="누른 뒤 지도에서 교차로(빨간 점선 원)나 신호등(빨간 원)을 누르면 지웁니다">🗑 교차로·신호등 삭제</button></div>
+    <div class="dock-sub" data-cat="road"><button id="addRoadBtn">🛣️ 도로 추가</button> <button id="mergeRoadsBtn" title="여러 도로 구간을 차례로 클릭해 선택한 뒤 오른쪽 패널의 '병합 시행'을 누르면 하나의 도로로 합칩니다">🧲 도로 병합</button> <button id="copyRoadStyleBtn" title="엑셀 서식복사처럼 선택한 도로의 서식(폭·차선·종류·보도·주택·다리 등)을 클릭하는 다른 도로에 그대로 복사합니다 (도로 선택 상태에서 F4를 누른 채 클릭해도 바로 복사돼요)">🎨 도로 서식 복사</button> <button id="addRampBtn" title="차가 달리는 순서대로 눌러 진출입로(램프)를 그립니다 — 첫 점 = 빠져나올 길 위, 가운데 = 지나갈 자리(고리 모양도 OK), 끝 점 = 들어갈 길 위. 높이·경사·교차하는 길 넘기는 자동이에요.">↪️ 램프 그리기</button> <label id="rampOpts" title="램프 폭(m) — 1차로 8m, 2차로 11m쯤">램프 <select id="rampLanes"><option value="1">1차로</option><option value="2">2차로</option></select></label> <label id="roadHousesDefaultWrap" title="체크한 상태로 '도로 추가'로 새 도로를 그리면 그 도로 양옆에 한국형 주택이 자동 생성됩니다"><input id="roadHousesDefault" type="checkbox" /> 🏘️ 주택자동</label> <button id="addSignalBtn" title="도로 위를 누르면 그 자리에 횡단보도+신호등을 놓습니다(교차로 끝 근처를 누르면 그 끝의 횡단보도·신호등을 켭니다)">🚦 신호등 추가</button> <button id="addJunctionBtn" title="누른 뒤 지도에서 길끼리 닿거나 가로지르는 자리를 누르면 그 자리만 교차로로 이어 줍니다(이어지지 않은 곳은 주황 점선 원으로 보여요)">🔗 교차로 추가</button> <button id="addZoneBtn" title="누른 뒤 지도를 클릭하면 원형(8각형) 교차로 구역이 생깁니다 — 신금호역처럼 복잡한 다지 교차로 전체를 하나로 묶고 꼭짓점을 끌어 모양을 자유롭게 바꿀 수 있어요">⭕ 교차로 구역</button> <button id="deleteModeBtn" title="누른 뒤 지도에서 교차로(빨간 점선 원)나 신호등(빨간 원)을 누르면 지웁니다">🗑 교차로·신호등 삭제</button></div>
     <div class="dock-sub" data-cat="terrain"><button id="addShapeBtn" title="실제 지형 위에 평지(운동장 등)·경사로(진입로 등) 구역을 그립니다 — 지도를 차례로 눌러 꼭짓점을 찍고, 첫 점을 다시 누르거나 Enter로 끝. 높이가 다른 구역 가장자리엔 게임이 옹벽을 세웁니다">⛰ 평지·경사 구역</button> <button id="pickElevationBtn" title="누른 뒤 지도를 누르면 그 자리의 raw 좌표(x,z)와 실제 지형 고도를 클립보드에 복사합니다 — 제미나이에 새 건물 3D 모델링을 요청할 때 붙여넣으면 됩니다">📍 위치+고도 뽑기</button> <button id="addTerrainBtn" title="(지금 꺼 둔 예전 기능) 금호파크힐스 단지 높이 점 — 노란 점선 = 높이가 있는 구역">⛰ 단지 높이(꺼둠)</button> <button id="addGroundZoneBtn" title="바닥 재질을 바꿀 구역을 그립니다 — 지도를 차례로 눌러 꼭짓점을 찍고 첫 점(큰 원)·Enter로 완료. 오른쪽 패널에서 흙마당(마사토) / 박석(돌바닥)을 고르세요. 가운데를 지나는 판석 길(어도)은 🛣️ 도로 추가로 그린 뒤 도로 종류를 🏯 궁궐 어도로 바꾸면 됩니다">🏯 바닥 구역(흙·박석)</button></div>
     <div class="dock-sub" data-cat="place"><button id="addPlaceBtn">🏢 건물 추가</button> <button id="dupPlaceBtn" title="선택한 건물을 일정 거리 옆에 그대로 복사합니다 (Ctrl+D)" disabled>📋 건물 복사</button> <button id="addSubwayBtn" title="누른 뒤 도로를 클릭하면 누른 쪽 도로 가장자리에 지하철역 출입구가 놓입니다 — 가장 가까운 실제 역(data/subway_stations.tsv)의 역 이름·노선과 노선별 기본 모델이 자동으로 채워집니다. 같은 자리를 다시 누르면 반대편으로">🚇 지하철역 추가</button> <button id="addBusStopBtn" title="누른 뒤 도로를 클릭하면 같은 자리에서 우측 → 좌측 → 양쪽 순으로 버스정류장이 자동 배치됩니다 (도로 가장자리 2.5m · 1층 · asset_버스정류장.glb)">🚏 버스정류장 추가</button> <button id="addAptBtn" title="지도를 차례로 눌러 대형 구역을 그리세요(첫 점 클릭·Enter로 완료) — 15층 구축아파트 대단지, 5층 다세대 필로티 빌라 단지, 지상 주차·조경을 과부하 없는 InstancedMesh로 자동 생성합니다">🏢 아파트·빌라 단지</button> <button id="addFillZoneBtn" title="구역을 그리면 그 안에만 게임이 실제 성동구 주택가처럼 필로티 빌라(4·5층)·다가구·단독·연립·골목길·전봇대·주차 차를 자동으로 채웁니다. 오른쪽 패널에서 주택만 / 상가 섞기 / 5층 소규모 아파트 섞기 / 15층 구축 대단지 / 비우기를 고르세요. 지도를 차례로 눌러 꼭짓점을 찍고 첫 점·Enter로 완료. 위의 🛰️ 위성 주택가를 켜면 위성사진상 주택가(주황)가 보여요">🏘️ 자동 주택가 구역</button> <button id="addAreaZoneBtn" title="지도를 차례로 눌러(클릭-클릭-클릭) 구역을 그리고 이름(예: 금호파크힐스)을 붙이세요 — 집은 채우지 않고, 게임에서 이로이가 이 구역에 들어가면 '금호파크힐스에 도착했다' 메시지가 떠요. 첫 점·Enter로 완료">📛 구역 이름(도착 알림)</button> <button id="satDraftBtn" title="위성사진에서 저층 주택가로 보이는 곳(🛰️ 위성 주택가의 주황)을 큰길로 나눠 자동 주택가 구역 초안을 한꺼번에 만듭니다 — 초안은 구역 안에서도 위성상 주택가 칸만 채워요. 필요 없는 구역은 골라서 지우세요">🛰️ 위성 초안 만들기</button> <button id="satDraftClearBtn" title="위성 초안 구역(이름이 '위성 초안 N'인 것)을 모두 지웁니다 — 직접 그린 구역·이름을 바꾼 구역은 남아요">🧹 위성 초안 지우기</button></div>
     <div class="dock-sub" data-cat="nature"><button id="addParkBtn">🌳 공원 추가</button> <button id="addParkPolyBtn" title="지도를 차례로 눌러 공원 구역 꼭짓점을 찍습니다 — 가로세로 네모가 아니라 원하는 모양대로 그릴 수 있어요. 첫 점(큰 원) 클릭·Enter로 완료">🌳 공원 구역(다각형)</button> <button id="addTreeBtn">🌲 나무 추가</button></div>
@@ -1256,7 +1257,7 @@
   function pxToRaw(px, py) { return [(px - ANCHOR.x) * SCALE, (py - ANCHOR.y) * SCALE]; }
 
   // ── 화면 구성 (뷰포트 크기 Canvas 2D + 활성 핸들 전용 경량 SVG) ──
-  const { createEditorCanvas } = await import("./editor_canvas.js?v=20270120c");
+  const { createEditorCanvas } = await import("./editor_canvas.js?v=20270120d");
   const mapCanvas = document.getElementById("mapCanvas");
   const stageWrap = document.getElementById("stageWrap");
   const svg = document.getElementById("overlay");
@@ -1278,6 +1279,11 @@
   let showZones = true;
   let showShapes = true;
   const mergeRoadNodes = [];
+  let styleSourceNode = null;
+  let styleSourceSnap = null;
+  let styleCopyIncludeElev = false;
+  let styleCopyCount = 0;
+  let f4Held = false;
   let showRivers = false;
   let riversData = null;
   let showLanduse = false;
@@ -3962,6 +3968,9 @@
       showZones,
       showShapes,
       mergeRoadNodes,
+      styleSourceRoad: mode === "copy-road-style"
+        ? styleSourceNode
+        : (f4Held && mode === "select" && selected && selected.kind === "road" ? selected.ref : null),
       showRivers,
       riversData,
       showLanduse,
@@ -4788,6 +4797,57 @@
       }
       return;
     }
+    if (mode === "copy-road-style" && styleSourceSnap) {
+      const sKey = "copy-road-style:" + styleCopyCount + ":" + (styleCopyIncludeElev ? 1 : 0);
+      if (sKey !== lastPanelKey) setPanelCollapsed(false);
+      lastPanelKey = sKey;
+      panelTitle.textContent = `🎨 도로 서식 복사 (${styleCopyCount}개 적용)`;
+      panelBody.innerHTML = "";
+      const h2 = document.createElement("h2");
+      h2.textContent = `🎨 도로 서식 복사`;
+      panelBody.appendChild(h2);
+      const intro = document.createElement("p");
+      intro.className = "note";
+      intro.style.marginBottom = "10px";
+      intro.textContent = "엑셀 서식복사처럼 지도에서 다른 도로를 클릭할 때마다 아래 서식이 그대로 복사됩니다(위치·곡선 모양은 유지 · Ctrl+Z로 되돌리기).";
+      panelBody.appendChild(intro);
+
+      const stat = document.createElement("div");
+      stat.className = "field";
+      const srcIdxTxt = styleSourceNode ? `#${styleSourceNode.index}` : "(삭제됨)";
+      stat.innerHTML = `<div style="padding:9px 10px;border-radius:8px;background:#1c2028;border:1px solid #8a641b;font-size:13px;line-height:1.6;">
+        <div>기준 도로: <b style="color:#ffd166;">도로 ${srcIdxTxt}</b> · 적용 완료: <b style="color:#58d5ff;">${styleCopyCount}개</b></div>
+        <div style="color:#d6dce8;font-size:12px;margin-top:4px;">${describeRoadFormat(styleSourceSnap, styleCopyIncludeElev)}</div>
+      </div>`;
+      panelBody.appendChild(stat);
+
+      const elevWrap = document.createElement("label");
+      elevWrap.className = "field";
+      elevWrap.style.cssText = "display:flex;align-items:center;gap:8px;cursor:pointer;";
+      const elevCb = document.createElement("input");
+      elevCb.type = "checkbox";
+      elevCb.id = "copyStyleIncludeElevCb";
+      elevCb.checked = styleCopyIncludeElev;
+      elevCb.style.cssText = "width:18px;height:18px;";
+      elevCb.addEventListener("change", () => {
+        styleCopyIncludeElev = elevCb.checked;
+        renderPanel();
+      });
+      const elevTxt = document.createElement("span");
+      elevTxt.textContent = "고가 높이(elevA/elevB)도 함께 복사";
+      elevWrap.appendChild(elevCb);
+      elevWrap.appendChild(elevTxt);
+      panelBody.appendChild(elevWrap);
+
+      const exitBtn = document.createElement("button");
+      exitBtn.type = "button";
+      exitBtn.id = "exitCopyRoadStyleBtn";
+      exitBtn.className = "full";
+      exitBtn.textContent = "종료 (Esc)";
+      exitBtn.addEventListener("click", () => startCopyRoadStyleMode());
+      panelBody.appendChild(exitBtn);
+      return;
+    }
     // 휴대폰 서랍: 새로 뭔가를 고르면 펼치고, 선택이 풀리면 접는다(같은 걸 끄는 중이면 그대로)
     const key = selected ? selected.kind + ":" + (selected.ref.id ?? selected.ref.index ?? selected.ref.uid ?? "") + ":" + (selected.ref.seg ? ROADS.indexOf(selected.ref.seg) : "") : null;
     if (key !== lastPanelKey) setPanelCollapsed(!selected);
@@ -4795,7 +4855,7 @@
     panelTitle.textContent = !selected ? "편집 패널" : selected.kind === "place" ? `🏢 ${selected.ref.name}` : selected.kind === "road" ? "🛣️ 도로" : selected.kind === "park" ? "🌳 공원" : selected.kind === "parkpoly" ? "🌳 공원 구역(다각형)" : selected.kind === "crosswalk" ? "🚦 횡단보도·신호등" : selected.kind === "fence" ? "🧱 울타리" : selected.kind === "terrain" ? "⛰ 지형 높이" : selected.kind === "shape" ? "⛰ 평지·경사 구역" : selected.kind === "izone" ? "⭕ 교차로 구역" : selected.kind === "apt" ? "🅿️ 아파트 단지(지상)" : selected.kind === "fillzone" ? (selected.ref.zone.style === "area" ? "📛 구역 이름(도착 알림)" : "🏘️ 자동 주택가 구역") : selected.kind === "groundzone" ? "🏯 바닥 구역" : selected.kind === "water" ? "💧 강(물)" : selected.kind === "rail" ? "🚆 선로" : "🌲 나무";
     panelBody.innerHTML = "";
     if (!selected) {
-      panelBody.innerHTML = '<p class="empty">건물(원)·도로(선)·공원(초록 네모)·나무(초록 점)·신호등(파란 점)·울타리(하늘색 선)·구역을 클릭해서 선택하세요.<br><br><b>조작</b><br>· 휠 = 확대/축소 · 빈 곳 끌기 또는 오른쪽(가운데) 버튼 끌기 = 지도 이동<br>· Delete = 선택한 항목 바로 삭제 · Ctrl+Z / Ctrl+Y = 되돌리기·다시 실행<br>· Esc = 도구 끄기 → 한 번 더 누르면 선택 해제<br>· 아래 도구 막대: 1 도로 · 2 지형 · 3 건물 · 4 자연 · 5 울타리<br><br><b>구역 높이</b><br>· 구역을 고르면 가운데 초록 ↕ 손잡이 — 위아래로 끌면 높이가 바뀌어요(Shift = 미세)<br>· 꼭짓점 위에서 휠 = 그 꼭짓점 높이 ±0.1m(Shift ±1m)</p>';
+      panelBody.innerHTML = '<p class="empty">건물(원)·도로(선)·공원(초록 네모)·나무(초록 점)·신호등(파란 점)·울타리(하늘색 선)·구역을 클릭해서 선택하세요.<br><br><b>조작</b><br>· 휠 = 확대/축소 · 빈 곳 끌기 또는 오른쪽(가운데) 버튼 끌기 = 지도 이동<br>· Delete = 선택한 항목 바로 삭제 · Ctrl+Z / Ctrl+Y = 되돌리기·다시 실행<br>· 도로 선택 후 <b>F4 누른 채 다른 도로 클릭</b> = 도로 서식 복사<br>· Esc = 도구 끄기 → 한 번 더 누르면 선택 해제<br>· 아래 도구 막대: 1 도로 · 2 지형 · 3 건물 · 4 자연 · 5 울타리<br><br><b>구역 높이</b><br>· 구역을 고르면 가운데 초록 ↕ 손잡이 — 위아래로 끌면 높이가 바뀌어요(Shift = 미세)<br>· 꼭짓점 위에서 휠 = 그 꼭짓점 높이 ±0.1m(Shift ±1m)</p>';
       return;
     }
     if (selected.kind === "place") {
@@ -5018,6 +5078,14 @@
       const h2 = document.createElement("h2");
       h2.textContent = `도로 구간 #${node.index}`;
       panelBody.appendChild(h2);
+      const copyStyleBtn = document.createElement("button");
+      copyStyleBtn.type = "button";
+      copyStyleBtn.id = "panelCopyRoadStyleBtn";
+      copyStyleBtn.className = "full";
+      copyStyleBtn.style.cssText = "margin-bottom:10px;background:#2f2a1d;border-color:#b8861e;color:#ffe599;font-weight:600;";
+      copyStyleBtn.textContent = "🎨 이 도로 서식 복사 (다른 도로 클릭 · 또는 F4 누른 채 클릭)";
+      copyStyleBtn.addEventListener("click", () => startCopyRoadStyleMode());
+      panelBody.appendChild(copyStyleBtn);
       panelBody.appendChild(fieldNum("a.x (raw)", node.seg.a[0], (v) => { node.seg.a[0] = v; updateRoadVisual(node); }));
       panelBody.appendChild(fieldNum("a.z (raw)", node.seg.a[1], (v) => { node.seg.a[1] = v; updateRoadVisual(node); }));
       panelBody.appendChild(fieldNum("b.x (raw)", node.seg.b[0], (v) => { node.seg.b[0] = v; updateRoadVisual(node); }));
@@ -6502,6 +6570,7 @@
     roadNodes.forEach((rn, i) => { rn.index = i; });
     const mi = mergeRoadNodes.indexOf(node);
     if (mi !== -1) mergeRoadNodes.splice(mi, 1);
+    if (styleSourceNode === node) styleSourceNode = null;
     hideSharedHandles();
     selected = null;
     editorCanvas?.markDirty("roads");
@@ -6748,6 +6817,76 @@
     toast(`🧲 도로 ${uniqueNodes.length}개를 1개로 병합했어요! (${merged.curve ? "곡선 · " : ""}${roadRawLength(merged).toFixed(1)}m · Ctrl+Z로 되돌리기)`);
     return true;
   }
+
+  // ── 🎨 도로 서식 복사 (엑셀 서식복사처럼 버튼 또는 F4+클릭으로 다른 도로에 스타일만 복사) ──
+  const ROAD_FORMAT_KEYS = [
+    "width", "lanes", "kind", "paving", "bikeStyle", "bikeLane",
+    "sidewalk", "swStyle", "railing", "oneway",
+    "bridge", "bridgeStyle", "girder", "noPier", "noWall", "noLamp", "railGap", "townGate",
+    "houses", "houseRows", "houseStyle",
+  ];
+  const ROAD_ELEV_KEYS = ["elevA", "elevB"];
+  function captureRoadFormat(seg) {
+    const snap = {};
+    ROAD_FORMAT_KEYS.forEach((k) => { if (seg[k] !== undefined) snap[k] = seg[k]; });
+    ROAD_ELEV_KEYS.forEach((k) => { if (seg[k] !== undefined) snap[k] = seg[k]; });
+    return snap;
+  }
+  function describeRoadFormat(fmt, includeElev = false) {
+    if (!fmt) return "";
+    const kindMap = { walk: "보행용", palace: "궁궐 어도", bike: "자전거도로", school: "어린이 보호구역", expressway: "고속화도로" };
+    const parts = [kindMap[fmt.kind] || "일반 도로", `폭 ${fmtNum(fmt.width ?? 6)}m`];
+    if (Number.isFinite(fmt.lanes)) parts.push(`${fmt.lanes}차로`);
+    if (fmt.oneway === 1 || fmt.oneway === -1) parts.push("일방통행");
+    if (fmt.sidewalk > 0) parts.push(`보도 ${fmtNum(fmt.sidewalk)}m${fmt.swStyle && fmt.swStyle !== "gray" ? `(${fmt.swStyle})` : ""}`);
+    else parts.push("보도 없음");
+    if (fmt.railing) parts.push("울타리");
+    if (fmt.bridge) parts.push("다리");
+    if (fmt.houses) parts.push(fmt.houseStyle === "villa" ? "빌라자동" : "주택자동");
+    if (includeElev && (fmt.elevA > 0 || fmt.elevB > 0)) parts.push(`고가 ${fmt.elevA || 0}~${fmt.elevB || 0}m`);
+    return parts.join(" · ");
+  }
+  function applyRoadFormatToNode(fmt, targetNode, opts = {}) {
+    if (!fmt || !targetNode || !targetNode.seg) return false;
+    checkpoint();
+    const seg = targetNode.seg;
+    ROAD_FORMAT_KEYS.forEach((k) => {
+      if (fmt[k] !== undefined) seg[k] = fmt[k];
+      else delete seg[k];
+    });
+    if (opts.includeElev) {
+      ROAD_ELEV_KEYS.forEach((k) => {
+        if (fmt[k] !== undefined && fmt[k] > 0) seg[k] = fmt[k];
+        else delete seg[k];
+      });
+    }
+    updateRoadVisual(targetNode);
+    if (opts.flashRaw) flashJunction(opts.flashRaw);
+    return true;
+  }
+  function startCopyRoadStyleMode() {
+    if (mode === "copy-road-style") {
+      const keep = styleSourceNode && roadNodes.includes(styleSourceNode) ? styleSourceNode : null;
+      setMode("copy-road-style"); // select 모드로 복귀
+      if (keep) selectRoad({ stopPropagation() {} }, keep);
+      return;
+    }
+    if (!selected || selected.kind !== "road" || !selected.ref) {
+      toast("먼저 기준이 될 도로를 선택한 뒤 '🎨 도로 서식 복사'를 누르세요 (또는 도로 선택 상태에서 F4 누른 채 다른 도로 클릭).");
+      return;
+    }
+    const srcNode = selected.ref;
+    const snap = captureRoadFormat(srcNode.seg);
+    const hasElev = (srcNode.seg.elevA > 0) || (srcNode.seg.elevB > 0);
+    setMode("copy-road-style");
+    styleSourceNode = srcNode;
+    styleSourceSnap = snap;
+    styleCopyIncludeElev = hasElev;
+    styleCopyCount = 0;
+    renderPanel();
+    editorCanvas?.scheduleRender();
+    toast(`🎨 도로 #${srcNode.index} 서식을 복사했어요 — 적용할 다른 도로를 클릭하세요 (Esc로 종료).`);
+  }
   function deletePark(node) {
     checkpoint();
     const idx = PARKS.indexOf(node.park);
@@ -6891,6 +7030,7 @@
     "add-subway": document.getElementById("addSubwayBtn"),
     "add-road": document.getElementById("addRoadBtn"),
     "merge-roads": document.getElementById("mergeRoadsBtn"),
+    "copy-road-style": document.getElementById("copyRoadStyleBtn"),
     "add-park": document.getElementById("addParkBtn"),
     "add-park-poly": document.getElementById("addParkPolyBtn"),
     "add-apt": document.getElementById("addAptBtn"),
@@ -6916,6 +7056,7 @@
     "add-busstop": "도로를 클릭하면 우측 → 좌측 → 양쪽 순으로 버스정류장이 자동 배치됩니다(도로 가장자리 2.5m · 1층 · Esc로 종료).",
     "add-road": "지도를 두 번 클릭해서 도로의 시작점 → 끝점을 찍으세요 — 보도는 기본 5m로 붙고, 오른쪽 패널 '보도 폭'에서 고칠 수 있어요(다시 누르면 꺼집니다).",
     "merge-roads": "합칠 도로들을 지도에서 차례로 클릭해 선택한 뒤 오른쪽 패널의 '✅ 병합 시행'(또는 Enter)을 누르세요 (다시 클릭하면 해제 · Esc로 종료).",
+    "copy-road-style": "🎨 도로 서식 복사 중 — 서식을 적용할 다른 도로를 클릭하세요 (연달아 클릭 가능 · Ctrl+Z 되돌리기 · Esc 종료).",
     "add-park": "지도를 클릭하면 그 자리에 20×20m 공원이 생깁니다 — 크기는 옆 칸에서 조절하세요(다시 누르면 꺼집니다).",
     "add-park-poly": "지도를 차례로 눌러 공원 구역 꼭짓점을 찍으세요 — 가로세로 네모가 아니라 원하는 모양대로 그릴 수 있어요. 첫 점(큰 원) 클릭·Enter로 완료, Esc로 취소.",
     "add-apt": "지도를 차례로 눌러 아파트 단지(지상) 외곽을 그리세요 — 첫 점(큰 원) 클릭·Enter로 완료, Esc로 취소.",
@@ -6947,7 +7088,7 @@
   };
   const MODE_TO_FILTER = {
     "add-shape": "shape", "add-terrain": "shape",
-    "add-road": "road", "add-ramp": "road", "add-junction": "road", "merge-roads": "road",
+    "add-road": "road", "add-ramp": "road", "add-junction": "road", "merge-roads": "road", "copy-road-style": "road",
     "add-rail": "rail",
     "add-zone": "zone", "add-apt": "zone", "add-fillzone": "zone", "add-groundzone": "zone",
     "add-fence": "fence",
@@ -7031,6 +7172,11 @@
     subwayCycle = null;
     mergeRoadNodes.length = 0;
     mode = mode === next ? "select" : next;
+    if (mode !== "copy-road-style") {
+      styleSourceNode = null;
+      styleSourceSnap = null;
+      styleCopyCount = 0;
+    }
     Object.entries(addButtons).forEach(([key, btn]) => btn && btn.classList.toggle("active", key === mode));
     if (mode !== "add-fillzone") document.getElementById("addAreaZoneBtn")?.classList.remove("active");
     if (mode === "add-fence") {
@@ -7044,6 +7190,7 @@
       document.getElementById("addGyeongbokWallBtn")?.classList.remove("active");
     }
     svg.classList.toggle("mode-add", mode !== "select");
+    svg.classList.toggle("mode-copy-style", mode === "copy-road-style");
     statusText.textContent = MODE_HINT[mode] || "";
     if (mode !== "select") {
       clearSelectionVisual();
@@ -7068,7 +7215,7 @@
         setLayerFilter(needed, { force: true, silent: true });
       }
       renderPanel();
-    } else if (prevMode === "merge-roads") {
+    } else if (prevMode === "merge-roads" || prevMode === "copy-road-style") {
       renderPanel();
     }
     setTerrainVisible();
@@ -7086,6 +7233,7 @@
   addButtons["add-subway"].addEventListener("click", () => setMode("add-subway"));
   addButtons["add-road"].addEventListener("click", () => setMode("add-road"));
   addButtons["merge-roads"]?.addEventListener("click", () => setMode("merge-roads"));
+  addButtons["copy-road-style"]?.addEventListener("click", () => startCopyRoadStyleMode());
   addButtons["add-park"].addEventListener("click", () => setMode("add-park"));
   addButtons["add-park-poly"].addEventListener("click", () => setMode("add-park-poly"));
   addButtons["add-apt"].addEventListener("click", () => setMode("add-apt"));
@@ -7338,12 +7486,34 @@
     if (pinch.active) return;
     const pt0 = svgPoint(ev);
     if (mode !== "select") {
-      if (mode === "merge-roads") {
+      if (mode === "merge-roads" || mode === "copy-road-style") {
         startCameraPanOrTap(ev, () => handleMapTap(ev, pt0));
         return;
       }
       if (ev.pointerType !== "touch") { handleMapTap(ev, pt0); return; }
       startCameraPanOrTap(ev, () => handleMapTap(ev, pt0));
+      return;
+    }
+    // 도로 선택 상태에서 F4 키를 누른 채 다른 도로를 클릭하면 선택을 유지한 채 서식만 바로 복사한다
+    if (f4Held && selected && selected.kind === "road" && selected.ref) {
+      startCameraPanOrTap(ev, () => {
+        const srcNode = selected && selected.kind === "road" ? selected.ref : null;
+        if (!srcNode) return;
+        const hit = editorCanvas ? editorCanvas.hitTest(pt0.x, pt0.y, "road") : null;
+        if (!hit || hit.kind !== "road") {
+          toast("🎨 F4 서식 복사: 복사할 대상 도로 위를 클릭해 주세요.");
+          return;
+        }
+        if (hit.node === srcNode) {
+          toast("같은 도로예요 — 서식을 복사할 다른 도로를 클릭해 주세요.");
+          return;
+        }
+        const snap = captureRoadFormat(srcNode.seg);
+        const includeElev = (srcNode.seg.elevA > 0) || (srcNode.seg.elevB > 0);
+        const [rx, rz] = pxToRaw(pt0.x, pt0.y);
+        applyRoadFormatToNode(snap, hit.node, { includeElev, flashRaw: [rx, rz] });
+        toast(`🎨 도로 #${srcNode.index} 서식을 도로 #${hit.node.index}에 복사했어요! (Ctrl+Z로 되돌리기)`);
+      });
       return;
     }
     const rawHit = editorCanvas ? editorCanvas.hitTest(pt0.x, pt0.y) : null;
@@ -7396,7 +7566,7 @@
       drawPendingShape();
       return;
     }
-    if ((mode !== "select" && mode !== "merge-roads") || ev.buttons || ev.target !== svg) {
+    if ((mode !== "select" && mode !== "merge-roads" && mode !== "copy-road-style") || ev.buttons || ev.target !== svg) {
       if (ev.buttons) hideTip();
       return;
     }
@@ -7405,7 +7575,7 @@
       hoverRaf = requestAnimationFrame(() => {
         hoverRaf = 0;
         const e = lastHoverEv;
-        if (!e || (mode !== "select" && mode !== "merge-roads") || e.buttons || e.target !== svg) return;
+        if (!e || (mode !== "select" && mode !== "merge-roads" && mode !== "copy-road-style") || e.buttons || e.target !== svg) return;
         const pt = svgPoint(e);
         if (mode === "merge-roads") {
           const hit = editorCanvas ? editorCanvas.hitTest(pt.x, pt.y, "road") : null;
@@ -7416,6 +7586,19 @@
             showTip(prefix + hoverTextForHit(hit), e);
           } else {
             svg.style.cursor = "";
+            hideTip();
+          }
+          return;
+        }
+        if (mode === "copy-road-style" || (f4Held && mode === "select" && selected && selected.kind === "road")) {
+          const srcNode = mode === "copy-road-style" ? styleSourceNode : selected.ref;
+          const hit = editorCanvas ? editorCanvas.hitTest(pt.x, pt.y, "road") : null;
+          if (hit && hit.kind === "road") {
+            svg.style.cursor = "copy";
+            const prefix = hit.node === srcNode ? "🎨 [기준 도로] " : "🎨 [클릭해 서식 복사] ";
+            showTip(prefix + hoverTextForHit(hit), e);
+          } else {
+            svg.style.cursor = "copy";
             hideTip();
           }
           return;
@@ -7663,6 +7846,23 @@
       }
       editorCanvas?.scheduleRender();
       renderPanel();
+      return;
+    }
+    if (mode === "copy-road-style") {
+      if (!styleSourceSnap) { setMode("copy-road-style"); return; }
+      const hit = editorCanvas ? editorCanvas.hitTest(pt.x, pt.y, "road") : null;
+      if (!hit || hit.kind !== "road") {
+        toast("🎨 서식을 복사할 대상 도로 위를 클릭해 주세요.");
+        return;
+      }
+      if (hit.node === styleSourceNode) {
+        toast("기준 도로예요 — 서식을 적용할 다른 도로를 클릭해 주세요.");
+        return;
+      }
+      applyRoadFormatToNode(styleSourceSnap, hit.node, { includeElev: styleCopyIncludeElev, flashRaw: [rx, rz] });
+      styleCopyCount++;
+      renderPanel();
+      toast(`🎨 도로 #${hit.node.index}에 서식을 복사했어요 (${styleCopyCount}개 적용 · Ctrl+Z로 되돌리기).`);
       return;
     }
     if (mode === "add-place") {
@@ -8720,7 +8920,7 @@
   const dockSub = document.getElementById("dockSub");
   const dockCats = [...document.querySelectorAll(".dock-cat")];
   const MODE_TO_CAT = {
-    "add-road": "road", "add-signal": "road", "add-junction": "road", "add-zone": "road", "delete": "road", "add-ramp": "road",
+    "add-road": "road", "merge-roads": "road", "copy-road-style": "road", "add-signal": "road", "add-junction": "road", "add-zone": "road", "delete": "road", "add-ramp": "road",
     "add-shape": "terrain", "pick-elevation": "terrain", "add-terrain": "terrain",
     "add-place": "place", "add-busstop": "place", "add-subway": "place", "add-apt": "place", "add-fillzone": "place", "add-groundzone": "terrain",
     "add-park": "nature", "add-park-poly": "nature", "add-tree": "nature", "add-fence": "fence",
@@ -9102,6 +9302,7 @@
     rebuildView();
   }
   function rebuildView() {
+    const prevStyleSrcIdx = mode === "copy-road-style" && styleSourceNode ? styleSourceNode.index : -1;
     selected = null;
     pendingRoadStart = null;
     pendingFenceStart = null;
@@ -9116,6 +9317,7 @@
     pendingRail = null;
     pendingRamp = null;
     mergeRoadNodes.length = 0;
+    if (mode !== "copy-road-style") { styleSourceNode = null; styleSourceSnap = null; }
     pendingLayer.innerHTML = "";
     hideSharedHandles();
     Object.keys(placeNodes).forEach((k) => delete placeNodes[k]);
@@ -9135,6 +9337,11 @@
     railNodes.length = 0;
     PLACES.forEach(addPlaceNode);
     ROADS.forEach(addRoadNode);
+    if (mode === "copy-road-style" && prevStyleSrcIdx >= 0 && prevStyleSrcIdx < roadNodes.length) {
+      styleSourceNode = roadNodes[prevStyleSrcIdx];
+    } else if (mode === "copy-road-style") {
+      styleSourceNode = null;
+    }
     PARKS.forEach((p) => { if (p.pts) addParkPolyNode(p); else addParkNode(p); });
     TREES.forEach(addTreeNode);
     CROSSWALKS.forEach(addCrossNode);
@@ -9307,12 +9514,12 @@
   undoBtn.addEventListener("click", undo);
   redoBtn.addEventListener("click", redo);
   // 바꾸기 직전에 기록: 오른쪽 패널(입력칸·버튼), 툴바/도크 버튼 (지도 내 편집·드래그는 각 동작 시점에 직접 checkpoint() 호출해 단순 클릭·이동 끊김 방지)
-  const NO_CHECKPOINT = "#undoBtn, #redoBtn, #zoomInBtn, #zoomOutBtn, #searchInput, #viewPop, #viewPopBtn, #labelToggleWrap, #skyToggleWrap, #laneToggleWrap, #terrainToggleWrap, #showPlacesWrap, #showZonesWrap, #showShapesWrap, #roadHousesDefaultWrap, #layerFilterGroup, #riverToggleBtn, #fillToggleBtn, #dockMain, #mergeRoadsBtn, #execMergeRoadsBtn, #clearMergeRoadsBtn, #addRoadBtn, #addJunctionBtn, #deleteModeBtn, #addSignalBtn, #addZoneBtn, #addRampBtn, #tbScrollLeft, #tbScrollRight, #panelHeader, #exportBtn, #ghSaveBtn";
+  const NO_CHECKPOINT = "#undoBtn, #redoBtn, #zoomInBtn, #zoomOutBtn, #searchInput, #viewPop, #viewPopBtn, #labelToggleWrap, #skyToggleWrap, #laneToggleWrap, #terrainToggleWrap, #showPlacesWrap, #showZonesWrap, #showShapesWrap, #roadHousesDefaultWrap, #layerFilterGroup, #riverToggleBtn, #fillToggleBtn, #dockMain, #mergeRoadsBtn, #execMergeRoadsBtn, #clearMergeRoadsBtn, #copyRoadStyleBtn, #panelCopyRoadStyleBtn, #exitCopyRoadStyleBtn, #copyStyleIncludeElevCb, #addRoadBtn, #addJunctionBtn, #deleteModeBtn, #addSignalBtn, #addZoneBtn, #addRampBtn, #tbScrollLeft, #tbScrollRight, #panelHeader, #exportBtn, #ghSaveBtn";
   let skipPanelFocusCheckpoint = false;
   document.addEventListener("pointerdown", (ev) => {
     const t = ev.target;
     if (!t || !t.closest || t.closest(NO_CHECKPOINT)) return;
-    if (mode === "merge-roads" && t.closest("#panelBody")) return;
+    if ((mode === "merge-roads" || mode === "copy-road-style") && t.closest("#panelBody")) return;
     const inPanelCtrl = t.closest("#panelBody button, #panelBody input, #panelBody select, #panelBody textarea, #panelBody label");
     if (inPanelCtrl) {
       checkpoint();
@@ -9324,8 +9531,20 @@
   }, true);
   document.getElementById("panelBody").addEventListener("focusin", () => {
     if (skipPanelFocusCheckpoint) { skipPanelFocusCheckpoint = false; return; }
-    if (mode !== "merge-roads") checkpoint();
+    if (mode !== "merge-roads" && mode !== "copy-road-style") checkpoint();
   });
+  function releaseF4Hold() {
+    if (!f4Held) return;
+    f4Held = false;
+    svg.classList.remove("f4-copy-mode");
+    if (svg.style.cursor === "copy" && mode !== "copy-road-style") svg.style.cursor = "";
+    statusText.textContent = MODE_HINT[mode] || "";
+    editorCanvas?.scheduleRender();
+  }
+  window.addEventListener("keyup", (ev) => {
+    if (ev.key === "F4" || ev.code === "F4") releaseF4Hold();
+  }, true);
+  window.addEventListener("blur", releaseF4Hold);
   window.addEventListener("keydown", (ev) => {
     if (isAnyModalOpen()) return;
     const editing = isTextEditingFocus();
@@ -9361,6 +9580,22 @@
     }
 
     if (ev.altKey || editing) return;
+
+    // F4 키를 누른 채 다른 도로를 클릭하면 현재 선택한 도로의 서식을 그대로 복사한다
+    if (ev.key === "F4" || code === "F4") {
+      ev.preventDefault();
+      if (!f4Held) {
+        if (mode === "select" && selected && selected.kind === "road" && selected.ref) {
+          f4Held = true;
+          svg.classList.add("f4-copy-mode");
+          statusText.textContent = `🎨 F4 서식 복사 중 — 다른 도로를 클릭하면 도로 #${selected.ref.index}의 서식을 그대로 복사해요`;
+          editorCanvas?.scheduleRender();
+        } else if (!ev.repeat && mode !== "copy-road-style") {
+          toast("먼저 기준이 될 도로를 선택한 뒤 F4를 누른 채 다른 도로를 클릭하세요.");
+        }
+      }
+      return;
+    }
 
     // 도로 병합 모드 단축키: Enter = 병합 시행, Delete/Backspace = 마지막 선택 해제
     if (mode === "merge-roads") {
