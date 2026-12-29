@@ -3127,6 +3127,142 @@
   "width": 17.917,
   "depth": 17.167
  },
+ "models/place_래미안신당하이베르101.glb": {
+  "file": "img/skyview/place_래미안신당하이베르101.webp",
+  "hash": "a01cd35428",
+  "minX": -24.441,
+  "minZ": -16.425,
+  "width": 47.75,
+  "depth": 35.5
+ },
+ "models/place_래미안신당하이베르102.glb": {
+  "file": "img/skyview/place_래미안신당하이베르102.webp",
+  "hash": "210f7f738b",
+  "minX": -28.65,
+  "minZ": -14.028,
+  "width": 57.333,
+  "depth": 25.5
+ },
+ "models/place_래미안신당하이베르103.glb": {
+  "file": "img/skyview/place_래미안신당하이베르103.webp",
+  "hash": "01ac760b71",
+  "minX": -27.82,
+  "minZ": -14.7,
+  "width": 56.083,
+  "depth": 21.833
+ },
+ "models/place_래미안신당하이베르104.glb": {
+  "file": "img/skyview/place_래미안신당하이베르104.webp",
+  "hash": "6d9652359c",
+  "minX": -22.537,
+  "minZ": -12.37,
+  "width": 45.083,
+  "depth": 28.917
+ },
+ "models/place_래미안신당하이베르105.glb": {
+  "file": "img/skyview/place_래미안신당하이베르105.webp",
+  "hash": "bd007432c1",
+  "minX": -10.42,
+  "minZ": -14.52,
+  "width": 20.917,
+  "depth": 29.083
+ },
+ "models/place_래미안신당하이베르106.glb": {
+  "file": "img/skyview/place_래미안신당하이베르106.webp",
+  "hash": "bc0f77fc30",
+  "minX": -22.537,
+  "minZ": -12.37,
+  "width": 45.083,
+  "depth": 28.917
+ },
+ "models/place_래미안신당하이베르107.glb": {
+  "file": "img/skyview/place_래미안신당하이베르107.webp",
+  "hash": "cc3d23b8b2",
+  "minX": -14.23,
+  "minZ": -9.54,
+  "width": 28.5,
+  "depth": 16.333
+ },
+ "models/place_래미안신당하이베르108.glb": {
+  "file": "img/skyview/place_래미안신당하이베르108.webp",
+  "hash": "2cf43f15ed",
+  "minX": -14.23,
+  "minZ": -9.215,
+  "width": 28.5,
+  "depth": 16
+ },
+ "models/place_래미안신당하이베르109.glb": {
+  "file": "img/skyview/place_래미안신당하이베르109.webp",
+  "hash": "acac598fb4",
+  "minX": -32.96,
+  "minZ": -21.422,
+  "width": 60.083,
+  "depth": 48.167
+ },
+ "models/place_래미안신당하이베르110.glb": {
+  "file": "img/skyview/place_래미안신당하이베르110.webp",
+  "hash": "f548e4441e",
+  "minX": -10.42,
+  "minZ": -14.52,
+  "width": 20.917,
+  "depth": 29.083
+ },
+ "models/place_래미안신당하이베르111.glb": {
+  "file": "img/skyview/place_래미안신당하이베르111.webp",
+  "hash": "1c81f8d2df",
+  "minX": -38.037,
+  "minZ": -11.5,
+  "width": 68.267,
+  "depth": 29.511
+ },
+ "models/place_래미안신당하이베르112.glb": {
+  "file": "img/skyview/place_래미안신당하이베르112.webp",
+  "hash": "9d42b06d0f",
+  "minX": -24.471,
+  "minZ": -14.616,
+  "width": 49.333,
+  "depth": 32.917
+ },
+ "models/place_래미안신당하이베르113.glb": {
+  "file": "img/skyview/place_래미안신당하이베르113.webp",
+  "hash": "7eda040d92",
+  "minX": -24.471,
+  "minZ": -14.616,
+  "width": 49.333,
+  "depth": 32.917
+ },
+ "models/place_래미안신당하이베르114.glb": {
+  "file": "img/skyview/place_래미안신당하이베르114.webp",
+  "hash": "dd9f0a3537",
+  "minX": -24.471,
+  "minZ": -14.616,
+  "width": 49.333,
+  "depth": 32.917
+ },
+ "models/place_래미안신당하이베르115.glb": {
+  "file": "img/skyview/place_래미안신당하이베르115.webp",
+  "hash": "7f2e08c761",
+  "minX": -21.587,
+  "minZ": -21.465,
+  "width": 50.833,
+  "depth": 43.917
+ },
+ "models/place_래미안신당하이베르간판.glb": {
+  "file": "img/skyview/place_래미안신당하이베르간판.webp",
+  "hash": "235ca513be",
+  "minX": -163.199,
+  "minZ": -6.276,
+  "width": 70.837,
+  "depth": 45.103
+ },
+ "models/place_래미안신당하이베르단지.glb": {
+  "file": "img/skyview/place_래미안신당하이베르단지.webp",
+  "hash": "8ae4bd93ea",
+  "minX": -164.72,
+  "minZ": -124.995,
+  "width": 302.651,
+  "depth": 242.357
+ },
  "models/place_롯데마트.glb": {
   "file": "img/skyview/place_롯데마트.webp",
   "hash": "dea82fbcdf",
