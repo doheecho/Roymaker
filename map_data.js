@@ -2137,6 +2137,32 @@ export const PLACES = [
   { id: 2799, name: "", floors: 1, type: "버스정류장", x: 12382.5, z: -16569, model: "models/asset_버스정류장.glb", rotationDeg: 41, stopId: "49894" },
   { id: 2800, name: "한국은행", floors: 15, type: "은행", x: -6144.6, z: -1368, model: "models/place_한국은행.glb", scaleRatio: 1.4 },
   { id: 2801, name: "성동구청", floors: 5, type: "기타", x: 1713.3, z: -1448.4, model: "models/place_성동구청.glb", rotationDeg: 8.7, scaleRatio: 1.5 },
+  { id: 1020, name: "텐즈힐 101동", floors: 1, type: "아파트", x: 739.4, z: -2209.8, y: 0.62, model: "models/place_텐즈힐101.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [텐즈힐]
+  { id: 1021, name: "텐즈힐 102동", floors: 1, type: "아파트", x: 744.7, z: -2290.5, y: 0.62, model: "models/place_텐즈힐102.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [텐즈힐]
+  { id: 1022, name: "텐즈힐 103동", floors: 1, type: "아파트", x: 748.6, z: -2372.1, y: 0.62, model: "models/place_텐즈힐103.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [텐즈힐]
+  { id: 1023, name: "텐즈힐 104동", floors: 1, type: "아파트", x: 753.2, z: -2450.9, y: 0.62, model: "models/place_텐즈힐104.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [텐즈힐]
+  { id: 1024, name: "텐즈힐 105동", floors: 1, type: "아파트", x: 757.8, z: -2530.4, y: 0.62, model: "models/place_텐즈힐105.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [텐즈힐]
+  { id: 1025, name: "텐즈힐 106동", floors: 1, type: "아파트", x: 674.2, z: -2543.1, y: 0.62, model: "models/place_텐즈힐106.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [텐즈힐]
+  { id: 1026, name: "텐즈힐 107동", floors: 1, type: "아파트", x: 536.9, z: -2577.4, y: 0.62, model: "models/place_텐즈힐107.glb", rotationDeg: 4, scaleRatio: 1.56, terrain: "baked" }, // [텐즈힐]
+  { id: 1027, name: "텐즈힐 108동", floors: 1, type: "아파트", x: 432.2, z: -2610.6, y: 0.62, model: "models/place_텐즈힐108.glb", rotationDeg: 4, scaleRatio: 1.56, terrain: "baked" }, // [텐즈힐]
+  { id: 1028, name: "텐즈힐 109동", floors: 1, type: "아파트", x: 399.2, z: -2520.8, y: 0.62, model: "models/place_텐즈힐109.glb", rotationDeg: 0, scaleRatio: 1.6068, terrain: "baked" }, // [텐즈힐]
+  { id: 1029, name: "텐즈힐 110동", floors: 1, type: "아파트", x: 493.8, z: -2478.3, y: 0.62, model: "models/place_텐즈힐110.glb", rotationDeg: 0, scaleRatio: 1.6536, terrain: "baked" }, // [텐즈힐]
+  { id: 1030, name: "텐즈힐 111동", floors: 1, type: "아파트", x: 539.6, z: -2405.7, y: 0.62, model: "models/place_텐즈힐111.glb", rotationDeg: -9, scaleRatio: 1.5912, terrain: "baked" }, // [텐즈힐]
+  { id: 1031, name: "텐즈힐 112동", floors: 1, type: "아파트", x: 612, z: -2451.5, y: 0.62, model: "models/place_텐즈힐112.glb", rotationDeg: 0, scaleRatio: 1.638, terrain: "baked" }, // [텐즈힐]
+  { id: 1032, name: "텐즈힐 113동", floors: 1, type: "아파트", x: 603.5, z: -2332, y: 0.62, model: "models/place_텐즈힐113.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [텐즈힐]
+  { id: 1033, name: "텐즈힐 114동", floors: 1, type: "아파트", x: 651, z: -2276.2, y: 7.17, model: "models/place_텐즈힐114.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [텐즈힐]
+  { id: 1034, name: "텐즈힐 115동", floors: 1, type: "아파트", x: 642.8, z: -2213.9, y: 0.62, model: "models/place_텐즈힐115.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [텐즈힐]
+  { id: 1035, name: "텐즈힐 116·117동", floors: 1, type: "아파트", x: 383.5, z: -2324.5, y: 0.87, model: "models/place_텐즈힐116_117.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [텐즈힐]
+  { id: 1036, name: "텐즈힐 118동", floors: 1, type: "아파트", x: 276.7, z: -2366.9, y: -4.21, model: "models/place_텐즈힐118.glb", rotationDeg: 1.3, scaleRatio: 1.6848, terrain: "baked" }, // [텐즈힐]
+  { id: 1037, name: "텐즈힐 119동", floors: 1, type: "아파트", x: 280.7, z: -2449.7, y: -5.64, model: "models/place_텐즈힐119.glb", rotationDeg: -3, scaleRatio: 1.5912, terrain: "baked" }, // [텐즈힐]
+  { id: 1038, name: "텐즈힐 120동", floors: 1, type: "아파트", x: 297.9, z: -2548.6, y: -3.25, model: "models/place_텐즈힐120.glb", rotationDeg: -0.4, scaleRatio: 1.5912, terrain: "baked" }, // [텐즈힐]
+  { id: 1039, name: "텐즈힐 121동", floors: 1, type: "아파트", x: 324.9, z: -2619.6, y: 0.31, model: "models/place_텐즈힐121.glb", rotationDeg: -2, scaleRatio: 1.6224, terrain: "baked" }, // [텐즈힐]
+  { id: 1041, name: "서울숭신초등학교", floors: 1, type: "학교", x: 493, z: -2289, y: 0.85, model: "models/place_숭신초.glb", rotationDeg: 0, scaleRatio: 1.5912, terrain: "baked" }, // [텐즈힐]
+  { id: 1042, name: "청계열린교회", floors: 1, type: "교회", x: 358, z: -2668.2, y: 0.85, model: "models/place_청계열린교회.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [텐즈힐]
+  { id: 1043, name: "텐즈힐 정문", floors: 1, type: "기타", x: 639.2, z: -2581.8, y: 0.12, noLabel: true, model: "models/place_텐즈힐정문.glb", rotationDeg: 160.5, scaleRatio: 1.4352, terrain: "baked" }, // [텐즈힐]
+  { id: 1044, name: "텐즈힐 후문", floors: 1, type: "기타", x: 687.3, z: -2186.4, y: 0.12, noLabel: true, model: "models/place_텐즈힐후문.glb", rotationDeg: -5, scaleRatio: 1.4352, terrain: "baked" }, // [텐즈힐]
+  { id: 1045, name: "텐즈힐 1단지", floors: 1, type: "아파트", x: 530, z: -2400, y: 34, noLabel: true, model: "models/place_텐즈힐단지.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [텐즈힐]
+  { id: 1046, name: "텐즈힐 상가 간판", floors: 1, type: "기타", x: 530, z: -2400, y: 34, noLabel: true, model: "models/place_텐즈힐간판.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [텐즈힐]
 ];
 
 // 2026-11-21 갱신: 금호파크힐스 단지 주변(위 네 상수로 폭을 정하던 구간 중 old raw 기준
@@ -2318,10 +2344,8 @@ export const ROAD_SEGMENTS = [
   { a: [1894.2, -2930], b: [1897, -2993.9], width: 25, sidewalk: 15, lanes: 6 },
   { a: [-117.4, -2884.8], b: [-83, -2871.4], width: 15, sidewalk: 10 },
   { a: [-83, -2871.4], b: [299.1, -2722.9], width: 15, sidewalk: 10 },
-  { a: [299.1, -2722.9], b: [646.1, -2604], width: 15, sidewalk: 10 },
   { a: [646.1, -2604], b: [835.7, -2564.3], width: 15, curve: [745.4, -2560.8], sidewalk: 10 },
   { a: [807.9, -2132.4], b: [686.5, -2157.2], width: 25, sidewalk: 5, lanes: 6 },
-  { a: [686.5, -2157.2], b: [219.7, -2252.6], width: 25, sidewalk: 5, lanes: 6 },
   { a: [-82.7, -1846.1], b: [-252.1, -1886.1], width: 25, sidewalk: 15, lanes: 6 },
   { a: [-252.1, -1886.1], b: [-332.7, -1905.1], width: 25, sidewalk: 15, lanes: 6 },
   { a: [-332.7, -1905.1], b: [-627.9, -1931.8], width: 25, curve: [-476.2, -1942], sidewalk: 15, lanes: 6 },
@@ -13648,6 +13672,39 @@ export const ROAD_SEGMENTS = [
   { a: [-811.4, -2214.6], b: [-805, -2388.1], width: 10, curve: [-826, -2296.9], sidewalk: 5, lanes: 3 },
   { a: [-805, -2388.1], b: [-878.1, -2376.7], width: 25, curve: [-844.1, -2383.2], sidewalk: 5, lanes: 6 },
   { a: [-5047.5, 3548], b: [-4965.2, 3634.1], width: 26 },
+  { a: [686.5, -2157.2], b: [304.9, -2235.2], width: 25, sidewalk: 5, lanes: 6 }, // [텐즈힐] 큰길을 단지 길 앞에서 나눔
+  { a: [304.9, -2235.2], b: [219.7, -2252.6], width: 25, sidewalk: 5, lanes: 6 }, // [텐즈힐] 큰길을 단지 길 앞에서 나눔
+  { a: [299.1, -2722.9], b: [399.6, -2688.5], width: 15, sidewalk: 10 }, // [텐즈힐] 큰길을 단지 길 앞에서 나눔
+  { a: [399.6, -2688.5], b: [646.1, -2604], width: 15, sidewalk: 10 }, // [텐즈힐] 큰길을 단지 길 앞에서 나눔
+  { a: [304.9, -2235.2], b: [310.6, -2289.7], width: 11, curve: [307.8, -2272.4], sidewalk: 4, lanes: 2, signalA: false, crosswalkB: false, signalB: false }, // [텐즈힐] 텐즈힐 서쪽길 남
+  { a: [310.6, -2289.7], b: [316.7, -2326.4], width: 11, curve: [313.5, -2306.9], sidewalk: 4, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [텐즈힐] 텐즈힐 서쪽길 남
+  { a: [316.7, -2326.4], b: [322.8, -2365.4], width: 11, curve: [319.9, -2345.9], sidewalk: 4, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [텐즈힐] 텐즈힐 서쪽길 남
+  { a: [322.8, -2365.4], b: [328.6, -2404.3], width: 11, curve: [325.7, -2384.9], sidewalk: 4, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [텐즈힐] 텐즈힐 서쪽길 남
+  { a: [328.6, -2404.3], b: [333.8, -2440.5], width: 11, curve: [331.5, -2423.8], sidewalk: 4, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [텐즈힐] 텐즈힐 서쪽길 남
+  { a: [333.8, -2440.5], b: [337.9, -2469.8], width: 11, curve: [336.2, -2457.2], sidewalk: 4, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [텐즈힐] 텐즈힐 서쪽길 남
+  { a: [337.9, -2469.8], b: [342.5, -2496.2], width: 11, curve: [339.6, -2482.3], sidewalk: 4, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [텐즈힐] 텐즈힐 서쪽길 남
+  { a: [342.5, -2496.2], b: [349.1, -2524], width: 11, curve: [345.4, -2510.1], sidewalk: 4, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [텐즈힐] 텐즈힐 서쪽길 남
+  { a: [349.1, -2524], b: [356.5, -2550.4], width: 11, curve: [352.8, -2537.9], sidewalk: 4, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [텐즈힐] 텐즈힐 서쪽길 남
+  { a: [356.5, -2550.4], b: [366.5, -2583.5], width: 11, curve: [360.2, -2563], sidewalk: 4, lanes: 2, crosswalkA: false, signalA: false, signalB: false }, // [텐즈힐] 텐즈힐 서쪽길 남
+  { a: [366.5, -2583.5], b: [378.7, -2620.8], width: 11, curve: [374.4, -2606.3], sidewalk: 4, lanes: 2, signalA: false, crosswalkB: false, signalB: false }, // [텐즈힐] 텐즈힐 서쪽길 북
+  { a: [378.7, -2620.8], b: [386.7, -2647.8], width: 11, curve: [383, -2635.3], sidewalk: 4, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [텐즈힐] 텐즈힐 서쪽길 북
+  { a: [386.7, -2647.8], b: [399.6, -2688.5], width: 11, curve: [390.4, -2660.3], sidewalk: 4, lanes: 2, crosswalkA: false, signalA: false, signalB: false }, // [텐즈힐] 텐즈힐 서쪽길 북
+  { a: [366.5, -2583.5], b: [425.7, -2565.8], width: 9.5, curve: [403.3, -2572.8], sidewalk: 3.4, lanes: 2, signalA: false, crosswalkB: false, signalB: false }, // [텐즈힐] 텐즈힐 가운뎃길
+  { a: [425.7, -2565.8], b: [470.4, -2551.7], width: 9.5, curve: [448, -2558.7], sidewalk: 3.4, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [텐즈힐] 텐즈힐 가운뎃길
+  { a: [470.4, -2551.7], b: [515, -2537.9], width: 9.5, curve: [492.7, -2544.7], sidewalk: 3.4, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [텐즈힐] 텐즈힐 가운뎃길
+  { a: [515, -2537.9], b: [556.9, -2524.9], width: 9.5, curve: [537.4, -2531.1], sidewalk: 3.4, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [텐즈힐] 텐즈힐 가운뎃길
+  { a: [556.9, -2524.9], b: [609.4, -2508.6], width: 9.5, curve: [576.5, -2518.8], sidewalk: 3.4, lanes: 2, crosswalkA: false, signalA: false, signalB: false }, // [텐즈힐] 텐즈힐 가운뎃길
+  { a: [609.4, -2508.6], b: [656.1, -2492.9], width: 9.5, curve: [640.7, -2497.9], sidewalk: 3.4, lanes: 2, signalA: false, crosswalkB: false, signalB: false }, // [텐즈힐] 텐즈힐 가운뎃길 동
+  { a: [656.1, -2492.9], b: [704.4, -2477.1], width: 9.5, curve: [671.4, -2487.8], sidewalk: 3.4, lanes: 2, crosswalkA: false, signalA: false, signalB: false }, // [텐즈힐] 텐즈힐 가운뎃길 동
+  { a: [646.1, -2604], b: [625.6, -2550.9], width: 14, curve: [631.6, -2566.5], sidewalk: 4, lanes: 3, signalA: false, crosswalkB: false, signalB: false }, // [텐즈힐] 텐즈힐 정문길
+  { a: [625.6, -2550.9], b: [609.4, -2508.6], width: 14, curve: [619.7, -2535.3], sidewalk: 4, lanes: 3, crosswalkA: false, signalA: false, signalB: false }, // [텐즈힐] 텐즈힐 정문길
+  { a: [704.4, -2477.1], b: [701.6, -2425.3], width: 10, curve: [703.1, -2444.8], sidewalk: 4, lanes: 2, signalA: false, crosswalkB: false, signalB: false }, // [텐즈힐] 텐즈힐 동쪽길
+  { a: [701.6, -2425.3], b: [698.9, -2386.3], width: 10, curve: [700.1, -2405.8], sidewalk: 4, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [텐즈힐] 텐즈힐 동쪽길
+  { a: [698.9, -2386.3], b: [696.4, -2347.4], width: 10, curve: [697.6, -2366.8], sidewalk: 4, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [텐즈힐] 텐즈힐 동쪽길
+  { a: [696.4, -2347.4], b: [694, -2308.4], width: 10, curve: [695.2, -2327.9], sidewalk: 4, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [텐즈힐] 텐즈힐 동쪽길
+  { a: [694, -2308.4], b: [691.5, -2269.4], width: 10, curve: [692.7, -2288.9], sidewalk: 4, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [텐즈힐] 텐즈힐 동쪽길
+  { a: [691.5, -2269.4], b: [689.1, -2230.4], width: 10, curve: [690.3, -2249.9], sidewalk: 4, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [텐즈힐] 텐즈힐 동쪽길
+  { a: [689.1, -2230.4], b: [686.5, -2157.2], width: 10, curve: [687.9, -2211], sidewalk: 4, lanes: 2, crosswalkA: false, signalA: false, signalB: false }, // [텐즈힐] 텐즈힐 동쪽길
 ];
 
 // ── 가로수(TREES) ──
@@ -15368,6 +15425,10 @@ export const FILL_ZONES = [
   { name: "청계벽산아파트", style: "empty", pts: [[856, -2550.7], [857.9, -2572.1], [951, -2572.8], [992.1, -2574.4], [1031.6, -2583], [1058.6, -2596.1], [1087.5, -2608.6], [1123.7, -2621.1], [1130.3, -2629], [1143.5, -2636.9], [1161.2, -2643.5], [1173.1, -2600.1], [1186.2, -2584.6], [1219.1, -2552.4], [1239.5, -2534.3], [1265.2, -2509.6], [1278.3, -2491.5], [1286.5, -2433.9], [1292.1, -2404.3], [1265.2, -2387.9], [1250.4, -2379.7], [1230.6, -2379], [1219.1, -2374.7], [1209.9, -2353.4], [1193.5, -2353.4], [1182.9, -2377], [1155, -2361.6], [1126.3, -2359.3], [1120.4, -2346.1], [1105.6, -2347.8], [1018.5, -2328], [965.8, -2311.2], [909.9, -2300.7], [858.9, -2286.9], [846.1, -2293.5], [850.7, -2395.5], [844.8, -2400.7], [844.8, -2441.5], [854, -2448.1]] },
   { name: "신금호파크자이·금호중앙교회", style: "empty", pts: [[-960.3, 28.1], [-956, 127.5], [-916.1, 159.7], [-872.9, 174.6], [-817, 147.6], [-814.7, 148], [-813.3, 149.9], [-812.9, 162.8], [-762.1, 140.4], [-702.3, 133.8], [-704.4, 82.8], [-706.8, 82.4], [-708.3, 80.3], [-707.7, 66.7], [-700.4, 48.4], [-680.1, 18.1], [-672.5, -34.7], [-672.1, -49.8], [-669, -61.2], [-663.1, -71.5], [-638.5, -104.5], [-623.6, -113.7], [-596.9, -125.3], [-593.7, -131.3], [-596.1, -158.4], [-600.2, -170], [-600.3, -257.8], [-601.4, -278.8], [-602.9, -281.9], [-607.4, -315.2], [-611.8, -331.5], [-624.5, -366.7], [-628.6, -373.4], [-654.8, -372.7], [-711.3, -357.4], [-740.9, -360.8], [-768.1, -366.6], [-801.5, -359.2], [-830, -343.9], [-840.6, -330.8], [-842.9, -330.9], [-844.4, -332.7], [-844.5, -342.2], [-921.4, -248.8], [-925.3, -77]] },
   { name: "래미안금호하이리버·금동어린이공원", style: "empty", pts: [[-129, 614.8], [-128.6, 616.9], [-122.5, 622.3], [-110.8, 629.6], [-69.5, 641.6], [-45.7, 651.5], [15.1, 688.1], [37.8, 699.4], [93.9, 723.8], [109.4, 732.6], [124.7, 743.9], [137.6, 757.7], [147.3, 776.3], [151.6, 796.8], [151.6, 830.9], [153.1, 842.6], [157.6, 853.8], [168.4, 868.2], [196.5, 859.8], [230, 856.9], [230.5, 832.5], [229.4, 811], [227.2, 790.4], [222.4, 764.1], [213.5, 733.2], [187.3, 668.1], [170.4, 616], [163, 585.9], [156.5, 548.6], [128.3, 419.3], [22.7, 338.3], [-19.5, 314.3], [-22.2, 315.9], [-23.3, 347.5], [-25.6, 372.3], [-32.9, 407.1], [-81.1, 497.5]] },
+  { name: "텐즈힐 1단지", style: "empty", pts: [[602, -2520.3], [628.8, -2589.7], [628.2, -2591.5], [404.7, -2668.2], [402.9, -2667.6], [378.8, -2590.1], [379.3, -2588.4], [600.4, -2519.9]] }, // [텐즈힐]
+  { name: "텐즈힐 1단지", style: "empty", pts: [[296.5, -2255.3], [333.7, -2500.7], [348.1, -2555.4], [384.8, -2673.9], [383.7, -2675.4], [304.2, -2702.6], [302.6, -2701.5], [235, -2493.7], [233.6, -2268.5], [234.8, -2267.4]] }, // [텐즈힐]
+  { name: "텐즈힐 1단지", style: "empty", pts: [[677.5, -2177.5], [694.8, -2471.4], [614.3, -2498.3], [605.5, -2498.3], [599.4, -2503.2], [414.7, -2560.7], [373.3, -2572.3], [358.3, -2521.6], [349.5, -2482.2], [319.5, -2285], [316.2, -2251.1]] }, // [텐즈힐]
+  { name: "텐즈힐 1단지", style: "empty", pts: [[623.4, -2513], [703, -2486.1], [707.4, -2485.6], [711, -2483.2], [713.1, -2479.3], [711.6, -2440.6], [697.9, -2226.1], [696.1, -2173.7], [788.4, -2154.5], [789.4, -2155.9], [814.3, -2545.7], [769.6, -2550.2], [735.1, -2556.3], [692.1, -2567.9], [650.5, -2582.9]] }, // [텐즈힐]
 ];
 
 // ── 바닥 구역: 이 다각형 안은 바닥 재질이 바뀐다 ──────────────────────

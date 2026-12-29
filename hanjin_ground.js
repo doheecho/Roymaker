@@ -18,6 +18,7 @@ import { XI_GROUND as XG } from "./xi_ground_data.js?v=20270119a"; // 금호센�
 import { BYEOKSAN_GROUND as BY } from "./byeoksan_ground_data.js?v=20270119a"; // 금호동 벽산아파트(도로로 나뉜 블록들 + 단지 안 도로 둘레)
 import { HIRIVER_GROUND as HR } from "./hiriver_ground_data.js?v=20270119a"; // 래미안금호하이리버·금동어린이공원(부지 안쪽 + 무수막길 둘레)
 import { XIPARK_GROUND as XP } from "./xipark_ground_data.js?v=20270119a"; // 신금호파크자이(부지 안쪽 + 매봉18길·금호산15가길 둘레)
+import { TENSHILL_GROUND as TS } from "./tenshill_ground_data.js?v=20270120a"; // 텐즈힐 1단지(길로 나뉜 네 블록 + 단지 길 둘레)
 import { GEUMBUK_GROUND as B } from "./geumbuk_ground_data.js?v=20261225g"; // 금북초 블록
 import { GEUMHO_GROUND as GH } from "./geumho_ground_data.js?v=20270119a"; // 금호초·열린금호교육문화관 블록(부지 안쪽 + 금호산길·금호산12길 둘레)
 import { BANYAN_BOX, banyanInside, banyanGroundY, banyanRegion } from "./banyan_ground.js?v=20261225a"; // 반얀트리 서울 둘레(비탈·길 높이)
@@ -39,7 +40,7 @@ try {
 } catch (e) { console.warn("[한진타운] 둘레 땅 데이터를 못 읽어 원래 지형을 쓴다", e); O = null; }
 
 // 둘레는 게임 지형 그대로 두고 안쪽 땅만 내리는 단지들
-const INNER_DATA = [["행당대림", DAELIM_GROUND], ["극동미라주", KUKDONG_GROUND], ["청계벽산", CHEONGGYE_GROUND], ["N서울타워", N], ["신라호텔", SL], ["금호센트럴자이", XG], ["금호벽산", BY], ["신금호파크자이", XP], ["래미안금호하이리버", HR]];
+const INNER_DATA = [["행당대림", DAELIM_GROUND], ["극동미라주", KUKDONG_GROUND], ["청계벽산", CHEONGGYE_GROUND], ["N서울타워", N], ["신라호텔", SL], ["금호센트럴자이", XG], ["금호벽산", BY], ["신금호파크자이", XP], ["래미안금호하이리버", HR], ["텐즈힐", TS]];
 const INNER = (await Promise.all(INNER_DATA.map(async ([name, E]) => {
   const [et, es, ec, ecols, erows] = E.i, [nt, ns, nc, ncols, nrows] = E.m, [gx, gz, gk] = E.fit;
   try {
@@ -124,6 +125,16 @@ const hrO = (x, z) => bil(HRO, hrcols, hrrows, (x - hrx) / hrc, (z - hrz) / hrc)
 const hrY = (x, z, base, w) => base + (hrO(x, z) - base) * w;
 const hrRegion = (x, z) => (hrW(x, z) <= 0.02 || INNER.some((t) => t.inside(x, z)) ? null : -18000 - Math.round((hrO(x, z) + 60) / 0.6));
 
+// 텐즈힐 1단지: 단지 안 길(서쪽길·가운뎃길·정문길·동쪽길) 폭 안은 길 높이, 멀어질수록 원래 지형(파크자이와 같은 방식)
+const [tsx, tsz, tsc, tscols, tsrows] = TS.o;
+let TSO = null, TSW = null;
+try { if (INNER.some((t) => t.name === "텐즈힐")) [TSO, TSW] = await Promise.all([grid(TS.O, tscols), grid(TS.W, tscols)]); } catch (e) { console.warn("[텐즈힐] 둘레 땅 데이터를 못 읽어 원래 지형을 쓴다", e); TSO = null; }
+const TS_BOX = TSO ? [tsx, tsz, tsx + (tscols - 1) * tsc, tsz + (tsrows - 1) * tsc] : null; // raw
+const tsW = (x, z) => (TS_BOX && x > TS_BOX[0] && x < TS_BOX[2] && z > TS_BOX[1] && z < TS_BOX[3] ? bil(TSW, tscols, tsrows, (x - tsx) / tsc, (z - tsz) / tsc) : 0);
+const tsO = (x, z) => bil(TSO, tscols, tsrows, (x - tsx) / tsc, (z - tsz) / tsc);
+const tsY = (x, z, base, w) => base + (tsO(x, z) - base) * w;
+const tsRegion = (x, z) => (tsW(x, z) <= 0.02 || INNER.some((t) => t.inside(x, z)) ? null : -19000 - Math.round((tsO(x, z) + 60) / 0.6));
+
 // 금북초 블록(place_금북초블록.glb): 둘레 안쪽 땅을 통째로 정한다(둘레 밖은 원래 지형 그대로)
 const [bx, bz, bc, bcols, brows] = B.o;
 let BG = null, BF = null;
@@ -161,7 +172,7 @@ export function geumbukInside(x, z) {
 const gbAt = (F, x, z) => bil(F, bcols, brows, (x - bx) / bc, (z - bz) / bc);
 // 땅 메시를 얼마나 잘게 나눌지 정하는 영역 번호: 둘레 근처는 옹벽처럼(-6), 안쪽은 높이 0.7m마다 다른 번호
 export function geumbukRegion(x, z) {
-  if (!geumbukInside(x, z)) return geumhoRegion(x, z) ?? banyanRegion(x, z) ?? hyattRegion(x, z) ?? shillaRegion(x, z) ?? xiRegion(x, z) ?? byRegion(x, z) ?? xpRegion(x, z) ?? hrRegion(x, z);
+  if (!geumbukInside(x, z)) return geumhoRegion(x, z) ?? banyanRegion(x, z) ?? hyattRegion(x, z) ?? shillaRegion(x, z) ?? xiRegion(x, z) ?? byRegion(x, z) ?? xpRegion(x, z) ?? hrRegion(x, z) ?? tsRegion(x, z);
   for (const [dx, dz] of [[2, 0], [-2, 0], [0, 2], [0, -2]]) if (!geumbukInside(x + dx, z + dz)) return -6;
   return -100 - Math.round((gbAt(BG, x, z) + 30) / 0.7);
 }
@@ -172,7 +183,7 @@ function bil(F, cols, rows, u, v) {
   return (F[i] * (1 - p) + F[i + 1] * p) * (1 - q) + (F[i + cols] * (1 - p) + F[i + cols + 1] * p) * q;
 }
 const HJ_BOX = O ? [ox, oz, ox + (ocols - 1) * oc, oz + (orows - 1) * oc] : null; // raw
-export const TOWN_BOXES = [HJ_BOX, ...INNER.map((t) => t.box), GB_BOX, NAMSAN_BOX, BANYAN_BOX, HYATT_BOX, SHILLA_BOX, XI_BOX, GHO_BOX, BY_BOX, XP_BOX, HR_BOX].filter(Boolean); // 단지별 네모(raw)
+export const TOWN_BOXES = [HJ_BOX, ...INNER.map((t) => t.box), GB_BOX, NAMSAN_BOX, BANYAN_BOX, HYATT_BOX, SHILLA_BOX, XI_BOX, GHO_BOX, BY_BOX, XP_BOX, HR_BOX, TS_BOX].filter(Boolean); // 단지별 네모(raw)
 export const HANJIN_EDGE = D.edge.map(([t, s]) => [fx + fk * t, fz + fk * s]); // 단지 둘레(raw)
 const bitAt = (B, x, z) => {
   if (!O) return false;
@@ -207,7 +218,7 @@ export function townEdgeHit(px, pz, qx, qz) {
 const inBox = (x, z) => O && x >= HJ_BOX[0] && x <= HJ_BOX[2] && z >= HJ_BOX[1] && z <= HJ_BOX[3];
 export function hanjinWeight(x, z) {
   if (innerAt(x, z) || geumbukInside(x, z) || inGeumho(x, z) || inNamsan(x, z) || banyanInside(x, z) || hyattInside(x, z) || inShilla(x, z)) return 1;
-  const xw = Math.max(xiW(x, z), ghW(x, z), byW(x, z), xpW(x, z), hrW(x, z));
+  const xw = Math.max(xiW(x, z), ghW(x, z), byW(x, z), xpW(x, z), hrW(x, z), tsW(x, z));
   if (xw > 0) return xw;
   if (!inBox(x, z)) return 0;
   return hanjinInside(x, z) ? 1 : bil(WT, ocols, orows, (x - ox) / oc, (z - oz) / oc);
@@ -229,6 +240,8 @@ export function hanjinOuterY(x, z, base) {
   if (pw > 0) return xpY(x, z, base, pw);
   const rw = hrW(x, z);
   if (rw > 0) return hrY(x, z, base, rw);
+  const tw = tsW(x, z);
+  if (tw > 0) return tsY(x, z, base, tw);
   if (!inBox(x, z)) return base;
   const u = (x - ox) / oc, v = (z - oz) / oc, w = bil(WT, ocols, orows, u, v);
   return w > 0 ? base + (bil(O, ocols, orows, u, v) - base) * w : base;
@@ -261,6 +274,8 @@ export function hanjinGroundY(x, z, base) {
   if (pw > 0) return xpY(x, z, base, pw);
   const rw = hrW(x, z);
   if (rw > 0) return hrY(x, z, base, rw);
+  const tw = tsW(x, z);
+  if (tw > 0) return tsY(x, z, base, tw);
   if (!inBox(x, z)) return base;
   if (hanjinInside(x, z)) return bil(I, icols, irows, ((x - fx) / fk - it) / ic, ((z - fz) / fk - is) / ic);
   // 단지 둘레선 안쪽인데 땅을 내리지 않은 좁은 띠(보도 가장자리): 땅이 단지 보도 위로 비치지 않게 조금만 낮춘다
