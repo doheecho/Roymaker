@@ -10,7 +10,7 @@ import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
 import { TOWN_LANES } from "./town_lanes.js?v=20270119a"; // 아파트 단지 안 차 길
-import * as MAP_DATA from "./map_data.js?v=20270120a";
+import * as MAP_DATA from "./map_data.js?v=20270120b";
 import { RIVERS, RIVER_BANK_ABOVE, RIVER_BED_BELOW } from "./river_data.js?v=20270119a";
 import { CG_PIECES, CG_PATHS } from "./cheonggye_data.js?v=20270119a"; // 청계천 산책로·화단·길가 땅
 import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D, isElevatedRoad, roadOneway } from "./road_markings.js?v=20270119a";
@@ -7032,7 +7032,7 @@ function buildSidewalkChains(conns) {
     const seen = new Set([i]);
     for (;;) {
       const l = link(cur, freeEnd);
-      if (!l || seen.has(l.j)) break;
+      if (!l || seen.has(l.j) || visited.has(l.j)) break;
       seen.add(l.j);
       cur = l.j;
       freeEnd = opp(l.jEnd);
@@ -7049,7 +7049,7 @@ function buildSidewalkChains(conns) {
       c = l.j;
       startEnd = l.jEnd;
     }
-    chains.push(members);
+    if (members.length) chains.push(members);
   });
   return chains;
 }
@@ -19410,20 +19410,47 @@ function findBusRoadPath(fromSeg, fromDir, fromS, target) {
   const key = (seg, dir) => `${seg}:${dir}`;
   const dist = new Map();
   const prev = new Map();
+  // 도로망이 넓어져(~12,000구간) 이진 최소 힙으로 O(E log V) 최단 경로를 구한다
   const pq = [];
+  const heapPush = (item) => {
+    let i = pq.length;
+    pq.push(item);
+    while (i > 0) {
+      const p = (i - 1) >> 1;
+      if (pq[p].cost <= item.cost) break;
+      pq[i] = pq[p];
+      i = p;
+    }
+    pq[i] = item;
+  };
+  const heapPop = () => {
+    const top = pq[0];
+    const last = pq.pop();
+    if (pq.length) {
+      let i = 0;
+      const n = pq.length;
+      while (true) {
+        let l = (i << 1) + 1, r = l + 1, s = -1;
+        if (l < n && pq[l].cost < last.cost) s = l;
+        if (r < n && pq[r].cost < (s === -1 ? last.cost : pq[s].cost)) s = r;
+        if (s === -1) break;
+        pq[i] = pq[s];
+        i = s;
+      }
+      pq[i] = last;
+    }
+    return top;
+  };
   const startK = key(fromSeg, fromDir);
   const startRem = fromDir > 0 ? Math.max(0, carRoads[fromSeg].L - fromS) : Math.max(0, fromS);
   dist.set(startK, startRem);
-  pq.push({ seg: fromSeg, dir: fromDir, cost: startRem });
+  heapPush({ seg: fromSeg, dir: fromDir, cost: startRem });
 
   const goalExact = key(target.seg, target.dir);
   let bestGoal = null, bestGoalCost = Infinity;
 
   while (pq.length) {
-    // 작은 그래프(~360 상태)라 선형 최소 선택이 빠르고 깔끔하다
-    let bi = 0;
-    for (let i = 1; i < pq.length; i++) if (pq[i].cost < pq[bi].cost) bi = i;
-    const cur = pq.splice(bi, 1)[0];
+    const cur = heapPop();
     const ck = key(cur.seg, cur.dir);
     if (cur.cost > dist.get(ck)) continue;
     if (cur.cost >= bestGoalCost) break;
@@ -19458,7 +19485,7 @@ function findBusRoadPath(fromSeg, fromDir, fromS, target) {
       if (nc < (dist.get(nk) ?? Infinity)) {
         dist.set(nk, nc);
         prev.set(nk, { from: ck, seg: ns.seg, dir: ns.dir });
-        pq.push({ seg: ns.seg, dir: ns.dir, cost: nc });
+        heapPush({ seg: ns.seg, dir: ns.dir, cost: nc });
       }
     }
   }
