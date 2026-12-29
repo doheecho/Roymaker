@@ -4231,6 +4231,14 @@
   "width": 69.996,
   "depth": 23.514
  },
+ "models/place_왕십리중앙교회.glb": {
+  "file": "img/skyview/place_왕십리중앙교회.webp",
+  "hash": "7544d63eee",
+  "minX": -16.26,
+  "minZ": -12.163,
+  "width": 32.667,
+  "depth": 24.417
+ },
  "models/place_왕십리풍림아이원114.glb": {
   "file": "img/skyview/place_왕십리풍림아이원114.webp",
   "hash": "b83518bd65",
@@ -4310,6 +4318,14 @@
   "minZ": -26,
   "width": 17.667,
   "depth": 60
+ },
+ "models/place_이암요양원.glb": {
+  "file": "img/skyview/place_이암요양원.webp",
+  "hash": "dc7a752c30",
+  "minX": -24.512,
+  "minZ": -11.846,
+  "width": 52.25,
+  "depth": 25.167
  },
  "models/place_이촌건널목_초소.glb": {
   "file": "img/skyview/place_이촌건널목_초소.webp",
@@ -5055,6 +5071,158 @@
   "width": 48.25,
   "depth": 46
  },
+ "models/place_텐즈힐201.glb": {
+  "file": "img/skyview/place_텐즈힐201.webp",
+  "hash": "70cb552298",
+  "minX": -25.096,
+  "minZ": -25.246,
+  "width": 50.25,
+  "depth": 49.167
+ },
+ "models/place_텐즈힐202.glb": {
+  "file": "img/skyview/place_텐즈힐202.webp",
+  "hash": "3f59c06736",
+  "minX": -25.096,
+  "minZ": -25.246,
+  "width": 50.25,
+  "depth": 49.167
+ },
+ "models/place_텐즈힐203.glb": {
+  "file": "img/skyview/place_텐즈힐203.webp",
+  "hash": "134012448d",
+  "minX": -25.096,
+  "minZ": -25.246,
+  "width": 50.25,
+  "depth": 49.167
+ },
+ "models/place_텐즈힐204.glb": {
+  "file": "img/skyview/place_텐즈힐204.webp",
+  "hash": "1ea5d15d79",
+  "minX": -25.993,
+  "minZ": -29.076,
+  "width": 52,
+  "depth": 52
+ },
+ "models/place_텐즈힐205.glb": {
+  "file": "img/skyview/place_텐즈힐205.webp",
+  "hash": "94c9f9c8cf",
+  "minX": -28.334,
+  "minZ": -28.949,
+  "width": 56.75,
+  "depth": 56.75
+ },
+ "models/place_텐즈힐206.glb": {
+  "file": "img/skyview/place_텐즈힐206.webp",
+  "hash": "83643ed624",
+  "minX": -27.078,
+  "minZ": -41.075,
+  "width": 54.718,
+  "depth": 75.311
+ },
+ "models/place_텐즈힐207.glb": {
+  "file": "img/skyview/place_텐즈힐207.webp",
+  "hash": "43c95283bb",
+  "minX": -29.449,
+  "minZ": -28.212,
+  "width": 53.667,
+  "depth": 53.25
+ },
+ "models/place_텐즈힐208.glb": {
+  "file": "img/skyview/place_텐즈힐208.webp",
+  "hash": "4fd95df35e",
+  "minX": -26.532,
+  "minZ": -22.149,
+  "width": 54.917,
+  "depth": 40.667
+ },
+ "models/place_텐즈힐209.glb": {
+  "file": "img/skyview/place_텐즈힐209.webp",
+  "hash": "ed84f54e6b",
+  "minX": -21.703,
+  "minZ": -29.407,
+  "width": 43.417,
+  "depth": 58.833
+ },
+ "models/place_텐즈힐210.glb": {
+  "file": "img/skyview/place_텐즈힐210.webp",
+  "hash": "c899cec6b3",
+  "minX": -28.614,
+  "minZ": -22.412,
+  "width": 58.25,
+  "depth": 41.833
+ },
+ "models/place_텐즈힐211.glb": {
+  "file": "img/skyview/place_텐즈힐211.webp",
+  "hash": "2fc0c31e1e",
+  "minX": -30.097,
+  "minZ": -25.383,
+  "width": 66.118,
+  "depth": 45.542
+ },
+ "models/place_텐즈힐212.glb": {
+  "file": "img/skyview/place_텐즈힐212.webp",
+  "hash": "6c6ff7de88",
+  "minX": -27.916,
+  "minZ": -28.738,
+  "width": 55.583,
+  "depth": 57.417
+ },
+ "models/place_텐즈힐213.glb": {
+  "file": "img/skyview/place_텐즈힐213.webp",
+  "hash": "c616af3614",
+  "minX": -32.333,
+  "minZ": -33.187,
+  "width": 63.721,
+  "depth": 65.954
+ },
+ "models/place_텐즈힐214.glb": {
+  "file": "img/skyview/place_텐즈힐214.webp",
+  "hash": "fdede6597e",
+  "minX": -25.932,
+  "minZ": -48.49,
+  "width": 51.12,
+  "depth": 100.153
+ },
+ "models/place_텐즈힐2간판.glb": {
+  "file": "img/skyview/place_텐즈힐2간판.webp",
+  "hash": "bbc64502ba",
+  "minX": -96.22,
+  "minZ": -181.972,
+  "width": 224.17,
+  "depth": 295.812
+ },
+ "models/place_텐즈힐2단지.glb": {
+  "file": "img/skyview/place_텐즈힐2단지.webp",
+  "hash": "fe0553e2e1",
+  "minX": -98.644,
+  "minZ": -189.808,
+  "width": 243.239,
+  "depth": 374.363
+ },
+ "models/place_텐즈힐2정문.glb": {
+  "file": "img/skyview/place_텐즈힐2정문.webp",
+  "hash": "873232e99a",
+  "minX": -16.142,
+  "minZ": -13.684,
+  "width": 30.5,
+  "depth": 18.583
+ },
+ "models/place_텐즈힐2주민센터.glb": {
+  "file": "img/skyview/place_텐즈힐2주민센터.webp",
+  "hash": "34162cff6c",
+  "minX": -14.835,
+  "minZ": -22.166,
+  "width": 29.667,
+  "depth": 50.167
+ },
+ "models/place_텐즈힐2후문.glb": {
+  "file": "img/skyview/place_텐즈힐2후문.webp",
+  "hash": "d8a4f52818",
+  "minX": -15.799,
+  "minZ": -3.691,
+  "width": 26.083,
+  "depth": 5.583
+ },
  "models/place_텐즈힐간판.glb": {
   "file": "img/skyview/place_텐즈힐간판.webp",
   "hash": "f85d84bc86",
@@ -5065,11 +5233,11 @@
  },
  "models/place_텐즈힐단지.glb": {
   "file": "img/skyview/place_텐즈힐단지.webp",
-  "hash": "84a514832c",
+  "hash": "7f0528e9a9",
   "minX": -190.442,
-  "minZ": -193.962,
-  "width": 372.767,
-  "depth": 351.411
+  "minZ": -193.966,
+  "width": 372.764,
+  "depth": 351.408
  },
  "models/place_텐즈힐정문.glb": {
   "file": "img/skyview/place_텐즈힐정문.webp",
