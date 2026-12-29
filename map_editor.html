@@ -4855,7 +4855,7 @@
     panelTitle.textContent = !selected ? "편집 패널" : selected.kind === "place" ? `🏢 ${selected.ref.name}` : selected.kind === "road" ? "🛣️ 도로" : selected.kind === "park" ? "🌳 공원" : selected.kind === "parkpoly" ? "🌳 공원 구역(다각형)" : selected.kind === "crosswalk" ? "🚦 횡단보도·신호등" : selected.kind === "fence" ? "🧱 울타리" : selected.kind === "terrain" ? "⛰ 지형 높이" : selected.kind === "shape" ? "⛰ 평지·경사 구역" : selected.kind === "izone" ? "⭕ 교차로 구역" : selected.kind === "apt" ? "🅿️ 아파트 단지(지상)" : selected.kind === "fillzone" ? (selected.ref.zone.style === "area" ? "📛 구역 이름(도착 알림)" : "🏘️ 자동 주택가 구역") : selected.kind === "groundzone" ? "🏯 바닥 구역" : selected.kind === "water" ? "💧 강(물)" : selected.kind === "rail" ? "🚆 선로" : "🌲 나무";
     panelBody.innerHTML = "";
     if (!selected) {
-      panelBody.innerHTML = '<p class="empty">건물(원)·도로(선)·공원(초록 네모)·나무(초록 점)·신호등(파란 점)·울타리(하늘색 선)·구역을 클릭해서 선택하세요.<br><br><b>조작</b><br>· 휠 = 확대/축소 · 빈 곳 끌기 또는 오른쪽(가운데) 버튼 끌기 = 지도 이동<br>· Delete = 선택한 항목 바로 삭제 · Ctrl+Z / Ctrl+Y = 되돌리기·다시 실행<br>· 도로 선택 후 <b>F4 누른 채 다른 도로 클릭</b> = 도로 서식 복사<br>· Esc = 도구 끄기 → 한 번 더 누르면 선택 해제<br>· 아래 도구 막대: 1 도로 · 2 지형 · 3 건물 · 4 자연 · 5 울타리<br><br><b>구역 높이</b><br>· 구역을 고르면 가운데 초록 ↕ 손잡이 — 위아래로 끌면 높이가 바뀌어요(Shift = 미세)<br>· 꼭짓점 위에서 휠 = 그 꼭짓점 높이 ±0.1m(Shift ±1m)</p>';
+      panelBody.innerHTML = '<p class="empty">건물(원)·도로(선)·공원(초록 네모)·나무(초록 점)·신호등(파란 점)·울타리(하늘색 선)·구역을 클릭해서 선택하세요.<br><br><b>조작</b><br>· 휠 = 확대/축소 · 빈 곳 끌기 또는 오른쪽(가운데) 버튼 끌기 = 지도 이동<br>· Delete = 선택한 항목 바로 삭제 · Ctrl+Z / Ctrl+Y = 되돌리기·다시 실행<br>· 버스정류장·지하철역 선택 후 <b>F3</b> = 도로 위치 자동 맞춤 (<b>Shift+F3</b> = 반대편)<br>· 도로 선택 후 <b>F4 누른 채 다른 도로 클릭</b> = 도로 서식 복사<br>· Esc = 도구 끄기 → 한 번 더 누르면 선택 해제<br>· 아래 도구 막대: 1 도로 · 2 지형 · 3 건물 · 4 자연 · 5 울타리<br><br><b>구역 높이</b><br>· 구역을 고르면 가운데 초록 ↕ 손잡이 — 위아래로 끌면 높이가 바뀌어요(Shift = 미세)<br>· 꼭짓점 위에서 휠 = 그 꼭짓점 높이 ±0.1m(Shift ±1m)</p>';
       return;
     }
     if (selected.kind === "place") {
@@ -4917,12 +4917,12 @@
         swRow.style.cssText = "display:flex;gap:6px;flex-wrap:wrap;margin-top:4px;";
         const swSnap = document.createElement("button");
         swSnap.type = "button";
-        swSnap.textContent = "🚇 위치 맞추기";
+        swSnap.textContent = "🚇 위치 맞추기 (F3)";
         swSnap.style.cssText = "flex:1;padding:7px 10px;border-radius:6px;border:1px solid #8a5fa0;background:#7a4f92;color:#fff;font-size:13px;font-weight:600;cursor:pointer;";
         swSnap.addEventListener("click", () => alignSubwayToRoad(place, { flip: false }));
         const swFlip = document.createElement("button");
         swFlip.type = "button";
-        swFlip.textContent = "⇄ 반대편";
+        swFlip.textContent = "⇄ 반대편 (Shift+F3)";
         swFlip.style.cssText = "padding:7px 10px;border-radius:6px;border:1px solid #4a4f5b;background:#3a3f4b;color:#e8eaf0;font-size:13px;cursor:pointer;";
         swFlip.addEventListener("click", () => alignSubwayToRoad(place, { flip: true }));
         swRow.appendChild(swSnap);
@@ -4968,12 +4968,12 @@
         alignRow.style.cssText = "display:flex;gap:6px;flex-wrap:wrap;margin-top:4px;";
         const snapBtn = document.createElement("button");
         snapBtn.type = "button";
-        snapBtn.textContent = "🚏 위치 맞추기";
+        snapBtn.textContent = "🚏 위치 맞추기 (F3)";
         snapBtn.style.cssText = "flex:1;padding:7px 10px;border-radius:6px;border:1px solid #3f9a52;background:#2f7a3f;color:#fff;font-size:13px;font-weight:600;cursor:pointer;";
         snapBtn.addEventListener("click", () => alignBusStopToRoad(place, { flip: false }));
         const flipBtn = document.createElement("button");
         flipBtn.type = "button";
-        flipBtn.textContent = "⇄ 반대편";
+        flipBtn.textContent = "⇄ 반대편 (Shift+F3)";
         flipBtn.style.cssText = "padding:7px 10px;border-radius:6px;border:1px solid #4a4f5b;background:#3a3f4b;color:#e8eaf0;font-size:13px;cursor:pointer;";
         flipBtn.addEventListener("click", () => alignBusStopToRoad(place, { flip: true }));
         alignRow.appendChild(snapBtn);
@@ -9577,6 +9577,21 @@
         return;
       }
       return;
+    }
+
+    // F3 = 선택한 버스정류장·지하철역 도로 위치 자동 맞춤 (Shift+F3 = 도로 반대편으로 이동)
+    if (!ev.altKey && (ev.key === "F3" || code === "F3")) {
+      if (document.activeElement?.id !== "searchInput" && mode === "select" && selected && selected.kind === "place" && selected.ref) {
+        const pl = selected.ref;
+        if (pl.type === "버스정류장" || pl.type === "지하철역") {
+          ev.preventDefault();
+          ev.stopPropagation();
+          if (editing && document.activeElement?.closest?.("#panelBody")) document.activeElement.blur();
+          if (pl.type === "버스정류장") alignBusStopToRoad(pl, { flip: !!ev.shiftKey });
+          else alignSubwayToRoad(pl, { flip: !!ev.shiftKey });
+          return;
+        }
+      }
     }
 
     if (ev.altKey || editing) return;
