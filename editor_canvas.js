@@ -693,9 +693,13 @@ export function createEditorCanvas(cfg) {
     return c;
   }
 
-  function layerAllowed(filter, layer) {
-    if (!filter || filter === "all") return true;
-    if (filter === "place") return layer === "place" || layer === "apt";
+  function layerAllowed(filter, layer, st) {
+    if (!filter || filter === "all") {
+      if (layer === "place" && st && st.showPlaces === false) return false;
+      if (layer === "zone" && st && st.showZones === false) return false;
+      if (layer === "shape" && st && st.showShapes === false) return false;
+      return true;
+    }
     return filter === layer;
   }
 
@@ -825,7 +829,7 @@ export function createEditorCanvas(cfg) {
     }
 
     // 4. 공원(사각형 + 다각형)
-    if (layerAllowed(filter, "nature")) {
+    if (layerAllowed(filter, "nature", st)) {
       for (let i = 0; i < lists.parkNodes.length; i++) {
         const node = lists.parkNodes[i];
         const b = node._box;
@@ -866,7 +870,7 @@ export function createEditorCanvas(cfg) {
     }
 
     // 5. 수동 강(WATERS)
-    if (layerAllowed(filter, "nature") && lists.waterNodes.length) {
+    if (layerAllowed(filter, "nature", st) && lists.waterNodes.length) {
       for (let i = 0; i < lists.waterNodes.length; i++) {
         const node = lists.waterNodes[i];
         const b = node._box;
@@ -932,7 +936,7 @@ export function createEditorCanvas(cfg) {
     }
 
     // 7. 아파트·빌라 단지(APT_COMPLEXES)
-    if (layerAllowed(filter, "apt") && lists.aptNodes.length) {
+    if (layerAllowed(filter, "zone", st) && lists.aptNodes.length) {
       for (let i = 0; i < lists.aptNodes.length; i++) {
         const node = lists.aptNodes[i];
         const b = node._box;
@@ -983,7 +987,7 @@ export function createEditorCanvas(cfg) {
     }
 
     // 9. 도로(보도 + 표면 + 차선 + 정지선/횡단보도 + 신호등)
-    if (layerAllowed(filter, "road")) {
+    if (layerAllowed(filter, "road", st)) {
       roadGrid.queryRect(qx0, qy0, qx1, qy1, visRoads);
       // 9a. 보도(색·폭 배치 stroke)·다리/고가 표시·울타리·주택대
       ctx.save();
@@ -1268,10 +1272,42 @@ export function createEditorCanvas(cfg) {
         }
       }
       ctx.restore();
+
+      // 9e. 도로 병합 모드에서 선택된 도로 하이라이트 + 순번 배지
+      if (st.mergeRoadNodes && st.mergeRoadNodes.length) {
+        ctx.save();
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        for (let i = 0; i < st.mergeRoadNodes.length; i++) {
+          const node = st.mergeRoadNodes[i];
+          const c = node && node._c;
+          if (!c || !c.pts || c.pts.length < 2) continue;
+          ctx.strokeStyle = "rgba(0, 232, 255, 0.92)";
+          ctx.lineWidth = Math.max(c.widthPx + 6 / zoom, 10 / zoom);
+          strokePolyline(ctx, c.pts);
+          ctx.strokeStyle = "#fff59d";
+          ctx.lineWidth = Math.max(3 / zoom, 2);
+          ctx.setLineDash([8 / zoom, 4 / zoom]);
+          strokePolyline(ctx, c.pts);
+          ctx.setLineDash([]);
+          const mid = c.pts[c.pts.length >> 1];
+          const br = 11 * iconK;
+          ctx.fillStyle = "#0088cc";
+          ctx.strokeStyle = "#ffffff";
+          ctx.lineWidth = 2 * iconK;
+          ctx.beginPath();
+          ctx.arc(mid[0], mid[1], br, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.font = `700 ${(12 * iconK).toFixed(2)}px sans-serif`;
+          drawOutlinedText(ctx, String(i + 1), mid[0], mid[1] + 0.5 * iconK, "#ffffff", "#003d5c", 2 * iconK);
+        }
+        ctx.restore();
+      }
     }
 
     // 10. 선로(RAILWAYS)
-    if (layerAllowed(filter, "road") && lists.railNodes.length) {
+    if (layerAllowed(filter, "rail", st) && lists.railNodes.length) {
       const pxPerM = 1 / SCALE;
       for (let i = 0; i < lists.railNodes.length; i++) {
         const node = lists.railNodes[i];
@@ -1314,7 +1350,7 @@ export function createEditorCanvas(cfg) {
     }
 
     // 11. 교차로 구역(INTERSECTION_ZONES)
-    if (layerAllowed(filter, "road") && lists.izoneNodes.length) {
+    if (layerAllowed(filter, "zone", st) && lists.izoneNodes.length) {
       for (let i = 0; i < lists.izoneNodes.length; i++) {
         const node = lists.izoneNodes[i];
         const b = node._box, c = node._c;
@@ -1346,7 +1382,7 @@ export function createEditorCanvas(cfg) {
     }
 
     // 12. 스카이뷰(화면 안 건물만 지연 로드 · 그리기)
-    if (st.showSky && zoom >= 0.04 && layerAllowed(filter, "place")) {
+    if (st.showSky && zoom >= 0.04 && layerAllowed(filter, "place", st)) {
       skyGrid.queryRect(qx0, qy0, qx1, qy1, visSkies);
       if (visSkies.length) {
         const zd = zoom * dpr, tx0 = -camX * zd, ty0 = -camY * zd;
@@ -1369,7 +1405,7 @@ export function createEditorCanvas(cfg) {
     }
 
     // 13. 바닥 구역(GROUND_ZONES)
-    if (layerAllowed(filter, "apt") && lists.groundZoneNodes.length) {
+    if (layerAllowed(filter, "zone", st) && lists.groundZoneNodes.length) {
       for (let i = 0; i < lists.groundZoneNodes.length; i++) {
         const node = lists.groundZoneNodes[i];
         const b = node._box, c = node._c;
@@ -1396,7 +1432,7 @@ export function createEditorCanvas(cfg) {
     }
 
     // 14. 자동 주택가 구역(FILL_ZONES)
-    if (layerAllowed(filter, "apt") && lists.fillZoneNodes.length) {
+    if (layerAllowed(filter, "zone", st) && lists.fillZoneNodes.length) {
       for (let i = 0; i < lists.fillZoneNodes.length; i++) {
         const node = lists.fillZoneNodes[i];
         const b = node._box, c = node._c;
@@ -1439,7 +1475,7 @@ export function createEditorCanvas(cfg) {
     }
 
     // 15. 평지·경사 구역(TERRAIN_SHAPES, 1,439개 → 뷰포트 컬링!)
-    if (layerAllowed(filter, "shape")) {
+    if (layerAllowed(filter, "shape", st)) {
       shapeGrid.queryRect(qx0, qy0, qx1, qy1, visShapes);
       for (let i = 0; i < visShapes.length; i++) {
         const node = visShapes[i];
@@ -1466,7 +1502,7 @@ export function createEditorCanvas(cfg) {
     }
 
     // 16. 울타리(FENCES)
-    if (layerAllowed(filter, "fence") && lists.fenceNodes.length) {
+    if (layerAllowed(filter, "fence", st) && lists.fenceNodes.length) {
       for (let i = 0; i < lists.fenceNodes.length; i++) {
         const node = lists.fenceNodes[i];
         const b = node._box;
@@ -1526,7 +1562,7 @@ export function createEditorCanvas(cfg) {
     }
 
     // 17. 구 지형 높이 구역·점(TERRAIN_ZONES · TERRAIN_POINTS)
-    if (st.terrainUiVisible) {
+    if (st.terrainUiVisible && (!filter || filter === "all" || filter === "shape")) {
       for (let i = 0; i < lists.TERRAIN_ZONES.length; i++) {
         const zn = lists.TERRAIN_ZONES[i];
         const pts = zn.poly.map(([x, z]) => rawToPx(x, z));
@@ -1558,7 +1594,7 @@ export function createEditorCanvas(cfg) {
     }
 
     // 18. 나무(TREES, 1,082개 → 뷰포트 컬링!)
-    if (layerAllowed(filter, "nature") && zoom >= 0.06) {
+    if (layerAllowed(filter, "nature", st) && zoom >= 0.06) {
       treeGrid.queryRect(qx0, qy0, qx1, qy1, visTrees);
       const rTree = 5 * iconK;
       ctx.fillStyle = "#2f7a2a";
@@ -1585,8 +1621,8 @@ export function createEditorCanvas(cfg) {
       }
     }
 
-    // 19. 건물 마커 & 라벨(PLACES, 564개 → 뷰포트 컬링!)
-    if (layerAllowed(filter, "place")) {
+    // 19. 건물 마커 & 라벨(PLACES, 뷰포트 컬링!)
+    if (layerAllowed(filter, "place", st)) {
       placeGrid.queryRect(qx0, qy0, qx1, qy1, visPlaces);
       const rDot = 8 * iconK;
       for (let i = 0; i < visPlaces.length; i++) {
@@ -1622,8 +1658,8 @@ export function createEditorCanvas(cfg) {
       }
     }
 
-    // 20. 길 중간 횡단보도·신호등(CROSSWALKS)
-    if (layerAllowed(filter, "road") && lists.crossNodes.length) {
+    // 20. 길 중간 횡단보도·신호등(CROSSWALKS — 전체 보기에서만 표시, 도로만 보기에서는 도로 클릭 방해 안 함)
+    if (layerAllowed(filter, "crosswalk", st) && lists.crossNodes.length) {
       const cwK = Math.max(iconK, (COARSE ? 12 : 8) / zoom / 9);
       for (let i = 0; i < lists.crossNodes.length; i++) {
         const node = lists.crossNodes[i];
@@ -1665,18 +1701,18 @@ export function createEditorCanvas(cfg) {
 
   // ── 고속 공간 격자 기반 히트 테스트 (상위 레이어 → 하위 레이어 순) ──
   const hitBuf = [];
-  function hitTest(px, py) {
+  function hitTest(px, py, filterOverride = null) {
     ensureGrids();
     const { zoom } = getCamera();
     const st = getState();
     const lists = getLists();
-    const filter = st.activeLayerFilter;
+    const filter = filterOverride || st.activeLayerFilter;
     const sel = st.selected;
     const iconK = Math.min(1, 1 / zoom);
     const touchR = COARSE ? 22 : 12;
 
     // 1. 길 중간 횡단보도
-    if (layerAllowed(filter, "road") && lists.crossNodes.length) {
+    if (layerAllowed(filter, "crosswalk", st) && lists.crossNodes.length) {
       const r = Math.max(15 * iconK, touchR / zoom);
       const r2 = r * r;
       for (let i = lists.crossNodes.length - 1; i >= 0; i--) {
@@ -1688,7 +1724,7 @@ export function createEditorCanvas(cfg) {
     }
 
     // 2. 건물 마커 (점 + 라벨)
-    if (layerAllowed(filter, "place")) {
+    if (layerAllowed(filter, "place", st)) {
       const r = Math.max(14 * iconK, (COARSE ? 22 : 14) / zoom);
       const r2 = r * r;
       const lblReach = st.showLabels && zoom >= 0.10 ? Math.max(r * 2, 260 * iconK) : r * 2;
@@ -1716,7 +1752,7 @@ export function createEditorCanvas(cfg) {
     }
 
     // 3. 나무
-    if (layerAllowed(filter, "nature") && zoom >= 0.06) {
+    if (layerAllowed(filter, "nature", st) && zoom >= 0.06) {
       const r = Math.max(10 * iconK, (COARSE ? 18 : 11) / zoom);
       const r2 = r * r;
       treeGrid.queryRect(px - r, py - r, px + r, py + r, hitBuf);
@@ -1730,7 +1766,7 @@ export function createEditorCanvas(cfg) {
     }
 
     // 4. 지형 높이 점 (표시 중일 때만)
-    if (st.terrainUiVisible && lists.terrainNodes.length) {
+    if (st.terrainUiVisible && (!filter || filter === "all" || filter === "shape") && lists.terrainNodes.length) {
       const r = Math.max(14 * iconK, touchR / zoom);
       const r2 = r * r;
       for (let i = lists.terrainNodes.length - 1; i >= 0; i--) {
@@ -1740,7 +1776,7 @@ export function createEditorCanvas(cfg) {
     }
 
     // 5. 울타리
-    if (layerAllowed(filter, "fence") && lists.fenceNodes.length) {
+    if (layerAllowed(filter, "fence", st) && lists.fenceNodes.length) {
       const r = (COARSE ? 20 : 10) / zoom;
       const r2 = r * r;
       let bestF = null, bestD2 = r2;
@@ -1755,7 +1791,7 @@ export function createEditorCanvas(cfg) {
     }
 
     // 6. 평지·경사 구역 (겹치면 더 작은 구역 우선)
-    if (layerAllowed(filter, "shape")) {
+    if (layerAllowed(filter, "shape", st)) {
       shapeGrid.queryRect(px, py, px, py, hitBuf);
       let bestShape = null, bestArea = Infinity;
       for (let i = 0; i < hitBuf.length; i++) {
@@ -1770,7 +1806,7 @@ export function createEditorCanvas(cfg) {
     }
 
     // 7. 자동 주택가 구역 (고르기 전엔 테두리·이름만 눌림, 고른 뒤엔 안쪽도 눌림)
-    if (layerAllowed(filter, "apt") && lists.fillZoneNodes.length) {
+    if (layerAllowed(filter, "zone", st) && lists.fillZoneNodes.length) {
       const edgeR = ((COARSE ? 26 : 14) * 0.5) / zoom;
       const edgeR2 = edgeR * edgeR;
       const lblRx = 60 * iconK, lblRy = 14 * iconK;
@@ -1786,7 +1822,7 @@ export function createEditorCanvas(cfg) {
     }
 
     // 8. 바닥 구역 (고르기 전엔 테두리·이름만, 고른 뒤엔 안쪽도)
-    if (layerAllowed(filter, "apt") && lists.groundZoneNodes.length) {
+    if (layerAllowed(filter, "zone", st) && lists.groundZoneNodes.length) {
       const edgeR = ((COARSE ? 26 : 14) * 0.5) / zoom;
       const edgeR2 = edgeR * edgeR;
       const lblRx = 52 * iconK, lblRy = 13 * iconK;
@@ -1802,7 +1838,7 @@ export function createEditorCanvas(cfg) {
     }
 
     // 9. 교차로 구역
-    if (layerAllowed(filter, "road") && lists.izoneNodes.length) {
+    if (layerAllowed(filter, "zone", st) && lists.izoneNodes.length) {
       for (let i = lists.izoneNodes.length - 1; i >= 0; i--) {
         const node = lists.izoneNodes[i];
         const b = node._box, c = node._c;
@@ -1812,7 +1848,7 @@ export function createEditorCanvas(cfg) {
     }
 
     // 10. 선로
-    if (layerAllowed(filter, "road") && lists.railNodes.length) {
+    if (layerAllowed(filter, "rail", st) && lists.railNodes.length) {
       for (let i = lists.railNodes.length - 1; i >= 0; i--) {
         const node = lists.railNodes[i];
         const b = node._box, c = node._c;
@@ -1822,7 +1858,7 @@ export function createEditorCanvas(cfg) {
     }
 
     // 11. 도로 (공간 격자 쿼리)
-    if (layerAllowed(filter, "road")) {
+    if (layerAllowed(filter, "road", st)) {
       const minHit = (COARSE ? 18 : 13) / zoom;
       roadGrid.queryRect(px - minHit, py - minHit, px + minHit, py + minHit, hitBuf);
       let bestRoad = null, bestScore = Infinity;
@@ -1840,7 +1876,7 @@ export function createEditorCanvas(cfg) {
     }
 
     // 12. 아파트 단지
-    if (layerAllowed(filter, "apt") && lists.aptNodes.length) {
+    if (layerAllowed(filter, "zone", st) && lists.aptNodes.length) {
       for (let i = lists.aptNodes.length - 1; i >= 0; i--) {
         const node = lists.aptNodes[i];
         const b = node._box, c = node._c;
@@ -1850,7 +1886,7 @@ export function createEditorCanvas(cfg) {
     }
 
     // 13. 수동 강
-    if (layerAllowed(filter, "nature") && lists.waterNodes.length) {
+    if (layerAllowed(filter, "nature", st) && lists.waterNodes.length) {
       for (let i = lists.waterNodes.length - 1; i >= 0; i--) {
         const node = lists.waterNodes[i];
         const b = node._box, c = node._c;
@@ -1860,7 +1896,7 @@ export function createEditorCanvas(cfg) {
     }
 
     // 14. 공원(다각형 → 사각형)
-    if (layerAllowed(filter, "nature")) {
+    if (layerAllowed(filter, "nature", st)) {
       for (let i = lists.parkPolyNodes.length - 1; i >= 0; i--) {
         const node = lists.parkPolyNodes[i];
         const b = node._box, c = node._c;
