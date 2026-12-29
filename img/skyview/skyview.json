@@ -2959,6 +2959,14 @@
   "width": 71.991,
   "depth": 255.97
  },
+ "models/place_동대문apm.glb": {
+  "file": "img/skyview/place_동대문apm.webp",
+  "hash": "86413b04d5",
+  "minX": -42.886,
+  "minZ": -28.446,
+  "width": 88.985,
+  "depth": 75.313
+ },
  "models/place_동대문종합시장.glb": {
   "file": "img/skyview/place_동대문종합시장.webp",
   "hash": "555bff1e8c",
@@ -3438,6 +3446,14 @@
   "minZ": -11.217,
   "width": 38.833,
   "depth": 21.417
+ },
+ "models/place_성동구청.glb": {
+  "file": "img/skyview/place_성동구청.webp",
+  "hash": "5f4b9771c2",
+  "minX": -46,
+  "minZ": -40,
+  "width": 88.001,
+  "depth": 80.094
  },
  "models/place_성동아이사랑복합문화센터.glb": {
   "file": "img/skyview/place_성동아이사랑복합문화센터.webp",
