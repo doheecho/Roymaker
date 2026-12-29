@@ -28,6 +28,38 @@ class SpatialGrid {
       }
     }
   }
+  remove(item, x0, y0, x1, y1) {
+    const c = this.cell;
+    const ix0 = Math.floor(x0 / c), ix1 = Math.floor(x1 / c);
+    const iy0 = Math.floor(y0 / c), iy1 = Math.floor(y1 / c);
+    for (let ix = ix0; ix <= ix1; ix++) {
+      for (let iy = iy0; iy <= iy1; iy++) {
+        const k = gridKey(ix, iy);
+        const list = this.map.get(k);
+        if (!list) continue;
+        const idx = list.indexOf(item);
+        if (idx !== -1) {
+          const last = list.length - 1;
+          if (idx !== last) list[idx] = list[last];
+          list.pop();
+        }
+      }
+    }
+  }
+  update(item, oldBox, newBox) {
+    if (!oldBox) {
+      this.add(item, newBox[0], newBox[1], newBox[2], newBox[3]);
+      return;
+    }
+    const c = this.cell;
+    const oix0 = Math.floor(oldBox[0] / c), oix1 = Math.floor(oldBox[2] / c);
+    const oiy0 = Math.floor(oldBox[1] / c), oiy1 = Math.floor(oldBox[3] / c);
+    const nix0 = Math.floor(newBox[0] / c), nix1 = Math.floor(newBox[2] / c);
+    const niy0 = Math.floor(newBox[1] / c), niy1 = Math.floor(newBox[3] / c);
+    if (oix0 === nix0 && oix1 === nix1 && oiy0 === niy0 && oiy1 === niy1) return;
+    this.remove(item, oldBox[0], oldBox[1], oldBox[2], oldBox[3]);
+    this.add(item, newBox[0], newBox[1], newBox[2], newBox[3]);
+  }
   queryRect(x0, y0, x1, y1, out = []) {
     out.length = 0;
     const c = this.cell;
@@ -504,7 +536,7 @@ export function createEditorCanvas(cfg) {
     const [px, py] = rawToPx(ok ? m.x : node.cw.x, ok ? m.z : node.cw.z);
     node.px = px; node.py = py;
     node._box = [px - 20, py - 20, px + 20, py + 20];
-    node._c = { px, py, ok, bad: !ok && !!st.roadMarks?.mids, off: node.cw.signal === false };
+    node._c = { px, py, ok, bad: !!(m && !m.ok), off: node.cw.signal === false };
   }
 
   function refreshTerrainCache(node) {
@@ -512,6 +544,25 @@ export function createEditorCanvas(cfg) {
     node.px = px; node.py = py;
     node._box = [px - 20, py - 20, px + 20, py + 20];
     node._c = { px, py, col: helpers.terrainColor(node.pt.h), label: `${node.pt.h}층` };
+  }
+
+  // 도로 1개만 바뀔 때 1.2만 개 전체 roadGrid를 비우고 다시 쌓지 않고 해당 도로 셀만 O(1) 갱신한다
+  function updateRoadNode(node, segIndex) {
+    const oldBox = node._gridBox;
+    refreshRoadCache(node, segIndex ?? node.index);
+    if (!dirty.roads && node._box) {
+      roadGrid.update(node, oldBox, node._box);
+      node._gridBox = node._box.slice();
+    }
+    scheduleRender();
+  }
+  function addRoadNodeToGrid(node, segIndex) {
+    refreshRoadCache(node, segIndex ?? node.index);
+    if (!dirty.roads && node._box) {
+      roadGrid.add(node, node._box[0], node._box[1], node._box[2], node._box[3]);
+      node._gridBox = node._box.slice();
+    }
+    scheduleRender();
   }
 
   // ── 공간 격자 재구축 (필요할 때만) ──
@@ -530,6 +581,7 @@ export function createEditorCanvas(cfg) {
         else node._c.segIndex = i;
         const b = node._box;
         roadGrid.add(node, b[0], b[1], b[2], b[3]);
+        node._gridBox = b.slice();
       }
       dirty.roads = false;
     }
@@ -1942,6 +1994,8 @@ export function createEditorCanvas(cfg) {
     queryRoadsNearRaw,
     queryShapesNearRaw,
     refreshRoadCache,
+    updateRoadNode,
+    addRoadNodeToGrid,
     refreshPlaceCache,
     refreshShapeCache,
     refreshTreeCache,

@@ -212,8 +212,37 @@ function nearestOf(info, x, z, extra) {
   });
   return best;
 }
+function segQuickOverlapsBounds(seg, b, pad = 0) {
+  if (!seg || !seg.a || !seg.b) return false;
+  const half = (seg.width || 6) * 0.5 + pad;
+  const ax = seg.a[0], az = seg.a[1], bx = seg.b[0], bz = seg.b[1];
+  let x0 = ax < bx ? ax : bx, x1 = ax > bx ? ax : bx;
+  let z0 = az < bz ? az : bz, z1 = az > bz ? az : bz;
+  if (seg.curve) {
+    const cx = seg.curve[0], cz = seg.curve[1];
+    if (cx < x0) x0 = cx; if (cx > x1) x1 = cx;
+    if (cz < z0) z0 = cz; if (cz > z1) z1 = cz;
+  }
+  return x1 + half >= b[0] && x0 - half <= b[2] && z1 + half >= b[1] && z0 - half <= b[3];
+}
+
 export function nearestRoadPoint(segs, x, z, extra = MID_SNAP_EXTRA) {
-  return nearestOf(segs.map(roadInfo), x, z, extra);
+  const b = [x, z, x, z];
+  let best = null;
+  for (let i = 0; i < segs.length; i++) {
+    const seg = segs[i];
+    if (!segQuickOverlapsBounds(seg, b, extra + 1)) continue;
+    const r = roadInfo(seg);
+    if (r.L < 1e-3 || !nearBox(r, x, z, r.half + extra)) continue;
+    const near = nearestOnPolyline(r.pts, r.cum, [x, z]);
+    if (near.dist > r.half + extra) continue;
+    const score = near.dist - r.half;
+    if (!best || score < best.score) {
+      const t = r.pts.length > 2 ? (near.piece + near.t) / (r.pts.length - 1) : near.t;
+      best = { seg: i, s: near.s, L: r.L, x: near.x, z: near.z, dx: near.dx, dz: near.dz, dist: near.dist, half: r.half, t, score };
+    }
+  }
+  return best;
 }
 
 export function pointInPoly2D(x, z, pts) {
@@ -225,7 +254,65 @@ export function pointInPoly2D(x, z, pts) {
   return inside;
 }
 
-export function computeRoadMarkings(segs, midList = [], zones = []) {
+export function computeRoadMarkings(segs, midList = [], zones = [], opts = null) {
+  if (opts && Array.isArray(opts.bounds) && opts.bounds.length === 4) {
+    const b = opts.bounds;
+    const pad = opts.pad ?? 60;
+    const subIdx = [];
+    const subSegs = [];
+    for (let i = 0; i < segs.length; i++) {
+      if (segQuickOverlapsBounds(segs[i], b, pad)) {
+        subIdx.push(i);
+        subSegs.push(segs[i]);
+      }
+    }
+    const subMidIdx = [];
+    const subMids = [];
+    const ml = midList || [];
+    for (let k = 0; k < ml.length; k++) {
+      const m = ml[k];
+      if (m && Number.isFinite(m.x) && Number.isFinite(m.z)
+        && m.x >= b[0] - pad && m.x <= b[2] + pad && m.z >= b[1] - pad && m.z <= b[3] + pad) {
+        subMidIdx.push(k);
+        subMids.push(m);
+      }
+    }
+    const subZones = (zones || []).filter((z) => {
+      if (!z || !Array.isArray(z.pts) || z.pts.length < 3) return false;
+      let zx0 = Infinity, zx1 = -Infinity, zz0 = Infinity, zz1 = -Infinity;
+      for (const [x, zz] of z.pts) {
+        if (x < zx0) zx0 = x; if (x > zx1) zx1 = x;
+        if (zz < zz0) zz0 = zz; if (zz > zz1) zz1 = zz;
+      }
+      return zx1 >= b[0] - pad && zx0 <= b[2] + pad && zz1 >= b[1] - pad && zz0 <= b[3] + pad;
+    });
+    const res = computeRoadMarkingsCore(subSegs, subMids, subZones);
+    const gaps = new Array(segs.length);
+    const junctionGaps = new Array(segs.length);
+    for (let li = 0; li < subIdx.length; li++) {
+      const gi = subIdx[li];
+      gaps[gi] = res.gaps[li];
+      junctionGaps[gi] = res.junctionGaps[li];
+    }
+    for (let i = 0; i < res.crossings.length; i++) {
+      const c = res.crossings[i];
+      c.seg = subIdx[c.seg];
+      if (c.mid && c.midIndex != null) c.midIndex = subMidIdx[c.midIndex];
+    }
+    for (let i = 0; i < res.junctionEnds.length; i++) {
+      res.junctionEnds[i].seg = subIdx[res.junctionEnds[i].seg];
+    }
+    const mids = new Array(ml.length);
+    for (let lk = 0; lk < subMidIdx.length; lk++) {
+      const m = res.mids[lk];
+      mids[subMidIdx[lk]] = m && m.ok ? { ...m, seg: subIdx[m.seg] } : m;
+    }
+    return { gaps, junctionGaps, whiteQuads: res.whiteQuads, crossings: res.crossings, junctionEnds: res.junctionEnds, mids, bounds: b };
+  }
+  return computeRoadMarkingsCore(segs, midList, zones);
+}
+
+function computeRoadMarkingsCore(segs, midList = [], zones = []) {
   const info = segs.map(roadInfo);
   const gaps = segs.map(() => []);
   const whiteQuads = [];
@@ -685,27 +772,86 @@ export function connectRoads(segs, focus, opts = {}) {
   const changed = new Set();
   const added = [];
   const points = [];
-  const work = new Set(focus ? focus.filter((i) => i >= 0 && i < segs.length) : segs.map((_, i) => i));
+  const work = focus ? new Set(focus.filter((i) => i >= 0 && i < segs.length)) : null;
   const all = !focus;
   const lenient = !!opts.lenient;
   let joins = 0;
-  // (x,z)와 14 안에 있는 모든 도로 끝 — 길이가 1이면 아무 데도 안 이어진 "빈 끝"
-  const groupAt = (x, z) => {
-    const g = [];
-    segs.forEach((sg, j) => ["a", "b"].forEach((w) => { if (Math.hypot(sg[w][0] - x, sg[w][1] - z) < JOIN_THRESH) g.push([j, w]); }));
-    return g;
+
+  // 공간 범위(region)를 먼저 좁혀, 관련 없는 1만+ 개 도로를 아예 훑지 않는다.
+  let region = null;
+  if (opts.at) {
+    const r = (opts.radius || JOIN_THRESH * 2) + 80;
+    region = [opts.at[0] - r, opts.at[1] - r, opts.at[0] + r, opts.at[1] + r];
+  } else if (Array.isArray(opts.bounds) && opts.bounds.length === 4) {
+    const pad = opts.pad ?? 60;
+    region = [opts.bounds[0] - pad, opts.bounds[1] - pad, opts.bounds[2] + pad, opts.bounds[3] + pad];
+  } else if (work && work.size) {
+    let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+    for (const i of work) {
+      const sg = segs[i];
+      if (!sg || !sg.a || !sg.b) continue;
+      const pad = (sg.width || 6) * 0.5 + JOIN_THRESH + 60;
+      const pts = sg.curve ? [sg.a, sg.b, sg.curve] : [sg.a, sg.b];
+      for (const p of pts) {
+        if (p[0] - pad < x0) x0 = p[0] - pad;
+        if (p[0] + pad > x1) x1 = p[0] + pad;
+        if (p[1] - pad < z0) z0 = p[1] - pad;
+        if (p[1] + pad > z1) z1 = p[1] + pad;
+      }
+    }
+    if (x0 <= x1) region = [x0, z0, x1, z1];
+  }
+
+  const candIdxs = [];
+  if (region) {
+    for (let i = 0; i < segs.length; i++) {
+      if ((work && work.has(i)) || segQuickOverlapsBounds(segs[i], region, 0)) candIdxs.push(i);
+    }
+  } else {
+    for (let i = 0; i < segs.length; i++) candIdxs.push(i);
+  }
+
+  const infoCache = new Map();
+  const boxCache = new Map();
+  const cboxCache = new Map();
+  const freeReach = (rk) => rk.half + CONNECT_EXTRA + (lenient ? 3 : 0);
+  const nodeReach = (rk) => (lenient ? Math.max(CONNECT_EXTRA, rk.half * 0.5) : CONNECT_EXTRA);
+  const getInfo = (i) => {
+    let r = infoCache.get(i);
+    if (!r) { r = roadInfo(segs[i]); infoCache.set(i, r); }
+    return r;
   };
+  const getBox = (i) => {
+    let b = boxCache.get(i);
+    if (!b) {
+      const r = getInfo(i), pad = freeReach(r);
+      b = [r.x0 - pad, r.z0 - pad, r.x1 + pad, r.z1 + pad];
+      boxCache.set(i, b);
+    }
+    return b;
+  };
+  const getCBox = (i) => {
+    let b = cboxCache.get(i);
+    if (!b) {
+      const r = getInfo(i);
+      b = [r.x0, r.z0, r.x1, r.z1];
+      cboxCache.set(i, b);
+    }
+    return b;
+  };
+  const invalidateSeg = (i) => { infoCache.delete(i); boxCache.delete(i); cboxCache.delete(i); };
+
   // 끝을 옮겨 이을 때는 "잇지 않음(joinA/B: false)" 표시도 지운다 — 이제 이어졌으니까
-  const moveEnds = (group, P) => group.forEach(([j, w]) => { segs[j][w] = [P[0], P[1]]; delete segs[j]["join" + w.toUpperCase()]; changed.add(j); });
+  const moveEnds = (group, P) => group.forEach(([j, w]) => {
+    segs[j][w] = [P[0], P[1]];
+    delete segs[j]["join" + w.toUpperCase()];
+    changed.add(j);
+    invalidateSeg(j);
+  });
   // 교차로를 지운 끝(joinA/B: false)은 자동으로는 다시 잇지 않는다 — 사람이 그 자리를 직접 누른 경우(lenient)만
   const blocked = (group) => !lenient && group.some(([j, w]) => segs[j]["join" + w.toUpperCase()] === false);
   const interior = (s, L) => s >= JOIN_THRESH && s <= L - JOIN_THRESH;
   const tOf = (r, near) => (r.pts.length > 2 ? (near.piece + near.t) / (r.pts.length - 1) : near.t);
-  const box = (r, pad) => {
-    let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
-    r.pts.forEach(([x, z]) => { x0 = Math.min(x0, x); z0 = Math.min(z0, z); x1 = Math.max(x1, x); z1 = Math.max(z1, z); });
-    return [x0 - pad, z0 - pad, x1 + pad, z1 + pad];
-  };
   const overlap = (A, B) => A[0] <= B[2] && B[0] <= A[2] && A[1] <= B[3] && B[1] <= A[3];
   const inBox = (b, p) => p[0] >= b[0] && p[0] <= b[2] && p[1] >= b[1] && p[1] <= b[3];
   const endDir = (r, which) => pointAt(r.pts, r.cum, which === "a" ? 0 : r.L);
@@ -713,18 +859,74 @@ export function connectRoads(segs, focus, opts = {}) {
     const n = splitSegAt(segs, k, t, P);
     changed.add(k);
     added.push(n);
-    if (work.has(k) || (from != null && work.has(from))) work.add(n);
+    invalidateSeg(k);
+    candIdxs.push(n);
+    if (work && (work.has(k) || (from != null && work.has(from)))) work.add(n);
     return n;
   };
-  const freeReach = (rk) => rk.half + CONNECT_EXTRA + (lenient ? 3 : 0);
-  const nodeReach = (rk) => (lenient ? Math.max(CONNECT_EXTRA, rk.half * 0.5) : CONNECT_EXTRA);
+
+  const END_CELL = Math.max(JOIN_THRESH * 2, 32);
+  const SEG_CELL = 100;
+  const cellKey = (ix, iz) => ix * 100003 + iz;
 
   // 지금 모양에서 이을 수 있는 곳 하나를 고른다 — target이 없으면 처음 찾은 곳, 있으면 target에서 limit 안의
   // 가장 가까운 곳. 고른 곳은 { P(교차로가 될 점), apply(실제로 잇기) } — 고른 바로 다음에 apply해야 한다.
   function scan(target, limit) {
-    const info = segs.map(roadInfo);
-    // 누른 자리에서 먼 길은 아예 보지 않는다(빠르게)
-    const reach = info.map((r) => !target || inBox(box(r, r.half + CONNECT_EXTRA + 6 + limit), target));
+    // 공간 격자(끝점 · 도로 바운딩박스)를 구축해 O(N²) → O(N)으로 가속
+    const endGrid = new Map();
+    const segGrid = new Map();
+    const activeIdxs = [];
+    for (let ci = 0; ci < candIdxs.length; ci++) {
+      const i = candIdxs[ci];
+      const sg = segs[i];
+      if (!sg || !sg.a || !sg.b) continue;
+      // 끝점 격자는 후보 전체를 넣어 경계 근처 교차로 판정 정확도를 유지한다
+      for (let wi = 0; wi < 2; wi++) {
+        const w = wi === 0 ? "a" : "b";
+        const p = sg[w];
+        const ek = cellKey(Math.floor(p[0] / END_CELL), Math.floor(p[1] / END_CELL));
+        let eb = endGrid.get(ek);
+        if (!eb) endGrid.set(ek, (eb = []));
+        eb.push([i, w]);
+      }
+      const r = getInfo(i);
+      if (r.L < 1e-3) continue;
+      if (target) {
+        const reachPad = r.half + CONNECT_EXTRA + 6 + limit;
+        if (target[0] < r.x0 - reachPad || target[0] > r.x1 + reachPad || target[1] < r.z0 - reachPad || target[1] > r.z1 + reachPad) continue;
+      }
+      activeIdxs.push(i);
+      const b = getBox(i);
+      const ix0 = Math.floor(b[0] / SEG_CELL), ix1 = Math.floor(b[2] / SEG_CELL);
+      const iz0 = Math.floor(b[1] / SEG_CELL), iz1 = Math.floor(b[3] / SEG_CELL);
+      for (let ix = ix0; ix <= ix1; ix++) {
+        for (let iz = iz0; iz <= iz1; iz++) {
+          const sk = cellKey(ix, iz);
+          let sb = segGrid.get(sk);
+          if (!sb) segGrid.set(sk, (sb = []));
+          sb.push(i);
+        }
+      }
+    }
+
+    // (x,z)와 JOIN_THRESH 안에 있는 모든 도로 끝 — 공간 격자 3×3 셀만 조회 (O(1))
+    const groupAt = (x, z) => {
+      const g = [];
+      const gx = Math.floor(x / END_CELL), gz = Math.floor(z / END_CELL);
+      for (let dx = -1; dx <= 1; dx++) {
+        for (let dz = -1; dz <= 1; dz++) {
+          const eb = endGrid.get(cellKey(gx + dx, gz + dz));
+          if (!eb) continue;
+          for (let bi = 0; bi < eb.length; bi++) {
+            const [j, w] = eb[bi];
+            const p = segs[j][w];
+            if (Math.hypot(p[0] - x, p[1] - z) < JOIN_THRESH) g.push(eb[bi]);
+          }
+        }
+      }
+      return g;
+    };
+
     let best = null, bestD = Infinity;
     const offer = (P, apply) => {
       if (!target) { best = { P, apply }; return true; }
@@ -732,28 +934,38 @@ export function connectRoads(segs, focus, opts = {}) {
       if (d <= limit && d < bestD) { bestD = d; best = { P, apply }; }
       return false;
     };
-    const boxes = info.map((r) => box(r, freeReach(r)));
+
     // ① 길 끝이 다른 길 중간에 닿음(T자)
-    //    · 아무 데도 안 이어진 "빈 끝"이면: 그 길 가장자리 근처(3m)까지 닿은 것도 이어 준다
-    //    · 이미 다른 길과 모여 있는 끝(교차로 점)이면: 그 점이 지나가는 길 한가운데(3m 안)에 있을 때만
-    for (let i = 0; i < segs.length; i++) {
-      const ri = info[i];
-      if (ri.L < 1e-3 || !reach[i]) continue;
-      for (const which of ["a", "b"]) {
+    for (let ai = 0; ai < activeIdxs.length; ai++) {
+      const i = activeIdxs[ai];
+      const iInWork = all || work.has(i);
+      for (let wi = 0; wi < 2; wi++) {
+        const which = wi === 0 ? "a" : "b";
         const E = segs[i][which];
+        const bucket = segGrid.get(cellKey(Math.floor(E[0] / SEG_CELL), Math.floor(E[1] / SEG_CELL)));
+        if (!bucket || bucket.length === 0) continue;
+        // focus 모드에서 i도, 그 셀의 어떤 k도 work에 없으면 groupAt 자체를 건너뛴다
+        if (!iInWork) {
+          let hasWorkNeighbor = false;
+          for (let bi = 0; bi < bucket.length; bi++) {
+            if (bucket[bi] !== i && work.has(bucket[bi])) { hasWorkNeighbor = true; break; }
+          }
+          if (!hasWorkNeighbor) continue;
+        }
         const group = groupAt(E[0], E[1]);
         if (blocked(group)) continue;
         const free = group.length === 1;
-        for (let k = 0; k < segs.length; k++) {
-          if (k === i || !reach[k] || (!all && !work.has(i) && !work.has(k))) continue;
-          if (!inBox(boxes[k], E)) continue;
-          const rk = info[k];
-          if (rk.L < 1e-3 || group.some(([j]) => j === k)) continue; // 이미 그 길 끝과 같은 교차로
+        for (let bi = 0; bi < bucket.length; bi++) {
+          const k = bucket[bi];
+          if (k === i || (!iInWork && !work.has(k))) continue;
+          if (!inBox(getBox(k), E)) continue;
+          const rk = getInfo(k);
+          if (rk.L < 1e-3 || group.some(([j]) => j === k)) continue;
           const near = nearestOnPolyline(rk.pts, rk.cum, E);
           if (near.dist > (free ? freeReach(rk) : nodeReach(rk))) continue;
           // 지나가는 길과 거의 나란히 겹쳐 그린 길이면 건드리지 않는다
           const crossesAtAngle = group.some(([j, w]) => {
-            const d = endDir(info[j], w);
+            const d = endDir(getInfo(j), w);
             return Math.abs(d.dx * near.dz - d.dz * near.dx) >= MIN_SIN;
           });
           if (!crossesAtAngle) continue;
@@ -762,7 +974,6 @@ export function connectRoads(segs, focus, opts = {}) {
             const t = tOf(rk, near);
             if (offer(P, () => { moveEnds(group, P); split(k, t, P, i); })) return best;
           } else if (free) {
-            // 지나가는 길의 끝 가까이에 닿았으면 그 끝으로 모은다(ㄱ자·ㅏ자)
             const kw = near.s < rk.L / 2 ? "a" : "b";
             const P = [segs[k][kw][0], segs[k][kw][1]];
             if (offer(P, () => moveEnds(group, P))) return best;
@@ -770,40 +981,55 @@ export function connectRoads(segs, focus, opts = {}) {
         }
       }
     }
-    // ② 두 길이 서로 가로지름(X자) — 둘 다 중간이면 둘 다 자르고, 한쪽이 "빈 끝" 근처에서 살짝 넘어간
-    //    거면 그 끝을 교차점으로 당겨서 T자로 잇는다
-    const cboxes = info.map((r) => box(r, 0));
-    // 고속화도로·고가도로는 가로지르는 길과 평면 교차로로 잇지 않는다(위로 지나간다) — 진입로처럼 길 끝이 닿는 T자만 잇는다
+
+    // ② 두 길이 서로 가로지름(X자) — segGrid에서 겹치는 셀의 이웃 도로만 검사
     const gradeSep = (sg) => roadKind(sg) === "expressway" || isElevatedRoad(sg);
-    for (let i = 0; i < segs.length; i++) {
-      if (!reach[i]) continue;
-      for (let k = i + 1; k < segs.length; k++) {
-        if (!reach[k] || (!all && !work.has(i) && !work.has(k))) continue;
-        if (gradeSep(segs[i]) || gradeSep(segs[k])) continue;
-        if (!overlap(cboxes[i], cboxes[k])) continue;
-        const ri = info[i], rk = info[k];
-        if (ri.L < 1e-3 || rk.L < 1e-3) continue;
-        for (const c of polylineCrossings(ri, rk)) {
-          if (c.sin < MIN_SIN) continue;
-          const inI = interior(c.si, ri.L), inK = interior(c.sk, rk.L);
-          const P = [r1(c.x), r1(c.z)];
-          const endI = c.si < ri.L / 2 ? "a" : "b", endK = c.sk < rk.L / 2 ? "a" : "b";
-          if (inI && inK) {
-            if (offer(P, () => { split(i, c.ti, P); split(k, c.tk, P); })) return best;
-            continue;
+    const seen = new Set();
+    for (let ai = 0; ai < activeIdxs.length; ai++) {
+      const i = activeIdxs[ai];
+      if (gradeSep(segs[i])) continue;
+      const iInWork = all || work.has(i);
+      const cbI = getCBox(i);
+      const ri = getInfo(i);
+      if (ri.L < 1e-3) continue;
+      seen.clear();
+      const ix0 = Math.floor(cbI[0] / SEG_CELL), ix1 = Math.floor(cbI[2] / SEG_CELL);
+      const iz0 = Math.floor(cbI[1] / SEG_CELL), iz1 = Math.floor(cbI[3] / SEG_CELL);
+      for (let ix = ix0; ix <= ix1; ix++) {
+        for (let iz = iz0; iz <= iz1; iz++) {
+          const bucket = segGrid.get(cellKey(ix, iz));
+          if (!bucket) continue;
+          for (let bi = 0; bi < bucket.length; bi++) {
+            const k = bucket[bi];
+            if (k <= i || seen.has(k)) continue;
+            seen.add(k);
+            if (!iInWork && !work.has(k)) continue;
+            if (gradeSep(segs[k])) continue;
+            if (!overlap(cbI, getCBox(k))) continue;
+            const rk = getInfo(k);
+            if (rk.L < 1e-3) continue;
+            for (const c of polylineCrossings(ri, rk)) {
+              if (c.sin < MIN_SIN) continue;
+              const inI = interior(c.si, ri.L), inK = interior(c.sk, rk.L);
+              const P = [r1(c.x), r1(c.z)];
+              const endI = c.si < ri.L / 2 ? "a" : "b", endK = c.sk < rk.L / 2 ? "a" : "b";
+              if (inI && inK) {
+                if (offer(P, () => { split(i, c.ti, P); split(k, c.tk, P); })) return best;
+                continue;
+              }
+              const gI = inI ? null : groupAt(segs[i][endI][0], segs[i][endI][1]);
+              const gK = inK ? null : groupAt(segs[k][endK][0], segs[k][endK][1]);
+              if ((gI && blocked(gI)) || (gK && blocked(gK))) continue;
+              if (gI && gK) {
+                if (gI.length !== 1 || gK.length !== 1) continue;
+                if (offer(P, () => moveEnds([...gI, ...gK], P))) return best;
+                continue;
+              }
+              const [g, o, ot] = gI ? [gI, k, c.tk] : [gK, i, c.ti];
+              if (g.length !== 1) continue;
+              if (offer(P, () => { moveEnds(g, P); split(o, ot, P, g[0][0]); })) return best;
+            }
           }
-          const gI = inI ? null : groupAt(segs[i][endI][0], segs[i][endI][1]);
-          const gK = inK ? null : groupAt(segs[k][endK][0], segs[k][endK][1]);
-          if ((gI && blocked(gI)) || (gK && blocked(gK))) continue;
-          if (gI && gK) {
-            // 둘 다 끝 근처: 둘 다 빈 끝일 때만(ㄱ자 모서리를 살짝 넘겨 그린 것) 교차점에서 만나게
-            if (gI.length !== 1 || gK.length !== 1) continue;
-            if (offer(P, () => moveEnds([...gI, ...gK], P))) return best;
-            continue;
-          }
-          const [g, o, ot] = gI ? [gI, k, c.tk] : [gK, i, c.ti];
-          if (g.length !== 1) continue; // 이미 교차로에 모여 있는 끝(넓은 길끼리 겹친 자리 등)은 그대로
-          if (offer(P, () => { moveEnds(g, P); split(o, ot, P, g[0][0]); })) return best;
         }
       }
     }
@@ -812,8 +1038,9 @@ export function connectRoads(segs, focus, opts = {}) {
 
   // 한 번에 한 곳씩 잇고 처음부터 다시 본다(잘린 길이 또 다른 길과 만날 수 있어서). 누른 자리(opts.at)가 있으면
   // 첫 번째로 이은 점을 기준으로 그 교차로를 마저 완성하는 것까지만.
+  const maxJoins = opts.maxJoins || 400;
   let anchor = null;
-  for (let guard = 0; guard < 400; guard++) {
+  for (let guard = 0; guard < maxJoins; guard++) {
     const target = anchor || opts.at || null;
     const limit = anchor ? JOIN_THRESH : opts.radius || JOIN_THRESH * 2;
     const c = scan(target, limit);
@@ -828,26 +1055,69 @@ export function connectRoads(segs, focus, opts = {}) {
 
 // ════════════════════════════════════════════════════════════════════════════
 // ── 교차로 찾기·없애기(맵 에디터 "🗑 교차로·신호등 삭제") ──
-//   findJunctions(segs): 도로 끝 3개 이상이 14 안에 모인 곳들 [{ x, z(가운데), ends: [[도로 번호, "a"|"b"], ...] }]
+//   findJunctions(segs, opts?): 도로 끝 3개 이상이 14 안에 모인 곳들 [{ x, z(가운데), ends: [[도로 번호, "a"|"b"], ...] }]
 //   disconnectJunction(segs, ends): 그 교차로를 없앤다 — 곧게 이어지는 두 길(폭·보도·울타리가 같고 거의 일직선,
 //     넓은 길 먼저)을 하나로 다시 붙이고("🔗 교차로 추가"로 잘랐던 길이면 원래 모양 그대로), 나머지 길 끝은 그
 //     자리에 둔 채 joinA/B: false를 붙여 자동으로 다시 이어지지 않게 한다. segs를 그 자리에서 고친다(붙인 길의
 //     뒤쪽 조각은 segs에서 빠진다). 반환 { ok, reason?("no-straight-pair": Y자처럼 곧게 이어지는 같은 길이 없음) }
 // ════════════════════════════════════════════════════════════════════════════
-export function findJunctions(segs) {
+export function findJunctions(segs, opts = null) {
+  const b = opts && Array.isArray(opts.bounds) && opts.bounds.length === 4 ? opts.bounds : null;
+  const pad = JOIN_THRESH * 2;
   const ends = [];
-  segs.forEach((sg, i) => ["a", "b"].forEach((w) => ends.push({ i, w, x: sg[w][0], z: sg[w][1] })));
-  const used = new Array(ends.length).fill(false);
+  for (let i = 0; i < segs.length; i++) {
+    const sg = segs[i];
+    if (!sg || !sg.a || !sg.b) continue;
+    for (let wi = 0; wi < 2; wi++) {
+      const w = wi === 0 ? "a" : "b";
+      const x = sg[w][0], z = sg[w][1];
+      if (b && (x < b[0] - pad || x > b[2] + pad || z < b[1] - pad || z > b[3] + pad)) continue;
+      ends.push({ i, w, x, z });
+    }
+  }
+  // 공간 격자로 O(E²) → O(E) 가속
+  const END_CELL = Math.max(JOIN_THRESH * 2, 32);
+  const cellKey = (ix, iz) => ix * 100003 + iz;
+  const grid = new Map();
+  for (let k = 0; k < ends.length; k++) {
+    const ck = cellKey(Math.floor(ends[k].x / END_CELL), Math.floor(ends[k].z / END_CELL));
+    let bucket = grid.get(ck);
+    if (!bucket) grid.set(ck, (bucket = []));
+    bucket.push(k);
+  }
+  const used = new Uint8Array(ends.length);
   const out = [];
   for (let k = 0; k < ends.length; k++) {
     if (used[k]) continue;
-    const g = [ends[k]];
-    used[k] = true;
-    for (let m = k + 1; m < ends.length; m++) {
-      if (!used[m] && Math.hypot(ends[k].x - ends[m].x, ends[k].z - ends[m].z) < JOIN_THRESH) { g.push(ends[m]); used[m] = true; }
+    const ek = ends[k];
+    const g = [ek];
+    used[k] = 1;
+    const gx = Math.floor(ek.x / END_CELL), gz = Math.floor(ek.z / END_CELL);
+    const cands = [];
+    for (let dx = -1; dx <= 1; dx++) {
+      for (let dz = -1; dz <= 1; dz++) {
+        const bucket = grid.get(cellKey(gx + dx, gz + dz));
+        if (bucket) {
+          for (let bi = 0; bi < bucket.length; bi++) {
+            const m = bucket[bi];
+            if (m > k && !used[m]) cands.push(m);
+          }
+        }
+      }
+    }
+    if (cands.length > 1) cands.sort((a, bb) => a - bb);
+    for (let ci = 0; ci < cands.length; ci++) {
+      const m = cands[ci];
+      if (!used[m] && Math.hypot(ek.x - ends[m].x, ek.z - ends[m].z) < JOIN_THRESH) {
+        g.push(ends[m]);
+        used[m] = 1;
+      }
     }
     if (g.length < 3) continue;
-    out.push({ x: g.reduce((a, e) => a + e.x, 0) / g.length, z: g.reduce((a, e) => a + e.z, 0) / g.length, ends: g.map((e) => [e.i, e.w]) });
+    const cx = g.reduce((a, e) => a + e.x, 0) / g.length;
+    const cz = g.reduce((a, e) => a + e.z, 0) / g.length;
+    if (b && (cx < b[0] || cx > b[2] || cz < b[1] || cz > b[3])) continue;
+    out.push({ x: cx, z: cz, ends: g.map((e) => [e.i, e.w]) });
   }
   return out;
 }
