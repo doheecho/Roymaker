@@ -1822,11 +1822,21 @@
   let roadMarks = { gaps: [], whiteQuads: [] };
   let marksTimer = 0;
   // 교차로 노면표시(정지선·횡단보도·차선 빈 구간) 계산: 드래그 중엔 생략해 60fps 유지, 편집 완료 후 디바운스 계산
+  // 계산이 도로 전체(1만 개+)를 훑어 0.7초(휴대폰에선 10초+)까지 걸리므로, 첫 계산 이후엔 편집이 멈추고 1.5초 뒤에 한 번만 돌린다.
+  let marksFirstDone = false;
+  const MARKS_IDLE_MS = 1500;
+  let pointerIsDown = false;
+  window.addEventListener("pointerdown", () => { pointerIsDown = true; }, true);
+  window.addEventListener("pointerup", () => { pointerIsDown = false; }, true);
+  window.addEventListener("pointercancel", () => { pointerIsDown = false; }, true);
   function scheduleRoadMarkings(delayMs = 90) {
     if (roadDragActive) return;
+    if (marksFirstDone) delayMs = Math.max(delayMs, MARKS_IDLE_MS);
     clearTimeout(marksTimer);
     marksTimer = setTimeout(() => {
       marksTimer = 0;
+      if (pointerIsDown) { scheduleRoadMarkings(400); return; } // 조작 중에는 미룬다
+      marksFirstDone = true;
       roadMarks = RM ? RM.computeRoadMarkings(ROADS, CROSSWALKS, INTERSECTION_ZONES) : { gaps: [], whiteQuads: [] };
       crossNodes.forEach(updateCrossVisual);
       editorCanvas?.markDirty("marks");
@@ -8912,7 +8922,7 @@
   // 건물·도로·공원·나무·길 중간 신호등 데이터(PLACES·ROADS·PARKS·TREES·CROSSWALKS)를 바꾸기 직전에 "지금 상태"를 기록해 두고,
   // 되돌리기를 누르면 그 기록으로 돌아간다. 기록은 바꾸기 직전(마우스·손가락 누름, 입력칸 포커스,
   // 버튼 클릭)에 checkpoint()로 남기며, 직전 기록과 같으면 중복으로 남기지 않는다.
-  const UNDO_LIMIT = 100;
+  const UNDO_LIMIT = 30; // 한 번 기록이 약 2~3MB라 너무 많이 쌓으면 메모리·GC로 버벅인다
   const undoStack = [];
   const redoStack = [];
   const undoBtn = document.getElementById("undoBtn");
