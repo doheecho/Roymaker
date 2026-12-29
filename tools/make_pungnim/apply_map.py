@@ -36,8 +36,8 @@ if __name__ == '__main__':
     drop = ['a: [225.6, -682.1], b: [243.2, -706.2]', 'a: [-18, -865.5], b: ', 'a: [132.4, -828.6], b: ', 'a: [231.2, -903.1], b: ', 'a: [190.1, -912.1], b: ', 'a: [109.7, -1164.5], b: [203.1', 'a: [203.1, -1014.7], b: [308.6', 'a: [308.6, -976.4], b: ', 'a: [396.6, -1012.7], b: ']
     edit('ROAD_SEGMENTS', lambda l: None if tag in l or any(k in l for k in drop) else l, rd)
     pl = lambda i, name, g, x, z, y, sc=S, ty='아파트', ex='', rot=0: f'  {{ id: {i}, name: "{name}", floors: 1, type: "{ty}", x: {r1(x)}, z: {r1(z)}, y: {round(y - ground_at(round(x, 1), round(z, 1)), 2):g}, {ex}model: "models/{g}.glb", rotationDeg: {rot:g}, scaleRatio: {round(sc, 4):g}, terrain: "baked" }}, {tag}'
-    NB = json.load(open(os.path.join(HERE, 'newb.json'))); add = [pl(1060 + i, f'왕십리풍림아이원 {k}동', 'place_왕십리풍림아이원' + k, *PL[k], PADH[k] + .02, SCY, rot=ROT[k]) for i, k in enumerate(sorted(PL))]
-    add += [pl(1075, '왕십리풍림아이원', 'place_풍림아이원단지', OX, OZ, 0, ex='noLabel: true, ')] + [pl(1076 + i, n, 'place_' + g, *NB[k][0], NB[k][1], ty=t) for i, (k, n, g, t) in enumerate((('상가동', '풍림아이원 상가동', '풍림아이원상가동', '기타'), ('아이원어린이집', '아이원어린이집', '아이원어린이집', '기타'), ('풍림휘트니스센터', '풍림휘트니스센터', '풍림휘트니스센터', '기타')))]
+    NB = json.load(open(os.path.join(HERE, 'newb.json'))); add = [pl(1080 + i, f'왕십리풍림아이원 {k}동', 'place_왕십리풍림아이원' + k, *PL[k], PADH[k] + .02, SCY, rot=ROT[k]) for i, k in enumerate(sorted(PL))]
+    add += [pl(1095, '왕십리풍림아이원', 'place_풍림아이원단지', OX, OZ, 0, ex='noLabel: true, ')] + [pl(1096 + i, n, 'place_' + g, *NB[k][0], NB[k][1], ty=t) for i, (k, n, g, t) in enumerate((('상가동', '풍림아이원 상가동', '풍림아이원상가동', '기타'), ('아이원어린이집', '아이원어린이집', '아이원어린이집', '기타'), ('풍림휘트니스센터', '풍림휘트니스센터', '풍림휘트니스센터', '기타')))]
     ids = {re.search(r'id: (\d+)', l)[1] for l in add}
     for l in s.split(nl):
         q = re.match(r'\s*\{ id: (\d+), name: "([^"]*)"', l)
