@@ -2226,7 +2226,6 @@ export const PLACES = [
   { id: 2984, name: "시점 승강장 잔디", floors: 1, type: "공원", x: -490, z: -860, y: 25.41, noLabel: true, model: "models/place_시점승강장잔디.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [잔디]
   { id: 2980, name: "대현산배수지공원 북쪽", floors: 1, type: "공원", x: -320, z: -540, y: -19.4, noLabel: true, model: "models/place_대현산배수지공원북.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [대현산]
   { id: 2981, name: "대현산배수지공원 남쪽", floors: 1, type: "공원", x: -420, z: -190, y: -17, noLabel: true, model: "models/place_대현산배수지공원남.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [대현산]
-  { id: 2982, name: "대현산배수지공원 모노레일", floors: 1, type: "공원", x: -460, z: -785, y: 6.27, noLabel: true, model: "models/place_대현산모노레일.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [대현산]
   { id: 2982, name: "대현산배수지공원 모노레일", floors: 1, type: "공원", x: -460, z: -785, y: 6.23, noLabel: true, model: "models/place_대현산모노레일.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", ver: "b" }, // [대현산]
   { id: 3000, name: "센트라스 101동", floors: 1, type: "아파트", x: -34.2, z: -2090.7, y: 0.92, model: "models/place_센트라스101.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [센트라스]
   { id: 3001, name: "센트라스 102동", floors: 1, type: "아파트", x: -33.8, z: -2162.9, y: 0.92, model: "models/place_센트라스102.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [센트라스]
