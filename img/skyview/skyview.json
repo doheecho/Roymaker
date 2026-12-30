@@ -3265,11 +3265,11 @@
  },
  "models/place_래미안신당하이베르단지.glb": {
   "file": "img/skyview/place_래미안신당하이베르단지.webp",
-  "hash": "6b13932589",
-  "minX": -223.547,
-  "minZ": -124.994,
-  "width": 361.976,
-  "depth": 312.081
+  "hash": "465054a636",
+  "minX": -223.658,
+  "minZ": -124.986,
+  "width": 361.965,
+  "depth": 303.052
  },
  "models/place_롯데마트.glb": {
   "file": "img/skyview/place_롯데마트.webp",
@@ -4166,6 +4166,102 @@
   "minZ": -19.655,
   "width": 41.75,
   "depth": 41.75
+ },
+ "models/place_신당현대1.glb": {
+  "file": "img/skyview/place_신당현대1.webp",
+  "hash": "313b207e3d",
+  "minX": -10.627,
+  "minZ": -26.179,
+  "width": 19.083,
+  "depth": 52.333
+ },
+ "models/place_신당현대10.glb": {
+  "file": "img/skyview/place_신당현대10.webp",
+  "hash": "25e68e17dd",
+  "minX": -17.542,
+  "minZ": -45.179,
+  "width": 49.583,
+  "depth": 48.917
+ },
+ "models/place_신당현대2.glb": {
+  "file": "img/skyview/place_신당현대2.webp",
+  "hash": "c2bca75f86",
+  "minX": -28.043,
+  "minZ": -13.05,
+  "width": 57.167,
+  "depth": 25.083
+ },
+ "models/place_신당현대3.glb": {
+  "file": "img/skyview/place_신당현대3.webp",
+  "hash": "ebce6a6253",
+  "minX": -27.895,
+  "minZ": -18.816,
+  "width": 56,
+  "depth": 29.167
+ },
+ "models/place_신당현대4.glb": {
+  "file": "img/skyview/place_신당현대4.webp",
+  "hash": "659f1cacda",
+  "minX": -26.198,
+  "minZ": -10.664,
+  "width": 52.417,
+  "depth": 19.333
+ },
+ "models/place_신당현대5.glb": {
+  "file": "img/skyview/place_신당현대5.webp",
+  "hash": "1089ae5756",
+  "minX": -60.045,
+  "minZ": -51.44,
+  "width": 78.104,
+  "depth": 63.765
+ },
+ "models/place_신당현대6.glb": {
+  "file": "img/skyview/place_신당현대6.webp",
+  "hash": "c3536347a1",
+  "minX": -9.638,
+  "minZ": -23.564,
+  "width": 24.417,
+  "depth": 47.417
+ },
+ "models/place_신당현대7.glb": {
+  "file": "img/skyview/place_신당현대7.webp",
+  "hash": "2967c867f5",
+  "minX": -15.875,
+  "minZ": -30.779,
+  "width": 57.25,
+  "depth": 47
+ },
+ "models/place_신당현대8.glb": {
+  "file": "img/skyview/place_신당현대8.webp",
+  "hash": "7032f0ac25",
+  "minX": -26.404,
+  "minZ": -11.133,
+  "width": 52.75,
+  "depth": 19.75
+ },
+ "models/place_신당현대9.glb": {
+  "file": "img/skyview/place_신당현대9.webp",
+  "hash": "61d0da6d50",
+  "minX": -50.257,
+  "minZ": -12.424,
+  "width": 98.128,
+  "depth": 30.921
+ },
+ "models/place_신당현대단지.glb": {
+  "file": "img/skyview/place_신당현대단지.webp",
+  "hash": "6ffa6ea0c1",
+  "minX": -246.154,
+  "minZ": -161.163,
+  "width": 426.03,
+  "depth": 360.572
+ },
+ "models/place_신당현대상가.glb": {
+  "file": "img/skyview/place_신당현대상가.webp",
+  "hash": "1ed438fb02",
+  "minX": -10.224,
+  "minZ": -20.458,
+  "width": 19.167,
+  "depth": 40.583
  },
  "models/place_신라호텔.glb": {
   "file": "img/skyview/place_신라호텔.webp",
