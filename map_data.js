@@ -2174,6 +2174,24 @@ export const PLACES = [
   { id: 1068, name: "텐즈힐 2단지 정문", floors: 1, type: "기타", x: 197.4, z: -2745.5, y: -0.02, noLabel: true, model: "models/place_텐즈힐2정문.glb", rotationDeg: 172.1, scaleRatio: 1.7472, terrain: "baked" }, // [텐즈힐2]
   { id: 1069, name: "텐즈힐 2단지", floors: 1, type: "아파트", x: 60, z: -2560, y: 32.23, noLabel: true, model: "models/place_텐즈힐2단지.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [텐즈힐2]
   { id: 1070, name: "텐즈힐몰 간판", floors: 1, type: "기타", x: 60, z: -2560, y: 32.23, noLabel: true, model: "models/place_텐즈힐2간판.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [텐즈힐2]
+  { id: 2900, name: "래미안신당하이베르 101동", floors: 1, type: "아파트", x: -421.2, z: -1232.8, y: 0.92, model: "models/place_래미안신당하이베르101.glb", rotationDeg: 0, scaleRatio: 1.4664, terrain: "baked" }, // [하이베르]
+  { id: 2901, name: "래미안신당하이베르 102동", floors: 1, type: "아파트", x: -345.6, z: -1256.5, y: 0.92, model: "models/place_래미안신당하이베르102.glb", rotationDeg: 0, scaleRatio: 1.5132, terrain: "baked" }, // [하이베르]
+  { id: 2902, name: "래미안신당하이베르 103동", floors: 1, type: "아파트", x: -353.7, z: -1168.8, y: 0.92, model: "models/place_래미안신당하이베르103.glb", rotationDeg: 0, scaleRatio: 1.5444, terrain: "baked" }, // [하이베르]
+  { id: 2903, name: "래미안신당하이베르 104동", floors: 1, type: "아파트", x: -271.2, z: -1254.8, y: 0.92, model: "models/place_래미안신당하이베르104.glb", rotationDeg: 0, scaleRatio: 1.482, terrain: "baked" }, // [하이베르]
+  { id: 2904, name: "래미안신당하이베르 105동", floors: 1, type: "아파트", x: -277.7, z: -1205.8, y: 0.92, model: "models/place_래미안신당하이베르105.glb", rotationDeg: 0, scaleRatio: 1.4508, terrain: "baked" }, // [하이베르]
+  { id: 2905, name: "래미안신당하이베르 106동", floors: 1, type: "아파트", x: -280.6, z: -1148.4, y: 0.92, model: "models/place_래미안신당하이베르106.glb", rotationDeg: 0, scaleRatio: 1.482, terrain: "baked" }, // [하이베르]
+  { id: 2906, name: "래미안신당하이베르 107동", floors: 1, type: "아파트", x: -214.1, z: -1250.8, y: 0.92, model: "models/place_래미안신당하이베르107.glb", rotationDeg: 0, scaleRatio: 1.638, terrain: "baked" }, // [하이베르]
+  { id: 2907, name: "래미안신당하이베르 108동", floors: 1, type: "아파트", x: -223.7, z: -1151.8, y: 0.92, model: "models/place_래미안신당하이베르108.glb", rotationDeg: 0, scaleRatio: 1.638, terrain: "baked" }, // [하이베르]
+  { id: 2908, name: "래미안신당하이베르 109동", floors: 1, type: "아파트", x: -141.6, z: -1269.3, y: 0.92, model: "models/place_래미안신당하이베르109.glb", rotationDeg: 0, scaleRatio: 1.482, terrain: "baked" }, // [하이베르]
+  { id: 2909, name: "래미안신당하이베르 110동", floors: 1, type: "아파트", x: -159, z: -1206.4, y: 0.92, model: "models/place_래미안신당하이베르110.glb", rotationDeg: 0, scaleRatio: 1.4508, terrain: "baked" }, // [하이베르]
+  { id: 2910, name: "래미안신당하이베르 111동", floors: 1, type: "아파트", x: -142.8, z: -1149.3, y: 0.92, model: "models/place_래미안신당하이베르111.glb", rotationDeg: 0, scaleRatio: 1.5288, terrain: "baked" }, // [하이베르]
+  { id: 2911, name: "래미안신당하이베르 112동", floors: 1, type: "아파트", x: -66.9, z: -1223, y: 0.92, model: "models/place_래미안신당하이베르112.glb", rotationDeg: 0, scaleRatio: 1.4508, terrain: "baked" }, // [하이베르]
+  { id: 2912, name: "래미안신당하이베르 113동", floors: 1, type: "아파트", x: -55.7, z: -1283, y: 0.92, model: "models/place_래미안신당하이베르113.glb", rotationDeg: 0, scaleRatio: 1.4508, terrain: "baked" }, // [하이베르]
+  { id: 2913, name: "래미안신당하이베르 114동", floors: 1, type: "아파트", x: -64, z: -1356.6, y: 0.92, model: "models/place_래미안신당하이베르114.glb", rotationDeg: 0, scaleRatio: 1.4508, terrain: "baked" }, // [하이베르]
+  { id: 2914, name: "래미안신당하이베르 115동", floors: 1, type: "아파트", x: -86.5, z: -1421.9, y: 0.92, model: "models/place_래미안신당하이베르115.glb", rotationDeg: 0, scaleRatio: 1.482, terrain: "baked" }, // [하이베르]
+  { id: 2915, name: "래미안신당하이베르", floors: 1, type: "아파트", x: -230, z: -1280, y: 14.28, noLabel: true, model: "models/place_래미안신당하이베르단지.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [하이베르]
+  { id: 2916, name: "래미안신당하이베르 상가 간판", floors: 1, type: "기타", x: -230, z: -1280, y: 14.28, noLabel: true, model: "models/place_래미안신당하이베르간판.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [하이베르]
+  { id: 2917, name: "래미안신당하이베르 201동", floors: 1, type: "아파트", x: -449.6, z: -1131.8, y: 0.92, model: "models/place_래미안신당하이베르201.glb", rotationDeg: 0, scaleRatio: 1.6068, terrain: "baked" }, // [하이베르]
   { id: 1080, name: "왕십리풍림아이원 101동", floors: 1, type: "아파트", x: 358.7, z: -929, y: 0.76, model: "models/place_왕십리풍림아이원101.glb", rotationDeg: 0, scaleRatio: 1.36, terrain: "baked" }, // [풍림]
   { id: 1081, name: "왕십리풍림아이원 102동", floors: 1, type: "아파트", x: 313.3, z: -921.2, y: 0.76, model: "models/place_왕십리풍림아이원102.glb", rotationDeg: -1.1, scaleRatio: 1.36, terrain: "baked" }, // [풍림]
   { id: 1082, name: "왕십리풍림아이원 103동", floors: 1, type: "아파트", x: 304.7, z: -871.7, y: 0.76, model: "models/place_왕십리풍림아이원103.glb", rotationDeg: 0, scaleRatio: 1.36, terrain: "baked" }, // [풍림]
@@ -2194,24 +2212,6 @@ export const PLACES = [
   { id: 1096, name: "풍림아이원 상가동", floors: 1, type: "기타", x: 373.2, z: -994.5, y: 0.62, model: "models/place_풍림아이원상가동.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [풍림]
   { id: 1097, name: "아이원어린이집", floors: 1, type: "기타", x: 393.2, z: -966.3, y: 0.62, model: "models/place_아이원어린이집.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [풍림]
   { id: 1098, name: "풍림휘트니스센터", floors: 1, type: "기타", x: 192.8, z: -799.4, y: 0.63, model: "models/place_풍림휘트니스센터.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [풍림]
-  { id: 2900, name: "래미안신당하이베르 101동", floors: 1, type: "아파트", x: -421.2, z: -1232.8, y: 0.92, model: "models/place_래미안신당하이베르101.glb", rotationDeg: 0, scaleRatio: 1.4664, terrain: "baked" }, // [하이베르]
-  { id: 2901, name: "래미안신당하이베르 102동", floors: 1, type: "아파트", x: -345.6, z: -1256.5, y: 0.92, model: "models/place_래미안신당하이베르102.glb", rotationDeg: 0, scaleRatio: 1.5132, terrain: "baked" }, // [하이베르]
-  { id: 2902, name: "래미안신당하이베르 103동", floors: 1, type: "아파트", x: -353.7, z: -1168.8, y: 0.92, model: "models/place_래미안신당하이베르103.glb", rotationDeg: 0, scaleRatio: 1.5444, terrain: "baked" }, // [하이베르]
-  { id: 2903, name: "래미안신당하이베르 104동", floors: 1, type: "아파트", x: -271.2, z: -1254.8, y: 0.92, model: "models/place_래미안신당하이베르104.glb", rotationDeg: 0, scaleRatio: 1.482, terrain: "baked" }, // [하이베르]
-  { id: 2904, name: "래미안신당하이베르 105동", floors: 1, type: "아파트", x: -277.7, z: -1205.8, y: 0.92, model: "models/place_래미안신당하이베르105.glb", rotationDeg: 0, scaleRatio: 1.4508, terrain: "baked" }, // [하이베르]
-  { id: 2905, name: "래미안신당하이베르 106동", floors: 1, type: "아파트", x: -280.6, z: -1148.4, y: 0.92, model: "models/place_래미안신당하이베르106.glb", rotationDeg: 0, scaleRatio: 1.482, terrain: "baked" }, // [하이베르]
-  { id: 2906, name: "래미안신당하이베르 107동", floors: 1, type: "아파트", x: -214.1, z: -1250.8, y: 0.92, model: "models/place_래미안신당하이베르107.glb", rotationDeg: 0, scaleRatio: 1.638, terrain: "baked" }, // [하이베르]
-  { id: 2907, name: "래미안신당하이베르 108동", floors: 1, type: "아파트", x: -223.7, z: -1151.8, y: 0.92, model: "models/place_래미안신당하이베르108.glb", rotationDeg: 0, scaleRatio: 1.638, terrain: "baked" }, // [하이베르]
-  { id: 2908, name: "래미안신당하이베르 109동", floors: 1, type: "아파트", x: -141.6, z: -1269.3, y: 0.92, model: "models/place_래미안신당하이베르109.glb", rotationDeg: 0, scaleRatio: 1.482, terrain: "baked" }, // [하이베르]
-  { id: 2909, name: "래미안신당하이베르 110동", floors: 1, type: "아파트", x: -159, z: -1206.4, y: 0.92, model: "models/place_래미안신당하이베르110.glb", rotationDeg: 0, scaleRatio: 1.4508, terrain: "baked" }, // [하이베르]
-  { id: 2910, name: "래미안신당하이베르 111동", floors: 1, type: "아파트", x: -142.8, z: -1149.3, y: 0.92, model: "models/place_래미안신당하이베르111.glb", rotationDeg: 0, scaleRatio: 1.5288, terrain: "baked" }, // [하이베르]
-  { id: 2911, name: "래미안신당하이베르 112동", floors: 1, type: "아파트", x: -66.9, z: -1223, y: 0.92, model: "models/place_래미안신당하이베르112.glb", rotationDeg: 0, scaleRatio: 1.4508, terrain: "baked" }, // [하이베르]
-  { id: 2912, name: "래미안신당하이베르 113동", floors: 1, type: "아파트", x: -55.7, z: -1283, y: 0.92, model: "models/place_래미안신당하이베르113.glb", rotationDeg: 0, scaleRatio: 1.4508, terrain: "baked" }, // [하이베르]
-  { id: 2913, name: "래미안신당하이베르 114동", floors: 1, type: "아파트", x: -64, z: -1356.6, y: 0.92, model: "models/place_래미안신당하이베르114.glb", rotationDeg: 0, scaleRatio: 1.4508, terrain: "baked" }, // [하이베르]
-  { id: 2914, name: "래미안신당하이베르 115동", floors: 1, type: "아파트", x: -86.5, z: -1421.9, y: 0.92, model: "models/place_래미안신당하이베르115.glb", rotationDeg: 0, scaleRatio: 1.482, terrain: "baked" }, // [하이베르]
-  { id: 2915, name: "래미안신당하이베르", floors: 1, type: "아파트", x: -230, z: -1280, y: 14.28, noLabel: true, model: "models/place_래미안신당하이베르단지.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [하이베르]
-  { id: 2916, name: "래미안신당하이베르 상가 간판", floors: 1, type: "기타", x: -230, z: -1280, y: 14.28, noLabel: true, model: "models/place_래미안신당하이베르간판.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [하이베르]
-  { id: 2917, name: "래미안신당하이베르 201동", floors: 1, type: "아파트", x: -449.6, z: -1131.8, y: 0.92, model: "models/place_래미안신당하이베르201.glb", rotationDeg: 0, scaleRatio: 1.6068, terrain: "baked" }, // [하이베르]
 ];
 
 // 2026-11-21 갱신: 금호파크힐스 단지 주변(위 네 상수로 폭을 정하던 구간 중 old raw 기준
@@ -13760,29 +13760,6 @@ export const ROAD_SEGMENTS = [
   { a: [185.3, -2701.7], b: [193.2, -2718.9], width: 11, curve: [189.8, -2710.6], sidewalk: 3.4, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [텐즈힐2] 텐즈힐2 정문길
   { a: [193.2, -2718.9], b: [198.3, -2735], width: 11, curve: [196.6, -2727.3], sidewalk: 3.4, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [텐즈힐2] 텐즈힐2 정문길
   { a: [198.3, -2735], b: [202.1, -2760.6], width: 11, curve: [200.1, -2742.8], sidewalk: 3.4, lanes: 2, crosswalkA: false, signalA: false, signalB: false }, // [텐즈힐2] 텐즈힐2 정문길
-  { a: [-50.9, -887.2], b: [-3.9, -885.2], width: 15, curve: [-16.2, -895.7], sidewalk: 7, lanes: 2, crosswalkB: false, signalB: false, signalA: false }, // [풍림] 무학봉길
-  { a: [-3.9, -885.2], b: [20.8, -862.8], width: 15, curve: [8.3, -874.7], sidewalk: 7, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [풍림] 무학봉길
-  { a: [20.8, -862.8], b: [43.1, -846.4], width: 15, curve: [33.4, -850.9], sidewalk: 7, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [풍림] 무학봉길
-  { a: [43.1, -846.4], b: [64.1, -840.5], width: 15, curve: [52.9, -841.9], sidewalk: 7, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [풍림] 무학봉길
-  { a: [64.1, -840.5], b: [89.3, -840.7], width: 15, curve: [75.3, -839.1], sidewalk: 7, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [풍림] 무학봉길
-  { a: [89.3, -840.7], b: [111.7, -844.8], width: 15, curve: [103.3, -842.3], sidewalk: 7, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [풍림] 무학봉길
-  { a: [111.7, -844.8], b: [134.1, -855.2], width: 15, curve: [120.1, -847.3], sidewalk: 7, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [풍림] 무학봉길
-  { a: [134.1, -855.2], b: [158, -871.4], width: 15, curve: [148.1, -863], sidewalk: 7, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [풍림] 무학봉길
-  { a: [158, -871.4], b: [177.6, -887], width: 15, curve: [167.8, -879.7], sidewalk: 7, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [풍림] 무학봉길
-  { a: [177.6, -887], b: [206.5, -906.6], width: 15, curve: [187.5, -894.4], sidewalk: 7, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [풍림] 무학봉길
-  { a: [206.5, -906.6], b: [242.2, -930.2], width: 15, curve: [226.8, -919.8], sidewalk: 7, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [풍림] 무학봉길
-  { a: [242.2, -930.2], b: [278.7, -957.3], width: 15, curve: [257.6, -940.6], sidewalk: 7, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [풍림] 무학봉길
-  { a: [278.7, -957.3], b: [341, -1000], width: 15, curve: [299.8, -973.9], sidewalk: 7, lanes: 2, crosswalkA: false, signalA: false, signalB: false }, // [풍림] 무학봉길
-  { a: [341, -1000], b: [404, -1020.5], width: 15, curve: [363, -1025], sidewalk: 5, lanes: 2, signalA: false, signalB: false }, // [풍림] 무학봉길 동
-  { a: [404, -1020.5], b: [549, -1038.5], width: 15, sidewalk: 10, lanes: 2, signalA: false, signalB: false }, // [풍림] 무학봉길 동쪽 끝
-  { a: [109.7, -1164.5], b: [203.1, -1014.7], width: 13, curve: [90.6, -1060.1], sidewalk: 4, lanes: 2, crosswalkB: false, signalB: false, signalA: false }, // [풍림] 무학봉7길
-  { a: [203.1, -1014.7], b: [341, -1000], width: 13, curve: [290, -1004], sidewalk: 4, lanes: 2, crosswalkA: false, signalA: false, signalB: false }, // [풍림] 무학봉7길
-  { a: [404, -1020.5], b: [415.9, -951], width: 10, curve: [432, -985], sidewalk: 4, lanes: 2, signalA: false, signalB: false }, // [풍림] 난계로4길 북
-  { a: [196, -924.5], b: [206.5, -906.6], width: 13, sidewalk: 4, lanes: 2, signalA: false, signalB: false }, // [풍림] 왕십리자이 앞
-  { a: [341, -1000], b: [352.8, -987.9], width: 12, townGate: true }, // [풍림] 북문
-  { a: [234.9, -693.3], b: [228, -704.3], width: 12, townGate: true }, // [풍림] 정문
-  { a: [225.6, -682.1], b: [234.9, -693.3], width: 11, curve: [230.4, -687.3], sidewalk: 4, crosswalkB: false, signalB: false }, // [풍림] 난계로4길을 정문에서 나눔
-  { a: [234.9, -693.3], b: [243.2, -706.2], width: 11, curve: [239.2, -699.3], sidewalk: 4, crosswalkA: false, signalA: false }, // [풍림] 난계로4길을 정문에서 나눔
   { a: [-54.1, -1005.7], b: [-17, -1194.5], width: 25, curve: [-58.4, -1108.3], sidewalk: 10, lanes: 6 }, // [하이베르] 난계로를 샛길 앞에서 나눔
   { a: [-17, -1194.5], b: [-14, -1200.6], width: 25, curve: [-15.5, -1197.5], sidewalk: 10, lanes: 6 }, // [하이베르] 난계로를 샛길 앞에서 나눔
   { a: [7.8, -1302.8], b: [-30.5, -1315.2], width: 11.5, curve: [-18.7, -1312.6], sidewalk: 4, lanes: 2, signalA: false, crosswalkB: false, signalB: false }, // [하이베르] 하이베르 큰길
@@ -13846,6 +13823,29 @@ export const ROAD_SEGMENTS = [
   { a: [-17, -1194.5], b: [-51.1, -1168.8], width: 7, curve: [-41, -1179.7], sidewalk: 1.4, lanes: 2, signalA: false, crosswalkB: false, signalB: false }, // [하이베르] 성문사 앞길
   { a: [-51.1, -1168.8], b: [-69.7, -1145.4], width: 7, curve: [-61.3, -1157.9], sidewalk: 1.4, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [하이베르] 성문사 앞길
   { a: [-69.7, -1145.4], b: [-96.1, -1104.4], width: 7, curve: [-78, -1132.9], sidewalk: 1.4, lanes: 2, crosswalkA: false, signalA: false, signalB: false }, // [하이베르] 성문사 앞길
+  { a: [-50.9, -887.2], b: [-3.9, -885.2], width: 15, curve: [-16.2, -895.7], sidewalk: 7, lanes: 2, crosswalkB: false, signalB: false, signalA: false }, // [풍림] 무학봉길
+  { a: [-3.9, -885.2], b: [20.8, -862.8], width: 15, curve: [8.3, -874.7], sidewalk: 7, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [풍림] 무학봉길
+  { a: [20.8, -862.8], b: [43.1, -846.4], width: 15, curve: [33.4, -850.9], sidewalk: 7, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [풍림] 무학봉길
+  { a: [43.1, -846.4], b: [64.1, -840.5], width: 15, curve: [52.9, -841.9], sidewalk: 7, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [풍림] 무학봉길
+  { a: [64.1, -840.5], b: [89.3, -840.7], width: 15, curve: [75.3, -839.1], sidewalk: 7, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [풍림] 무학봉길
+  { a: [89.3, -840.7], b: [111.7, -844.8], width: 15, curve: [103.3, -842.3], sidewalk: 7, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [풍림] 무학봉길
+  { a: [111.7, -844.8], b: [134.1, -855.2], width: 15, curve: [120.1, -847.3], sidewalk: 7, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [풍림] 무학봉길
+  { a: [134.1, -855.2], b: [158, -871.4], width: 15, curve: [148.1, -863], sidewalk: 7, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [풍림] 무학봉길
+  { a: [158, -871.4], b: [177.6, -887], width: 15, curve: [167.8, -879.7], sidewalk: 7, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [풍림] 무학봉길
+  { a: [177.6, -887], b: [206.5, -906.6], width: 15, curve: [187.5, -894.4], sidewalk: 7, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [풍림] 무학봉길
+  { a: [206.5, -906.6], b: [242.2, -930.2], width: 15, curve: [226.8, -919.8], sidewalk: 7, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [풍림] 무학봉길
+  { a: [242.2, -930.2], b: [278.7, -957.3], width: 15, curve: [257.6, -940.6], sidewalk: 7, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [풍림] 무학봉길
+  { a: [278.7, -957.3], b: [341, -1000], width: 15, curve: [299.8, -973.9], sidewalk: 7, lanes: 2, crosswalkA: false, signalA: false, signalB: false }, // [풍림] 무학봉길
+  { a: [341, -1000], b: [404, -1020.5], width: 15, curve: [363, -1025], sidewalk: 5, lanes: 2, signalA: false, signalB: false }, // [풍림] 무학봉길 동
+  { a: [404, -1020.5], b: [549, -1038.5], width: 15, sidewalk: 10, lanes: 2, signalA: false, signalB: false }, // [풍림] 무학봉길 동쪽 끝
+  { a: [109.7, -1164.5], b: [203.1, -1014.7], width: 13, curve: [90.6, -1060.1], sidewalk: 4, lanes: 2, crosswalkB: false, signalB: false, signalA: false }, // [풍림] 무학봉7길
+  { a: [203.1, -1014.7], b: [341, -1000], width: 13, curve: [290, -1004], sidewalk: 4, lanes: 2, crosswalkA: false, signalA: false, signalB: false }, // [풍림] 무학봉7길
+  { a: [404, -1020.5], b: [415.9, -951], width: 10, curve: [432, -985], sidewalk: 4, lanes: 2, signalA: false, signalB: false }, // [풍림] 난계로4길 북
+  { a: [196, -924.5], b: [206.5, -906.6], width: 13, sidewalk: 4, lanes: 2, signalA: false, signalB: false }, // [풍림] 왕십리자이 앞
+  { a: [341, -1000], b: [352.8, -987.9], width: 12, townGate: true }, // [풍림] 북문
+  { a: [234.9, -693.3], b: [228, -704.3], width: 12, townGate: true }, // [풍림] 정문
+  { a: [225.6, -682.1], b: [234.9, -693.3], width: 11, curve: [230.4, -687.3], sidewalk: 4, crosswalkB: false, signalB: false }, // [풍림] 난계로4길을 정문에서 나눔
+  { a: [234.9, -693.3], b: [243.2, -706.2], width: 11, curve: [239.2, -699.3], sidewalk: 4, crosswalkA: false, signalA: false }, // [풍림] 난계로4길을 정문에서 나눔
 ];
 
 // ── 가로수(TREES) ──
@@ -15572,9 +15572,9 @@ export const FILL_ZONES = [
   { name: "텐즈힐 1단지", style: "empty", pts: [[623.4, -2513], [703, -2486.1], [707.4, -2485.6], [711, -2483.2], [713.1, -2479.3], [711.6, -2440.6], [697.9, -2226.1], [696.1, -2173.7], [788.4, -2154.5], [789.4, -2155.9], [814.3, -2545.7], [769.6, -2550.2], [735.1, -2556.3], [692.1, -2567.9], [650.5, -2582.9]] }, // [텐즈힐]
   { name: "텐즈힐 2단지", style: "empty", pts: [[-91.8, -2856.1], [-93.9, -2854.5], [-76.3, -2332.1], [112.7, -2292.7], [113.7, -2294.2], [114.5, -2326.6], [113.5, -2399.2], [114.2, -2440.3], [117.7, -2509.3], [121.2, -2538.9], [128, -2566.2], [159.7, -2662.6], [169.9, -2689.4], [186, -2725], [191, -2745.5]] }, // [텐즈힐2]
   { name: "텐즈힐 2단지", style: "empty", pts: [[210.1, -2742.9], [208.7, -2741.8], [202.7, -2718.8], [186.3, -2682.5], [177.2, -2658.7], [145, -2560.9], [138.7, -2535.8], [135.5, -2508], [131.7, -2429], [132.4, -2332.3], [131.3, -2290], [132.6, -2288.4], [211.9, -2272.1], [213.6, -2273.7], [215.2, -2497.6], [285.2, -2712.7], [284.2, -2714.2]] }, // [텐즈힐2]
-  { name: "왕십리풍림아이원", style: "empty", pts: [[355.3, -996.5], [349.9, -988.6], [306.2, -959.6], [252.9, -919.9], [191.1, -878.9], [156.3, -851.9], [134.6, -839], [116.1, -831], [97.6, -827.1], [77.4, -825.4], [62.1, -826.1], [46.6, -829.5], [34.7, -834.4], [23.2, -841.7], [-13.9, -874.5], [-19, -876.1], [-28.4, -876], [-31.2, -820.4], [-37.6, -767.6], [-37.8, -739.6], [-35.9, -717.3], [-30.3, -690.6], [-21.4, -667], [-10.3, -647.7], [5.1, -628.5], [50.8, -627.2], [105.9, -627.7], [124.7, -628.7], [136.4, -630.8], [154.8, -638], [170, -647.3], [197.3, -668.8], [217.2, -687], [227.3, -699], [237.2, -715.1], [266.1, -788.8], [275.2, -806.5], [288, -826], [326.2, -874.7], [375.2, -929.4], [394.2, -948.6], [409.3, -958.7], [412.1, -968.4], [412.4, -981.6], [410.4, -990.8], [404.9, -1002.8], [397.7, -1004.2], [391, -1008.6], [382.2, -1008.1], [366.1, -1003.5]] }, // [풍림]
   { name: "래미안신당하이베르", style: "empty", pts: [[-486.8, -1243.4], [-486.4, -1236.7], [-482.4, -1227], [-461.3, -1222.8], [-420.8, -1210.1], [-400.2, -1208.1], [-322.4, -1205.9], [-309.6, -1203.1], [-276.7, -1190.1], [-254.3, -1186.1], [-173.2, -1185.5], [-159.9, -1186.8], [-149.8, -1190.3], [-137.6, -1200.3], [-128.5, -1215.4], [-117.6, -1248.5], [-105, -1305], [-101, -1314.4], [-95.6, -1321.4], [-90.4, -1325.4], [-83.8, -1328.5], [-69.3, -1330.7], [-53.4, -1329.4], [-16.6, -1321.5], [-15.3, -1322.3], [-17.3, -1341.9], [-20.9, -1361.4], [-33.5, -1403.3], [-40, -1430.4], [-43, -1449.2], [-45.1, -1474.4], [-66.1, -1474.8], [-66.7, -1473.4], [-63.7, -1469.5], [-63.6, -1465.5], [-65.6, -1462.1], [-69.3, -1460.4], [-133.9, -1463.6], [-133.4, -1432.7], [-130.9, -1408.5], [-127.1, -1391], [-117.9, -1360.7], [-116.8, -1351.2], [-118.1, -1342.9], [-121.5, -1335.6], [-127.8, -1328.4], [-135.2, -1323.4], [-147, -1319.6], [-161.9, -1319.3], [-170.9, -1317.5], [-221.7, -1297], [-232.7, -1293.4], [-241.9, -1292.2], [-250.6, -1292.7], [-259.7, -1295.2], [-297.5, -1313.6], [-316.7, -1318.8], [-359.3, -1299.7], [-439.3, -1267.3], [-463.9, -1255.9]] }, // [하이베르]
   { name: "래미안신당하이베르", style: "empty", pts: [[-464.5, -1075.5], [-417.3, -1075.5], [-400.9, -1090.8], [-397.3, -1121.7], [-398.4, -1147.9], [-348.8, -1143.4], [-309.8, -1125.6], [-267.8, -1102.2], [-220.7, -1097.2], [-156.6, -1101.1], [-123.2, -1098.9], [-101.6, -1103.3], [-70.6, -1152.7], [-60.2, -1165.9], [-48.8, -1177.8], [-34.6, -1209.8], [-25.9, -1233.9], [-20.5, -1254.4], [-16.3, -1278.8], [-14.9, -1300.1], [-32.6, -1305.7], [-60.4, -1310.7], [-74.5, -1310.8], [-81.7, -1307.7], [-86.4, -1299.3], [-102.3, -1231], [-113.7, -1201.2], [-122.5, -1188], [-132, -1178.7], [-143, -1171.9], [-155.8, -1167.7], [-186.1, -1165.8], [-260.5, -1167.1], [-284, -1171.9], [-314.5, -1184.1], [-323.3, -1186.3], [-416.1, -1189.7], [-433.6, -1192.9], [-462.6, -1202.3], [-521.8, -1146.1], [-489.2, -1109.4]] }, // [하이베르]
+  { name: "왕십리풍림아이원", style: "empty", pts: [[355.3, -996.5], [349.9, -988.6], [306.2, -959.6], [252.9, -919.9], [191.1, -878.9], [156.3, -851.9], [134.6, -839], [116.1, -831], [97.6, -827.1], [77.4, -825.4], [62.1, -826.1], [46.6, -829.5], [34.7, -834.4], [23.2, -841.7], [-13.9, -874.5], [-19, -876.1], [-28.4, -876], [-31.2, -820.4], [-37.6, -767.6], [-37.8, -739.6], [-35.9, -717.3], [-30.3, -690.6], [-21.4, -667], [-10.3, -647.7], [5.1, -628.5], [50.8, -627.2], [105.9, -627.7], [124.7, -628.7], [136.4, -630.8], [154.8, -638], [170, -647.3], [197.3, -668.8], [217.2, -687], [227.3, -699], [237.2, -715.1], [266.1, -788.8], [275.2, -806.5], [288, -826], [326.2, -874.7], [375.2, -929.4], [394.2, -948.6], [409.3, -958.7], [412.1, -968.4], [412.4, -981.6], [410.4, -990.8], [404.9, -1002.8], [397.7, -1004.2], [391, -1008.6], [382.2, -1008.1], [366.1, -1003.5]] }, // [풍림]
 ];
 
 // ── 바닥 구역: 이 다각형 안은 바닥 재질이 바뀐다 ──────────────────────
