@@ -2903,6 +2903,54 @@
   "width": 31,
   "depth": 28.417
  },
+ "models/place_남단_117동.glb": {
+  "file": "img/skyview/place_남단_117동.webp",
+  "hash": "2fc46c412d",
+  "minX": -25.33,
+  "minZ": -20.61,
+  "width": 50.667,
+  "depth": 56.25
+ },
+ "models/place_남단_119안전센터.glb": {
+  "file": "img/skyview/place_남단_119안전센터.webp",
+  "hash": "f856f926c3",
+  "minX": -7.155,
+  "minZ": -9.852,
+  "width": 15.833,
+  "depth": 19.75
+ },
+ "models/place_남단_금호고등학교.glb": {
+  "file": "img/skyview/place_남단_금호고등학교.webp",
+  "hash": "3857af1c61",
+  "minX": -51.103,
+  "minZ": -30.555,
+  "width": 87.144,
+  "depth": 92.953
+ },
+ "models/place_남단_난계로상가.glb": {
+  "file": "img/skyview/place_남단_난계로상가.webp",
+  "hash": "fa2ef7bee0",
+  "minX": -18.094,
+  "minZ": -40.129,
+  "width": 23.917,
+  "depth": 47.25
+ },
+ "models/place_남단_블록.glb": {
+  "file": "img/skyview/place_남단_블록.webp",
+  "hash": "a137c34514",
+  "minX": -133.758,
+  "minZ": -98.462,
+  "width": 247.255,
+  "depth": 192.524
+ },
+ "models/place_남단_성동중앙교회.glb": {
+  "file": "img/skyview/place_남단_성동중앙교회.webp",
+  "hash": "11367ab600",
+  "minX": -34.453,
+  "minZ": -35.374,
+  "width": 44.667,
+  "depth": 47.5
+ },
  "models/place_남산도서관.glb": {
   "file": "img/skyview/place_남산도서관.webp",
   "hash": "f14cffd5a9",
