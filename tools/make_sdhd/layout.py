@@ -70,10 +70,12 @@ _kt, _ks, _kq, _kc, _kr = _k['i']; _KJ = np.cumsum(np.frombuffer(gzip.decompress
 def kukf(x, z): x, z = np.atleast_1d(x), np.atleast_1d(z); f = _k['fit']; return map_coordinates(_KJ, [((np.asarray(z, float) - f[1]) / f[2] - _ks) / _kq, ((np.asarray(x, float) - f[0]) / f[2] - _kt) / _kq], order=1, mode='nearest') + .45
 _hv = _load('hyver_ground_data.js'); HVE = unary_union([Polygon([(_hv['fit'][0] + 1.56 * t, _hv['fit'][1] + 1.56 * u) for t, u in r]).buffer(0) for r in [_hv['edge']] + _hv['rings']])
 _all = G_((190, 300), (560, 60), (1545, 60), (1545, 210), (1440, 215), (1400, 420), (1290, 600), (1190, 800), (1180, 1105), (1040, 1130), (900, 1185), (700, 1290), (640, 1410), (420, 1425), (240, 1455), (-20, 1490), (-190, 1330), (-190, 660), (0, 480)).buffer(0).difference(G_((-60, 280), (205, 280), (228, 398), (276, 512), (262, 530), (216, 566), (60, 432)))      # 36다길 서쪽 주택가는 그대로 둔다
-_cut = unary_union([r.buf() for r in ROADS] + [l.buffer(h) for l, h in KEEP] + [KUK.buffer(.03), HVE.buffer(.03)])
+DHZ = Polygon(json.load(open(os.path.join(HERE, '../make_daehyun/zone.json')))).buffer(0)      # 대현산배수지공원·모노레일 자리는 make_daehyun이 만든다
+_cut = unary_union([DHZ.buffer(.05)] + [r.buf() for r in ROADS] + [l.buffer(h) for l, h in KEEP] + [KUK.buffer(.03), HVE.buffer(.03)])
 BLOCKS = [Polygon(g.exterior).simplify(.1) for g in geoms(_all.difference(_cut).buffer(-.15).buffer(.15), 12)]
-_pt = dict(yd=(620, 520), sg=(300, 420), wb=(330, 610), hill=(800, 960), pru=(130, 830)); BLK = {k: next(g for g in BLOCKS if g.contains(Point(D(*p)))) for k, p in _pt.items()}
-EW = [g for g in BLOCKS if g not in BLK.values() and g.distance(R_S.line) < 7 and g.distance(KUK) < .5]; GB = [g for g in BLOCKS if g not in BLK.values() and g not in EW and 1395 < (g.centroid.x - M[0][0]) / M[1][0] < 1545 and g.centroid.y < D(0, 235)[1]]; SITE = unary_union(list(BLK.values()) + EW + GB)
+_pt = dict(yd=(620, 520), sg=(300, 420), wb=(330, 610), hill=(300, 1000), pru=(130, 830)); BLK = {k: next(g for g in BLOCKS if g.contains(Point(D(*p)))) for k, p in _pt.items()}
+HL0 = BLK['hill']; BLK['hill'] = unary_union([HL0, BLK['wb']])      # 경로당 블록은 원래 산비탈과 한 덩이였는데 모노레일 승강장 때문에 떨어졌다
+EW = [g for g in BLOCKS if not any(g.equals(q) or q.contains(g.representative_point()) for q in BLK.values()) and g.distance(R_S.line) < 7 and g.distance(KUK) < .5]; GB = [g for g in BLOCKS if not any(g.equals(q) or q.contains(g.representative_point()) for q in BLK.values()) and g not in EW and 1395 < (g.centroid.x - M[0][0]) / M[1][0] < 1545 and g.centroid.y < D(0, 235)[1]]; SITE = unary_union(list(BLK.values()) + EW + GB)
 # ── 동 자리: 스카이뷰 지붕 네모 (x0, x1, y0, y1 px), adj.json = [회전, 배율, dx, dz(px)] ──
 BB = {'1': (418, 485, 432, 640), '2': (514, 742, 345, 434), '3': (711, 932, 183, 263), '4': (1028, 1234, 191, 263), '5': (1038, 1333, 257, 501), '6': (946, 1019, 263, 451), '7': (734, 956, 412, 592), '8': (547, 755, 611, 683), '9': (623, 1000, 764, 866), '10': (975, 1167, 562, 756), 'sg': (257, 346, 337, 498)}
 ADJ = json.load(open(os.path.join(HERE, 'adj.json'))) if os.path.exists(os.path.join(HERE, 'adj.json')) else {}

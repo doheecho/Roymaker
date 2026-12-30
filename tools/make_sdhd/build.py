@@ -52,8 +52,8 @@ def edgew(r, blk, off, s0, s1, m, h, dy=.02, col=None):   # 길가를 따라 blk
     L = LineString(side(r, off, s0, s1)); e = 1 if blk.distance(L.interpolate(.5, normalized=True)) < 6 else -1; P = side(r, off * e, s0, s1); H = [float(v) + .45 + dy for v in r.h(np.array([p[0] for p in P]), np.array([p[1] for p in P]))]; fence(P, m, h, col, H); return P, H
 sat = lambda r, x, y: r.line.project(Point(D(x, y)))
 # 남서길 서쪽 난간(은색 U자)과 낮은 돌담, 서쪽길 난간
-edgew(R_S, HL, R_S.w / 2 + R_S.sw - .25, 2, sat(R_S, 628, 884), 'urail', 1.1); _q = RD['신당현대 서쪽길 남']; edgew(_q, HL, _q.w / 2 + _q.sw - .2, sat(_q, 380, 672), _q.L - 1, 'urail', 1.1); edgew(R_W, SG_, R_W.w / 2 + R_W.sw - .2, 6, R_W.L - 8, 'brail', 1.05)
-edgew(R36B, HL, R36B.w / 2 + .5, 14, sat(R36B, 352, 712), 'bfence', 1.0)
+edgew(R_S, HL.union(DHZ), R_S.w / 2 + R_S.sw - .25, 2, sat(R_S, 628, 884), 'urail', 1.1); _q = RD['신당현대 서쪽길 남']; edgew(_q, HL.union(DHZ), _q.w / 2 + _q.sw - .2, sat(_q, 380, 672), _q.L - 1, 'urail', 1.1); edgew(R_W, SG_, R_W.w / 2 + R_W.sw - .2, 6, R_W.L - 8, 'brail', 1.05)
+edgew(R36B, HL.union(DHZ), R36B.w / 2 + .5, 14, sat(R36B, 352, 712), 'bfence', 1.0)
 _pu = sat(R36B, 372, 745); edgew(R36B, PR, R36B.w / 2 + .5, _pu, R36B.L * .86, 'bfence', 1.0)
 # ── 동쪽길 바깥 옹벽(극동미라주 쪽): 부지 띠가 없는 자리에 벽만 세운다 ──
 _L = R_S.line; n_ = int(_L.length / 3); V_ = []
@@ -161,3 +161,5 @@ for i in range(130):
     if shapely.contains_xy(I2.difference(av), *p): [bush(p[0] + R0.uniform(-2, 2), p[1] + R0.uniform(-2, 2), R0.uniform(.5, .8)) for _ in range(3)]
 for px, py in ((498, 520), (738, 520), (793, 420), (948, 400), (1026, 340), (1260, 380), (1030, 590), (1226, 520), (774, 690), (965, 650), (700, 780), (590, 700), (350, 640), (800, 905), (960, 895)): shapely.contains_xy(SITE, *D(px, py)) and lamp(*D(px, py))
 save(os.path.join(OUTD, 'danji.glb'), 'Sdhd')
+
+exec(open(os.path.join(HERE, 'school.py'), encoding='utf8').read())

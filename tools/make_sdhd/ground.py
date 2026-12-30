@@ -58,17 +58,22 @@ add('yard', SG_.intersection(BX(300, 372, 480, 540)), OUT, 'conc'); add('yard', 
 add('lot', R_W.line.union(RD['신당현대 서쪽길 남'].line).buffer(4.8 + 1.6 + 7.6).intersection(HL).intersection(BX(330, 380, 560, 672)), lambda x, z: OUT(x, z) - .1, 'asphalt')
 SEN = G_((301, 600), (314, 588), (332, 589), (346, 602), (345, 620), (331, 631), (313, 630), (301, 618)); YSN = -22.4; add('bld', SEN.buffer(-.2), YSN - .2, 'conc'); add('yard', HL.intersection(BX(200, 352, 540, 676)), YSN, 'grass')
 # ── 모노레일: 하부 승강장·중간 승강장 자리, 레일 비탈, 옆 계단(레일·차량·건물은 나중에) ──
-ML = L_((424, 737), (460, 763), (497, 806), (540, 850), (600, 908), (660, 975), (715, 1034)); _mh = PchipInterpolator([0, .07, .15, .3, .5, .72, .9, 1], [-22.0, -21.6, -18.0, -12.4, -6.6, .4, 5.4, 7.0]); fML = lambda x, z: _mh(np.clip(shapely.line_locate_point(ML, shapely.points(x, z)) / ML.length, 0, 1))
+ML = L_((424, 737), (460, 763), (497, 806), (540, 850), (600, 908), (660, 975), (715, 1034)); _mh = PchipInterpolator([0, .06, .108, .243, .333, .4, .874, .94, 1], [-22., -22., -20., -9.6, -8.6, -7., 15.2, 18., 18.])      # make_daehyun의 레일 밑 땅 높이
+fML = lambda x, z: _mh(np.clip(shapely.line_locate_point(ML, shapely.points(x, z)) / ML.length, 0, 1))
 STN = G_((398, 716), (438, 728), (428, 756), (396, 752)); add('station', STN.intersection(HL), -22.0, 'paver')
 MST = ML.parallel_offset(5.0, 'right' if ML.parallel_offset(5, 'right').distance(Point(D(500, 900))) < ML.distance(Point(D(500, 900))) else 'left'); MST = MST if Point(MST.coords[0]).distance(Point(ML.coords[0])) < 20 else LineString(list(MST.coords)[::-1])
 pstairs(MST, 3.0, lambda t: float(_mh(min(1, t))) + .1, 'conc', 1.15); add('mono', ML.buffer(3.3, cap_style=2, join_style=1), fML, 'conc')
 add('station', G_((484, 818), (498, 804), (520, 822), (506, 838)), float(_mh(.315)), 'paver'); add('station', Point(D(716, 1036)).buffer(7), 7.0, 'paver')
 # ── 금호중학교 대지(건물·운동장은 나중에)와 정문 오르막 ──
-SCH = G_((462, 1008), (600, 966), (690, 1078), (700, 1236), (660, 1362), (430, 1382), (318, 1330), (292, 1180), (400, 1120)); SDR = L_((-34, 1351), (0, 1349), (60, 1338), (150, 1368), (240, 1356), (330, 1300)); add('sch', SCH.buffer(-3).buffer(3), YSCH, 'sand'); add('drive', SDR.buffer(5.4, cap_style=2, join_style=1).intersection(HL), prof(SDR, [(0, float(OUT(*D(-30, 1351))[0]) - .1), (1, -7.0), (3, -.5), (5, YSCH)]), 'asphalt')
+SCH = G_((462, 1008), (600, 966), (690, 1078), (700, 1236), (660, 1362), (430, 1382), (318, 1330), (292, 1180), (400, 1120)); SDR = L_((-34, 1351), (0, 1349), (60, 1338), (150, 1368), (240, 1356), (330, 1300)); kr9 = lambda x, y: ((lambda kx, ky: (-472.7 + .6338 * (kx - 600), -943.6 - .6330 * (ky - 1900)))(440 + .26425 * x, 1660 - .5286 * (110 + y / 2)))      # 카카오 스카이뷰(1레벨, 두 배로 키운 조각 px) → raw
+SCHB = {k: Polygon([kr9(*p) for p in q]).buffer(0) for k, q in dict(gym=[(530, 150), (765, 80), (842, 350), (622, 405)], main=[(8, 445), (98, 392), (345, 312), (580, 278), (625, 403), (650, 400), (702, 612), (688, 655), (577, 695), (520, 668), (460, 468), (82, 580), (52, 497), (20, 498)], south=[(170, 755), (560, 690), (725, 658), (748, 745), (262, 910), (222, 915)]).items()}
+SCHU = unary_union(list(SCHB.values())); SCH = max(geoms(SCH.buffer(-3).buffer(3).union(SCHU.buffer(6, join_style=2)).buffer(4).buffer(-4).intersection(HL0.buffer(-1.5))), key=lambda q: q.area)      # 교사동이 들어가게 대지를 넓힌다
+for q in SCHB.values(): add('bld', q.buffer(-.2), YSCH - .1, 'conc')
+FIELD = Polygon([(-545, -594), (-470, -607), (-466, -586), (-541, -579)]).intersection(SCH.buffer(-3)); add('court', FIELD, YSCH + .04, 'tpave' if 0 else 'sand'); add('sch', SCH.buffer(-3).buffer(3), YSCH, 'conc'); add('drive', SDR.buffer(5.4, cap_style=2, join_style=1).intersection(HL), prof(SDR, [(0, float(OUT(*D(-30, 1351))[0]) - .1), (1, -7.0), (3, -.5), (5, YSCH)]), 'asphalt')
 # ── 신당푸르지오 대지: 36길 쪽 상가 앞마당 + 두 단 ──
 add('front', R36.line.union(R36B.line).buffer(5.5 + 3.4 + 9).intersection(PR).intersection(BX(60, 352, 460, 742)), OUT, 'tpave'); add('pad', PR.buffer(-1).intersection(BX(-300, 500, 300, 945)), YPR1, 'grass'); add('pad', PR.buffer(-1).intersection(BX(-300, 500, 945, 1400)), YPR2, 'grass')
 # ── 숲 비탈: 36길 옆 화단 → 옹벽 → 비탈 → 대지 높이, 남쪽길 쪽은 옹벽 위 숲 ──
-_b = [np.array(HL.exterior.interpolate(s).coords[0]) for s in np.arange(0, HL.exterior.length, 8)]
+_b = [np.array(HL0.exterior.interpolate(s).coords[0]) for s in np.arange(0, HL0.exterior.length, 8)]
 _cp = [(640, 905, -1.6), (700, 906, 1.4), (770, 900, 4.4), (860, 892, 7.2), (930, 888, 8.4), (1000, 878, 8.2), (1035, 850, 7.2), (1070, 822, 6.2), (1092, 818, 4.6), (1100, 870, 4.0), (760, 960, 7.4), (900, 960, 8.6), (1040, 960, 7.0), (760, 1080, 7.4), (900, 1080, 8.4), (1040, 1060, 8.4), (720, 1180, 7.6), (640, 940, 1.2), (560, 940, 3.0), (480, 960, 5.2), (430, 1000, 6.0), (330, 1010, 5.4), (240, 1050, 4.6), (240, 1140, 3.6), (215, 1215, 1.4), (170, 1280, -2.6), (90, 1320, -6.0), (280, 1250, 5.2)]
 _cx = [D(p[0], p[1]) for p in _cp] + [tuple(p) for p in SCH.buffer(2).exterior.coords] ; _cv = [p[2] for p in _cp] + [YSCH] * len(SCH.buffer(2).exterior.coords)
 for p in _b:                                            # 길이 없는 남쪽·동쪽 가장자리는 원래 지형
