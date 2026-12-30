@@ -5617,23 +5617,23 @@
  },
  "models/place_풍림아이원간판.glb": {
   "file": "img/skyview/place_풍림아이원간판.webp",
-  "hash": "5ff6548bfa",
-  "minX": -133.375,
+  "hash": "41cf7a2c4a",
+  "minX": -131.761,
   "minZ": -126.245,
-  "width": 283.316,
-  "depth": 196.625
+  "width": 281.702,
+  "depth": 203.207
  },
  "models/place_풍림아이원단지.glb": {
   "file": "img/skyview/place_풍림아이원단지.webp",
-  "hash": "ea11b660d4",
+  "hash": "51d45e580a",
   "minX": -139.2,
   "minZ": -127.329,
   "width": 294.81,
-  "depth": 246.827
+  "depth": 246.826
  },
  "models/place_풍림아이원상가동.glb": {
   "file": "img/skyview/place_풍림아이원상가동.webp",
-  "hash": "41b5c90bb8",
+  "hash": "8b372cef4d",
   "minX": -12.41,
   "minZ": -8.971,
   "width": 24.417,
