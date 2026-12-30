@@ -23,7 +23,7 @@ if __name__ == '__main__':
         if add and not K[-1].rstrip().endswith((',', '[')) and '//' not in K[-1]: K[-1] += ','
         print(name, len(L), '→', len(K), '+', len(add)); s = s[:i] + nl.join(K + add) + s[e:]
     cv = lambda k: f', curve: {pr(k)}' if k else ''; rd = []; NODE = {A: 1, J0: 1, CN: 1, HN_: 0, VN: 0, BSN: 0, SWJ: 0, XJ: 0, W31: 0}      # 1 = 횡단보도를 두는 마디
-    for a, b_, k in (NGa, NGb): rd.append(f'  {{ a: {pr(a)}, b: {pr(b_)}, width: 25{cv(k)}, sidewalk: 10, lanes: 6 }}, {tag} 난계로를 정문 앞에서 나눔')
+    for a, b_, k in () if '난계로를 샛길 앞에서 나눔' in s else (NGa, NGb): rd.append(f'  {{ a: {pr(a)}, b: {pr(b_)}, width: 25{cv(k)}, sidewalk: 10, lanes: 6 }}, {tag} 난계로를 정문 앞에서 나눔')
     for r in ROADS:
         for i, (a, b_, k) in enumerate(r.segs):
             f = ''.join('' if (NODE.get(tuple(p)) and (r in (NB, M7) or tuple(p) == CN)) else f', crosswalk{e}: false' for e, p in zip('AB', (a, b_))) + ', signalA: false, signalB: false'

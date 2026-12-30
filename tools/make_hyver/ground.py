@@ -65,9 +65,9 @@ UR, LR, KR = RD['현대아파트 앞길'], RD['꿈누리공원 아랫길'], RD['
 SOL = [(368, 1420), (400, 1390), (428, 1421), (457, 1432), (490, 1424), (521, 1402), (532, 1424), (500, 1456), (457, 1472), (408, 1460)]; RMP = L_((380, 1402), (424, 1442), (457, 1452), (490, 1443), (526, 1413)); add('ramp', G_(*SOL).difference(G_((350, 1400), (400, 1375), (406, 1394), (372, 1426))), prof(RMP, [(0, Y201 - .2), (1, Y201 - 1.6), (2, Y201 - 3.2), (3, Y201 - 4.8), (4, Y201 - 5.8)]), 'asphalt')      # 지하주차장 내려가는 길
 add('lot', G_(*SOL).union(G_((336, 1400), (392, 1364), (412, 1392), (374, 1432))), Y201 - .2, 'asphalt'); add('walk', G_(*SOL).buffer(1.3), Y201, 'conc')
 # 36길 끝 → 현대아파트 앞길 계단, 앞길 북쪽 주차 칸, 아랫길 옆 옹벽 위
-_a = np.array(D(446, 1606)); _q = UR.line.interpolate(UR.line.project(Point(_a))); _q = np.array((_q.x, _q.y)); _w = (_q - _a) / np.hypot(*(_q - _a)); STA, STB = _a + _w * 9.2, _q - _w * 6.4; STAIR = LineString([STA, STB]).buffer(5.6, cap_style=2)
+_pt = lambda L, *p: np.array(L.interpolate(L.project(Point(D(*p)))).coords[0]); _a, _q = _pt(LR.line, 442, 1587), _pt(UR.line, 531, 1596); _w = (_q - _a) / np.hypot(*(_q - _a)); STA, STB = _a + _w * (LR.w / 2 + LR.sw + .8), _q - _w * (UR.w / 2 + UR.sw); STAIR = LineString([STA, STB]).buffer(5.6, cap_style=2)
 stairs(PXY(STA), PXY(STB), 11.3, float(LR.h(*STA)) + .45, float(uh(*STB)), 'conc'); add('front', LineString([_a, _q]).buffer(5.65, cap_style=2).difference(STAIR.buffer(.03)).intersection(BLK['s']), OUT, 'paver')
-UL = UR.line.buffer(5.9 + 8.2).intersection(BLK['s']).intersection(BX(530, 1390, 1380, 1560)); add('yard', UL, uh, 'asphalt')
+UL = UR.line.buffer(UR.w / 2 + UR.sw + 7.4).intersection(BLK['s']).intersection(BX(480, 1390, 1380, 1620)).difference(STAIR.buffer(8)); add('yard', UL, uh, 'asphalt')
 UPW = BLK['s'].intersection(BX(-100, 620, 1600, 1840)).difference(LineString([_a, _q]).buffer(5.66, cap_style=2)); add('yard', UPW, uh, 'conc')
 ACA = G_((663, 1337), (743, 1337), (743, 1417), (663, 1417)); YAC = float(uh(*D(703, 1440))); add('bld', ACA.buffer(-.3), YAC - .2, 'conc'); add('walk', ACA.buffer(3).union(BX(748, 770, 1337, 1440)), YAC, 'paver')
 # 꿈누리어린이공원: 길보다 낮은 잔디 마당, 한 단 높은 놀이터, 길에서 내려가는 계단

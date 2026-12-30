@@ -28,12 +28,12 @@ if __name__ == '__main__':
         if add and not K[-1].rstrip().endswith((',', '[')) and '//' not in K[-1]: K[-1] += ','
         print(name, len(L), '→', len(K), '+', len(add)); s = s[:i] + nl.join(K + add) + s[e:]
     one = '{ a: [-54.1, -1005.7], b: [-14, -1200.6]'; rd = []      # 난계로에서 성문사 앞길이 갈라지는 자리만 나눈다
-    for a, b_, k in (NGa, NGb): rd.append(f'  {{ a: {pr(a)}, b: {pr(b_)}, width: 25, curve: {pr(k)}, sidewalk: 10, lanes: 6 }}, {tag} 난계로를 샛길 앞에서 나눔')
+    for a, b_, k in (NGa, NGm, NGx, NGb): rd.append(f'  {{ a: {pr(a)}, b: {pr(b_)}, width: 25, curve: {pr(k)}, sidewalk: 10, lanes: 6 }}, {tag} 난계로를 샛길 앞에서 나눔')
     for r in ROADS:
         for i, (a, b_, k) in enumerate(r.segs):
             f = ''.join(f', crosswalk{e}: false, signal{e}: false' if (i > 0 if e == 'A' else i < len(r.segs) - 1) else f', signal{e}: false' for e in 'AB')
             rd.append(f'  {{ a: {pr(a)}, b: {pr(b_)}, width: {r.w:g}, curve: {pr(k)}, sidewalk: {r.sw:g}, {r.ex}lanes: {r.lanes}{f}{', noLamp: true' if r is MR and shapely.intersects(LineString(bez(a, b_, k)), TUN) else ''} }}, {tag} {r.name}')
-    edit('ROAD_SEGMENTS', lambda l: None if tag in l or one in l else l, rd)
+    edit('ROAD_SEGMENTS', lambda l: None if tag in l or one in l or '난계로를 정문 앞에서 나눔' in l else l, rd)
     pl = lambda i, name, g, x, z, y, sc=S, ty='아파트', ex='', rot=0: f'  {{ id: {i}, name: "{name}", floors: 1, type: "{ty}", x: {r1(x)}, z: {r1(z)}, y: {round(y - ground_at(round(x, 1), round(z, 1)), 2):g}, {ex}model: "models/{g}.glb", rotationDeg: {rot:g}, scaleRatio: {round(sc, 4):g}, terrain: "baked" }}, {tag}'
     add = [pl(ID0 + i, f'래미안신당하이베르 {k}동', f'place_래미안신당하이베르{k}', *PL[k], BASE0[k] + .02, S * SC[k], rot=ROT[k]) for i, k in enumerate(k for k in sorted(BB) if k != '201')]
     add += [pl(ID0 + 15, '래미안신당하이베르', 'place_래미안신당하이베르단지', OX, OZ, 0, ex='noLabel: true, '), pl(ID0 + 16, '래미안신당하이베르 상가 간판', 'place_래미안신당하이베르간판', OX, OZ, 0, ty='기타', ex='noLabel: true, '), pl(ID0 + 17, '래미안신당하이베르 201동', 'place_래미안신당하이베르201', *PL['201'], BASE0['201'] + .02, S * SC['201'], rot=ROT['201'])]

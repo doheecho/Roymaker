@@ -251,9 +251,9 @@ for o, m in ((-4.9, 1), (-1.6, 0), (1.6, 0), (4.9, 1)):
 for i, s in enumerate(np.arange(0, UR.L, 3.9)):
     p = UR.line.interpolate(s); r = UR.line.interpolate(min(UR.L, s + .5)); u = np.array((r.x - p.x, r.y - p.y))
     if np.hypot(*u) < .1: continue
-    u /= np.hypot(*u); n = np.array((-u[1], u[0])); p = np.array((p.x, p.y)); n = n if UL.contains(Point(p + n * 10)) else -n; a, b = p + n * 6.4, p + n * 13.4
+    u /= np.hypot(*u); n = np.array((-u[1], u[0])); p = np.array((p.x, p.y)); n = n if UL.contains(Point(p + n * 10)) else -n; a, b = p + n * (UR.w / 2 + UR.sw + .4), p + n * (UR.w / 2 + UR.sw + 7)
     if not UL.contains(LineString([a, b])): continue
-    bar('paint', V3(a, YG(*a) + .01), V3(b, YG(*b) + .01), .09, '#f1f2ee'); c = p + n * 9.9 + u * 1.95
+    bar('paint', V3(a, YG(*a) + .01), V3(b, YG(*b) + .01), .09, '#f1f2ee'); c = p + n * (UR.w / 2 + UR.sw + 3.7) + u * 1.95
     if UL.contains(Point(c).buffer(2)) and not BX(745, 775, 1300, 1560).contains(Point(c)) and R0.random() < .42: car(*c, atan2(n[1], n[0]))
 # 학원 건물(노란 모서리 3층)
 _f = Fr(*D(703, 1377), 0); y_ = Y(YAC); h_ = 22.3 / S / 2; box3('paint', _f, -h_, h_, -h_, h_, y_ - 2.5, y_ + 10.2, '#ece7dc', 'nsew'); box3('paint', _f, -h_ - .15, h_ + .15, -h_ - .15, h_ + .15, y_ + 10.2, y_ + 10.8, '#6b4a3c', 'nsewt')
