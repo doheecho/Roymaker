@@ -3155,3 +3155,28 @@ body.travel-fullscreen #event-panel {
   color: var(--muted, #6a5b4e);
 }
 .inv-shop-guide strong { color: var(--ink, #3b2d22); }
+
+/* ── 🚝 모노레일(monorail.js) ── */
+.monorail-card { width: min(760px, 100%); height: min(720px, 100%); }
+.monorail-body { flex: 1; min-height: 0; display: flex; }
+.monorail-boardwrap { flex: 1 1 56%; min-width: 0; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 12px; background: #0b1016; }
+.monorail-board { position: relative; height: 100%; max-width: 100%; aspect-ratio: 760 / 1188; filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.5)); }
+.monorail-sign { width: 100%; height: 100%; display: block; object-fit: fill; }
+.monorail-stop { position: absolute; width: 8%; aspect-ratio: 1; transform: translate(-50%, -50%); padding: 0; border: 3px solid rgba(255, 210, 63, 0.95); border-radius: 50%; background: rgba(255, 210, 63, 0.12); cursor: pointer; animation: monorail-pulse 1.5s ease-in-out infinite; }
+.monorail-stop:hover, .monorail-stop:focus-visible { background: rgba(255, 210, 63, 0.4); }
+.monorail-stop.here { border-color: transparent; background: none; cursor: default; animation: none; }
+.monorail-face { position: absolute; width: 17%; transform: translate(-50%, -128%); pointer-events: none; }
+.monorail-face img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 50%; background: #fff; border: 4px solid #ffd23f; box-shadow: 0 5px 12px rgba(0, 0, 0, 0.6); animation: monorail-bob 1.1s ease-in-out infinite; }
+.monorail-face::after { content: ""; position: absolute; left: 50%; bottom: -13%; transform: translateX(-50%); border: 7px solid transparent; border-top-color: #ffd23f; border-bottom: 0; }
+.monorail-info { flex: 1 1 44%; max-height: none; border-top: 0; border-left: 1px solid #24345a; display: flex; flex-direction: column; justify-content: center; gap: 4px; }
+.monorail-ask { font-size: 17px; line-height: 1.5; text-align: center; }
+.monorail-go small { font-weight: 500; opacity: 0.9; }
+@keyframes monorail-bob { 50% { transform: translateY(-9%); } }
+@keyframes monorail-pulse { 50% { box-shadow: 0 0 0 7px rgba(255, 210, 63, 0.22); } }
+@media (max-width: 640px) { .monorail-body { flex-direction: column; } .monorail-boardwrap { flex: 1 1 auto; } .monorail-info { flex: 0 0 auto; border-left: 0; border-top: 1px solid #24345a; } }
+@media (prefers-reduced-motion: reduce) { .monorail-stop, .monorail-face img { animation: none; } }
+.nb-mono-hud { position: absolute; z-index: 12; left: 50%; bottom: 14px; transform: translateX(-50%); width: min(420px, calc(100% - 28px)); padding: 10px 16px 12px; border-radius: 14px; background: rgba(16, 26, 46, 0.9); border: 2px solid #ffd23f; color: #fff; font-size: 14.5px; text-align: center; pointer-events: none; }
+.nb-mono-hud[hidden] { display: none; }
+.nb-mono-line { position: relative; height: 6px; margin: 16px 18px 6px; border-radius: 3px; background: #44568a; }
+.nb-mono-line i { position: absolute; top: 50%; width: 14px; height: 14px; border-radius: 50%; background: #fff; border: 3px solid #c8322c; transform: translate(-50%, -50%); }
+.nb-mono-line img { position: absolute; top: 50%; width: 30px; height: 30px; border-radius: 50%; border: 2px solid #ffd23f; background: #fff; object-fit: cover; transform: translate(-50%, -60%); }

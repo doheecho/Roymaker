@@ -22,8 +22,9 @@ import { TENSHILL_GROUND as TS } from "./tenshill_ground_data.js?v=20270122a"; /
 import { TENSHILL2_GROUND as TS2 } from "./tenshill2_ground_data.js?v=20270122a"; // 텐즈힐 2단지(정문길로 나뉜 두 블록)
 import { CENTRAS_GROUND as CT } from "./centras_ground_data.js?v=20270131a"; // 센트라스 서쪽(연결도로로 나뉜 두 블록 + 난계로·연결도로 둘레)
 import { HYVER_GROUND as HV } from "./hyver_ground_data.js?v=20270130a"; // 래미안신당하이베르(큰길로 나뉜 두 블록 + 둘레 골목길·단지 큰길)
-import { SDHD_GROUND as SD } from "./sdhd_ground_data.js?v=20270130a"; // 신당현대아파트(순환길 안 단지 + 금호중·신당푸르지오·모노레일 대지)
+import { SDHD_GROUND as SD } from "./sdhd_ground_data.js?v=20270131a"; // 신당현대아파트(순환길 안 단지 + 금호중·신당푸르지오·모노레일 대지)
 import { PUNGNIM_GROUND as PN } from "./pungnim_ground_data.js?v=20270126a"; // 왕십리풍림아이원(부지 안쪽 + 둘레 무학봉길·무학봉7길·난계로4길)
+import { DAEHYUN_GROUND } from "./daehyun_ground_data.js?v=20270131a"; // 대현산배수지공원(모노레일 비탈 포함)
 import { WXI_GROUND as WX } from "./wxi_ground_data.js?v=20270129a"; // 왕십리자이(부지 안쪽 + 둘레 무학봉7길·난계로 갈림길·금호베스트빌/스위첸 터)
 import { GEUMBUK_GROUND as B } from "./geumbuk_ground_data.js?v=20261225g"; // 금북초 블록
 import { GEUMHO_GROUND as GH } from "./geumho_ground_data.js?v=20270119a"; // 금호초·열린금호교육문화관 블록(부지 안쪽 + 금호산길·금호산12길 둘레)
@@ -46,7 +47,7 @@ try {
 } catch (e) { console.warn("[한진타운] 둘레 땅 데이터를 못 읽어 원래 지형을 쓴다", e); O = null; }
 
 // 둘레는 게임 지형 그대로 두고 안쪽 땅만 내리는 단지들
-const INNER_DATA = [["행당대림", DAELIM_GROUND], ["극동미라주", KUKDONG_GROUND], ["청계벽산", CHEONGGYE_GROUND], ["N서울타워", N], ["신라호텔", SL], ["금호센트럴자이", XG], ["금호벽산", BY], ["신금호파크자이", XP], ["래미안금호하이리버", HR], ["텐즈힐", TS], ["텐즈힐2", TS2], ["센트라스", CT], ["하이베르", HV], ["신당현대", SD], ["풍림아이원", PN], ["왕십리자이", WX]];
+const INNER_DATA = [["행당대림", DAELIM_GROUND], ["극동미라주", KUKDONG_GROUND], ["청계벽산", CHEONGGYE_GROUND], ["N서울타워", N], ["신라호텔", SL], ["금호센트럴자이", XG], ["금호벽산", BY], ["신금호파크자이", XP], ["래미안금호하이리버", HR], ["텐즈힐", TS], ["텐즈힐2", TS2], ["센트라스", CT], ["하이베르", HV], ["신당현대", SD], ["풍림아이원", PN], ["왕십리자이", WX], ["대현산배수지공원", DAEHYUN_GROUND]];
 const INNER = (await Promise.all(INNER_DATA.map(async ([name, E]) => {
   const [et, es, ec, ecols, erows] = E.i, [nt, ns, nc, ncols, nrows] = E.m, [gx, gz, gk] = E.fit;
   try {

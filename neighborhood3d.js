@@ -10,7 +10,7 @@ import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
 import { TOWN_LANES } from "./town_lanes.js?v=20270129a"; // 아파트 단지 안 차 길
-import * as MAP_DATA from "./map_data.js?v=20270131a";
+import * as MAP_DATA from "./map_data.js?v=20270131b";
 import { RIVERS, RIVER_BANK_ABOVE, RIVER_BED_BELOW } from "./river_data.js?v=20270119a";
 import { CG_PIECES, CG_PATHS } from "./cheonggye_data.js?v=20270119a"; // 청계천 산책로·화단·길가 땅
 import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D, isElevatedRoad, roadOneway } from "./road_markings.js?v=20270119a";
@@ -28,9 +28,10 @@ import { createGlbSurface } from "./glb_surface.js?v=20270105b";
 import { buildAptComplexes, getLowAptKit } from "./apt_complexes.js?v=20270119a";
 import * as RAIL from "./railway.js?v=20270120a";
 import { createTrainSystem, TRAIN_MODEL_SCALE } from "./trains.js?v=20270120c";
+import { createMonorail } from "./monorail3d.js?v=20270131a"; // 🚝 대현산배수지공원 모노레일
 import { createRailCrossingSystem } from "./rail_crossings.js?v=20270119a";
-import { placeWalks } from "./glb_walks.js?v=20270131a";
-import { TOWN_BOXES, HANJIN_EDGE, hanjinWeight, hanjinGroundY, hanjinOuterY, hanjinInside, hanjinOutline, townEdgeHit, townFloorY, geumbukRegion } from "./hanjin_ground.js?v=20270131a"; // 행당한진타운·행당대림아파트 둘레 땅 높이
+import { placeWalks } from "./glb_walks.js?v=20270131b";
+import { TOWN_BOXES, HANJIN_EDGE, hanjinWeight, hanjinGroundY, hanjinOuterY, hanjinInside, hanjinOutline, townEdgeHit, townFloorY, geumbukRegion } from "./hanjin_ground.js?v=20270131b"; // 행당한진타운·행당대림아파트 둘레 땅 높이
 
 let bgHouseSystem = null;
 let cityFill = null; // 캐릭터 주변을 실제 성동구처럼 자동으로 채우는 시스템(city_fill.js)
@@ -964,6 +965,7 @@ async function buildStaticScene() {
     onTrainDepart: handleTrainDepart,
   });
   timeListeners.push((_h, night) => trainSystem?.setNight(night));
+  monorail = createMonorail({ THREE, scene, gltfLoader, W: WORLD_SCALE, version: ASSET_VERSION });
   railCrossingSystem = createRailCrossingSystem({
     THREE,
     scene,
@@ -5749,6 +5751,7 @@ function buildParks() {
   const mat = makeParkFoliageMaterial();
   const TILE_RAW = 24;
   PARKS.forEach((park) => {
+    if (park.noPaint) return; // 바닥은 공원 GLB가 그린다 — 여기는 둘레길·공원 이벤트 자리만 알려 준다
     if (park.pts && park.pts.length >= 3) {
       const raw = park.pts.map(([x, z]) => [x, z]);
       const contour = raw.map(([x, z]) => new THREE.Vector2(x, z));
@@ -12655,7 +12658,8 @@ let trainFlowState = null; // null | { phase: "riding", train, playerRequestedSt
 let trainPromptBusy = false; // 승강장 탑승 선택창 중복 호출 방지
 let platformInfoEl = null, platformInfoKey = null, currentPlatformInfo = null; // 역 승강장 안내 팝업
 let ridingRoof = null; // null | { kind: "car" | "train", ref, train?, slot?, prevX, prevY, prevZ, prevYaw }
-function isRidingTransit() { return busFlowState?.phase === "riding" || trainFlowState?.phase === "riding"; }
+function isRidingTransit() { return busFlowState?.phase === "riding" || trainFlowState?.phase === "riding" || !!monorail?.riding; }
+let monorail = null; // 🚝 대현산배수지공원 모노레일(monorail3d.js)
 function isOnTrainRoof() { return ridingRoof?.kind === "train"; }
 let busStopDismissed = null; // 방금 "지나간다"를 고른 정류장 stopId — 그 반경을 벗어날 때까지 다시 안 뜬다
 let busPromptBusy = false; // 정류장/탑승 팝업이 이미 열려 있는 동안 중복 호출 방지
@@ -13495,6 +13499,70 @@ function updateTrainRide(dt) {
       doorSide: tr.doorSide,
     });
   }
+}
+// ── 🚝 모노레일: 차량은 monorail3d.js가 움직이고, 여기서는 로이를 태우고 카메라·시계·안내 띠를 맡는다 ──
+let monoDone = null, monoCam = null, monoHud = null;
+function monoHudShow(from, to) {
+  if (!monoHud) {
+    monoHud = document.createElement("div");
+    monoHud.className = "nb-mono-hud";
+    canvasEl.parentElement.appendChild(monoHud);
+  }
+  const st = monorail.stations, a = Math.min(from, to), b = Math.max(from, to);
+  const all = monorail.minutesBetween(from, to);
+  const dots = st.slice(a, b + 1).map((_, k) => { const f = monorail.minutesBetween(from, to > from ? from + k : from - k) / all; return `<i style="left:${f * 100}%"></i>`; }).join("");
+  monoHud.innerHTML = `🚝 <b>${st[from].name}</b> → <b>${st[to].name}</b><div class="nb-mono-line">${dots}<img src="img/character-face.png" alt=""></div>`;
+  monoHud.hidden = false;
+}
+// 타고 가서 도착하면 true, 중간에 끊기면 false
+window.start3DMonorailRide = function start3DMonorailRide(from, to) {
+  if (!monorail || !character || isRidingTransit()) return Promise.resolve(false);
+  if (flyMode) setFlyMode(false, { silent: true });
+  ridingRoof = null;
+  royCross = null;
+  monoCam = { yaw: camYaw, pitch: camPitch, distance: camDistance };
+  monorail.start(from, to, {
+    onMinute: () => {
+      const res = window.advanceFreeRoamMinute?.({ moving: false, running: false });
+      if (res && Number.isFinite(res.clockMin)) { setWorldHour(res.clockMin / 60, false); updateHud(); }
+    },
+    onProgress: (f) => { const im = monoHud?.querySelector("img"); if (im) im.style.left = `${f * 100}%`; },
+    onArrive: (i) => endMonorailRide(i),
+  });
+  showBusViewButtons(true);
+  if (busViewGroupEl) busViewGroupEl.hidden = true;
+  if (busVoiceBtnEl) busVoiceBtnEl.hidden = true;
+  setBusSpeedMultiplier(1);
+  playAction("Idle_02");
+  camYaw = monorail.heading() + Math.PI - 0.55; // 뒤쪽 비스듬히
+  camPitch = 0.34;
+  camDistance = 3.4;
+  monoHudShow(from, to);
+  return new Promise((r) => { monoDone = r; });
+};
+function endMonorailRide(i) {
+  monorail.cancel();
+  showBusViewButtons(false);
+  if (monoHud) monoHud.hidden = true;
+  if (monoCam) { camPitch = monoCam.pitch; camDistance = monoCam.distance; monoCam = null; }
+  if (i !== null && character) {
+    const st = monorail.stations[i], x = st.x * WORLD_SCALE, z = st.z * WORLD_SCALE;
+    character.position.set(x, walkSurfaceAt(x, z, st.y * WORLD_SCALE).y, z);
+  }
+  syncFlyControls();
+  const r = monoDone; monoDone = null;
+  r?.(i !== null);
+}
+function updateMonorail(dt, rideDt) {
+  if (!monorail || !character) return;
+  const min = is3DWorldPaused() ? 0 : (rideDt * BUS_RIDE_CLOCK_SLOWDOWN) / FREE_ROAM_SEC_PER_MIN; // 버스와 같은 빠르기로 게임 시계가 간다
+  const canAsk = !currentErrand && !flyMode && !jumping && !knockdownState && !isRidingTransit() && !isOnTrainRoof() && !is3DWorldPaused();
+  const yaw0 = monorail.riding ? monorail.heading() : 0;
+  const p = monorail.update(dt, min, character.position, canAsk);
+  if (!p || !monorail.riding) return;
+  camYaw += Math.atan2(Math.sin(monorail.heading() - yaw0), Math.cos(monorail.heading() - yaw0));
+  character.position.set(p.x, p.y + 0.01, p.z);
+  character.rotation.y = monorail.heading();
 }
 // 하차벨: 달리는 중이면 다음 정류장에서 내리겠다고 알리고, 이미 정류장에 서 있으면(문 열린 채
 // 정차 중) 바로 내린다. 하차 선택 창이 떠 있는 중에 눌러도 "하차한다"로 친다.
@@ -17716,7 +17784,7 @@ function animate() {
     updatePalaceInfo(dt);
   }
   updateAnimTestChars(dt);
-  updateFreeRoamClock(speedActive ? dt * BUS_RIDE_CLOCK_SLOWDOWN * busSpeedMultiplier : dt);
+  if (!monorail?.riding) updateFreeRoamClock(speedActive ? dt * BUS_RIDE_CLOCK_SLOWDOWN * busSpeedMultiplier : dt);
   updateHomeReturnTrigger();
   updateLocalPlaceTriggers(dt);
   updateRemoteGateTriggers();
@@ -17742,6 +17810,7 @@ function animate() {
     trainSystem.update(rideDt, character.position.x, character.position.z, Math.max(480, (visibleRangeM || 300) * 1.8));
   }
   updateTrainRide(rideDt);
+  updateMonorail(dt, rideDt);
   applyRoofRideCarry(); // 🏄 움직이는 자동차·버스·열차 지붕 위에 서 있으면 차량과 같이 이동한다
   syncRoofSpeedBar(); // 지붕 위에 올라타 있는 동안에도 X1~X4 배속 바를 띄운다
   updateCamera();
@@ -26471,6 +26540,7 @@ window.startErrand = function startErrand({ storeIds, hudText }) {
     if (busFlowState?.phase === "riding" && busFlowState.car) disembarkBus(busFlowState.car);
     else if (busFlowState?.phase === "waiting") window.cancelBusWait?.();
     if (trainFlowState?.phase === "riding" && trainFlowState.train) disembarkTrain(trainFlowState.train);
+    if (monorail?.riding) endMonorailRide(null);
     ridingRoof = null;
     if (character) {
       character.position.set(HOME_SPAWN_X, groundHeightAt(HOME_SPAWN_X, HOME_SPAWN_Z), HOME_SPAWN_Z);
@@ -26515,6 +26585,7 @@ window.enter3DFreeRoam = function enter3DFreeRoam(clockMin) {
     if (busFlowState?.phase === "riding" && busFlowState.car) disembarkBus(busFlowState.car);
     else if (busFlowState?.phase === "waiting") window.cancelBusWait?.();
     if (trainFlowState?.phase === "riding" && trainFlowState.train) disembarkTrain(trainFlowState.train);
+    if (monorail?.riding) endMonorailRide(null);
     ridingRoof = null;
     if (mom) mom.visible = false;
     character.position.set(HOME_SPAWN_X, groundHeightAt(HOME_SPAWN_X, HOME_SPAWN_Z), HOME_SPAWN_Z);

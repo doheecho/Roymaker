@@ -9,7 +9,9 @@ bx = SITE.bounds; Q_ = .75; T0, S0, Tn, Sn = floor(X(bx[0])) - 2, floor(Z(bx[1])
 px_, pz_ = np.meshgrid((T0 + Q_ * np.arange(C2)) * S + OX, (S0 + Q_ * np.arange(R2)) * S + OZ); BF = shapely.contains_xy(SITE, px_, pz_)
 FL = np.zeros(px_.shape); m = shapely.contains_xy(SITE.buffer(6), px_, pz_); FL[m] = gha(px_[m], pz_[m])
 OT = np.full(px_.shape, -99.); OT[BF] = outer(px_[BF], pz_[BF]) + .45; BM = shapely.contains_xy(SITE.buffer(-3.2), px_, pz_) | (BF & (OT > FL - .6))
+BM |= BF & shapely.contains_xy(DHZ.buffer(5), px_, pz_)      # 대현산배수지공원과 맞닿은 자리
 LO = minimum_filter(np.where(BF, FL, 99), 13) - .6; LO = np.where(LO > 50, FL - .6, LO)
+LO[BF & shapely.contains_xy(DHZ.buffer(5), px_, pz_)] -= 10      # 공원·모노레일 쪽이 낮은 자리에서 원래 땅이 길 옆으로 삐져나오지 않게(위는 GLB가 덮는다)
 C_ = 2; zone = unary_union([r.line.buffer(r.w / 2 + r.sw + FALL + 18) for r in ROADS] + [SITE.buffer(28)]); b = zone.bounds; gx, gz = floor(b[0]), floor(b[1]); nc, nr = int((b[2] - gx) / C_) + 3, int((b[3] - gz) / C_) + 3
 ox_, oz_ = np.meshgrid(gx + C_ * np.arange(nc), gz + C_ * np.arange(nr)); O, W = [a.reshape(nr, nc) for a in road_ow(ox_.ravel(), oz_.ravel())]; O_n = nat(ox_.ravel(), oz_.ravel()).reshape(nr, nc)
 _P = shapely.points(ox_, oz_); _d = shapely.distance(SITE, _P); _s = np.clip(1 - (_d - 4) / 20, 0, 1); _r = np.clip(np.min([shapely.distance(r.line, _P) - r.w / 2 - r.sw for r in ROADS] + [shapely.distance(l, _P) - h for l, h in KEEP], axis=0) / 12, 0, 1); _s = _s * _s * (3 - 2 * _s) * (1 - W) * _r * _r * (3 - 2 * _r)      # 길이 없는 쪽(남쪽 숲) 가장자리: 부지 끝 잔디보다 .7 낮게 시작해 원래 산비탈로 이어 붙인다
@@ -35,7 +37,7 @@ if __name__ == '__main__':
             rd.append(f'  {{ a: {pr(a)}, b: {pr(b_)}, width: {r.w:g}, curve: {pr(k)}, sidewalk: {r.sw:g}, {r.ex}lanes: {r.lanes}{f} }}, {tag} {r.name}')
     edit('ROAD_SEGMENTS', lambda l: None if tag in l or any(o in l for o in old) else l, rd)
     pl = lambda i, name, g, x, z, y, sc=S, ty='아파트', ex='', rot=0: f'  {{ id: {i}, name: "{name}", floors: 1, type: "{ty}", x: {r1(x)}, z: {r1(z)}, y: {round(y - ground_at(round(x, 1), round(z, 1)), 2):g}, {ex}model: "models/{g}.glb", rotationDeg: {rot:g}, scaleRatio: {round(sc, 4):g}, terrain: "baked" }}, {tag}'
-    add = [pl(ID0 + i, '신당현대 종합상가' if k == 'sg' else f'신당현대아파트 {k}동', f'place_신당현대{"상가" if k == "sg" else k}', *PL[k], BASE0[k] + .02, S, ty='상가' if k == 'sg' else '아파트') for i, k in enumerate(BB)] + [pl(ID0 + 11, '신당현대아파트', 'place_신당현대단지', OX, OZ, 0, ex='noLabel: true, ')]
+    add = [pl(ID0 + i, '신당현대 종합상가' if k == 'sg' else f'신당현대아파트 {k}동', f'place_신당현대{"상가" if k == "sg" else k}', *PL[k], BASE0[k] + .02, S, ty='상가' if k == 'sg' else '아파트') for i, k in enumerate(BB)] + [pl(ID0 + 11, '신당현대아파트', 'place_신당현대단지', OX, OZ, 0, ex='noLabel: true, '), pl(ID0 + 12, '금호중학교', 'place_금호중학교', -505, -665, 0, ty='학교')]
     ids = {re.search(r'id: (\d+)', l)[1] for l in add}
     for l in s.split(nl):
         q = re.match(r'\s*\{ id: (\d+), name: "([^"]*)"', l)
