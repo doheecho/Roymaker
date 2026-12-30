@@ -5,4 +5,8 @@
 - 높이(raw, 우리집 = 0): 윗공원 20.0(잔디운동장·광장·둘레길) / 수도사업소 19.2 / 남쪽 공원 17.6 / 남서쪽 둘레길 가장 낮은 곳 11.2 / 금북초 북문길 끝 17.2 → 계단·경사로로 20.0
 - 모노레일 차 바닥: 시점 -20.4 / 신당현대 -6.6 / 공원 20.05. 노선 167 raw(실제 약 106m)
 - 산책로 선은 카카오 로드뷰 촬영 지점을 이은 것이고, 위성은 1레벨(1px = 0.21m)에서 읽었다
-- 게임 쪽 코드: `monorail3d.js`(차량 움직임), `monorail.js`(탑승 창·안내판), `neighborhood3d.js`의 `start3DMonorailRide`(태우기·카메라·시계). 역 사이 시간은 `mono.py`의 `minutes`와 `monorail.js`의 `MONORAIL_MIN`을 같이 고친다
+- 게임 쪽 코드: `monorail3d.js`(자동 왕복·문 여닫기·차 안 걷기·내리기), `monorail.js`(탑승 창·안내판), `neighborhood3d.js`의 `start3DMonorailRide`·`updateMonorail`(카메라·시계), `monoRoofSurfaceAt`(지붕 타기). 역 사이 시간은 `mono.py`의 `minutes`와 `monorail.js`의 `MONORAIL_MIN`을 같이 고친다
+- 역마다 열리는 문은 `monorail3d.js`의 `DOORS`(서쪽, 동쪽). 문짝은 GLB가 아니라 같은 파일이 만든다
+- `monorail_data.js`의 `walls` = 계단·승강장 난간 선. 게임이 이 선을 점프로만 넘게 막고, 그 둘레에서는 난간 살·나뭇가지를 밟고 올라서지 않게 한다(`railWalkCap`)
+- 차 앞뒤 그림은 `img/monorail_front.webp`(640x384, `front.py`). 파일만 바꾸면 된다
+- 모델만 바꿨을 때는 장소 줄의 `ver`(차량은 `createMonorail`의 version 뒤 글자)를 올려야 이미 받은 사람도 새로 받는다

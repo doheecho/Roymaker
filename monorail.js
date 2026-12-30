@@ -76,12 +76,11 @@ window.openMonorail = async function openMonorail(from) {
     state.worldBusy = false;
   }
   if (to === null || to === from) return;
-  const a = MONORAIL_STOPS[from].name, b = MONORAIL_STOPS[to].name, min = monorailMinutes(from, to);
-  const done = await window.start3DMonorailRide?.(from, to);
-  if (!done) return;                 // 이동 중에 하루가 끝나는 등으로 끊겼다
+  const end = await window.start3DMonorailRide?.(from, to);
+  if (!Number.isInteger(end)) return;  // 이동 중에 하루가 끝나는 등으로 끊겼다
+  const a = MONORAIL_STOPS[from].name, b = MONORAIL_STOPS[end].name, min = monorailMinutes(from, end);
   logLine(`${minutesToClock(state.dayClock)} 🚝 모노레일 ${a} → ${b} (${min}분)`);
-  if (typeof diary === "function") diary(to === 2 ? "모노레일을 타고 대현산배수지공원에 올라갔다." : `모노레일을 타고 ${b}까지 갔다.`);
-  window.show3DToast?.(`🚝 ${b}에 도착했다!`, 3200);
+  if (typeof diary === "function") diary(end === 2 ? "모노레일을 타고 대현산배수지공원에 올라갔다." : `모노레일을 타고 ${b}까지 갔다.`);
   renderStats(state.character);
   saveGame();
 };

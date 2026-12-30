@@ -20,9 +20,9 @@ if __name__ == '__main__':
         global s; i = s.index(f'export const {name} = ['); e = s.index(f'{nl}];', i); L = s[i:e].split(nl); K = [k for k in (fn(l) for l in L) if k is not None]
         if add and not K[-1].rstrip().endswith((',', '[')) and '//' not in K[-1]: K[-1] += ','
         print(name, len(L), '→', len(K), '+', len(add)); s = s[:i] + nl.join(K + add) + s[e:]
-    add = [f'  {{ id: {2980 + i}, name: "{n}", floors: 1, type: "공원", x: {ORG[k][0]:g}, z: {ORG[k][1]:g}, y: {round(-lowat(*ORG[k]), 2):g}, noLabel: true, model: "models/{g}.glb", rotationDeg: 0, scaleRatio: {S}, terrain: "baked" }}, {tag}' for i, (n, g, k) in enumerate((('대현산배수지공원 북쪽', 'place_대현산배수지공원북', '북'), ('대현산배수지공원 남쪽', 'place_대현산배수지공원남', '남'), ('대현산배수지공원 모노레일', 'place_대현산모노레일', 'mono')))]
+    add = [f'  {{ id: {2980 + i}, name: "{n}", floors: 1, type: "공원", x: {ORG[k][0]:g}, z: {ORG[k][1]:g}, y: {round(-lowat(*ORG[k]), 2):g}, noLabel: true, model: "models/{g}.glb", rotationDeg: 0, scaleRatio: {S}, terrain: "baked"{", ver: " + chr(34) + "b" + chr(34) if k == "mono" else ""} }}, {tag}' for i, (n, g, k) in enumerate((('대현산배수지공원 북쪽', 'place_대현산배수지공원북', '북'), ('대현산배수지공원 남쪽', 'place_대현산배수지공원남', '남'), ('대현산배수지공원 모노레일', 'place_대현산모노레일', 'mono')))]
     for l in s.split(nl):
-        q = re.match(r'\s*\{ id: (298\d),', l)
+        q = re.match(r'\s*\{ id: (298[0-2]),', l)
         if q and tag not in l: raise SystemExit('번호 겹침: ' + l[:120])
     edit('PLACES', lambda l: None if tag in l else l, add)
     # 공원 구역(둘레길을 도는 자전거·행인, 공원 이벤트)은 조깅로 안쪽으로 맞춘다

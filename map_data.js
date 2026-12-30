@@ -2233,11 +2233,13 @@ export const PLACES = [
   { id: 2968, name: "신당현대아파트 9동", floors: 1, type: "아파트", x: -359, z: -817.3, y: 0.92, model: "models/place_신당현대9.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [신당현대]
   { id: 2969, name: "신당현대아파트 10동", floors: 1, type: "아파트", x: -269.5, z: -842.6, y: 2.64, model: "models/place_신당현대10.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [신당현대]
   { id: 2970, name: "신당현대 종합상가", floors: 1, type: "상가", x: -559.7, z: -970.7, y: 0.92, model: "models/place_신당현대상가.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [신당현대]
-  { id: 2971, name: "신당현대아파트", floors: 1, type: "아파트", x: -350, z: -860, y: 4.8, noLabel: true, model: "models/place_신당현대단지.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [신당현대]
+  { id: 2971, name: "신당현대아파트", floors: 1, type: "아파트", x: -350, z: -860, y: 4.8, noLabel: true, ver: "b", model: "models/place_신당현대단지.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [신당현대]
   { id: 2972, name: "금호중학교", floors: 1, type: "학교", x: -505, z: -665, y: -6.4, model: "models/place_금호중학교.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [신당현대]
+  { id: 2983, name: "논골 경사로 잔디", floors: 1, type: "공원", x: 116, z: -62, y: -1.34, noLabel: true, model: "models/place_논골경사로잔디.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [잔디]
+  { id: 2984, name: "시점 승강장 잔디", floors: 1, type: "공원", x: -490, z: -860, y: 25.41, noLabel: true, model: "models/place_시점승강장잔디.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [잔디]
   { id: 2980, name: "대현산배수지공원 북쪽", floors: 1, type: "공원", x: -320, z: -540, y: -19.4, noLabel: true, model: "models/place_대현산배수지공원북.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [대현산]
   { id: 2981, name: "대현산배수지공원 남쪽", floors: 1, type: "공원", x: -420, z: -190, y: -17, noLabel: true, model: "models/place_대현산배수지공원남.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [대현산]
-  { id: 2982, name: "대현산배수지공원 모노레일", floors: 1, type: "공원", x: -460, z: -785, y: 6.27, noLabel: true, model: "models/place_대현산모노레일.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [대현산]
+  { id: 2982, name: "대현산배수지공원 모노레일", floors: 1, type: "공원", x: -460, z: -785, y: 6.23, noLabel: true, model: "models/place_대현산모노레일.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", ver: "b" }, // [대현산]
 ];
 
 // 2026-11-21 갱신: 금호파크힐스 단지 주변(위 네 상수로 폭을 정하던 구간 중 old raw 기준
