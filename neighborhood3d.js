@@ -31,7 +31,7 @@ import { createTrainSystem, TRAIN_MODEL_SCALE } from "./trains.js?v=20270120c";
 import { createMonorail } from "./monorail3d.js?v=20270133a"; // 🚝 대현산배수지공원 모노레일
 import { createRailCrossingSystem } from "./rail_crossings.js?v=20270119a";
 import { placeWalks } from "./glb_walks.js?v=20270133a";
-import { TOWN_BOXES, HANJIN_EDGE, hanjinWeight, hanjinGroundY, hanjinOuterY, hanjinInside, hanjinOutline, townEdgeHit, townFloorY, geumbukRegion } from "./hanjin_ground.js?v=20270134a"; // 행당한진타운·행당대림아파트 둘레 땅 높이
+import { TOWN_HOLES, TOWN_BOXES, HANJIN_EDGE, hanjinWeight, hanjinGroundY, hanjinOuterY, hanjinInside, hanjinOutline, townEdgeHit, townFloorY, geumbukRegion } from "./hanjin_ground.js?v=20270134a"; // 행당한진타운·행당대림아파트 둘레 땅 높이
 
 let bgHouseSystem = null;
 let cityFill = null; // 캐릭터 주변을 실제 성동구처럼 자동으로 채우는 시스템(city_fill.js)
@@ -2339,6 +2339,10 @@ function makeTerrainRefiner(opts = {}) {
     boxes.push(parkHillsFrontGate.box);
   }
   if (ph2Apron) boxes.push(ph2Apron.box);
+  // 지하차도·지하주차장 어귀: 땅 메시를 뚫어 굴 안이 보이게 한다(덮개·벽은 GLB가 그린다)
+  const holes = TOWN_HOLES.map((p) => { const q = p.map(([x, z]) => [x * W, z * W]), xs = q.map((v) => v[0]), zs = q.map((v) => v[1]); return { q, box: [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)] }; });
+  const inHole = (x, z) => holes.some(({ q, box }) => x >= box[0] && x <= box[2] && z >= box[1] && z <= box[3] && pointInPolygon(x, z, q));
+  holes.forEach((h) => { boxes.push(h.box); fineBoxes.push(h.box); });
   boxes.push(...townBoxesW);
   const pad = 2 * W;
   boxes.forEach((b, i) => putBox(boxGrid, b, i));
@@ -2378,6 +2382,7 @@ function makeTerrainRefiner(opts = {}) {
   const region = (P) => regionCache.get(P[0], P[2], regionRawXZ);
   const regionRawXZ = (x, z) => regionRaw([x, 0, z]);
   const regionRaw = (P) => {
+    if (inHole(P[0], P[2])) return -9;
     const sm = parkHillsTerrainMaskSample(P[0], P[2]);
     if (sm) return -2;
     if (
@@ -2477,6 +2482,7 @@ function makeTerrainRefiner(opts = {}) {
       }
     }
     if (!split) {
+      if (near && inHole((A[0] + B[0] + C[0]) / 3, (A[2] + B[2] + C[2]) / 3)) return;
       if (sink) { if (near) { meshYAt(A[0], A[2]); meshYAt(B[0], B[2]); meshYAt(C[0], C[2]); } return; }
       const ys = near ? [meshYAt(A[0], A[2]), meshYAt(B[0], B[2]), meshYAt(C[0], C[2])] : [A[1], B[1], C[1]];
       const minY = Math.min(ys[0], ys[1], ys[2]);
@@ -6419,7 +6425,7 @@ function buildDeckStructure(seg, rawPts, rawLen, deckY, look, surfaceY) {
         mid.push([(rawPts[i][0] - (dz / dl) * o) * WORLD_SCALE, (rawPts[i][1] + (dx / dl) * o) * WORLD_SCALE]);
         ys.push(deckY(cum) + DECK_CURB_RAW * WORLD_SCALE + ROAD_LAYER_BASE_Y);
       }
-      if (mid.length >= 2 && rawLen > 20) {
+      if (mid.length >= 2 && rawLen > 20 && !seg.tunnel) {
         // 점이 너무 드문 직선 다리는 잘게 나눠야 행인이 매끈하게 걷는다
         const fine = [], fys = [];
         for (let i = 0; i < mid.length - 1; i++) {
@@ -19286,7 +19292,7 @@ function buildCarNetwork() {
     const deck = isDeckRoad(seg) ? bridgeDeckYFn(seg, L) : null;
     // 어린이 보호구역에서는 천천히(시속 30km 느낌), 고속화도로는 조금 빠르게
     const speedFactor = look.kind === "school" ? SCHOOL_SPEED_FACTOR : look.kind === "expressway" ? 1.35 : 1;
-    return { i, pts, cum, L, w, x0, x1, z0, z1, drivable, gapA, gapB, lanes, oneway, deck, speedFactor };
+    return { i, pts, cum, L, w, x0, x1, z0, z1, drivable, gapA, gapB, lanes, oneway, deck, speedFactor, tunnel: !!seg.tunnel };
   });
   // 도로 끝 → 교차로(노드)
   const ends = [];
@@ -19315,6 +19321,9 @@ function buildCarNetwork() {
       }
     }
   });
+  // 지하차도·주차장 램프는 위아래로 다른 길과 겹쳐 지나간다 — 끝 높이가 3m 넘게 다르면 같은 교차로로 묶지 않는다
+  const endY = (e) => { const r = carRoads[e.i]; return (r.deck ? r.deck(e.which === "a" ? 0 : r.L) : vehicleSurfaceY(r.pts[e.which === "a" ? 0 : r.pts.length - 1][0] * WORLD_SCALE, r.pts[e.which === "a" ? 0 : r.pts.length - 1][1] * WORLD_SCALE)) / WORLD_SCALE; };
+  const sameLevel = (a, b) => !(carRoads[a.i].tunnel || carRoads[b.i].tunnel) || Math.abs(endY(a) - endY(b)) < 3;
   carNodes = new Map();
   const used = new Uint8Array(ends.length);
   const join2 = JOIN_RAW * JOIN_RAW;
@@ -19328,7 +19337,7 @@ function buildCarNetwork() {
       if (zl) {
         for (let t = 0; t < zl.length; t++) {
           const m = zl[t];
-          if (!used[m]) { members.push(ends[m]); used[m] = 1; }
+          if (!used[m] && sameLevel(e, ends[m])) { members.push(ends[m]); used[m] = 1; }
         }
       }
     }
@@ -19342,7 +19351,7 @@ function buildCarNetwork() {
           if (used[m]) continue;
           const o = ends[m];
           const ox = o.x - e.x, oz = o.z - e.z;
-          if (ox * ox + oz * oz < join2) { members.push(o); used[m] = 1; }
+          if (ox * ox + oz * oz < join2 && sameLevel(e, o)) { members.push(o); used[m] = 1; }
         }
       }
     }
@@ -20717,9 +20726,9 @@ function updateCars(totalDt) {
       // 단지 안 좁은 길: 길 바로 옆 옹벽·화단 높이가 섞이지 않게 길 가운데선에서 잰다
       const ds = (hl / WORLD_SCALE) * car.dir, at = (sv) => { const q = polyPointAt(onRoad.pts, onRoad.cum, Math.max(0, Math.min(onRoad.L, sv))); return vehicleSurfaceY(q.x * WORLD_SCALE, q.z * WORLD_SCALE); };
       hF = at(car.s + ds); hB = at(car.s - ds);
-    } else if (car.mode === "turn" && car.turn && (carRoads[car.seg]?.town && carRoads[car.turn.next.seg]?.town)) {
+    } else if (car.mode === "turn" && car.turn && carRoads[car.seg] && carRoads[car.turn.next.seg] && (carRoads[car.seg].town || carRoads[car.seg].tunnel) && (carRoads[car.turn.next.seg].town || carRoads[car.turn.next.seg].tunnel)) {
       // 단지 안 갈림길을 돌 때: 모퉁이 화단·담 높이에 걸려 덜컹이지 않게 들어온 길과 나갈 길의 높이를 이어 준다
-      const T = car.turn, yAt = (i, sv) => { const r = carRoads[i], q = polyPointAt(r.pts, r.cum, Math.max(0, Math.min(r.L, sv))); return vehicleSurfaceY(q.x * WORLD_SCALE, q.z * WORLD_SCALE); };
+      const T = car.turn, yAt = (i, sv) => { const r = carRoads[i]; if (r.deck) return r.deck(sv); const q = polyPointAt(r.pts, r.cum, Math.max(0, Math.min(r.L, sv))); return vehicleSurfaceY(q.x * WORLD_SCALE, q.z * WORLD_SCALE); };
       if (T.y0 === undefined) { T.y0 = yAt(car.seg, car.s); T.y1 = yAt(T.next.seg, T.next.s); }
       const d0 = Math.hypot(car.x - T.p0.x, car.z - T.p0.z), d1 = Math.hypot(car.x - T.p1.x, car.z - T.p1.z), k = d0 / (d0 + d1 || 1);
       const y = T.y0 + (T.y1 - T.y0) * k, g = ((T.y1 - T.y0) / Math.max(T.len, 0.1)) * hl;
@@ -26132,7 +26141,7 @@ async function initNeighborhood3D() {
     preloadCharacter().catch(() => {}); // 실패는 loadCharacter에서 다시 드러난다
     await buildStaticScene();
     // [임시 디버그 — GLB 지형 실험 끝나면 지울 것] 브라우저 콘솔에서 바로 scene·camera를 들여다보려고
-    window.__nbDebug = { rawTerrainY,
+    window.__nbDebug = { getCars: () => cars, getCarRoads: () => carRoads, getCarNodes: () => carNodes, rawTerrainY,
       // 뒤에서 이어 만드는 것(먼 땅·먼 도로)이 얼마나 남았는지 · 점검용으로 한꺼번에 끝내기
       getLoadState: () => ({ terrain: terrainCells.filter((c) => c.state !== 2).length, roads: farStaticCells.size, characters: charQueue ? charQueue.length : 0 }),
       rushLoading: () => { bgRush = true; },

@@ -2227,19 +2227,6 @@ export const PLACES = [
   { id: 2980, name: "대현산배수지공원 북쪽", floors: 1, type: "공원", x: -320, z: -540, y: -19.4, noLabel: true, model: "models/place_대현산배수지공원북.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [대현산]
   { id: 2981, name: "대현산배수지공원 남쪽", floors: 1, type: "공원", x: -420, z: -190, y: -17, noLabel: true, model: "models/place_대현산배수지공원남.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [대현산]
   { id: 2982, name: "대현산배수지공원 모노레일", floors: 1, type: "공원", x: -460, z: -785, y: 6.27, noLabel: true, model: "models/place_대현산모노레일.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [대현산]
-  { id: 529, name: "서울숲삼부 101동", floors: 1, type: "아파트", x: 1833.6, z: -1038, y: 0.63, model: "models/place_서울숲삼부101.glb", rotationDeg: 0, scaleRatio: 1.49, terrain: "baked" }, // [서울숲삼부]
-  { id: 530, name: "서울숲삼부 102동", floors: 1, type: "아파트", x: 1839.3, z: -956.2, y: 0.63, model: "models/place_서울숲삼부102.glb", rotationDeg: 6.2, scaleRatio: 1.55, terrain: "baked" }, // [서울숲삼부]
-  { id: 531, name: "서울숲삼부 103동", floors: 1, type: "아파트", x: 1903, z: -918.2, y: 0.63, model: "models/place_서울숲삼부103.glb", rotationDeg: -83.4, scaleRatio: 1.48, terrain: "baked" }, // [서울숲삼부]
-  { id: 532, name: "서울숲삼부 104동", floors: 1, type: "아파트", x: 1858.8, z: -867.3, y: 0.63, model: "models/place_서울숲삼부104.glb", rotationDeg: 1, scaleRatio: 1.5, terrain: "baked" }, // [서울숲삼부]
-  { id: 533, name: "서울숲삼부 105동", floors: 1, type: "아파트", x: 1932.6, z: -819, y: 0.63, model: "models/place_서울숲삼부105.glb", rotationDeg: -83.6, scaleRatio: 1.5, terrain: "baked" }, // [서울숲삼부]
-  { id: 535, name: "서울숲삼부 106동", floors: 1, type: "아파트", x: 1720.5, z: -1061, y: 0.63, model: "models/place_서울숲삼부106.glb", rotationDeg: -49.7, scaleRatio: 1.55, terrain: "baked" }, // [서울숲삼부]
-  { id: 534, name: "서울숲삼부 107동", floors: 1, type: "아파트", x: 1752.5, z: -989, y: 0.63, model: "models/place_서울숲삼부107.glb", rotationDeg: 0, scaleRatio: 1.46, terrain: "baked" }, // [서울숲삼부]
-  { id: 528, name: "스시도쿠", floors: 1, type: "식당", x: 1667, z: -1126, y: 0.63, model: "models/place_스시도쿠.glb", rotationDeg: 2, scaleRatio: 1.45, terrain: "baked" }, // [서울숲삼부]
-  { id: 536, name: "블루라군", floors: 1, type: "식당", x: 1677.2, z: -1105.8, y: 0.63, model: "models/place_블루라군.glb", rotationDeg: 0, scaleRatio: 1.69, terrain: "baked" }, // [서울숲삼부]
-  { id: 537, name: "서울숲삼부상가", floors: 1, type: "상가", x: 1875.2, z: -812.5, y: 0.63, model: "models/place_서울숲삼부상가.glb", rotationDeg: 0, scaleRatio: 1.73, terrain: "baked" }, // [서울숲삼부]
-  { id: 3020, name: "서울숲삼부 단지", floors: 1, type: "아파트", x: 1800, z: -950, y: 40.62, noLabel: true, model: "models/place_서울숲삼부단지.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [서울숲삼부]
-  { id: 3021, name: "왕십리로 상가", floors: 1, type: "상가", x: 1800, z: -950, y: 40.62, noLabel: true, model: "models/place_왕십리로상가.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [서울숲삼부]
-  { id: 3022, name: "왕십리로 상가 간판", floors: 1, type: "기타", x: 1800, z: -950, y: 40.62, noLabel: true, model: "models/place_왕십리로상가간판.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [서울숲삼부]
   { id: 2982, name: "대현산배수지공원 모노레일", floors: 1, type: "공원", x: -460, z: -785, y: 6.23, noLabel: true, model: "models/place_대현산모노레일.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", ver: "b" }, // [대현산]
   { id: 3000, name: "센트라스 101동", floors: 1, type: "아파트", x: -34.2, z: -2090.7, y: 0.92, model: "models/place_센트라스101.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [센트라스]
   { id: 3001, name: "센트라스 102동", floors: 1, type: "아파트", x: -33.8, z: -2162.9, y: 0.92, model: "models/place_센트라스102.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [센트라스]
@@ -2258,6 +2245,19 @@ export const PLACES = [
   { id: 3014, name: "센트라스 서쪽 단지", floors: 1, type: "아파트", x: 65, z: -2090, y: 34.26, noLabel: true, model: "models/place_센트라스단지.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [센트라스]
   { id: 3015, name: "센트라스 상가 간판", floors: 1, type: "기타", x: 65, z: -2090, y: 34.26, noLabel: true, model: "models/place_센트라스간판.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [센트라스]
   { id: 517, name: "왕십리교회", floors: 1, type: "교회", x: 0.6, z: -1997.4, y: 0.7, model: "models/place_왕십리교회.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [센트라스]
+  { id: 529, name: "서울숲삼부 101동", floors: 1, type: "아파트", x: 1833.6, z: -1038, y: 0.63, model: "models/place_서울숲삼부101.glb", rotationDeg: 0, scaleRatio: 1.49, terrain: "baked" }, // [서울숲삼부]
+  { id: 530, name: "서울숲삼부 102동", floors: 1, type: "아파트", x: 1839.3, z: -956.2, y: 0.63, model: "models/place_서울숲삼부102.glb", rotationDeg: 6.2, scaleRatio: 1.55, terrain: "baked" }, // [서울숲삼부]
+  { id: 531, name: "서울숲삼부 103동", floors: 1, type: "아파트", x: 1903, z: -918.2, y: 0.63, model: "models/place_서울숲삼부103.glb", rotationDeg: -83.4, scaleRatio: 1.48, terrain: "baked" }, // [서울숲삼부]
+  { id: 532, name: "서울숲삼부 104동", floors: 1, type: "아파트", x: 1858.8, z: -867.3, y: 0.63, model: "models/place_서울숲삼부104.glb", rotationDeg: 1, scaleRatio: 1.5, terrain: "baked" }, // [서울숲삼부]
+  { id: 533, name: "서울숲삼부 105동", floors: 1, type: "아파트", x: 1932.6, z: -819, y: 0.63, model: "models/place_서울숲삼부105.glb", rotationDeg: -83.6, scaleRatio: 1.5, terrain: "baked" }, // [서울숲삼부]
+  { id: 535, name: "서울숲삼부 106동", floors: 1, type: "아파트", x: 1720.5, z: -1061, y: 0.63, model: "models/place_서울숲삼부106.glb", rotationDeg: -49.7, scaleRatio: 1.55, terrain: "baked" }, // [서울숲삼부]
+  { id: 534, name: "서울숲삼부 107동", floors: 1, type: "아파트", x: 1752.5, z: -989, y: 0.63, model: "models/place_서울숲삼부107.glb", rotationDeg: 0, scaleRatio: 1.46, terrain: "baked" }, // [서울숲삼부]
+  { id: 528, name: "스시도쿠", floors: 1, type: "식당", x: 1667, z: -1126, y: 0.63, model: "models/place_스시도쿠.glb", rotationDeg: 2, scaleRatio: 1.45, terrain: "baked" }, // [서울숲삼부]
+  { id: 536, name: "블루라군", floors: 1, type: "식당", x: 1677.2, z: -1105.8, y: 0.63, model: "models/place_블루라군.glb", rotationDeg: 0, scaleRatio: 1.69, terrain: "baked" }, // [서울숲삼부]
+  { id: 537, name: "서울숲삼부상가", floors: 1, type: "상가", x: 1875.2, z: -812.5, y: 0.63, model: "models/place_서울숲삼부상가.glb", rotationDeg: 0, scaleRatio: 1.73, terrain: "baked" }, // [서울숲삼부]
+  { id: 3020, name: "서울숲삼부 단지", floors: 1, type: "아파트", x: 1800, z: -950, y: 40.62, noLabel: true, model: "models/place_서울숲삼부단지.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [서울숲삼부]
+  { id: 3021, name: "왕십리로 상가", floors: 1, type: "상가", x: 1800, z: -950, y: 40.62, noLabel: true, model: "models/place_왕십리로상가.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [서울숲삼부]
+  { id: 3022, name: "왕십리로 상가 간판", floors: 1, type: "기타", x: 1800, z: -950, y: 40.62, noLabel: true, model: "models/place_왕십리로상가간판.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [서울숲삼부]
 ];
 
 // 2026-11-21 갱신: 금호파크힐스 단지 주변(위 네 상수로 폭을 정하던 구간 중 old raw 기준
@@ -13982,6 +13982,15 @@ export const ROAD_SEGMENTS = [
   { a: [-688.5, -618.6], b: [-714.7, -614.3], width: 11, curve: [-697.4, -617], sidewalk: 3, lanes: 2, crosswalkA: false, signalA: false, signalB: false }, // [신당현대] 다산로36길 언덕
   { a: [-601.4, -1000.9], b: [-586.8, -967.7], width: 7, curve: [-591.9, -978], sidewalk: 0.9, kind: "school", lanes: 2, signalA: false, crosswalkB: false, signalB: false }, // [신당현대] 다산로36다길
   { a: [-586.8, -967.7], b: [-573.7, -936.9], width: 7, curve: [-581.6, -957.4], sidewalk: 0.9, kind: "school", lanes: 2, crosswalkA: false, signalA: false, signalB: false }, // [신당현대] 다산로36다길
+  { a: [-98.4, -2318], b: [-104.5, -2236.2], width: 25, curve: [-104.7, -2271.7], sidewalk: 10, lanes: 6, crosswalkB: false, signalB: false }, // [센트라스] 난계로 북
+  { a: [-104.5, -2236.2], b: [-102.6, -2134.4], width: 25, curve: [-104.3, -2200.7], sidewalk: 10, lanes: 6, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [센트라스] 난계로 북
+  { a: [-102.6, -2134.4], b: [-100.4, -2024.4], width: 25, curve: [-101.2, -2050.7], sidewalk: 10, lanes: 6, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [센트라스] 난계로 가운데
+  { a: [-100.4, -2024.4], b: [-98.5, -1962], width: 25, curve: [-99.6, -1998.1], sidewalk: 10, lanes: 6, crosswalkA: false, signalA: false }, // [센트라스] 난계로 가운데
+  { a: [-98.5, -1962], b: [-94.9, -1898.1], width: 25, curve: [-97.1, -1919.1], sidewalk: 10, lanes: 6, crosswalkB: false, signalB: false }, // [센트라스] 난계로 남
+  { a: [-94.9, -1898.1], b: [-82.7, -1846.1], width: 25, curve: [-92.6, -1877], sidewalk: 10, lanes: 6, crosswalkA: false, signalA: false }, // [센트라스] 난계로 남
+  { a: [-98.5, -1962], b: [32.1, -1950.8], width: 15, curve: [-34.5, -1961.5], sidewalk: 5, lanes: 2, signalB: false }, // [센트라스] 센트라스 연결도로 서
+  { a: [32.1, -1950.8], b: [127.8, -1924.2], width: 15, curve: [97.5, -1932.6], sidewalk: 5, lanes: 2, signalA: false, crosswalkB: false, signalB: false }, // [센트라스] 센트라스 연결도로 동
+  { a: [127.8, -1924.2], b: [221.1, -1897.9], width: 15, curve: [158.2, -1915.8], sidewalk: 5, lanes: 2, crosswalkA: false, signalA: false }, // [센트라스] 센트라스 연결도로 동
   { a: [1544.8, -1147.2], b: [1585.5, -1083], width: 36, curve: [1570, -1106], sidewalk: 4.6, lanes: 8, crosswalkB: false, signalB: false }, // [서울숲삼부] 왕십리로 북
   { a: [1585.5, -1083], b: [1621, -1030.5], width: 36, curve: [1601, -1060], sidewalk: 4.6, lanes: 8, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [서울숲삼부] 왕십리로 북
   { a: [1621, -1030.5], b: [1661.5, -975], width: 36, curve: [1641, -1001], sidewalk: 4.6, lanes: 8, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [서울숲삼부] 왕십리로 북
@@ -13997,39 +14006,50 @@ export const ROAD_SEGMENTS = [
   { a: [1744.6, -1167.5], b: [1870, -1174.7], width: 30, sidewalk: 7, lanes: 6, crosswalkA: false, signalA: false }, // [서울숲삼부] 왕십리광장로 1
   { a: [1870, -1174.7], b: [1882.1, -1121.9], width: 15, sidewalk: 3, lanes: 2, crosswalkB: false, signalB: false }, // [서울숲삼부] 왕십리광장로 2
   { a: [1882.1, -1121.9], b: [1906, -1078.7], width: 15, sidewalk: 3, lanes: 2, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [서울숲삼부] 왕십리광장로 2
-  { a: [1906, -1078.7], b: [1912, -1062], width: 15, sidewalk: 3, lanes: 2, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [서울숲삼부] 왕십리광장로 2
-  { a: [1912, -1062], b: [1915.8, -1027], width: 8.6, curve: [1914.2, -1044], sidewalk: 4, oneway: 1, lanes: 2, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [서울숲삼부] 왕십리광장로 남쪽 방향
-  { a: [1915.8, -1027], b: [1920.8, -989], width: 8.6, curve: [1917.5, -1010], sidewalk: 4, oneway: 1, lanes: 2, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [서울숲삼부] 왕십리광장로 남쪽 방향
-  { a: [1920.8, -989], b: [1927.2, -956.5], width: 8.6, curve: [1924, -968], sidewalk: 4, oneway: 1, lanes: 2, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [서울숲삼부] 왕십리광장로 남쪽 방향
-  { a: [1927.2, -956.5], b: [1934.2, -932.5], width: 8.6, curve: [1930.5, -945], sidewalk: 4, oneway: 1, lanes: 2, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [서울숲삼부] 왕십리광장로 남쪽 방향
-  { a: [1934.2, -932.5], b: [1943, -906], width: 8.6, curve: [1938, -920], sidewalk: 4, oneway: 1, lanes: 2, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [서울숲삼부] 왕십리광장로 남쪽 방향
-  { a: [1943, -906], b: [1975, -858], width: 8.6, curve: [1948, -892], sidewalk: 4, oneway: 1, lanes: 2, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [서울숲삼부] 왕십리광장로 남쪽 방향
-  { a: [1912, -1062], b: [1928.3, -1027], width: 8.6, curve: [1925.6, -1044], sidewalk: 0, oneway: -1, lanes: 2, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [서울숲삼부] 왕십리광장로 북쪽 방향
-  { a: [1928.3, -1027], b: [1934.4, -993], width: 8.6, curve: [1931, -1010], sidewalk: 0, oneway: -1, lanes: 2, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [서울숲삼부] 왕십리광장로 북쪽 방향
-  { a: [1934.4, -993], b: [1942, -963], width: 8.6, curve: [1937.8, -976], sidewalk: 0, oneway: -1, lanes: 2, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [서울숲삼부] 왕십리광장로 북쪽 방향
-  { a: [1942, -963], b: [1950.6, -935], width: 8.6, curve: [1946.2, -950], sidewalk: 0, oneway: -1, lanes: 2, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [서울숲삼부] 왕십리광장로 북쪽 방향
-  { a: [1950.6, -935], b: [1960, -905], width: 8.6, curve: [1955, -920], sidewalk: 0, oneway: -1, lanes: 2, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [서울숲삼부] 왕십리광장로 북쪽 방향
-  { a: [1960, -905], b: [1975, -858], width: 8.6, curve: [1965, -890], sidewalk: 0, oneway: -1, lanes: 2, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [서울숲삼부] 왕십리광장로 북쪽 방향
-  { a: [1975, -858], b: [1995.5, -777.5], width: 24, curve: [1988, -815], sidewalk: 4, lanes: 5, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [서울숲삼부] 왕십리광장로 오르막
+  { a: [1906, -1078.7], b: [1913.5, -1054], width: 6.4, curve: [1912, -1063], sidewalk: 4, oneway: 1, lanes: 2, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [서울숲삼부] 왕십리광장로 남쪽 방향
+  { a: [1913.5, -1054], b: [1916.3, -1035], width: 6.4, curve: [1915, -1045], sidewalk: 4, oneway: 1, lanes: 2, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [서울숲삼부] 왕십리광장로 남쪽 방향
+  { a: [1916.3, -1035], b: [1919.1, -1015], width: 6.4, curve: [1917.6, -1025], sidewalk: 4, oneway: 1, lanes: 2, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [서울숲삼부] 왕십리광장로 남쪽 방향
+  { a: [1919.1, -1015], b: [1923.1, -990], width: 6.4, curve: [1920.6, -1005], sidewalk: 4, oneway: 1, lanes: 2, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [서울숲삼부] 왕십리광장로 남쪽 방향
+  { a: [1923.1, -990], b: [1928.6, -958.5], width: 6.4, curve: [1925.6, -975], sidewalk: 4, oneway: 1, lanes: 2, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [서울숲삼부] 왕십리광장로 남쪽 방향
+  { a: [1928.6, -958.5], b: [1936.6, -926.5], width: 6.4, curve: [1931.6, -942], sidewalk: 4, oneway: 1, lanes: 2, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [서울숲삼부] 왕십리광장로 남쪽 방향
+  { a: [1936.6, -926.5], b: [1947.6, -898], width: 6.4, curve: [1941.6, -911], sidewalk: 4, oneway: 1, lanes: 2, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [서울숲삼부] 왕십리광장로 남쪽 방향
+  { a: [1947.6, -898], b: [1974, -858], width: 6.4, curve: [1953.5, -885], sidewalk: 4, oneway: 1, lanes: 2, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [서울숲삼부] 왕십리광장로 남쪽 방향
+  { a: [1906, -1078.7], b: [1926, -1059], width: 7, curve: [1921, -1068], sidewalk: 0, oneway: -1, lanes: 2, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [서울숲삼부] 왕십리광장로 북쪽 방향
+  { a: [1926, -1059], b: [1932.5, -1037], width: 7, curve: [1931, -1050], sidewalk: 0, oneway: -1, lanes: 2, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [서울숲삼부] 왕십리광장로 북쪽 방향
+  { a: [1932.5, -1037], b: [1936.4, -1011], width: 7, curve: [1934, -1024], sidewalk: 0, oneway: -1, lanes: 2, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [서울숲삼부] 왕십리광장로 북쪽 방향
+  { a: [1936.4, -1011], b: [1942.1, -986.5], width: 7, curve: [1938.8, -998], sidewalk: 0, oneway: -1, lanes: 2, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [서울숲삼부] 왕십리광장로 북쪽 방향
+  { a: [1942.1, -986.5], b: [1946.5, -964], width: 7, curve: [1945.4, -975], sidewalk: 0, oneway: -1, lanes: 2, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [서울숲삼부] 왕십리광장로 북쪽 방향
+  { a: [1946.5, -964], b: [1950.3, -941.5], width: 7, curve: [1947.6, -953], sidewalk: 0, oneway: -1, lanes: 2, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [서울숲삼부] 왕십리광장로 북쪽 방향
+  { a: [1950.3, -941.5], b: [1959.2, -914], width: 7, curve: [1953, -930], sidewalk: 0, oneway: -1, lanes: 2, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [서울숲삼부] 왕십리광장로 북쪽 방향
+  { a: [1959.2, -914], b: [1974, -858], width: 7, curve: [1965.5, -898], sidewalk: 0, oneway: -1, lanes: 2, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [서울숲삼부] 왕십리광장로 북쪽 방향
+  { a: [1974, -858], b: [1995.5, -777.5], width: 24, curve: [1988, -815], sidewalk: 4, lanes: 5, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [서울숲삼부] 왕십리광장로 오르막
   { a: [1995.5, -777.5], b: [2006.5, -720], width: 24, curve: [2003, -740], sidewalk: 4, lanes: 5, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [서울숲삼부] 왕십리광장로 오르막
   { a: [2006.5, -720], b: [2012, -662], width: 24, curve: [2010, -700], sidewalk: 4, lanes: 5, crosswalkA: false, signalA: false }, // [서울숲삼부] 왕십리광장로 오르막
   { a: [2012, -662], b: [2028, -583.5], width: 15, curve: [2022, -622], sidewalk: 5, lanes: 3, crosswalkB: false, signalB: false }, // [서울숲삼부] 왕십리로 남쪽 내리막
   { a: [2028, -583.5], b: [2047.9, -438.4], width: 15, curve: [2034, -545], sidewalk: 5, lanes: 3, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [서울숲삼부] 왕십리로 남쪽 내리막
-  { a: [1413.7, -1006.5], b: [1435, -1008.5], width: 10, sidewalk: 5, oneway: 1, lanes: 2, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [서울숲삼부] 고산자로 남서 오른쪽 옆길
-  { a: [1435, -1008.5], b: [1495, -1072.9], width: 10, sidewalk: 5, oneway: 1, lanes: 2, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [서울숲삼부] 고산자로 남서 오른쪽 옆길
-  { a: [1495, -1072.9], b: [1498.2, -1097.2], width: 10, sidewalk: 5, oneway: 1, lanes: 2, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [서울숲삼부] 고산자로 남서 오른쪽 옆길
-  { a: [1413.7, -1006.5], b: [1414.2, -1027.9], width: 10, sidewalk: 5, oneway: -1, lanes: 2, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [서울숲삼부] 고산자로 남서 왼쪽 옆길
-  { a: [1414.2, -1027.9], b: [1441.5, -1057.2], width: 10, sidewalk: 5, oneway: -1, lanes: 2, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [서울숲삼부] 고산자로 남서 왼쪽 옆길
-  { a: [1441.5, -1057.2], b: [1474.2, -1092.3], width: 10, sidewalk: 5, oneway: -1, lanes: 2, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [서울숲삼부] 고산자로 남서 왼쪽 옆길
-  { a: [1474.2, -1092.3], b: [1498.2, -1097.2], width: 10, sidewalk: 5, oneway: -1, lanes: 2, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [서울숲삼부] 고산자로 남서 왼쪽 옆길
-  { a: [1602.4, -1322.9], b: [1583.9, -1312.1], width: 10, sidewalk: 5, oneway: 1, lanes: 2, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [서울숲삼부] 고산자로 북동 오른쪽 옆길
-  { a: [1583.9, -1312.1], b: [1557.8, -1232.3], width: 10, sidewalk: 5, oneway: 1, lanes: 2, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [서울숲삼부] 고산자로 북동 오른쪽 옆길
-  { a: [1557.8, -1232.3], b: [1565, -1208.9], width: 10, sidewalk: 5, oneway: 1, lanes: 2, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [서울숲삼부] 고산자로 북동 오른쪽 옆길
-  { a: [1602.4, -1322.9], b: [1610.9, -1303.3], width: 10, sidewalk: 5, oneway: -1, lanes: 2, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [서울숲삼부] 고산자로 북동 왼쪽 옆길
-  { a: [1610.9, -1303.3], b: [1584.7, -1223.5], width: 10, sidewalk: 5, oneway: -1, lanes: 2, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [서울숲삼부] 고산자로 북동 왼쪽 옆길
-  { a: [1584.7, -1223.5], b: [1565, -1208.9], width: 10, sidewalk: 5, oneway: -1, lanes: 2, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [서울숲삼부] 고산자로 북동 왼쪽 옆길
+  { a: [1413.7, -1006.5], b: [1435, -1008.5], width: 10, sidewalk: 0.6, oneway: 1, lanes: 2, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [서울숲삼부] 고산자로 남서 오른쪽 옆길
+  { a: [1435, -1008.5], b: [1495, -1072.9], width: 10, sidewalk: 0.6, oneway: 1, lanes: 2, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [서울숲삼부] 고산자로 남서 오른쪽 옆길
+  { a: [1495, -1072.9], b: [1498.2, -1097.2], width: 10, sidewalk: 0.6, oneway: 1, lanes: 2, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [서울숲삼부] 고산자로 남서 오른쪽 옆길
+  { a: [1413.7, -1006.5], b: [1414.2, -1027.9], width: 10, sidewalk: 0.6, oneway: -1, lanes: 2, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [서울숲삼부] 고산자로 남서 왼쪽 옆길
+  { a: [1414.2, -1027.9], b: [1441.5, -1057.2], width: 10, sidewalk: 0.6, oneway: -1, lanes: 2, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [서울숲삼부] 고산자로 남서 왼쪽 옆길
+  { a: [1441.5, -1057.2], b: [1474.2, -1092.3], width: 10, sidewalk: 0.6, oneway: -1, lanes: 2, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [서울숲삼부] 고산자로 남서 왼쪽 옆길
+  { a: [1474.2, -1092.3], b: [1498.2, -1097.2], width: 10, sidewalk: 0.6, oneway: -1, lanes: 2, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [서울숲삼부] 고산자로 남서 왼쪽 옆길
+  { a: [1602.4, -1322.9], b: [1583.9, -1312.1], width: 10, sidewalk: 0.6, oneway: 1, lanes: 2, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [서울숲삼부] 고산자로 북동 오른쪽 옆길
+  { a: [1583.9, -1312.1], b: [1557.8, -1232.3], width: 10, sidewalk: 0.6, oneway: 1, lanes: 2, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [서울숲삼부] 고산자로 북동 오른쪽 옆길
+  { a: [1557.8, -1232.3], b: [1565, -1208.9], width: 10, sidewalk: 0.6, oneway: 1, lanes: 2, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [서울숲삼부] 고산자로 북동 오른쪽 옆길
+  { a: [1602.4, -1322.9], b: [1610.9, -1303.3], width: 10, sidewalk: 0.6, oneway: -1, lanes: 2, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [서울숲삼부] 고산자로 북동 왼쪽 옆길
+  { a: [1610.9, -1303.3], b: [1584.7, -1223.5], width: 10, sidewalk: 0.6, oneway: -1, lanes: 2, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [서울숲삼부] 고산자로 북동 왼쪽 옆길
+  { a: [1584.7, -1223.5], b: [1565, -1208.9], width: 10, sidewalk: 0.6, oneway: -1, lanes: 2, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [서울숲삼부] 고산자로 북동 왼쪽 옆길
   { a: [1498.2, -1097.2], b: [1544.8, -1147.2], width: 38, sidewalk: 8, lanes: 8, crosswalkA: false, signalA: false }, // [서울숲삼부] 고산자로 남서(오거리 앞)
   { a: [1565, -1208.9], b: [1544.8, -1147.2], width: 38, sidewalk: 8, lanes: 8, crosswalkA: false, signalA: false }, // [서울숲삼부] 고산자로 북동(오거리 앞)
+  { a: [2079.5, -727], b: [2076.5, -771], width: 9, curve: [2077.5, -752], sidewalk: 1.5, lanes: 2, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [서울숲삼부] 마조로1길 북
+  { a: [2076.5, -771], b: [2075.8, -810], width: 9, curve: [2075.5, -790], sidewalk: 1.5, lanes: 2, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [서울숲삼부] 마조로1길 북
+  { a: [2075.8, -810], b: [2078.5, -880], width: 9, curve: [2076, -830], sidewalk: 1.5, lanes: 2, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [서울숲삼부] 마조로1길 북
+  { a: [2079.5, -727], b: [2090, -692], width: 9, curve: [2082, -704], sidewalk: 1.5, lanes: 2, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [서울숲삼부] 마조로1길 남
+  { a: [2090, -692], b: [2111, -669.5], width: 9, curve: [2098, -680], sidewalk: 1.5, lanes: 2, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [서울숲삼부] 마조로1길 남
+  { a: [2111, -669.5], b: [2142, -654], width: 9, curve: [2124, -659], sidewalk: 1.5, lanes: 2, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [서울숲삼부] 마조로1길 남
+  { a: [2142, -654], b: [2182.5, -649.5], width: 9, curve: [2160, -649], sidewalk: 1.5, lanes: 2, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [서울숲삼부] 마조로1길 남
+  { a: [2182.5, -649.5], b: [2252.9, -665.4], width: 9, curve: [2205, -650], sidewalk: 1.5, lanes: 2, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [서울숲삼부] 마조로1길 남
   { a: [2012, -662], b: [2030, -642.6], width: 30, sidewalk: 6, lanes: 6, crosswalkB: false, signalA: false, signalB: false }, // [서울숲삼부] 철길 앞
   { a: [2030, -642.6], b: [2085.5, -616.8], width: 30, sidewalk: 6, lanes: 6, elevA: 1, elevB: 1, deckA: -35.4, deckB: -34.04, railing: true, noPier: true, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [서울숲삼부] 철길 위 고가
   { a: [1752, -846], b: [1784.5, -855], width: 15, townGate: true }, // [서울숲삼부] 서울숲삼부 정문
@@ -14037,15 +14057,37 @@ export const ROAD_SEGMENTS = [
   { a: [1241.6, -1212.7], b: [1441.5, -1057.2], width: 13, sidewalk: 4, lanes: 2 }, // [서울숲삼부] 고산자로 옆길로
   { a: [1870, -1174.7], b: [1854.3, -1271.3], width: 24, sidewalk: 3, lanes: 5 }, // [서울숲삼부] 왕십리광장로 북
   { a: [1854.3, -1271.3], b: [1869.8, -1408.9], width: 24, sidewalk: 3, lanes: 5 }, // [서울숲삼부] 왕십리광장로 북
-  { a: [-98.4, -2318], b: [-104.5, -2236.2], width: 25, curve: [-104.7, -2271.7], sidewalk: 10, lanes: 6, crosswalkB: false, signalB: false }, // [센트라스] 난계로 북
-  { a: [-104.5, -2236.2], b: [-102.6, -2134.4], width: 25, curve: [-104.3, -2200.7], sidewalk: 10, lanes: 6, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [센트라스] 난계로 북
-  { a: [-102.6, -2134.4], b: [-100.4, -2024.4], width: 25, curve: [-101.2, -2050.7], sidewalk: 10, lanes: 6, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [센트라스] 난계로 가운데
-  { a: [-100.4, -2024.4], b: [-98.5, -1962], width: 25, curve: [-99.6, -1998.1], sidewalk: 10, lanes: 6, crosswalkA: false, signalA: false }, // [센트라스] 난계로 가운데
-  { a: [-98.5, -1962], b: [-94.9, -1898.1], width: 25, curve: [-97.1, -1919.1], sidewalk: 10, lanes: 6, crosswalkB: false, signalB: false }, // [센트라스] 난계로 남
-  { a: [-94.9, -1898.1], b: [-82.7, -1846.1], width: 25, curve: [-92.6, -1877], sidewalk: 10, lanes: 6, crosswalkA: false, signalA: false }, // [센트라스] 난계로 남
-  { a: [-98.5, -1962], b: [32.1, -1950.8], width: 15, curve: [-34.5, -1961.5], sidewalk: 5, lanes: 2, signalB: false }, // [센트라스] 센트라스 연결도로 서
-  { a: [32.1, -1950.8], b: [127.8, -1924.2], width: 15, curve: [97.5, -1932.6], sidewalk: 5, lanes: 2, signalA: false, crosswalkB: false, signalB: false }, // [센트라스] 센트라스 연결도로 동
-  { a: [127.8, -1924.2], b: [221.1, -1897.9], width: 15, curve: [158.2, -1915.8], sidewalk: 5, lanes: 2, crosswalkA: false, signalA: false }, // [센트라스] 센트라스 연결도로 동
+  { a: [1413.7, -1006.5], b: [1427.3, -1021.1], width: 14.4, sidewalk: 0, lanes: 4, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [서울숲삼부] 성동지하차도 들머리
+  { a: [1427.3, -1021.1], b: [1484.6, -1082.6], width: 14.4, sidewalk: 1, lanes: 4, elevA: 1, elevB: 1, deckA: -39.28, deckB: -46.88, tunnel: true, noPier: true, noWall: "LR", noLamp: true, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [서울숲삼부] 성동지하차도
+  { a: [1484.6, -1082.6], b: [1571.2, -1227.9], width: 14.4, curve: [1544.8, -1147.2], sidewalk: 1, lanes: 4, elevA: 1, elevB: 1, deckA: -46.88, deckB: -43.57, tunnel: true, noPier: true, noWall: "LR", noLamp: true, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [서울숲삼부] 성동지하차도 굴
+  { a: [1571.2, -1227.9], b: [1595.5, -1302], width: 14.4, sidewalk: 1, lanes: 4, elevA: 1, elevB: 1, deckA: -43.57, deckB: -35.97, tunnel: true, noPier: true, noWall: "LR", noLamp: true, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [서울숲삼부] 성동지하차도
+  { a: [1595.5, -1302], b: [1602.4, -1322.9], width: 14.4, sidewalk: 0, lanes: 4, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [서울숲삼부] 성동지하차도 들머리
+  { a: [1442.1, -1004.7], b: [1498, -1064.7], width: 5, kind: "walk" }, // [서울숲삼부] 고산자로 보도
+  { a: [1409.9, -1034.7], b: [1465.8, -1094.7], width: 5, kind: "walk" }, // [서울숲삼부] 고산자로 보도
+  { a: [1575.9, -1312.6], b: [1551.6, -1238.5], width: 5, kind: "walk" }, // [서울숲삼부] 고산자로 보도
+  { a: [1617.7, -1298.9], b: [1593.4, -1224.8], width: 5, kind: "walk" }, // [서울숲삼부] 고산자로 보도
+  { a: [1977.8, -723.9], b: [2000.6, -713.3], width: 9, curve: [1991.2, -715.1], sidewalk: 0.9, lanes: 2, elevA: 1, elevB: 1, deckA: -46.85, deckB: -46.97, tunnel: true, noPier: true, noWall: "LR", noLamp: true, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [서울숲삼부] 행당지하차도
+  { a: [2000.6, -713.3], b: [2023, -716.2], width: 9, curve: [2010, -711.5], sidewalk: 0.9, lanes: 2, elevA: 1, elevB: 1, deckA: -46.97, deckB: -47.09, tunnel: true, noPier: true, noWall: "LR", noLamp: true, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [서울숲삼부] 행당지하차도
+  { a: [2023, -716.2], b: [2045, -724], width: 9, curve: [2036, -721], sidewalk: 0.9, lanes: 2, elevA: 1, elevB: 1, deckA: -47.09, deckB: -46.82, tunnel: true, noPier: true, noWall: "LR", noLamp: true, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [서울숲삼부] 행당지하차도
+  { a: [2045, -724], b: [2079.5, -727], width: 9, curve: [2054, -727], sidewalk: 0.9, lanes: 2, elevA: 1, elevB: 1, deckA: -46.82, deckB: -46.5, tunnel: true, noPier: true, noWall: "LR", noLamp: true, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [서울숲삼부] 행당지하차도
+  { a: [1906, -1078.7], b: [1919.8, -1054], width: 5, curve: [1918, -1064], sidewalk: 0, oneway: 1, lanes: 1, elevA: 1, elevB: 1, deckA: -39.3, deckB: -38.27, tunnel: true, noPier: true, noWall: "LR", noLamp: true, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [서울숲삼부] 주차장 램프(오르막)
+  { a: [1919.8, -1054], b: [1922.9, -1034], width: 5, curve: [1921.6, -1044], sidewalk: 0, oneway: 1, lanes: 1, elevA: 1, elevB: 1, deckA: -38.27, deckB: -35.26, tunnel: true, noPier: true, noWall: "LR", noLamp: true, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [서울숲삼부] 주차장 램프(오르막)
+  { a: [1922.9, -1034], b: [1925.9, -1014.5], width: 5, curve: [1924.2, -1024], sidewalk: 0, oneway: 1, lanes: 1, elevA: 1, elevB: 1, deckA: -35.26, deckB: -32.32, tunnel: true, noPier: true, noWall: "LR", noLamp: true, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [서울숲삼부] 주차장 램프(오르막)
+  { a: [1925.9, -1014.5], b: [1929.8, -998.5], width: 5, curve: [1927.6, -1005], sidewalk: 0, oneway: 1, lanes: 1, elevA: 1, elevB: 1, deckA: -32.32, deckB: -29.87, tunnel: true, noPier: true, noWall: "LR", noLamp: true, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [서울숲삼부] 주차장 램프(오르막)
+  { a: [1929.8, -998.5], b: [1938.6, -985.5], width: 5, curve: [1932, -992], sidewalk: 0, oneway: 1, lanes: 1, elevA: 1, elevB: 1, deckA: -29.87, deckB: -29.2, tunnel: true, noPier: true, noWall: "LR", noLamp: true, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [서울숲삼부] 주차장 램프(오르막)
+  { a: [1938.6, -985.5], b: [1934.4, -968], width: 5, curve: [1934.2, -976], sidewalk: 0, oneway: 1, lanes: 1, elevA: 1, elevB: 1, deckA: -29.2, deckB: -30.25, tunnel: true, noPier: true, noWall: "LR", noLamp: true, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [서울숲삼부] 주차장 램프(내리막)
+  { a: [1934.4, -968], b: [1936.3, -950.5], width: 5, curve: [1934.6, -960], sidewalk: 0, oneway: 1, lanes: 1, elevA: 1, elevB: 1, deckA: -30.25, deckB: -32.12, tunnel: true, noPier: true, noWall: "LR", noLamp: true, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [서울숲삼부] 주차장 램프(내리막)
+  { a: [1936.3, -950.5], b: [1941, -932.5], width: 5, curve: [1938, -941], sidewalk: 0, oneway: 1, lanes: 1, elevA: 1, elevB: 1, deckA: -32.12, deckB: -34.1, tunnel: true, noPier: true, noWall: "LR", noLamp: true, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [서울숲삼부] 주차장 램프(내리막)
+  { a: [1941, -932.5], b: [1948.8, -914], width: 5, curve: [1944, -924], sidewalk: 0, oneway: 1, lanes: 1, elevA: 1, elevB: 1, deckA: -34.1, deckB: -36.23, tunnel: true, noPier: true, noWall: "LR", noLamp: true, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [서울숲삼부] 주차장 램프(내리막)
+  { a: [1948.8, -914], b: [1956.8, -897], width: 5, curve: [1953.6, -904], sidewalk: 0, oneway: 1, lanes: 1, elevA: 1, elevB: 1, deckA: -36.23, deckB: -38.22, tunnel: true, noPier: true, noWall: "LR", noLamp: true, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [서울숲삼부] 주차장 램프(내리막)
+  { a: [1956.8, -897], b: [1974, -858], width: 5, curve: [1960, -890], sidewalk: 0, oneway: 1, lanes: 1, elevA: 1, elevB: 1, deckA: -38.22, deckB: -39.3, tunnel: true, noPier: true, noWall: "LR", noLamp: true, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [서울숲삼부] 주차장 램프(내리막)
+  { a: [1938.6, -985.5], b: [1967, -988], width: 8, sidewalk: 0, lanes: 2, elevA: 1, elevB: 1, deckA: -29.2, deckB: -29.2, tunnel: true, noPier: true, noWall: "LR", noLamp: true, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [서울숲삼부] 주차장 2층 입구
+  { a: [1974, -858], b: [1978.6, -915], width: 8, curve: [1984.6, -884], sidewalk: 0, lanes: 2, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [서울숲삼부] 남측 주차장 들어가는 길
+  { a: [1978.6, -915], b: [1973.4, -972], width: 8, curve: [1977.6, -945], sidewalk: 0, lanes: 2, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [서울숲삼부] 남측 주차장 들어가는 길
+  { a: [1973.4, -972], b: [1971.8, -996], width: 8, sidewalk: 0, lanes: 2, elevA: 1, elevB: 1, deckA: -39.3, deckB: -39.3, tunnel: true, noPier: true, noWall: "LR", noLamp: true, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [서울숲삼부] 남측 주차장 지하
+  { a: [1971.8, -996], b: [1967, -1036], width: 8, sidewalk: 0, lanes: 2, elevA: 1, elevB: 1, deckA: -39.3, deckB: -49.3, tunnel: true, noPier: true, noWall: "LR", noLamp: true, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [서울숲삼부] 남측 주차장 지하
+  { a: [1829, -987.2], b: [1855.9, -989.9], width: 8, sidewalk: 0, lanes: 2, elevA: 1, elevB: 1, deckA: -44.99, deckB: -45.36, tunnel: true, noPier: true, noWall: "LR", noLamp: true, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [서울숲삼부] 서울숲삼부 지하주차장 A
+  { a: [1838, -901.3], b: [1864.9, -903.9], width: 8, sidewalk: 0, lanes: 2, elevA: 1, elevB: 1, deckA: -46.09, deckB: -46.66, tunnel: true, noPier: true, noWall: "LR", noLamp: true, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [서울숲삼부] 서울숲삼부 지하주차장 B
 ];
 
 // ── 가로수(TREES) ──
@@ -14089,7 +14131,7 @@ export const PARKS = [
   { id: 2945, name: "어울림소공원", fine: true, pts: [[258.8, -1114], [177.7, -1113.3], [175.7, -1077], [165.9, -1079.7], [163.1, -1077.8], [158, -1082], [144.2, -1085.9], [157.3, -1073.4], [177.1, -1060.4], [208.4, -1045.1], [241.1, -1031.1], [245.4, -1033.5], [244.6, -1036.7], [245.4, -1040.5], [247.9, -1043.5], [250.8, -1044.8], [245, -1068.3], [251.3, -1087.4], [251.1, -1112], [252, -1112.8], [258.5, -1112.8]] }, // [왕십리자이]
   { id: 2946, name: "무학봉 비탈", fine: true, pts: [[258.8, -1115.1], [336.1, -1113.6], [337.1, -1104.1], [349.5, -1106.9], [349.9, -1157.1], [382.8, -1212.7], [343.6, -1200.7], [315.5, -1189.6], [274.4, -1159.6], [274.1, -1149.7], [272.5, -1145.9], [268.6, -1143], [261.8, -1142.4]] }, // [왕십리자이]
   { id: 2947, name: "왕십리자이 상가 모서리", fine: true, pts: [[30.5, -1300.3], [33.7, -1296], [34.7, -1288.6], [25.1, -1291.9], [22.7, -1296], [23.8, -1300.4]] }, // [왕십리자이]
-  { id: 3025, name: "왕십리역 광장", noPaint: true, pts: [[1702.1, -1122.2], [1701.9, -1120.6], [1710.3, -1118.5], [1721.5, -1105.3], [1731.5, -1087.4], [1743.5, -1088.8], [1776.4, -1058.1], [1892.9, -1070], [1896.6, -1066.3], [1898.6, -1067.9], [1896.4, -1074.4], [1879.4, -1104.9], [1877.9, -1104.7], [1878, -1102.4], [1864.6, -1100.3], [1860.6, -1125.5], [1869.2, -1126.9], [1869.9, -1127.8], [1863.8, -1152.3], [1707.3, -1143.2], [1706.6, -1142.4], [1708.5, -1124.6], [1707.2, -1123.1]] }, // [서울숲삼부]
+  { id: 3025, name: "왕십리역 광장", noPaint: true, pts: [[1702.1, -1122.2], [1701.9, -1120.6], [1710.3, -1118.5], [1721.5, -1105.3], [1731.5, -1087.4], [1743.5, -1088.8], [1776.4, -1058.1], [1892.9, -1070], [1896.9, -1066.2], [1900, -1069.5], [1896.8, -1073.6], [1879.4, -1104.9], [1877.9, -1104.7], [1878, -1102.4], [1864.6, -1100.3], [1860.6, -1125.5], [1869.2, -1126.9], [1869.9, -1127.8], [1863.8, -1152.3], [1707.3, -1143.2], [1706.6, -1142.4], [1708.5, -1124.6], [1707.2, -1123.1]] }, // [서울숲삼부]
   { id: 3026, name: "왕십리역 광장", noPaint: true, pts: [[1838, -1291], [1790, -1297], [1744.5, -1290], [1729.5, -1262], [1730, -1240], [1741, -1222], [1736.4, -1189.1], [1850.7, -1195.6], [1839.3, -1268.9], [1840, -1280.3]] }, // [서울숲삼부]
   { id: 3027, name: "행당마을마당", noPaint: true, pts: [[1787.5, -841.2], [1786.4, -840.1], [1793.2, -830.3], [1820.1, -797.9], [1835.6, -782.3], [1853.3, -768.3], [1873.3, -755.6], [1899.4, -740.8], [1939.7, -720.7], [1969, -708], [1970, -708.3], [1976.3, -718], [1976.1, -719], [1844.3, -804.6], [1812.9, -826.6]] }, // [서울숲삼부]
 ];
@@ -15706,17 +15748,17 @@ export const TERRAIN_SHAPES = [
   { name: "왕십리로 오르막 9", edgeWalls: "1010", pts: [[1967.9, -708.3, -36.67], [1982.1, -702.2, -35.98], [1962.2, -655.5, -35.98], [1947.7, -661.7, -36.67]] }, // [서울숲삼부]
   { name: "왕십리로 오르막 10", edgeWalls: "1010", pts: [[1982.1, -702.2, -35.98], [1996.4, -696.1, -35.56], [1976.6, -649.3, -35.56], [1962.2, -655.5, -35.98]] }, // [서울숲삼부]
   { name: "왕십리로 오르막 11", edgeWalls: "1010", pts: [[1996.4, -696.1, -35.56], [2010.8, -690.1, -35.44], [1991.1, -643.2, -35.44], [1976.6, -649.3, -35.56]] }, // [서울숲삼부]
-  { name: "왕십리광장로 오르막 1", edgeWalls: "1010", pts: [[1987.8, -861.8, -39.3], [1992.3, -846.8, -39.1], [1963.6, -838.6, -39.1], [1959.3, -853.3, -39.3]] }, // [서울숲삼부]
-  { name: "왕십리광장로 오르막 2", edgeWalls: "1010", pts: [[1992.3, -846.8, -39.1], [1996.5, -831.7, -38.81], [1967.7, -823.9, -38.81], [1963.6, -838.6, -39.1]] }, // [서울숲삼부]
-  { name: "왕십리광장로 오르막 3", edgeWalls: "1010", pts: [[1996.5, -831.7, -38.81], [2000.4, -816.5, -38.45], [1971.5, -809.2, -38.45], [1967.7, -823.9, -38.81]] }, // [서울숲삼부]
-  { name: "왕십리광장로 오르막 4", edgeWalls: "1010", pts: [[2000.4, -816.5, -38.45], [2004.1, -801.2, -38.04], [1975.1, -794.5, -38.04], [1971.5, -809.2, -38.45]] }, // [서울숲삼부]
-  { name: "왕십리광장로 오르막 5", edgeWalls: "1010", pts: [[2004.1, -801.2, -38.04], [2007.5, -785.7, -37.61], [1978.3, -779.7, -37.61], [1975.1, -794.5, -38.04]] }, // [서울숲삼부]
-  { name: "왕십리광장로 오르막 6", edgeWalls: "1010", pts: [[2007.5, -785.7, -37.61], [2010.6, -770.4, -37.17], [1981.3, -764.6, -37.17], [1978.3, -779.7, -37.61]] }, // [서울숲삼부]
-  { name: "왕십리광장로 오르막 7", edgeWalls: "1010", pts: [[2010.6, -770.4, -37.17], [2013.6, -755.2, -36.74], [1984.3, -749.5, -36.74], [1981.3, -764.6, -37.17]] }, // [서울숲삼부]
-  { name: "왕십리광장로 오르막 8", edgeWalls: "1010", pts: [[2013.6, -755.2, -36.74], [2016.5, -739.9, -36.35], [1987.2, -734.4, -36.35], [1984.3, -749.5, -36.74]] }, // [서울숲삼부]
-  { name: "왕십리광장로 오르막 9", edgeWalls: "1010", pts: [[2016.5, -739.9, -36.35], [2019.3, -724.5, -36], [1990, -719.3, -36], [1987.2, -734.4, -36.35]] }, // [서울숲삼부]
-  { name: "왕십리광장로 오르막 10", edgeWalls: "1010", pts: [[2019.3, -724.5, -36], [2021.7, -708.5, -35.73], [1992.1, -704.8, -35.73], [1990, -719.3, -36]] }, // [서울숲삼부]
-  { name: "왕십리광장로 오르막 11", edgeWalls: "1010", pts: [[2021.7, -708.5, -35.73], [2023.3, -692.6, -35.54], [1993.7, -690, -35.54], [1992.1, -704.8, -35.73]] }, // [서울숲삼부]
+  { name: "왕십리광장로 오르막 1", edgeWalls: "1010", pts: [[1986.8, -862.1, -39.3], [1991.5, -847.1, -39.1], [1963, -838.4, -39.1], [1958.4, -853, -39.3]] }, // [서울숲삼부]
+  { name: "왕십리광장로 오르막 2", edgeWalls: "1010", pts: [[1991.5, -847.1, -39.1], [1996, -832, -38.81], [1967.3, -823.8, -38.81], [1963, -838.4, -39.1]] }, // [서울숲삼부]
+  { name: "왕십리광장로 오르막 3", edgeWalls: "1010", pts: [[1996, -832, -38.81], [2000.1, -816.8, -38.45], [1971.3, -809.2, -38.45], [1967.3, -823.8, -38.81]] }, // [서울숲삼부]
+  { name: "왕십리광장로 오르막 4", edgeWalls: "1010", pts: [[2000.1, -816.8, -38.45], [2004, -801.4, -38.04], [1975, -794.5, -38.04], [1971.3, -809.2, -38.45]] }, // [서울숲삼부]
+  { name: "왕십리광장로 오르막 5", edgeWalls: "1010", pts: [[2004, -801.4, -38.04], [2007.4, -785.9, -37.61], [1978.3, -779.8, -37.61], [1975, -794.5, -38.04]] }, // [서울숲삼부]
+  { name: "왕십리광장로 오르막 6", edgeWalls: "1010", pts: [[2007.4, -785.9, -37.61], [2010.5, -770.6, -37.17], [1981.3, -764.8, -37.17], [1978.3, -779.8, -37.61]] }, // [서울숲삼부]
+  { name: "왕십리광장로 오르막 7", edgeWalls: "1010", pts: [[2010.5, -770.6, -37.17], [2013.5, -755.3, -36.74], [1984.3, -749.6, -36.74], [1981.3, -764.8, -37.17]] }, // [서울숲삼부]
+  { name: "왕십리광장로 오르막 8", edgeWalls: "1010", pts: [[2013.5, -755.3, -36.74], [2016.5, -740, -36.35], [1987.2, -734.5, -36.35], [1984.3, -749.6, -36.74]] }, // [서울숲삼부]
+  { name: "왕십리광장로 오르막 9", edgeWalls: "1010", pts: [[2016.5, -740, -36.35], [2019.3, -724.6, -36], [1990, -719.4, -36], [1987.2, -734.5, -36.35]] }, // [서울숲삼부]
+  { name: "왕십리광장로 오르막 10", edgeWalls: "1010", pts: [[2019.3, -724.6, -36], [2021.7, -708.5, -35.73], [1992.1, -704.9, -35.73], [1990, -719.4, -36]] }, // [서울숲삼부]
+  { name: "왕십리광장로 오르막 11", edgeWalls: "1010", pts: [[2021.7, -708.5, -35.73], [2023.3, -692.6, -35.54], [1993.7, -690, -35.54], [1992.1, -704.9, -35.73]] }, // [서울숲삼부]
   { name: "왕십리광장로 오르막 12", edgeWalls: "1010", pts: [[2023.3, -692.6, -35.54], [2024.5, -676.9, -35.45], [1994.8, -674.9, -35.45], [1993.7, -690, -35.54]] }, // [서울숲삼부]
   { name: "왕십리로 남쪽 내리막 1", edgeWalls: "1010", pts: [[2027.8, -651.3, -35.45], [2031.6, -634.2, -35.64], [2006.6, -628.8, -35.64], [2002.8, -645.5, -35.45]] }, // [서울숲삼부]
   { name: "왕십리로 남쪽 내리막 2", edgeWalls: "1010", pts: [[2031.6, -634.2, -35.64], [2035.1, -617, -36.19], [2010, -612, -36.19], [2006.6, -628.8, -35.64]] }, // [서울숲삼부]
@@ -15725,16 +15767,29 @@ export const TERRAIN_SHAPES = [
   { name: "왕십리로 남쪽 내리막 5", edgeWalls: "1010", pts: [[2041.1, -582.3, -37.76], [2043.7, -565, -38.39], [2018.4, -561.4, -38.39], [2015.8, -578.4, -37.76]] }, // [서울숲삼부]
   { name: "왕십리로 남쪽 내리막 6", edgeWalls: "1010", pts: [[2043.7, -565, -38.39], [2046.1, -547.8, -38.64], [2020.8, -544.3, -38.64], [2018.4, -561.4, -38.39]] }, // [서울숲삼부]
   { name: "왕십리로 철길 앞 교차로", pts: [[1976, -697, -35.4], [1994, -702, -35.4], [2024, -704, -35.4], [2030, -672, -35.4], [2041.5, -655, -35.4], [2036, -634, -35.4], [2024, -630, -35.4], [2010, -628, -35.4], [1996, -638, -35.4], [1978, -648, -35.4]] }, // [서울숲삼부]
-  { name: "성동지하차도 남서쪽 내리막 1", walls: false, pts: [[1421.1, -1026.9, -39.28], [1432.6, -1039.2, -40.8], [1445, -1027.6, -40.8], [1433.6, -1015.3, -39.28]] }, // [서울숲삼부]
-  { name: "성동지하차도 남서쪽 내리막 2", walls: false, pts: [[1432.6, -1039.2, -40.8], [1444, -1051.5, -42.32], [1456.5, -1039.9, -42.32], [1445, -1027.6, -40.8]] }, // [서울숲삼부]
-  { name: "성동지하차도 남서쪽 내리막 3", walls: false, pts: [[1444, -1051.5, -42.32], [1455.5, -1063.8, -43.84], [1467.9, -1052.2, -43.84], [1456.5, -1039.9, -42.32]] }, // [서울숲삼부]
-  { name: "성동지하차도 남서쪽 내리막 4", walls: false, pts: [[1455.5, -1063.8, -43.84], [1466.9, -1076.1, -45.36], [1479.4, -1064.5, -45.36], [1467.9, -1052.2, -43.84]] }, // [서울숲삼부]
-  { name: "성동지하차도 남서쪽 내리막 5", walls: false, pts: [[1466.9, -1076.1, -45.36], [1478.4, -1088.4, -46.88], [1490.8, -1076.8, -46.88], [1479.4, -1064.5, -45.36]] }, // [서울숲삼부]
-  { name: "성동지하차도 북동쪽 내리막 1", walls: false, pts: [[1603.6, -1299.3, -35.97], [1598.8, -1284.5, -37.49], [1582.6, -1289.8, -37.49], [1587.5, -1304.6, -35.97]] }, // [서울숲삼부]
-  { name: "성동지하차도 북동쪽 내리막 2", walls: false, pts: [[1598.8, -1284.5, -37.49], [1593.9, -1269.7, -39.01], [1577.8, -1275, -39.01], [1582.6, -1289.8, -37.49]] }, // [서울숲삼부]
-  { name: "성동지하차도 북동쪽 내리막 3", walls: false, pts: [[1593.9, -1269.7, -39.01], [1589, -1254.9, -40.53], [1572.9, -1260.2, -40.53], [1577.8, -1275, -39.01]] }, // [서울숲삼부]
-  { name: "성동지하차도 북동쪽 내리막 4", walls: false, pts: [[1589, -1254.9, -40.53], [1584.2, -1240.1, -42.05], [1568, -1245.3, -42.05], [1572.9, -1260.2, -40.53]] }, // [서울숲삼부]
-  { name: "성동지하차도 북동쪽 내리막 5", walls: false, pts: [[1584.2, -1240.1, -42.05], [1579.3, -1225.2, -43.57], [1563.2, -1230.5, -43.57], [1568, -1245.3, -42.05]] }, // [서울숲삼부]
+  { name: "성동지하차도 남서쪽 내리막 1", walls: false, pts: [[1420.5, -1027.5, -39.28], [1431.9, -1039.8, -40.8], [1445.7, -1027, -40.8], [1434.2, -1014.7, -39.28]] }, // [서울숲삼부]
+  { name: "성동지하차도 남서쪽 내리막 2", walls: false, pts: [[1431.9, -1039.8, -40.8], [1443.4, -1052.1, -42.32], [1457.1, -1039.3, -42.32], [1445.7, -1027, -40.8]] }, // [서울숲삼부]
+  { name: "성동지하차도 남서쪽 내리막 3", walls: false, pts: [[1443.4, -1052.1, -42.32], [1454.8, -1064.4, -43.84], [1468.6, -1051.6, -43.84], [1457.1, -1039.3, -42.32]] }, // [서울숲삼부]
+  { name: "성동지하차도 남서쪽 내리막 4", walls: false, pts: [[1454.8, -1064.4, -43.84], [1466.3, -1076.7, -45.36], [1480, -1063.9, -45.36], [1468.6, -1051.6, -43.84]] }, // [서울숲삼부]
+  { name: "성동지하차도 남서쪽 내리막 5", walls: false, pts: [[1466.3, -1076.7, -45.36], [1477.7, -1089, -46.88], [1491.5, -1076.2, -46.88], [1480, -1063.9, -45.36]] }, // [서울숲삼부]
+  { name: "성동지하차도 북동쪽 내리막 1", walls: false, pts: [[1604.5, -1299.1, -35.97], [1599.6, -1284.2, -37.49], [1581.8, -1290.1, -37.49], [1586.6, -1304.9, -35.97]] }, // [서울숲삼부]
+  { name: "성동지하차도 북동쪽 내리막 2", walls: false, pts: [[1599.6, -1284.2, -37.49], [1594.8, -1269.4, -39.01], [1576.9, -1275.3, -39.01], [1581.8, -1290.1, -37.49]] }, // [서울숲삼부]
+  { name: "성동지하차도 북동쪽 내리막 3", walls: false, pts: [[1594.8, -1269.4, -39.01], [1589.9, -1254.6, -40.53], [1572, -1260.5, -40.53], [1576.9, -1275.3, -39.01]] }, // [서울숲삼부]
+  { name: "성동지하차도 북동쪽 내리막 4", walls: false, pts: [[1589.9, -1254.6, -40.53], [1585, -1239.8, -42.05], [1567.2, -1245.6, -42.05], [1572, -1260.5, -40.53]] }, // [서울숲삼부]
+  { name: "성동지하차도 북동쪽 내리막 5", walls: false, pts: [[1585, -1239.8, -42.05], [1580.2, -1224.9, -43.57], [1562.3, -1230.8, -43.57], [1567.2, -1245.6, -42.05]] }, // [서울숲삼부]
+  { name: "행당지하차도 동쪽 마조로1길 북 1", edgeWalls: "1010", pts: [[2071.4, -735.4, -46.5], [2070.7, -744.9, -45.84], [2085.5, -746, -45.84], [2086.2, -736.5, -46.5]] }, // [서울숲삼부]
+  { name: "행당지하차도 동쪽 마조로1길 북 2", edgeWalls: "1010", pts: [[2070.7, -744.9, -45.84], [2070.1, -754.4, -45.18], [2084.8, -755.4, -45.18], [2085.5, -746, -45.84]] }, // [서울숲삼부]
+  { name: "행당지하차도 동쪽 마조로1길 북 3", edgeWalls: "1010", pts: [[2070.1, -754.4, -45.18], [2069.5, -764, -44.51], [2084.3, -764.8, -44.51], [2084.8, -755.4, -45.18]] }, // [서울숲삼부]
+  { name: "행당지하차도 동쪽 마조로1길 북 4", edgeWalls: "1010", pts: [[2069.5, -764, -44.51], [2069, -773.5, -43.85], [2083.7, -774.2, -43.85], [2084.3, -764.8, -44.51]] }, // [서울숲삼부]
+  { name: "행당지하차도 동쪽 마조로1길 북 5", edgeWalls: "1010", pts: [[2069, -773.5, -43.85], [2068.6, -783.2, -43.19], [2083.4, -783.6, -43.19], [2083.7, -774.2, -43.85]] }, // [서울숲삼부]
+  { name: "행당지하차도 동쪽 마조로1길 북 6", edgeWalls: "1010", pts: [[2068.6, -783.2, -43.19], [2068.4, -792.8, -42.53], [2083.2, -793, -42.53], [2083.4, -783.6, -43.19]] }, // [서울숲삼부]
+  { name: "행당지하차도 동쪽 마조로1길 남 1", edgeWalls: "1010", pts: [[2088.1, -719.3, -46.5], [2089.9, -710.7, -45.85], [2075.6, -706.9, -45.85], [2073.5, -716.8, -46.5]] }, // [서울숲삼부]
+  { name: "행당지하차도 동쪽 마조로1길 남 2", edgeWalls: "1010", pts: [[2089.9, -710.7, -45.85], [2092.7, -702.7, -45.19], [2079.1, -696.9, -45.19], [2075.6, -706.9, -45.85]] }, // [서울숲삼부]
+  { name: "행당지하차도 동쪽 마조로1길 남 3", edgeWalls: "1010", pts: [[2092.7, -702.7, -45.19], [2096.5, -695.6, -44.54], [2084.2, -687.3, -44.54], [2079.1, -696.9, -45.19]] }, // [서울숲삼부]
+  { name: "행당지하차도 동쪽 마조로1길 남 4", edgeWalls: "1010", pts: [[2096.5, -695.6, -44.54], [2101.7, -688.7, -43.89], [2090.5, -679.1, -43.89], [2084.2, -687.3, -44.54]] }, // [서울숲삼부]
+  { name: "행당지하차도 동쪽 마조로1길 남 5", edgeWalls: "1010", pts: [[2101.7, -688.7, -43.89], [2107.8, -682.3, -43.24], [2097.4, -671.7, -43.24], [2090.5, -679.1, -43.89]] }, // [서울숲삼부]
+  { name: "행당지하차도 동쪽 마조로1길 남 6", edgeWalls: "1010", pts: [[2107.8, -682.3, -43.24], [2114.4, -676.3, -42.58], [2104.9, -664.9, -42.58], [2097.4, -671.7, -43.24]] }, // [서울숲삼부]
+  { name: "행당지하차도 동쪽 입구 앞", edgeWalls: "01010", pts: [[2069.6, -738.5, -46.5], [2086.6, -737, -46.5], [2089.4, -717, -46.5], [2073.5, -713.5, -46.5], [2069.6, -714.5, -46.5]] }, // [서울숲삼부]
 ];
 
 // 교차로 구역 — 신금호역 교차로처럼 도로 여러 개가 넓게 모이는 복잡한 다지 교차로를 하나의 구역으로 묶는다.
@@ -15833,11 +15888,12 @@ export const FILL_ZONES = [
   { name: "신당현대아파트", style: "empty", pts: [[-725.4, -869.2], [-721.2, -847.3], [-718.4, -814], [-721.1, -754.9], [-718.8, -715.7], [-710.6, -668.5], [-697.9, -625.6], [-678.5, -629.8], [-661.5, -636.7], [-648.3, -646.4], [-637, -659.9], [-632.2, -669.6], [-629.6, -680.4], [-628.3, -719.6], [-626.2, -734.4], [-621.4, -748.7], [-614.4, -759.3], [-605.9, -765.6], [-594.9, -769], [-584, -769.7], [-553.8, -768.4], [-540, -771.5], [-532.5, -776.4], [-528.4, -782], [-526.5, -789.1], [-526.6, -798.2], [-530.1, -812.8], [-536.4, -828.7], [-548.1, -849.2], [-556.3, -860.9], [-575.3, -880.5], [-596.4, -896.4], [-623.5, -926], [-650.9, -952.5], [-660.5, -952.4], [-668, -956.6], [-734, -894]] }, // [신당현대]
   { name: "신당현대아파트", style: "empty", pts: [[-677.6, -569.6], [-667.9, -549.3], [-584.8, -560.5], [-513.7, -572.4], [-442.4, -577.2], [-434, -600], [-424.1, -690], [-428.1, -730], [-455, -768], [-470, -782], [-496, -800], [-518, -829.9], [-511.7, -810.2], [-509.3, -794.5], [-511, -780], [-517.2, -768], [-528, -758.6], [-541.7, -753], [-556.7, -751.3], [-589.8, -752.5], [-596.5, -751.2], [-601.6, -748], [-607.1, -739.1], [-610.7, -725.1], [-611.6, -689.5], [-613.6, -673], [-617.1, -661.4], [-622.7, -650.6], [-635, -635.6], [-651.1, -623], [-671.3, -614.3], [-692.5, -609.3]] }, // [신당현대]
   { name: "대현산배수지공원", style: "empty", pts: [[-545, -302], [-535.7, -286.8], [-530.4, -256.3], [-512.7, -212.7], [-512, -159.1], [-506.5, -121.6], [-485, -60], [-484.2, -50.4], [-474.3, -53], [-468.4, -53.3], [-402.9, -49.9], [-376.2, -57.2], [-380, -70], [-343, -91], [-333.6, -85.2], [-320.9, -103], [-310.5, -126.2], [-302.6, -136.3], [-296, -153.5], [-286.6, -169.4], [-300, -185], [-316, -215], [-325.1, -260], [-330, -322], [-286, -338.1], [-232.9, -350.2], [-210, -368.1], [-197.1, -415], [-198, -495], [-190.1, -540], [-188.1, -561.1], [-200.2, -562.2], [-203.9, -600.4], [-215.1, -654.4], [-216.4, -704.3], [-221.8, -733.3], [-230.9, -750.8], [-239.2, -770.7], [-242.9, -797.8], [-230.9, -816.5], [-224.7, -822.6], [-225, -823.8], [-236.4, -817.8], [-260, -810.6], [-279.2, -793.2], [-289.1, -788.5], [-306.8, -786], [-405.9, -778.2], [-422, -777.8], [-431.6, -780.3], [-439.3, -785.6], [-470.2, -816.8], [-498.9, -841.9], [-527.6, -857.6], [-530, -852.2], [-518.6, -830.9], [-496.1, -800.1], [-470, -782], [-455, -768], [-428, -730], [-424, -690], [-434, -600], [-445, -570], [-457.5, -544.9], [-457.5, -510], [-454, -438], [-507, -345], [-569.2, -338.2], [-562.7, -309.7]] }, // [대현산]
-  { name: "서울숲삼부 블록", style: "empty", pts: [[1618.8, -1138.1], [1582.6, -1131.6], [1581.8, -1130.5], [1645.7, -1034.4], [1711.1, -946.4], [1764.8, -867.5], [1771.1, -862.1], [1793.1, -830.3], [1809.1, -810.4], [1835.6, -782.3], [1853.3, -768.3], [1873.3, -755.6], [1899.3, -740.8], [1939.7, -720.8], [1986.9, -700.2], [1992, -701.6], [1989.9, -719.3], [1978.2, -779.7], [1959.3, -853.3], [1960, -863.7], [1945.3, -884.3], [1936.4, -900.2], [1918.2, -958.2], [1910.7, -1000.4], [1904.5, -1054.5], [1896.4, -1074.4], [1879.5, -1104.8], [1877.9, -1104.7], [1878, -1102.4], [1864.6, -1100.3], [1860.6, -1125.5], [1869.9, -1127.9], [1864.3, -1152]] }, // [서울숲삼부]
-  { name: "왕십리역 북쪽 광장", style: "empty", pts: [[1838, -1291], [1790, -1297], [1744.5, -1290], [1729.5, -1262], [1730, -1240], [1741, -1222], [1736.4, -1189.1], [1850.7, -1195.6], [1839.3, -1268.9], [1840, -1280.3]] }, // [서울숲삼부]
-  { name: "왕십리광장로 갈림길", style: "empty", pts: [[1899, -1078], [1916, -1079], [1932, -1044], [1943, -976], [1958, -976], [2036, -704], [2041, -655], [2024, -628], [1978, -640], [1950, -668], [1990, -712], [1960, -850], [1930, -930], [1908, -1010]] }, // [서울숲삼부]
   { name: "센트라스 서쪽", style: "empty", pts: [[-76, -1974.5], [-14.8, -1969.7], [34.3, -1963.1], [210.6, -1914.6], [212.8, -2235.9], [-78.2, -2295.3], [-80.9, -2269.2], [-82, -2236.2], [-78.6, -2051.6]] }, // [센트라스]
   { name: "센트라스 서쪽", style: "empty", pts: [[-74.5, -1948.8], [-75.4, -1947.2], [-72.1, -1897.2], [-65.8, -1868.2], [-62, -1864.5], [209.1, -1848.7], [210.7, -1849.8], [211, -1886.6], [210, -1888.1], [29.4, -1938.6], [-17.3, -1944.8]] }, // [센트라스]
+  { name: "서울숲삼부 블록", style: "empty", pts: [[1618.8, -1138.1], [1582.6, -1131.6], [1581.8, -1130.5], [1645.7, -1034.4], [1711.1, -946.4], [1764.8, -867.5], [1771.1, -862.1], [1793.1, -830.3], [1809.1, -810.4], [1835.6, -782.3], [1853.3, -768.3], [1873.3, -755.6], [1899.3, -740.8], [1939.7, -720.8], [1986.9, -700.2], [1992, -701.6], [1989.9, -719.4], [1978.2, -779.8], [1971.2, -809.2], [1958.4, -853], [1958.1, -859.3], [1959.5, -865.4], [1941, -895], [1932.2, -917.1], [1924.8, -941.7], [1915.6, -991.1], [1905.2, -1058.4], [1901.9, -1068.9], [1896.8, -1073.6], [1879.5, -1104.9], [1877.9, -1104.7], [1878, -1102.4], [1864.6, -1100.3], [1860.6, -1125.5], [1869.9, -1127.9], [1864.3, -1152]] }, // [서울숲삼부]
+  { name: "왕십리역 북쪽 광장", style: "empty", pts: [[1838, -1291], [1790, -1297], [1744.5, -1290], [1729.5, -1262], [1730, -1240], [1741, -1222], [1736.4, -1189.1], [1850.7, -1195.6], [1839.3, -1268.9], [1840, -1280.3]] }, // [서울숲삼부]
+  { name: "왕십리광장로 갈림길", style: "empty", pts: [[1899, -1078], [1916, -1079], [1932, -1044], [1943, -976], [1958, -976], [2036, -704], [2041, -655], [2024, -628], [1978, -640], [1950, -668], [1990, -712], [1960, -850], [1930, -930], [1908, -1010]] }, // [서울숲삼부]
+  { name: "행당지하차도 동쪽 입구", style: "empty", pts: [[2062, -775], [2086, -775], [2094, -738], [2100, -690], [2072, -690], [2063, -712]] }, // [서울숲삼부]
 ];
 
 // ── 바닥 구역: 이 다각형 안은 바닥 재질이 바뀐다 ──────────────────────

@@ -35,6 +35,8 @@ add('nroof', P_((1819, -1200), (1846, -1200.5), (1846, -1189.5), (1819, -1189.5)
 add('plazaN', P_((1739, -1200), (1762, -1201), (1763, -1230), (1772, -1232), (1812, -1238), (1816, -1248), (1826, -1252), (1838, -1262), (1846, -1262), (1846, -1150), (1734, -1150)).intersection(NPL), None, 'stripe'); add('path', P_((1779, -1270), (1786, -1270), (1784, -1296), (1776, -1296)).intersection(NPL), None, 'paver')
 # ── 마을마당 길과 광장 ──
 _e1, _e0 = IR.interpolate(IR.length - 5), IR.interpolate(IR.length - 7); HPU = np.array((_e1.x - _e0.x, _e1.y - _e0.y)); HPU /= np.hypot(*HPU); HPN = np.array((HPU[1], -HPU[0])); HP = np.array((_e1.x, _e1.y))      # 행당지하차도 입구 가운데, HPN = 들어가며 왼쪽
+HDW = 5.4; HDK = 3.0                                    # 차 굴 반 폭(raw), 굴 높이(모델 m)
+HDT = LineString(np.vstack([bez(*g)[(0 if i == 0 else 1):] for i, g in enumerate(chain([tuple(HP), tuple(HP + HPU * 13), (2010, -711.5), (2036, -721), (2054, -727), (EPX, -727)]))])); HDH = pw([(0, -46.85), (HDT.length * .5, -47.1), (HDT.length, EH_)])
 _cap = Polygon([HP + HPN * 60, HP + HPN * 60 + HPU * 60, HP - HPN * 60 + HPU * 60, HP - HPN * 60]).intersection(SITE); add('hcap', _cap, c_(TOP + .45), 'conc')
 add('ir', IR.buffer(IRW / 2, cap_style=2), IRH, 'asphalt'); _t = substring(IR, _d((1896, -777)), IR.length); add('irg', _t.parallel_offset(-(IRW / 2 + 1.9), 'left').buffer(1.9, cap_style=2).intersection(SITE), lambda x, z: IRH(x, z) + .22, 'greenw')
 IRL = _t if 0 else substring(IR, 10, IR.length); add('irs', IRL.parallel_offset(IRW / 2 + 1.7, 'left').buffer(1.7, cap_style=2).intersection(SITE).difference(COMP), lambda x, z: IRH(x, z) + .22, 'paver')
@@ -52,6 +54,9 @@ add('comp', COMP, None, 'asphalt')
 _w = LineString([(1587, -1118), (1600, -1090), (1640, -1032), (1672, -984), (1705, -940), (1738, -893), (1768, -862)]).buffer(60, cap_style=2).intersection(SITE); STRIP = _w.difference(COMP).intersection(P_((1590, -1112), (1640, -1112), (1652, -1100), (1700, -1040), (1730, -970), (1775, -935), (1800, -900), (1790, -862), (1760, -850), (1580, -1090)))
 _e = SITE.exterior.buffer(9); add('shopw', STRIP.intersection(_e), None, 'walkg'); add('yard', STRIP, None, 'conc')
 WOOD = 'forest'
+# 땅을 뚫는 자리: 굴 입구(어귀 바로 안쪽만)
+def rect(p, u, hw, d0, d1): p, u = np.array(p, float), np.array(u, float); n = np.array((-u[1], u[0])); return Polygon([p + u * d0 + n * hw, p + u * d1 + n * hw, p + u * d1 - n * hw, p + u * d0 - n * hw])
+HOLES = [('행당지하차도 서쪽', rect(HP, HPU, HDW + 4.2, -.6, 8)), ('행당지하차도 동쪽', rect((EPX, -727), (-1, 0), 9.6, -.4, 6.5))] + [(f'성동지하차도 {k}', rect(v['b'], v['u'], v['hw'] - .2, -.6, 9)) for k, v in UN.items()] + [(f'서울숲삼부 지하주차장 {k}', rect(b, u, w - .3, -.4, 7)) for k, (a, b, u, L, w, h0, h1) in RH.items()]
 REG = []; used = None
 for n, p, f, m in reg:
     p = p.intersection(ALLP).buffer(0)
