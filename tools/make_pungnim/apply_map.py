@@ -37,7 +37,7 @@ if __name__ == '__main__':
     edit('ROAD_SEGMENTS', lambda l: None if tag in l or any(k in l for k in drop) else l, rd)
     pl = lambda i, name, g, x, z, y, sc=S, ty='아파트', ex='', rot=0: f'  {{ id: {i}, name: "{name}", floors: 1, type: "{ty}", x: {r1(x)}, z: {r1(z)}, y: {round(y - ground_at(round(x, 1), round(z, 1)), 2):g}, {ex}model: "models/{g}.glb", rotationDeg: {rot:g}, scaleRatio: {round(sc, 4):g}, terrain: "baked" }}, {tag}'
     NB = json.load(open(os.path.join(HERE, 'newb.json'))); add = [pl(1080 + i, f'왕십리풍림아이원 {k}동', 'place_왕십리풍림아이원' + k, *PL[k], PADH[k] + .02, SCY, rot=ROT[k]) for i, k in enumerate(sorted(PL))]
-    add += [pl(1095, '왕십리풍림아이원', 'place_풍림아이원단지', OX, OZ, 0, ex='noLabel: true, ')] + [pl(1096 + i, n, 'place_' + g, *NB[k][0], NB[k][1], ty=t) for i, (k, n, g, t) in enumerate((('상가동', '풍림아이원 상가동', '풍림아이원상가동', '기타'), ('아이원어린이집', '아이원어린이집', '아이원어린이집', '기타'), ('풍림휘트니스센터', '풍림휘트니스센터', '풍림휘트니스센터', '기타')))]
+    add += [pl(1099, '풍림아이원 간판', 'place_풍림아이원간판', OX, OZ, 0, ty='기타', ex='noLabel: true, ')] + [pl(1095, '왕십리풍림아이원', 'place_풍림아이원단지', OX, OZ, 0, ex='noLabel: true, ')] + [pl(1096 + i, n, 'place_' + g, *NB[k][0], NB[k][1], ty=t) for i, (k, n, g, t) in enumerate((('상가동', '풍림아이원 상가동', '풍림아이원상가동', '기타'), ('아이원어린이집', '아이원어린이집', '아이원어린이집', '기타'), ('풍림휘트니스센터', '풍림휘트니스센터', '풍림휘트니스센터', '기타')))]
     ids = {re.search(r'id: (\d+)', l)[1] for l in add}
     for l in s.split(nl):
         q = re.match(r'\s*\{ id: (\d+), name: "([^"]*)"', l)

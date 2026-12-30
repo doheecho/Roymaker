@@ -4,7 +4,9 @@ sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../mak
 from kit import *; import kit, btex
 _t, _c = btex.textures(); TX.update(_t); CELL.update(_c); MASK.update(btex.MASKS); OUTD = sys.argv[1]
 _src = open(os.path.join(HERE, '../make_byeoksan/build.py'), encoding='utf8').read(); _ten = open(os.path.join(HERE, '../make_tenshill/build.py'), encoding='utf8').read()
-_sign0 = sign; V3 = lambda p, y: (X(p[0]), y, Z(p[1]))
+_sign0 = sign; SQ = []; PART = ['단지 문·안내판']
+exec(_ten[_ten.index('def sign('):_ten.index('V3 = lambda')])            # 바꿀 수 있는 간판은 모아서 간판 GLB 하나로
+V3 = lambda p, y: (X(p[0]), y, Z(p[1]))
 def ys(P): return gha([p[0] for p in P], [p[1] for p in P])
 _cut = lambda a, b, s=_src: s[s.index(a):s.index(b, s.index(a) + 5)]
 # ── 땅과 자동 옹벽(구역 높이 차이) ──
@@ -151,9 +153,9 @@ def stone(px, py, w, d, h, ang=0, m='conc', cap=True): c = D(px, py); f = Fr(*c,
 def nameboard(p, r, h, k, hh, m='conc', post=1):         # p→r(px, 바깥에서 왼→오른): 돌기둥 사이 이름판
     w = Wall(D(*p), D(*r)); y = YG(*[(a + b_) / 2 for a, b_ in zip(D(*p), D(*r))]); w.box(m, 0, w.L, -.5, 0, y - .5, y + h, None, 'frltk'); w.box('conc', -.15, w.L + .15, -.6, .1, y + h, y + h + .16, None, 'frltbk'); w.sg(k, .25, w.L - .25, .04, y + h - hh - .2, y + h - .2); post and [w.box('conc', s, s + .7, -.7, .2, y - .5, y + h + .5, None, 'frltk') for s in (-.7, w.L)]; return w, y
 w, y = nameboard((1722, 160), (1700, 172), 2.6, 'rock', 1.35); w.box('rbrick', -1.2, w.L + 1, .5, 1.6, y - .3, y + .5, None, 'frlt'); [blob(*w.P(s, 1.05, y + .75), .8, .5, .5, '#6b6a3a') for s in np.linspace(-.6, w.L + .4, 5)]      # 북문
-stone(1788, 82, .8, .8, 3.0)
-def pboard(px, py, ang): f = Fr(*D(px, py), ang); y = YG(*D(px, py)); box3('paint', f, -.8, .8, -.12, .12, y - .1, y + 2.4, '#5b2a6e'); [_sign0('pboard', (f(s * -.78, s * .13, 0)[0], f(s * -.78, s * .13, 0)[2]), (f(s * .78, s * .13, 0)[0], f(s * .78, s * .13, 0)[2]), y + .05, y + 2.35, .01) for s in (1, -1)]
-pboard(1790, 98, .9); pboard(1716, 184, .5); pboard(1330, 1120, -.6)
+stone(1789, 97, .7, .7, 3.0)
+def pboard(px, py, ang): f = Fr(*D(px, py), ang); y = YG(*D(px, py)); box3('paint', f, -.8, .8, -.12, .12, y - .1, y + 2.4, '#5b2a6e'); [sign('pboard', (f(s * -.78, s * .13, 0)[0], f(s * -.78, s * .13, 0)[2]), (f(s * .78, s * .13, 0)[0], f(s * .78, s * .13, 0)[2]), y + .05, y + 2.35, .01) for s in (1, -1)]
+pboard(1803, 103, .9); pboard(1716, 184, .5); pboard(1330, 1120, -.6)
 w, y = nameboard((1432, 1175), (1412, 1150), 2.3, 'rock', 1.5, 'rbrick'); w, y = nameboard((1330, 1104), (1372, 1140), 2.6, 'main', .8, 'rbrick', 0); [stone(x_, z_, .7, .7, h_, -.6) for x_, z_, h_ in ((1322, 1098, 3.1), (1380, 1147, 3.1), (1350, 1100, 1.2), (1400, 1140, 1.2))]
 c = D(1392, 1120); q = [tuple(np.array(c) + np.array((cos(t) * 6, sin(t) * 3.4))) for t in np.linspace(0, 2 * pi, 17)]; y = YG(*c); [quad('rbrick', V3(b_, y - .3), V3(a, y - .3), V3(a, y + .5), V3(b_, y + .5)) or quad('rbrick', V3(a, y - .3), V3(b_, y - .3), V3(b_, y + .5), V3(a, y + .5)) or tri('grass', V3(a, y + .48), V3(b_, y + .48), V3(c, y + .6), ((0, 0), (.3, 0), (.1, .3))) or tri('grass', V3(b_, y + .48), V3(a, y + .48), V3(c, y + .6), ((0, 0), (.3, 0), (.1, .3))) for a, b_ in zip(q, q[1:])]
 def booth(px, py, ang, k='gw'):                          # 경비실: 붉은 벽돌 + 검은 모임지붕
@@ -201,20 +203,21 @@ def saveb(name, c, h): cx, cz, y = X(c[0]), Z(c[1]), Y(h); [s[0].__setitem__(sli
 NEWB = {}
 def cap4(m, P, y, col=None): a = [V3(p, y) for p in P]; quad(m, a[3], a[2], a[1], a[0], None, col)
 # ── 상가동(ECC어학원): 1층 화강석·노란 필로티, 2·3층 짙은 갈색 나무판, 옥상 격자 퍼걸러 ──
-E4 = D_(*ECC); h0 = T['J'] + .02; y = Y(h0); W4 = dict(zip(('nw', 'ne', 'se', 'sw'), [Wall(b_, a) for a, b_ in zip(E4, E4[1:] + E4[:1])])); HT = 11.2; F1 = 3.9
+PART[0] = '상가동'; E4 = D_(*ECC); h0 = T['J'] + .02; y = Y(h0); W4 = dict(zip(('nw', 'ne', 'se', 'sw'), [Wall(b_, a) for a, b_ in zip(E4, E4[1:] + E4[:1])])); HT = 11.2; F1 = 3.9
 for k, w in W4.items(): w.face('lgran2', 0, w.L, 0, y - 3.4, y + (F1 if k != 'sw' else 0)); w.face('board', 0, w.L, .1, y + F1, y + HT); w.box('zinc', -.1, w.L + .1, -.3, .2, y + HT, y + HT + .3, None, 'frltbk'); w.bot('board', 0, w.L, 0, .1, y + F1)
 w = W4['sw']; w.box('lgran2', 0, 1.7, -.6, 0, y, y + F1, None, 'frl'); w.box('lgran2', w.L - 1.4, w.L, -.6, 0, y, y + F1, None, 'frl'); recess(w, 1.7, w.L - 4.4, 5, y, y + 2.75, 'yel', 'conc'); w.face('paint', 1.7, w.L - 4.4, -5, y, y + 2.75, None, '#8f8240'); w.face('yel', 1.7, w.L - 4.4, 0, y + 2.75, y + F1); recess(w, w.L - 4.4, w.L - 1.4, .8, y, y + 3.3, 'yel', 'conc'); w.pic('shop1', w.L - 4.3, w.L - 1.5, -.75, y, y + 3.2); w.face('yel', w.L - 4.4, w.L - 1.4, 0, y + 3.3, y + F1); w.box('gwin', 1.7, w.L - 1.4, .0, .12, y + F1 - .5, y + F1, None, 'f'); w.sg('eccs', w.L * .5, w.L * .5 + 2.2, .14, y + 7.2, y + 8.6)
 w.box('paint', -.55, .75, .1, .45, y + 3.3, y + 12.3, '#dfe2e4', 'frltbk'); w.sg('ecc', -.5, .7, .47, y + 3.35, y + 12.25, False); v = W4['nw']; v.box('paint', v.L - .1, v.L + .02, .1, .12, y, y, '#fff', '')
 w = W4['nw']; [(w.pic('winb', .9, w.L - 1.6, .14, y + f0, y + f0 + 1.55, 1), w.box('paint', .85, w.L - 1.55, .1, .2, y + f0 - .1, y + f0, '#6d7074', 'frltb')) for f0 in (F1 + .9, F1 + 4.4)]; w.pic('winb', 1.2, w.L - 2, .03, y + 1.0, y + 2.6); w.sg('eccw', 1.2, 5.6, .16, y + F1 + 2.65, y + F1 + 3.5)
 w = W4['ne']; w.sg('eccb', w.L * .55, w.L * .55 + 4.4, .13, y + 7.4, y + 9.8); w.face('yel', 0, 4.4, .03, y - 3.3, y - .3); w.pic('shop3', .5, 3.7, .06, y - 3.2, y - .8); [w.pic('winc', s, s + 1.5, .13, y + F1 + 1, y + F1 + 2.5) for s in (1.4, 4.2)]
 w = W4['se']; [w.pic('winc', s, s + 1.6, .13, y + f0, y + f0 + 1.4) for s in np.linspace(1.4, w.L - 3, 3) for f0 in (F1 + 1, F1 + 4.4)]; w.pic('shutter', w.L - 4.5, w.L - 1.2, .04, y, y + 2.6)
+W4['se'].sg('blank1', 1.2, 6.2, .14, y + F1 + 2.75, y + F1 + 4.1); W4['sw'].sg('blank2', .1, 1.6, .06, y + 1.3, y + 2.4); W4['nw'].sg('blank3', 6.2, 11, .16, y + F1 + 2.65, y + F1 + 3.9)
 cap4('conc', E4, y + HT); cc = np.mean(E4, axis=0); q = [np.array(p) * .82 + cc * .18 for p in E4]; cap4('grass', q, y + HT + .06); f = Fr(*(cc * .75 + np.array(E4[0]) * .25), -atan2(E4[3][1] - E4[0][1], E4[3][0] - E4[0][0]))
 for a in (-1.8, 1.8): [cyl('paint', *f(a, b_, 0)[::2], y + HT, y + HT + 2.4, .08, n=5, col='#4a3226', cap=False) for b_ in (-1.5, 1.5)]
 [bar('paint', f(a, -1.9, y + HT + 2.45), f(a, 1.9, y + HT + 2.45), .09, '#4a3226') for a in np.linspace(-2.1, 2.1, 8)]; [bar('paint', f(-2.2, b_, y + HT + 2.38), f(2.2, b_, y + HT + 2.38), .1, '#3d291f') for b_ in (-1.5, -.5, .5, 1.5)]
 for s in (.25, .5, .75): p = np.array(E4[1]) * s + np.array(E4[2]) * (1 - s); p = p * .85 + cc * .15; blob(*V3(p, y + HT + .6), 1.1, .8, 1.1, '#4f7a38')
 NEWB['상가동'] = (cc.tolist(), h0); saveb('상가동', cc, h0)
 # ── 아이원어린이집: 큰 둥근 지붕(어두운 징크) + 앞쪽 낮은 초록 지붕, 베이지 벽 ──
-K4 = D_(*KID); h0 = TK + .02; y = Y(h0); wn, we, ws, ww = [Wall(b_, a) for a, b_ in zip(K4, K4[1:] + K4[:1])]; L, Dp = we.L, wn.L; EV = 3.3; RI = 3.2; n = 14      # we: 길(난계로4길 북쪽) 쪽 박공, 등성이는 we에 수직
+PART[0] = '아이원어린이집'; K4 = D_(*KID); h0 = TK + .02; y = Y(h0); wn, we, ws, ww = [Wall(b_, a) for a, b_ in zip(K4, K4[1:] + K4[:1])]; L, Dp = we.L, wn.L; EV = 3.3; RI = 3.2; n = 14      # we: 길(난계로4길 북쪽) 쪽 박공, 등성이는 we에 수직
 arc = [(L * (-.05 + 1.1 * i / n), EV + RI * (1 - (2 * i / n - 1) ** 2)) for i in range(n + 1)]
 for w, o in ((we, 0), (ww, 0)):
     for (s0, a0), (s1, a1) in zip(arc, arc[1:]):
@@ -230,9 +233,14 @@ for (s0, a0), (s1, a1) in zip(a, a[1:]): q = [w.P(s0, 2.6, y + a0), w.P(s1, 2.6,
 [cyl('paint', *w.P(s, 2.4, 0)[::2], y - .2, y + 2.8, .07, n=6, col='#e0e2e0', cap=False) for s in (m - 2.8, m + 2.8)]
 cc = np.mean(K4, axis=0); NEWB['아이원어린이집'] = (cc.tolist(), h0); saveb('아이원어린이집', cc, h0)
 # ── 풍림휘트니스센터: 106동 앞마당 단 밑, 104·105동 주차장 쪽 벽 ──
-a, b_ = D(1224, 846), D(1218, 780); w = Wall(a, b_); h0 = float(np.ravel(LANES['SH'][1](*((np.array(a) + b_) / 2)))[0]); y = Y(h0); top = Y(PLZ) - y
+PART[0] = '풍림휘트니스센터'; a, b_ = D(1224, 846), D(1218, 780); w = Wall(a, b_); h0 = float(np.ravel(LANES['SH'][1](*((np.array(a) + b_) / 2)))[0]); y = Y(h0); top = Y(PLZ) - y
 w.box('kwall', 0, w.L, -3, .55, y - .5, y + top + .7, None, 'frltk'); w.box('conc', -.1, w.L + .1, -3, .7, y + top + .7, y + top + .85, None, 'frltbk'); w.sg('fit', .6, w.L - .6, .6, y + 2.55, y + 3.65); [w.pic('wina', s, s + 2.4, .58, y + .75, y + 2.35) for s in (.5, 3.1)]; w.pic('shop1', w.L / 2 - .3, w.L / 2 + 1.9, .6, y, y + 2.4); w.sg('fitw', w.L - 2.9, w.L - .4, .6, y + .8, y + 2.3, False)
 w.box('paint', w.L / 2 - .6, w.L / 2 + 2.2, .55, 1.6, y + 2.42, y + 2.52, '#4a4d52', 'frltb')
 c = (np.array(a) + b_) / 2; NEWB['풍림휘트니스센터'] = (c.tolist(), h0); saveb('풍림휘트니스센터', c, h0)
+SLOT = {}
+for k, x, y, z, w, h, nx, nz, pt in SQ:
+    tx, tz = nz * w / 2, -nx * w / 2; m, u0, v0, u1, v1 = CELL[k]; quad(m, (x - tx, y, z - tz), (x + tx, y, z + tz), (x + tx, y + h, z + tz), (x - tx, y + h, z - tz), ((u0, v1), (u1, v1), (u1, v0), (u0, v0)))
+    SLOT.setdefault(k, dict(name=btex.sname(k), shop=pt, cell=list(btex.SHOPC[k]), w=round(w, 2), h=round(h, 2), at=[]))['at'].append([round(v, 2) for v in (x, y + h / 2, z, nx, nz)])
+save(os.path.join(OUTD, 'signs.glb'), 'PungnimSigns'); json.dump(SLOT, open(os.path.join(HERE, 'shop_slots.json'), 'w'), ensure_ascii=False); print('간판', len(SLOT), '안 쓴 간판', set(btex.SHOPC) - set(SLOT))
 json.dump({k: [[round(float(t), 2) for t in v[0]], round(float(v[1]), 2)] for k, v in NEWB.items()}, open(os.path.join(HERE, 'newb.json'), 'w'), ensure_ascii=False)
 for f in sorted(os.listdir(OUTD)): print(f, round(os.path.getsize(os.path.join(OUTD, f)) / 1e6, 2), 'MB')

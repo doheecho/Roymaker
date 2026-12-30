@@ -3127,6 +3127,142 @@
   "width": 17.917,
   "depth": 17.167
  },
+ "models/place_래미안신당하이베르101.glb": {
+  "file": "img/skyview/place_래미안신당하이베르101.webp",
+  "hash": "2d08df3970",
+  "minX": -24.441,
+  "minZ": -16.425,
+  "width": 47.75,
+  "depth": 35.5
+ },
+ "models/place_래미안신당하이베르102.glb": {
+  "file": "img/skyview/place_래미안신당하이베르102.webp",
+  "hash": "53b56b6b54",
+  "minX": -28.65,
+  "minZ": -14.028,
+  "width": 57.333,
+  "depth": 25.5
+ },
+ "models/place_래미안신당하이베르103.glb": {
+  "file": "img/skyview/place_래미안신당하이베르103.webp",
+  "hash": "4e8f095a7e",
+  "minX": -27.82,
+  "minZ": -14.7,
+  "width": 56.083,
+  "depth": 21.833
+ },
+ "models/place_래미안신당하이베르104.glb": {
+  "file": "img/skyview/place_래미안신당하이베르104.webp",
+  "hash": "0697a81d57",
+  "minX": -22.537,
+  "minZ": -12.37,
+  "width": 45.083,
+  "depth": 28.917
+ },
+ "models/place_래미안신당하이베르105.glb": {
+  "file": "img/skyview/place_래미안신당하이베르105.webp",
+  "hash": "bac8777d40",
+  "minX": -10.42,
+  "minZ": -14.52,
+  "width": 20.917,
+  "depth": 29.083
+ },
+ "models/place_래미안신당하이베르106.glb": {
+  "file": "img/skyview/place_래미안신당하이베르106.webp",
+  "hash": "f4d45a6bbf",
+  "minX": -22.537,
+  "minZ": -12.37,
+  "width": 45.083,
+  "depth": 28.917
+ },
+ "models/place_래미안신당하이베르107.glb": {
+  "file": "img/skyview/place_래미안신당하이베르107.webp",
+  "hash": "c2752eb16b",
+  "minX": -14.23,
+  "minZ": -9.54,
+  "width": 28.5,
+  "depth": 16.333
+ },
+ "models/place_래미안신당하이베르108.glb": {
+  "file": "img/skyview/place_래미안신당하이베르108.webp",
+  "hash": "cea62c7183",
+  "minX": -14.23,
+  "minZ": -9.215,
+  "width": 28.5,
+  "depth": 16
+ },
+ "models/place_래미안신당하이베르109.glb": {
+  "file": "img/skyview/place_래미안신당하이베르109.webp",
+  "hash": "fc8a1a14fe",
+  "minX": -32.96,
+  "minZ": -21.422,
+  "width": 60.083,
+  "depth": 48.167
+ },
+ "models/place_래미안신당하이베르110.glb": {
+  "file": "img/skyview/place_래미안신당하이베르110.webp",
+  "hash": "c913b05571",
+  "minX": -10.42,
+  "minZ": -14.52,
+  "width": 20.917,
+  "depth": 29.083
+ },
+ "models/place_래미안신당하이베르111.glb": {
+  "file": "img/skyview/place_래미안신당하이베르111.webp",
+  "hash": "34db8ca406",
+  "minX": -38.037,
+  "minZ": -11.5,
+  "width": 68.267,
+  "depth": 29.511
+ },
+ "models/place_래미안신당하이베르112.glb": {
+  "file": "img/skyview/place_래미안신당하이베르112.webp",
+  "hash": "ffb1be523d",
+  "minX": -24.471,
+  "minZ": -14.616,
+  "width": 49.333,
+  "depth": 32.917
+ },
+ "models/place_래미안신당하이베르113.glb": {
+  "file": "img/skyview/place_래미안신당하이베르113.webp",
+  "hash": "093b278fd8",
+  "minX": -24.471,
+  "minZ": -14.616,
+  "width": 49.333,
+  "depth": 32.917
+ },
+ "models/place_래미안신당하이베르114.glb": {
+  "file": "img/skyview/place_래미안신당하이베르114.webp",
+  "hash": "bb624c15f0",
+  "minX": -24.471,
+  "minZ": -14.616,
+  "width": 49.333,
+  "depth": 32.917
+ },
+ "models/place_래미안신당하이베르115.glb": {
+  "file": "img/skyview/place_래미안신당하이베르115.webp",
+  "hash": "384540526d",
+  "minX": -21.587,
+  "minZ": -21.465,
+  "width": 50.833,
+  "depth": 43.917
+ },
+ "models/place_래미안신당하이베르간판.glb": {
+  "file": "img/skyview/place_래미안신당하이베르간판.webp",
+  "hash": "17788c17c3",
+  "minX": -163.199,
+  "minZ": -6.276,
+  "width": 70.837,
+  "depth": 45.103
+ },
+ "models/place_래미안신당하이베르단지.glb": {
+  "file": "img/skyview/place_래미안신당하이베르단지.webp",
+  "hash": "2573b3083a",
+  "minX": -164.72,
+  "minZ": -124.995,
+  "width": 302.651,
+  "depth": 242.357
+ },
  "models/place_롯데마트.glb": {
   "file": "img/skyview/place_롯데마트.webp",
   "hash": "dea82fbcdf",
@@ -4231,6 +4367,14 @@
   "width": 69.996,
   "depth": 23.514
  },
+ "models/place_왕십리중앙교회.glb": {
+  "file": "img/skyview/place_왕십리중앙교회.webp",
+  "hash": "6c085e2492",
+  "minX": -16.26,
+  "minZ": -12.163,
+  "width": 32.667,
+  "depth": 24.417
+ },
  "models/place_왕십리풍림아이원114.glb": {
   "file": "img/skyview/place_왕십리풍림아이원114.webp",
   "hash": "b83518bd65",
@@ -4310,6 +4454,14 @@
   "minZ": -26,
   "width": 17.667,
   "depth": 60
+ },
+ "models/place_이암요양원.glb": {
+  "file": "img/skyview/place_이암요양원.webp",
+  "hash": "8a78f883fc",
+  "minX": -24.512,
+  "minZ": -11.846,
+  "width": 52.25,
+  "depth": 25.167
  },
  "models/place_이촌건널목_초소.glb": {
   "file": "img/skyview/place_이촌건널목_초소.webp",
@@ -5055,6 +5207,158 @@
   "width": 48.25,
   "depth": 46
  },
+ "models/place_텐즈힐201.glb": {
+  "file": "img/skyview/place_텐즈힐201.webp",
+  "hash": "8bddde118a",
+  "minX": -25.096,
+  "minZ": -25.246,
+  "width": 50.25,
+  "depth": 49.167
+ },
+ "models/place_텐즈힐202.glb": {
+  "file": "img/skyview/place_텐즈힐202.webp",
+  "hash": "8f367e17b4",
+  "minX": -25.096,
+  "minZ": -25.246,
+  "width": 50.25,
+  "depth": 49.167
+ },
+ "models/place_텐즈힐203.glb": {
+  "file": "img/skyview/place_텐즈힐203.webp",
+  "hash": "243fd901a8",
+  "minX": -25.096,
+  "minZ": -25.246,
+  "width": 50.25,
+  "depth": 49.167
+ },
+ "models/place_텐즈힐204.glb": {
+  "file": "img/skyview/place_텐즈힐204.webp",
+  "hash": "83f548b5cd",
+  "minX": -25.993,
+  "minZ": -29.076,
+  "width": 52,
+  "depth": 52
+ },
+ "models/place_텐즈힐205.glb": {
+  "file": "img/skyview/place_텐즈힐205.webp",
+  "hash": "d8b2d398ec",
+  "minX": -28.334,
+  "minZ": -28.949,
+  "width": 56.75,
+  "depth": 56.75
+ },
+ "models/place_텐즈힐206.glb": {
+  "file": "img/skyview/place_텐즈힐206.webp",
+  "hash": "5e7a1858f2",
+  "minX": -27.078,
+  "minZ": -41.075,
+  "width": 54.718,
+  "depth": 75.311
+ },
+ "models/place_텐즈힐207.glb": {
+  "file": "img/skyview/place_텐즈힐207.webp",
+  "hash": "bf88aa27a4",
+  "minX": -29.449,
+  "minZ": -28.212,
+  "width": 53.667,
+  "depth": 53.25
+ },
+ "models/place_텐즈힐208.glb": {
+  "file": "img/skyview/place_텐즈힐208.webp",
+  "hash": "e28c7dc3ba",
+  "minX": -26.532,
+  "minZ": -22.149,
+  "width": 54.917,
+  "depth": 40.667
+ },
+ "models/place_텐즈힐209.glb": {
+  "file": "img/skyview/place_텐즈힐209.webp",
+  "hash": "b52c5f341e",
+  "minX": -21.703,
+  "minZ": -29.407,
+  "width": 43.417,
+  "depth": 58.833
+ },
+ "models/place_텐즈힐210.glb": {
+  "file": "img/skyview/place_텐즈힐210.webp",
+  "hash": "2040b9f004",
+  "minX": -28.614,
+  "minZ": -22.412,
+  "width": 58.25,
+  "depth": 41.833
+ },
+ "models/place_텐즈힐211.glb": {
+  "file": "img/skyview/place_텐즈힐211.webp",
+  "hash": "069d37d07c",
+  "minX": -30.097,
+  "minZ": -25.383,
+  "width": 66.118,
+  "depth": 45.542
+ },
+ "models/place_텐즈힐212.glb": {
+  "file": "img/skyview/place_텐즈힐212.webp",
+  "hash": "3ca0d351dc",
+  "minX": -27.916,
+  "minZ": -28.738,
+  "width": 55.583,
+  "depth": 57.417
+ },
+ "models/place_텐즈힐213.glb": {
+  "file": "img/skyview/place_텐즈힐213.webp",
+  "hash": "fafa0f8808",
+  "minX": -32.333,
+  "minZ": -33.187,
+  "width": 63.721,
+  "depth": 65.954
+ },
+ "models/place_텐즈힐214.glb": {
+  "file": "img/skyview/place_텐즈힐214.webp",
+  "hash": "8547e9f55e",
+  "minX": -25.932,
+  "minZ": -48.49,
+  "width": 51.12,
+  "depth": 100.153
+ },
+ "models/place_텐즈힐2간판.glb": {
+  "file": "img/skyview/place_텐즈힐2간판.webp",
+  "hash": "a3821bbc88",
+  "minX": -96.218,
+  "minZ": -181.972,
+  "width": 224.17,
+  "depth": 295.812
+ },
+ "models/place_텐즈힐2단지.glb": {
+  "file": "img/skyview/place_텐즈힐2단지.webp",
+  "hash": "8228a6dcd2",
+  "minX": -98.644,
+  "minZ": -189.808,
+  "width": 243.239,
+  "depth": 374.363
+ },
+ "models/place_텐즈힐2정문.glb": {
+  "file": "img/skyview/place_텐즈힐2정문.webp",
+  "hash": "0a39ebcb8f",
+  "minX": -16.142,
+  "minZ": -13.684,
+  "width": 30.5,
+  "depth": 18.583
+ },
+ "models/place_텐즈힐2주민센터.glb": {
+  "file": "img/skyview/place_텐즈힐2주민센터.webp",
+  "hash": "38f575d6c3",
+  "minX": -14.835,
+  "minZ": -22.166,
+  "width": 29.667,
+  "depth": 50.167
+ },
+ "models/place_텐즈힐2후문.glb": {
+  "file": "img/skyview/place_텐즈힐2후문.webp",
+  "hash": "4da51a1f92",
+  "minX": -15.799,
+  "minZ": -3.691,
+  "width": 26.083,
+  "depth": 5.583
+ },
  "models/place_텐즈힐간판.glb": {
   "file": "img/skyview/place_텐즈힐간판.webp",
   "hash": "f85d84bc86",
@@ -5065,11 +5369,11 @@
  },
  "models/place_텐즈힐단지.glb": {
   "file": "img/skyview/place_텐즈힐단지.webp",
-  "hash": "84a514832c",
+  "hash": "7732e99e13",
   "minX": -190.442,
-  "minZ": -193.962,
-  "width": 372.767,
-  "depth": 351.411
+  "minZ": -193.966,
+  "width": 372.764,
+  "depth": 351.408
  },
  "models/place_텐즈힐정문.glb": {
   "file": "img/skyview/place_텐즈힐정문.webp",

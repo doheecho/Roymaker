@@ -18,8 +18,10 @@ import { XI_GROUND as XG } from "./xi_ground_data.js?v=20270119a"; // 금호센�
 import { BYEOKSAN_GROUND as BY } from "./byeoksan_ground_data.js?v=20270119a"; // 금호동 벽산아파트(도로로 나뉜 블록들 + 단지 안 도로 둘레)
 import { HIRIVER_GROUND as HR } from "./hiriver_ground_data.js?v=20270119a"; // 래미안금호하이리버·금동어린이공원(부지 안쪽 + 무수막길 둘레)
 import { XIPARK_GROUND as XP } from "./xipark_ground_data.js?v=20270119a"; // 신금호파크자이(부지 안쪽 + 매봉18길·금호산15가길 둘레)
-import { TENSHILL_GROUND as TS } from "./tenshill_ground_data.js?v=20270120a"; // 텐즈힐 1단지(길로 나뉜 네 블록 + 단지 길 둘레)
-import { PUNGNIM_GROUND as PN } from "./pungnim_ground_data.js?v=20270122a"; // 왕십리풍림아이원(부지 안쪽 + 둘레 무학봉길·무학봉7길·난계로4길)
+import { TENSHILL_GROUND as TS } from "./tenshill_ground_data.js?v=20270122a"; // 텐즈힐 1단지(길로 나뉜 네 블록 + 단지 길 둘레)
+import { TENSHILL2_GROUND as TS2 } from "./tenshill2_ground_data.js?v=20270122a"; // 텐즈힐 2단지(정문길로 나뉜 두 블록)
+import { HYVER_GROUND as HV } from "./hyver_ground_data.js?v=20270123a"; // 래미안신당하이베르(큰길로 나뉜 두 블록 + 둘레 골목길·단지 큰길)
+import { PUNGNIM_GROUND as PN } from "./pungnim_ground_data.js?v=20270124a"; // 왕십리풍림아이원(부지 안쪽 + 둘레 무학봉길·무학봉7길·난계로4길)
 import { GEUMBUK_GROUND as B } from "./geumbuk_ground_data.js?v=20261225g"; // 금북초 블록
 import { GEUMHO_GROUND as GH } from "./geumho_ground_data.js?v=20270119a"; // 금호초·열린금호교육문화관 블록(부지 안쪽 + 금호산길·금호산12길 둘레)
 import { BANYAN_BOX, banyanInside, banyanGroundY, banyanRegion } from "./banyan_ground.js?v=20261225a"; // 반얀트리 서울 둘레(비탈·길 높이)
@@ -41,7 +43,7 @@ try {
 } catch (e) { console.warn("[한진타운] 둘레 땅 데이터를 못 읽어 원래 지형을 쓴다", e); O = null; }
 
 // 둘레는 게임 지형 그대로 두고 안쪽 땅만 내리는 단지들
-const INNER_DATA = [["행당대림", DAELIM_GROUND], ["극동미라주", KUKDONG_GROUND], ["청계벽산", CHEONGGYE_GROUND], ["N서울타워", N], ["신라호텔", SL], ["금호센트럴자이", XG], ["금호벽산", BY], ["신금호파크자이", XP], ["래미안금호하이리버", HR], ["텐즈힐", TS], ["풍림아이원", PN]];
+const INNER_DATA = [["행당대림", DAELIM_GROUND], ["극동미라주", KUKDONG_GROUND], ["청계벽산", CHEONGGYE_GROUND], ["N서울타워", N], ["신라호텔", SL], ["금호센트럴자이", XG], ["금호벽산", BY], ["신금호파크자이", XP], ["래미안금호하이리버", HR], ["텐즈힐", TS], ["텐즈힐2", TS2], ["하이베르", HV], ["풍림아이원", PN]];
 const INNER = (await Promise.all(INNER_DATA.map(async ([name, E]) => {
   const [et, es, ec, ecols, erows] = E.i, [nt, ns, nc, ncols, nrows] = E.m, [gx, gz, gk] = E.fit;
   try {
@@ -131,8 +133,21 @@ const [tsx, tsz, tsc, tscols, tsrows] = TS.o;
 let TSO = null, TSW = null;
 try { if (INNER.some((t) => t.name === "텐즈힐")) [TSO, TSW] = await Promise.all([grid(TS.O, tscols), grid(TS.W, tscols)]); } catch (e) { console.warn("[텐즈힐] 둘레 땅 데이터를 못 읽어 원래 지형을 쓴다", e); TSO = null; }
 const TS_BOX = TSO ? [tsx, tsz, tsx + (tscols - 1) * tsc, tsz + (tsrows - 1) * tsc] : null; // raw
-const tsW = (x, z) => (TS_BOX && x > TS_BOX[0] && x < TS_BOX[2] && z > TS_BOX[1] && z < TS_BOX[3] ? bil(TSW, tscols, tsrows, (x - tsx) / tsc, (z - tsz) / tsc) : 0);
-const tsO = (x, z) => bil(TSO, tscols, tsrows, (x - tsx) / tsc, (z - tsz) / tsc);
+const ts1W = (x, z) => (TS_BOX && x > TS_BOX[0] && x < TS_BOX[2] && z > TS_BOX[1] && z < TS_BOX[3] ? bil(TSW, tscols, tsrows, (x - tsx) / tsc, (z - tsz) / tsc) : 0);
+// 텐즈힐 2단지: 정문길(마장로 ↔ 난계로24길) 둘레. 1단지와 같은 방식이고 두 격자가 겹치는 자리는 비중이 큰 쪽을 쓴다
+const [ts2x, ts2z, ts2c, ts2cols, ts2rows] = TS2.o;
+let TS2O = null, TS2W = null;
+try { if (INNER.some((t) => t.name === "텐즈힐2")) [TS2O, TS2W] = await Promise.all([grid(TS2.O, ts2cols), grid(TS2.W, ts2cols)]); } catch (e) { console.warn("[텐즈힐2] 둘레 땅 데이터를 못 읽어 원래 지형을 쓴다", e); TS2O = null; }
+const TS2_BOX = TS2O ? [ts2x, ts2z, ts2x + (ts2cols - 1) * ts2c, ts2z + (ts2rows - 1) * ts2c] : null; // raw
+const ts2W = (x, z) => (TS2_BOX && x > TS2_BOX[0] && x < TS2_BOX[2] && z > TS2_BOX[1] && z < TS2_BOX[3] ? bil(TS2W, ts2cols, ts2rows, (x - ts2x) / ts2c, (z - ts2z) / ts2c) : 0);
+// 래미안신당하이베르: 단지 큰길·다산로36가길·퇴계로88가길·90길 둘레(텐즈힐과 떨어져 있어 비중이 큰 쪽 하나만 쓴다)
+const [hvx, hvz, hvc, hvcols, hvrows] = HV.o;
+let HVO = null, HVW = null;
+try { if (INNER.some((t) => t.name === "하이베르")) [HVO, HVW] = await Promise.all([grid(HV.O, hvcols), grid(HV.W, hvcols)]); } catch (e) { console.warn("[하이베르] 둘레 땅 데이터를 못 읽어 원래 지형을 쓴다", e); HVO = null; }
+const HV_BOX = HVO ? [hvx, hvz, hvx + (hvcols - 1) * hvc, hvz + (hvrows - 1) * hvc] : null; // raw
+const hvW = (x, z) => (HV_BOX && x > HV_BOX[0] && x < HV_BOX[2] && z > HV_BOX[1] && z < HV_BOX[3] ? bil(HVW, hvcols, hvrows, (x - hvx) / hvc, (z - hvz) / hvc) : 0);
+const tsW = (x, z) => Math.max(ts1W(x, z), ts2W(x, z), hvW(x, z));
+const tsO = (x, z) => (hvW(x, z) > 0 ? bil(HVO, hvcols, hvrows, (x - hvx) / hvc, (z - hvz) / hvc) : ts2W(x, z) > ts1W(x, z) ? bil(TS2O, ts2cols, ts2rows, (x - ts2x) / ts2c, (z - ts2z) / ts2c) : bil(TSO, tscols, tsrows, (x - tsx) / tsc, (z - tsz) / tsc));
 const tsY = (x, z, base, w) => base + (tsO(x, z) - base) * w;
 const tsRegion = (x, z) => (tsW(x, z) <= 0.02 || INNER.some((t) => t.inside(x, z)) ? null : -19000 - Math.round((tsO(x, z) + 60) / 0.6));
 
@@ -194,7 +209,7 @@ function bil(F, cols, rows, u, v) {
   return (F[i] * (1 - p) + F[i + 1] * p) * (1 - q) + (F[i + cols] * (1 - p) + F[i + cols + 1] * p) * q;
 }
 const HJ_BOX = O ? [ox, oz, ox + (ocols - 1) * oc, oz + (orows - 1) * oc] : null; // raw
-export const TOWN_BOXES = [HJ_BOX, ...INNER.map((t) => t.box), GB_BOX, NAMSAN_BOX, BANYAN_BOX, HYATT_BOX, SHILLA_BOX, XI_BOX, GHO_BOX, BY_BOX, XP_BOX, HR_BOX, TS_BOX, PN_BOX].filter(Boolean); // 단지별 네모(raw)
+export const TOWN_BOXES = [HJ_BOX, ...INNER.map((t) => t.box), GB_BOX, NAMSAN_BOX, BANYAN_BOX, HYATT_BOX, SHILLA_BOX, XI_BOX, GHO_BOX, BY_BOX, XP_BOX, HR_BOX, TS_BOX, TS2_BOX, HV_BOX, PN_BOX].filter(Boolean); // 단지별 네모(raw)
 export const HANJIN_EDGE = D.edge.map(([t, s]) => [fx + fk * t, fz + fk * s]); // 단지 둘레(raw)
 const bitAt = (B, x, z) => {
   if (!O) return false;
@@ -252,8 +267,8 @@ export function hanjinOuterY(x, z, base) {
   const rw = hrW(x, z);
   if (rw > 0) return hrY(x, z, base, rw);
   const tw = tsW(x, z);
-  if (tw > 0) return tsY(x, z, base, tw);
   const nw = pnW(x, z);
+  if (tw > 0) return tsY(x, z, nw > 0 ? pnY(x, z, hjOuter(x, z, base), nw) : base, tw); // 겹치는 가장자리(하이베르·풍림)가 턱 없이 이어지게
   if (nw > 0) return pnY(x, z, hjOuter(x, z, base), nw);
   if (!inBox(x, z)) return base;
   const u = (x - ox) / oc, v = (z - oz) / oc, w = bil(WT, ocols, orows, u, v);
@@ -288,8 +303,8 @@ export function hanjinGroundY(x, z, base) {
   const rw = hrW(x, z);
   if (rw > 0) return hrY(x, z, base, rw);
   const tw = tsW(x, z);
-  if (tw > 0) return tsY(x, z, base, tw);
   const nw = pnW(x, z);
+  if (tw > 0) return tsY(x, z, nw > 0 ? pnY(x, z, hjOuter(x, z, base), nw) : base, tw); // 겹치는 가장자리(하이베르·풍림)가 턱 없이 이어지게
   if (nw > 0) return pnY(x, z, hjOuter(x, z, base), nw);
   if (!inBox(x, z)) return base;
   if (hanjinInside(x, z)) return bil(I, icols, irows, ((x - fx) / fk - it) / ic, ((z - fz) / fk - is) / ic);

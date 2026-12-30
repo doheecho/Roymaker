@@ -1,7 +1,7 @@
 # 텐즈힐 1단지 땅·상가·연결다리·근린상가·주차장 입구·조경 만들기 — python3 build.py 출력폴더
 import sys, os
 sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../make_xi'))
-from kit import *; import btex
+from kit import *; import btex; from ground import _edN, _edE
 _t, _c = btex.textures(); TX.update(_t); CELL.update(_c); MASK.update(('bfence', 'wire')); OUTD = sys.argv[1]
 _src = open(os.path.join(HERE, '../make_byeoksan/build.py'), encoding='utf8').read()
 _sign0 = sign; SQ = []; PART = ['']
@@ -10,10 +10,10 @@ def sign(k, p0, p1, y0, y1, off=.05):                   # 바꿀 수 있는 간�
     d = np.array(p1) - np.array(p0); w = float(np.linalg.norm(d)); d = d / w; n = (-d[1], d[0]); SQ.append([k, float((p0[0] + p1[0]) / 2 + n[0] * off), float(y0), float((p0[1] + p1[1]) / 2 + n[1] * off), w, float(y1 - y0), float(n[0]), float(n[1]), PART[0]])
 V3 = lambda p, y: (X(p[0]), y, Z(p[1]))
 def ys(P): return gha([p[0] for p in P], [p[1] for p in P])
-NAT = unary_union([L_((1175, 535), (1620, 665)).buffer(16), L_((1620, 690), (1890, 745)).buffer(18), L_((1890, 745), (1888, 1440)).buffer(16), L_((1012, 690), (1040, 1165)).buffer(1), L_((1555, 700), (1530, 815)).buffer(14)])
+NAT = unary_union([L_((1175, 535), (1620, 665)).buffer(16), L_((1620, 690), (1890, 745)).buffer(18), L_((1890, 745), (1888, 1440)).buffer(16), L_((1012, 690), (1040, 1165)).buffer(1), L_((1555, 700), (1530, 815)).buffer(14)]); NATW = NAT.union(L_((1175, 535), (1596, 652)).buffer(24))
 _g = _src[_src.index('def ground():'):_src.index('def apron():')]; _g = _g[:_g.index("    vb = ")] + _g[_g.index("    for n, g, f, m in REG:"):]
 _g = _g.replace("flat = n in ('lot', 'walk', 'lawn', 'slab', 'pave', 'play', 'tennis')", "flat = n in ('walk', 'lawn', 'court', 'stair', 'play', 'sand', 'pod', 'base', 'sunk', 'deckend')").replace("mt == 'pstone'", "mt != 'curb'").replace("'pstone' if ea[i] - ha[i] > 1.2", "wm(p) if ea[i] - ha[i] > 1.2").replace("else 'vblock' if vb.contains(Point(p)) else 'pstone'", "else wm(p)")
-wm = lambda p: 'nstone' if NAT.contains(Point(p)) else 'gran'
+wm = lambda p: 'nstone' if NATW.contains(Point(p)) else 'gran'
 exec(_g); exec(_src[_src.index('def along('):_src.index('def rims():')]); exec(_src[_src.index('def strip('):_src.index('def flyover():')])
 def rims():                                              # 둘레 난간: 밖이 1.6 넘게 낮거나 높은 자리
     for g in geoms(SITE):
@@ -25,7 +25,7 @@ def rims():                                              # 둘레 난간: 밖이
                 fence([tuple(p) for p in P[i:j + 1]], 'bfence', 1.2, None, h[i:j + 1]); i = j
             i += 1
 SKIPR = unary_union([MALLG.buffer(8), DKG.buffer(1), *[g.buffer(3) for g in PODG.values()], P116.buffer(1.5), PSCH.buffer(1), PCH.buffer(1)])
-ground(); rims()
+ground(); rims(); BNK = unary_union([r[1] for r in REG if r[0] == 'bank']).buffer(-1.2); shapely.prepare(BNK)
 # ── 벽 자리표: s = 바깥에서 보아 왼→오른(m), o = 바깥쪽(m), y = 높이(모델 m) ──
 class Wall:
     def __init__(w, p, r): w.a, b = np.array((X(p[0]), Z(p[1]))), np.array((X(r[0]), Z(r[1]))); w.L = float(np.hypot(*(b - w.a))); w.u = (b - w.a) / w.L; w.n = np.array((-w.u[1], w.u[0]))
@@ -208,6 +208,10 @@ plant(I.intersection(NAT), 80, ['pine', 'round', 'pine', 'round', 'ginkgo'], 8, 
 for i in range(120):                                     # 철쭉·회양목 무더기
     p = (R0.uniform(*b0[::2]), R0.uniform(*b0[1::2]))
     if shapely.contains_xy(I.difference(av), *p): [bush(p[0] + R0.uniform(-2.4, 2.4), p[1] + R0.uniform(-2.4, 2.4), R0.uniform(.5, .8), R0.choice(['#5f8a3c', '#6d9a43', '#4f7a38', '#c9647f' if i % 4 == 0 else '#5f8a3c'])) for _ in range(3)]
+for ed, n in ((_edN, 84), (_edE, 34)):                   # 자연석 위 덤불(24길·무학로 가)
+    for i in range(n):
+        p = ed.interpolate((i + R0.random()) / n, normalized=True); e = LineString(SITE_B); q = e.interpolate(e.project(p)); c = np.array(Point(D(1500, 1000)).coords[0]) - (q.x, q.y); c = np.array((q.x, q.y)) + c / np.hypot(*c) * R0.uniform(2.2, 9)
+        shapely.contains_xy(BNK, *c) and bush(*c, R0.uniform(.7, 1.25), R0.choice(['#5f8a3c', '#4f7a38', '#6d9a43', '#557f3a']))
 for (L, f), w in PATHS:
     for k in range(1, int(L.length // 34) + 1): p, q = L.interpolate(k * 34 - 12), L.interpolate(k * 34 - 11); n = np.array((-(q.y - p.y), q.x - p.x)); c = np.array((p.x, p.y)) + n * (w / 2 + 1.6); shapely.contains_xy(I, *c) and not av.buffer(-1.8).contains(Point(c)) and lamp(*c)
 save(os.path.join(OUTD, 'danji.glb'), 'Tenshill1'); G.clear()

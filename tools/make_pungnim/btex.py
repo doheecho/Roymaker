@@ -13,7 +13,9 @@ b.SIGNS = {**keep,
  'fit': (900, 120, '#2c3036', [N('풍림휘트니스센터', W, .7, 'g9', cx=.5)], []), 'fitw': (420, 260, '#4a5a62', [N('FITNESS', '#eef0f0', .7, 'mo6', cy=.4, bold=.03), N('헬스 · 골프 · 샤워', '#d9dedf', .66, 'g7', cy=.72)], []),
  'pin': (760, 110, None, [N('지하주차장', '#f1f2f0', .5, 'g8', cx=.4), N('입구', '#e9b92e', .2, 'g9', cx=.8)], []), 'gw': (420, 90, '#eceded', [N('관리사무소 · 경비실', '#3a3d42', .84, 'g8')], []), 'main': (900, 150, None, [N('왕십리 풍림아이원', '#f2efe6', .9, 'g9', sh='#4a2c22')], []),
 }
-b.SIGN2 = {}; b.FIXED = set(b.SIGNS)
+b.SIGNS.update({'blank1': (600, 160, None, [], []), 'blank2': (300, 200, None, [], []), 'blank3': (600, 160, None, [], [])})   # 비어 있는(투명한) 간판 자리
+b.SIGN2 = {}; b.FIXED = {'height', 'board', 'recyc', 'pin', 'gw'}; SHOPC = b.SHOPC      # 나머지는 pungnim_sign_editor.html에서 이미지로 바꾼다
+NAME = {'name': '서문 이름판', 'rock': '북문·정문 이름돌', 'main': '정문 벽 이름', 'pboard': '안내판', 'ecc': 'ECC 세로 간판', 'eccb': '어학원 큰 글자', 'eccs': 'ECC 앞면 글자', 'eccw': 'ECC 창문 위', 'kid': '어린이집 이름', 'kidb': '어린이집 문 옆', 'fit': '휘트니스 이름', 'fitw': '휘트니스 벽', 'blank1': '빈 자리(CU 쪽 벽)', 'blank2': '빈 자리(앞면 기둥)', 'blank3': '빈 자리(창문 위)'}; sname = lambda k: NAME.get(k) or b.sname(k)
 def ivy(w=512, h=512, s=4, red=.34):                    # 담쟁이: 초록과 단풍 든 잎이 겹겹이
     q = random.Random(s); im = Image.new('RGB', (w, h), hx('#26301d')); d = ImageDraw.Draw(im)
     for i in range(2600):
