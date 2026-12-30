@@ -313,7 +313,7 @@
  },
  "models/asset_모노레일차량.glb": {
   "file": "img/skyview/asset_모노레일차량.webp",
-  "hash": "cfe6d91b38",
+  "hash": "000f40c712",
   "minX": -1.154,
   "minZ": -2.08,
   "width": 2.333,
@@ -2927,6 +2927,14 @@
   "width": 171.781,
   "depth": 155.9
  },
+ "models/place_논골경사로잔디.glb": {
+  "file": "img/skyview/place_논골경사로잔디.webp",
+  "hash": "365e9da13f",
+  "minX": -15.946,
+  "minZ": -41.266,
+  "width": 24.786,
+  "depth": 164.103
+ },
  "models/place_논골상가.glb": {
   "file": "img/skyview/place_논골상가.webp",
   "hash": "39aec3f539",
@@ -2961,7 +2969,7 @@
  },
  "models/place_대현산모노레일.glb": {
   "file": "img/skyview/place_대현산모노레일.webp",
-  "hash": "f30de22673",
+  "hash": "a416d37de2",
   "minX": -38.987,
   "minZ": -40.847,
   "width": 81.396,
@@ -3855,6 +3863,14 @@
   "width": 57.667,
   "depth": 23
  },
+ "models/place_시점승강장잔디.glb": {
+  "file": "img/skyview/place_시점승강장잔디.webp",
+  "hash": "cf69d9a712",
+  "minX": -21.394,
+  "minZ": -4.727,
+  "width": 39.5,
+  "depth": 26.667
+ },
  "models/place_신금호교회블록.glb": {
   "file": "img/skyview/place_신금호교회블록.webp",
   "hash": "f7e0c8b9c7",
@@ -4401,7 +4417,7 @@
  },
  "models/place_신당현대단지.glb": {
   "file": "img/skyview/place_신당현대단지.webp",
-  "hash": "49418ba5a1",
+  "hash": "51d261950a",
   "minX": -246.154,
   "minZ": -161.166,
   "width": 426.03,
