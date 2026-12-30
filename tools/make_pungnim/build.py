@@ -5,6 +5,16 @@ from kit import *; import kit, btex
 _t, _c = btex.textures(); TX.update(_t); CELL.update(_c); MASK.update(btex.MASKS); OUTD = sys.argv[1]
 _src = open(os.path.join(HERE, '../make_byeoksan/build.py'), encoding='utf8').read(); _ten = open(os.path.join(HERE, '../make_tenshill/build.py'), encoding='utf8').read()
 _sign0 = sign; SQ = []; PART = ['단지 문·안내판']
+PLACED = []                                               # 놓은 시설물 자리(서로 겹치지 않게, 나무도 피하게)
+def spot(px, py, r, m=1.4):                               # 가장 가까운 빈자리(px): 단지 경계 안쪽이고 길·주차장·계단·동·다른 시설물에 닿지 않고 바닥이 평평한 곳
+    if not hasattr(spot, 'no'): spot.no = unary_union([foot(k).buffer(.6) for k in PL] + [L.buffer(W_ + .3) for L, _ in LANES.values()] + [r_[1] for r_ in REG if r_[0] in ('lot', 'stair', 'under', 'narrow', 'path', 'court', 'play')]); spot.a = [(0, 0)] + [(d * cos(t), d * sin(t)) for d in np.arange(4, 260, 4) for t in np.linspace(0, 2 * pi, 25)[:-1]]
+    for dx, dy in spot.a:
+        c = Point(D(px + dx, py + dy)); q = c.buffer(r)
+        if not SITE.buffer(-m).contains(q) or q.intersects(spot.no) or any(q.intersects(o) for o in PLACED): continue
+        h = [gh(c.x + r * cos(t), c.y + r * sin(t)) for t in np.linspace(0, 2 * pi, 13)] + [gh(c.x, c.y)]
+        if max(h) - min(h) > .55: continue
+        PLACED.append(q); (dx or dy) and print('자리 옮김', (px, py), '→', (round(px + dx), round(py + dy))); return px + dx, py + dy
+    raise SystemExit(f'빈자리 없음 {px, py}')
 exec(_ten[_ten.index('def sign('):_ten.index('V3 = lambda')])            # 바꿀 수 있는 간판은 모아서 간판 GLB 하나로
 V3 = lambda p, y: (X(p[0]), y, Z(p[1]))
 def ys(P): return gha([p[0] for p in P], [p[1] for p in P])
@@ -26,7 +36,7 @@ for n, g, f, m in REG:                                   # 구역 사이 실금 
             Q = [(X(V[i][0]), Y(h), Z(V[i][1])) for i in (a, b_, c)]; tri(m, *Q, [(v[0] / t[0], v[2] / t[1]) for v in Q])
 # ── 단 끝 난간: 안쪽이 1.5 넘게 높은 자리 ──
 SKIPR = unary_union([Polygon([D(a[0] - 14, min(a[1], b_[1]) - 6), D(a[0] + 14, min(a[1], b_[1]) - 6), D(a[0] + 14, max(a[1], b_[1]) + 6), D(a[0] - 14, max(a[1], b_[1]) + 6)]) for a, b_, *_ in STAIRS] + [foot(k).buffer(1) for k in PL] + [L.buffer(W_ - .8) for L, _ in LANES.values()])
-for n in ('lot', 'walk', 'lawn', 'bridge', 'drive'):
+for n in ('lot', 'walk', 'lawn', 'bridge', 'drive', 'gate', 'plaza'):
     for r in [r for r in REG if r[0] == n and r[1].area > 12]:
         l = LineString(r[1].exterior.coords); P = np.array(along(l, 2.4)); T_ = np.gradient(P, axis=0); N_ = np.c_[T_[:, 1], -T_[:, 0]]; N_ /= np.hypot(*N_.T)[:, None] + 1e-9; ins = shapely.contains_xy(r[1], *(P + N_ * .4).T); N_[ins] *= -1; q = P + N_ * 1.6; h = r[2](*(P - N_ * .3).T); low = (h - gha(*q.T) > 1.5) & (h - gha(*(P + N_ * .5).T) > 1.2) & ~shapely.contains_xy(SKIPR, *P.T) & shapely.contains_xy(SITE.buffer(-1.5), *P.T); i = 0
         while i < len(P) - 1:
@@ -119,7 +129,7 @@ def curb(L, a, b_, m, h, st, skip=()):                   # 차도 옆 난간(보
         if k.length > 6: P = along(k, st * S); pfence(k, m, h, st, H=OUT(*np.array(P).T))
 curb(_c, (520, 1400), (400, 590), 'srail', .95, 2.0, [(*D(360, 905), 9), (-44.4, -777.7, 10)])
 def off(r, d): a, b_ = r.line.parallel_offset(d, 'left'), r.line.parallel_offset(d, 'right'); return a if a.distance(SITE) < b_.distance(SITE) else b_
-curb(off(N4, 5.5 + .7), (585, 1500), (1180, 1440), 'srail', .95, 2.0, [(*D(870, 1450), 5)])
+curb(off(N4, 5.5 + .7), (585, 1500), (1180, 1440), 'srail', .95, 2.0, [(*D(870, 1450), 12)])
 curb(off(MH, 7.5 + .7), (520, 520), (1700, 180), 'grail', .85, 4.0, [(199.5, -888.5, 13), (306, -967, 13), (*D(1268, 470), 12)])
 # 남서 모서리: 노란 벽돌담 → 통나무 방음벽 + 투명판, 난계로4길 서쪽: 통나무 방음벽
 L = seg(SWC, (524, 1418), (560, 1434), IV - .5); P = along(L, 3); wall2(P, eh(P), 'cream', -.4, 2.2, .3); panels(L, 'signpan', 2.2, .9)
@@ -130,7 +140,7 @@ L = seg(NWC, (440, 538), (530, 590), IV - .4); P = along(L, 3); wall2(P, eh(P), 
 L = seg((530, 590), (900, 720), (1690, 175), 1.5); pfence(L, 'kfence', 1.45, 2.9); Lb = seg((530, 590), (900, 720), (1690, 175), .7); [blob(X(p[0]), Y(h) + .3, Z(p[1]), R0.uniform(.55, .8), R0.uniform(.32, .5), .4, R0.choice(['#5f8a3c', '#6d9a43', '#4f7a38', '#c9b03c' if R0.random() < .3 else '#5f8a3c'])) for p, h in zip(along(Lb, 2.1), eh(along(Lb, 2.1)))]
 # 난계로4길 동쪽: 흰 말뚝 울타리(남문 → 정문 → 어린이집 앞), 어린이집 둘레 초록 철망
 def picket(L): pfence(L, 'pick', 1.05, 3.0)
-picket(seg((907, 1440), (1100, 1410), (1342, 1236), .8)); picket(seg((1425, 1155), (1550, 900), (1995, 290), .8))
+picket(seg((907, 1440), (1100, 1410), (1284, 1240), .8)); picket(seg((1420, 1062), (1550, 900), (1995, 290), .8))
 pfence(seg((1700, 610), (1900, 390), (2003, 280), 1.9), 'gwire', 1.7, 2.0); L = seg((2003, 280), (2018, 200), (1985, 80), 1.2); P = along(L, 3); wall2(P, eh(P), 'kwall', -.4, .55, .3); panels(L, 'signpan', .55, 1.3)
 # ── 문: 남문(검은 철문), 서문(이름판 + 철문 + 초록 지붕 통로), 정문·북문 문주 ──
 def gate(a, b_, h, col='#1f2022', board=None):           # 보행문: 두 기둥 + 들보 + 격자 문짝
@@ -142,23 +152,24 @@ def gate(a, b_, h, col='#1f2022', board=None):           # 보행문: 두 기둥
         for k in (.1, 1.1, 2.2): bar('paint', w.P(s0, -.1, y + k), w.P(s0, -1.75, y + k), .05, col)
         for k in (.1, 1.1): bar('paint', w.P(s0, -.1, y + k), w.P(s0, -1.7, y + k + 1.05), .035, col)
     return w, y
-w, y = gate((838, 1441), (902, 1441), HS)
+w, y = gate((838, 1423), (902, 1423), float(np.ravel(edgeh(*D(870, 1423)))[0]))
 for i in range(18): t0, t1 = i / 18, (i + 1) / 18; q = lambda t: w.P(w.L * (.15 + .7 * t), 0, y + 2.75 + .42 * abs(sin(t * 3 * pi))); bar('paint', q(t0), q(t1), .035, '#1f2022')       # 문 위 곡선 철장식
-w, y = gate((399, 889), (399, 921), HW); w = Wall(D(398, 885), D(398, 925)); w.box('paint', -.1, w.L + .1, .1, .3, y + 2.35, y + 3.45, '#1b1c1f', 'frltbk'); w.sg('name', .1, w.L - .1, .33, y + 2.4, y + 3.4)
+w, y = gate((408, 889), (408, 921), HW); w = Wall(D(407, 885), D(407, 925)); w.box('paint', -.1, w.L + .1, .1, .3, y + 2.35, y + 3.45, '#1b1c1f', 'frltbk'); w.sg('name', .1, w.L - .1, .33, y + 2.4, y + 3.4)
 for px in range(410, 500, 18):                           # 서문 통로 지붕
     for pz in (895, 915): cyl('paint', X(D(px, pz)[0]), Z(D(px, pz)[1]), y - .1, y + 2.4, .06, n=6, col='#4a5a50', cap=False)
 f_ = [D(406, 890), D(496, 890), D(496, 920), D(406, 920)]; m0, m1 = V3(D(406, 905), y + 3.0), V3(D(496, 905), y + 3.0); a, b_, c, d = [V3(p, y + 2.4) for p in f_]
 for q in ((d, c, m1, m0), (b_, a, m0, m1)): quad('paint', *q, None, '#3f7a5a'); quad('paint', *q[::-1], None, '#6d8a78')
 def stone(px, py, w, d, h, ang=0, m='conc', cap=True): c = D(px, py); f = Fr(*c, ang); y = YG(*c); box3(m, f, -w / 2, w / 2, -d / 2, d / 2, y - .4, y + h); cap and box3('conc', f, -w / 2 - .08, w / 2 + .08, -d / 2 - .08, d / 2 + .08, y + h, y + h + .14, None, 'nsewtb'); return f, y
 def nameboard(p, r, h, k, hh, m='conc', post=1):         # p→r(px, 바깥에서 왼→오른): 돌기둥 사이 이름판
+    PLACED.append(LineString(D_(p, r)).buffer(1.6)); assert SITE.contains(PLACED[-1].buffer(-.5)) and not PLACED[-1].buffer(-.5).intersects(unary_union([L.buffer(W_) for L, _ in LANES.values()])), (p, '이름판이 땅 밖이나 길 위에 있음')
     w = Wall(D(*p), D(*r)); y = YG(*[(a + b_) / 2 for a, b_ in zip(D(*p), D(*r))]); w.box(m, 0, w.L, -.5, 0, y - .5, y + h, None, 'frltk'); w.box('conc', -.15, w.L + .15, -.6, .1, y + h, y + h + .16, None, 'frltbk'); w.sg(k, .25, w.L - .25, .04, y + h - hh - .2, y + h - .2); post and [w.box('conc', s, s + .7, -.7, .2, y - .5, y + h + .5, None, 'frltk') for s in (-.7, w.L)]; return w, y
-w, y = nameboard((1722, 160), (1700, 172), 2.6, 'rock', 1.35); w.box('rbrick', -1.2, w.L + 1, .5, 1.6, y - .3, y + .5, None, 'frlt'); [blob(*w.P(s, 1.05, y + .75), .8, .5, .5, '#6b6a3a') for s in np.linspace(-.6, w.L + .4, 5)]      # 북문
-stone(1789, 97, .7, .7, 3.0)
-def pboard(px, py, ang): f = Fr(*D(px, py), ang); y = YG(*D(px, py)); box3('paint', f, -.8, .8, -.12, .12, y - .1, y + 2.4, '#5b2a6e'); [sign('pboard', (f(s * -.78, s * .13, 0)[0], f(s * -.78, s * .13, 0)[2]), (f(s * .78, s * .13, 0)[0], f(s * .78, s * .13, 0)[2]), y + .05, y + 2.35, .01) for s in (1, -1)]
-pboard(1803, 103, .9); pboard(1716, 184, .5); pboard(1330, 1120, -.6)
-w, y = nameboard((1432, 1175), (1412, 1150), 2.3, 'rock', 1.5, 'rbrick'); w, y = nameboard((1330, 1104), (1372, 1140), 2.6, 'main', .8, 'rbrick', 0); [stone(x_, z_, .7, .7, h_, -.6) for x_, z_, h_ in ((1322, 1098, 3.1), (1380, 1147, 3.1), (1350, 1100, 1.2), (1400, 1140, 1.2))]
-c = D(1392, 1120); q = [tuple(np.array(c) + np.array((cos(t) * 6, sin(t) * 3.4))) for t in np.linspace(0, 2 * pi, 17)]; y = YG(*c); [quad('rbrick', V3(b_, y - .3), V3(a, y - .3), V3(a, y + .5), V3(b_, y + .5)) or quad('rbrick', V3(a, y - .3), V3(b_, y - .3), V3(b_, y + .5), V3(a, y + .5)) or tri('grass', V3(a, y + .48), V3(b_, y + .48), V3(c, y + .6), ((0, 0), (.3, 0), (.1, .3))) or tri('grass', V3(b_, y + .48), V3(a, y + .48), V3(c, y + .6), ((0, 0), (.3, 0), (.1, .3))) for a, b_ in zip(q, q[1:])]
+w, y = nameboard((1735, 178), (1713, 192), 2.6, 'rock', 1.35); w.box('rbrick', -1.2, w.L + 1, .5, 1.6, y - .3, y + .5, None, 'frlt'); [blob(*w.P(s, 1.05, y + .75), .8, .5, .5, '#6b6a3a') for s in np.linspace(-.6, w.L + .4, 5)]      # 북문
+def pboard(px, py, ang): px, py = spot(px, py, 1.3); f = Fr(*D(px, py), ang); y = YG(*D(px, py)); box3('paint', f, -.8, .8, -.12, .12, y - .1, y + 2.4, '#5b2a6e'); [sign('pboard', (f(s * -.78, s * .13, 0)[0], f(s * -.78, s * .13, 0)[2]), (f(s * .78, s * .13, 0)[0], f(s * .78, s * .13, 0)[2]), y + .05, y + 2.35, .01) for s in (1, -1)]
+pboard(1690, 206, .5); pboard(1304, 1086, -.6)
+w, y = nameboard((1296, 1211), (1317, 1187), 2.3, 'rock', 1.5, 'rbrick'); w, y = nameboard((1319, 1093), (1355, 1125), 2.6, 'main', .8, 'rbrick', 0); [(PLACED.append(Point(D(x_, z_)).buffer(1)), stone(x_, z_, .7, .7, h_, -.6)) for x_, z_, h_ in ((1315, 1088, 3.1), (1360, 1131, 3.1))]
+c = D(1366, 1090); PLACED.append(Point(c).buffer(4.2)); assert SITE.contains(PLACED[-1]); q = [tuple(np.array(c) + np.array((cos(t) * 3.6, sin(t) * 3.6))) for t in np.linspace(0, 2 * pi, 17)]; y = YG(*c); [quad('rbrick', V3(b_, y - .3), V3(a, y - .3), V3(a, y + .5), V3(b_, y + .5)) or quad('rbrick', V3(a, y - .3), V3(b_, y - .3), V3(b_, y + .5), V3(a, y + .5)) or tri('grass', V3(a, y + .48), V3(b_, y + .48), V3(c, y + .6), ((0, 0), (.3, 0), (.1, .3))) or tri('grass', V3(b_, y + .48), V3(a, y + .48), V3(c, y + .6), ((0, 0), (.3, 0), (.1, .3))) for a, b_ in zip(q, q[1:])]
 def booth(px, py, ang, k='gw'):                          # 경비실: 붉은 벽돌 + 검은 모임지붕
+    px, py = spot(px, py, 3.2)
     c = D(px, py); f = Fr(*c, ang); y = YG(*c); box3('rbrick', f, -1.6, 1.6, -1.3, 1.3, y - .4, y + 2.5)
     for b0, s in ((1.31, 1), (-1.31, -1)): q = [f(-1.1 * s, b0, y + 1.0), f(1.1 * s, b0, y + 1.0), f(1.1 * s, b0, y + 2.1), f(-1.1 * s, b0, y + 2.1)]; quad('gwin', *q, ((0, 1), (1, 1), (1, 0), (0, 0)))
     for a0, s in ((1.61, -1), (-1.61, 1)): quad('gwin', *[f(a0, -.8 * -s, y + 1.0), f(a0, .8 * -s, y + 1.0), f(a0, .8 * -s, y + 2.1), f(a0, -.8 * -s, y + 2.1)], ((0, 1), (1, 1), (1, 0), (0, 0)))
@@ -167,19 +178,19 @@ def booth(px, py, ang, k='gw'):                          # 경비실: 붉은 벽
 def bars(n, s, w=1):                                     # 차단기 + 노란 봉
     L, f = LANES[n]; p, q = L.interpolate(s), L.interpolate(s + 1); u = np.array((q.x - p.x, q.y - p.y)); v = np.array((-u[1], u[0])); y = Y(float(np.ravel(f(p.x, p.y))[0]))
     for sd in (-1, 1): a = np.array((p.x, p.y)) + v * sd * (W_ + .8); f1 = Fr(*a, -atan2(u[1], u[0])); box3('paint', f1, -.18, .18, -.18, .18, y - .2, y + 1.05, '#e0b12a'); e = np.array((p.x, p.y)) + v * sd * .5; bar('paint', V3(a, y + .95), V3(e, y + .95), .08, '#e8e9e6'); [bar('paint', V3(a + (e - a) * t, y + .95), V3(a + (e - a) * (t + .12), y + .95), .09, '#c93a30') for t in (.15, .45, .75)]
-booth(1742, 226, .5); booth(1452, 352, .7); booth(1290, 1060, -.7); booth(1165, 712, .8); bars('MAIN', 40); bars('FE', LANES['FE'][0].length - 40)
+PLACED += [Point(D(*p)).buffer(5) for p in ((1068, 742), (1112, 752), (655, 1138), (676, 1162), (1356, 656))]; booth(1742, 226, .5); booth(1452, 352, .7); booth(1290, 1060, -.7); booth(1165, 712, .8); bars('MAIN', 40); bars('FE', LANES['FE'][0].length - 40)
 # ── 놀이터·막구조 그늘막·운동장 ──
 slide(*D(1068, 742), .3); swing(*D(1112, 752), .2); slide(*D(655, 1138), -.3); swing(*D(676, 1162), .5); slide(*D(1356, 656), .8)
 def tent(px, py, r=4.2): c = D(px, py); y = YG(*c); x, z = X(c[0]), Z(c[1]); cyl('paint', x, z, y - .2, y + 4.6, .1, n=6, col='#d8dadb', cap=False); P = [(x + r * cos(t), y + (2.3 if i % 2 else 2.9), z - r * sin(t)) for i, t in enumerate(np.linspace(0, 2 * pi, 13)[:-1])]; [(tri('paint', P[i], P[(i + 1) % 12], (x, y + 4.5, z), ((0, 0),) * 3, '#eef0ee' if i % 2 else '#e2e5e4'), tri('paint', P[(i + 1) % 12], P[i], (x, y + 4.5, z), ((0, 0),) * 3, '#cfd3d2')) for i in range(12)]; [cyl('paint', P[i][0], P[i][2], y - .2, P[i][1], .06, n=5, col='#b9bdbf', cap=False) for i in range(0, 12, 2)]
-tent(1152, 742); tent(985, 770, 3)
+tent(*spot(1152, 742, 6.6)); tent(*spot(985, 770, 4.8), 3)
 y = Y(-3.2) + .04; bar2 = lambda a, b_: bar('paint', V3(D(*a), y), V3(D(*b_), y), .08, '#eef0ec'); Q = [(958, 1095), (1086, 1095), (1086, 1160), (958, 1160)]; [bar2(a, b_) for a, b_ in zip(Q, Q[1:] + Q[:1])]; bar2((1022, 1095), (1022, 1160))
 for px, s in ((952, 1), (1092, -1)): c = D(px, 1128); bar('paint', V3(c, y - .1), V3(c, y + 3.1), .16, '#5a5f64'); f = Fr(*c); box3('paint', f, .35 * s - .05, .35 * s + .05, -.9, .9, y + 2.7, y + 3.7, '#eceeee', 'nsewtb'); bar('paint', f(0, 0, y + 3.0), f(.35 * s, 0, y + 3.0), .1, '#5a5f64')
-for p in ((930, 1190), (1118, 1200), (610, 1170), (700, 1180), (1290, 1070)): pavil(*p)
-for px, py, a in ((1010, 720, .3), (1050, 716, .3), (640, 1100, 0), (690, 1108, 0), (1330, 690, 1), (1390, 640, 1), (1022, 1055, 0), (1080, 1200, 0), (1360, 1096, -.7), (880, 1382, 0), (900, 1240, 1.5), (1240, 905, 1.5)): bench(px, py, a)
-def recyc(px, py, ang=0): c_ = D(px, py); f = Fr(*c_, ang); y = YG(*c_); [cyl('paint', *f(a, b_, 0)[::2], y - .3, y + 2.6, .08, n=6, col='#3a3c3e', cap=False) for a in (-3.4, 0, 3.4) for b_ in (-1.4, 1.4)]; box3('paint', f, -3.8, 3.8, -1.8, 1.8, y + 2.6, y + 2.8, '#26282a', 'nsewtb'); [box3('paint', f, a, a + 1.0, -1.1, -.1, y, y + 1.15, c, 'nsewt') for a, c in ((-3.2, '#3f7ab0'), (-2.0, '#4f9a57'), (-.8, '#d9a92e'), (.5, '#b8483c'), (1.8, '#8d9396'))]; p, q = f(-2.4, 1.83, 0), f(2.4, 1.83, 0); _sign0('recyc', (p[0], p[2]), (q[0], q[2]), y + 1.75, y + 2.6, 0)
+for p in ((930, 1190), (1118, 1200), (610, 1170), (700, 1180), (1250, 1180)): pavil(*spot(*p, 4))
+for px, py, a in ((1010, 720, .3), (1050, 716, .3), (640, 1100, 0), (690, 1108, 0), (1330, 690, 1), (1390, 640, 1), (1022, 1055, 0), (1080, 1200, 0), (1335, 1078, -.7), (880, 1382, 0), (900, 1240, 1.5), (1240, 905, 1.5)): bench(*spot(px, py, 1.4), a)
+def recyc(px, py, ang=0): px, py = spot(px, py, 6); c_ = D(px, py); f = Fr(*c_, ang); y = YG(*c_); [cyl('paint', *f(a, b_, 0)[::2], y - .3, y + 2.6, .08, n=6, col='#3a3c3e', cap=False) for a in (-3.4, 0, 3.4) for b_ in (-1.4, 1.4)]; box3('paint', f, -3.8, 3.8, -1.8, 1.8, y + 2.6, y + 2.8, '#26282a', 'nsewtb'); [box3('paint', f, a, a + 1.0, -1.1, -.1, y, y + 1.15, c, 'nsewt') for a, c in ((-3.2, '#3f7ab0'), (-2.0, '#4f9a57'), (-.8, '#d9a92e'), (.5, '#b8483c'), (1.8, '#8d9396'))]; p, q = f(-2.4, 1.83, 0), f(2.4, 1.83, 0); _sign0('recyc', (p[0], p[2]), (q[0], q[2]), y + 1.75, y + 2.6, 0)
 recyc(860, 1200, pi / 2) if 0 else recyc(690, 1052, 0); recyc(1330, 735, .8); recyc(1560, 345, .7)
 # ── 나무 ──
-BAD = unary_union([foot(k).buffer(4) for k in PL] + [r[1].buffer(1.4) for r in REG if r[0] in ('drive', 'lot', 'stair', 'path', 'play', 'court', 'side', 'gate', 'plaza', 'bridge')] + [Polygon(D_(*KID)).buffer(3), Polygon(D_(*ECC)).buffer(3), Point(D(1392, 1120)).buffer(7)] + [Point(D(*p)).buffer(6) for p in ((1742, 226), (1452, 352), (1290, 1060), (1165, 712), (690, 1052), (1330, 735), (1560, 345), (930, 1190), (1118, 1200), (610, 1170), (700, 1180), (1152, 742), (985, 770))]); TT_ = []
+BAD = unary_union([foot(k).buffer(4) for k in PL] + [r[1].buffer(1.4) for r in REG if r[0] in ('drive', 'lot', 'stair', 'path', 'play', 'court', 'side', 'gate', 'plaza', 'bridge')] + [Polygon(D_(*KID)).buffer(3), Polygon(D_(*ECC)).buffer(3), *PLACED]); TT_ = []
 def plant(poly, n, kinds, gap, s=(.8, 1.1)):
     poly = poly.difference(BAD); shapely.prepare(poly); b_ = poly.bounds; k = 0
     for _ in range(n * 40):
