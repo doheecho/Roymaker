@@ -74,9 +74,9 @@ def pt(s, d):                                            # 레일 자리 s에서
 _q = pt(20, 4); SG = 1 if Point(_q).distance(Point(-491, -804)) < Point(pt(20, -4)).distance(Point(-491, -804)) else -1; sd = lambda s, d: pt(s, SG * d)      # sd(s, d): 레일에서 계단 쪽으로 d
 quadp = lambda s0, s1, d0, d1: Polygon([sd(s, d0) for s in np.linspace(s0, s1, 7)] + [sd(s, d1) for s in np.linspace(s1, s0, 7)]).buffer(0)
 add('station', quadp(-0, 15, 1.9, 9.6).union(quadp(0, 3, -3, 9.6)), YL, 'paver')
-add('station', quadp(MS[1] - 6.5, MS[1] + 6.5, 1.9, 9.2), MF[1] - .05, 'paver'); add('station', quadp(MS[1] - 6.5, MS[1] + 4, -9.5, -1.9), MF[1] - .05, 'paver')
+add('station', quadp(MS[1] - 6.5, MS[1] + 6.5, 1.9, 9.2), MF[1] - .05, 'paver'); _sl = quadp(MS[1] - 3.2, MS[1] + 3.2, -9.5, -5.0); add('station', _sl, lambda x, z: MF[1] - .05 - .95 * np.clip((shapely.distance(ML, shapely.points(x, z)) - 5) / 4.5, 0, 1), 'paver'); add('station', quadp(MS[1] - 6.5, MS[1] + 4, -9.5, -1.9), MF[1] - .05, 'paver')      # 다리로 이어지는 가운데는 비탈
 add('station', quadp(MS[2] - 6, ML.length - .3, 1.9, 10.5), PK, 'paver'); add('station', quadp(ML.length - 1.2, ML.length + 0, -5, 10.5), PK, 'paver'); TOPJ = ML.interpolate(ML.length); add('path', LineString([sd(ML.length - 3, 6.2), D(728, 1546)]).buffer(5, cap_style=1), PK, 'paver')
-_s = np.arange(15.4, MS[2] - 6, .92); _hs = [YL]
+_s = np.arange(15.0, MS[2] - 6, .92); _hs = [YL]
 def shs(s): return float(np.interp(s, [15.4, 22, 30, MS[1] - 6.6, MS[1] + 6.6, 70, 90, 110, 130, MS[2] - 6.2], [YL, float(fRF(22)) - 1.2, float(fRF(30)) - .8, MF[1] - .05, MF[1] - .05, float(fRF(70)) - .5, float(fRF(90)) - .4, float(fRF(110)) - .3, float(fRF(130)) - .2, PK]))
 for s in _s: add('stair', quadp(s, s + .94, 3.0, 6.3), shs(s + .92), 'conc')
 add('mono', ML.buffer(2.6, cap_style=2, join_style=1), lambda x, z: fML(x, z) - RAILD - 1.5, 'conc')

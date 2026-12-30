@@ -40,12 +40,11 @@ NF = [(576, 584), (430, 551), (292, 521)]                                       
 NW_C = [(292, 521), (264, 560)]                                                          # 황학사거리 모서리(CENTLAS)
 EX = 1290; EB = {'D': (788, 968), 'C': (1042, 1255), 'B': (1303, 1517), 'A': (1638, 1850)}; EW = 1214      # 왕십리로길 쪽 네 토막(110·109·108·107동 아래)
 DP = [(1200, 743), (1242, 743), (1290, 788)]                                             # D동 모서리(안과·동물병원)
-SF127 = [(306, 2006), (311, 2021), (326, 2032), (400, 2044), (490, 2062), (598, 2084)]; SF128 = [(626, 2092), (860, 2092), (878, 2086), (890, 2070)]; SF131 = [(932, 2092), (1166, 2092)]
-NF131 = [(1166, 1972), (1040, 1938), (932, 1909)]; NF128 = [(890, 1903), (862, 1892), (822, 1886), (780, 1888), (738, 1887), (712, 1879), (694, 1865), (688, 1850), (632, 1850)]; NF127 = [(592, 1816), (330, 1814), (306, 1820), (299, 1838)]; WF127 = [(299, 1838), (299, 1990), (306, 2006)]
-# ── 동 자리: 스카이뷰 지붕 네모(x0, x1, y0, y1 px). 남서쪽은 높은 동이라 지붕이 북쪽으로 기울어 찍혀 밑동 기준으로 8px 북쪽에 둔다 ──
+SF127 = [(314, 2029), (368, 2042), (480, 2070), (598, 2090)]; SF128 = [(626, 2099), (636, 2102), (862, 2102), (879, 2095), (890, 2080)]; SF131 = [(932, 2096), (1166, 2096)]
+NF131 = [(1166, 1969), (1040, 1941), (932, 1911)]; NF128 = [(890, 1900), (862, 1887), (822, 1879), (780, 1881), (738, 1882), (712, 1877), (694, 1865), (688, 1850), (632, 1850)]; NF127 = [(592, 1802), (324, 1801), (304, 1807), (298, 1824)]; WF127 = [(298, 1824), (298, 1996), (299, 2010), (304, 2021), (314, 2029)]
+# ── 동 자리: 스카이뷰 지붕 네모(x0, x1, y0, y1 px). 사진은 건물이 기울지 않은 정사영이라 지붕 자리가 곧 건물 자리다 ──
 BB = {'103': (298, 546, 588, 783), '102': (304, 553, 870, 1062), '101': (311, 546, 1147, 1334), '104': (923, 1050, 1570, 1658), '105': (752, 1000, 1023, 1190), '106': (665, 1000, 597, 975),
-      '107': (1053, 1290, 1638, 1850), '108': (1053, 1290, 1303, 1517), '109': (1053, 1290, 1042, 1255), '110': (1053, 1290, 717, 968), '127': (304, 526, 1804, 2034), '128': (648, 868, 1882, 2098), '131': (968, 1162, 1964, 2098)}
-SHY = {'127': -4, '128': -8, '131': -8}
+      '107': (1053, 1290, 1638, 1850), '108': (1053, 1290, 1303, 1517), '109': (1053, 1290, 1042, 1255), '110': (1053, 1290, 717, 968), '127': (304, 526, 1804, 2034), '128': (648, 868, 1882, 2100), '131': (972, 1163, 1973, 2094)}
 _fp = os.path.join(HERE, 'foot.json'); FT = json.load(open(_fp)) if os.path.exists(_fp) else {}
 POD = re.compile(r'^(Pod_|Podium_South|Podium_SW|Podium_N|Podium_S|Sign_|Win_[SNEW]{1,2}_|Win_B\d|West_Pod|NE_Park|Terr_|South_Steps|MC_(B1F|Comm|Transfer|Trans|Core12|Pier|Fascia|Col|S_Low|N_Low|S_Louver|Span)|Shop_|Comm_|[NS]?Br_|NE2F|NE_(1F|2F|Vest)|ER_SouthLow|C\d_[SN]_12F|C3_B_Plate|C4_)')      # 동 GLB에서 뺄 상가 부분(glbs.py도 같이 쓴다)
 def tris(k): return np.fromfile(f'/home/claude/work/tri/센트라스{k}.f32', np.float32).reshape(-1, 3, 3), json.load(open(f'/home/claude/work/tri/센트라스{k}.json'))
@@ -64,9 +63,36 @@ for k, (x0, x1, y0, y1) in BB.items():
 for k, (a, b) in STRETCH.items(): FT[k] = {w: [[[p[0] * a, p[1] * b] for p in r] for r in R] for w, R in FT[k].items()}
 PL = {}; ROT = {k: 0 for k in BB}; SC = {k: 1.0 for k in BB}
 for k, (x0, x1, y0, y1) in BB.items():
-    q = np.array([p for r in FT[k]['p'] for p in r]) * S; c = D((x0 + x1) / 2, (y0 + y1) / 2 + SHY.get(k, 0)); PL[k] = (round(c[0] - (q[:, 0].min() + q[:, 0].max()) / 2, 1), round(c[1] - (q[:, 1].min() + q[:, 1].max()) / 2, 1))
+    q = np.array([p for r in FT[k]['p'] for p in r]) * S; c = D((x0 + x1) / 2, (y0 + y1) / 2); PL[k] = (round(c[0] - (q[:, 0].min() + q[:, 0].max()) / 2, 1), round(c[1] - (q[:, 1].min() + q[:, 1].max()) / 2, 1))
 exec(cut('layout.py', 'def foot(', '# ── 118~121동'))
-CH = dict(c=(562, 1596), r=0.0, s=1.0)                    # 왕십리교회(place_왕십리교회.glb) 자리: 가운데 px, 각도, 배율
+# ── 부분 맞춤: 동 GLB의 본동·날개 간격이 스카이뷰와 다른 곳을 남북으로만 밀거나 줄인다. (노드 고르기, 기울기, x 마디, y 마디, 옮길 px 표[x][y]) — y는 y + 기울기·x로 잰다 ──
+ALL = lambda n, b: True; _mb = lambda n, b: n.startswith('MB_') or b[0] > 1187 and b[1] < 1222 and b[3] - b[2] > 40; _mt = lambda V, d: (_mb, 0, [0, 1600], V, [d, d]); _ww = lambda n, b: b[0] < 750 and b[1] < 772 and b[3] < 812 or n.startswith('WCore'); _nw = lambda n, b: not _ww(n, b) and b[3] < 722 and b[1] < 922 and b[0] < 895
+WARP = {'107': [_mt([1697, 1791], [-7, -21]), (ALL, 0, [1192, 1215], [0, 2000], [[-25, -25], [0, 0]])],
+        '109': [_mt([1056, 1136], [-21, -17]), (ALL, 0, [1193, 1212], [1043, 1065, 1136, 1254], [[-18, -18, -15, -15], [-15, -15, -15, 0]])],
+        '110': [_mt([764, 863], [9, -17]), (ALL, 0, [1196, 1212], [741, 828], [[0, -19], [0, 0]])],
+        '108': [_mt([1364, 1451], [10, 4]), (ALL, 0, [1201, 1221], [1383, 1451], [[0, 4], [0, 0]])],
+        '127': [(ALL, 0, [375, 378], [1980, 2033], [[0, -9], [0, 0]])],
+        '106': [(_ww, 0, [0, 1600], [0, 2000], [[-20, -20]] * 2), (_nw, -.183, [0, 1600], [457, 553], [[12, 0]] * 2)]}
+def _px(k, P): P = np.asarray(P, float); q = np.linalg.solve(np.array([[M[1][0], M[2][0]], [M[1][1], M[2][1]]]), np.stack([PL[k][0] + S * P[..., 0].ravel() - M[0][0], PL[k][1] + S * P[..., 1].ravel() - M[0][1]])); return q[0], q[1]
+def shift(sp, x, y):                                     # px 자리에서 옮길 양(px)
+    _, sh, U, V, T = sp; v = y + sh * x; R_ = np.array([np.interp(v, V, t) for t in T]); f = np.interp(x, U, np.arange(len(U))); i = np.minimum(f.astype(int), len(U) - 2); return R_[i, np.arange(len(x))] * (1 - f + i) + R_[i + 1, np.arange(len(x))] * (f - i)
+def spec(k, i, n, q):                                    # i번째 조각(늘린 뒤 m 좌표 q)에 쓸 맞춤표
+    x, y = _px(k, q); b = (x.min(), x.max(), y.min(), y.max()); return next((sp for sp in WARP.get(k, ()) if sp[0](n, b)), None)
+_f2 = os.path.join(HERE, 'foot2.json')
+if os.path.exists(_f2): FT.update(json.load(open(_f2)))
+else:
+    F2 = {}; NODES = {}
+    for k in WARP:
+        A, J_ = tris(k); kx, kz = STRETCH[k]; Q = []; NODES[k] = {}
+        for i, (n, m, s, c) in enumerate(J_):
+            if drop(k, n): continue
+            t = A[int(s):int(s + c)].astype(float) * (kx, 1, kz); sp = spec(k, i, n, t[:, :, [0, 2]])
+            if sp: x, y = _px(k, t[:, :, [0, 2]]); d = shift(sp, x, y).reshape(-1, 3); t[:, :, 0] += d * M[2][0] / S; t[:, :, 2] += d * M[2][1] / S; NODES[k][i] = sp[1:]
+            Q.append(t)
+        Q = np.concatenate(Q); f = lambda T: unary_union([p for p in (Polygon(t).buffer(.05) for t in T[:, :, [0, 2]]) if p.area > .3]).buffer(.4).buffer(-.4)
+        F2[k] = {w: [[[round(a, 2), round(b, 2)] for a, b in q.simplify(.15).exterior.coords] for q in geoms(f(T), 8)] for w, T in (('p', Q[Q[:, :, 1].min(1) > 15.5]), ('base', Q[Q[:, :, 1].min(1) < (9 if k in TOWER else 3)]))}
+    json.dump(F2, open(_f2, 'w'), separators=(',', ':')); json.dump(NODES, open(os.path.join(HERE, 'warp.json'), 'w'), separators=(',', ':')); FT.update(F2)
+CH = dict(c=(562, 1601), r=0.0, s=1.0)                    # 왕십리교회(place_왕십리교회.glb) 자리: 가운데 px, 각도, 배율
 if __name__ == '__main__':
     print(J, [round(g.area) for g in BLOCKS]); [print(k, 'GLB px', [round(v) for v in np.ptp(np.array([p for r in FT[k]['p'] for p in r]), axis=0) * S / .2636], '사진', (BB[k][1] - BB[k][0], BB[k][3] - BB[k][2]), '늘림', STRETCH[k], PL[k]) for k in BB]
     from PIL import Image, ImageDraw

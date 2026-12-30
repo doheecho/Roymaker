@@ -9,7 +9,7 @@ import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
-import { TOWN_LANES } from "./town_lanes.js?v=20270129a"; // 아파트 단지 안 차 길
+import { TOWN_LANES } from "./town_lanes.js?v=20270134a"; // 아파트 단지 안 차 길
 import * as MAP_DATA from "./map_data.js?v=20270201a";
 import { RIVERS, RIVER_BANK_ABOVE, RIVER_BED_BELOW } from "./river_data.js?v=20270119a";
 import { CG_PIECES, CG_PATHS } from "./cheonggye_data.js?v=20270119a"; // 청계천 산책로·화단·길가 땅
@@ -28,10 +28,10 @@ import { createGlbSurface } from "./glb_surface.js?v=20270105b";
 import { buildAptComplexes, getLowAptKit } from "./apt_complexes.js?v=20270119a";
 import * as RAIL from "./railway.js?v=20270120a";
 import { createTrainSystem, TRAIN_MODEL_SCALE } from "./trains.js?v=20270120c";
-import { createMonorail } from "./monorail3d.js?v=20270131a"; // 🚝 대현산배수지공원 모노레일
+import { createMonorail } from "./monorail3d.js?v=20270135a"; // 🚝 대현산배수지공원 모노레일
 import { createRailCrossingSystem } from "./rail_crossings.js?v=20270119a";
-import { placeWalks } from "./glb_walks.js?v=20270131b";
-import { TOWN_BOXES, HANJIN_EDGE, hanjinWeight, hanjinGroundY, hanjinOuterY, hanjinInside, hanjinOutline, townEdgeHit, townFloorY, geumbukRegion } from "./hanjin_ground.js?v=20270201a"; // 행당한진타운·행당대림아파트 둘레 땅 높이
+import { placeWalks } from "./glb_walks.js?v=20270133a";
+import { TOWN_HOLES, TOWN_BOXES, HANJIN_EDGE, hanjinWeight, hanjinGroundY, hanjinOuterY, hanjinInside, hanjinOutline, townEdgeHit, townFloorY, geumbukRegion } from "./hanjin_ground.js?v=20270201a"; // 행당한진타운·행당대림아파트 둘레 땅 높이
 
 let bgHouseSystem = null;
 let cityFill = null; // 캐릭터 주변을 실제 성동구처럼 자동으로 채우는 시스템(city_fill.js)
@@ -965,7 +965,10 @@ async function buildStaticScene() {
     onTrainDepart: handleTrainDepart,
   });
   timeListeners.push((_h, night) => trainSystem?.setNight(night));
-  monorail = createMonorail({ THREE, scene, gltfLoader, W: WORLD_SCALE, version: ASSET_VERSION });
+  monorail = createMonorail({ THREE, scene, gltfLoader, W: WORLD_SCALE, version: ASSET_VERSION + "b", bodyR: 0.18 * WORLD_SCALE });
+  // 모노레일 옆 계단·승강장 난간: 점프로만 넘는다. y1·y2 = 그 자리 바닥 높이(위아래로 다른 길에서는 막지 않는다)
+  for (const [ax, az, bx, bz, h1, h2] of monorail.walls || []) FENCE_COLLIDERS.push({ x1: ax * WORLD_SCALE, z1: az * WORLD_SCALE, x2: bx * WORLD_SCALE, z2: bz * WORLD_SCALE, r: 0.62 * WORLD_SCALE, fortress: false, y1: Math.min(h1, h2) * WORLD_SCALE, y2: Math.max(h1, h2) * WORLD_SCALE, ha: h1 * WORLD_SCALE, hb: h2 * WORLD_SCALE });
+  RAIL_WALKS.push(...FENCE_COLLIDERS.filter((f) => f.y1 !== undefined));
   railCrossingSystem = createRailCrossingSystem({
     THREE,
     scene,
@@ -2336,6 +2339,10 @@ function makeTerrainRefiner(opts = {}) {
     boxes.push(parkHillsFrontGate.box);
   }
   if (ph2Apron) boxes.push(ph2Apron.box);
+  // 지하차도·지하주차장 어귀: 땅 메시를 뚫어 굴 안이 보이게 한다(덮개·벽은 GLB가 그린다)
+  const holes = TOWN_HOLES.map((p) => { const q = p.map(([x, z]) => [x * W, z * W]), xs = q.map((v) => v[0]), zs = q.map((v) => v[1]); return { q, box: [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)] }; });
+  const inHole = (x, z) => holes.some(({ q, box }) => x >= box[0] && x <= box[2] && z >= box[1] && z <= box[3] && pointInPolygon(x, z, q));
+  holes.forEach((h) => { boxes.push(h.box); fineBoxes.push(h.box); });
   boxes.push(...townBoxesW);
   const pad = 2 * W;
   boxes.forEach((b, i) => putBox(boxGrid, b, i));
@@ -2375,6 +2382,7 @@ function makeTerrainRefiner(opts = {}) {
   const region = (P) => regionCache.get(P[0], P[2], regionRawXZ);
   const regionRawXZ = (x, z) => regionRaw([x, 0, z]);
   const regionRaw = (P) => {
+    if (inHole(P[0], P[2])) return -9;
     const sm = parkHillsTerrainMaskSample(P[0], P[2]);
     if (sm) return -2;
     if (
@@ -2474,6 +2482,7 @@ function makeTerrainRefiner(opts = {}) {
       }
     }
     if (!split) {
+      if (near && inHole((A[0] + B[0] + C[0]) / 3, (A[2] + B[2] + C[2]) / 3)) return;
       if (sink) { if (near) { meshYAt(A[0], A[2]); meshYAt(B[0], B[2]); meshYAt(C[0], C[2]); } return; }
       const ys = near ? [meshYAt(A[0], A[2]), meshYAt(B[0], B[2]), meshYAt(C[0], C[2])] : [A[1], B[1], C[1]];
       const minY = Math.min(ys[0], ys[1], ys[2]);
@@ -6412,7 +6421,7 @@ function buildDeckStructure(seg, rawPts, rawLen, deckY, look, surfaceY) {
         mid.push([(rawPts[i][0] - (dz / dl) * o) * WORLD_SCALE, (rawPts[i][1] + (dx / dl) * o) * WORLD_SCALE]);
         ys.push(deckY(cum) + DECK_CURB_RAW * WORLD_SCALE + ROAD_LAYER_BASE_Y);
       }
-      if (mid.length >= 2 && rawLen > 20) {
+      if (mid.length >= 2 && rawLen > 20 && !seg.tunnel) {
         // 점이 너무 드문 직선 다리는 잘게 나눠야 행인이 매끈하게 걷는다
         const fine = [], fys = [];
         for (let i = 0; i < mid.length - 1; i++) {
@@ -12653,10 +12662,13 @@ let busFlowState = null; // null | { phase: "waiting", stopId, selectedBus } | {
 let trainFlowState = null; // null | { phase: "riding", train, playerRequestedStop, alightPromptOpen }
 let trainPromptBusy = false; // 승강장 탑승 선택창 중복 호출 방지
 let platformInfoEl = null, platformInfoKey = null, currentPlatformInfo = null; // 역 승강장 안내 팝업
+let jumpFromMono = false; // 모노레일 지붕에서 뛰어내리는 점프인가
 let ridingRoof = null; // null | { kind: "car" | "train", ref, train?, slot?, prevX, prevY, prevZ, prevYaw }
+// 앉아서 가는 탑승(버스·열차): 방향키 대신 시점만 바꾼다. 모노레일은 차 안을 걸어 다니므로 여기에 들지 않는다
+function isRidingSeated() { return busFlowState?.phase === "riding" || trainFlowState?.phase === "riding"; }
 function isRidingTransit() { return busFlowState?.phase === "riding" || trainFlowState?.phase === "riding" || !!monorail?.riding; }
 let monorail = null; // 🚝 대현산배수지공원 모노레일(monorail3d.js)
-function isOnTrainRoof() { return ridingRoof?.kind === "train"; }
+function isOnTrainRoof() { return ridingRoof?.kind === "train" || ridingRoof?.kind === "mono"; }
 let busStopDismissed = null; // 방금 "지나간다"를 고른 정류장 stopId — 그 반경을 벗어날 때까지 다시 안 뜬다
 let busPromptBusy = false; // 정류장/탑승 팝업이 이미 열려 있는 동안 중복 호출 방지
 let busStopBtnEl = null;
@@ -13510,55 +13522,82 @@ function monoHudShow(from, to) {
   monoHud.innerHTML = `🚝 <b>${st[from].name}</b> → <b>${st[to].name}</b><div class="nb-mono-line">${dots}<img src="img/character-face.png" alt=""></div>`;
   monoHud.hidden = false;
 }
-// 타고 가서 도착하면 true, 중간에 끊기면 false
+// 내린 역 번호를 돌려준다. 하루가 끝나는 등으로 끊기면 null
 window.start3DMonorailRide = function start3DMonorailRide(from, to) {
-  if (!monorail || !character || isRidingTransit()) return Promise.resolve(false);
+  if (!monorail || !character || isRidingTransit()) return Promise.resolve(null);
   if (flyMode) setFlyMode(false, { silent: true });
   ridingRoof = null;
   royCross = null;
-  monoCam = { yaw: camYaw, pitch: camPitch, distance: camDistance };
-  monorail.start(from, to, {
+  const names = monorail.stations.map((q) => q.name);
+  monorail.start(from, to, character.position, {
+    onBoard: () => {
+      monoCam = { pitch: camPitch, distance: camDistance };
+      showBusViewButtons(true);
+      if (busViewGroupEl) busViewGroupEl.hidden = true;
+      if (dpadEl) dpadEl.hidden = false; // 차 안에서 걸어 다닌다
+      if (busVoiceBtnEl) busVoiceBtnEl.hidden = true;
+      setBusSpeedMultiplier(1);
+      camPitch = 0.34;
+      camDistance = 3.4;
+      monoHudShow(from, to);
+    },
     onMinute: () => {
       const res = window.advanceFreeRoamMinute?.({ moving: false, running: false });
       if (res && Number.isFinite(res.clockMin)) { setWorldHour(res.clockMin / 60, false); updateHud(); }
     },
     onProgress: (f) => { const im = monoHud?.querySelector("img"); if (im) im.style.left = `${f * 100}%`; },
-    onArrive: (i) => endMonorailRide(i),
+    onStop: (i, last) => {
+      const both = i === 1 ? "양쪽 문이" : "문이";
+      if (last) showBottomToast(`🚝 ${names[i]}에 도착했다! ${both} 열렸어요 — 걸어서 내리세요`, 5000);
+      else showBottomToast(`🚝 이번 역은 ${names[i]} — ${both} 열렸다 닫혀요`, 3200);
+    },
+    onExit: (i, x, y, z) => endMonorailRide(i, x, y, z),
   });
-  showBusViewButtons(true);
-  if (busViewGroupEl) busViewGroupEl.hidden = true;
-  if (busVoiceBtnEl) busVoiceBtnEl.hidden = true;
-  setBusSpeedMultiplier(1);
-  playAction("Idle_02");
-  camYaw = monorail.heading() + Math.PI - 0.55; // 뒤쪽 비스듬히
-  camPitch = 0.34;
-  camDistance = 3.4;
-  monoHudShow(from, to);
+  showBottomToast("🚝 모노레일이 오면 문이 열려요", 2600);
   return new Promise((r) => { monoDone = r; });
 };
-function endMonorailRide(i) {
+function endMonorailRide(i, x, y, z) {
   monorail.cancel();
   showBusViewButtons(false);
   if (monoHud) monoHud.hidden = true;
   if (monoCam) { camPitch = monoCam.pitch; camDistance = monoCam.distance; monoCam = null; }
-  if (i !== null && character) {
-    const st = monorail.stations[i], x = st.x * WORLD_SCALE, z = st.z * WORLD_SCALE;
-    character.position.set(x, walkSurfaceAt(x, z, st.y * WORLD_SCALE).y, z);
-  }
+  if (i !== null && character) character.position.set(x, Math.max(walkSurfaceAt(x, z, y).y, monorail.stations[i].y * WORLD_SCALE), z);
   syncFlyControls();
   const r = monoDone; monoDone = null;
-  r?.(i !== null);
+  r?.(i);
 }
+const _monoFr = new THREE.Frustum(), _monoM = new THREE.Matrix4(), _monoS = new THREE.Sphere();
 function updateMonorail(dt, rideDt) {
   if (!monorail || !character) return;
-  const min = is3DWorldPaused() ? 0 : (rideDt * BUS_RIDE_CLOCK_SLOWDOWN) / FREE_ROAM_SEC_PER_MIN; // 버스와 같은 빠르기로 게임 시계가 간다
-  const canAsk = !currentErrand && !flyMode && !jumping && !knockdownState && !isRidingTransit() && !isOnTrainRoof() && !is3DWorldPaused();
-  const yaw0 = monorail.riding ? monorail.heading() : 0;
-  const p = monorail.update(dt, min, character.position, canAsk);
+  const paused = is3DWorldPaused();
+  const onRoof = ridingRoof?.kind === "mono";
+  const canAsk = !currentErrand && !flyMode && !jumping && !knockdownState && !isRidingTransit() && !isOnTrainRoof() && !paused;
+  // 과부하를 줄이려고 차가 화면 안에 있을 때만 왔다갔다하게 한다
+  _monoFr.setFromProjectionMatrix(_monoM.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+  _monoS.center.copy(monorail.car.position);
+  _monoS.radius = 4 * WORLD_SCALE;
+  let mv = null;
+  if (monorail.inside && !paused) {
+    const q = getMoveInput();
+    if (q.mag > 0.05) {
+      const dx = -Math.sin(camYaw) * q.forward + Math.cos(camYaw) * q.right, dz = -Math.cos(camYaw) * q.forward - Math.sin(camYaw) * q.right, l = Math.hypot(dx, dz) || 1;
+      mv = { x: (dx / l) * q.mag, z: (dz / l) * q.mag };
+    }
+  }
+  const yaw0 = monorail.yaw();
+  const p = monorail.update({
+    dt, rdt: rideDt, gameMin: paused ? 0 : (rideDt * BUS_RIDE_CLOCK_SLOWDOWN) / FREE_ROAM_SEC_PER_MIN, // 버스와 같은 빠르기로 게임 시계가 간다
+    pos: character.position, canAsk, seen: _monoFr.intersectsSphere(_monoS), onRoof, paused, mv,
+  });
   if (!p || !monorail.riding) return;
-  camYaw += Math.atan2(Math.sin(monorail.heading() - yaw0), Math.cos(monorail.heading() - yaw0));
-  character.position.set(p.x, p.y + 0.01, p.z);
-  character.rotation.y = monorail.heading();
+  if (monorail.inside) {
+    const d = Math.atan2(Math.sin(monorail.yaw() - yaw0), Math.cos(monorail.yaw() - yaw0));
+    camYaw += d;
+    character.rotation.y += d;
+  }
+  character.position.set(p.x, p.y, p.z);
+  if (p.face !== null) character.rotation.y = p.face;
+  playAction(p.moving ? "Walking" : "Idle_02");
 }
 // 하차벨: 달리는 중이면 다음 정류장에서 내리겠다고 알리고, 이미 정류장에 서 있으면(문 열린 채
 // 정차 중) 바로 내린다. 하차 선택 창이 떠 있는 중에 눌러도 "하차한다"로 친다.
@@ -13623,7 +13662,7 @@ function loadPlaceModelInto(entry) {
     return;
   }
   gltfLoader.load(
-    `${modelPath}?v=${ASSET_VERSION}`,
+    `${modelPath}?v=${ASSET_VERSION}${entry.place.ver || ""}`,
     (gltf) => {
       if (isShared && !sharedPlaceModelCache[modelPath]) sharedPlaceModelCache[modelPath] = gltf.scene.clone(true);
       // 다 받은 모델은 바로 붙이지 않고 줄을 세워 한 프레임에 하나씩 붙인다(동시에 여러 개 받아도 화면이 덜 끊기게)
@@ -16457,6 +16496,7 @@ function triggerJump() {
   }
   if (isRidingTransit()) return; // 버스 안에서는 점프 대신 시점 버튼을 쓴다
   if (currentErrand?.phase === "awaitingDialog") return;
+  jumpFromMono = ridingRoof?.kind === "mono";
   jumping = true;
   jumpVelY = JUMP_VEL;
   jumpAirTime = 0;
@@ -16714,10 +16754,38 @@ const FENCE_COLLIDERS = FENCES.filter((f) => f.a && f.b).map((f) => {
     fortress,
   };
 });
-function blockedByFence(x, z, onlyFortress = false) {
+// 높이가 적힌 난간(모노레일 계단)은 발이 그 바닥 언저리에 있을 때만 막는다
+function fenceOffLevel(f) {
+  if (f.y1 === undefined || !character) return false;
+  const y = character.position.y;
+  return y < f.y1 - 1.6 * WORLD_SCALE || y > f.y2 + 2.6 * WORLD_SCALE;
+}
+// 난간 옆(계단·승강장)에서 밟아도 되는 가장 높은 곳: 난간 살이나 드리운 나뭇가지를 디딤판으로 여겨 올라타지 않게 한다. 난간에서 멀면 null
+const RAIL_WALKS = [];
+let railWalkBox = null;
+function railWalkCap(x, z, refY) {
+  if (!RAIL_WALKS.length) return null;
+  const R0 = 2 * WORLD_SCALE;
+  if (!railWalkBox) {
+    railWalkBox = [Infinity, Infinity, -Infinity, -Infinity];
+    for (const f of RAIL_WALKS) { railWalkBox[0] = Math.min(railWalkBox[0], f.x1, f.x2); railWalkBox[1] = Math.min(railWalkBox[1], f.z1, f.z2); railWalkBox[2] = Math.max(railWalkBox[2], f.x1, f.x2); railWalkBox[3] = Math.max(railWalkBox[3], f.z1, f.z2); }
+  }
+  if (x < railWalkBox[0] - R0 || z < railWalkBox[1] - R0 || x > railWalkBox[2] + R0 || z > railWalkBox[3] + R0) return null;
+  let best = R0, cap = null;
+  for (const f of RAIL_WALKS) {
+    if (refY < f.y1 - 1.6 * WORLD_SCALE) continue;
+    const dx = f.x2 - f.x1, dz = f.z2 - f.z1, t = Math.max(0, Math.min(1, ((x - f.x1) * dx + (z - f.z1) * dz) / (dx * dx + dz * dz || 1)));
+    const d = Math.hypot(x - f.x1 - dx * t, z - f.z1 - dz * t);
+    if (d < best) { best = d; cap = f.ha + (f.hb - f.ha) * t + 1.1 * WORLD_SCALE; }
+  }
+  return cap;
+}
+function blockedByFence(x, z, onlyFortress = false, curX = null, curZ = null) {
   for (const f of FENCE_COLLIDERS) {
-    if (onlyFortress && !f.fortress) continue;
-    if (distToSegment(x, z, f.x1, f.z1, f.x2, f.z2) < f.r) return true;
+    if ((onlyFortress && !f.fortress) || fenceOffLevel(f)) continue;
+    const d = distToSegment(x, z, f.x1, f.z1, f.x2, f.z2);
+    // 높이가 적힌 난간은 다가갈 때만 막는다(점프로 바짝 내려앉아도 떨어져 나올 수 있게)
+    if (d < f.r && !(f.y1 !== undefined && curX !== null && d >= distToSegment(curX, curZ, f.x1, f.z1, f.x2, f.z2))) return true;
   }
   return false;
 }
@@ -16734,10 +16802,10 @@ function segmentsCross(ax, az, bx, bz, cx, cz, dx, dz) {
 // 울타리를 그냥 지나쳐 버렸다. 그래서 "이번 프레임에 지나간 선분"이 울타리를 가로질렀는지도 본다.
 // (프레임이 느린 폰에서는 걸을 때도 그렇게 통과됐다.)
 function fenceHitMoving(curX, curZ, x, z, onlyFortress = false) {
-  if (blockedByFence(x, z, onlyFortress)) return true;
+  if (blockedByFence(x, z, onlyFortress, curX, curZ)) return true;
   if (curX === x && curZ === z) return false;
   for (const f of FENCE_COLLIDERS) {
-    if (onlyFortress && !f.fortress) continue;
+    if ((onlyFortress && !f.fortress) || fenceOffLevel(f)) continue;
     if (segmentsCross(curX, curZ, x, z, f.x1, f.z1, f.x2, f.z2)) return true;
   }
   return false;
@@ -16870,6 +16938,12 @@ function trainRoofSurfaceAt(x, z, refY, activeSlot = null, onlyTrain = null) {
     yaw: tRoof.yaw,
   };
 }
+// 모노레일 지붕: 승강장에서 점프해 올라탄다(refY가 없으면 높이를 따지지 않는다)
+function monoRoofSurfaceAt(x, z, refY) {
+  const r = monorail && !monorail.inside ? monorail.roofAt(x, z) : null;
+  if (!r || (refY != null && ridingRoof?.kind !== "mono" && refY + TERRAIN_STEP_MAX < r.y)) return null;
+  return { ...r, kind: "mono", ref: monorail };
+}
 // 지금 올라탄 기차·차량 지붕 위에 여전히 서 있는지 직접 조회 — 위를 지나는 다리·고가·차량에 가로채이지 않는다
 function currentRoofSurfaceAt(x, z) {
   if (!ridingRoof) return null;
@@ -16879,6 +16953,7 @@ function currentRoofSurfaceAt(x, z) {
   if (ridingRoof.kind === "car") {
     return carRoofSurfaceAt(ridingRoof.ref, x, z, null, true);
   }
+  if (ridingRoof.kind === "mono") return monoRoofSurfaceAt(x, z, null);
   return null;
 }
 function movingVehicleRoofAt(x, z, refY) {
@@ -16889,6 +16964,8 @@ function movingVehicleRoofAt(x, z, refY) {
   }
   const tRoof = trainRoofSurfaceAt(x, z, refY, ridingRoof?.kind === "train" ? ridingRoof.slot : null);
   if (tRoof && (!best || tRoof.y > best.y)) best = tRoof;
+  const mRoof = monoRoofSurfaceAt(x, z, refY);
+  if (mRoof && (!best || mRoof.y > best.y)) best = mRoof;
   return best;
 }
 function applyRoofRideCarry() {
@@ -16903,6 +16980,9 @@ function applyRoofRideCarry() {
     const pose = trainSystem?.getSlotPose(ridingRoof.slot);
     if (!pose || !pose.active || ridingRoof.train?.ridden) { ridingRoof = null; return; }
     vx = pose.x; vy = pose.y; vz = pose.z; vyaw = pose.yaw;
+  } else if (ridingRoof.kind === "mono" && monorail) {
+    const c = monorail.car.position;
+    vx = c.x; vy = c.y; vz = c.z; vyaw = monorail.yaw();
   } else {
     ridingRoof = null;
     return;
@@ -16938,6 +17018,7 @@ function applyRoofRideCarry() {
 }
 function blockedByVehicle(x, z, footRaw) {
   const curY = character ? character.position.y : 0;
+  if (monorail && ridingRoof?.kind !== "mono" && monorail.blocks(x, z, curY)) return true;
   for (const car of cars) {
     if (!car.active || car.type === "moto") continue;
     if (car.type === "bus" && busFlowState?.phase === "riding" && busFlowState.car === car) continue;
@@ -16973,6 +17054,11 @@ let royStairClimb = false;   // 지금 허리 높이 턱을 기어오르는 중�
 function walkBlockedAt(x, z) {
   if (blockedByVehicle(x, z, royFootRaw)) return true;
   if (placeDoorEntries.size && gateCorridorAt(x, z)) return false; // 궁궐 문 통로 안은 턱·문턱에 안 걸린다
+  // 모노레일 옆 계단·승강장: 옆은 난간 선이 막으니 디딤판 챌면에는 걸리지 않게 한다
+  if (character) {
+    const cap = railWalkCap(x, z, character.position.y);
+    if (cap !== null && Math.abs(character.position.y - cap + 1.1 * WORLD_SCALE) < 1.6 * WORLD_SCALE) return false;
+  }
   if (!walkCollision) initWalkCollision();
   // 점프 중에는 발이 이미 떠 있으니 턱 보정을 더하지 않는다(발 높이로만 판단)
   const stepUp = jumping ? 0 : STEP_CLIMB_UP;
@@ -17295,6 +17381,17 @@ function updateMovement(dt) {
         }
       }
     }
+    // 모노레일은 짧아서 그냥 뛰면 지붕을 넘어가 버린다 — 지붕 위에 들어서면 앞으로 나가는 힘을 줄여 내려앉게 한다
+    if (jumping && !jumpFromMono) {
+      const r = monoRoofSurfaceAt(nx, nz, null) || monoRoofSurfaceAt((curX + nx) / 2, (curZ + nz) / 2, null) || monoRoofSurfaceAt(curX, curZ, null);
+      if (r && character.position.y >= r.y - 0.4 * WORLD_SCALE) {
+        jumpLaunchSpeed = 0;
+        const over = !!monoRoofSurfaceAt(curX, curZ, null), k = over ? 0.12 : 1;
+        let tx = curX + (nx - curX) * k, tz = curZ + (nz - curZ) * k;
+        if (!monoRoofSurfaceAt(tx, tz, null)) { tx = over ? curX : (curX + nx) / 2; tz = over ? curZ : (curZ + nz) / 2; }
+        nx = tx; nz = tz;
+      }
+    }
     character.position.x = nx;
     character.position.z = nz;
     character.rotation.y = Math.atan2(moveDirX, moveDirZ);
@@ -17414,7 +17511,8 @@ function walkSurfaceAt(x, z, refY) {
   const base = refY == null ? g : Math.max(refY, g);
   if (glbSurface) {
     // refY(지금 발 높이)가 없는 호출은 지면 기준으로만 한 단 올라설 수 있다고 본다
-    const top = glbSurface.topAt(x, z, base, TERRAIN_STEP_MAX);
+    const cap = railWalkCap(x, z, base);
+    const top = glbSurface.topAt(x, z, cap === null ? base : Math.min(base, cap - TERRAIN_STEP_MAX), TERRAIN_STEP_MAX);
     if (top !== null && top > y) y = top;
   }
   const simpleTop = simpleRailPlatformSurfaceAt(x, z, base);
@@ -17549,7 +17647,7 @@ function wireOrbitControls() {
   canvasEl.addEventListener("pointerdown", (ev) => {
     ev.preventDefault();
     const rect = canvasEl.getBoundingClientRect();
-    const ridingBus = isRidingTransit();
+    const ridingBus = isRidingSeated();
     const isLeftHalf = !ridingBus && ev.clientX < rect.left + rect.width / 2;
     try {
       canvasEl.setPointerCapture(ev.pointerId);
@@ -17608,7 +17706,7 @@ function wireOrbitControls() {
     }
     if (!camPointers.has(ev.pointerId)) return;
     camPointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
-    const ridingBus = isRidingTransit();
+    const ridingBus = isRidingSeated();
     const ridingFp = ridingBus && busViewMode !== "sky";
     if (camPointers.size >= 2) {
       if (ridingFp) return; // 1인칭 탑승 시점에선 핀치 줌 안 함
@@ -17661,7 +17759,7 @@ function wireOrbitControls() {
     "wheel",
     (ev) => {
       ev.preventDefault();
-      if (isRidingTransit() && busViewMode !== "sky") return;
+      if (isRidingSeated() && busViewMode !== "sky") return;
       const distMax = flyMode ? CAM_DIST_FLY_MAX : CAM_DIST_MAX;
       camDistance = Math.min(distMax, Math.max(CAM_DIST_MIN, camDistance + ev.deltaY * 0.012));
     },
@@ -19193,7 +19291,7 @@ function buildCarNetwork() {
     const deck = isDeckRoad(seg) ? bridgeDeckYFn(seg, L) : null;
     // 어린이 보호구역에서는 천천히(시속 30km 느낌), 고속화도로는 조금 빠르게
     const speedFactor = look.kind === "school" ? SCHOOL_SPEED_FACTOR : look.kind === "expressway" ? 1.35 : 1;
-    return { i, pts, cum, L, w, x0, x1, z0, z1, drivable, gapA, gapB, lanes, oneway, deck, speedFactor };
+    return { i, pts, cum, L, w, x0, x1, z0, z1, drivable, gapA, gapB, lanes, oneway, deck, speedFactor, tunnel: !!seg.tunnel };
   });
   // 도로 끝 → 교차로(노드)
   const ends = [];
@@ -19222,6 +19320,9 @@ function buildCarNetwork() {
       }
     }
   });
+  // 지하차도·주차장 램프는 위아래로 다른 길과 겹쳐 지나간다 — 끝 높이가 3m 넘게 다르면 같은 교차로로 묶지 않는다
+  const endY = (e) => { const r = carRoads[e.i]; return (r.deck ? r.deck(e.which === "a" ? 0 : r.L) : vehicleSurfaceY(r.pts[e.which === "a" ? 0 : r.pts.length - 1][0] * WORLD_SCALE, r.pts[e.which === "a" ? 0 : r.pts.length - 1][1] * WORLD_SCALE)) / WORLD_SCALE; };
+  const sameLevel = (a, b) => !(carRoads[a.i].tunnel || carRoads[b.i].tunnel) || Math.abs(endY(a) - endY(b)) < 3;
   carNodes = new Map();
   const used = new Uint8Array(ends.length);
   const join2 = JOIN_RAW * JOIN_RAW;
@@ -19235,7 +19336,7 @@ function buildCarNetwork() {
       if (zl) {
         for (let t = 0; t < zl.length; t++) {
           const m = zl[t];
-          if (!used[m]) { members.push(ends[m]); used[m] = 1; }
+          if (!used[m] && sameLevel(e, ends[m])) { members.push(ends[m]); used[m] = 1; }
         }
       }
     }
@@ -19249,7 +19350,7 @@ function buildCarNetwork() {
           if (used[m]) continue;
           const o = ends[m];
           const ox = o.x - e.x, oz = o.z - e.z;
-          if (ox * ox + oz * oz < join2) { members.push(o); used[m] = 1; }
+          if (ox * ox + oz * oz < join2 && sameLevel(e, o)) { members.push(o); used[m] = 1; }
         }
       }
     }
@@ -20624,9 +20725,9 @@ function updateCars(totalDt) {
       // 단지 안 좁은 길: 길 바로 옆 옹벽·화단 높이가 섞이지 않게 길 가운데선에서 잰다
       const ds = (hl / WORLD_SCALE) * car.dir, at = (sv) => { const q = polyPointAt(onRoad.pts, onRoad.cum, Math.max(0, Math.min(onRoad.L, sv))); return vehicleSurfaceY(q.x * WORLD_SCALE, q.z * WORLD_SCALE); };
       hF = at(car.s + ds); hB = at(car.s - ds);
-    } else if (car.mode === "turn" && car.turn && (carRoads[car.seg]?.town && carRoads[car.turn.next.seg]?.town)) {
+    } else if (car.mode === "turn" && car.turn && carRoads[car.seg] && carRoads[car.turn.next.seg] && (carRoads[car.seg].town || carRoads[car.seg].tunnel) && (carRoads[car.turn.next.seg].town || carRoads[car.turn.next.seg].tunnel)) {
       // 단지 안 갈림길을 돌 때: 모퉁이 화단·담 높이에 걸려 덜컹이지 않게 들어온 길과 나갈 길의 높이를 이어 준다
-      const T = car.turn, yAt = (i, sv) => { const r = carRoads[i], q = polyPointAt(r.pts, r.cum, Math.max(0, Math.min(r.L, sv))); return vehicleSurfaceY(q.x * WORLD_SCALE, q.z * WORLD_SCALE); };
+      const T = car.turn, yAt = (i, sv) => { const r = carRoads[i]; if (r.deck) return r.deck(sv); const q = polyPointAt(r.pts, r.cum, Math.max(0, Math.min(r.L, sv))); return vehicleSurfaceY(q.x * WORLD_SCALE, q.z * WORLD_SCALE); };
       if (T.y0 === undefined) { T.y0 = yAt(car.seg, car.s); T.y1 = yAt(T.next.seg, T.next.s); }
       const d0 = Math.hypot(car.x - T.p0.x, car.z - T.p0.z), d1 = Math.hypot(car.x - T.p1.x, car.z - T.p1.z), k = d0 / (d0 + d1 || 1);
       const y = T.y0 + (T.y1 - T.y0) * k, g = ((T.y1 - T.y0) / Math.max(T.len, 0.1)) * hl;
@@ -26039,7 +26140,7 @@ async function initNeighborhood3D() {
     preloadCharacter().catch(() => {}); // 실패는 loadCharacter에서 다시 드러난다
     await buildStaticScene();
     // [임시 디버그 — GLB 지형 실험 끝나면 지울 것] 브라우저 콘솔에서 바로 scene·camera를 들여다보려고
-    window.__nbDebug = { rawTerrainY,
+    window.__nbDebug = { getCars: () => cars, getCarRoads: () => carRoads, getCarNodes: () => carNodes, rawTerrainY,
       // 뒤에서 이어 만드는 것(먼 땅·먼 도로)이 얼마나 남았는지 · 점검용으로 한꺼번에 끝내기
       getLoadState: () => ({ terrain: terrainCells.filter((c) => c.state !== 2).length, roads: farStaticCells.size, characters: charQueue ? charQueue.length : 0 }),
       rushLoading: () => { bgRush = true; },
