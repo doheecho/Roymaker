@@ -46,6 +46,17 @@ def rims():
                     kd = 'wire' if n in ('hill', 'sch', 'ew') or PR.contains(g.representative_point()) else 'urail' if n in ('station',) else 'brail'
                     fence([tuple(p) for p in A[i:j + 1]], kd, 1.8 if kd == 'wire' else 1.05, '#3f7a58' if kd == 'wire' else None, h[i:j + 1], .07); i = j
                 i += 1
+_fence0 = fence; GAPS = [((-472.9, -819.4), 3.5)]          # 모노레일 신당현대아파트역 다리가 길과 만나는 자리는 난간을 비운다
+def fence(P, m, h, col=None, H=None, post=.08, every=1):
+    if not any(LineString(P).distance(Point(c)) < r for c, r in GAPS): return _fence0(P, m, h, col, H, post, every)
+    H = ys(P) if H is None else H; L = LineString(P); at = [0.]
+    for a, b in zip(P, P[1:]): at.append(at[-1] + dist(a, b))
+    t = np.unique(np.r_[at, np.arange(0, L.length, .5), L.length]); run = []
+    for v in [*t, None]:
+        p = None if v is None else L.interpolate(v)
+        if p is not None and all(p.distance(Point(c)) >= r for c, r in GAPS): run.append(((p.x, p.y), float(np.interp(v, at, H)))); continue
+        if len(run) > 1: k = [q for i, q in enumerate(run) if i % 6 == 0 or i == len(run) - 1]; _fence0([q[0] for q in k], m, h, col, [q[1] for q in k], post, every)
+        run = []
 rims()
 def side(r, off, s0, s1, st=3): L = shapely.ops.substring(r.line, s0, s1).parallel_offset(abs(off), 'left' if off > 0 else 'right'); return [tuple(p) for p in along(L, st)]
 def edgew(r, blk, off, s0, s1, m, h, dy=.02, col=None):   # 길가를 따라 blk 쪽에 난간

@@ -37,7 +37,7 @@ if __name__ == '__main__':
             rd.append(f'  {{ a: {pr(a)}, b: {pr(b_)}, width: {r.w:g}, curve: {pr(k)}, sidewalk: {r.sw:g}, {r.ex}lanes: {r.lanes}{f} }}, {tag} {r.name}')
     edit('ROAD_SEGMENTS', lambda l: None if tag in l or any(o in l for o in old) else l, rd)
     pl = lambda i, name, g, x, z, y, sc=S, ty='아파트', ex='', rot=0: f'  {{ id: {i}, name: "{name}", floors: 1, type: "{ty}", x: {r1(x)}, z: {r1(z)}, y: {round(y - ground_at(round(x, 1), round(z, 1)), 2):g}, {ex}model: "models/{g}.glb", rotationDeg: {rot:g}, scaleRatio: {round(sc, 4):g}, terrain: "baked" }}, {tag}'
-    add = [pl(ID0 + i, '신당현대 종합상가' if k == 'sg' else f'신당현대아파트 {k}동', f'place_신당현대{"상가" if k == "sg" else k}', *PL[k], BASE0[k] + .02, S, ty='상가' if k == 'sg' else '아파트') for i, k in enumerate(BB)] + [pl(ID0 + 11, '신당현대아파트', 'place_신당현대단지', OX, OZ, 0, ex='noLabel: true, '), pl(ID0 + 12, '금호중학교', 'place_금호중학교', -505, -665, 0, ty='학교')]
+    add = [pl(ID0 + i, '신당현대 종합상가' if k == 'sg' else f'신당현대아파트 {k}동', f'place_신당현대{"상가" if k == "sg" else k}', *PL[k], BASE0[k] + .02, S, ty='상가' if k == 'sg' else '아파트') for i, k in enumerate(BB)] + [pl(ID0 + 11, '신당현대아파트', 'place_신당현대단지', OX, OZ, 0, ex='noLabel: true, ver: "b", '), pl(ID0 + 12, '금호중학교', 'place_금호중학교', -505, -665, 0, ty='학교')]
     ids = {re.search(r'id: (\d+)', l)[1] for l in add}
     for l in s.split(nl):
         q = re.match(r'\s*\{ id: (\d+), name: "([^"]*)"', l)

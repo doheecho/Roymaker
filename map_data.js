@@ -230,7 +230,7 @@ export const PLACES = [
   { id: 446, name: "", floors: 1, type: "버스정류장", x: 809.5, z: -2351.2, model: "models/asset_버스정류장.glb", rotationDeg: 86.3, stopId: "04107" },
   { id: 447, name: "", floors: 1, type: "버스정류장", x: 518.2, z: -2206.9, model: "models/asset_버스정류장.glb", rotationDeg: -11.5, stopId: "04273" },
   { id: 448, name: "", floors: 1, type: "버스정류장", x: 49, z: -2302.8, model: "models/asset_버스정류장.glb", rotationDeg: -11.6, stopId: "04304" },
-  { id: 449, name: "", floors: 1, type: "버스정류장", x: -110.4, z: -2165.9, model: "models/asset_버스정류장.glb", rotationDeg: 91.9, stopId: "02257" },
+  { id: 449, name: "", floors: 1, type: "버스정류장", x: -122.2, z: -2167.1, model: "models/asset_버스정류장.glb", rotationDeg: 91.9, stopId: "02257" },
   { id: 450, name: "", floors: 1, type: "버스정류장", x: 950.9, z: 740.5, model: "models/asset_버스정류장.glb", rotationDeg: 37.5, stopId: "04142" },
   { id: 451, name: "", floors: 1, type: "버스정류장", x: 859.2, z: 848.7, model: "models/asset_버스정류장.glb", rotationDeg: -144.8, stopId: "04141" },
   { id: 452, name: "", floors: 1, type: "버스정류장", x: 368, z: 1146.6, model: "models/asset_버스정류장.glb", rotationDeg: -168.2, stopId: "04159" },
@@ -262,9 +262,6 @@ export const PLACES = [
   { id: 478, name: "", floors: 1, type: "버스정류장", x: -51.4, z: 8367.9, model: "models/asset_버스정류장.glb", rotationDeg: -69.5, stopId: "22014" },
   { id: 479, name: "", floors: 15, type: "아파트", x: 1316.1, z: -737.7, model: "models/place_금돈옥.glb", rotationDeg: 3.8, scaleRatio: 1.3 },
   { id: 514, name: "새 건물", floors: 15, type: "아파트", x: 681.6, z: -1790.7, model: "models/place_센트라스129.glb", rotationDeg: -18.9, scaleRatio: 1.5 },
-  { id: 515, name: "새 건물", floors: 15, type: "아파트", x: -14.1, z: -2160.4, model: "models/place_센트라스101.glb", rotationDeg: -0.1, scaleRatio: 1.5 },
-  { id: 516, name: "새 건물", floors: 15, type: "아파트", x: 51.6, z: -1901.7, model: "models/place_센트라스127.glb", rotationDeg: -1.9, scaleRatio: 1.5 },
-  { id: 517, name: "새 건물", floors: 15, type: "아파트", x: 29.3, z: -1983.2, model: "models/place_왕십리교회.glb", rotationDeg: -17.7, scaleRatio: 1.5 },
   { id: 518, name: "새 건물", floors: 15, type: "아파트", x: -338.4, z: -1996.6, model: "models/place_황학아크로타워.glb", rotationDeg: 11.2, scaleRatio: 1.5 },
   { id: 519, name: "신당역하나은행", floors: 15, type: "아파트", x: -363.9, z: -1863.9, model: "models/place_신당역하나은행.glb", rotationDeg: -11.9, scaleRatio: 1.5 },
   { id: 520, name: "새 건물", floors: 15, type: "아파트", x: -175.9, z: -1673.3, model: "models/place_성동고등학교.glb", rotationDeg: 0.4, scaleRatio: 1.3 },
@@ -637,7 +634,7 @@ export const PLACES = [
   { id: 1320, name: "", floors: 1, type: "버스정류장", x: -195.5, z: -3044.2, model: "models/asset_버스정류장.glb", rotationDeg: -9.3, stopId: "01292" },
   { id: 1321, name: "", floors: 1, type: "버스정류장", x: -131, z: -2843.1, model: "models/asset_버스정류장.glb", rotationDeg: 91.9, stopId: "02277" },
   { id: 1322, name: "", floors: 1, type: "버스정류장", x: -95.9, z: -2690.9, model: "models/asset_버스정류장.glb", rotationDeg: -88.1, stopId: "04295" },
-  { id: 1323, name: "", floors: 1, type: "버스정류장", x: -76.1, z: -2095.7, model: "models/asset_버스정류장.glb", rotationDeg: -88.1, stopId: "04104" },
+  { id: 1323, name: "", floors: 1, type: "버스정류장", x: -85.1, z: -2097.5, model: "models/asset_버스정류장.glb", rotationDeg: -88.1, stopId: "04104" },
   { id: 1324, name: "", floors: 1, type: "버스정류장", x: 45.7, z: -2272.9, model: "models/asset_버스정류장.glb", rotationDeg: 168.4, stopId: "041008" },
   { id: 1325, name: "서울풍물시장", floors: 15, type: "아파트", x: 146.1, z: -3183.3, model: "models/place_풍물시장.glb", scaleRatio: 1.5 },
   { id: 1326, name: "", floors: 1, type: "버스정류장", x: -114.8, z: -3432.8, model: "models/asset_버스정류장.glb", rotationDeg: -88.4, stopId: "06774" },
@@ -2223,8 +2220,10 @@ export const PLACES = [
   { id: 2968, name: "신당현대아파트 9동", floors: 1, type: "아파트", x: -359, z: -817.3, y: 0.92, model: "models/place_신당현대9.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [신당현대]
   { id: 2969, name: "신당현대아파트 10동", floors: 1, type: "아파트", x: -269.5, z: -842.6, y: 2.64, model: "models/place_신당현대10.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [신당현대]
   { id: 2970, name: "신당현대 종합상가", floors: 1, type: "상가", x: -559.7, z: -970.7, y: 0.92, model: "models/place_신당현대상가.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [신당현대]
-  { id: 2971, name: "신당현대아파트", floors: 1, type: "아파트", x: -350, z: -860, y: 4.8, noLabel: true, model: "models/place_신당현대단지.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [신당현대]
+  { id: 2971, name: "신당현대아파트", floors: 1, type: "아파트", x: -350, z: -860, y: 4.8, noLabel: true, ver: "b", model: "models/place_신당현대단지.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [신당현대]
   { id: 2972, name: "금호중학교", floors: 1, type: "학교", x: -505, z: -665, y: -6.4, model: "models/place_금호중학교.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [신당현대]
+  { id: 2983, name: "논골 경사로 잔디", floors: 1, type: "공원", x: 116, z: -62, y: -1.34, noLabel: true, model: "models/place_논골경사로잔디.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [잔디]
+  { id: 2984, name: "시점 승강장 잔디", floors: 1, type: "공원", x: -490, z: -860, y: 25.41, noLabel: true, model: "models/place_시점승강장잔디.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [잔디]
   { id: 2980, name: "대현산배수지공원 북쪽", floors: 1, type: "공원", x: -320, z: -540, y: -19.4, noLabel: true, model: "models/place_대현산배수지공원북.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [대현산]
   { id: 2981, name: "대현산배수지공원 남쪽", floors: 1, type: "공원", x: -420, z: -190, y: -17, noLabel: true, model: "models/place_대현산배수지공원남.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [대현산]
   { id: 2982, name: "대현산배수지공원 모노레일", floors: 1, type: "공원", x: -460, z: -785, y: 6.27, noLabel: true, model: "models/place_대현산모노레일.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [대현산]
@@ -2241,6 +2240,24 @@ export const PLACES = [
   { id: 3020, name: "서울숲삼부 단지", floors: 1, type: "아파트", x: 1800, z: -950, y: 40.62, noLabel: true, model: "models/place_서울숲삼부단지.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [서울숲삼부]
   { id: 3021, name: "왕십리로 상가", floors: 1, type: "상가", x: 1800, z: -950, y: 40.62, noLabel: true, model: "models/place_왕십리로상가.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [서울숲삼부]
   { id: 3022, name: "왕십리로 상가 간판", floors: 1, type: "기타", x: 1800, z: -950, y: 40.62, noLabel: true, model: "models/place_왕십리로상가간판.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [서울숲삼부]
+  { id: 2982, name: "대현산배수지공원 모노레일", floors: 1, type: "공원", x: -460, z: -785, y: 6.23, noLabel: true, model: "models/place_대현산모노레일.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", ver: "b" }, // [대현산]
+  { id: 3000, name: "센트라스 101동", floors: 1, type: "아파트", x: -34.2, z: -2090.7, y: 0.92, model: "models/place_센트라스101.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [센트라스]
+  { id: 3001, name: "센트라스 102동", floors: 1, type: "아파트", x: -33.8, z: -2162.9, y: 0.92, model: "models/place_센트라스102.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [센트라스]
+  { id: 3002, name: "센트라스 103동", floors: 1, type: "아파트", x: -35.1, z: -2236.6, y: 0.92, model: "models/place_센트라스103.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [센트라스]
+  { id: 3003, name: "센트라스 104동", floors: 1, type: "아파트", x: 112.8, z: -1990.4, y: 0.92, model: "models/place_센트라스104.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [센트라스]
+  { id: 3004, name: "센트라스 105동", floors: 1, type: "아파트", x: 84, z: -2128.2, y: 0.92, model: "models/place_센트라스105.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [센트라스]
+  { id: 3005, name: "센트라스 106동", floors: 1, type: "아파트", x: 74.6, z: -2211.8, y: 0.74, model: "models/place_센트라스106.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [센트라스]
+  { id: 3006, name: "센트라스 107동", floors: 1, type: "아파트", x: 175.6, z: -1959.2, y: 1.13, model: "models/place_센트라스107.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [센트라스]
+  { id: 3007, name: "센트라스 108동", floors: 1, type: "아파트", x: 153.2, z: -2046.9, y: 0.92, model: "models/place_센트라스108.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [센트라스]
+  { id: 3008, name: "센트라스 109동", floors: 1, type: "아파트", x: 174.8, z: -2120.5, y: 2.81, model: "models/place_센트라스109.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [센트라스]
+  { id: 3009, name: "센트라스 110동", floors: 1, type: "아파트", x: 172.3, z: -2201.1, y: 3.06, model: "models/place_센트라스110.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [센트라스]
+  { id: 3010, name: "센트라스 127동", floors: 1, type: "아파트", x: -39.2, z: -1910, y: 7.35, model: "models/place_센트라스127.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [센트라스]
+  { id: 3011, name: "센트라스 128동", floors: 1, type: "아파트", x: 51.8, z: -1890.9, y: 6.64, model: "models/place_센트라스128.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [센트라스]
+  { id: 3012, name: "센트라스 131동", floors: 1, type: "아파트", x: 133.5, z: -1883.2, y: 4.03, model: "models/place_센트라스131.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [센트라스]
+  { id: 3013, name: "센트라스 상가", floors: 1, type: "기타", x: 65, z: -2090, y: 34.26, noLabel: true, model: "models/place_센트라스상가.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [센트라스]
+  { id: 3014, name: "센트라스 서쪽 단지", floors: 1, type: "아파트", x: 65, z: -2090, y: 34.26, noLabel: true, model: "models/place_센트라스단지.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [센트라스]
+  { id: 3015, name: "센트라스 상가 간판", floors: 1, type: "기타", x: 65, z: -2090, y: 34.26, noLabel: true, model: "models/place_센트라스간판.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [센트라스]
+  { id: 517, name: "왕십리교회", floors: 1, type: "교회", x: 0.6, z: -1997.4, y: 0.7, model: "models/place_왕십리교회.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [센트라스]
 ];
 
 // 2026-11-21 갱신: 금호파크힐스 단지 주변(위 네 상수로 폭을 정하던 구간 중 old raw 기준
@@ -2390,8 +2407,6 @@ export const ROAD_SEGMENTS = [
   { a: [3, -1579.2], b: [-26.1, -1725.6], width: 25, curve: [31.7, -1655.2], sidewalk: 10, lanes: 6 },
   { a: [-26.1, -1725.6], b: [-32.9, -1740], width: 25, sidewalk: 10, lanes: 6 },
   { a: [-32.9, -1740], b: [-82.7, -1846.1], width: 25, sidewalk: 10, lanes: 6 },
-  { a: [-82.7, -1846.1], b: [-86.4, -1955.5], width: 25, sidewalk: 10, lanes: 6 },
-  { a: [-92.4, -2134.2], b: [-98.4, -2318], width: 25, sidewalk: 10, lanes: 6 },
   { a: [251.4, -1826.7], b: [220.6, -1828.5], width: 25, sidewalk: 15, lanes: 6 },
   { a: [251.4, -1826.7], b: [434.2, -1800], width: 25, curve: [352.3, -1822.5], sidewalk: 15, lanes: 6 },
   { a: [434.2, -1800], b: [553.9, -1766.2], width: 25, curve: [495.2, -1784.7], sidewalk: 15, lanes: 6 },
@@ -12768,7 +12783,7 @@ export const ROAD_SEGMENTS = [
   { a: [-1679, 257.4], b: [-1695.3, 232.3], width: 13, sidewalk: 4, lanes: 2 },
   { a: [-271.8, -1802.4], b: [-252.1, -1886.1], width: 13, sidewalk: 4, lanes: 2 },
   { a: [-132.8, -2138.1], b: [-132.8, -2138.1], width: 13, sidewalk: 4, lanes: 2 },
-  { a: [-132.8, -2138.1], b: [-92.4, -2134.2], width: 13, sidewalk: 4, lanes: 2 },
+  { a: [-132.8, -2138.1], b: [-102.6, -2134.4], width: 13, sidewalk: 4, lanes: 2 },
   { a: [-1044.3, 1915.7], b: [-1017.6, 2112.3], width: 13, sidewalk: 4, lanes: 2 },
   { a: [-1017.6, 2112.3], b: [-998.2, 2186.2], width: 13, sidewalk: 4, lanes: 2 },
   { a: [-998.2, 2186.2], b: [-942.7, 2289.5], width: 13, sidewalk: 4, lanes: 2 },
@@ -13587,9 +13602,6 @@ export const ROAD_SEGMENTS = [
   { a: [-14, -1200.6], b: [7.8, -1302.8], width: 25, curve: [7, -1251.7], sidewalk: 10, lanes: 6 },
   { a: [7.8, -1302.8], b: [-9.1, -1400.4], width: 25, curve: [8.6, -1351.6], sidewalk: 10, lanes: 6 },
   { a: [225, -2495.6], b: [221.1, -1897.9], width: 10, sidewalk: 5 },
-  { a: [-86.4, -1955.5], b: [32.1, -1950.8], width: 15, sidewalk: 5 },
-  { a: [-86.4, -1955.5], b: [-92.4, -2134.2], width: 25, sidewalk: 10, lanes: 6 },
-  { a: [32.1, -1950.8], b: [221.1, -1897.9], width: 15, sidewalk: 5 },
   { a: [221.1, -1897.9], b: [220.6, -1828.5], width: 10, sidewalk: 5 },
   { a: [221.1, -1897.9], b: [457.6, -1884.2], width: 15, sidewalk: 5 },
   { a: [457.6, -1884.2], b: [547.4, -1869.4], width: 15, curve: [504.6, -1883.1], sidewalk: 5 },
@@ -14025,6 +14037,15 @@ export const ROAD_SEGMENTS = [
   { a: [1241.6, -1212.7], b: [1441.5, -1057.2], width: 13, sidewalk: 4, lanes: 2 }, // [서울숲삼부] 고산자로 옆길로
   { a: [1870, -1174.7], b: [1854.3, -1271.3], width: 24, sidewalk: 3, lanes: 5 }, // [서울숲삼부] 왕십리광장로 북
   { a: [1854.3, -1271.3], b: [1869.8, -1408.9], width: 24, sidewalk: 3, lanes: 5 }, // [서울숲삼부] 왕십리광장로 북
+  { a: [-98.4, -2318], b: [-104.5, -2236.2], width: 25, curve: [-104.7, -2271.7], sidewalk: 10, lanes: 6, crosswalkB: false, signalB: false }, // [센트라스] 난계로 북
+  { a: [-104.5, -2236.2], b: [-102.6, -2134.4], width: 25, curve: [-104.3, -2200.7], sidewalk: 10, lanes: 6, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [센트라스] 난계로 북
+  { a: [-102.6, -2134.4], b: [-100.4, -2024.4], width: 25, curve: [-101.2, -2050.7], sidewalk: 10, lanes: 6, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [센트라스] 난계로 가운데
+  { a: [-100.4, -2024.4], b: [-98.5, -1962], width: 25, curve: [-99.6, -1998.1], sidewalk: 10, lanes: 6, crosswalkA: false, signalA: false }, // [센트라스] 난계로 가운데
+  { a: [-98.5, -1962], b: [-94.9, -1898.1], width: 25, curve: [-97.1, -1919.1], sidewalk: 10, lanes: 6, crosswalkB: false, signalB: false }, // [센트라스] 난계로 남
+  { a: [-94.9, -1898.1], b: [-82.7, -1846.1], width: 25, curve: [-92.6, -1877], sidewalk: 10, lanes: 6, crosswalkA: false, signalA: false }, // [센트라스] 난계로 남
+  { a: [-98.5, -1962], b: [32.1, -1950.8], width: 15, curve: [-34.5, -1961.5], sidewalk: 5, lanes: 2, signalB: false }, // [센트라스] 센트라스 연결도로 서
+  { a: [32.1, -1950.8], b: [127.8, -1924.2], width: 15, curve: [97.5, -1932.6], sidewalk: 5, lanes: 2, signalA: false, crosswalkB: false, signalB: false }, // [센트라스] 센트라스 연결도로 동
+  { a: [127.8, -1924.2], b: [221.1, -1897.9], width: 15, curve: [158.2, -1915.8], sidewalk: 5, lanes: 2, crosswalkA: false, signalA: false }, // [센트라스] 센트라스 연결도로 동
 ];
 
 // ── 가로수(TREES) ──
@@ -15815,6 +15836,8 @@ export const FILL_ZONES = [
   { name: "서울숲삼부 블록", style: "empty", pts: [[1618.8, -1138.1], [1582.6, -1131.6], [1581.8, -1130.5], [1645.7, -1034.4], [1711.1, -946.4], [1764.8, -867.5], [1771.1, -862.1], [1793.1, -830.3], [1809.1, -810.4], [1835.6, -782.3], [1853.3, -768.3], [1873.3, -755.6], [1899.3, -740.8], [1939.7, -720.8], [1986.9, -700.2], [1992, -701.6], [1989.9, -719.3], [1978.2, -779.7], [1959.3, -853.3], [1960, -863.7], [1945.3, -884.3], [1936.4, -900.2], [1918.2, -958.2], [1910.7, -1000.4], [1904.5, -1054.5], [1896.4, -1074.4], [1879.5, -1104.8], [1877.9, -1104.7], [1878, -1102.4], [1864.6, -1100.3], [1860.6, -1125.5], [1869.9, -1127.9], [1864.3, -1152]] }, // [서울숲삼부]
   { name: "왕십리역 북쪽 광장", style: "empty", pts: [[1838, -1291], [1790, -1297], [1744.5, -1290], [1729.5, -1262], [1730, -1240], [1741, -1222], [1736.4, -1189.1], [1850.7, -1195.6], [1839.3, -1268.9], [1840, -1280.3]] }, // [서울숲삼부]
   { name: "왕십리광장로 갈림길", style: "empty", pts: [[1899, -1078], [1916, -1079], [1932, -1044], [1943, -976], [1958, -976], [2036, -704], [2041, -655], [2024, -628], [1978, -640], [1950, -668], [1990, -712], [1960, -850], [1930, -930], [1908, -1010]] }, // [서울숲삼부]
+  { name: "센트라스 서쪽", style: "empty", pts: [[-76, -1974.5], [-14.8, -1969.7], [34.3, -1963.1], [210.6, -1914.6], [212.8, -2235.9], [-78.2, -2295.3], [-80.9, -2269.2], [-82, -2236.2], [-78.6, -2051.6]] }, // [센트라스]
+  { name: "센트라스 서쪽", style: "empty", pts: [[-74.5, -1948.8], [-75.4, -1947.2], [-72.1, -1897.2], [-65.8, -1868.2], [-62, -1864.5], [209.1, -1848.7], [210.7, -1849.8], [211, -1886.6], [210, -1888.1], [29.4, -1938.6], [-17.3, -1944.8]] }, // [센트라스]
 ];
 
 // ── 바닥 구역: 이 다각형 안은 바닥 재질이 바뀐다 ──────────────────────

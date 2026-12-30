@@ -313,7 +313,7 @@
  },
  "models/asset_모노레일차량.glb": {
   "file": "img/skyview/asset_모노레일차량.webp",
-  "hash": "cfe6d91b38",
+  "hash": "000f40c712",
   "minX": -1.154,
   "minZ": -2.08,
   "width": 2.333,
@@ -2927,6 +2927,14 @@
   "width": 171.781,
   "depth": 155.9
  },
+ "models/place_논골경사로잔디.glb": {
+  "file": "img/skyview/place_논골경사로잔디.webp",
+  "hash": "365e9da13f",
+  "minX": -15.946,
+  "minZ": -41.266,
+  "width": 24.786,
+  "depth": 164.103
+ },
  "models/place_논골상가.glb": {
   "file": "img/skyview/place_논골상가.webp",
   "hash": "39aec3f539",
@@ -2961,7 +2969,7 @@
  },
  "models/place_대현산모노레일.glb": {
   "file": "img/skyview/place_대현산모노레일.webp",
-  "hash": "f30de22673",
+  "hash": "a416d37de2",
   "minX": -38.987,
   "minZ": -40.847,
   "width": 81.396,
@@ -3689,19 +3697,99 @@
  },
  "models/place_센트라스101.glb": {
   "file": "img/skyview/place_센트라스101.webp",
-  "hash": "31ea02bcf2",
-  "minX": -40.707,
-  "minZ": -83.215,
-  "width": 91.4,
-  "depth": 164.605
+  "hash": "babe187314",
+  "minX": -23.809,
+  "minZ": -17.049,
+  "width": 47.667,
+  "depth": 32
+ },
+ "models/place_센트라스102.glb": {
+  "file": "img/skyview/place_센트라스102.webp",
+  "hash": "ad22a446f3",
+  "minX": -24.827,
+  "minZ": -17.049,
+  "width": 49.667,
+  "depth": 32
+ },
+ "models/place_센트라스103.glb": {
+  "file": "img/skyview/place_센트라스103.webp",
+  "hash": "21c41113eb",
+  "minX": -24.827,
+  "minZ": -17.714,
+  "width": 49.667,
+  "depth": 33.25
+ },
+ "models/place_센트라스104.glb": {
+  "file": "img/skyview/place_센트라스104.webp",
+  "hash": "a3641ce6b4",
+  "minX": -11.042,
+  "minZ": -10.585,
+  "width": 22.167,
+  "depth": 16.5
+ },
+ "models/place_센트라스105.glb": {
+  "file": "img/skyview/place_센트라스105.webp",
+  "hash": "52b3926abc",
+  "minX": -20.843,
+  "minZ": -13.439,
+  "width": 42.167,
+  "depth": 28.25
+ },
+ "models/place_센트라스106.glb": {
+  "file": "img/skyview/place_센트라스106.webp",
+  "hash": "8230eea3e5",
+  "minX": -29.433,
+  "minZ": -30.548,
+  "width": 57.083,
+  "depth": 62.5
+ },
+ "models/place_센트라스107.glb": {
+  "file": "img/skyview/place_센트라스107.webp",
+  "hash": "4255de2215",
+  "minX": -29.076,
+  "minZ": -17.961,
+  "width": 40.25,
+  "depth": 36
+ },
+ "models/place_센트라스108.glb": {
+  "file": "img/skyview/place_센트라스108.webp",
+  "hash": "de5ebb6b7a",
+  "minX": -14.513,
+  "minZ": -18.66,
+  "width": 40.167,
+  "depth": 37.083
+ },
+ "models/place_센트라스109.glb": {
+  "file": "img/skyview/place_센트라스109.webp",
+  "hash": "35b60d3ab5",
+  "minX": -27.456,
+  "minZ": -18.039,
+  "width": 39.083,
+  "depth": 38.917
+ },
+ "models/place_센트라스110.glb": {
+  "file": "img/skyview/place_센트라스110.webp",
+  "hash": "1083c14882",
+  "minX": -26.143,
+  "minZ": -18.109,
+  "width": 40.25,
+  "depth": 42.25
  },
  "models/place_센트라스127.glb": {
   "file": "img/skyview/place_센트라스127.webp",
-  "hash": "9793c12e54",
-  "minX": -76.627,
-  "minZ": -30.553,
-  "width": 190.401,
-  "depth": 62.475
+  "hash": "d3874bd278",
+  "minX": -18.786,
+  "minZ": -21.835,
+  "width": 38.25,
+  "depth": 38.833
+ },
+ "models/place_센트라스128.glb": {
+  "file": "img/skyview/place_센트라스128.webp",
+  "hash": "ad56d6954a",
+  "minX": -18.586,
+  "minZ": -20.74,
+  "width": 37.25,
+  "depth": 36.75
  },
  "models/place_센트라스129.glb": {
   "file": "img/skyview/place_센트라스129.webp",
@@ -3711,6 +3799,14 @@
   "width": 146.612,
   "depth": 67.579
  },
+ "models/place_센트라스131.glb": {
+  "file": "img/skyview/place_센트라스131.webp",
+  "hash": "3ede7cf3ce",
+  "minX": -16.422,
+  "minZ": -13.034,
+  "width": 32.667,
+  "depth": 23.25
+ },
  "models/place_센트라스153타워.glb": {
   "file": "img/skyview/place_센트라스153타워.webp",
   "hash": "b4e2be2a1a",
@@ -3718,6 +3814,30 @@
   "minZ": -19.951,
   "width": 133.089,
   "depth": 41.417
+ },
+ "models/place_센트라스간판.glb": {
+  "file": "img/skyview/place_센트라스간판.webp",
+  "hash": "d7e4078aeb",
+  "minX": -90.971,
+  "minZ": -123.023,
+  "width": 174.046,
+  "depth": 267.335
+ },
+ "models/place_센트라스단지.glb": {
+  "file": "img/skyview/place_센트라스단지.webp",
+  "hash": "c9c2545f04",
+  "minX": -94.223,
+  "minZ": -131.844,
+  "width": 189.522,
+  "depth": 286.522
+ },
+ "models/place_센트라스상가.glb": {
+  "file": "img/skyview/place_센트라스상가.webp",
+  "hash": "8a949c001a",
+  "minX": -92.054,
+  "minZ": -123.082,
+  "width": 175.726,
+  "depth": 268.305
  },
  "models/place_숭례문.glb": {
   "file": "img/skyview/place_숭례문.webp",
@@ -3742,6 +3862,14 @@
   "minZ": -9.131,
   "width": 57.667,
   "depth": 23
+ },
+ "models/place_시점승강장잔디.glb": {
+  "file": "img/skyview/place_시점승강장잔디.webp",
+  "hash": "cf69d9a712",
+  "minX": -21.394,
+  "minZ": -4.727,
+  "width": 39.5,
+  "depth": 26.667
  },
  "models/place_신금호교회블록.glb": {
   "file": "img/skyview/place_신금호교회블록.webp",
@@ -4289,7 +4417,7 @@
  },
  "models/place_신당현대단지.glb": {
   "file": "img/skyview/place_신당현대단지.webp",
-  "hash": "49418ba5a1",
+  "hash": "51d261950a",
   "minX": -246.154,
   "minZ": -161.166,
   "width": 426.03,
