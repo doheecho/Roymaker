@@ -4295,37 +4295,61 @@
   "width": 165.211,
   "depth": 428.655
  },
+ "models/place_왕십리자이101.glb": {
+  "file": "img/skyview/place_왕십리자이101.webp",
+  "hash": "5ec1a0448d",
+  "minX": -30.008,
+  "minZ": -14.124,
+  "width": 56.083,
+  "depth": 32.417
+ },
+ "models/place_왕십리자이102.glb": {
+  "file": "img/skyview/place_왕십리자이102.webp",
+  "hash": "b301892e19",
+  "minX": -24.371,
+  "minZ": -13.736,
+  "width": 48.333,
+  "depth": 29.417
+ },
  "models/place_왕십리자이103.glb": {
   "file": "img/skyview/place_왕십리자이103.webp",
-  "hash": "927b1e8c96",
-  "minX": -25.21,
-  "minZ": -14.209,
-  "width": 50,
-  "depth": 29
+  "hash": "43cb1aec48",
+  "minX": -24.572,
+  "minZ": -13.85,
+  "width": 48.667,
+  "depth": 28.25
+ },
+ "models/place_왕십리자이104.glb": {
+  "file": "img/skyview/place_왕십리자이104.webp",
+  "hash": "cfa4fa0d94",
+  "minX": -22.716,
+  "minZ": -13.063,
+  "width": 46.833,
+  "depth": 26.667
  },
  "models/place_왕십리자이105.glb": {
   "file": "img/skyview/place_왕십리자이105.webp",
-  "hash": "4fe97dcf71",
-  "minX": -22.72,
-  "minZ": -18.02,
-  "width": 45.5,
-  "depth": 33.5
+  "hash": "96e11fe21b",
+  "minX": -20.796,
+  "minZ": -16.494,
+  "width": 41.667,
+  "depth": 30.667
  },
  "models/place_왕십리자이106.glb": {
   "file": "img/skyview/place_왕십리자이106.webp",
-  "hash": "9a1ef03b44",
-  "minX": -21.96,
-  "minZ": -17.91,
-  "width": 44,
-  "depth": 34
+  "hash": "85c9b5d134",
+  "minX": -17.744,
+  "minZ": -14.472,
+  "width": 35.5,
+  "depth": 27.417
  },
  "models/place_왕십리자이107.glb": {
   "file": "img/skyview/place_왕십리자이107.webp",
-  "hash": "635fc90d21",
-  "minX": -20.962,
-  "minZ": -23.303,
-  "width": 53.25,
-  "depth": 31.667
+  "hash": "4db65e9a81",
+  "minX": -21.8,
+  "minZ": -24.236,
+  "width": 55.417,
+  "depth": 32.917
  },
  "models/place_왕십리자이_01.glb": {
   "file": "img/skyview/place_왕십리자이_01.webp",
@@ -4382,6 +4406,30 @@
   "minZ": -13.496,
   "width": 69.996,
   "depth": 23.514
+ },
+ "models/place_왕십리자이간판.glb": {
+  "file": "img/skyview/place_왕십리자이간판.webp",
+  "hash": "bb923f0acd",
+  "minX": -83.697,
+  "minZ": -149.653,
+  "width": 137.799,
+  "depth": 278.498
+ },
+ "models/place_왕십리자이단지.glb": {
+  "file": "img/skyview/place_왕십리자이단지.webp",
+  "hash": "af4bc45e44",
+  "minX": -96.859,
+  "minZ": -158.088,
+  "width": 220.415,
+  "depth": 294.269
+ },
+ "models/place_왕십리자이정문.glb": {
+  "file": "img/skyview/place_왕십리자이정문.webp",
+  "hash": "9705dc7384",
+  "minX": -16.1,
+  "minZ": -5.05,
+  "width": 32.25,
+  "depth": 7.25
  },
  "models/place_왕십리중앙교회.glb": {
   "file": "img/skyview/place_왕십리중앙교회.webp",
