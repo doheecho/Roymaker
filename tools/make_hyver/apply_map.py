@@ -1,7 +1,7 @@
 # 래미안신당하이베르 땅 높이 자료(hyver_ground_data.js)와 도로·장소를 게임에 넣는다. 다시 돌리면 예전 줄을 지우고 새로 넣는다
 import gzip, base64
 from ground import *
-ID0 = 2900                                               # 장소 번호 2900~2916
+ID0 = 2900                                               # 장소 번호 2900~2917(201동은 2917)
 from scipy.ndimage import minimum_filter
 def cm(A): D_ = np.round(A * 100).astype(np.int32); D_ = np.hstack([D_[:, :1], np.diff(D_, axis=1)]); return base64.b64encode(gzip.compress(D_.astype('<i2').tobytes(), 9, mtime=0)).decode()
 bits = lambda B: base64.b64encode(gzip.compress(np.packbits(B.astype(np.uint8).ravel()).tobytes(), 9, mtime=0)).decode()
@@ -35,8 +35,8 @@ if __name__ == '__main__':
             rd.append(f'  {{ a: {pr(a)}, b: {pr(b_)}, width: {r.w:g}, curve: {pr(k)}, sidewalk: {r.sw:g}, {r.ex}lanes: {r.lanes}{f}{', noLamp: true' if r is MR and shapely.intersects(LineString(bez(a, b_, k)), TUN) else ''} }}, {tag} {r.name}')
     edit('ROAD_SEGMENTS', lambda l: None if tag in l or one in l else l, rd)
     pl = lambda i, name, g, x, z, y, sc=S, ty='아파트', ex='', rot=0: f'  {{ id: {i}, name: "{name}", floors: 1, type: "{ty}", x: {r1(x)}, z: {r1(z)}, y: {round(y - ground_at(round(x, 1), round(z, 1)), 2):g}, {ex}model: "models/{g}.glb", rotationDeg: {rot:g}, scaleRatio: {round(sc, 4):g}, terrain: "baked" }}, {tag}'
-    add = [pl(ID0 + i, f'래미안신당하이베르 {k}동', f'place_래미안신당하이베르{k}', *PL[k], BASE0[k] + .02, S * SC[k], rot=ROT[k]) for i, k in enumerate(sorted(BB))]
-    add += [pl(ID0 + 15, '래미안신당하이베르', 'place_래미안신당하이베르단지', OX, OZ, 0, ex='noLabel: true, '), pl(ID0 + 16, '래미안신당하이베르 상가 간판', 'place_래미안신당하이베르간판', OX, OZ, 0, ty='기타', ex='noLabel: true, ')]
+    add = [pl(ID0 + i, f'래미안신당하이베르 {k}동', f'place_래미안신당하이베르{k}', *PL[k], BASE0[k] + .02, S * SC[k], rot=ROT[k]) for i, k in enumerate(k for k in sorted(BB) if k != '201')]
+    add += [pl(ID0 + 15, '래미안신당하이베르', 'place_래미안신당하이베르단지', OX, OZ, 0, ex='noLabel: true, '), pl(ID0 + 16, '래미안신당하이베르 상가 간판', 'place_래미안신당하이베르간판', OX, OZ, 0, ty='기타', ex='noLabel: true, '), pl(ID0 + 17, '래미안신당하이베르 201동', 'place_래미안신당하이베르201', *PL['201'], BASE0['201'] + .02, S * SC['201'], rot=ROT['201'])]
     ids = {re.search(r'id: (\d+)', l)[1] for l in add}
     for l in s.split(nl):
         q = re.match(r'\s*\{ id: (\d+), name: "([^"]*)"', l)

@@ -188,8 +188,20 @@ recyc(1100, 742, .1); recyc(1410, 730, .5); recyc(1690, 300, pi / 2); recyc(1560
 for px, py, a in ((1150, 752, .1), (1172, 755, .1), (1330, 742, -.2), (1500, 676, -.4), (1700, 960, pi / 2), (1540, 1000, 1.3)): car(*D(px, py), a)
 w = Wall(D(1572, 1118), D(1610, 1090)) if False else None
 def banner(k, a, b, dy=.15): p, q = D(*a), D(*b); y_ = YG(*p) + dy; _sign0(k, (X(p[0]), Z(p[1])), (X(q[0]), Z(q[1])), y_, y_ + dist(p, q) / S * btex.b.SIGNS[k][1] / btex.b.SIGNS[k][0], 0)
+# ── 201동: 주차 칸, 태양광 지붕 ──
+_a, _b = np.array(D(262, 1262)), np.array(D(372, 1402)); _u = (_b - _a) / dist(_a, _b); _v = np.array((-_u[1], _u[0])); n = int(dist(_a, _b) / 3.9)      # 칸 폭 2.5m
+for i in range(n + 1):
+    p, q = _a + _u * 3.9 * i, _a + _u * 3.9 * i + _v * 7.2
+    if PK2.buffer(-.2).contains(LineString([p, q])): bar('paint', V3(p, YG(*p) + .03), V3(q, YG(*q) + .03), .09, '#f1f2ee')
+    if i % 3 != 1 and i < n and PK2.buffer(-1).contains(Point(p + _u * 1.95 + _v * 3.6)): car(*(p + _u * 1.95 + _v * 3.6), atan2(_v[1], _v[0]))
+_s = G_(*SOL); y_ = Y(Y201) + 3.3; poly('paint', _s, y_ + .22, True, '#23303f'); poly('paint', _s, y_, False, '#8d9296'); _q = [tuple(p) for p in along(_s.exterior, 2.2)]
+for a, b in zip(_q, _q[1:]): quad('paint', V3(a, y_), V3(b, y_), V3(b, y_ + .22), V3(a, y_ + .22), None, '#c9cdd0'); quad('paint', V3(b, y_), V3(a, y_), V3(a, y_ + .22), V3(b, y_ + .22), None, '#c9cdd0')
+for g in [shapely.affinity.rotate(LineString([(_s.bounds[0], z), (_s.bounds[2], z)]), 0).intersection(_s) for z in np.arange(_s.bounds[1] + 1.2, _s.bounds[3], 2.4)] + [LineString([(x, _s.bounds[1]), (x, _s.bounds[3])]).intersection(_s) for x in np.arange(_s.bounds[0] + 1.2, _s.bounds[2], 1.8)]:
+    for q in getattr(g, 'geoms', [g]):
+        if q.geom_type == 'LineString' and q.length > .5: c = list(q.coords); bar('paint', V3(c[0], y_ + .23), V3(c[-1], y_ + .23), .05, '#7f8d9b')
+for p in along(_s.buffer(-1.4).exterior, 8): cyl('paint', X(p[0]), Z(p[1]), Y(Y201) - .4, y_, .09, n=6, col='#6d7276', cap=False)
 # ── 나무: 큰길 쪽 소나무, 마당 활엽수, 옹벽 앞 화단 ──
-av = unary_union([foot(k, 'base').buffer(4.2) for k in BB] + [r[1].buffer(1.5) for r in REG if r[0] in ('stair', 'path', 'play', 'court', 'front', 'walk', 'nook', 'pw', 'drive', 'land', 'cfront')] + [ELV.buffer(4), SHL.buffer(2.6), L_(*CWL).buffer(3)]); T = []
+av = unary_union([foot(k, 'base').buffer(4.2) for k in BB] + [r[1].buffer(1.5) for r in REG if r[0] in ('stair', 'path', 'play', 'court', 'front', 'walk', 'nook', 'pw', 'drive', 'land', 'cfront', 'lot')] + [ELV.buffer(4), SHL.buffer(2.6), L_(*CWL).buffer(3)]); T = []
 def plant(poly_, n, kinds, gap, s=(.8, 1.1), y=None):
     b = poly_.bounds; k = 0; poly_ = poly_.difference(av); shapely.prepare(poly_)
     if poly_.is_empty: return
@@ -200,10 +212,11 @@ def plant(poly_, n, kinds, gap, s=(.8, 1.1), y=None):
         T.append(p); k += 1; tree(*p, R0.choice(kinds), R0.uniform(*s))
 I = SITE.buffer(-2.6); K_ = ['round', 'round', 'round', 'pine', 'pine', 'ginkgo']
 plant(LOW.buffer(-2.4), 34, ['pine', 'pine', 'round'], 9, (.75, 1.0)); plant(I.intersection(BX(290, 640, 800, 1010)), 12, ['round', 'pine'], 9, (.7, .95)); plant(unary_union(ISL).buffer(-1.5), 14, K_, 8, (.7, .95)); plant(DECK.buffer(-3), 14, K_, 9, (.65, .9)); plant(TERR.buffer(-3.5), 18, ['pine', 'pine', 'round'], 9, (.8, 1.05)); plant(I.intersection(BX(560, 1720, 1210, 1420)), 60, ['pine', 'round', 'round', 'ginkgo'], 9, (.8, 1.1)); plant(I.intersection(BX(1500, 1720, 940, 1120)), 14, ['pine', 'pine', 'round'], 8, (.8, 1.05)); plant(I, 70, K_, 11, (.7, 1.0))
+plant(I.intersection(BX(120, 640, 1080, 1520)), 46, ['pine', 'round', 'round', 'pine'], 8, (.7, 1.0))      # 201동 둘레
 b0 = SITE.bounds
 for i in range(150):
     p = (R0.uniform(*b0[::2]), R0.uniform(*b0[1::2]))
     if shapely.contains_xy(I.difference(av), *p): [bush(p[0] + R0.uniform(-2.2, 2.2), p[1] + R0.uniform(-2.2, 2.2), R0.uniform(.5, .8), R0.choice(['#5f8a3c', '#6d9a43', '#4f7a38', '#c9647f' if i % 4 == 0 else '#5f8a3c'])) for _ in range(3)]
-for px, py in ((1100, 940), (1400, 940), (1100, 1095), (1395, 1112), (1240, 1160), (1000, 742), (1220, 770), (1440, 720), (1690, 545), (1690, 420), (1720, 185), (760, 895), (850, 1010), (620, 960), (1200, 1376), (1000, 1326), (1590, 1290), (1720, 1010), (1722, 780), (800, 1225)): shapely.contains_xy(SITE, *D(px, py)) and lamp(*D(px, py))
+for px, py in ((1100, 940), (1400, 940), (1100, 1095), (1395, 1112), (1240, 1160), (1000, 742), (1220, 770), (1440, 720), (1690, 545), (1690, 420), (1720, 185), (760, 895), (850, 1010), (620, 960), (1200, 1376), (1000, 1326), (1590, 1290), (1720, 1010), (1722, 780), (800, 1225), (350, 1180), (505, 1218), (262, 1290)): shapely.contains_xy(SITE, *D(px, py)) and lamp(*D(px, py))
 save(os.path.join(OUTD, 'danji.glb'), 'Hyver'); G.clear()
 exec(_ten[_ten.index('SLOT = {}'):].replace("'TenshillSigns'", "'HyverSigns'"))

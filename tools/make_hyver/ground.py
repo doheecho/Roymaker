@@ -15,8 +15,8 @@ def stairs(a, b, w, h0, h1, m='conc', rise=.27, n='stair'):   # a(아래, px) �
 # ── 높이(raw) ──
 PZ = -12.9                                              # 가운데 마당(터널 지붕) = 104~111동 1층
 SHF = -30.2; YA = -18.2; Y102 = -17.5; GD = -24.0; PD = -17.6      # 상가 1층, 상가 지붕 마당(101동), 102동, 구슬 조형물 마당, 주차장(P3) 지붕
-TE = -6.6; Y114 = -12.3; Y115 = -13.5; Y103 = -20.6; SG = -12.7
-BASE0 = {'101': YA, '102': Y102, '103': Y103, **{k: PZ for k in ('104', '105', '106', '107', '108', '109', '110', '111')}, '112': TE, '113': TE, '114': Y114, '115': Y115}      # 동 GLB의 y = 0
+TE = -6.6; Y114 = -12.3; Y115 = -13.5; Y103 = -20.6; SG = -12.7; Y201 = -24.3
+BASE0 = {'101': YA, '102': Y102, '103': Y103, **{k: PZ for k in ('104', '105', '106', '107', '108', '109', '110', '111')}, '112': TE, '113': TE, '114': Y114, '115': Y115, '201': Y201}      # 동 GLB의 y = 0
 SK = {k: (0 if k == '101' else 6.5 if k == '103' else 3.2) * S * SC[k] for k in BB}      # GLB가 가진 기단 깊이
 TUN = BX(1013, 1427, 1040, 1240).intersection(MR.buf(.4))   # 터널 지붕(부지 밖: 큰길 위)
 # ── 동 밑: 1층 바닥까지 올린 돌 기단(둘레가 낮으면 저절로 외벽이 된다) ──
@@ -59,13 +59,18 @@ WTOP = L_((640, 752), (770, 712), (850, 712), (950, 712), (1060, 742), (1160, 75
 add('yard', SHOPS.intersection(BLK['n']).difference(FRT), lambda x, z: np.maximum(YA, np.minimum(fW(x, z), Y102)) if False else np.full(np.shape(x), YA) + np.clip((np.asarray(x) - D(600, 0)[0]) / (D(760, 0)[0] - D(600, 0)[0]), 0, 1) * (Y102 - YA), 'grass')
 add('yard', LOW.buffer(5.5).intersection(BLK['n']).intersection(BX(760, 1960, 0, 1000)).difference(LOW), fW, 'grass')
 NW_ = L_((632, 884), (632, 812), (700, 772), (850, 744), (950, 738), (1010, 764), (1170, 790), (1380, 772), (1470, 712), (1560, 668), (1650, 640), (1716, 606)); add('path', NW_.buffer(3.6, join_style=1).intersection(BLK['n']), prof(NW_, [(0, -20.4), (1, Y102 - .2), (3, -16.6), (5, -14.4), (6, -13.6), (8, -13.0), (10, -12.9), (11, ho(1716, 612))]), 'paver')
+# ── 201동: 서쪽 주차장, 북쪽 앞마당, 남쪽 태양광 지붕 마당 ──
+PK2 = G_((170, 1186), (212, 1150), (252, 1205), (344, 1318), (392, 1390), (346, 1412), (286, 1343), (214, 1240)).intersection(BLK['s']); _pk = L_((212, 1194), (315, 1330), (370, 1402)); fPK = prof(_pk, [(0, ho(212, 1194)), (1, Y201 - .5), (2, Y201 - .2)]); add('lot', PK2, fPK, 'asphalt')
+SOL = [(368, 1420), (400, 1390), (428, 1421), (457, 1432), (490, 1424), (521, 1402), (532, 1424), (500, 1456), (457, 1472), (408, 1460)]; add('walk', G_(*SOL).buffer(1.2), Y201 - .1, 'paver')
+_yd = L_((306, 1124), (362, 1172), (420, 1215)); add('path', G_((264, 1126), (306, 1086), (384, 1138), (402, 1180), (457, 1200), (536, 1209), (534, 1232), (493, 1236), (440, 1290), (360, 1200)).intersection(BLK['s']).difference(PLAY['sw'][0]), prof(_yd, [(0, ho(306, 1124)), (1, -24.9), (2, Y201)]), 'paver')
+add('walk', foot('201', 'base').buffer(5.2, join_style=2).intersection(BLK['s'].buffer(-1)), Y201, 'paver')
 # ── 남쪽 숲길 ──
 SP = L_((450, 1066), (560, 1120), (606, 1180), (700, 1216), (840, 1232), (930, 1266), (1010, 1336), (1090, 1364), (1250, 1384), (1470, 1362), (1560, 1310), (1660, 1286)); add('path', SP.buffer(3.4, join_style=1).intersection(BLK['s']), prof(SP, [(0, ho(450, 1064)), (1, -25.4), (2, -22.4), (3, Y103), (4, -19.0), (6, SG), (9, SG), (11, -11.4)]), 'paver')
 for q, h in (((1130, 1290, 1140, 1172), PZ),): pass
 add('path', L_((1140, 1168), (1138, 1296)).buffer(2.6).intersection(BLK['s']), PZ, 'paver'); add('path', L_((1500, 1160), (1610, 1150), (1690, 1120), (1690, 1050)).buffer(3.2, join_style=1).intersection(BLK['s']), prof(L_((1500, 1160), (1610, 1150), (1690, 1120), (1690, 1050)), [(0, PZ), (1, -12.9), (2, -13.6), (3, -14.4)]), 'paver')
 for k in BB:                                            # 동 둘레 보도
     if k in ('112', '113'): continue
-    b = {'101': 'n', '103': 's', '106': 's', '108': 's', '111': 's'}.get(k, 'n'); g = foot(k, 'base').buffer(3.6, join_style=2).intersection(BLK[b].buffer(-1.0 if k != '101' else -.5)); g = g.difference(BX(400, 1010, 1000, 1080)) if k in ('101', '102') else g.intersection(BX(600, 940, 1104, 1300)) if k == '103' else g; add('walk', g, BASE0[k], 'paver')
+    b = {'101': 'n', '103': 's', '106': 's', '108': 's', '111': 's', '201': 's'}.get(k, 'n'); g = foot(k, 'base').buffer(3.6, join_style=2).intersection(BLK[b].buffer(-1.0 if k != '101' else -.5)); g = g.difference(BX(400, 1010, 1000, 1080)) if k in ('101', '102') else g.intersection(BX(600, 940, 1104, 1300)) if k == '103' else g; add('walk', g, BASE0[k], 'paver')
 used = None; REG = []
 for n, p, f, m in reg:
     p = p.intersection(SITE).buffer(0); r = p if used is None else p.difference(used); r = r.buffer(-.03).buffer(.03); used = p if used is None else used.union(p)
