@@ -5767,6 +5767,46 @@
   "width": 236.298,
   "depth": 836.3
  },
+ "models/place_청량리역_4번출구.glb": {
+  "file": "img/skyview/place_청량리역_4번출구.webp",
+  "hash": "ada46526cd",
+  "minX": -9.973,
+  "minZ": -8.454,
+  "width": 20,
+  "depth": 16.917
+ },
+ "models/place_청량리역_5번출구.glb": {
+  "file": "img/skyview/place_청량리역_5번출구.webp",
+  "hash": "b48d38aa56",
+  "minX": -9.973,
+  "minZ": -8.454,
+  "width": 20,
+  "depth": 16.917
+ },
+ "models/place_청량리역_간판.glb": {
+  "file": "img/skyview/place_청량리역_간판.webp",
+  "hash": "4c382e7ffd",
+  "minX": -80.9,
+  "minZ": -266.888,
+  "width": 344.084,
+  "depth": 390.334
+ },
+ "models/place_청량리역_광장.glb": {
+  "file": "img/skyview/place_청량리역_광장.webp",
+  "hash": "42e62bac01",
+  "minX": -327.557,
+  "minZ": -211.024,
+  "width": 361.646,
+  "depth": 234.505
+ },
+ "models/place_청량리역_본체.glb": {
+  "file": "img/skyview/place_청량리역_본체.webp",
+  "hash": "8f89f48b8f",
+  "minX": -157.543,
+  "minZ": -468.361,
+  "width": 479.865,
+  "depth": 767.784
+ },
  "models/place_충무아트센터.glb": {
   "file": "img/skyview/place_충무아트센터.webp",
   "hash": "44ecb6be2d",
