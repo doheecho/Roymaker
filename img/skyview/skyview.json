@@ -3729,47 +3729,47 @@
  },
  "models/place_센트라스106.glb": {
   "file": "img/skyview/place_센트라스106.webp",
-  "hash": "0c7f276308",
-  "minX": -29.451,
-  "minZ": -32.039,
+  "hash": "8230eea3e5",
+  "minX": -29.433,
+  "minZ": -30.548,
   "width": 57.083,
-  "depth": 64
+  "depth": 62.5
  },
  "models/place_센트라스107.glb": {
   "file": "img/skyview/place_센트라스107.webp",
-  "hash": "3b3dcc185d",
-  "minX": -29.099,
+  "hash": "4255de2215",
+  "minX": -29.076,
   "minZ": -17.961,
   "width": 40.25,
   "depth": 36
  },
  "models/place_센트라스108.glb": {
   "file": "img/skyview/place_센트라스108.webp",
-  "hash": "28651e8885",
-  "minX": -14.51,
+  "hash": "de5ebb6b7a",
+  "minX": -14.513,
   "minZ": -18.66,
   "width": 40.167,
   "depth": 37.083
  },
  "models/place_센트라스109.glb": {
   "file": "img/skyview/place_센트라스109.webp",
-  "hash": "24abdd1afe",
-  "minX": -27.47,
-  "minZ": -15.004,
+  "hash": "35b60d3ab5",
+  "minX": -27.456,
+  "minZ": -18.039,
   "width": 39.083,
-  "depth": 35.917
+  "depth": 38.917
  },
  "models/place_센트라스110.glb": {
   "file": "img/skyview/place_센트라스110.webp",
-  "hash": "7132040739",
-  "minX": -26.157,
+  "hash": "1083c14882",
+  "minX": -26.143,
   "minZ": -18.109,
   "width": 40.25,
   "depth": 42.25
  },
  "models/place_센트라스127.glb": {
   "file": "img/skyview/place_센트라스127.webp",
-  "hash": "d9d62a8066",
+  "hash": "d3874bd278",
   "minX": -18.786,
   "minZ": -21.835,
   "width": 38.25,
@@ -3777,11 +3777,11 @@
  },
  "models/place_센트라스128.glb": {
   "file": "img/skyview/place_센트라스128.webp",
-  "hash": "b70f16b490",
+  "hash": "ad56d6954a",
   "minX": -18.586,
-  "minZ": -20.544,
+  "minZ": -20.74,
   "width": 37.25,
-  "depth": 36.417
+  "depth": 36.75
  },
  "models/place_센트라스129.glb": {
   "file": "img/skyview/place_센트라스129.webp",
@@ -3793,11 +3793,11 @@
  },
  "models/place_센트라스131.glb": {
   "file": "img/skyview/place_센트라스131.webp",
-  "hash": "b5c7039408",
-  "minX": -17.16,
-  "minZ": -14.26,
-  "width": 34.167,
-  "depth": 25.417
+  "hash": "3ede7cf3ce",
+  "minX": -16.422,
+  "minZ": -13.034,
+  "width": 32.667,
+  "depth": 23.25
  },
  "models/place_센트라스153타워.glb": {
   "file": "img/skyview/place_센트라스153타워.webp",
@@ -3809,15 +3809,15 @@
  },
  "models/place_센트라스간판.glb": {
   "file": "img/skyview/place_센트라스간판.webp",
-  "hash": "2b4d9fadb1",
-  "minX": -90.966,
+  "hash": "d7e4078aeb",
+  "minX": -90.971,
   "minZ": -123.023,
-  "width": 174.013,
-  "depth": 265.69
+  "width": 174.046,
+  "depth": 267.335
  },
  "models/place_센트라스단지.glb": {
   "file": "img/skyview/place_센트라스단지.webp",
-  "hash": "2cf988a41d",
+  "hash": "c9c2545f04",
   "minX": -94.223,
   "minZ": -131.844,
   "width": 189.522,
@@ -3825,11 +3825,11 @@
  },
  "models/place_센트라스상가.glb": {
   "file": "img/skyview/place_센트라스상가.webp",
-  "hash": "650c7c927a",
-  "minX": -92.05,
+  "hash": "8a949c001a",
+  "minX": -92.054,
   "minZ": -123.082,
-  "width": 175.816,
-  "depth": 266.851
+  "width": 175.726,
+  "depth": 268.305
  },
  "models/place_숭례문.glb": {
   "file": "img/skyview/place_숭례문.webp",
