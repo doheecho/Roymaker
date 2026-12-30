@@ -10,7 +10,7 @@ import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
 import { TOWN_LANES } from "./town_lanes.js?v=20270129a"; // 아파트 단지 안 차 길
-import * as MAP_DATA from "./map_data.js?v=20270131b";
+import * as MAP_DATA from "./map_data.js?v=20270201a";
 import { RIVERS, RIVER_BANK_ABOVE, RIVER_BED_BELOW } from "./river_data.js?v=20270119a";
 import { CG_PIECES, CG_PATHS } from "./cheonggye_data.js?v=20270119a"; // 청계천 산책로·화단·길가 땅
 import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D, isElevatedRoad, roadOneway } from "./road_markings.js?v=20270119a";
@@ -31,7 +31,7 @@ import { createTrainSystem, TRAIN_MODEL_SCALE } from "./trains.js?v=20270120c";
 import { createMonorail } from "./monorail3d.js?v=20270131a"; // 🚝 대현산배수지공원 모노레일
 import { createRailCrossingSystem } from "./rail_crossings.js?v=20270119a";
 import { placeWalks } from "./glb_walks.js?v=20270131b";
-import { TOWN_BOXES, HANJIN_EDGE, hanjinWeight, hanjinGroundY, hanjinOuterY, hanjinInside, hanjinOutline, townEdgeHit, townFloorY, geumbukRegion } from "./hanjin_ground.js?v=20270131b"; // 행당한진타운·행당대림아파트 둘레 땅 높이
+import { TOWN_BOXES, HANJIN_EDGE, hanjinWeight, hanjinGroundY, hanjinOuterY, hanjinInside, hanjinOutline, townEdgeHit, townFloorY, geumbukRegion } from "./hanjin_ground.js?v=20270201a"; // 행당한진타운·행당대림아파트 둘레 땅 높이
 
 let bgHouseSystem = null;
 let cityFill = null; // 캐릭터 주변을 실제 성동구처럼 자동으로 채우는 시스템(city_fill.js)
@@ -5823,15 +5823,11 @@ function buildParkHillsGreenGround() {
       [-336.0, 148.2],
       [-365.0, 154.0],
     ],
-    // 2) 신금호공원 (109~111동 남측 공원 구역)
+    // 2) 109동 앞 녹지(그 동쪽 신금호공원 바닥은 place_남단_블록.glb가 그린다)
     [
       [-334.3, 149.4],
-      [-283.3, 151.6],
-      [-278.6, 124.9],
-      [-145.8, 132.4],
-      [-120.0, 138.0],
-      [-159.1, 212.0],
-      [-235.0, 198.0],
+      [-286.0, 151.5],
+      [-286.0, 172.0],
       [-315.0, 176.0],
     ],
     // 3) 북서측 외곽 녹지 완충지대 (통합 상단 데크 북서 경계 바깥쪽만)
