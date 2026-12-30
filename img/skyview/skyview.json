@@ -4191,6 +4191,14 @@
   "width": 39,
   "depth": 38.167
  },
+ "models/place_아이원어린이집.glb": {
+  "file": "img/skyview/place_아이원어린이집.webp",
+  "hash": "34a1c2a70e",
+  "minX": -11.527,
+  "minZ": -11.642,
+  "width": 23.083,
+  "depth": 23.25
+ },
  "models/place_영자네곱창.glb": {
   "file": "img/skyview/place_영자네곱창.webp",
   "hash": "c89709f556",
@@ -4375,13 +4383,125 @@
   "width": 32.667,
   "depth": 24.417
  },
+ "models/place_왕십리풍림아이원101.glb": {
+  "file": "img/skyview/place_왕십리풍림아이원101.webp",
+  "hash": "b6b38e6bc7",
+  "minX": -19.799,
+  "minZ": -20.179,
+  "width": 39.667,
+  "depth": 40.417
+ },
+ "models/place_왕십리풍림아이원102.glb": {
+  "file": "img/skyview/place_왕십리풍림아이원102.webp",
+  "hash": "0074e102b5",
+  "minX": -12.025,
+  "minZ": -11.808,
+  "width": 24.083,
+  "depth": 23.667
+ },
+ "models/place_왕십리풍림아이원103.glb": {
+  "file": "img/skyview/place_왕십리풍림아이원103.webp",
+  "hash": "9ea817e5b9",
+  "minX": -19.1,
+  "minZ": -19.466,
+  "width": 38.25,
+  "depth": 39
+ },
+ "models/place_왕십리풍림아이원104.glb": {
+  "file": "img/skyview/place_왕십리풍림아이원104.webp",
+  "hash": "c06446bac9",
+  "minX": -12.085,
+  "minZ": -11.867,
+  "width": 24.25,
+  "depth": 23.75
+ },
+ "models/place_왕십리풍림아이원105.glb": {
+  "file": "img/skyview/place_왕십리풍림아이원105.webp",
+  "hash": "05b768b813",
+  "minX": -21.651,
+  "minZ": -22.507,
+  "width": 43.333,
+  "depth": 45.083
+ },
+ "models/place_왕십리풍림아이원106.glb": {
+  "file": "img/skyview/place_왕십리풍림아이원106.webp",
+  "hash": "393cba37d7",
+  "minX": -26.97,
+  "minZ": -10.604,
+  "width": 54,
+  "depth": 18.917
+ },
+ "models/place_왕십리풍림아이원107.glb": {
+  "file": "img/skyview/place_왕십리풍림아이원107.webp",
+  "hash": "112203bc78",
+  "minX": -9.842,
+  "minZ": -12.997,
+  "width": 17.583,
+  "depth": 26
+ },
+ "models/place_왕십리풍림아이원108.glb": {
+  "file": "img/skyview/place_왕십리풍림아이원108.webp",
+  "hash": "dc44e8e0ca",
+  "minX": -17.109,
+  "minZ": -21.719,
+  "width": 34.25,
+  "depth": 43.5
+ },
+ "models/place_왕십리풍림아이원109.glb": {
+  "file": "img/skyview/place_왕십리풍림아이원109.webp",
+  "hash": "38fad38076",
+  "minX": -15.744,
+  "minZ": -10.358,
+  "width": 31.5,
+  "depth": 19.167
+ },
+ "models/place_왕십리풍림아이원110.glb": {
+  "file": "img/skyview/place_왕십리풍림아이원110.webp",
+  "hash": "d7294543d7",
+  "minX": -8.676,
+  "minZ": -21.975,
+  "width": 15.5,
+  "depth": 44
+ },
+ "models/place_왕십리풍림아이원111.glb": {
+  "file": "img/skyview/place_왕십리풍림아이원111.webp",
+  "hash": "56ff6d7d3a",
+  "minX": -29.416,
+  "minZ": -11.152,
+  "width": 55.167,
+  "depth": 19.167
+ },
+ "models/place_왕십리풍림아이원112.glb": {
+  "file": "img/skyview/place_왕십리풍림아이원112.webp",
+  "hash": "f64df0c9fa",
+  "minX": -15.883,
+  "minZ": -10.349,
+  "width": 31.833,
+  "depth": 19.25
+ },
+ "models/place_왕십리풍림아이원113.glb": {
+  "file": "img/skyview/place_왕십리풍림아이원113.webp",
+  "hash": "59d327ac36",
+  "minX": -12.591,
+  "minZ": -13.884,
+  "width": 25.25,
+  "depth": 27.833
+ },
  "models/place_왕십리풍림아이원114.glb": {
   "file": "img/skyview/place_왕십리풍림아이원114.webp",
-  "hash": "b83518bd65",
-  "minX": -17.005,
-  "minZ": -20.833,
-  "width": 35,
-  "depth": 41.833
+  "hash": "05aef964c6",
+  "minX": -12.85,
+  "minZ": -14.171,
+  "width": 25.75,
+  "depth": 28.417
+ },
+ "models/place_왕십리풍림아이원115.glb": {
+  "file": "img/skyview/place_왕십리풍림아이원115.webp",
+  "hash": "968e9cff3b",
+  "minX": -8.245,
+  "minZ": -13.077,
+  "width": 17.917,
+  "depth": 26.167
  },
  "models/place_용산선_터널.glb": {
   "file": "img/skyview/place_용산선_터널.webp",
@@ -5486,6 +5606,38 @@
   "minZ": -13.322,
   "width": 18.25,
   "depth": 26.667
+ },
+ "models/place_풍림아이원간판.glb": {
+  "file": "img/skyview/place_풍림아이원간판.webp",
+  "hash": "5ff6548bfa",
+  "minX": -133.375,
+  "minZ": -126.245,
+  "width": 283.316,
+  "depth": 196.625
+ },
+ "models/place_풍림아이원단지.glb": {
+  "file": "img/skyview/place_풍림아이원단지.webp",
+  "hash": "ea11b660d4",
+  "minX": -139.2,
+  "minZ": -127.329,
+  "width": 294.81,
+  "depth": 246.827
+ },
+ "models/place_풍림아이원상가동.glb": {
+  "file": "img/skyview/place_풍림아이원상가동.webp",
+  "hash": "41b5c90bb8",
+  "minX": -12.41,
+  "minZ": -8.971,
+  "width": 24.417,
+  "depth": 18.167
+ },
+ "models/place_풍림휘트니스센터.glb": {
+  "file": "img/skyview/place_풍림휘트니스센터.webp",
+  "hash": "fa08c9930c",
+  "minX": -3.503,
+  "minZ": -6.052,
+  "width": 5.167,
+  "depth": 12.333
  },
  "models/place_풍물시장.glb": {
   "file": "img/skyview/place_풍물시장.webp",
