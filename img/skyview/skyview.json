@@ -3455,6 +3455,14 @@
   "width": 143.212,
   "depth": 143.773
  },
+ "models/place_무학간판.glb": {
+  "file": "img/skyview/place_무학간판.webp",
+  "hash": "6f90757459",
+  "minX": -203.322,
+  "minZ": -104.48,
+  "width": 365.636,
+  "depth": 268.165
+ },
  "models/place_무학동체육관.glb": {
   "file": "img/skyview/place_무학동체육관.webp",
   "hash": "021c5c9a0f",
@@ -3462,6 +3470,14 @@
   "minZ": -21.7,
   "width": 25.167,
   "depth": 39.75
+ },
+ "models/place_무학중무학여고.glb": {
+  "file": "img/skyview/place_무학중무학여고.webp",
+  "hash": "b7b7895932",
+  "minX": -203.6,
+  "minZ": -115.249,
+  "width": 381.846,
+  "depth": 286.882
  },
  "models/place_미소김밥.glb": {
   "file": "img/skyview/place_미소김밥.webp",
