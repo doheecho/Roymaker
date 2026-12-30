@@ -29,7 +29,8 @@ b.SIGNS = {
 }
 for i, (c_, col) in enumerate(zip('리틀포도나무', ('#3f9fc0', '#3f9fc0', '#8a3fa0', '#8a3fa0', '#8a3fa0', '#a03f8a'))): b.SIGNS[f'kid{i}'] = (120, 120, None, [N(c_, col, .5, 'yeon', cy=.52)], [('b', '#7fb4a8' if i > 1 else '#b8a070', .1, .1, .9, .9, .045, 0)])
 for k_, t_ in dict(l101='4·3  101  2·1', l103='4·3  103  2·1', l111='1  111  2', l113='1·2  113  3·4').items(): b.SIGNS[k_] = (420, 70, '#4a494d', [N(t_, '#e9eaec', .74 if len(t_) > 10 else .5, 'mo6')], [])
-b.SIGN2 = {}; b.FIXED = {'raemian', 'p3', 'ptun', 'comm', 'gym', 'only', 'slow', 'slow2', 'secu', 'height', 'board', 'recyc', 'l101', 'l103', 'l111', 'l113', *(f'kid{i}' for i in range(6))}; SHOPC = b.SHOPC; NAME = {}; sname = lambda k: NAME.get(k) or b.sname(k)
+b.SIGNS['opin'] = (760, 100, None, [N('OUT', '#eef0f0', .15, 'mo6', cx=.17, bold=.02), N('P', '#eef0f0', .06, 'mo6', cx=.5, bold=.02), N('IN', '#eef0f0', .08, 'mo6', cx=.8, bold=.02)], [('e', '#e8e9ea', .04, .22, .11, .78), ('e', '#c8302c', .045, .27, .105, .73)])
+b.SIGN2 = {}; b.FIXED = {'raemian', 'opin', 'p3', 'ptun', 'comm', 'gym', 'only', 'slow', 'slow2', 'secu', 'height', 'board', 'recyc', 'l101', 'l103', 'l111', 'l113', *(f'kid{i}' for i in range(6))}; SHOPC = b.SHOPC; NAME = {}; sname = lambda k: NAME.get(k) or b.sname(k)
 def glass(w=512, h=256, c=(120, 150, 152, 120), t=(170, 196, 198, 110)):
     im = Image.new('RGBA', (w, h), c); d = ImageDraw.Draw(im); d.polygon([(0, 0), (w * .5, 0), (w * .2, h), (0, h)], fill=t); d.rectangle((0, 0, w, 9), fill=(196, 200, 200, 255)); d.rectangle((0, 0, 7, h), fill=(110, 116, 118, 255)); d.rectangle((0, h - 12, w, h), fill=(96, 100, 102, 255)); return im
 def shopf(s=1, fr='#1f2224', gl=('#39474c', '#43535a', '#2e3a3f'), warm=.4):      # 가게 유리문(안쪽 불빛·물건)
