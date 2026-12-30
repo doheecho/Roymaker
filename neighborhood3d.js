@@ -9,8 +9,8 @@ import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
-import { TOWN_LANES } from "./town_lanes.js?v=20270126a"; // 아파트 단지 안 차 길
-import * as MAP_DATA from "./map_data.js?v=20270128a";
+import { TOWN_LANES } from "./town_lanes.js?v=20270129a"; // 아파트 단지 안 차 길
+import * as MAP_DATA from "./map_data.js?v=20270129a";
 import { RIVERS, RIVER_BANK_ABOVE, RIVER_BED_BELOW } from "./river_data.js?v=20270119a";
 import { CG_PIECES, CG_PATHS } from "./cheonggye_data.js?v=20270119a"; // 청계천 산책로·화단·길가 땅
 import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D, isElevatedRoad, roadOneway } from "./road_markings.js?v=20270119a";
@@ -30,7 +30,7 @@ import * as RAIL from "./railway.js?v=20270120a";
 import { createTrainSystem, TRAIN_MODEL_SCALE } from "./trains.js?v=20270120c";
 import { createRailCrossingSystem } from "./rail_crossings.js?v=20270119a";
 import { placeWalks } from "./glb_walks.js?v=20261224b";
-import { TOWN_BOXES, HANJIN_EDGE, hanjinWeight, hanjinGroundY, hanjinOuterY, hanjinInside, hanjinOutline, townEdgeHit, townFloorY, geumbukRegion } from "./hanjin_ground.js?v=20270128a"; // 행당한진타운·행당대림아파트 둘레 땅 높이
+import { TOWN_BOXES, HANJIN_EDGE, hanjinWeight, hanjinGroundY, hanjinOuterY, hanjinInside, hanjinOutline, townEdgeHit, townFloorY, geumbukRegion } from "./hanjin_ground.js?v=20270129a"; // 행당한진타운·행당대림아파트 둘레 땅 높이
 
 let bgHouseSystem = null;
 let cityFill = null; // 캐릭터 주변을 실제 성동구처럼 자동으로 채우는 시스템(city_fill.js)
@@ -5756,7 +5756,14 @@ function buildParks() {
       const tris = THREE.ShapeUtils.triangulateShape(contour, []);
       if (!tris.length) return;
       const positions = [], uvs = [];
-      tris.forEach(([ia, ib, ic]) => {
+      // fine: 비탈진 공원 — 잘게 쪼개 지형 높이를 직접 굽는다(크게 두면 볼록한 땅이 잔디를 뚫고 나온다)
+      let fine = null;
+      if (park.fine) { fine = []; tris.forEach(([ia, ib, ic]) => splitTriRaw(raw[ia], raw[ic], raw[ib], 2.2, fine)); }
+      if (fine) fine.forEach((t) => t.forEach(([x, z]) => {
+        positions.push(x * WORLD_SCALE, getTerrainY(x * WORLD_SCALE, z * WORLD_SCALE) + 0.05, z * WORLD_SCALE);
+        uvs.push(x / TILE_RAW, z / TILE_RAW);
+      }));
+      else tris.forEach(([ia, ib, ic]) => {
         [ia, ib, ic].forEach((idx) => {
           const [x, z] = raw[idx];
           positions.push(x * WORLD_SCALE, 0, z * WORLD_SCALE);
@@ -5768,11 +5775,12 @@ function buildParks() {
       geo.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
       geo.computeVertexNormals();
       const mesh = new THREE.Mesh(geo, mat);
-      mesh.position.y = glbTerrain ? 0.015 : -0.01;
+      mesh.position.y = fine ? 0 : glbTerrain ? 0.015 : -0.01;
       mesh.receiveShadow = true;
       mesh.renderOrder = -1;
       mesh.userData.noCollide = true;
-      mesh.userData.flat = true;
+      if (fine) { mesh.userData.noConform = true; mesh.userData.noTerrainTess = true; }
+      else mesh.userData.flat = true;
       scene.add(mesh);
       return;
     }
