@@ -225,7 +225,7 @@ export function createMonorail({ THREE, scene, gltfLoader, W, scale = 1.56, vers
       r.lz = Math.max(-lim, Math.min(lim, nz));
       face = Math.atan2(mv.x, mv.z);
       if (Math.abs(r.lx) > HALF_W) {
-        const q2 = toWorld(sd * (HALF_W + bodyR / K + 0.04), r.lz), i = act.i;
+        const q2 = toWorld(sd * (HALF_W + bodyR / K + 0.3), r.lz), i = act.i;
         asked = i;
         ride = null;
         act.t = Math.max(act.t, DWELL - DOOR_T - 1.5);   // 내리고 나면 곧 문을 닫고 떠난다

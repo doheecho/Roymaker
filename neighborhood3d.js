@@ -28,7 +28,7 @@ import { createGlbSurface } from "./glb_surface.js?v=20270105b";
 import { buildAptComplexes, getLowAptKit } from "./apt_complexes.js?v=20270119a";
 import * as RAIL from "./railway.js?v=20270120a";
 import { createTrainSystem, TRAIN_MODEL_SCALE } from "./trains.js?v=20270120c";
-import { createMonorail } from "./monorail3d.js?v=20270133a"; // 🚝 대현산배수지공원 모노레일
+import { createMonorail } from "./monorail3d.js?v=20270135a"; // 🚝 대현산배수지공원 모노레일
 import { createRailCrossingSystem } from "./rail_crossings.js?v=20270119a";
 import { placeWalks } from "./glb_walks.js?v=20270133a";
 import { TOWN_HOLES, TOWN_BOXES, HANJIN_EDGE, hanjinWeight, hanjinGroundY, hanjinOuterY, hanjinInside, hanjinOutline, townEdgeHit, townFloorY, geumbukRegion } from "./hanjin_ground.js?v=20270134a"; // 행당한진타운·행당대림아파트 둘레 땅 높이
@@ -12668,6 +12668,8 @@ let trainPromptBusy = false; // 승강장 탑승 선택창 중복 호출 방지
 let platformInfoEl = null, platformInfoKey = null, currentPlatformInfo = null; // 역 승강장 안내 팝업
 let jumpFromMono = false; // 모노레일 지붕에서 뛰어내리는 점프인가
 let ridingRoof = null; // null | { kind: "car" | "train", ref, train?, slot?, prevX, prevY, prevZ, prevYaw }
+// 앉아서 가는 탑승(버스·열차): 방향키 대신 시점만 바꾼다. 모노레일은 차 안을 걸어 다니므로 여기에 들지 않는다
+function isRidingSeated() { return busFlowState?.phase === "riding" || trainFlowState?.phase === "riding"; }
 function isRidingTransit() { return busFlowState?.phase === "riding" || trainFlowState?.phase === "riding" || !!monorail?.riding; }
 let monorail = null; // 🚝 대현산배수지공원 모노레일(monorail3d.js)
 function isOnTrainRoof() { return ridingRoof?.kind === "train" || ridingRoof?.kind === "mono"; }
@@ -13536,6 +13538,7 @@ window.start3DMonorailRide = function start3DMonorailRide(from, to) {
       monoCam = { pitch: camPitch, distance: camDistance };
       showBusViewButtons(true);
       if (busViewGroupEl) busViewGroupEl.hidden = true;
+      if (dpadEl) dpadEl.hidden = false; // 차 안에서 걸어 다닌다
       if (busVoiceBtnEl) busVoiceBtnEl.hidden = true;
       setBusSpeedMultiplier(1);
       camPitch = 0.34;
@@ -13562,7 +13565,7 @@ function endMonorailRide(i, x, y, z) {
   showBusViewButtons(false);
   if (monoHud) monoHud.hidden = true;
   if (monoCam) { camPitch = monoCam.pitch; camDistance = monoCam.distance; monoCam = null; }
-  if (i !== null && character) character.position.set(x, walkSurfaceAt(x, z, y).y, z);
+  if (i !== null && character) character.position.set(x, Math.max(walkSurfaceAt(x, z, y).y, monorail.stations[i].y * WORLD_SCALE), z);
   syncFlyControls();
   const r = monoDone; monoDone = null;
   r?.(i);
@@ -17648,7 +17651,7 @@ function wireOrbitControls() {
   canvasEl.addEventListener("pointerdown", (ev) => {
     ev.preventDefault();
     const rect = canvasEl.getBoundingClientRect();
-    const ridingBus = isRidingTransit();
+    const ridingBus = isRidingSeated();
     const isLeftHalf = !ridingBus && ev.clientX < rect.left + rect.width / 2;
     try {
       canvasEl.setPointerCapture(ev.pointerId);
@@ -17707,7 +17710,7 @@ function wireOrbitControls() {
     }
     if (!camPointers.has(ev.pointerId)) return;
     camPointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
-    const ridingBus = isRidingTransit();
+    const ridingBus = isRidingSeated();
     const ridingFp = ridingBus && busViewMode !== "sky";
     if (camPointers.size >= 2) {
       if (ridingFp) return; // 1인칭 탑승 시점에선 핀치 줌 안 함
@@ -17760,7 +17763,7 @@ function wireOrbitControls() {
     "wheel",
     (ev) => {
       ev.preventDefault();
-      if (isRidingTransit() && busViewMode !== "sky") return;
+      if (isRidingSeated() && busViewMode !== "sky") return;
       const distMax = flyMode ? CAM_DIST_FLY_MAX : CAM_DIST_MAX;
       camDistance = Math.min(distMax, Math.max(CAM_DIST_MIN, camDistance + ev.deltaY * 0.012));
     },
