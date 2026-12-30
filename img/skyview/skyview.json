@@ -1055,6 +1055,14 @@
   "width": 83.889,
   "depth": 121.331
  },
+ "models/place_KT행당지사.glb": {
+  "file": "img/skyview/place_KT행당지사.webp",
+  "hash": "54df550a7a",
+  "minX": -28.067,
+  "minZ": -44.558,
+  "width": 73.723,
+  "depth": 77.455
+ },
  "models/place_N서울타워.glb": {
   "file": "img/skyview/place_N서울타워.webp",
   "hash": "6fd3579d57",
@@ -2903,6 +2911,14 @@
   "width": 61.417,
   "depth": 40.667
  },
+ "models/place_나래타워.glb": {
+  "file": "img/skyview/place_나래타워.webp",
+  "hash": "41e4c36a53",
+  "minX": -19.494,
+  "minZ": -12.172,
+  "width": 42.917,
+  "depth": 29.5
+ },
  "models/place_남광빌딩.glb": {
   "file": "img/skyview/place_남광빌딩.webp",
   "hash": "d086faa481",
@@ -3735,6 +3751,14 @@
   "width": 16.417,
   "depth": 18.75
  },
+ "models/place_성동구립도서관.glb": {
+  "file": "img/skyview/place_성동구립도서관.webp",
+  "hash": "2112c7db04",
+  "minX": -20.111,
+  "minZ": -20.574,
+  "width": 41.667,
+  "depth": 60.5
+ },
  "models/place_성동구보건소금호분소.glb": {
   "file": "img/skyview/place_성동구보건소금호분소.webp",
   "hash": "2107a844ff",
@@ -4095,6 +4119,14 @@
   "width": 175.726,
   "depth": 268.305
  },
+ "models/place_소월아트홀.glb": {
+  "file": "img/skyview/place_소월아트홀.webp",
+  "hash": "f793424634",
+  "minX": -20.818,
+  "minZ": -28.131,
+  "width": 47.167,
+  "depth": 55
+ },
  "models/place_숭례문.glb": {
   "file": "img/skyview/place_숭례문.webp",
   "hash": "6ccbab8153",
@@ -4118,6 +4150,14 @@
   "minZ": -9.131,
   "width": 57.667,
   "depth": 23
+ },
+ "models/place_스시도쿠카미동.glb": {
+  "file": "img/skyview/place_스시도쿠카미동.webp",
+  "hash": "22ac78793d",
+  "minX": -10.688,
+  "minZ": -10.705,
+  "width": 21.75,
+  "depth": 19.333
  },
  "models/place_시점승강장잔디.glb": {
   "file": "img/skyview/place_시점승강장잔디.webp",
@@ -6286,6 +6326,30 @@
   "minZ": -11.155,
   "width": 13.333,
   "depth": 22.333
+ },
+ "models/place_행당1동간판.glb": {
+  "file": "img/skyview/place_행당1동간판.webp",
+  "hash": "413830965f",
+  "minX": -111.846,
+  "minZ": -117.418,
+  "width": 223.938,
+  "depth": 208.775
+ },
+ "models/place_행당1동블록.glb": {
+  "file": "img/skyview/place_행당1동블록.webp",
+  "hash": "6bbf37fbfc",
+  "minX": -113.55,
+  "minZ": -131.822,
+  "width": 247.779,
+  "depth": 250.059
+ },
+ "models/place_행당1동상가.glb": {
+  "file": "img/skyview/place_행당1동상가.webp",
+  "hash": "faf5f3c5c4",
+  "minX": -110.096,
+  "minZ": -109.308,
+  "width": 205.601,
+  "depth": 193.019
  },
  "models/place_행당대림101.glb": {
   "file": "img/skyview/place_행당대림101.webp",
