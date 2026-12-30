@@ -3449,11 +3449,11 @@
  },
  "models/place_블루라군.glb": {
   "file": "img/skyview/place_블루라군.webp",
-  "hash": "48d99c55bd",
+  "hash": "76e4f38f80",
   "minX": -15.584,
-  "minZ": -16.519,
-  "width": 34.667,
-  "depth": 35.333
+  "minZ": -15.458,
+  "width": 40.917,
+  "depth": 34.25
  },
  "models/place_산마을돈타운.glb": {
   "file": "img/skyview/place_산마을돈타운.webp",
@@ -3558,6 +3558,38 @@
   "minZ": -13.14,
   "width": 62.917,
   "depth": 27.917
+ },
+ "models/place_서울숲삼부105.glb": {
+  "file": "img/skyview/place_서울숲삼부105.webp",
+  "hash": "798542f3ef",
+  "minX": -35.621,
+  "minZ": -18.572,
+  "width": 70.911,
+  "depth": 38.595
+ },
+ "models/place_서울숲삼부106.glb": {
+  "file": "img/skyview/place_서울숲삼부106.webp",
+  "hash": "49c48f037b",
+  "minX": -25.2,
+  "minZ": -9.781,
+  "width": 49.917,
+  "depth": 20.5
+ },
+ "models/place_서울숲삼부107.glb": {
+  "file": "img/skyview/place_서울숲삼부107.webp",
+  "hash": "63d1d08aa2",
+  "minX": -13.517,
+  "minZ": -23.379,
+  "width": 28.083,
+  "depth": 46.833
+ },
+ "models/place_서울숲삼부단지.glb": {
+  "file": "img/skyview/place_서울숲삼부단지.webp",
+  "hash": "7af353e7f6",
+  "minX": -243.625,
+  "minZ": -227.658,
+  "width": 424.837,
+  "depth": 413.774
  },
  "models/place_서울숲삼부상가.glb": {
   "file": "img/skyview/place_서울숲삼부상가.webp",
@@ -4534,6 +4566,22 @@
   "minZ": -21.464,
   "width": 37.917,
   "depth": 44.833
+ },
+ "models/place_왕십리로상가.glb": {
+  "file": "img/skyview/place_왕십리로상가.webp",
+  "hash": "7b4ffd3b57",
+  "minX": -122.16,
+  "minZ": -101.633,
+  "width": 111.715,
+  "depth": 146.662
+ },
+ "models/place_왕십리로상가간판.glb": {
+  "file": "img/skyview/place_왕십리로상가간판.webp",
+  "hash": "a5e13e9e40",
+  "minX": -118.945,
+  "minZ": -86.37,
+  "width": 104.836,
+  "depth": 130.917
  },
  "models/place_왕십리민자역사.glb": {
   "file": "img/skyview/place_왕십리민자역사.webp",
