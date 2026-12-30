@@ -17,7 +17,7 @@ WK = {'D': '110', 'C': '109', 'B': '108', 'A': '107'}
 def around(k, m, w='base'): return foot(k, w).buffer(m, join_style=2)
 # ── 상가가 앉는 자리 ──
 EG = {k: BX(EW, EX, a, b) for k, (a, b) in EB.items()}; EG['D'] = EG['D'].union(G_((1200, 743), *DP[1:], (1290, 800), (1200, 800)))
-PODS = {'127': Polygon(D_(*NF127, *WF127[1:], *SF127[1:], (630, 2066), (630, 1836), (592, 1836))), '128': Polygon(D_(*NF128[::-1], *SF128[::-1])), '131': Polygon(D_(*NF131, *SF131))}; PODS['128'] = PODS['128'].union(BX(628, 640, 1850, 2090)).buffer(0)
+PODS = {'127': Polygon(D_(*NF127, *WF127[1:], *SF127[1:], (630, 2072), (630, 1836), (592, 1836))), '128': Polygon(D_(*NF128[::-1], *SF128[::-1])), '131': Polygon(D_(*NF131, *SF131))}; PODS['128'] = PODS['128'].union(BX(628, 640, 1850, 2096)).buffer(0)
 for k, g in EG.items(): add('pod', g, FL[k] - .1, 'conc')
 for k, g in PODS.items(): add('pod', g, FN[k] - .1, 'conc')
 YARDG = Polygon(D_((294, 1449), (297, 1130), (287, 1080), (276, 1008), (271, 800), (270, 562), (296, 528), (430, 557), (576, 590), (583, 592), (584, 1050), (586, 1110), (604, 1180), (606, 1300), (640, 1420), (640, 1455)))
@@ -36,16 +36,16 @@ STN = [((1262, 1005), (1232, 1005), 8.5, ho(1262, 1005), -36.5), ((1262, 1279), 
 for a, b, w, h0, h1 in STN[:2] + STN[2:]:
     if abs(h1 - h0) > .3: stairs(a, b, w, h0, h1, 'conc', .27)
 # ── 남서 상가 앞: 왕십리로 보도에서 계단으로 오르는 1층 바닥(FS)과 128·131 사이 통로 ──
-add('terr', BX(885, 940, 1970, 2094).intersection(S_), FS, 'paver'); add('terr', BX(1166, 1192, 2050, 2094).intersection(S_), FS131, 'paver')
-sl = LineString(D_(*SF127[1:], *SF128[:2], (888, 2093), (934, 2093)))
-sw = LineString(D_((299, 1850), (299, 1990), (306, 2006), (311, 2021)))
+add('terr', BX(885, 940, 1970, 2098).intersection(S_), FS, 'paver'); add('terr', BX(1166, 1192, 2050, 2098).intersection(S_), FS131, 'paver')
+sl = LineString(D_((304, 2021), *SF127, *SF128[:3], (888, 2101), (934, 2100)))
+sw = LineString(D_((298, 1850), (298, 1996), (299, 2010), (304, 2021)))
 WSR = KEEP[6][0]; OS_ = lambda x, z: OUT(x, z) + .08 * (shapely.distance(WSR, shapely.points(x, z)) < 28.5)      # 왕십리로 보도와 겹치는 자리는 살짝 위에
 def terrace(L, h, w, n):
     side = Polygon(D_((280, 1990), (296, 2030), (420, 2030), (600, 2070), (640, 2080), (940, 2080), (940, 2140), (280, 2140)))
-    for i in range(n + 1): add('front' if i == 0 else 'step', L.buffer(w + i * .62, cap_style=2, join_style=2).intersection(S_).intersection(side), (lambda v: lambda x, z: np.maximum(v, OS_(x, z)))(h - i * .3), 'gran2' if i else 'paver')
-terrace(sl, FS, 2.7, 5)
+    for i in range(n + 1): add('front' if i == 0 else 'step', L.buffer(w + i * .5, cap_style=2, join_style=2).intersection(S_).intersection(side), (lambda v: lambda x, z: np.maximum(v, OS_(x, z)))(h - i * .3), 'gran2' if i else 'paver')
+terrace(sl, FS, 2.0, 5)
 s1 = LineString(D_(*SF131))
-for i in range(2): add('front' if i == 0 else 'step', s1.buffer(2.6 + i * .7, cap_style=2).intersection(S_), (lambda v: lambda x, z: np.maximum(v, OUT(x, z)))(FS131 - i * .22), 'gran2' if i else 'paver')
+for i in range(2): add('front' if i == 0 else 'step', s1.buffer(2.2 + i * .6, cap_style=2).intersection(S_), (lambda v: lambda x, z: np.maximum(v, OUT(x, z)))(FS131 - i * .22), 'gran2' if i else 'paver')
 add('front', S_.intersection(unary_union([BX(200, 316, 1700, 2200), Polygon(D_((280, 1980), (1400, 1980), (1400, 2200), (280, 2200))).difference(BX(1192, 1330, 1960, 2085)), LineString(D_(*NF131)).buffer(9), Polygon(D_((280, 1700), (700, 1700), (900, 1860), (900, 1912), (280, 1912)))])), lambda x, z: OS_(x, z), 'paver')
 add('path', L_((1200, 2000), (1250, 2030), (1300, 2060), (1330, 2075)).buffer(2.6).intersection(S_), lambda x, z: OUT(x, z) + .02, 'brick'); add('bed', S_, lambda x, z: OUT(x, z) + .18, 'grass')
 # ── 북쪽 블록 둘레 보도: 난계로·마장로·왕십리로길(보도 + 은하수가로공원 화단)·교회 앞 ──

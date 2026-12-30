@@ -2245,13 +2245,13 @@ export const PLACES = [
   { id: 3007, name: "센트라스 108동", floors: 1, type: "아파트", x: 153.2, z: -2046.9, y: 0.92, model: "models/place_센트라스108.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [센트라스]
   { id: 3008, name: "센트라스 109동", floors: 1, type: "아파트", x: 174.8, z: -2120.5, y: 2.81, model: "models/place_센트라스109.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [센트라스]
   { id: 3009, name: "센트라스 110동", floors: 1, type: "아파트", x: 172.3, z: -2201.1, y: 3.06, model: "models/place_센트라스110.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [센트라스]
-  { id: 3010, name: "센트라스 127동", floors: 1, type: "아파트", x: -39.2, z: -1911.1, y: 7.29, model: "models/place_센트라스127.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [센트라스]
-  { id: 3011, name: "센트라스 128동", floors: 1, type: "아파트", x: 51.8, z: -1893.3, y: 6.51, model: "models/place_센트라스128.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [센트라스]
-  { id: 3012, name: "센트라스 131동", floors: 1, type: "아파트", x: 132.9, z: -1885.9, y: 4.03, model: "models/place_센트라스131.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [센트라스]
+  { id: 3010, name: "센트라스 127동", floors: 1, type: "아파트", x: -39.2, z: -1910, y: 7.35, model: "models/place_센트라스127.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [센트라스]
+  { id: 3011, name: "센트라스 128동", floors: 1, type: "아파트", x: 51.8, z: -1890.9, y: 6.64, model: "models/place_센트라스128.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [센트라스]
+  { id: 3012, name: "센트라스 131동", floors: 1, type: "아파트", x: 133.5, z: -1883.2, y: 4.03, model: "models/place_센트라스131.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [센트라스]
   { id: 3013, name: "센트라스 상가", floors: 1, type: "기타", x: 65, z: -2090, y: 34.26, noLabel: true, model: "models/place_센트라스상가.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [센트라스]
   { id: 3014, name: "센트라스 서쪽 단지", floors: 1, type: "아파트", x: 65, z: -2090, y: 34.26, noLabel: true, model: "models/place_센트라스단지.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [센트라스]
   { id: 3015, name: "센트라스 상가 간판", floors: 1, type: "기타", x: 65, z: -2090, y: 34.26, noLabel: true, model: "models/place_센트라스간판.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [센트라스]
-  { id: 517, name: "왕십리교회", floors: 1, type: "교회", x: 0.6, z: -1998.8, y: 0.7, model: "models/place_왕십리교회.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [센트라스]
+  { id: 517, name: "왕십리교회", floors: 1, type: "교회", x: 0.6, z: -1997.4, y: 0.7, model: "models/place_왕십리교회.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [센트라스]
 ];
 
 // 2026-11-21 갱신: 금호파크힐스 단지 주변(위 네 상수로 폭을 정하던 구간 중 old raw 기준
