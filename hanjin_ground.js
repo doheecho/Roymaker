@@ -21,6 +21,7 @@ import { XIPARK_GROUND as XP } from "./xipark_ground_data.js?v=20270119a"; // �
 import { TENSHILL_GROUND as TS } from "./tenshill_ground_data.js?v=20270122a"; // 텐즈힐 1단지(길로 나뉜 네 블록 + 단지 길 둘레)
 import { TENSHILL2_GROUND as TS2 } from "./tenshill2_ground_data.js?v=20270122a"; // 텐즈힐 2단지(정문길로 나뉜 두 블록)
 import { CENTRAS_GROUND as CT } from "./centras_ground_data.js?v=20270133a"; // 센트라스 서쪽(연결도로로 나뉜 두 블록 + 난계로·연결도로 둘레)
+import { CENTRAS_EAST_GROUND as CE } from "./centras_east_ground_data.js?v=20270136a"; // 센트라스 동쪽(남쪽 길로 나뉜 두 블록 + 남쪽 길 둘레)
 import { HYVER_GROUND as HV } from "./hyver_ground_data.js?v=20270130a"; // 래미안신당하이베르(큰길로 나뉜 두 블록 + 둘레 골목길·단지 큰길)
 import { SDHD_GROUND as SD } from "./sdhd_ground_data.js?v=20270133a"; // 신당현대아파트(순환길 안 단지 + 금호중·신당푸르지오·모노레일 대지)
 import { PUNGNIM_GROUND as PN } from "./pungnim_ground_data.js?v=20270126a"; // 왕십리풍림아이원(부지 안쪽 + 둘레 무학봉길·무학봉7길·난계로4길)
@@ -48,7 +49,7 @@ try {
 } catch (e) { console.warn("[한진타운] 둘레 땅 데이터를 못 읽어 원래 지형을 쓴다", e); O = null; }
 
 // 둘레는 게임 지형 그대로 두고 안쪽 땅만 내리는 단지들
-const INNER_DATA = [["행당대림", DAELIM_GROUND], ["극동미라주", KUKDONG_GROUND], ["청계벽산", CHEONGGYE_GROUND], ["N서울타워", N], ["신라호텔", SL], ["금호센트럴자이", XG], ["금호벽산", BY], ["신금호파크자이", XP], ["래미안금호하이리버", HR], ["텐즈힐", TS], ["텐즈힐2", TS2], ["센트라스", CT], ["하이베르", HV], ["신당현대", SD], ["풍림아이원", PN], ["왕십리자이", WX], ["대현산배수지공원", DAEHYUN_GROUND], ["서울숲삼부", SAMBU_GROUND]];
+const INNER_DATA = [["행당대림", DAELIM_GROUND], ["극동미라주", KUKDONG_GROUND], ["청계벽산", CHEONGGYE_GROUND], ["N서울타워", N], ["신라호텔", SL], ["금호센트럴자이", XG], ["금호벽산", BY], ["신금호파크자이", XP], ["래미안금호하이리버", HR], ["텐즈힐", TS], ["텐즈힐2", TS2], ["센트라스", CT], ["센트라스 동쪽", CE], ["하이베르", HV], ["신당현대", SD], ["풍림아이원", PN], ["왕십리자이", WX], ["대현산배수지공원", DAEHYUN_GROUND], ["서울숲삼부", SAMBU_GROUND]];
 export const TOWN_HOLES = SAMBU_GROUND.holes || []; // 굴 입구처럼 땅을 뚫는 자리(raw 다각형)
 const INNER = (await Promise.all(INNER_DATA.map(async ([name, E]) => {
   const [et, es, ec, ecols, erows] = E.i, [nt, ns, nc, ncols, nrows] = E.m, [gx, gz, gk] = E.fit;
@@ -152,6 +153,12 @@ let CTO = null, CTW = null;
 try { if (INNER.some((t) => t.name === "센트라스")) [CTO, CTW] = await Promise.all([grid(CT.O, ctcols), grid(CT.W, ctcols)]); } catch (e) { console.warn("[센트라스] 둘레 땅 데이터를 못 읽어 원래 지형을 쓴다", e); CTO = null; }
 const CT_BOX = CTO ? [ctx, ctz, ctx + (ctcols - 1) * ctc, ctz + (ctrows - 1) * ctc] : null; // raw
 const ctW = (x, z) => (CT_BOX && x > CT_BOX[0] && x < CT_BOX[2] && z > CT_BOX[1] && z < CT_BOX[3] ? bil(CTW, ctcols, ctrows, (x - ctx) / ctc, (z - ctz) / ctc) : 0);
+// 센트라스 동쪽: 주거동과 상가동 사이 남쪽 길 둘레(서쪽 연결도로와 이어진다)
+const [cex, cez, cec, cecols, cerows] = CE.o;
+let CEO = null, CEW = null;
+try { if (INNER.some((t) => t.name === "센트라스 동쪽")) [CEO, CEW] = await Promise.all([grid(CE.O, cecols), grid(CE.W, cecols)]); } catch (e) { console.warn("[센트라스 동쪽] 둘레 땅 데이터를 못 읽어 원래 지형을 쓴다", e); CEO = null; }
+const CE_BOX = CEO ? [cex, cez, cex + (cecols - 1) * cec, cez + (cerows - 1) * cec] : null; // raw
+const ceW = (x, z) => (CE_BOX && x > CE_BOX[0] && x < CE_BOX[2] && z > CE_BOX[1] && z < CE_BOX[3] ? bil(CEW, cecols, cerows, (x - cex) / cec, (z - cez) / cec) : 0);
 // 래미안신당하이베르: 단지 큰길·다산로36가길·퇴계로88가길·90길 둘레(텐즈힐과 떨어져 있어 비중이 큰 쪽 하나만 쓴다)
 const [hvx, hvz, hvc, hvcols, hvrows] = HV.o;
 let HVO = null, HVW = null;
@@ -168,8 +175,8 @@ const sdO = (x, z) => bil(SDO, sdcols, sdrows, (x - sdx) / sdc, (z - sdz) / sdc)
 const sdY = (x, z, base, w) => { const tw = tsW(x, z), nw = pnW(x, z), b0 = nw > 0 ? pnY(x, z, hjOuter(x, z, base), nw) : hjOuter(x, z, base), b = tw > 0 ? tsY(x, z, b0, tw) : b0; return b + (sdO(x, z) - b) * w; };
 const sdRegion = (x, z) => (sdW(x, z) <= 0.02 || INNER.some((t) => t.inside(x, z)) ? null : -22000 - Math.round((sdO(x, z) + 60) / 0.6));
 const ts0W = (x, z) => Math.max(ts1W(x, z), ts2W(x, z), hvW(x, z));
-const tsW = (x, z) => Math.max(ts0W(x, z), ctW(x, z));
-const tsO = (x, z) => (ctW(x, z) > ts0W(x, z) ? bil(CTO, ctcols, ctrows, (x - ctx) / ctc, (z - ctz) / ctc) : hvW(x, z) > 0 ? bil(HVO, hvcols, hvrows, (x - hvx) / hvc, (z - hvz) / hvc) : ts2W(x, z) > ts1W(x, z) ? bil(TS2O, ts2cols, ts2rows, (x - ts2x) / ts2c, (z - ts2z) / ts2c) : bil(TSO, tscols, tsrows, (x - tsx) / tsc, (z - tsz) / tsc));
+const tsW = (x, z) => Math.max(ts0W(x, z), ctW(x, z), ceW(x, z));
+const tsO = (x, z) => (ceW(x, z) > Math.max(ts0W(x, z), ctW(x, z)) ? bil(CEO, cecols, cerows, (x - cex) / cec, (z - cez) / cec) : ctW(x, z) > ts0W(x, z) ? bil(CTO, ctcols, ctrows, (x - ctx) / ctc, (z - ctz) / ctc) : hvW(x, z) > 0 ? bil(HVO, hvcols, hvrows, (x - hvx) / hvc, (z - hvz) / hvc) : ts2W(x, z) > ts1W(x, z) ? bil(TS2O, ts2cols, ts2rows, (x - ts2x) / ts2c, (z - ts2z) / ts2c) : bil(TSO, tscols, tsrows, (x - tsx) / tsc, (z - tsz) / tsc));
 const tsY = (x, z, base, w) => base + (tsO(x, z) - base) * w;
 const tsRegion = (x, z) => (tsW(x, z) <= 0.02 || INNER.some((t) => t.inside(x, z)) ? null : -19000 - Math.round((tsO(x, z) + 60) / 0.6));
 
@@ -241,7 +248,7 @@ function bil(F, cols, rows, u, v) {
   return (F[i] * (1 - p) + F[i + 1] * p) * (1 - q) + (F[i + cols] * (1 - p) + F[i + cols + 1] * p) * q;
 }
 const HJ_BOX = O ? [ox, oz, ox + (ocols - 1) * oc, oz + (orows - 1) * oc] : null; // raw
-export const TOWN_BOXES = [HJ_BOX, ...INNER.map((t) => t.box), GB_BOX, NAMSAN_BOX, BANYAN_BOX, HYATT_BOX, SHILLA_BOX, XI_BOX, GHO_BOX, BY_BOX, XP_BOX, HR_BOX, TS_BOX, TS2_BOX, CT_BOX, HV_BOX, SD_BOX, PN_BOX, WX_BOX].filter(Boolean); // 단지별 네모(raw)
+export const TOWN_BOXES = [HJ_BOX, ...INNER.map((t) => t.box), GB_BOX, NAMSAN_BOX, BANYAN_BOX, HYATT_BOX, SHILLA_BOX, XI_BOX, GHO_BOX, BY_BOX, XP_BOX, HR_BOX, TS_BOX, TS2_BOX, CT_BOX, CE_BOX, HV_BOX, SD_BOX, PN_BOX, WX_BOX].filter(Boolean); // 단지별 네모(raw)
 export const HANJIN_EDGE = D.edge.map(([t, s]) => [fx + fk * t, fz + fk * s]); // 단지 둘레(raw)
 const bitAt = (B, x, z) => {
   if (!O) return false;
