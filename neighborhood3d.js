@@ -27,7 +27,7 @@ import { createWalkCollision } from "./walk_collision.js?v=20270105b";
 import { createGlbSurface } from "./glb_surface.js?v=20270105b";
 import { buildAptComplexes, getLowAptKit } from "./apt_complexes.js?v=20270119a";
 import * as RAIL from "./railway.js?v=20270204a";
-import { createTrainSystem, TRAIN_MODEL_SCALE } from "./trains.js?v=20270215c";
+import { createTrainSystem, TRAIN_MODEL_SCALE } from "./trains.js?v=20270301a";
 import { createMonorail } from "./monorail3d.js?v=20270135a"; // 🚝 대현산배수지공원 모노레일
 import { createRailCrossingSystem } from "./rail_crossings.js?v=20270119a";
 import { placeWalks } from "./glb_walks.js?v=20270201c";
@@ -12825,11 +12825,10 @@ function announceTrainStop(stationName, doorSide, lineLabel, stopKey) {
   if (!stationName || stationName === "-") return;
   if (stopKey && stopKey === lastAnnouncedStopKey) return;
   lastAnnouncedStopKey = stopKey || `train:${stationName}:${doorSide}`;
-  stopBusAnnouncement();
-  ensureAudio();
-  if (audioCtx && audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
-  playTrainAnnounceChime();
-  if (!("speechSynthesis" in window)) return;
+  speakTransit(trainStopAnnounceText(stationName, doorSide, lineLabel), { alive: () => trainFlowState?.phase === "riding" });
+}
+// 이번 역 안내 문구 — 지상 열차와 지하 구간(subway_scene.js)이 같이 쓴다
+function trainStopAnnounceText(stationName, doorSide, lineLabel) {
   const raw = String(stationName).trim();
   const base = raw.replace(/역$/, "");
   const spokenSt = raw === "서울역" ? "서울역, 서울역" : `${base}, ${base}역`;
@@ -12838,10 +12837,18 @@ function announceTrainStop(stationName, doorSide, lineLabel, stopKey) {
   const transferTxt = transfers.length
     ? ` ${transfers.join(", ")} 방면으로 갈아타실 승객께서는 이번 역에서 내리시기 바랍니다.`
     : "";
-  const text = doorSide ? `이번 역은 ${spokenSt}입니다. 내리실 문은 ${doorKr}입니다.${transferTxt}` : `이번 역은 ${spokenSt}입니다.`; // 안내방송만 나오는 역은 문을 안 알린다
+  return doorSide ? `이번 역은 ${spokenSt}입니다. 내리실 문은 ${doorKr}입니다.${transferTxt}` : `이번 역은 ${spokenSt}입니다.`; // 안내방송만 나오는 역은 문을 안 알린다
+}
+function speakTransit(text, { delay = 560, chime = true, alive = () => true } = {}) {
+  if (!busVoiceOn || !soundOn || document.hidden) return;
+  stopBusAnnouncement();
+  ensureAudio();
+  if (audioCtx && audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+  if (chime) playTrainAnnounceChime();
+  if (!("speechSynthesis" in window)) return;
   busAnnounceTimer = setTimeout(() => {
     busAnnounceTimer = 0;
-    if (trainFlowState?.phase !== "riding" || !busVoiceOn || !soundOn || document.hidden) return;
+    if (!alive() || !busVoiceOn || !soundOn || document.hidden) return;
     try {
       window.speechSynthesis.cancel();
       const utter = new SpeechSynthesisUtterance(text);
@@ -12855,6 +12862,13 @@ function announceTrainStop(stationName, doorSide, lineLabel, stopKey) {
     } catch (err) { /* 무시 */ }
   }, 560);
 }
+// 🚇 지하 구간(subway_scene.js)이 쓰는 방송·소리 창구
+window.isNbSoundOn = () => soundOn;
+window.isTransitVoiceOn = () => busVoiceOn;
+window.toggleTransitVoice = () => setBusVoiceOn(!busVoiceOn);
+window.speakSubway = (text, o) => speakTransit(text, o);
+window.announceSubwayStop = (name, doorSide, lineLabel) => speakTransit(trainStopAnnounceText(name, doorSide, lineLabel));
+window.preloadSurfaceTrain = (key) => trainSystem?.preloadPreset?.(key);
 function showTrainLed(tr, nextInfo, announce = false) {
   if (!ledEl || !ledCurrentEl || !ledNextEl) return;
   const stName = nextInfo?.stationName || "-";
@@ -13564,7 +13578,8 @@ window.enterSurfaceTrainFromSubway = function enterSurfaceTrainFromSubway(res) {
     const rawRideY = pose.y + 0.16;
     character.position.set(pose.x, rawRideY, pose.z);
     character.rotation.y = pose.yaw;
-    camYaw = pose.yaw;
+    camYaw = pose.yaw; // 앞에서 터널을 빠져나오는 모습을 잠깐 보여 준 뒤, 뒤로 돌아가 앞길을 본다(updateTrainRide)
+    if (trainFlowState) trainFlowState.swing = { wait: 2.6, left: Math.PI };
     ridingBusLastHeading = pose.yaw;
     ridingBusSmoothedGroundY = rawRideY;
   }
@@ -13621,6 +13636,15 @@ function updateTrainRide(dt) {
   }
   character.position.set(pose.x, ridingBusSmoothedGroundY, pose.z);
   character.rotation.y = ridingBusLastHeading;
+  const sw = trainFlowState.swing;
+  if (sw) {
+    if (busViewMode !== "sky") trainFlowState.swing = null; // 시점을 직접 고르면 그만둔다
+    else if ((sw.wait -= dt) <= 0) {
+      const step = Math.min(sw.left, Math.max(0.12, Math.sin((Math.PI * (sw.left + 0.06)) / (Math.PI + 0.12))) * 2.6 * dt);
+      camYaw += step; sw.left -= step;
+      if (sw.left <= 0.001) trainFlowState.swing = null;
+    }
+  }
 
   // 역 도착 후 문이 충분히 열리면 하차/계속 탑승 선택창을 띄운다
   if (tr.stoppedStop && tr.awaitingAlight && !trainFlowState.alightPromptOpen && tr.doorOpen >= 0.85 && !is3DWorldPaused()) {

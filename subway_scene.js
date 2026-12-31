@@ -1,363 +1,258 @@
-// ── 🚇 지하철 일반 이동 전용 경량 3D 씬 (subway_scene.js) ──
-// - 공통 지하 역사(섬식 승강장 + 스크린도어 + 전광판 + 계단 + 승객 NPC + 이로이 3D 보행)
-// - 양방향 열차 도착 애니메이션(실제 trains/*.glb 노선별 모델) → 탄다 / 안 탄다 선택
-// - 지하 터널 주행 애니메이션(무한 스크롤 터널·레일·조명 위를 실제 노선 열차가 주행) + 배속 + 도중 하차
-// - 계단 앞 상호작용: 지상으로 나간다 / 환승한다(노선별) / 노선도를 본다
-// - 지상역 진입 시 터널 출구 상승 컷신 후 기존 3D 지상 맵 열차로 자연스럽게 바통 터치
-
+// ── 🚇 지하철 일반 이동 (subway_scene.js) ──
+// - 승강장: 벨 → 열차 진입 → 스크린도어와 열차 문이 함께 열림 → 이로이가 직접 걸어 들어가면 탑승(타고 내리는 어른 승객 포함)
+// - 터널: 역 사이를 달리고, 위쪽 객실 화면에 지난역·다음역·2역 후·3역 후가 나온다. 역마다 진짜 승강장에 서고 문이 열린다
+// - 계단(정면)을 올라가면 나가기·환승·노선도, 지상역 앞에서는 오르막을 올라 바로 지상 열차로 이어진다
+// 모형은 subway_world.js, 열차는 trains/*.glb, 사람은 models/char_*.glb
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
+import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
+import { DIM, platformFloorY, createKit, buildStation, buildTunnel, rampY } from "./subway_world.js?v=20270301a";
 
 const TRAIN_ASSET_VER = "20261228a";
-const CHAR_ASSET_VER = "20261228a";
+const CHAR_ASSET_VER = "20261222a"; // neighborhood3d.js CHAR_ASSET_VERSION과 같게(이미 받은 파일을 다시 쓴다)
+const { PY, TX, HALF, STAIR_Z0, STAIR_HW, PILLAR_X, PILLAR_Z } = DIM;
 
-// 노선명 → trains/*.glb 파일 매핑 (없는 노선은 기본 전동차 + 노선색 강조)
+// 시간(초) — 한곳에서 고친다
+const HOP_SEC = 12.6; // 역 사이 터널 주행(X1). 예전 4.2초의 3배
+const BELL_SEC = 3.4; // 벨이 울리고 열차가 보이기까지
+const DOOR_SEC = 11; // 문 열려 있는 시간
+const RIDE_DOOR_SEC = 8; // 타고 가는 중 역에 섰을 때
+const RIDE_IN_Z = 74; // 타고 역에 들어올 때 이만큼 앞에서부터 보인다
+
 const LINE_TO_TRAIN_GLB = {
-  "1호선": "line1",
-  "2호선": "line2",
-  "3호선": "line3",
-  "4호선": "line4",
-  "5호선": "line5",
-  "6호선": "line6",
-  "7호선": "line7",
-  "8호선": "line8",
-  "수인·분당선": "suin",
-  "경의·중앙선": "gj",
-  "동북선": "dongbuk",
-  "경춘선": "itx",
-  "GTX-A": "ktx",
-  "GTX-B": "ktx",
-  "GTX-C": "ktx",
+  "1호선": "line1", "2호선": "line2", "3호선": "line3", "4호선": "line4", "5호선": "line5", "6호선": "line6", "7호선": "line7", "8호선": "line8",
+  "수인·분당선": "suin", "경의·중앙선": "gj", "동북선": "dongbuk", "경춘선": "itx", "GTX-A": "ktx", "GTX-B": "ktx", "GTX-C": "ktx",
 };
-
 const OUTFIT_MODELS = {
-  set_01: "char_roy_rise1.glb",
-  set_02: "char_roy_white.glb",
-  set_03: "char_roy_mell.glb",
-  set_06: "char_roy_gray.glb",
-  set_07: "char_roy_nike.glb",
-  set_08: "char_roy_newjeans1.glb",
-  set_09: "char_roy_gentleman.glb",
-  set_10: "char_roy_secret1.glb",
-  set_11: "char_roy_brucelee.glb",
-  set_12: "char_roy_police.glb",
-  set_14: "char_roy_soccer.glb",
-  set_15: "char_roy_taekwon1.glb",
+  set_01: "char_roy_rise1.glb", set_02: "char_roy_white.glb", set_03: "char_roy_mell.glb", set_06: "char_roy_gray.glb", set_07: "char_roy_nike.glb",
+  set_08: "char_roy_newjeans1.glb", set_09: "char_roy_gentleman.glb", set_10: "char_roy_secret1.glb", set_11: "char_roy_brucelee.glb",
+  set_12: "char_roy_police.glb", set_14: "char_roy_soccer.glb", set_15: "char_roy_taekwon1.glb",
 };
+// 승강장 어른 승객 [파일, 키(m)]
+const ADULTS = [
+  ["char_man.glb", 1.76], ["char_woman5_glasses.glb", 1.64], ["char_man2_gentleman.glb", 1.78], ["char_woman1_newjeans.glb", 1.66],
+  ["char_man1.glb", 1.73], ["char_woman2_50s.glb", 1.58], ["char_woman3_dongtan.glb", 1.65], ["char_woman5_sh.glb", 1.62],
+];
+const NPC_COUNT = 16;
+const TINTS = [0xffffff, 0xffeedd, 0xe4ecff, 0xf4ffe8];
 
-// 간단한 Web Audio 멜로디 (지하철 출입문 차임 / 도착 알림음)
-let audioCtx = null;
-function playChime(kind = "door") {
-  try {
-    const AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) return;
-    if (!audioCtx) audioCtx = new AC();
-    if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
-    const now = audioCtx.currentTime;
-    const notes = kind === "arrive"
-      ? [[659.25, 0, 0.16], [523.25, 0.16, 0.16], [783.99, 0.34, 0.28]]
-      : kind === "bell"
-        ? [[880, 0, 0.14], [1174.66, 0.14, 0.22]]
-        : [[587.33, 0, 0.13], [783.99, 0.14, 0.22]];
-    notes.forEach(([freq, dt, dur]) => {
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.type = "triangle";
-      osc.frequency.setValueAtTime(freq, now + dt);
-      gain.gain.setValueAtTime(0.001, now + dt);
-      gain.gain.exponentialRampToValueAtTime(0.09, now + dt + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.0008, now + dt + dur);
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-      osc.start(now + dt);
-      osc.stop(now + dt + dur + 0.02);
-    });
-  } catch (_) {}
+// ── 소리(파일 없이 그때그때 만든다) ──
+let ac = null, master = null, rumble = null;
+const soundOn = () => (typeof window.isNbSoundOn === "function" ? window.isNbSoundOn() : true);
+function audio() {
+  if (!soundOn()) return null;
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return null;
+  if (!ac) { ac = new AC(); master = ac.createGain(); master.gain.value = 0.9; master.connect(ac.destination); }
+  if (ac.state === "suspended") ac.resume().catch(() => {});
+  return ac;
+}
+function tone(f, at, dur, vol = 0.08, type = "sine", f2 = 0) {
+  const c = audio(); if (!c) return;
+  const t = c.currentTime + at, o = c.createOscillator(), g = c.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(master); o.start(t); o.stop(t + dur + 0.03);
+}
+function hiss(at, dur, vol, freq) {
+  const c = audio(); if (!c) return;
+  const n = Math.floor(c.sampleRate * dur), buf = c.createBuffer(1, n, c.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 1.5);
+  const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+  s.buffer = buf; f.type = "bandpass"; f.frequency.value = freq; f.Q.value = 0.7; g.gain.value = vol;
+  s.connect(f).connect(g).connect(master); s.start(c.currentTime + at);
+}
+const SFX = {
+  bell(side) { // 따르르르릉 — 방향마다 높이가 조금 다르다
+    const f = side === "prev" ? 1180 : 1320;
+    for (let i = 0; i < 34; i++) { const at = i * 0.07; tone(i % 2 ? f : f * 0.84, at, 0.085, 0.05, "triangle"); tone((i % 2 ? f : f * 0.84) * 2.76, at, 0.05, 0.012, "sine"); }
+  },
+  open() { tone(784, 0, 0.32, 0.08); tone(1046, 0.2, 0.42, 0.08); hiss(0, 0.6, 0.12, 2600); },
+  close() { for (let i = 0; i < 4; i++) tone(988, i * 0.24, 0.13, 0.055, "square"); hiss(1.0, 0.55, 0.11, 2300); },
+  tick() { tone(880, 0, 0.12, 0.06, "triangle"); tone(1175, 0.12, 0.2, 0.06, "triangle"); },
+};
+// 바퀴 구르는 소리: 빠르기에 맞춰 커지고 높아진다
+function setRumble(speed, loud) {
+  const c = speed > 0.2 ? audio() : ac;
+  if (!c) return;
+  if (!rumble) {
+    const n = c.sampleRate * 2, buf = c.createBuffer(1, n, c.sampleRate), d = buf.getChannelData(0);
+    let v = 0;
+    for (let i = 0; i < n; i++) { v = (v + 0.03 * (Math.random() * 2 - 1)) / 1.02; const e = i % 24000; d[i] = v * 3.2 + (e < 900 || (e > 3200 && e < 4000) ? (Math.random() * 2 - 1) * 0.12 : 0); }
+    const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+    s.buffer = buf; s.loop = true; f.type = "lowpass"; g.gain.value = 0;
+    s.connect(f).connect(g).connect(master); s.start(); rumble = { s, f, g };
+  }
+  const k = soundOn() ? Math.min(1, speed / 24) : 0;
+  rumble.g.gain.setTargetAtTime(0.34 * k * loud, c.currentTime, 0.12);
+  rumble.f.frequency.setTargetAtTime(180 + 900 * k, c.currentTime, 0.12);
+  rumble.s.playbackRate.setTargetAtTime(0.7 + 0.5 * k, c.currentTime, 0.2);
 }
 
-// 캔버스 텍스처로 선명한 서울 지하철 역명판 / 전광판 / 계단 안내판 생성
-function makeCanvasTex(w, h, drawFn) {
-  const c = document.createElement("canvas");
-  c.width = w;
-  c.height = h;
-  const ctx = c.getContext("2d");
-  drawFn(ctx, w, h);
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.needsUpdate = true;
-  return tex;
-}
-
-function makeStationSignTexture({ lineShort, lineColor, name, prevName, nextName }) {
-  return makeCanvasTex(512, 160, (ctx, w, h) => {
-    ctx.fillStyle = "#f4f6fa";
-    ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = lineColor;
-    ctx.fillRect(0, 0, w, 26);
-    ctx.fillRect(0, h - 18, w, 18);
-    // 노선 원형 배지
-    ctx.beginPath();
-    ctx.arc(72, 86, 36, 0, Math.PI * 2);
-    ctx.fillStyle = lineColor;
-    ctx.fill();
-    ctx.fillStyle = "#ffffff";
-    ctx.font = "bold 30px sans-serif";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText(lineShort.slice(0, 3), 72, 87);
-    // 현재 역명
-    ctx.fillStyle = "#161b26";
-    ctx.font = "bold 46px sans-serif";
-    ctx.fillText(name, w * 0.56, 82);
-    // 이전/다음 역
-    ctx.font = "600 18px sans-serif";
-    ctx.fillStyle = "#4c566a";
-    ctx.textAlign = "left";
-    if (prevName) ctx.fillText(`◀ ${prevName}`, 128, 130);
-    ctx.textAlign = "right";
-    if (nextName) ctx.fillText(`${nextName} ▶`, w - 18, 130);
-  });
-}
-
-function makeLedBoardTexture({ toward, status, lineColor, sideLabel }) {
-  return makeCanvasTex(512, 128, (ctx, w, h) => {
-    ctx.fillStyle = "#11161f";
-    ctx.fillRect(0, 0, w, h);
-    ctx.strokeStyle = lineColor;
-    ctx.lineWidth = 8;
-    ctx.strokeRect(4, 4, w - 8, h - 8);
-    ctx.fillStyle = lineColor;
-    ctx.fillRect(10, 10, w - 20, 38);
-    ctx.fillStyle = "#ffffff";
-    ctx.font = "bold 24px sans-serif";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText(`${sideLabel} · ${toward} 방면`, w / 2, 29);
-    ctx.fillStyle = status.includes("도착") || status.includes("정차") || status.includes("진입") ? "#ffe066" : "#7ee787";
-    ctx.font = "bold 34px sans-serif";
-    ctx.fillText(status, w / 2, 86);
-  });
-}
-
-function makeStairsSignTexture(hasTransfer) {
-  return makeCanvasTex(512, 128, (ctx, w, h) => {
-    ctx.fillStyle = "#1b2434";
-    ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = "#f2c94c";
-    ctx.fillRect(0, 0, w, 14);
-    ctx.fillStyle = "#ffffff";
-    ctx.font = "bold 34px sans-serif";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText(hasTransfer ? "↑ 나가는 곳 · 환승 통로" : "↑ 나가는 곳 (지상 출구)", w / 2, 66);
-    ctx.fillStyle = "#ffd166";
-    ctx.font = "600 20px sans-serif";
-    ctx.fillText("계단 앞으로 가면 메뉴가 열려요", w / 2, 104);
-  });
-}
-
-// ── 공유 로더 및 캐시 (씬을 여러 번 열고 닫아도 재사용) ──
+// ── 모델 받기(씬을 다시 열어도 재사용) ──
 const gltfLoader = new GLTFLoader();
 gltfLoader.setMeshoptDecoder(MeshoptDecoder);
 const ktx2Loader = new KTX2Loader().setTranscoderPath("https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/basis/");
 gltfLoader.setKTX2Loader(ktx2Loader);
-let ktx2Detected = false;
-const trainGlbCache = new Map(); // glbKey -> Promise<THREE.Group>
-const charGlbCache = new Map(); // file -> Promise<gltf>
+const trainCache = new Map(), charCache = new Map();
 
-function loadTrainTemplate(lineName) {
+// 열차: 칸을 꺼내 앞(+Z)부터 이어 붙이고, 문 자리와 문짝을 찾아 둔다
+function loadTrain(lineName) {
   const key = LINE_TO_TRAIN_GLB[lineName] || "line5";
-  if (!trainGlbCache.has(key)) {
-    const p = gltfLoader.loadAsync(`trains/${key}.glb?v=${TRAIN_ASSET_VER}`).then((gltf) => {
-      const root = new THREE.Group();
-      const src = gltf.scene;
-      // trains/*.glb는 각 칸(Car_0..N)이 export 시 z=499.9 원점에 겹쳐져 있으므로
-      // 개별 칸을 꺼내 원점 정렬한 뒤 앞칸(+Z)→뒷칸(-Z) 순으로 실제 편성처럼 이어 붙인다!
-      const rawCars = [];
-      src.traverse((o) => {
-        const m = /^Car_(\d+)$/.exec(o.name);
-        if (m) rawCars.push({ idx: Number(m[1]), obj: o });
+  if (trainCache.has(key)) return trainCache.get(key);
+  const p = gltfLoader.loadAsync(`trains/${key}.glb?v=${TRAIN_ASSET_VER}`).then((gltf) => {
+    const raw = [];
+    gltf.scene.traverse((o) => { const m = /^Car_(\d+)$/.exec(o.name); if (m) raw.push([+m[1], o]); });
+    raw.sort((a, b) => a[0] - b[0]);
+    if (!raw.length) throw new Error("칸 구조가 없는 열차");
+    const all = raw.map((r) => r[1]);
+    const cars = all.length > 4 ? [all[0], all[1], all[2], all[all.length - 1]] : all; // 승강장 길이(84m)에 맞춘 4칸
+    const root = new THREE.Group(), doors = [], infos = [];
+    const seen = new Set();
+    cars.forEach((src) => {
+      const car = src.clone(true);
+      car.position.set(0, 0, 0); car.rotation.set(0, 0, 0); car.updateMatrixWorld(true);
+      const bx = new THREE.Box3().setFromObject(car);
+      infos.push({ car, z0: bx.min.z, z1: bx.max.z, minY: bx.min.y });
+      car.traverse((o) => {
+        if (!o.isMesh || seen.has(o.material)) return;
+        seen.add(o.material);
+        const m = o.material;
+        m.envMapIntensity = 0.75;
+        if (m.metalness > 0.6) m.metalness = 0.55;
+        if (m.name === "Lamp_Head_On") m.emissiveIntensity = 3.2;
+        else if (m.name === "Lamp_Tail_On") m.emissiveIntensity = 1.8;
+        else if (m.name === "LED_Destination") m.emissiveIntensity = 1.7;
+        else if (/Interior/.test(m.name)) { m.emissive?.set(0xffffff); m.emissiveMap = m.map; m.emissiveIntensity = 0.55; } // 객실 불
       });
-      rawCars.sort((a, b) => a.idx - b.idx);
-
-      if (!rawCars.length) return null;
-      // 지하 승강장/터널 연출에 딱 맞는 3량 편성(선두칸 + 중간칸 + 후미칸, 약 60m — 승강장 전체를 가득 채우고 가볍다)
-      const picked = rawCars.length >= 3
-        ? [rawCars[0], rawCars[1], rawCars[rawCars.length - 1]]
-        : rawCars;
-
-      // 지하 조명에서도 선명하고 전조등/행선판이 빛나게 머티리얼 정리
-      const tuneMaterials = (obj) => {
-        obj.traverse((o) => {
-          if (!o.isMesh || !o.material) return;
-          const m = o.material;
-          if (m.metalness != null && m.metalness > 0.42) m.metalness = 0.32;
-          if (m.roughness != null && m.roughness < 0.25) m.roughness = 0.28;
-          if (m.name === "Lamp_Head_On") m.emissiveIntensity = 2.6;
-          else if (m.name === "Lamp_Tail_On") m.emissiveIntensity = 1.4;
-          else if (m.name === "LED_Destination") m.emissiveIntensity = 1.7;
-        });
-      };
-
-      const GAP = 0.42;
-      const carInfos = picked.map((entry) => {
-        const car = entry.obj.clone(true);
-        car.position.set(0, 0, 0);
-        car.rotation.set(0, 0, 0);
-        car.updateMatrixWorld(true);
-        tuneMaterials(car);
-        const box = new THREE.Box3().setFromObject(car);
-        const size = new THREE.Vector3();
-        const center = new THREE.Vector3();
-        box.getSize(size);
-        box.getCenter(center);
-        return { car, len: Math.max(12, size.z), minY: box.min.y, cx: center.x, cz: center.z };
-      });
-
-      const totalLen = carInfos.reduce((s, c) => s + c.len, 0) + GAP * Math.max(0, carInfos.length - 1);
-      // 선두칸(Car_0)이 +Z 쪽 앞머리에 오도록 배치!
-      let cursorZ = totalLen * 0.5;
-      carInfos.forEach((info) => {
-        const targetCenterZ = cursorZ - info.len * 0.5;
-        info.car.position.set(-info.cx, -info.minY, targetCenterZ - info.cz);
-        info.car.traverse((c) => { c.updateMatrix(); c.matrixAutoUpdate = false; });
-        root.add(info.car);
-        cursorZ -= info.len + GAP;
-      });
-
-      root.userData.halfLen = totalLen * 0.5;
-      return root;
-    }).catch((err) => {
-      console.warn("지하철 열차 GLB 로드 실패, 대체 모델 사용:", key, err);
-      return null;
     });
-    trainGlbCache.set(key, p);
-  }
-  return trainGlbCache.get(key);
-}
-
-// 대체용 프로시저럴 전동차 (GLB 로딩 중이거나 없을 때 즉시 표시)
-function buildFallbackTrain(lineColorHex) {
-  const g = new THREE.Group();
-  const bodyMat = new THREE.MeshStandardMaterial({ color: 0xdce2ea, roughness: 0.4, metalness: 0.3 });
-  const stripeMat = new THREE.MeshStandardMaterial({ color: lineColorHex, roughness: 0.35 });
-  const winMat = new THREE.MeshStandardMaterial({ color: 0x223247, emissive: 0xffe4a8, emissiveIntensity: 0.35, roughness: 0.2 });
-  const darkMat = new THREE.MeshStandardMaterial({ color: 0x22262e, roughness: 0.8 });
-  const carLen = 17.5, gap = 0.6;
-  for (let i = 0; i < 4; i++) {
-    const cz = (i - 1.5) * (carLen + gap);
-    const car = new THREE.Group();
-    car.position.z = cz;
-    const body = new THREE.Mesh(new THREE.BoxGeometry(3.1, 3.2, carLen), bodyMat);
-    body.position.y = 2.0;
-    car.add(body);
-    const stripe = new THREE.Mesh(new THREE.BoxGeometry(3.14, 0.42, carLen + 0.02), stripeMat);
-    stripe.position.y = 1.65;
-    car.add(stripe);
-    const win = new THREE.Mesh(new THREE.BoxGeometry(3.13, 1.0, carLen - 1.6), winMat);
-    win.position.y = 2.55;
-    car.add(win);
-    const under = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.65, carLen - 0.8), darkMat);
-    under.position.y = 0.45;
-    car.add(under);
-    g.add(car);
-  }
-  return g;
-}
-
-// 간단한 승객 NPC (지하 승강장에 서서 열차를 기다리는 사람들)
-function buildCommuterNPC(shirtColor, pantsColor, hairColor) {
-  const g = new THREE.Group();
-  const skinMat = new THREE.MeshStandardMaterial({ color: 0xf4cfa8, roughness: 0.7 });
-  const shirtMat = new THREE.MeshStandardMaterial({ color: shirtColor, roughness: 0.75 });
-  const pantsMat = new THREE.MeshStandardMaterial({ color: pantsColor, roughness: 0.85 });
-  const hairMat = new THREE.MeshStandardMaterial({ color: hairColor, roughness: 0.8 });
-  const legL = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.1, 0.72, 8), pantsMat);
-  legL.position.set(-0.12, 0.36, 0);
-  const legR = legL.clone();
-  legR.position.x = 0.12;
-  const torso = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.62, 0.26), shirtMat);
-  torso.position.y = 1.02;
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.17, 12, 10), skinMat);
-  head.position.y = 1.5;
-  const hair = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.58), hairMat);
-  hair.position.y = 1.53;
-  const armL = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.06, 0.52, 8), shirtMat);
-  armL.position.set(-0.3, 1.0, 0);
-  const armR = armL.clone();
-  armR.position.x = 0.3;
-  g.add(legL, legR, torso, head, hair, armL, armR);
-  return g;
-}
-
-// 이로이 3D 캐릭터(GLB 로드 전 즉시 보여줄 귀여운 임시 캐릭터 + 실제 GLB 교체)
-function buildFallbackIroi() {
-  const g = new THREE.Group();
-  const body = buildCommuterNPC(0xff7aa8, 0x3a4d7a, 0x2b1e1a);
-  body.scale.setScalar(0.86);
-  g.add(body);
-  return g;
-}
-
-function loadIroiModel() {
-  const outfit = typeof window.getEquippedOutfit === "function" ? window.getEquippedOutfit() : null;
-  const file = OUTFIT_MODELS[outfit] || "char_roy_rise1.glb";
-  const animFile = "char_roy_rise1.glb";
-  const loadOne = (f) => {
-    if (!charGlbCache.has(f)) {
-      charGlbCache.set(
-        f,
-        gltfLoader.loadAsync(`models/${f}?v=${CHAR_ASSET_VER}`).catch((err) => {
-          console.warn("지하철 이로이 캐릭터 GLB 로드 실패:", f, err);
-          charGlbCache.delete(f);
-          return null;
-        })
-      );
-    }
-    return charGlbCache.get(f);
-  };
-  return Promise.all([loadOne(file), loadOne(animFile)]).then(([charGltf, animGltf]) => {
-    const picked = charGltf || animGltf;
-    if (!picked) return null;
-    return { charGltf: picked, clips: (picked.animations?.length ? picked.animations : animGltf?.animations) || [] };
+    const total = infos.reduce((s, c) => s + c.z1 - c.z0, 0);
+    let cur = total / 2;
+    const v = new THREE.Vector3();
+    infos.forEach(({ car, z0, z1, minY }) => {
+      // 문짝(왼쪽 = +X쪽) 자리: 앞 문짝 안쪽 모서리가 문 한가운데다
+      const zs = [];
+      car.traverse((o) => {
+        if (!o.isMesh || !/_Door_L_Front$/.test(o.parent?.name || "")) return;
+        const a = o.geometry.attributes.position;
+        for (let i = 0; i < a.count; i++) zs.push(v.fromBufferAttribute(a, i).applyMatrix4(o.matrixWorld).z);
+      });
+      zs.sort((a, b) => a - b);
+      const at = cur - z1;
+      car.position.set(0, -minY, at);
+      zs.forEach((z, i) => { if (i === 0 || z - zs[i - 1] > 0.5) doors.push(z + at); });
+      car.traverse((o) => { o.updateMatrix(); if (!/_Door_[LR]_/.test(o.name)) o.matrixAutoUpdate = false; });
+      root.add(car);
+      cur -= z1 - z0;
+    });
+    doors.sort((a, b) => b - a); // 앞칸부터
+    root.userData = { half: total / 2, doors, cars: infos.map((c) => c.car.position.z + (c.z0 + c.z1) / 2) };
+    return root;
+  }).catch((err) => {
+    console.warn("지하철 열차를 못 불러왔어요 — 간단한 모양으로 대신합니다", key, err);
+    trainCache.delete(key);
+    return fallbackTrain();
   });
+  trainCache.set(key, p);
+  return p;
 }
-
-function syncSubwayOverlayHost(wrap) {
-  if (!wrap) return;
-  const fs = document.fullscreenElement || document.webkitFullscreenElement;
-  const host = fs && fs !== document.documentElement && fs !== document.body ? fs : document.body;
-  if (wrap.parentElement !== host) host.appendChild(wrap);
-}
-
-// ── 싱글턴 오버레이 컨테이너 + WebGLRenderer ──
-let singleton = null;
-
-function ensureOverlay() {
-  if (singleton) {
-    syncSubwayOverlayHost(singleton.wrap);
-    return singleton;
+function fallbackTrain() {
+  const root = new THREE.Group(), doors = [];
+  const body = new THREE.MeshStandardMaterial({ color: 0xd5dbe1, roughness: 0.4, metalness: 0.4 }), win = new THREE.MeshStandardMaterial({ color: 0x1d2a38, emissive: 0xffe4a8, emissiveIntensity: 0.4 });
+  for (let i = 0; i < 4; i++) {
+    const c = new THREE.Group(); c.position.z = (1.5 - i) * 20;
+    const a = new THREE.Mesh(new THREE.BoxGeometry(3, 2.9, 19.6), body); a.position.y = 2.5;
+    const w = new THREE.Mesh(new THREE.BoxGeometry(3.03, 0.9, 18), win); w.position.y = 2.75;
+    c.add(a, w); root.add(c);
+    [7.2, 2.4, -2.4, -7.2].forEach((z) => doors.push(c.position.z + z));
   }
+  root.userData = { half: 40, doors, cars: [30, 10, -10, -30] };
+  return root;
+}
+// 문짝을 모은다. side = 칸의 왼쪽(+X)만 연다 — 승강장은 늘 진행 방향 왼쪽
+function doorNodes(train) {
+  const out = [];
+  train.traverse((o) => { if (/_Door_L_(Front|Rear)$/.test(o.name) && o.userData.open) out.push([o, o.position.z, o.userData.open[2]]); });
+  return out;
+}
+
+const loadChar = (f) => {
+  if (!charCache.has(f)) charCache.set(f, gltfLoader.loadAsync(`models/${f}?v=${CHAR_ASSET_VER}`).catch((e) => { charCache.delete(f); console.warn("지하철 인물 모델을 못 불러왔어요", f, e); return null; }));
+  return charCache.get(f);
+};
+// 동작 묶음: 기본(걷기·서기) + rise3(여러 서기·전화) — 모두 같은 뼈대라 어른에게도 쓴다
+const loadClips = async () => {
+  const [a, b] = await Promise.all([loadChar("char_roy_rise1.glb"), loadChar("char_roy_rise3.glb")]);
+  const m = new Map();
+  [a, b].forEach((g) => g?.animations.forEach((c) => { if (!m.has(c.name)) m.set(c.name, c); }));
+  return m;
+};
+class Actor {
+  constructor(gltf, clips, height, tint = 0xffffff) {
+    this.root = new THREE.Group();
+    const model = cloneSkinned(gltf.scene);
+    model.position.set(0, 0, 0); model.rotation.set(0, 0, 0); model.scale.setScalar(1);
+    model.traverse((o) => {
+      if (!o.isMesh) return;
+      o.castShadow = true; o.frustumCulled = false;
+      o.material = o.material.clone();
+      if (tint !== 0xffffff) o.material.color.setHex(tint);
+      if (o.material.metalness > 0.3) o.material.metalness = 0.1;
+      o.material.envMapIntensity = 0.45;
+    });
+    this.root.add(model);
+    this.mixer = new THREE.AnimationMixer(model);
+    this.clips = clips; this.acts = {}; this.cur = null; this.name = "";
+    this.play("Idle"); this.mixer.update(0.01);
+    // 실제 키로 맞추기: 선 자세에서 머리끝 뼈까지 잰다
+    model.updateMatrixWorld(true);
+    let top = 0, low = 9; const v = new THREE.Vector3();
+    model.traverse((o) => { if (o.isBone) { o.getWorldPosition(v); top = Math.max(top, v.y); low = Math.min(low, v.y); } });
+    const h = top - Math.min(low, 0);
+    if (h > 0.05 && h < 50) model.scale.setScalar(height / h);
+    this.model = model;
+  }
+  play(n, speed = 1) {
+    if (!this.clips.has(n)) n = this.clips.has("Idle") ? (n === "Walking" ? "Walking" : "Idle") : [...this.clips.keys()][0];
+    if (n === this.name) { if (this.cur) this.cur.timeScale = speed; return; }
+    const clip = this.clips.get(n); if (!clip) return;
+    const to = (this.acts[n] ||= this.mixer.clipAction(clip));
+    to.reset().setEffectiveWeight(1).play(); to.timeScale = speed;
+    to.time = Math.random() * clip.duration;
+    if (this.cur) to.crossFadeFrom(this.cur, 0.22, false);
+    this.cur = to; this.name = n;
+  }
+}
+
+function hostEl() {
+  const fs = document.fullscreenElement || document.webkitFullscreenElement;
+  return fs && fs !== document.documentElement && fs !== document.body ? fs : document.body;
+}
+const syncHost = (w) => { const h = hostEl(); if (w.parentElement !== h) h.appendChild(w); };
+
+let ui = null, world = null;
+function ensureOverlay() {
+  if (ui) { syncHost(ui.wrap); return ui; }
   const wrap = document.createElement("div");
-  wrap.id = "subway-3d-overlay";
-  wrap.className = "subway-3d-overlay";
-  wrap.hidden = true;
+  wrap.id = "subway-3d-overlay"; wrap.className = "subway-3d-overlay"; wrap.hidden = true;
   wrap.innerHTML = `
     <canvas class="sw3-canvas"></canvas>
     <div class="sw3-top-hud">
       <div class="sw3-line-pill"><span class="sw3-line-dot"></span><b class="sw3-station-title"></b></div>
       <div class="sw3-clock"></div>
     </div>
-    <div class="sw3-route-strip" hidden></div>
+    <div class="sw3-lcd" hidden aria-live="polite">
+      <div class="sw3-lcd-head"><span class="sw3-lcd-op"></span><span class="sw3-lcd-dir"></span></div>
+      <div class="sw3-lcd-label">이번역</div>
+      <div class="sw3-lcd-main"><i></i><b></b></div>
+      <div class="sw3-lcd-bar"></div>
+    </div>
     <div class="sw3-banner" hidden></div>
     <div class="sw3-platform-controls">
       <div class="sw3-joystick" aria-label="이동 조이스틱"><div class="sw3-joy-knob"></div></div>
-      <div class="sw3-quick-actions">
-        <button type="button" class="sw3-act-btn sw3-btn-stairs">🪜 계단 (나가기·환승)</button>
-        <button type="button" class="sw3-act-btn sw3-btn-map">🗺️ 노선도</button>
-      </div>
+      <div class="sw3-quick-actions"><button type="button" class="sw3-act-btn sw3-btn-map">🗺️ 노선도</button></div>
     </div>
     <div class="sw3-tunnel-controls" hidden>
       <div class="sw3-speed-group">
@@ -366,1222 +261,671 @@ function ensureOverlay() {
         <button type="button" class="sw3-spd" data-spd="4">X4</button>
       </div>
       <button type="button" class="sw3-cam-btn">🎥 시점</button>
+      <button type="button" class="sw3-voice-btn" aria-label="안내방송 켜기·끄기">🔊</button>
       <button type="button" class="sw3-alight-btn">🔔 다음 역에서 내리기</button>
     </div>
-    <div class="sw3-board-float" hidden>
-      <button type="button" class="sw3-board-now-btn"></button>
-    </div>
     <div class="sw3-choice-backdrop" hidden>
-      <div class="sw3-choice-card" role="dialog" aria-modal="true">
-        <h3 class="sw3-choice-title"></h3>
-        <p class="sw3-choice-body"></p>
-        <div class="sw3-choice-list"></div>
-      </div>
+      <div class="sw3-choice-card" role="dialog" aria-modal="true"><h3 class="sw3-choice-title"></h3><p class="sw3-choice-body"></p><div class="sw3-choice-list"></div></div>
     </div>
-    <div class="sw3-fade" hidden><span></span></div>
-  `;
-  syncSubwayOverlayHost(wrap);
-
-  const canvas = wrap.querySelector(".sw3-canvas");
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+    <div class="sw3-fade" hidden><span></span></div>`;
+  syncHost(wrap);
+  const q = (s) => wrap.querySelector(s);
+  const canvas = q(".sw3-canvas");
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance", preserveDrawingBuffer: !!window.__subwayKeepFrame });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.08;
-  if (!ktx2Detected) {
-    try { ktx2Loader.detectSupport(renderer); ktx2Detected = true; } catch (err) { console.warn("지하철 씬 KTX2 지원 확인 실패:", err); }
-  }
-
-  singleton = {
-    wrap,
-    canvas,
-    renderer,
-    lineDot: wrap.querySelector(".sw3-line-dot"),
-    stationTitle: wrap.querySelector(".sw3-station-title"),
-    clockEl: wrap.querySelector(".sw3-clock"),
-    routeStrip: wrap.querySelector(".sw3-route-strip"),
-    bannerEl: wrap.querySelector(".sw3-banner"),
-    platformCtrls: wrap.querySelector(".sw3-platform-controls"),
-    tunnelCtrls: wrap.querySelector(".sw3-tunnel-controls"),
-    joystick: wrap.querySelector(".sw3-joystick"),
-    joyKnob: wrap.querySelector(".sw3-joy-knob"),
-    btnStairs: wrap.querySelector(".sw3-btn-stairs"),
-    btnMap: wrap.querySelector(".sw3-btn-map"),
-    spdBtns: [...wrap.querySelectorAll(".sw3-spd")],
-    camBtn: wrap.querySelector(".sw3-cam-btn"),
-    alightBtn: wrap.querySelector(".sw3-alight-btn"),
-    boardFloat: wrap.querySelector(".sw3-board-float"),
-    boardNowBtn: wrap.querySelector(".sw3-board-now-btn"),
-    choiceBackdrop: wrap.querySelector(".sw3-choice-backdrop"),
-    choiceTitle: wrap.querySelector(".sw3-choice-title"),
-    choiceBody: wrap.querySelector(".sw3-choice-body"),
-    choiceList: wrap.querySelector(".sw3-choice-list"),
-    fadeEl: wrap.querySelector(".sw3-fade"),
-    fadeSpan: wrap.querySelector(".sw3-fade span"),
+  renderer.toneMappingExposure = 1.0;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  try { ktx2Loader.detectSupport(renderer); } catch (e) { console.warn("지하철 씬 KTX2 지원 확인 실패", e); }
+  ui = {
+    wrap, canvas, renderer, dot: q(".sw3-line-dot"), title: q(".sw3-station-title"), clock: q(".sw3-clock"), lcd: q(".sw3-lcd"), banner: q(".sw3-banner"),
+    hud: q(".sw3-top-hud"), plat: q(".sw3-platform-controls"), tun: q(".sw3-tunnel-controls"), joy: q(".sw3-joystick"), knob: q(".sw3-joy-knob"), map: q(".sw3-btn-map"),
+    spd: [...wrap.querySelectorAll(".sw3-spd")], cam: q(".sw3-cam-btn"), voice: q(".sw3-voice-btn"), alight: q(".sw3-alight-btn"),
+    choice: q(".sw3-choice-backdrop"), cTitle: q(".sw3-choice-title"), cBody: q(".sw3-choice-body"), cList: q(".sw3-choice-list"), fade: q(".sw3-fade"), fadeT: q(".sw3-fade span"),
   };
-  return singleton;
+  return ui;
+}
+// 승강장·터널 모형은 한 번만 만들어 계속 쓴다
+function ensureWorld() {
+  if (!world) {
+    const kit = createKit(ui.renderer);
+    const st = buildStation(kit), tun = buildTunnel(kit);
+    const holder = { prev: new THREE.Group(), next: new THREE.Group(), ride: new THREE.Group(), opp: new THREE.Group() };
+    holder.prev.position.x = -TX; holder.next.position.x = TX;
+    holder.next.rotation.y = Math.PI; // 앞머리가 -z로
+    st.scene.add(holder.prev, holder.next);
+    holder.opp.position.set(tun.OPP_X, 0.22, 400); holder.opp.rotation.y = Math.PI;
+    tun.scene.add(holder.ride, holder.opp);
+    const roy = new THREE.Group(); st.scene.add(roy);
+    world = { kit, st, tun, holder, roy, royActor: null, npcs: [], npcLoading: null, line: null, tpl: null, doors: { prev: [], next: [] } };
+  }
+  return world;
 }
 
-// ── 메인 진입 함수: 일반 이동(지하 공통 역사 + 터널 주행 + 환승 + 지상 전환) 실행 ──
 export function openUndergroundExperience(opts) {
-  const ui = ensureOverlay();
-  const H = opts.helpers;
+  ensureOverlay();
+  const H = opts.helpers, W = ensureWorld(), { st: stn, tun, holder, roy } = W;
 
   return new Promise((resolveSession) => {
-    let closed = false;
-    let rafId = 0;
-    let mode = opts.initialMode === "tunnel" ? "tunnel" : "platform"; // "platform" | "tunnel" | "portal"
-    let curStationId = opts.startStationId;
-    let rideDir = opts.initialDir || "next";
-    let rideNextId = opts.initialNextId || null;
-    let rideSpeed = 1;
-    let alightRequested = false;
-    let tunnelCamMode = 0; // 0: 측면 추격, 1: 전면 기관실, 2: 원경 측면
-    let promptOpen = false;
-    let choiceResolver = null;
-    let stairsCooldown = 0;
-    let totalMinutes = 0;
-    let transferCount = 0;
-    const visitedStations = [H.getStation(curStationId)?.name].filter(Boolean);
+    let closed = false, raf = 0, paused = false;
+    let mode = opts.initialMode === "tunnel" ? "tunnel" : "platform"; // platform | tunnel | portal
+    let curId = opts.startStationId;
+    let rideDir = opts.initialDir || "next", rideNext = opts.initialNextId || null;
+    let rideSpeed = 1, wantAlight = false, camMode = 0, prompt = false, choiceDone = null, stairsCool = 0.6;
+    let minutes = 0, transfers = 0;
+    const visited = [H.getStation(curId)?.name].filter(Boolean);
+    const camera = new THREE.PerspectiveCamera(58, 1, 0.18, 260);
+    const S = (id) => (id ? H.getStation(id) : null);
+    const stName = (n) => (/역$/.test(n) ? n : `${n}역`);
 
-    // Three.js 씬 2개(공통 역사 / 터널 주행)를 같은 렌더러로 전환 렌더링
-    const platScene = new THREE.Scene();
-    platScene.background = new THREE.Color(0x161a24);
-    platScene.fog = new THREE.Fog(0x161a24, 34, 92);
+    // ── 이로이 ──
+    const P = { x: 0, z: -1.2, yaw: Math.PI, inside: null, auto: null, relZ: 0 }; // inside: 타고 있는 쪽("prev"|"next")
+    let camYaw = 0, camPitch = 0; // 화면을 끌어 둘러보기
+    const loadRoy = (async () => {
+      const file = OUTFIT_MODELS[window.getEquippedOutfit?.() || ""] || "char_roy_rise1.glb";
+      if (W.royFile === file) return;
+      const [g, clips] = await Promise.all([loadChar(file), loadClips()]);
+      const gl = g || (await loadChar("char_roy_rise1.glb"));
+      if (!gl || !clips.size) return;
+      roy.clear(); W.royActor = new Actor(gl, clips, 1.34); roy.add(W.royActor.root); W.royFile = file;
+    })();
 
-    const tunScene = new THREE.Scene();
-    tunScene.background = new THREE.Color(0x0b0e15);
-    tunScene.fog = new THREE.Fog(0x0b0e15, 22, 95);
-
-    const camera = new THREE.PerspectiveCamera(56, window.innerWidth / window.innerHeight, 0.2, 220);
-
-    // ── 공통 역사(섬식 승강장) 지오메트리 구축 ──
-    const platLightAmb = new THREE.AmbientLight(0xdce6ff, 0.85);
-    const platLightTop = new THREE.DirectionalLight(0xffffff, 0.85);
-    platLightTop.position.set(6, 18, 10);
-    const platLightFill = new THREE.PointLight(0xfff1d6, 1.4, 48);
-    platLightFill.position.set(0, 5.2, 0);
-    const platLightStairs = new THREE.PointLight(0xffe17d, 1.8, 22);
-    platLightStairs.position.set(0, 5.0, 18);
-    platScene.add(platLightAmb, platLightTop, platLightFill, platLightStairs);
-
-    // 선로 바닥 + 자갈 + 양쪽 레일(x = -6.1, +6.1)
-    const pitFloor = new THREE.Mesh(
-      new THREE.PlaneGeometry(26, 180),
-      new THREE.MeshStandardMaterial({ color: 0x262930, roughness: 0.95 })
-    );
-    pitFloor.rotation.x = -Math.PI / 2;
-    platScene.add(pitFloor);
-
-    const railMat = new THREE.MeshStandardMaterial({ color: 0x9aa4b2, roughness: 0.35, metalness: 0.7 });
-    const tieMat = new THREE.MeshStandardMaterial({ color: 0x4b4640, roughness: 0.95 });
-    const tieGeo = new THREE.BoxGeometry(2.4, 0.12, 0.26);
-    const railGeo = new THREE.BoxGeometry(0.1, 0.14, 180);
-    [-6.1, 6.1].forEach((tx) => {
-      [-0.75, 0.75].forEach((ox) => {
-        const r = new THREE.Mesh(railGeo, railMat);
-        r.position.set(tx + ox, 0.16, 0);
-        platScene.add(r);
-      });
-      for (let z = -72; z <= 72; z += 1.6) {
-        const t = new THREE.Mesh(tieGeo, tieMat);
-        t.position.set(tx, 0.06, z);
-        platScene.add(t);
+    // ── 어른 승객 ──
+    if (!W.npcLoading) W.npcLoading = (async () => {
+      const clips = await loadClips();
+      for (let i = 0; i < NPC_COUNT; i++) {
+        const [f, h] = ADULTS[i % ADULTS.length];
+        const g = await loadChar(f);
+        if (!g || !clips.size) continue;
+        const a = new Actor(g, clips, h * (0.97 + ((i * 7) % 5) * 0.013), TINTS[Math.floor(i / ADULTS.length) % TINTS.length]);
+        a.root.visible = false; stn.scene.add(a.root);
+        W.npcs.push({ a, i, state: "new", x: 0, z: 0, yaw: 0, path: [], speed: 1.15 + (i % 5) * 0.07, stand: ["Idle", "Idle_02", "Idle_3", "Idle_6", "Phone_Conversation"][i % 5], wait: 0, side: i % 2 ? "next" : "prev", woman: /woman/.test(f) });
       }
-    });
-
-    // 외벽(터널 벽면) + 천장
-    const wallMat = new THREE.MeshStandardMaterial({ color: 0x2c3240, roughness: 0.85 });
-    const ceilMat = new THREE.MeshStandardMaterial({ color: 0x232834, roughness: 0.9 });
-    [-9.6, 9.6].forEach((wx) => {
-      const wall = new THREE.Mesh(new THREE.BoxGeometry(0.6, 7.6, 180), wallMat);
-      wall.position.set(wx, 3.8, 0);
-      platScene.add(wall);
-    });
-    const ceil = new THREE.Mesh(new THREE.BoxGeometry(20, 0.5, 180), ceilMat);
-    ceil.position.set(0, 7.5, 0);
-    platScene.add(ceil);
-
-    // 섬식 승강장 본체 (x ∈ [-4.4, 4.4], z ∈ [-26, 26], top y = 1.15)
-    const PLAT_Y = 1.15;
-    const platDeck = new THREE.Mesh(
-      new THREE.BoxGeometry(8.8, PLAT_Y, 52),
-      new THREE.MeshStandardMaterial({ color: 0xc9ced6, roughness: 0.75 })
-    );
-    platDeck.position.set(0, PLAT_Y * 0.5, 0);
-    platScene.add(platDeck);
-
-    // 노란 점자블록(양쪽 안전선)
-    const yellowMat = new THREE.MeshStandardMaterial({ color: 0xf4c430, roughness: 0.65 });
-    [-3.65, 3.65].forEach((yx) => {
-      const strip = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.03, 48), yellowMat);
-      strip.position.set(yx, PLAT_Y + 0.015, 0);
-      platScene.add(strip);
-    });
-
-    // 노선 색상 띠(동적으로 색상 변경)
-    const lineAccentMat = new THREE.MeshStandardMaterial({ color: 0x996cac, emissive: 0x996cac, emissiveIntensity: 0.25, roughness: 0.4 });
-    [-4.32, 4.32].forEach((sx) => {
-      const header = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.36, 48), lineAccentMat);
-      header.position.set(sx, PLAT_Y + 2.85, 0);
-      platScene.add(header);
-    });
-
-    // 스크린도어(PSD) — 양쪽 각각 움직이는 유리문 쌍
-    const psdGlassMat = new THREE.MeshStandardMaterial({ color: 0x9ad1ff, transparent: true, opacity: 0.28, roughness: 0.15 });
-    const psdFrameMat = new THREE.MeshStandardMaterial({ color: 0xadb5c2, roughness: 0.4, metalness: 0.5 });
-    const psdDoors = { prev: [], next: [] };
-    [["prev", -4.28], ["next", 4.28]].forEach(([side, sx]) => {
-      for (let z = -20; z <= 12; z += 8) {
-        // 고정 유리벽
-        const fix = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.6, 5.2), psdGlassMat);
-        fix.position.set(sx, PLAT_Y + 1.35, z - 4);
-        platScene.add(fix);
-        const post = new THREE.Mesh(new THREE.BoxGeometry(0.14, 2.75, 0.18), psdFrameMat);
-        post.position.set(sx, PLAT_Y + 1.38, z - 1.3);
-        platScene.add(post);
-        // 열리는 좌/우 문짝
-        const leafA = new THREE.Mesh(new THREE.BoxGeometry(0.07, 2.35, 1.18), psdGlassMat);
-        const leafB = new THREE.Mesh(new THREE.BoxGeometry(0.07, 2.35, 1.18), psdGlassMat);
-        leafA.position.set(sx, PLAT_Y + 1.22, z - 0.6);
-        leafB.position.set(sx, PLAT_Y + 1.22, z + 0.6);
-        platScene.add(leafA, leafB);
-        psdDoors[side].push({ a: leafA, b: leafB, z0: z });
-      }
-    });
-
-    // 양측 기둥(중앙 통로 시야 확보!) + 천장 중앙 역명판 + 천장 조명
-    const pillarMat = new THREE.MeshStandardMaterial({ color: 0xd9dde5, roughness: 0.55 });
-    const lampMat = new THREE.MeshBasicMaterial({ color: 0xf4f8ff });
-    const stationSignMeshes = [];
-    const signGeo = new THREE.PlaneGeometry(3.1, 0.96);
-    [-16, -4, 8].forEach((pz) => {
-      [-3.85, 3.85].forEach((px) => {
-        const pil = new THREE.Mesh(new THREE.BoxGeometry(0.42, 6.4, 0.42), pillarMat);
-        pil.position.set(px, PLAT_Y + 3.2, pz);
-        platScene.add(pil);
-      });
-    });
-    // 중앙 천장에 매달린 선명한 서울 지하철 역명판 (앞뒤 양면)
-    const hangerMat = new THREE.MeshStandardMaterial({ color: 0x6b7280, metalness: 0.6, roughness: 0.4 });
-    [-6.5, -17.5].forEach((sz) => {
-      const sm = new THREE.Mesh(signGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide }));
-      sm.position.set(0, PLAT_Y + 4.45, sz);
-      platScene.add(sm);
-      stationSignMeshes.push(sm);
-      [-1.1, 1.1].forEach((hx) => {
-        const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.5, 6), hangerMat);
-        rod.position.set(hx, PLAT_Y + 5.65, sz);
-        platScene.add(rod);
-      });
-    });
-    for (let z = -22; z <= 22; z += 5.5) {
-      const lamp = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.1, 0.45), lampMat);
-      lamp.position.set(0, 7.15, z);
-      platScene.add(lamp);
+    })();
+    const sideS = (s) => (s === "prev" ? -1 : 1);
+    const lane = (s) => sideS(s) * 3.95;
+    // 줄 자리: 문마다 양옆으로 두 명씩
+    function takeSlot(n, side) {
+      const ds = W.doors[side].filter((d) => Math.abs(d.z) < 26);
+      const free = [];
+      ds.forEach((d, di) => { for (let k = 0; k < 4; k++) { const key = `${side}${di}-${k}`; if (!W.npcs.some((o) => o !== n && o.slot === key)) free.push([d, k, key]); } });
+      if (!free.length) return false;
+      // 앞줄부터, 이로이가 있는 가운데 가까운 문을 더 자주 고른다
+      free.sort((p, q) => (p[1] >> 1) - (q[1] >> 1) + (Math.abs(p[0].z) - Math.abs(q[0].z)) * 0.03 + (Math.random() - 0.5) * 0.9);
+      const [d, k, key] = free[0];
+      n.side = side; n.slot = key; n.door = d.z; n.rank = k >> 1;
+      n.sx = sideS(side) * (4.05 - (k >> 1) * 0.75); n.sz = d.z + (k % 2 ? 0.78 : -0.78);
+      return true;
     }
-
-    // 양쪽 행선지 전광판(LED)
-    const ledGeo = new THREE.PlaneGeometry(3.4, 0.85);
-    const ledMatPrev = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide });
-    const ledMatNext = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide });
-    const ledPrev = new THREE.Mesh(ledGeo, ledMatPrev);
-    ledPrev.position.set(-2.35, PLAT_Y + 3.8, -2);
-    ledPrev.rotation.y = Math.PI * 0.12;
-    const ledNext = new THREE.Mesh(ledGeo, ledMatNext);
-    ledNext.position.set(2.35, PLAT_Y + 3.8, -2);
-    ledNext.rotation.y = -Math.PI * 0.12;
-    platScene.add(ledPrev, ledNext);
-
-    // 계단 구역 (z = +15.5 ~ +24.5)
-    const stairsGroup = new THREE.Group();
-    const stepMat = new THREE.MeshStandardMaterial({ color: 0x9aa3b2, roughness: 0.7 });
-    const stairRailMat = new THREE.MeshStandardMaterial({ color: 0xd0d7e2, metalness: 0.6, roughness: 0.3 });
-    for (let s = 0; s < 14; s++) {
-      const step = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.32, 0.62), stepMat);
-      step.position.set(0, PLAT_Y + 0.16 + s * 0.28, 16.0 + s * 0.56);
-      stairsGroup.add(step);
+    const stairsWay = (s) => [[sideS(s) * 3.7, -11.2], [-1.2, -11.6]];
+    function goQueue(n, fromStairs) {
+      if (!takeSlot(n, Math.random() < 0.5 ? "prev" : "next") && !takeSlot(n, n.side === "prev" ? "next" : "prev")) { n.state = "away"; n.wait = 5; n.a.root.visible = false; return; }
+      n.state = "queue"; n.a.root.visible = true;
+      if (fromStairs) {
+        n.x = -1.2 + Math.random() * 0.8; n.z = -20.5;
+        n.path = [[n.x, STAIR_Z0 + 1], ...stairsWay(n.side).slice(0, 1), [lane(n.side) * 0.9, n.sz < -11 ? n.sz : n.sz], [n.sx, n.sz]];
+      } else { n.x = n.sx; n.z = n.sz; n.path = []; n.yaw = (sideS(n.side) * Math.PI) / 2; }
     }
-    [-1.85, 1.85].forEach((rx) => {
-      const wall = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.2, 8.2), stairRailMat);
-      wall.position.set(rx, PLAT_Y + 2.4, 19.6);
-      wall.rotation.x = -0.45;
-      stairsGroup.add(wall);
-    });
-    const stairsSignMat = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide });
-    const stairsSign = new THREE.Mesh(new THREE.PlaneGeometry(3.8, 0.96), stairsSignMat);
-    stairsSign.position.set(0, PLAT_Y + 3.9, 15.6);
-    stairsSign.rotation.y = Math.PI;
-    stairsGroup.add(stairsSign);
-    // 바닥 발광 계단 존 표시
-    const stairsRingMat = new THREE.MeshBasicMaterial({ color: 0xffd166, transparent: true, opacity: 0.65, side: THREE.DoubleSide });
-    const stairsRing = new THREE.Mesh(new THREE.RingGeometry(1.1, 1.5, 28), stairsRingMat);
-    stairsRing.rotation.x = -Math.PI / 2;
-    stairsRing.position.set(0, PLAT_Y + 0.04, 14.4);
-    stairsGroup.add(stairsRing);
-    platScene.add(stairsGroup);
-
-    // 승강장 대기 승객 NPC 7명
-    const npcConfigs = [
-      { x: -2.85, z: -12.2, ry: -Math.PI / 2, c: [0x3b6ea5, 0x2c3442, 0x1e1a18] },
-      { x: -2.9, z: -3.4, ry: -Math.PI / 2, c: [0xd96c5b, 0x3b3d4a, 0x362419] },
-      { x: -2.75, z: 5.0, ry: -Math.PI / 2, c: [0x4c956c, 0x2a2d36, 0x1c1c1e] },
-      { x: 2.85, z: -10.0, ry: Math.PI / 2, c: [0xe9c46a, 0x2f3b52, 0x2b1d14] },
-      { x: 2.9, z: -1.8, ry: Math.PI / 2, c: [0x7b68ee, 0x272a33, 0x1f1a18] },
-      { x: 2.8, z: 7.4, ry: Math.PI / 2, c: [0xf4a261, 0x353b48, 0x38281c] },
-      { x: -1.2, z: 10.2, ry: 0.4, c: [0x52b788, 0x333845, 0x221c1a] },
-    ];
-    const npcs = npcConfigs.map((cfg, idx) => {
-      const m = buildCommuterNPC(...cfg.c);
-      m.position.set(cfg.x, PLAT_Y, cfg.z);
-      m.rotation.y = cfg.ry;
-      platScene.add(m);
-      return { mesh: m, baseY: PLAT_Y, phase: idx * 1.1 };
-    });
-
-    // 이로이 플레이어 캐릭터
-    const playerGroup = new THREE.Group();
-    playerGroup.position.set(0, PLAT_Y, 2.5);
-    playerGroup.rotation.y = Math.PI;
-    let playerMesh = buildFallbackIroi();
-    playerGroup.add(playerMesh);
-    platScene.add(playerGroup);
-    let playerMixer = null, idleAct = null, walkAct = null, activeAct = null;
-
-    loadIroiModel().then((res) => {
-      if (closed || !res || !res.charGltf) return;
-      const model = res.charGltf.scene;
-      model.position.set(0, 0, 0);
-      model.rotation.set(0, 0, 0);
-      model.scale.setScalar(1);
-      model.traverse((o) => {
-        if (o.isMesh) {
-          o.frustumCulled = false;
-          if (o.material && o.material.metalness != null && o.material.metalness > 0.4) o.material.metalness = 0.25;
+    function seedNpcs() { // 역이 바뀌면 자리를 새로 잡는다
+      W.npcs.forEach((n) => { n.slot = null; n.rel = null; });
+      W.npcs.forEach((n, i) => {
+        if (i % 8 < 5) goQueue(n, false);
+        else if (i % 8 < 7) { n.state = "away"; n.wait = 1 + Math.random() * 9; n.a.root.visible = false; }
+        else { n.state = "rider"; n.side = i % 16 < 8 ? "prev" : "next"; n.a.root.visible = false; } // 다음 열차에서 내릴 사람
+      });
+    }
+    function stepNpcs(dt) {
+      for (const n of W.npcs) {
+        const a = n.a, T = tracks[n.side];
+        if (n.state === "new") { goQueue(n, false); if (n.i % 8 >= 5) { n.slot = null; n.state = "away"; n.wait = 2 + n.i * 0.6; a.root.visible = false; } }
+        if (n.state === "away") { n.wait -= dt; if (n.wait <= 0) goQueue(n, true); continue; }
+        if (n.state === "rider") {
+          if (T.state === "coming" || T.state === "open") {
+            if (!n.rel) { // 열차 안 문 앞에 서 있다가 문이 열리면 내린다
+              const ds = W.doors[n.side].filter((d) => Math.abs(d.z) < 26 && Math.abs(d.z - P.z) > 1.2); const d = ds[Math.floor(Math.random() * ds.length)];
+              if (!d) continue;
+              n.door = d.z; n.rel = d.z; n.x = sideS(n.side) * (TX - 0.35); n.yaw = -sideS(n.side) * Math.PI / 2;
+            }
+            n.z = n.rel + T.z; a.root.visible = Math.abs(T.z) < 60;
+            a.play("Idle"); 
+            if (T.state === "open" && T.open > 0.85) {
+              n.state = "leave"; n.rel = null;
+              n.path = [[sideS(n.side) * 3.9, n.door], [sideS(n.side) * 3.75, n.door < -11 ? -11.4 : -10.6], [-1.3 + Math.random() * 0.9, STAIR_Z0 + 1.2], [-1.0, -20.8]];
+            }
+          }
+        } else if (n.state === "queue" && !n.path.length && T.state === "open" && T.open > 0.9 && T.timer < T.hold - 1.6 - n.rank * 0.8 - (n.i % 3) * 0.25 && T.timer > 1.6) {
+          n.state = "board"; n.slot = null;
+          n.path = [[sideS(n.side) * 4.6, n.door + (n.sz > n.door ? 0.2 : -0.2)], [sideS(n.side) * (TX - 0.25), n.door + (n.sz > n.door ? 0.25 : -0.25)], [sideS(n.side) * (TX + 0.15), n.door + (n.sz > n.door ? 1.7 : -1.7) + (n.rank ? 0.5 : 0)]];
         }
-      });
-      model.updateMatrixWorld(true);
-      const b = new THREE.Box3().setFromObject(model);
-      const h = b.max.y - b.min.y;
-      const s = Number.isFinite(h) && h > 0.2 && h < 20 ? 1.44 / h : 0.9;
-      model.scale.setScalar(s);
-      model.updateMatrixWorld(true);
-      const b2 = new THREE.Box3().setFromObject(model);
-      const minY = Number.isFinite(b2.min.y) ? b2.min.y : 0;
-      model.position.set(0, -minY, 0);
-      playerGroup.remove(playerMesh);
-      playerMesh = model;
-      playerGroup.add(playerMesh);
-      if (res.clips.length) {
-        playerMixer = new THREE.AnimationMixer(model);
-        const findClip = (re) => res.clips.find((c) => re.test(c.name));
-        const ic = findClip(/^idle$/i) || findClip(/idle/i) || res.clips[0];
-        const wc = findClip(/^walking$/i) || findClip(/walk/i) || findClip(/run/i) || ic;
-        idleAct = playerMixer.clipAction(ic);
-        walkAct = playerMixer.clipAction(wc);
-        activeAct = idleAct;
-        idleAct.reset().play();
+        if (n.state === "aboard") {
+          n.z = n.rel + T.z; 
+          if (T.state === "wait" || T.state === "bell") { n.rel = null; if (Math.random() < 0.35) { n.state = "rider"; } else { n.state = "away"; n.wait = 2 + Math.random() * 10; } a.root.visible = false; continue; }
+        }
+        // 길 따라 걷기
+        if (n.path.length) {
+          const [tx, tz] = n.path[0], dx = tx - n.x, dz = tz - n.z, d = Math.hypot(dx, dz), hurry = n.state === "board" ? 1.25 : 1, step = n.speed * hurry * dt;
+          if (d <= step + 0.02) { n.x = tx; n.z = tz; n.path.shift(); } else { n.x += (dx / d) * step; n.z += (dz / d) * step; turn(n, Math.atan2(dx, dz), dt, 9); }
+          if (!n.path.length) {
+            if (n.state === "leave") { n.state = "away"; n.wait = 3 + Math.random() * 8; a.root.visible = false; continue; }
+            if (n.state === "board") { n.state = "aboard"; n.rel = n.z - T.z; }
+          }
+          a.play("Walking", n.speed * hurry * 0.92);
+        } else if (n.state === "queue") { turn(n, (sideS(n.side) * Math.PI) / 2, dt, 5); a.play(n.stand); } else if (n.state === "aboard") { turn(n, -(sideS(n.side) * Math.PI) / 2, dt, 4); a.play("Idle"); }
+        const inTrain = Math.abs(n.x) > 5.5;
+        a.root.position.set(n.x, inTrain ? PY + 0.06 : platformFloorY(n.x, n.z), n.z);
+        a.root.rotation.y = n.yaw;
+        if (a.root.visible) a.mixer.update(dt);
+        a.model.visible = Math.hypot(n.x - camera.position.x, n.z - camera.position.z) > 2.1; // 화면을 가리면 잠깐 숨긴다
       }
-    });
+    }
+    function turn(o, yaw, dt, k) {
+      let d = yaw - o.yaw; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
+      o.yaw += d * Math.min(1, dt * k);
+    }
 
-    // 양쪽 선로 열차 홀더
-    const trackTrains = {
-      prev: {
-        side: "prev", x: -6.1, moveDir: 1, // -z -> +z 방향으로 진입/출발
-        holder: new THREE.Group(),
-        state: "waiting", timer: 1.5, z: -85, speed: 0, doorOpen: 0, declined: false, enabled: true,
-      },
-      next: {
-        side: "next", x: 6.1, moveDir: -1, // +z -> -z 방향으로 진입/출발
-        holder: new THREE.Group(),
-        state: "waiting", timer: 4.5, z: 85, speed: 0, doorOpen: 0, declined: false, enabled: true,
-      },
-    };
-    ["prev", "next"].forEach((s) => {
-      trackTrains[s].holder.position.set(trackTrains[s].x, 0.22, trackTrains[s].z);
-      platScene.add(trackTrains[s].holder);
-    });
+    // ── 두 선로의 열차 ── (state: wait → bell → coming → open → closing → leaving)
+    const mk = (side, dir) => ({ side, dir, state: "wait", timer: 1, z: -dir * 130, v: 0, open: 0, hold: DOOR_SEC, enabled: true, nodes: [], led: "" });
+    const tracks = { prev: mk("prev", 1), next: mk("next", -1) };
+    const speedNow = () => (P.inside ? rideSpeed : 1);
 
-    // ── 지하 터널 주행 씬 구축 (무한 스크롤 터널 세그먼트 + 지상 출구 포털 램프) ──
-    const tunAmb = new THREE.AmbientLight(0xb2c6e8, 1.25);
-    const tunHemi = new THREE.HemisphereLight(0xdce8ff, 0x2a3140, 0.75);
-    const tunHeadLight = new THREE.SpotLight(0xfff4d6, 5.5, 95, Math.PI * 0.34, 0.45, 1.1);
-    tunHeadLight.position.set(0, 3.0, 36);
-    tunHeadLight.target.position.set(0, 1.0, 88);
-    const tunSideLight = new THREE.DirectionalLight(0xeaf2ff, 1.35);
-    tunSideLight.position.set(10, 12, 24);
-    tunScene.add(tunAmb, tunHemi, tunHeadLight, tunHeadLight.target, tunSideLight);
-
-    const TUN_SEG_LEN = 12;
-    const TUN_SEG_COUNT = 18;
-    const tunSegments = [];
-    const tunWallMat = new THREE.MeshStandardMaterial({ color: 0x2d3340, roughness: 0.88 });
-    const tunArchMat = new THREE.MeshStandardMaterial({ color: 0x414a5c, roughness: 0.82 });
-    const tunLampMat = new THREE.MeshBasicMaterial({ color: 0xfff3d4 });
-    const tunAccentMat = new THREE.MeshBasicMaterial({ color: 0x996cac });
-
-    for (let i = 0; i < TUN_SEG_COUNT; i++) {
-      const seg = new THREE.Group();
-      // 바닥
-      const fl = new THREE.Mesh(new THREE.BoxGeometry(10.0, 0.3, TUN_SEG_LEN), tunWallMat);
-      fl.position.y = -0.15;
-      seg.add(fl);
-      // 좌/우 벽 + 천장 (열차와 추격 카메라가 여유 있게 들어오는 폭 9.6m)
-      const wl = new THREE.Mesh(new THREE.BoxGeometry(0.5, 6.6, TUN_SEG_LEN), tunWallMat);
-      wl.position.set(-4.95, 3.2, 0);
-      const wr = wl.clone();
-      wr.position.x = 4.95;
-      const roof = new THREE.Mesh(new THREE.BoxGeometry(10.4, 0.5, TUN_SEG_LEN), tunWallMat);
-      roof.position.y = 6.5;
-      // 콘크리트 아치 리브(속도감 강조)
-      const ribL = new THREE.Mesh(new THREE.BoxGeometry(0.35, 6.2, 0.45), tunArchMat);
-      ribL.position.set(-4.6, 3.1, 0);
-      const ribR = ribL.clone();
-      ribR.position.x = 4.6;
-      const ribT = new THREE.Mesh(new THREE.BoxGeometry(9.5, 0.4, 0.45), tunArchMat);
-      ribT.position.set(0, 6.1, 0);
-      // 노선색 유도 띠 + 천장 조명
-      const stripeL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.24, TUN_SEG_LEN * 0.72), tunAccentMat);
-      stripeL.position.set(-4.65, 2.35, 0);
-      const stripeR = stripeL.clone();
-      stripeR.position.x = 4.65;
-      const lamp = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.12, 0.75), tunLampMat);
-      lamp.position.set(0, 6.22, 0);
-      // 레일 & 침목
-      [-0.75, 0.75].forEach((rx) => {
-        const r = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.14, TUN_SEG_LEN), railMat);
-        r.position.set(rx, 0.14, 0);
-        seg.add(r);
-      });
-      for (let tz = -TUN_SEG_LEN / 2 + 0.8; tz < TUN_SEG_LEN / 2; tz += 1.5) {
-        const tie = new THREE.Mesh(tieGeo, tieMat);
-        tie.position.set(0, 0.05, tz);
-        seg.add(tie);
+    function setTrainModel(tpl) {
+      if (W.tpl === tpl) return;
+      W.tpl = tpl;
+      for (const k of ["prev", "next", "ride", "opp"]) {
+        holder[k].clear();
+        const c = tpl.clone(true); holder[k].add(c);
+        if (k === "opp") c.traverse((o) => { if (o.isMesh) { o.material = tun.bendable(o.material.clone()); o.frustumCulled = false; } });
       }
-      seg.add(wl, wr, roof, ribL, ribR, ribT, stripeL, stripeR, lamp);
-      seg.position.z = (i - 5) * TUN_SEG_LEN;
-      tunScene.add(seg);
-      tunSegments.push(seg);
-    }
-
-    // 지상 출구 포털(지하 → 지상 전환 컷신 시 전방에 나타나는 밝은 하늘빛 출구!)
-    const portalGroup = new THREE.Group();
-    const portalGlow = new THREE.Mesh(
-      new THREE.PlaneGeometry(14, 10),
-      new THREE.MeshBasicMaterial({ color: 0xe8f6ff })
-    );
-    portalGlow.position.set(0, 4.2, 0);
-    portalGlow.rotation.y = Math.PI;
-    portalGroup.add(portalGlow);
-    portalGroup.visible = false;
-    tunScene.add(portalGroup);
-
-    const tunTrainHolder = new THREE.Group();
-    tunTrainHolder.position.set(0, 0.22, 0);
-    tunTrainHolder.userData.halfLen = 36;
-    tunScene.add(tunTrainHolder);
-
-    let loadedLineForTrains = null;
-    function applyTrainModelsForLine(lineName, lineColorHex) {
-      if (loadedLineForTrains === lineName) return;
-      loadedLineForTrains = lineName;
-      const setFallback = () => {
-        ["prev", "next"].forEach((s) => {
-          trackTrains[s].holder.clear();
-          const fb = buildFallbackTrain(lineColorHex);
-          fb.rotation.y = trackTrains[s].moveDir > 0 ? 0 : Math.PI;
-          trackTrains[s].holder.add(fb);
-        });
-        tunTrainHolder.clear();
-        tunTrainHolder.add(buildFallbackTrain(lineColorHex));
-        tunTrainHolder.userData.halfLen = 36;
-      };
-      setFallback();
-      loadTrainTemplate(lineName).then((tpl) => {
-        if (closed || !tpl || loadedLineForTrains !== lineName) return;
-        ["prev", "next"].forEach((s) => {
-          trackTrains[s].holder.clear();
-          const cl = tpl.clone(true);
-          cl.rotation.y = trackTrains[s].moveDir > 0 ? 0 : Math.PI;
-          trackTrains[s].holder.add(cl);
-        });
-        tunTrainHolder.clear();
-        tunTrainHolder.add(tpl.clone(true));
-        tunTrainHolder.userData.halfLen = tpl.userData.halfLen || 38;
-      });
-    }
-
-    // ── 선택창 헬퍼 (지하 씬 위에 깔끔하게 표시) ──
-    function askChoice(title, body, options) {
-      promptOpen = true;
-      ui.boardFloat.hidden = true;
-      ui.choiceTitle.textContent = title;
-      ui.choiceBody.textContent = body || "";
-      ui.choiceBody.hidden = !body;
-      ui.choiceList.innerHTML = "";
-      ui.choiceBackdrop.hidden = false;
-      return new Promise((res) => {
-        choiceResolver = (val) => {
-          choiceResolver = null;
-          promptOpen = false;
-          ui.choiceBackdrop.hidden = true;
-          res(val);
-        };
-        options.forEach((opt) => {
-          const b = document.createElement("button");
-          b.type = "button";
-          b.className = "sw3-choice-btn" + (opt.primary ? " primary" : "") + (opt.accent ? " accent" : "");
-          if (opt.color) b.style.borderLeft = `6px solid ${opt.color}`;
-          b.textContent = opt.label;
-          b.onclick = () => choiceResolver?.(opt.value);
-          ui.choiceList.appendChild(b);
-        });
-      });
-    }
-
-    let bannerTimer = 0;
-    function showBanner(html, ms = 2600) {
-      clearTimeout(bannerTimer);
-      if (!html) { ui.bannerEl.hidden = true; return; }
-      ui.bannerEl.innerHTML = html;
-      ui.bannerEl.hidden = false;
-      if (ms > 0) {
-        bannerTimer = setTimeout(() => { ui.bannerEl.hidden = true; }, ms);
+      W.nodes = { prev: doorNodes(holder.prev), next: doorNodes(holder.next) };
+      for (const side of ["prev", "next"]) {
+        const f = side === "prev" ? 1 : -1;
+        W.doors[side] = tpl.userData.doors.map((z, i) => ({ z: z * f, label: { i: Math.min(15, i) } }));
+        stn.setDoors(side, W.doors[side]);
       }
     }
 
-    function playFade(text, light = false, holdMs = 450) {
-      ui.fadeEl.classList.toggle("light", !!light);
-      ui.fadeSpan.textContent = text || "";
-      ui.fadeEl.hidden = false;
-      ui.fadeEl.classList.add("show");
-      return new Promise((res) => setTimeout(res, holdMs));
-    }
-    function clearFade() {
-      ui.fadeEl.classList.remove("show");
-      setTimeout(() => { if (!ui.fadeEl.classList.contains("show")) ui.fadeEl.hidden = true; }, 280);
-    }
-
-    // ── 현재 역 정보로 승강장 UI·표지판·열차 동기화 ──
-    let lastLedKey = { prev: "", next: "" };
-    function updateLed(side, statusText) {
-      const st = H.getStation(curStationId);
-      if (!st) return;
-      const lineColor = H.getLineColor(st.line);
+    const dirLabel = (st, side) => {
       const nb = st[side]?.[0];
-      const toward = nb ? H.getToward(st.id, nb, side) : "종착역";
-      const key = `${st.id}|${toward}|${statusText}`;
-      if (lastLedKey[side] === key) return;
-      lastLedKey[side] = key;
-      const tex = makeLedBoardTexture({
-        toward,
-        status: statusText,
-        lineColor,
-        sideLabel: side === "prev" ? "◀ 상행/내선" : "하행/외선 ▶",
+      if (st.line === "2호선" && /^2\d\d$/.test(st.id)) return side === "next" ? "내선순환" : "외선순환";
+      return nb ? `${H.getToward(st.id, nb, side)} 방면` : "종착역";
+    };
+    function led(side, status, hot = false) {
+      const st = S(curId), t = tracks[side], key = `${curId}|${status}`;
+      if (!st || t.led === key) return;
+      t.led = key;
+      stn.setLed(side, { lineColor: H.getLineColor(st.line), title: dirLabel(st, side), status, hot });
+    }
+    const brief = (s) => s && { name: s.name, num: s.id };
+    async function setStation(id) {
+      curId = id;
+      const st = S(id), grp = H.getGroup(st.g);
+      setTrainModel(await loadTrain(st.line));
+      if (closed) return;
+      stn.setStation({
+        color: H.getLineColor(st.line), cur: brief(st), prev: brief(S(st.prev?.[0])), next: brief(S(st.next?.[0])),
+        transfers: (grp?.lines || []).filter((l) => l !== st.line && !/급행/.test(l)).map((l) => ({ line: l, color: H.getLineColor(l), short: H.getLineShort(l) })),
       });
-      const mat = side === "prev" ? ledMatPrev : ledMatNext;
-      if (mat.map) mat.map.dispose();
-      mat.map = tex;
-      mat.needsUpdate = true;
+      tun.setColor(H.getLineColor(st.line));
+      for (const s of ["prev", "next"]) {
+        const t = tracks[s];
+        t.enabled = !!st[s]?.[0]; t.state = "wait"; t.timer = s === "prev" ? 3.5 : 12; t.z = -t.dir * 130; t.v = 0; t.open = 0; t.led = ""; t.hold = DOOR_SEC;
+        led(s, t.enabled ? "잠시 후 도착" : "이 역이 종착역입니다");
+      }
+      if (!tracks.prev.enabled) tracks.next.timer = 3.5;
+      seedNpcs();
     }
 
-    function syncStationVisuals() {
-      const st = H.getStation(curStationId);
-      if (!st) return;
-      const grp = H.getGroup(st.g);
-      const colorHex = H.getLineColor(st.line);
-      const colorNum = new THREE.Color(colorHex).getHex();
-      lineAccentMat.color.setHex(colorNum);
-      lineAccentMat.emissive.setHex(colorNum);
-      tunAccentMat.color.setHex(colorNum);
-      ui.lineDot.style.background = colorHex;
-      ui.stationTitle.textContent = `${st.line} ${st.name}역`;
-      ui.clockEl.textContent = H.getClockText ? H.getClockText() : "";
-
-      const prevSt = st.prev?.[0] ? H.getStation(st.prev[0]) : null;
-      const nextSt = st.next?.[0] ? H.getStation(st.next[0]) : null;
-      const signTex = makeStationSignTexture({
-        lineShort: H.getLineShort(st.line),
-        lineColor: colorHex,
-        name: st.name,
-        prevName: prevSt?.name || "",
-        nextName: nextSt?.name || "",
-      });
-      stationSignMeshes.forEach((m) => {
-        if (m.material.map) m.material.map.dispose();
-        m.material.map = signTex;
-        m.material.needsUpdate = true;
-      });
-
-      const hasXfer = (grp?.lines?.length || 0) > 1;
-      const stTex = makeStairsSignTexture(hasXfer);
-      if (stairsSignMat.map) stairsSignMat.map.dispose();
-      stairsSignMat.map = stTex;
-      stairsSignMat.needsUpdate = true;
-
-      trackTrains.prev.enabled = !!prevSt;
-      trackTrains.next.enabled = !!nextSt;
-      ["prev", "next"].forEach((s) => {
-        const tt = trackTrains[s];
-        tt.state = "waiting";
-        tt.timer = s === "prev" ? 1.0 : 3.2;
-        tt.z = tt.moveDir > 0 ? -64 : 64;
-        tt.speed = 0;
-        tt.doorOpen = 0;
-        tt.declined = false;
-        tt.holder.visible = tt.enabled;
-        tt.holder.position.z = tt.z;
-        updateLed(s, tt.enabled ? "곧 열차 도착" : "종착역 (운행 종료)");
-      });
-
-      applyTrainModelsForLine(st.line, colorNum);
+    function stepTracks(dt) {
+      for (const side of ["prev", "next"]) {
+        const t = tracks[side], mine = P.inside === side;
+        if (t.enabled || mine || t.state !== "wait") {
+          if (t.state === "wait") {
+            t.timer -= dt;
+            if (t.timer <= 0 && !prompt) { // 벨이 먼저 울린다
+              t.state = "bell"; t.timer = BELL_SEC; led(side, "열차가 들어오고 있습니다", true); SFX.bell(side);
+              const st = S(curId);
+              window.speakSubway?.(`지금 ${dirLabel(st, side).replace(" 방면", "")} ${/순환/.test(dirLabel(st, side)) ? "" : "방면 "}열차가 들어오고 있습니다. 한 걸음 물러서 주세요.`, { delay: 2400, chime: false });
+            }
+          } else if (t.state === "bell") { t.timer -= dt; if (t.timer <= 0) { t.state = "coming"; t.z = -t.dir * 126; } }
+          else if (t.state === "coming") {
+            const d = Math.abs(t.z); t.v = Math.min(21, Math.max(0.5, Math.sqrt(2 * 2.3 * d)));
+            t.z += t.dir * t.v * dt;
+            if (t.z * t.dir >= -0.02) { t.z = 0; t.v = 0; t.state = "open"; t.pre = 0.7; t.hold = mine ? RIDE_DOOR_SEC : DOOR_SEC; t.timer = t.hold; led(side, "문이 열립니다", true); if (mine) arrivedAboard(); }
+          } else if (t.state === "open") {
+            if (t.pre > 0) { t.pre -= dt; if (t.pre <= 0) SFX.open(); } else {
+              t.open = Math.min(1, t.open + dt / 1.25); // 스크린도어와 열차 문이 같은 값으로 함께 움직인다
+              const hold = prompt || (mine && !S(curId)[side]?.[0]) || (P.auto && P.auto.side === side);
+              if (t.open >= 1 && !hold) t.timer -= dt;
+              if (t.timer < 2.2) led(side, "문이 닫힙니다", true);
+              if (t.timer <= 0) { t.state = "closing"; SFX.close(); t.pre = 1; }
+            }
+          } else if (t.state === "closing") {
+            if (t.pre > 0) t.pre -= dt; else t.open = Math.max(0, t.open - dt / 1.25);
+            if (t.open <= 0 && t.pre <= 0) { t.state = "leaving"; t.v = 0; t.gone = 0; led(side, "열차 출발"); if (P.inside === side) departAboard(side); }
+          } else if (t.state === "leaving") {
+            t.gone += dt; if (t.gone > 0.5) t.v = Math.min(20, t.v + 2.6 * dt);
+            t.z += t.dir * t.v * dt;
+            if (mine && t.gone > 4.4 && !switching) toTunnel();
+            else if (!mine && Math.abs(t.z) > 128) { t.state = "wait"; t.timer = 9 + Math.random() * 6; t.v = 0; led(side, t.enabled ? "다음 열차 준비 중" : "이 역이 종착역입니다"); }
+          }
+        }
+        const h = holder[side];
+        h.visible = t.state !== "wait" && t.state !== "bell";
+        h.position.set(sideS(side) * TX, 0.22, t.z);
+        for (const [o, z0, dz] of W.nodes?.[side] || []) o.position.z = z0 + dz * t.open;
+      }
     }
 
-    function syncHudMode() {
-      const isPlat = mode === "platform";
-      ui.platformCtrls.hidden = !isPlat;
-      ui.tunnelCtrls.hidden = isPlat;
-      ui.routeStrip.hidden = isPlat;
-      if (!isPlat) ui.boardFloat.hidden = true;
+    // ── 타고 내리기 ──
+    let switching = false;
+    function departAboard(side) { // 역을 떠나는 순간: 다음 역 안내방송(지상 구간과 같은 문구)
+      const st = S(curId);
+      if (mode !== "platform" || !st) return;
+      rideDir = side; rideNext = st[side][0]; wantAlight = false;
+      window.announceSubwayStop?.(S(rideNext).name, "left", st.line);
+      hud();
+    }
+    async function toTunnel() {
+      switching = true;
+      await fade("", false, 260);
+      if (closed) return;
+      startTunnel(); switching = false; clearFade();
+    }
+    let prog = 0, scroll = 0, tunV = 0, oppT = 6, curve = 0, curveTo = 0, curveT = 2, portal = null, portalP = 0, tunT = 0;
+    function startTunnel() {
+      mode = "tunnel"; prog = 0; tunV = 15; tunT = 0; oppT = 3 + Math.random() * 4; holder.opp.position.z = 500;
+      tun.bend.uRampZ.value = 9999; tun.bend.uRampS.value = 0; tun.setPortal(null); tun.showAll();
+      holder.ride.rotation.set(0, 0, 0); holder.ride.position.set(0, 0.22, 0);
+      layRide(0);
+      portal = H.getSurfacePortal ? H.getSurfacePortal(curId, rideNext, rideDir) : null;
+      if (portal) H.onApproachSurface?.(portal); // 지상 열차 모델을 미리 받아 둔다
+      hud();
+    }
+    function addHop() {
+      const m = Math.round(H.getHopMin(curId, rideNext)); H.onAdvanceClock?.(m); minutes += m;
+    }
+    let arriving = false;
+    async function arriveStation() { // 터널 → 진짜 승강장으로 들어간다
+      if (arriving) return; arriving = true;
+      addHop();
+      const id = rideNext, side = rideDir;
+      await fade("", false, 220);
+      if (closed) return;
+      await setStation(id);
+      if (closed) return;
+      if (visited[visited.length - 1] !== S(id).name) visited.push(S(id).name);
+      const t = tracks[side], o = tracks[side === "prev" ? "next" : "prev"];
+      t.state = "coming"; t.z = -t.dir * RIDE_IN_Z; led(side, "열차가 들어오고 있습니다", true); o.timer = 14;
+      const d = W.doors[side].reduce((a, b) => (Math.abs(b.z + 3) < Math.abs(a.z + 3) ? b : a));
+      P.inside = side; pickInsideCam(d.z); P.relZ = d.z; P.x = sideS(side) * (TX - 0.1); P.z = P.relZ + t.z; P.yaw = -sideS(side) * Math.PI / 2; P.auto = null;
+      rideNext = S(id)[side]?.[0] || null;
+      mode = "platform"; camYaw = camPitch = 0; camSnap = true; arriving = false;
+      hud(); clearFade();
+    }
+    function arrivedAboard() {
+      const st = S(curId);
+      const last = !st[P.inside]?.[0];
+      if (wantAlight || last) { const d = nearDoor(P.inside, P.z); P.auto = { side: P.inside, pts: [[sideS(P.inside) * TX, d.z], [sideS(P.inside) * 3.6, d.z]] }; }
+      banner(last ? `🚉 <b>${stName(st.name)}</b> — 종착역이에요. 모두 내려요` : wantAlight ? `🚉 <b>${stName(st.name)}</b>에 내려요` : `🚉 <b>${stName(st.name)}</b> — 내리려면 열린 문으로 걸어 나가세요`, 3200);
+      hud();
+    }
+    const nearDoor = (side, z) => W.doors[side].reduce((a, b) => (Math.abs(b.z - z) < Math.abs(a.z - z) ? b : a));
+    function stepOut() { // 승강장으로 나왔다
+      P.inside = null; wantAlight = false;
+      const st = S(curId), x = (H.getGroup(st.g)?.lines || []).filter((l) => l !== st.line);
+      banner(x.length ? `🚉 <b>${stName(st.name)}</b> — 앞쪽 계단에서 <b>${x.join("·")}</b> 환승 · 나가기` : `🚉 <b>${stName(st.name)}</b> — 앞쪽 계단으로 나가요`, 3400);
+      hud();
     }
 
-    // ── 계단 메뉴 열기 (나가기 / 환승 / 노선도) ──
-    async function openStairsMenu() {
-      if (promptOpen || mode !== "platform") return;
-      const st = H.getStation(curStationId);
-      const grp = H.getGroup(st.g);
-      const optsList = [
-        { label: `🚪 지상으로 나간다 (${st.name}역 출구)`, value: { act: "exit" }, primary: true },
-      ];
-      // 환승 가능한 노선 목록 자동 추가
-      const otherLines = (grp?.lines || []).filter((l) => l !== st.line);
-      otherLines.forEach((line) => {
-        const surfaceTarget = H.getSurfaceTransferTarget ? H.getSurfaceTransferTarget(st.name, line) : null;
-        optsList.push({
-          label: surfaceTarget
-            ? `🔁 환승한다 (${line} · ☀️ 지상 승강장)`
-            : `🔁 환승한다 (${line})`,
-          value: { act: "transfer", line, surfaceTarget },
-          color: H.getLineColor(line),
+    // ── 화면 글자 ──
+    let bannerT = 0;
+    function banner(html, ms = 2600) {
+      clearTimeout(bannerT); ui.banner.hidden = !html; if (!html) return;
+      ui.banner.innerHTML = html; bannerT = setTimeout(() => { ui.banner.hidden = true; }, ms);
+    }
+    function fade(text, light, ms) {
+      ui.fade.classList.toggle("light", !!light); ui.fadeT.textContent = text || ""; ui.fade.hidden = false; void ui.fade.offsetWidth; ui.fade.classList.add("show");
+      return new Promise((r) => setTimeout(r, ms));
+    }
+    function clearFade() { ui.fade.classList.remove("show"); setTimeout(() => { if (!ui.fade.classList.contains("show")) ui.fade.hidden = true; }, 280); }
+    const LCD_OP = (l) => (/^[1-8]호선$/.test(l) ? "서울교통공사" : l);
+    function hud() {
+      const riding = !!P.inside || mode !== "platform", st = S(curId), t = P.inside ? tracks[P.inside] : null;
+      const atStop = mode === "platform" && t && t.state !== "leaving"; // 이미 도착한(들어서는) 역이면 그 역이 "이번역"
+      ui.plat.hidden = mode !== "platform"; ui.tun.hidden = !riding || mode === "portal"; ui.lcd.hidden = !riding; ui.hud.hidden = riding; ui.wrap.classList.toggle("riding", riding);
+      ui.map.hidden = riding;
+      const col = H.getLineColor(st.line);
+      ui.dot.style.background = col; ui.title.textContent = `${st.line} ${stName(st.name)}`;
+      if (!riding) return;
+      const dir = P.inside || rideDir;
+      const back = dir === "next" ? "prev" : "next";
+      const now = atStop ? st : S(rideNext), last = atStop ? S(st[back]?.[0]) : st;
+      if (!now) return;
+      const n2 = S(now[dir]?.[0]), n3 = n2 && S(n2[dir]?.[0]);
+      ui.lcd.style.setProperty("--c", col);
+      const key = [col, now.id, last?.id, dir].join("|");
+      if (ui.lcd.dataset.key !== key) {
+        ui.lcd.dataset.key = key;
+        ui.lcd.querySelector(".sw3-lcd-op").textContent = LCD_OP(st.line);
+        ui.lcd.querySelector(".sw3-lcd-dir").textContent = dirLabel(now[dir]?.[0] ? now : st, dir);
+        ui.lcd.querySelector(".sw3-lcd-main i").textContent = now.id;
+        const nm = ui.lcd.querySelector(".sw3-lcd-main b"); nm.textContent = now.name; nm.style.fontSize = now.name.length > 6 ? `${(27 / now.name.length).toFixed(2)}em` : "";
+        ui.lcd.querySelector(".sw3-lcd-bar").innerHTML = [last, now, n2, n3].map((s, i) => `<span class="${i === 1 ? "on" : ""}${s ? "" : " none"}"><i>${s ? s.id : ""}</i><em${s && s.name.length > 6 ? ` style="font-size:${(8.4 / s.name.length).toFixed(2)}em"` : ""}>${s ? s.name : ""}</em></span>${i === 0 ? '<u aria-hidden="true">▶▶</u>' : ""}`).join("");
+      }
+      const open = t?.state === "open";
+      ui.alight.hidden = mode === "platform" && t?.state === "leaving";
+      ui.alight.classList.toggle("ready", !!open); ui.alight.classList.toggle("active", !open && wantAlight);
+      ui.alight.textContent = open ? "🚪 지금 내리기" : wantAlight ? `🔔 ${now.name}에서 내려요 (취소)` : `🔔 ${now.name}에서 내리기`;
+    }
+    function ask(title, body, list) {
+      prompt = true; keys.u = keys.d = keys.l = keys.r = 0; joy.x = joy.y = 0; ui.knob.style.transform = "";
+      ui.cTitle.textContent = title; ui.cBody.textContent = body; ui.cList.innerHTML = ""; ui.choice.hidden = false;
+      return new Promise((res) => {
+        choiceDone = (v) => { choiceDone = null; prompt = false; ui.choice.hidden = true; res(v); };
+        list.forEach((o) => {
+          const b = document.createElement("button");
+          b.type = "button"; b.className = `sw3-choice-btn${o.primary ? " primary" : ""}${o.accent ? " accent" : ""}`;
+          if (o.color) b.style.borderLeft = `6px solid ${o.color}`;
+          b.textContent = o.label; b.onclick = () => choiceDone?.(o.value); ui.cList.appendChild(b);
         });
       });
-      optsList.push({ label: "🗺️ 노선도를 본다", value: { act: "map" }, accent: true });
-      optsList.push({ label: "🚶 승강장으로 돌아간다", value: { act: "cancel" } });
-
-      const pick = await askChoice(
-        `🪜 ${st.name}역 계단 (${st.line})`,
-        otherLines.length
-          ? `지상으로 나가거나 ${otherLines.join(" · ")} 승강장으로 환승할 수 있어요.`
-          : `${st.name}역 출입구로 나가거나 노선도를 확인할 수 있어요.`,
-        optsList
-      );
-      if (!pick || pick.act === "cancel") {
-        playerGroup.position.z = Math.min(playerGroup.position.z, 11.5);
-        stairsCooldown = 1.2;
-        return;
-      }
-      if (pick.act === "exit") {
-        await playFade(`🚪 ${st.name}역 지상으로 올라가는 중…`, true, 420);
-        finish({ action: "exit", stationId: curStationId, groupIndex: st.g, visitedStations, transfers: transferCount, totalMinutes });
-        return;
-      }
-      if (pick.act === "map") {
-        await openMapFromUnderground();
-        playerGroup.position.z = Math.min(playerGroup.position.z, 11.5);
-        stairsCooldown = 1.0;
-        return;
-      }
-      if (pick.act === "transfer") {
-        if (pick.surfaceTarget) {
-          await playFade(`☀️ ${pick.line} 지상 승강장으로 환승 중…`, true, 520);
-          H.onAdvanceClock?.(3);
-          totalMinutes += 3;
-          transferCount++;
-          finish({
-            action: "surface-transfer",
-            line: pick.line,
-            stationName: st.name,
-            stationId: curStationId,
-            groupIndex: st.g,
-            surfaceTarget: pick.surfaceTarget,
-            visitedStations,
-            transfers: transferCount,
-            totalMinutes,
-          });
-          return;
-        }
-        // 지하 노선 환승: 같은 환승 그룹 안에서 선택한 노선의 stationId로 전환
-        const targetId = grp.ids.find((id) => H.getStation(id)?.line === pick.line);
-        if (!targetId) return;
-        await playFade(`🔁 ${st.name}역 ${pick.line} 승강장으로 환승 중…`, false, 560);
-        curStationId = targetId;
-        H.onAdvanceClock?.(3);
-        totalMinutes += 3;
-        transferCount++;
-        playerGroup.position.set(0, PLAT_Y, 2.5);
-        playerGroup.rotation.y = Math.PI;
-        stairsCooldown = 1.0;
-        syncStationVisuals();
-        clearFade();
-        showBanner(`🔁 <b>${pick.line} ${st.name}역</b> 승강장에 도착했어요!`, 2600);
-      }
     }
 
-    async function openMapFromUnderground() {
-      if (!H.openMapViewer) return;
-      const st = H.getStation(curStationId);
-      promptOpen = true;
-      await H.openMapViewer(st.g);
-      promptOpen = false;
-      syncSubwayOverlayHost(ui.wrap);
-      onResize();
-    }
-
-    // ── 열차 탑승 선택 → 터널 주행 시작 ──
-    let boardingInProgress = false;
-    let boardingPromptTrain = null;
-    async function promptBoardTrain(tt) {
-      if (promptOpen || boardingInProgress || mode !== "platform" || !tt || tt.state !== "door_open") return;
-      const st = H.getStation(curStationId);
-      const nextId = st?.[tt.side]?.[0];
-      if (!nextId) return;
-      const toward = H.getToward(st.id, nextId, tt.side);
-      const nextSt = H.getStation(nextId);
-      boardingPromptTrain = tt;
-      const board = await askChoice(
-        `🚇 ${st.line} 열차가 도착했어요!`,
-        `${toward} 방면 (다음 역: ${nextSt?.name || ""}) · 문이 열렸습니다.`,
-        [
-          { label: `🚇 탄다 (${toward} 방면)`, value: true, primary: true, color: H.getLineColor(st.line) },
-          { label: "🚶 안 탄다 (다음 열차 기다리기)", value: false },
-        ]
-      );
-      boardingPromptTrain = null;
-      if (!board) {
-        tt.declined = true;
-        tt.timer = Math.min(tt.timer, 1.0);
-        return;
-      }
-      // 탑승 확정 즉시 중복 탑승 팝업·플로팅 버튼을 완전히 차단!
-      boardingInProgress = true;
-      tt.declined = true;
-      ui.boardFloat.hidden = true;
-      ui.choiceBackdrop.hidden = true;
-      await startTunnelRide(tt.side, nextId);
-    }
-
-    // ── 터널 주행 루프 (역 → 역 이동, 도중 하차, 지상 포털 전환) ──
-    let tunPhase = "cruise"; // "cruise" | "arrive" | "dwell" | "portal"
-    let tunProgress = 0;
-    let tunDwellTimer = 0;
-    let tunScrollZ = 0;
-    let tunTrainZ = 0;
-    let tunTrainSpeed = 38;
-    let portalTargetInfo = null;
-
-    function updateTunnelHud() {
-      const curSt = H.getStation(curStationId);
-      const nxtSt = rideNextId ? H.getStation(rideNextId) : null;
-      const afterId = nxtSt?.[rideDir]?.[0] || null;
-      const afterSt = afterId ? H.getStation(afterId) : null;
-      const col = H.getLineColor(curSt.line);
-      const toward = rideNextId ? H.getToward(curSt.id, rideNextId, rideDir) : "종착역";
-      ui.lineDot.style.background = col;
-      ui.stationTitle.textContent = `${curSt.line} · ${toward} 방면`;
-      ui.clockEl.textContent = H.getClockText ? H.getClockText() : "";
-      ui.routeStrip.innerHTML = `
-        <span class="sw3-rs-node done">${curSt.name}</span>
-        <span class="sw3-rs-arrow" style="color:${col}">━━▶</span>
-        <span class="sw3-rs-node cur" style="border-color:${col}">🚇 ${nxtSt ? nxtSt.name : "종착"}</span>
-        ${afterSt ? `<span class="sw3-rs-arrow">──▶</span><span class="sw3-rs-node">${afterSt.name}</span>` : `<span class="sw3-rs-end">종착</span>`}
-      `;
-      if (tunPhase === "dwell") {
-        ui.alightBtn.textContent = `🚪 지금 내리기 (${nxtSt?.name || curSt.name}역)`;
-        ui.alightBtn.classList.add("ready");
-      } else if (alightRequested) {
-        ui.alightBtn.textContent = `🔔 하차 예약됨 (${nxtSt?.name || "다음 역"})`;
-        ui.alightBtn.classList.add("active");
-        ui.alightBtn.classList.remove("ready");
-      } else {
-        ui.alightBtn.textContent = `🔔 다음 역에서 내리기 (${nxtSt?.name || "다음 역"})`;
-        ui.alightBtn.classList.remove("active", "ready");
-      }
-    }
-
-    async function startTunnelRide(dir, nextId) {
-      boardingInProgress = true;
-      if (choiceResolver) {
-        const prevResolve = choiceResolver;
-        choiceResolver = null;
-        promptOpen = false;
-        prevResolve(false);
-      }
-      ui.choiceBackdrop.hidden = true;
-      ui.boardFloat.hidden = true;
-      await playFade("🚇 열차에 탑승했어요…", false, 360);
-      mode = "tunnel";
-      boardingInProgress = false;
-      rideDir = dir;
-      rideNextId = nextId;
-      alightRequested = false;
-      tunPhase = "cruise";
-      tunProgress = 0;
-      tunDwellTimer = 0;
-      tunTrainZ = 0;
-      tunTrainSpeed = 38;
-      portalGroup.visible = false;
-      portalTargetInfo = null;
-      syncHudMode();
-      updateTunnelHud();
-      clearFade();
-      const nxtSt = H.getStation(nextId);
-      showBanner(`🚇 출발! 다음 역은 <b>${nxtSt?.name || ""}역</b>입니다`, 2400);
-    }
-
-    async function alightToPlatform(stationId) {
-      const st = H.getStation(stationId);
-      await playFade(`🚉 ${st.name}역 승강장에 내리는 중…`, false, 380);
-      curStationId = stationId;
-      if (visitedStations[visitedStations.length - 1] !== st.name) visitedStations.push(st.name);
-      mode = "platform";
-      alightRequested = false;
-      playerGroup.position.set(0, PLAT_Y, 1.5);
-      playerGroup.rotation.y = Math.PI;
-      stairsCooldown = 0.8;
-      syncStationVisuals();
-      syncHudMode();
-      clearFade();
-      const grp = H.getGroup(st.g);
-      const xferLines = (grp?.lines || []).filter((l) => l !== st.line);
-      showBanner(
-        xferLines.length
-          ? `🚉 <b>${st.name}역</b> 하차! 계단에서 <b>${xferLines.join("·")} 환승</b> 또는 지상으로 나갈 수 있어요`
-          : `🚉 <b>${st.name}역</b> 승강장에 내렸어요! 계단 앞으로 가면 지상으로 올라갈 수 있어요`,
-        3600
-      );
-    }
-
-    function beginPortalAscent(fromId, toId, portalInfo) {
-      mode = "portal";
-      tunPhase = "portal";
-      tunProgress = 0;
-      portalTargetInfo = { fromId, toId, portalInfo };
-      portalGroup.visible = true;
-      portalGroup.position.set(0, 0, 72);
-      ui.tunnelCtrls.hidden = true;
-      playChime("arrive");
-      const toSt = H.getStation(toId);
-      showBanner(`☀️ <b>지상 구간 진입!</b> ${toSt?.name || ""}역 방면으로 올라갑니다…`, 2600);
-    }
-
-    // ── 입력 처리 (키보드 WASD/화살표 + 터치 조이스틱 + 버튼) ──
-    const keys = { up: false, down: false, left: false, right: false };
-    let joyVec = { x: 0, y: 0 };
-    let joyPid = null;
-
-    const onKeyDown = (ev) => {
+    // ── 계단: 올라가면 나가기·환승 ──
+    async function stairsMenu() {
+      const st = S(curId), grp = H.getGroup(st.g), others = (grp?.lines || []).filter((l) => l !== st.line);
+      const list = [{ label: `🚪 밖으로 나간다 (${stName(st.name)} 출구)`, value: { act: "exit" }, primary: true }];
+      others.forEach((line) => { const surf = H.getSurfaceTransferTarget?.(st.name, line); list.push({ label: `🔁 ${line} 타러 간다${surf ? " (지상 승강장)" : ""}`, value: { act: "xfer", line, surf }, color: H.getLineColor(line) }); });
+      list.push({ label: "🗺️ 노선도를 본다", value: { act: "map" }, accent: true }, { label: "🚶 승강장으로 내려간다", value: null });
+      const pick = await ask(`${stName(st.name)} 대합실`, others.length ? "밖으로 나가거나 다른 노선으로 갈아탈 수 있어요." : "밖으로 나갈까요?", list);
       if (closed) return;
-      if (ev.key === "ArrowUp" || ev.code === "KeyW") keys.up = true;
-      if (ev.key === "ArrowDown" || ev.code === "KeyS") keys.down = true;
-      if (ev.key === "ArrowLeft" || ev.code === "KeyA") keys.left = true;
-      if (ev.key === "ArrowRight" || ev.code === "KeyD") keys.right = true;
-      if (ev.key === "Escape" && !promptOpen && mode === "platform") openStairsMenu();
-    };
-    const onKeyUp = (ev) => {
-      if (ev.key === "ArrowUp" || ev.code === "KeyW") keys.up = false;
-      if (ev.key === "ArrowDown" || ev.code === "KeyS") keys.down = false;
-      if (ev.key === "ArrowLeft" || ev.code === "KeyA") keys.left = false;
-      if (ev.key === "ArrowRight" || ev.code === "KeyD") keys.right = false;
-    };
-    window.addEventListener("keydown", onKeyDown);
-    window.addEventListener("keyup", onKeyUp);
-
-    const onJoyDown = (ev) => {
-      ev.preventDefault();
-      joyPid = ev.pointerId;
-      ui.joystick.setPointerCapture?.(joyPid);
-      updateJoy(ev);
-    };
-    const updateJoy = (ev) => {
-      if (joyPid !== ev.pointerId) return;
-      const r = ui.joystick.getBoundingClientRect();
-      const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-      const maxR = r.width * 0.36;
-      let dx = ev.clientX - cx, dy = ev.clientY - cy;
-      const d = Math.hypot(dx, dy);
-      if (d > maxR) { dx = (dx / d) * maxR; dy = (dy / d) * maxR; }
-      ui.joyKnob.style.transform = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)`;
-      joyVec.x = dx / maxR;
-      joyVec.y = dy / maxR;
-    };
-    const onJoyUp = (ev) => {
-      if (joyPid !== ev.pointerId) return;
-      joyPid = null;
-      joyVec.x = 0; joyVec.y = 0;
-      ui.joyKnob.style.transform = "";
-    };
-    ui.joystick.addEventListener("pointerdown", onJoyDown);
-    ui.joystick.addEventListener("pointermove", updateJoy);
-    ui.joystick.addEventListener("pointerup", onJoyUp);
-    ui.joystick.addEventListener("pointercancel", onJoyUp);
-
-    ui.btnStairs.onclick = () => openStairsMenu();
-    ui.btnMap.onclick = () => openMapFromUnderground();
-    ui.spdBtns.forEach((b) => {
-      b.onclick = () => {
-        rideSpeed = Number(b.dataset.spd) || 1;
-        ui.spdBtns.forEach((x) => x.classList.toggle("active", x === b));
-      };
-    });
-    ui.camBtn.onclick = () => {
-      tunnelCamMode = (tunnelCamMode + 1) % 3;
-      const names = ["측면 추격 시점", "기관실 전방 시점", "원경 측면 시점"];
-      showBanner(`🎥 ${names[tunnelCamMode]}`, 1200);
-    };
-    ui.alightBtn.onclick = () => {
-      if (mode !== "tunnel") return;
-      playChime("bell");
-      if (tunPhase === "dwell") {
-        alightToPlatform(curStationId);
+      const back = () => { P.auto = { pts: [[-0.9, STAIR_Z0 + 1.6]] }; stairsCool = 1.5; };
+      if (!pick) return back();
+      if (pick.act === "map") { await openMap(); return back(); }
+      if (pick.act === "exit") { await fade("", true, 380); finish({ action: "exit", stationId: curId, groupIndex: st.g, visitedStations: visited, transfers, totalMinutes: minutes }); return; }
+      transfers++; minutes += 3; H.onAdvanceClock?.(3);
+      if (pick.surf) {
+        await fade("", true, 420);
+        finish({ action: "surface-transfer", line: pick.line, stationName: st.name, stationId: curId, groupIndex: st.g, surfaceTarget: pick.surf, visitedStations: visited, transfers, totalMinutes: minutes });
         return;
       }
-      alightRequested = !alightRequested;
-      updateTunnelHud();
-    };
+      const id = grp.ids.find((x) => S(x)?.line === pick.line);
+      if (!id) return back();
+      await fade(`${pick.line} 타는 곳으로`, false, 420);
+      await setStation(id);
+      if (closed) return;
+      spawnPlayer(); hud(); clearFade();
+      banner(`🔁 <b>${pick.line} ${stName(S(id).name)}</b> 승강장이에요`, 2600);
+    }
+    async function openMap() {
+      if (!H.openMapViewer) return;
+      prompt = true; await H.openMapViewer(S(curId).g); prompt = false; syncHost(ui.wrap); resize();
+    }
+    function spawnPlayer() { Object.assign(P, { x: 0, z: -1.2, yaw: Math.PI, inside: null, auto: null }); camYaw = camPitch = 0; camSnap = true; stairsCool = 0.6; }
 
-    const onResize = () => {
-      const w = ui.wrap.clientWidth || window.innerWidth;
-      const h = ui.wrap.clientHeight || window.innerHeight;
-      camera.aspect = w / Math.max(1, h);
-      camera.updateProjectionMatrix();
-      ui.renderer.setSize(w, h, false);
+    // ── 입력 ──
+    const keys = { u: 0, d: 0, l: 0, r: 0 }, joy = { x: 0, y: 0 };
+    let joyId = null, dragId = null, dragX = 0, dragY = 0;
+    const KEY = { ArrowUp: "u", KeyW: "u", ArrowDown: "d", KeyS: "d", ArrowLeft: "l", KeyA: "l", ArrowRight: "r", KeyD: "r" };
+    const onKey = (e) => { const k = KEY[e.code] || KEY[e.key]; if (k) { keys[k] = e.type === "keydown" ? 1 : 0; if (!prompt) e.preventDefault(); } };
+    window.addEventListener("keydown", onKey); window.addEventListener("keyup", onKey);
+    const joyMove = (e) => {
+      if (e.pointerId !== joyId) return;
+      const r = ui.joy.getBoundingClientRect(), m = r.width * 0.36; let dx = e.clientX - r.left - r.width / 2, dy = e.clientY - r.top - r.height / 2; const d = Math.hypot(dx, dy);
+      if (d > m) { dx *= m / d; dy *= m / d; }
+      ui.knob.style.transform = `translate(${dx}px,${dy}px)`; joy.x = dx / m; joy.y = dy / m;
     };
-    const onFsChange = () => {
-      syncSubwayOverlayHost(ui.wrap);
-      onResize();
+    const joyDown = (e) => { e.preventDefault(); joyId = e.pointerId; ui.joy.setPointerCapture?.(joyId); joyMove(e); };
+    const joyUp = (e) => { if (e.pointerId !== joyId) return; joyId = null; joy.x = joy.y = 0; ui.knob.style.transform = ""; };
+    const J = [["pointerdown", joyDown], ["pointermove", joyMove], ["pointerup", joyUp], ["pointercancel", joyUp]];
+    J.forEach(([n, f]) => ui.joy.addEventListener(n, f));
+    const cDown = (e) => { dragId = e.pointerId; dragX = e.clientX; dragY = e.clientY; };
+    const cMove = (e) => { if (e.pointerId !== dragId || mode !== "platform") return; camYaw -= (e.clientX - dragX) * 0.005; camPitch = Math.max(-0.35, Math.min(0.45, camPitch + (e.clientY - dragY) * 0.003)); dragX = e.clientX; dragY = e.clientY; };
+    const cUp = (e) => { if (e.pointerId === dragId) dragId = null; };
+    const C = [["pointerdown", cDown], ["pointermove", cMove], ["pointerup", cUp], ["pointercancel", cUp]];
+    C.forEach(([n, f]) => ui.canvas.addEventListener(n, f));
+    ui.map.onclick = () => openMap();
+    ui.spd.forEach((b) => { b.classList.toggle("active", b.dataset.spd === "1"); b.onclick = () => { rideSpeed = +b.dataset.spd || 1; ui.spd.forEach((x) => x.classList.toggle("active", x === b)); }; });
+    ui.cam.onclick = () => { camMode = (camMode + 1) % 3; banner(`🎥 ${["앞쪽 옆 시점", "기관실 시점", "뒤쪽 옆 시점"][camMode]}`, 1100); };
+    const voiceUi = () => { ui.voice.textContent = window.isTransitVoiceOn?.() === false ? "🔇" : "🔊"; };
+    ui.voice.onclick = () => { window.toggleTransitVoice?.(); voiceUi(); }; voiceUi();
+    ui.alight.onclick = () => {
+      SFX.tick();
+      if (mode === "platform" && P.inside && tracks[P.inside].state === "open") { const d = nearDoor(P.inside, P.z); P.auto = { side: P.inside, pts: [[sideS(P.inside) * TX, d.z], [sideS(P.inside) * 3.6, d.z]] }; return; }
+      wantAlight = !wantAlight; hud();
     };
-    window.addEventListener("resize", onResize);
-    document.addEventListener("fullscreenchange", onFsChange);
-    document.addEventListener("webkitfullscreenchange", onFsChange);
+    const resize = () => {
+      const w = ui.wrap.clientWidth || innerWidth, h = ui.wrap.clientHeight || innerHeight;
+      camera.aspect = w / Math.max(1, h); camera.fov = camera.aspect < 0.8 ? 72 : 58; camera.updateProjectionMatrix(); ui.renderer.setSize(w, h, false);
+    };
+    const onFs = () => { syncHost(ui.wrap); resize(); };
+    window.addEventListener("resize", resize); document.addEventListener("fullscreenchange", onFs); document.addEventListener("webkitfullscreenchange", onFs);
 
-    // ── 종료 정리 ──
     function finish(result) {
       if (closed) return;
-      closed = true;
-      cancelAnimationFrame(rafId);
-      window.removeEventListener("keydown", onKeyDown);
-      window.removeEventListener("keyup", onKeyUp);
-      window.removeEventListener("resize", onResize);
-      document.removeEventListener("fullscreenchange", onFsChange);
-      document.removeEventListener("webkitfullscreenchange", onFsChange);
-      ui.joystick.removeEventListener("pointerdown", onJoyDown);
-      ui.joystick.removeEventListener("pointermove", updateJoy);
-      ui.joystick.removeEventListener("pointerup", onJoyUp);
-      ui.joystick.removeEventListener("pointercancel", onJoyUp);
-      ui.choiceBackdrop.hidden = true;
-      ui.boardFloat.hidden = true;
-      ui.bannerEl.hidden = true;
-      ui.wrap.hidden = true;
-      clearFade();
+      closed = true; cancelAnimationFrame(raf); setRumble(0, 0); clearTimeout(bannerT);
+      window.removeEventListener("keydown", onKey); window.removeEventListener("keyup", onKey); window.removeEventListener("resize", resize);
+      document.removeEventListener("fullscreenchange", onFs); document.removeEventListener("webkitfullscreenchange", onFs);
+      J.forEach(([n, f]) => ui.joy.removeEventListener(n, f)); C.forEach(([n, f]) => ui.canvas.removeEventListener(n, f));
+      ui.choice.hidden = ui.banner.hidden = ui.wrap.hidden = true; ui.lcd.dataset.key = ""; clearFade();
       resolveSession(result);
     }
 
-    // ── 프레임 업데이트 루프 ──
-    let lastT = performance.now();
-    function tick(now) {
-      if (closed) return;
-      rafId = requestAnimationFrame(tick);
-      const dt = Math.min(0.12, Math.max(0.001, (now - lastT) / 1000));
-      lastT = now;
-
-      if (mode === "platform") {
-        updatePlatform(dt, now * 0.001);
-        ui.renderer.render(platScene, camera);
-      } else {
-        updateTunnel(dt, now * 0.001);
-        ui.renderer.render(tunScene, camera);
+    // ── 이로이 걷기 ──
+    const BLOCKS = [[-STAIR_HW - 0.45, STAIR_HW + 0.45, -31, STAIR_Z0 + 0.1], [-1.35, 1.35, 20.1, 22.9]]; // 계단 덩어리, 엘리베이터
+    function blocked(x, z) {
+      if (Math.abs(z) > HALF - 0.6) return true;
+      for (const [x0, x1, z0, z1] of BLOCKS) if (x > x0 && x < x1 && z > z0 && z < z1) {
+        if (z0 === -31 && Math.abs(x) < STAIR_HW - 0.25 && z > -21.5 && (Math.abs(P.x) < STAIR_HW - 0.2 || P.z > STAIR_Z0)) continue; // 정면 계단으로는 들어간다
+        return true;
       }
+      for (const pz of PILLAR_Z) if (Math.abs(z - pz) < 0.54 && Math.abs(Math.abs(x) - PILLAR_X) < 0.54) return true;
+      for (const [bx, bz] of [[-PILLAR_X, 10.8], [PILLAR_X, 10.8], [-PILLAR_X, -3.9], [PILLAR_X, -3.9], [PILLAR_X, -31.6], [-PILLAR_X, -31.6]]) if (Math.abs(x - bx) < 0.5 && Math.abs(z - bz) < 1.35) return true;
+      return false;
     }
-
-    function updatePlatform(dt, tSec) {
-      // NPC 가벼운 호흡 애니메이션
-      npcs.forEach((n) => {
-        n.mesh.position.y = n.baseY + Math.sin(tSec * 2.1 + n.phase) * 0.025;
-      });
-      stairsRingMat.opacity = 0.45 + 0.3 * Math.sin(tSec * 4.0);
-
-      // 이로이 이동 (선택창 닫혀 있을 때만)
-      let mx = joyVec.x + (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
-      let mz = joyVec.y + (keys.down ? 1 : 0) - (keys.up ? 1 : 0);
-      const mlen = Math.hypot(mx, mz);
-      let moving = false;
-      if (!promptOpen && mlen > 0.08) {
-        moving = true;
-        const speed = 5.4;
-        const nx = mx / Math.max(1, mlen), nz = mz / Math.max(1, mlen);
-        // 카메라가 +Z 쪽을 바라보므로 화면 위(-mz) = -Z? 아니, 카메라는 +Z 뒤에서 -Z를 바라보게 배치
-        // 화면 위(up, mz<0) -> z 감소, 화면 오른쪽(mx>0) -> x 증가
-        playerGroup.position.x = Math.max(-3.35, Math.min(3.35, playerGroup.position.x + nx * speed * dt));
-        playerGroup.position.z = Math.max(-21.5, Math.min(15.2, playerGroup.position.z + nz * speed * dt));
-        const targetYaw = Math.atan2(nx, nz);
-        let dy = targetYaw - playerGroup.rotation.y;
-        while (dy > Math.PI) dy -= Math.PI * 2;
-        while (dy < -Math.PI) dy += Math.PI * 2;
-        playerGroup.rotation.y += dy * Math.min(1, dt * 12);
-      }
-      if (playerMixer) {
-        const want = moving ? walkAct : idleAct;
-        if (want && want !== activeAct) {
-          activeAct?.fadeOut(0.15);
-          want.reset().fadeIn(0.15).play();
-          activeAct = want;
-        }
-        playerMixer.update(dt);
-      }
-
-      // 계단 존 진입 시 자동 메뉴 오픈
-      if (stairsCooldown > 0) stairsCooldown = Math.max(0, stairsCooldown - dt);
-      if (!promptOpen && stairsCooldown <= 0 && playerGroup.position.z >= 13.6 && Math.abs(playerGroup.position.x) < 2.4) {
-        openStairsMenu();
-      }
-
-      // 양쪽 선로 열차 도착·문열림·출발 시뮬레이션
-      let boardableTrain = null;
-      ["prev", "next"].forEach((side) => {
-        const tt = trackTrains[side];
-        if (!tt.enabled) return;
-        const dir = tt.moveDir;
-        if (tt.state === "waiting") {
-          tt.timer -= dt;
-          if (tt.timer <= 0) {
-            tt.state = "approaching";
-            tt.z = dir > 0 ? -64 : 64;
-            tt.speed = 26;
-            tt.declined = false;
-            updateLed(side, "열차 진입 중");
-            playChime("arrive");
+    function movePlayer(dt) {
+      let mx = joy.x + keys.r - keys.l, mz = joy.y + keys.d - keys.u, sp = 3.9, len = Math.hypot(mx, mz);
+      if (prompt || switching) len = 0;
+      if (len > 0.12 && P.auto && !P.auto.side) P.auto = null;
+      if (P.auto) {
+        const [tx, tz] = P.auto.pts[0], dx = tx - P.x, dz = tz - P.z, d = Math.hypot(dx, dz);
+        if (P.auto.side && tracks[P.auto.side].open < 0.9) len = 0;
+        else if (d < 0.08 + 3 * dt) { P.auto.pts.shift(); if (!P.auto.pts.length) P.auto = null; len = 1; mx = dx; mz = dz; const l = Math.hypot(mx, mz) || 1; mx /= l; mz /= l; }
+        else { mx = dx / d; mz = dz / d; len = 1; sp = 2.6; }
+      } else if (len > 0.12) { const k = 1 / Math.max(1, len), c = Math.cos(camYaw), s = Math.sin(camYaw), a = mx * k, b = mz * k; mx = a * c + b * s; mz = -a * s + b * c; }
+      const go = len > 0.12;
+      if (go) {
+        const stairs = P.z < STAIR_Z0 && Math.abs(P.x) < STAIR_HW ? 0.62 : 1;
+        let nx = P.x + mx * sp * stairs * dt, nz = P.z + mz * sp * stairs * dt;
+        // 스크린도어: 문이 열린 자리로만 드나든다
+        const lim = (x, z) => {
+          const s = x < 0 ? "prev" : "next", t = tracks[s], ax = Math.abs(x);
+          if (ax <= 4.92) return x;
+          const d = nearDoor(s, z), ok = t.state === "open" && t.open > 0.72 && Math.abs(z - d.z) < 0.62;
+          if (Math.abs(P.x) > 5.62) { // 열차 안
+            const z0 = W.tpl.userData.cars.map((c) => c * (s === "prev" ? 1 : -1)).reduce((a, b) => (Math.abs(b - P.z) < Math.abs(a - P.z) ? b : a));
+            nz = Math.max(z0 - 8.7, Math.min(z0 + 8.7, nz));
+            const wide = Math.abs(nz - nearDoor(s, nz).z) < 0.62 ? 1.1 : 0.55; // 의자 앞은 좁다
+            const lo = ok ? 0 : TX - wide;
+            return Math.sign(x) * Math.max(lo, Math.min(TX + wide, ax));
           }
-        } else if (tt.state === "approaching") {
-          const dist = Math.abs(0 - tt.z);
-          tt.speed = Math.max(2.6, Math.min(26, Math.sqrt(dist * 10.5)));
-          tt.z += dir * tt.speed * dt;
-          if ((dir > 0 && tt.z >= 0) || (dir < 0 && tt.z <= 0)) {
-            tt.z = 0;
-            tt.speed = 0;
-            tt.state = "door_open";
-            tt.timer = 7.5;
-            updateLed(side, "정차 중 · 문 열림");
-            playChime("door");
-          }
-        } else if (tt.state === "door_open") {
-          tt.doorOpen = Math.min(1, tt.doorOpen + dt * 1.6);
-          if (!promptOpen) tt.timer -= dt;
-          // 플레이어가 문 앞(같은 쪽 승강장)에 서 있으면 자동 탑승 선택창 표시
-          const nearSide = side === "prev" ? playerGroup.position.x < -1.6 : playerGroup.position.x > 1.6;
-          if (tt.doorOpen >= 0.85 && tt.timer > 0.2 && !tt.declined && !promptOpen && !boardingInProgress) {
-            boardableTrain = tt;
-            if (nearSide && playerGroup.position.z < 12) {
-              promptBoardTrain(tt);
-            }
-          }
-          if (tt.timer <= 0 && !promptOpen) {
-            tt.state = "door_close";
-            updateLed(side, "문 닫힘 · 곧 출발");
-          }
-        } else if (tt.state === "door_close") {
-          if (boardingPromptTrain === tt && choiceResolver) choiceResolver(false);
-          tt.doorOpen = Math.max(0, tt.doorOpen - dt * 1.8);
-          if (tt.doorOpen <= 0.01) {
-            tt.state = "departing";
-            tt.speed = 1.5;
-            updateLed(side, "열차 출발");
-          }
-        } else if (tt.state === "departing") {
-          if (boardingPromptTrain === tt && choiceResolver) choiceResolver(false);
-          tt.speed = Math.min(30, tt.speed + 9.5 * dt);
-          tt.z += dir * tt.speed * dt;
-          if (Math.abs(tt.z) > 76) {
-            tt.state = "waiting";
-            tt.timer = 4.8 + Math.random() * 2.2;
-            updateLed(side, "곧 열차 도착");
-          }
-        }
-        tt.holder.visible = tt.enabled && tt.state !== "waiting";
-        tt.holder.position.z = tt.z;
-        // 스크린도어 슬라이딩 동기화
-        const openOff = tt.doorOpen * 1.05;
-        psdDoors[side].forEach((d) => {
-          d.a.position.z = d.z0 - 0.6 - openOff;
-          d.b.position.z = d.z0 + 0.6 + openOff;
-        });
-      });
-
-      // 승강장 반대쪽에 있더라도 열차가 문 열고 서 있으면 바로 탈 수 있게 퀵 버튼 노출
-      if (boardableTrain && boardableTrain.state === "door_open" && !promptOpen && !boardingInProgress) {
-        const st = H.getStation(curStationId);
-        const nxt = st?.[boardableTrain.side]?.[0];
-        const toward = nxt ? H.getToward(st.id, nxt, boardableTrain.side) : "";
-        const targetTrain = boardableTrain;
-        ui.boardNowBtn.textContent = `🚇 지금 정차 중인 [${toward} 방면] 열차 타기`;
-        ui.boardNowBtn.onclick = () => {
-          if (targetTrain.state === "door_open" && !boardingInProgress) promptBoardTrain(targetTrain);
+          return ok ? Math.sign(x) * Math.min(TX + 0.9, ax) : Math.sign(x) * (Math.abs(P.x) > 5 ? Math.abs(P.x) : 4.92);
         };
-        ui.boardFloat.hidden = false;
+        nx = lim(nx, nz);
+        if (Math.abs(P.x) > 4.95 && Math.abs(P.x) < 5.62) nz = P.z + (nearDoor(P.x < 0 ? "prev" : "next", P.z).z - P.z) * Math.min(1, dt * 8); // 문틀을 지날 땐 가운데로
+        if (Math.abs(nx) > 4.92) { P.x = nx; P.z = nz; } else {
+          if (!blocked(nx, P.z)) P.x = nx;
+          if (!blocked(P.x, nz)) P.z = nz;
+        }
+        turn(P, Math.atan2(mx, mz), dt, 12);
+      }
+      // 문틈에 선 채로 닫히면 가까운 쪽으로
+      const s = P.x < 0 ? "prev" : "next", t = tracks[s], ax = Math.abs(P.x);
+      if (ax > 4.95 && ax < 6 && t.state === "closing") P.x += Math.sign(P.x) * (ax > 5.45 ? 1 : -1) * dt * 2.2;
+      if (!P.inside && ax > 5.75) { P.inside = s; pickInsideCam(nearDoor(s, P.z).z); camSnap = false; rideNext = S(curId)[s]?.[0] || null; rideDir = s; wantAlight = false; banner("🚇 탔어요! 문이 닫히면 출발해요", 2200); hud(); }
+      else if (P.inside && ax < 4.95) stepOut();
+      if (P.inside) {
+        const tt = tracks[P.inside];
+        if (tt.state === "open") P.relZ = P.z; else P.z = P.relZ + tt.z;
+      }
+      const actor = W.royActor;
+      if (actor) { actor.play(go && !(P.inside && tracks[P.inside].state !== "open") ? "Walking" : "Idle", go ? 1.35 * (sp / 3.9) : 1); actor.mixer.update(dt); }
+      roy.position.set(P.x, ax > 5.4 ? PY + 0.06 : platformFloorY(P.x, P.z), P.z); roy.rotation.y = P.yaw;
+      if (stairsCool > 0) stairsCool -= dt;
+      if (!prompt && !P.auto && stairsCool <= 0 && !P.inside && P.z < -17.2 && Math.abs(P.x) < STAIR_HW) { stairsCool = 9; stairsMenu(); }
+    }
+
+    // ── 카메라 ──
+    let camSnap = true; const cp = new THREE.Vector3(), cl = new THREE.Vector3(), look = new THREE.Vector3(0, PY + 1.3, 0);
+    let insideCam = [0.55, 3.6];
+    function pickInsideCam(z) { // 기둥·계단이 가리지 않는 자리를 고른다
+      insideCam = [[0.55, 3.6], [0.55, -3.6], [0.55, 5.2], [3.1, 4.4], [3.1, -4.4]].find(([x, dz]) => {
+        for (let k = 0; k <= 12; k++) {
+          const px = x + (4.9 - x) * (k / 12), pz = z + dz * (1 - k / 12) + Math.sign(dz) * 0.3 * (1 - k / 12);
+          if (pz < STAIR_Z0 + 0.4 && pz > -31.5 && px < STAIR_HW + 0.6) return false;
+          for (const q of PILLAR_Z) if (Math.abs(pz - q) < 0.85 && Math.abs(px - PILLAR_X) < 0.75) return false;
+          if (Math.abs(pz) > HALF - 1.5) return false;
+        }
+        return true;
+      }) || [3.4, 3];
+    }
+    function platformCam(dt) {
+      const fy = platformFloorY(P.x, P.z);
+      if (P.inside) { // 승강장에 남아 열린 문 너머 이로이를 본다
+        const s = sideS(P.inside), t = tracks[P.inside], door = t.state === "open" || t.state === "closing" ? P.z : P.relZ;
+        const follow = t.state === "leaving" ? Math.max(-7, Math.min(7, t.z * 0.45)) : 0;
+        cp.set(s * insideCam[0], PY + 1.95, Math.max(-HALF + 1.5, Math.min(HALF - 1.5, door + insideCam[1] + follow)));
+        cl.set(s * TX, PY + 1.25, t.state === "coming" ? door + t.z * 0.25 : t.state === "leaving" ? door + t.z * 0.6 : P.z);
       } else {
-        ui.boardFloat.hidden = true;
+        const d = camera.aspect < 0.8 ? 5.6 : 4.9, h = 2.12 + camPitch * 2.4, yaw = camYaw;
+        cp.set(P.x + Math.sin(yaw) * d, fy + h, P.z + Math.cos(yaw) * d);
+        cp.x = Math.max(-4.1, Math.min(4.1, cp.x)); cp.z = Math.max(-HALF + 0.8, Math.min(HALF - 0.8, cp.z));
+        if (P.z < STAIR_Z0 + 5 && Math.abs(P.x) < STAIR_HW) cp.x *= 0.9;
+        if (cp.z < STAIR_Z0 && cp.z > -31 && Math.abs(P.x) > STAIR_HW) cp.x = Math.sign(P.x) * Math.max(2.8, Math.abs(cp.x));
+        cl.set(P.x - Math.sin(yaw) * 2.4, fy + 1.5 - camPitch * 1.4, P.z - Math.cos(yaw) * 2.4);
       }
-
-      // 3인칭 부드러운 팔로우 카메라 (양쪽 선로와 계단, 이로이가 한눈에 들어오게)
-      const wantCamX = playerGroup.position.x * 0.45;
-      const wantCamY = PLAT_Y + 4.3;
-      const wantCamZ = playerGroup.position.z + 9.2;
-      camera.position.x += (wantCamX - camera.position.x) * Math.min(1, dt * 6);
-      camera.position.y += (wantCamY - camera.position.y) * Math.min(1, dt * 6);
-      camera.position.z += (wantCamZ - camera.position.z) * Math.min(1, dt * 6);
-      camera.lookAt(playerGroup.position.x * 0.35, PLAT_Y + 1.35, playerGroup.position.z - 5.5);
+      const k = camSnap ? 1 : Math.min(1, dt * (P.inside ? 3.2 : 7)); camSnap = false;
+      camera.position.lerp(cp, k); look.lerp(cl, k); camera.up.set(0, 1, 0); camera.lookAt(look);
     }
 
-    function updateTunnel(dt, tSec) {
-      const effDt = dt * rideSpeed;
-      const noseZ = tunTrainHolder.userData.halfLen || 36;
-      tunHeadLight.position.set(0, 2.8, noseZ + 1);
-      tunHeadLight.target.position.set(0, 1.0, noseZ + 54);
-
-      // 지상 포털 상승 컷신
-      if (tunPhase === "portal" && portalTargetInfo) {
-        tunProgress += dt * 0.56; // 약 1.8초
-        const p = Math.min(1, tunProgress);
-        const speed = 34;
-        tunScrollZ += speed * dt;
-        tunSegments.forEach((seg, idx) => {
-          const z = ((idx * TUN_SEG_LEN - (tunScrollZ % (TUN_SEG_LEN * TUN_SEG_COUNT))) + TUN_SEG_LEN * TUN_SEG_COUNT) % (TUN_SEG_LEN * TUN_SEG_COUNT) - TUN_SEG_LEN * 5;
-          seg.position.z = z;
-          // 포털 너머는 숨겨서 밝은 하늘빛이 터널 끝에서 쏟아지게
-          seg.visible = z < portalGroup.position.z - 2;
-        });
-        portalGroup.position.z = noseZ + 52 - p * 44;
-        tunTrainHolder.position.y = 0.22 + Math.pow(p, 1.5) * 3.8;
-        tunTrainHolder.rotation.x = -p * 0.12;
-        camera.position.set(3.25, 2.75 + p * 1.6, noseZ - 14);
-        camera.lookAt(0, 2.1 + p * 2.1, noseZ + 28);
-        if (p >= 1) {
-          const { fromId, toId, portalInfo } = portalTargetInfo;
-          portalTargetInfo = null;
-          const fromSt = H.getStation(fromId);
-          const toSt = H.getStation(toId);
-          playFade(`☀️ ${toSt?.name || ""}역 지상 구간으로 나왔어요!`, true, 320).then(() => {
-            finish({
-              action: "surface-ride",
-              line: fromSt.line,
-              fromStationId: fromId,
-              toStationId: toId,
-              fromName: fromSt.name,
-              toName: toSt.name,
-              dir: rideDir,
-              portalInfo,
-              visitedStations,
-              transfers: transferCount,
-              totalMinutes,
-            });
-          });
-        }
-        return;
-      }
-
-      if (tunPhase === "cruise") {
-        // 한 정거장 주행(X1 기준 약 4.2초)
-        const hopSec = 4.2;
-        tunProgress += effDt / hopSec;
-        const speed = tunProgress > 0.78 ? 38 * Math.max(0.15, (1 - tunProgress) / 0.22) : 38;
-        tunTrainSpeed = speed;
-        tunScrollZ += speed * effDt;
-        tunSegments.forEach((seg, idx) => {
-          seg.visible = true;
-          const z = ((idx * TUN_SEG_LEN - (tunScrollZ % (TUN_SEG_LEN * TUN_SEG_COUNT))) + TUN_SEG_LEN * TUN_SEG_COUNT) % (TUN_SEG_LEN * TUN_SEG_COUNT) - TUN_SEG_LEN * 5;
-          seg.position.z = z;
-        });
-        // 열차 미세 흔들림
-        tunTrainHolder.position.y = 0.22 + Math.sin(tSec * 14) * 0.015;
-        tunTrainHolder.rotation.z = Math.sin(tSec * 4.5) * 0.008;
-        tunTrainHolder.rotation.x = 0;
-
-        // 다음 역이 3D 지상역이고 지상 포털이 연결돼 있으면 65% 지점에서 지상 상승 컷신으로 전환!
-        if (tunProgress >= 0.65 && rideNextId) {
-          const portalInfo = H.getSurfacePortal ? H.getSurfacePortal(curStationId, rideNextId, rideDir) : null;
-          if (portalInfo) {
-            const hopMin = Math.round(H.getHopMin(curStationId, rideNextId));
-            H.onAdvanceClock?.(hopMin);
-            totalMinutes += hopMin;
-            beginPortalAscent(curStationId, rideNextId, portalInfo);
-            return;
-          }
-        }
-
-        if (tunProgress >= 1) {
-          // 다음 역 도착!
-          const hopMin = Math.round(H.getHopMin(curStationId, rideNextId));
-          H.onAdvanceClock?.(hopMin);
-          totalMinutes += hopMin;
-          curStationId = rideNextId;
-          const arrivedSt = H.getStation(curStationId);
-          if (arrivedSt && visitedStations[visitedStations.length - 1] !== arrivedSt.name) {
-            visitedStations.push(arrivedSt.name);
-          }
-          const nextAfter = arrivedSt?.[rideDir]?.[0] || null;
-          playChime("arrive");
-
-          // 하차 예약했거나 종착역이면 바로 승강장으로 하차
-          if (alightRequested || !nextAfter) {
-            alightToPlatform(curStationId);
-            return;
-          }
-          // 아니면 잠시 정차(2.4초, 정차 중에도 즉시 하차 가능) 후 다음 역 출발
-          tunPhase = "dwell";
-          tunDwellTimer = 2.4;
-          rideNextId = nextAfter;
-          updateTunnelHud();
-          showBanner(`🚉 <b>${arrivedSt.name}역</b> 도착 — 내리려면 아래 '지금 내리기'를 누르세요`, 2300);
-        }
-      } else if (tunPhase === "dwell") {
-        tunTrainSpeed = 0;
-        tunTrainHolder.position.y = 0.22;
-        tunTrainHolder.rotation.z = 0;
-        tunDwellTimer -= effDt;
-        if (tunDwellTimer <= 0) {
-          tunPhase = "cruise";
-          tunProgress = 0;
-          updateTunnelHud();
-          const nxt = H.getStation(rideNextId);
-          showBanner(`🚇 출발! 다음 역은 <b>${nxt?.name || ""}역</b>`, 1800);
-        }
-      }
-
-      // 터널 카메라 시점 3종 (열차 선두부 noseZ 기준)
-      if (tunnelCamMode === 0) {
-        camera.position.set(3.55, 2.55, noseZ + 10.5);
-        camera.lookAt(0, 1.85, noseZ - 14);
-      } else if (tunnelCamMode === 1) {
-        camera.position.set(0, 2.55, noseZ + 0.9);
-        camera.lookAt(0, 2.0, noseZ + 58);
+    // ── 터널 달리기 ──
+    function layRide(t) { // 칸마다 오르막 높이에 맞춰 놓는다
+      const tr = holder.ride.children[0]; if (!tr) return;
+      tr.children.forEach((c) => {
+        const base = (c.userData.y0 ??= c.position.y), f = rampY(c.position.z + 7), r = rampY(c.position.z - 7);
+        c.position.y = base + (f + r) / 2; c.rotation.x = -Math.atan2(f - r, 14); c.updateMatrix();
+      });
+      holder.ride.position.y = 0.22 + Math.sin(t * 13) * 0.008; holder.ride.rotation.z = Math.sin(t * 3.1) * 0.0035;
+    }
+    function stepTunnel(dt, t) {
+      const e = dt * rideSpeed, half = W.tpl?.userData.half || 40; tunT += dt;
+      if (mode === "portal") {
+        // 1초쯤 위로 올라간 뒤 0.5초 번쩍 → 지상
+        portalP += dt; const p = Math.min(1, portalP / 1.05);
+        tunV += (26 - tunV) * Math.min(1, dt * 2); scroll += tunV * dt;
+        tun.bend.uRampS.value = 0.2; tun.bend.uRampZ.value = half + 14 - p * 46;
+        tun.setPortal(half + 62 - p * 48, p);
+        if (p >= 1 && portal) { const info = portal; portal = null; flashOut(info); }
       } else {
-        camera.position.set(-3.65, 3.0, noseZ - 26);
-        camera.lookAt(0, 1.85, noseZ + 12);
+        prog += e / HOP_SEC;
+        const want = prog > 0.86 ? Math.max(9, 27 * (1 - prog) / 0.14) : 27;
+        tunV += (want - tunV) * Math.min(1, e * 0.9); scroll += tunV * e;
+        curveT -= e; if (curveT <= 0) { curveT = 2.5 + Math.random() * 3; curveTo = Math.random() < 0.3 ? 0 : (Math.random() - 0.5) * 0.0042; }
+        curve += ((prog > 0.85 ? 0 : curveTo) - curve) * Math.min(1, e * 0.7);
+        // 맞은편 열차
+        oppT -= e; const o = holder.opp;
+        if (oppT <= 0 && prog < 0.7) { o.position.z = 210; oppT = 99; }
+        o.position.z -= (tunV + 24) * e; o.visible = o.position.z < 215 && o.position.z > -190;
+        if (portal && prog >= 0.84) { mode = "portal"; portalP = 0; curve = 0; o.visible = false; hud(); }
+        else if (prog >= 1 && !arriving) arriveStation();
       }
+      tun.bend.uCurve.value = curve;
+      tun.update(scroll, half, -half); layRide(t);
+      const sh = Math.sin(t * 11) * 0.006 * Math.min(1, tunV / 20);
+      if (camMode === 0) { camera.position.set(2.05, 2.3 + sh + rampY(half + 9), half + 9.5); camera.lookAt(-0.2, 1.75 + rampY(half - 12), half - 13); }
+      else if (camMode === 1) { camera.position.set(0.25, 2.55 + sh + rampY(half + 0.6), half + 0.6); const f = half + 36; camera.lookAt(curve * 34 * 34 * 0.9 + 0.3, 1.9 + rampY(f), f); }
+      else { camera.position.set(2.1, 2.9 + sh + rampY(half - 24), half - 24); camera.lookAt(0.7, 2.0 + rampY(half + 10), half + 10); }
+      if (mode === "portal" && camMode === 0) { const k = Math.min(1, portalP * 2.2); camera.position.set(2.6, 2.6 + rampY(half - 13), half + 9.5 - k * 23); camera.lookAt(0.6 * k, 2 + rampY(half - 13 + 22 * k), half - 13 + k * 45); }
+    }
+    function flashOut({ ...info }) {
+      const from = S(curId), to = S(rideNext); addHop();
+      const f = document.createElement("div"); f.className = "sw3-flash"; hostEl().appendChild(f);
+      void f.offsetWidth; f.classList.add("on");
+      setTimeout(() => {
+        finish({ action: "surface-ride", line: from.line, fromStationId: from.id, toStationId: to.id, fromName: from.name, toName: to.name, dir: rideDir, portalInfo: { ...info, fromName: from.name }, visitedStations: visited, transfers, totalMinutes: minutes });
+        setTimeout(() => { f.classList.remove("on"); setTimeout(() => f.remove(), 330); }, 60);
+      }, 160);
     }
 
-    // ── 시작 초기화 ──
-    syncSubwayOverlayHost(ui.wrap);
-    ui.wrap.hidden = false;
-    onResize();
-    syncStationVisuals();
-    syncHudMode();
-    if (mode === "tunnel") {
-      updateTunnelHud();
-      const nxt = H.getStation(rideNextId);
-      showBanner(`🚇 지하 구간 진입! 다음 역은 <b>${nxt?.name || ""}역</b>`, 2600);
-    } else {
-      const st = H.getStation(curStationId);
-      showBanner(`🚉 <b>${st.line} ${st.name}역</b> 승강장 — 열차를 기다려 타거나 계단에서 환승·나가기`, 3200);
+    // ── 프레임 ──
+    let last = performance.now(), slowT = 0, frames = 0, tuned = 0;
+    function tick(now) {
+      if (closed || paused) return;
+      raf = requestAnimationFrame(tick);
+      const raw = (now - last) / 1000; last = now;
+      const dt = Math.min(0.1, Math.max(0.001, raw)), t = now / 1000;
+      // 느린 기기에서는 해상도 → 그림자 차례로 줄인다
+      frames++; slowT += raw;
+      if (slowT > 3) { const fps = frames / slowT; slowT = frames = 0; if (fps < 27 && tuned < 2 && document.visibilityState === "visible") { if (tuned++ === 0) { ui.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.15)); resize(); } else stn.sun.castShadow = false; } }
+      step(dt, t);
+      if (!closed) ui.renderer.render(mode === "platform" ? stn.scene : tun.scene, camera);
     }
-    rafId = requestAnimationFrame(tick);
+    // 객실 화면은 내가 탄 열차의 반대쪽에 띄우고, 장면은 열차 쪽으로 조금 밀어 열차가 가리지 않게 한다
+    let shX = 0, shY = 0, lcdSide = "";
+    const probe = new THREE.Vector3();
+    function layLcd(dt) {
+      const w = ui.wrap.clientWidth || innerWidth, h = ui.wrap.clientHeight || innerHeight, tall = w < h * 0.95;
+      let trainRight = false;
+      if (mode === "platform" && P.inside) trainRight = probe.set(1, 0, 0).applyQuaternion(camera.quaternion).x * sideS(P.inside) > 0;
+      else if (mode !== "platform") {
+        if (camMode === 1 && mode === "tunnel") trainRight = false;
+        else trainRight = probe.set(1, 0, 0).applyQuaternion(camera.quaternion).x * (0 - camera.position.x) > 0; // 열차(x=0)가 카메라의 어느 쪽인가
+      }
+      const side = tall ? "mid" : trainRight ? "left" : "right";
+      if (side !== lcdSide) { lcdSide = side; ui.lcd.dataset.side = side; }
+      const on = !ui.lcd.hidden, k = Math.min(1, dt * 5);
+      shX += ((on && !tall ? (trainRight ? -0.1 : 0.1) : 0) - shX) * k; shY += ((on && tall ? 0.15 : 0) - shY) * k;
+      if (Math.abs(shX) + shY < 0.003) camera.clearViewOffset(); else camera.setViewOffset(w, h, shX * w, -shY * h, w, h);
+    }
+    function step(dt, t) {
+      layLcd(dt);
+      if (mode === "platform") {
+        const n = P.inside && !prompt ? speedNow() : 1; // 타고 있을 때는 배속이 역에서도 먹는다
+        for (let i = 0; i < n; i++) { const before = P.inside; stepTracks(dt); movePlayer(i ? dt * 0.999 : dt); if (closed || mode !== "platform") break; if (i === 0 || before) stepNpcs(dt); }
+        if (closed) return;
+        if (mode === "platform") {
+          const T = tracks;
+          stn.setClock(H.getClockText?.() || ""); ui.clock.textContent = H.getClockText?.() || "";
+          stn.update(dt, t, P, { prev: T.prev.open, next: T.next.open }, { prev: ["bell", "coming", "closing"].includes(T.prev.state), next: ["bell", "coming", "closing"].includes(T.next.state) });
+          platformCam(dt);
+          const near = Math.max(...["prev", "next"].map((s) => (["coming", "leaving"].includes(T[s].state) ? T[s].v * Math.max(0.15, 1 - Math.max(0, Math.abs(T[s].z) - 40) / 90) : 0)));
+          setRumble(near, 1);
+          if (P.inside) hudTick();
+          return;
+        }
+      }
+      stepTunnel(dt, t); if (closed) return;
+      setRumble(tunV, 0.8);
+    }
+    let hudState = "";
+    function hudTick() { const k = tracks[P.inside].state + wantAlight; if (k !== hudState) { hudState = k; hud(); } }
+
+    // ── 시작 ──
+    window.__subwayDbg = { P, tracks, W, camera, get mode() { return mode; }, get prog() { return prog; }, set prog(v) { prog = v; }, set camMode(v) { camMode = v; }, npcs: W.npcs, get cur() { return curId; }, step, draw() { ui.renderer.render(mode === "platform" ? stn.scene : tun.scene, camera); return ui.renderer.info.render; }, hold(v) { paused = v; if (!v) { last = performance.now(); raf = requestAnimationFrame(tick); } } }; // 점검용
+    (async () => {
+      syncHost(ui.wrap); ui.wrap.hidden = false; resize();
+      ui.plat.hidden = ui.tun.hidden = ui.lcd.hidden = true; ui.hud.hidden = false; ui.title.textContent = ""; ui.clock.textContent = "";
+      await fade(mode === "tunnel" ? "" : "승강장으로 내려가는 중…", false, 60);
+      const cap = (p, ms) => Promise.race([p, new Promise((r) => setTimeout(r, ms))]);
+      await setStation(curId);
+      await cap(loadRoy, 7000);
+      if (mode === "platform") await cap(W.npcLoading, 3500);
+      if (closed) return;
+      ui.renderer.compile(stn.scene, camera); ui.renderer.compile(tun.scene, camera);
+      if (mode === "tunnel") { startTunnel(); window.announceSubwayStop?.(S(rideNext).name, "left", S(curId).line); }
+      else { spawnPlayer(); const st = S(curId); hud(); banner(`<b>${st.line} ${stName(st.name)}</b> — 열차가 서면 열린 문으로 걸어 들어가세요`, 4200); }
+      clearFade(); last = performance.now(); raf = requestAnimationFrame(tick);
+    })().catch((err) => { console.warn("지하철 화면을 열지 못했다", err); finish(null); });
   });
 }

@@ -821,7 +821,7 @@ async function subwayRunFastTravel(fromGroup, virtual, prePicked = null) {
 let subwaySceneModPromise = null;
 function loadSubwaySceneModule() {
   if (!subwaySceneModPromise) {
-    subwaySceneModPromise = import("./subway_scene.js?v=20270215c").catch((err) => {
+    subwaySceneModPromise = import("./subway_scene.js?v=20270301a").catch((err) => {
       subwaySceneModPromise = null;
       throw err;
     });
@@ -863,6 +863,7 @@ async function subwayRunUndergroundSession({ startStationId, initialMode = "plat
       getClockText: () => (typeof minutesToClock === "function" ? minutesToClock(state.dayClock) : ""),
       isSurfaceStation: subwayIsSurfaceStation,
       getSurfacePortal: subwayGetSurfacePortal,
+      onApproachSurface: (portal) => window.preloadSurfaceTrain?.(portal.presetKey),
       getSurfaceTransferTarget: subwayGetSurfaceTransferTarget,
       onAdvanceClock: (mins) => {
         if (!mins) return;
@@ -901,8 +902,6 @@ async function subwayRunUndergroundSession({ startStationId, initialMode = "plat
         const t = subwayLandAtGroup(toG);
         window.show3DToast?.(t, 4000);
       }
-    } else {
-      window.show3DToast?.(`☀️ ${res.line} 지상 구간(${res.toName}역 방면)으로 올라왔어요!`, 4200);
     }
     return null;
   }

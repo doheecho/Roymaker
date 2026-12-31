@@ -2467,14 +2467,7 @@ li:last-child { border-bottom: none; }
 .sw3-line-pill { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border-radius: 999px; background: rgba(14, 19, 30, 0.86); border: 1px solid rgba(255, 255, 255, 0.16); color: #f6f8fc; font-size: 14px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35); }
 .sw3-line-dot { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; box-shadow: 0 0 8px currentColor; }
 .sw3-clock { padding: 6px 12px; border-radius: 999px; background: rgba(14, 19, 30, 0.82); color: #e6ecf8; font-size: 13px; font-weight: 700; border: 1px solid rgba(255, 255, 255, 0.12); }
-.sw3-route-strip { position: absolute; top: 56px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; padding: 7px 16px; border-radius: 999px; background: rgba(14, 19, 30, 0.88); border: 1px solid rgba(255, 255, 255, 0.16); color: #e8eef8; font-size: 13px; white-space: nowrap; max-width: calc(100vw - 24px); overflow-x: auto; z-index: 5; pointer-events: none; }
-.sw3-route-strip[hidden] { display: none; }
-.sw3-rs-node { padding: 3px 9px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); font-weight: 600; }
-.sw3-rs-node.done { opacity: 0.65; }
-.sw3-rs-node.cur { background: rgba(255, 255, 255, 0.16); border: 2px solid #996cac; color: #fff; font-weight: 800; }
-.sw3-rs-arrow { opacity: 0.8; font-weight: 700; }
-.sw3-rs-end { color: #ffd166; font-size: 12px; font-weight: 700; }
-.sw3-banner { position: absolute; top: 102px; left: 50%; transform: translateX(-50%); max-width: calc(100vw - 32px); padding: 9px 18px; border-radius: 14px; background: rgba(16, 24, 42, 0.92); border: 2px solid #ffd166; color: #fff; font-size: 14px; text-align: center; box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45); z-index: 6; pointer-events: none; }
+.sw3-banner { position: absolute; bottom: 92px; left: 50%; transform: translateX(-50%); max-width: calc(100vw - 32px); padding: 9px 18px; border-radius: 14px; background: rgba(16, 24, 42, 0.92); border: 2px solid #ffd166; color: #fff; font-size: 14px; text-align: center; box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45); z-index: 6; pointer-events: none; }
 .sw3-banner[hidden] { display: none; }
 .sw3-platform-controls { position: absolute; inset: 0; pointer-events: none; z-index: 6; }
 .sw3-platform-controls[hidden] { display: none; }
@@ -2483,10 +2476,8 @@ li:last-child { border-bottom: none; }
 .sw3-quick-actions { position: absolute; right: 18px; bottom: 24px; display: flex; flex-direction: column; gap: 8px; pointer-events: auto; }
 .sw3-act-btn { padding: 10px 14px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.24); background: rgba(18, 25, 40, 0.88); color: #f4f7fc; font-size: 13px; font-weight: 700; cursor: pointer; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35); }
 .sw3-act-btn:hover { background: rgba(34, 46, 72, 0.96); }
-.sw3-board-float { position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%); z-index: 7; }
-.sw3-board-float[hidden] { display: none; }
-.sw3-board-now-btn { padding: 12px 20px; border-radius: 999px; border: 2px solid #ffe066; background: linear-gradient(135deg, #1d5fd6, #2d7bf6); color: #fff; font-size: 15px; font-weight: 800; cursor: pointer; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45); animation: sw-pop 0.25s ease-out; }
-.sw3-tunnel-controls { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center; max-width: calc(100vw - 24px); z-index: 7; }
+.sw3-tunnel-controls { position: absolute; left: 12px; right: 12px; bottom: 22px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center; z-index: 7; pointer-events: none; }
+.sw3-tunnel-controls > * { pointer-events: auto; }
 .sw3-tunnel-controls[hidden] { display: none; }
 .sw3-speed-group { display: inline-flex; border-radius: 12px; overflow: hidden; border: 1px solid rgba(255, 255, 255, 0.22); background: rgba(16, 22, 34, 0.88); }
 .sw3-spd { padding: 9px 12px; border: 0; background: transparent; color: #cfd8e8; font-size: 13px; font-weight: 700; cursor: pointer; }
@@ -2511,6 +2502,36 @@ li:last-child { border-bottom: none; }
 .sw3-fade[hidden] { display: none; }
 .sw3-fade.show { opacity: 1; pointer-events: auto; }
 .sw3-fade.light { background: #f4f9ff; color: #17253d; }
+.sw3-flash { position: fixed; inset: 0; z-index: 3700; background: #fff; opacity: 0; pointer-events: none; transition: opacity 0.3s ease-out; }
+.sw3-flash.on { opacity: 1; transition: opacity 0.14s ease-in; }
+/* 객실 안내 화면(타고 가는 동안 위쪽) — 색은 모두 노선색(--c)에서 나온다. 크기는 글자 크기(em) 하나로 조절한다 */
+.sw3-lcd { --c: #00a84d; position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 5; pointer-events: none; font-size: clamp(7px, min(1.12vw, 2vh), 15px); width: 38em; height: 20.6em; box-sizing: border-box; border: 0.42em solid #0a0b0d; border-radius: 0.6em; color: #fff; overflow: hidden; background: linear-gradient(180deg, #0b0d0c 0 22%, color-mix(in srgb, var(--c) 30%, #050706) 60%, #0b0d0c 92%); box-shadow: 0 0 0 0.18em #b9bfc4, 0 0.7em 2em rgba(0, 0, 0, 0.6); font-family: "Pretendard", "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif; }
+.sw3-lcd[hidden] { display: none; }
+.sw3-lcd[data-side="left"] { left: 12px; transform: none; }
+.sw3-lcd[data-side="right"] { left: auto; right: 12px; transform: none; }
+.sw3-lcd[data-side="mid"] { font-size: clamp(7.5px, 2.45vw, 14px); }
+.sw3-lcd::before { content: ""; position: absolute; inset: 0 0 auto; height: 0.42em; background: var(--c); }
+.sw3-lcd-op { position: absolute; left: 1em; top: 1.05em; font-size: 1.1em; font-weight: 700; color: #aeb6bc; }
+.sw3-lcd-dir { position: absolute; right: 0; top: 0; min-width: 6.4em; max-width: 15em; padding: 0.45em 1em 0.5em 2.4em; box-sizing: border-box; text-align: center; font-size: 1.22em; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: linear-gradient(180deg, color-mix(in srgb, var(--c) 82%, #fff), var(--c)); clip-path: polygon(0 0, 100% 0, 100% 100%, 1.9em 100%, 1.1em 72%); text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45); }
+.sw3-lcd-label { position: absolute; top: 2.15em; left: 0; right: 0; text-align: center; font-size: 1.65em; font-weight: 800; }
+.sw3-lcd-main { position: absolute; top: 5.9em; left: 0; right: 0; display: flex; align-items: center; justify-content: center; gap: 0.7em; }
+.sw3-lcd-main i { flex: none; min-width: 2.3em; height: 2.3em; padding: 0 0.25em; box-sizing: border-box; border-radius: 2em; background: var(--c); display: grid; place-items: center; font-style: normal; font-size: 2.05em; font-weight: 800; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4); }
+.sw3-lcd-main b { font-size: 4.5em; line-height: 1.12; font-weight: 900; letter-spacing: -0.02em; white-space: nowrap; }
+.sw3-lcd-bar { position: absolute; left: 0; right: 0; bottom: 1.1em; display: flex; }
+.sw3-lcd-bar::before { content: ""; position: absolute; left: 0; right: 0; top: 0.62em; height: 0.85em; background: linear-gradient(180deg, color-mix(in srgb, var(--c) 75%, #fff), var(--c) 55%, color-mix(in srgb, var(--c) 72%, #000)); }
+.sw3-lcd-bar span { position: relative; flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 0.55em; }
+.sw3-lcd-bar span.none { visibility: hidden; }
+.sw3-lcd-bar i { min-width: 2.5em; height: 2.5em; padding: 0 0.3em; box-sizing: border-box; border-radius: 2em; display: grid; place-items: center; font-style: normal; font-size: 0.86em; font-weight: 800; color: #59616a; background: radial-gradient(circle at 40% 32%, #fff, #dfe5e8); border: 0.2em solid color-mix(in srgb, var(--c) 55%, #fff); }
+.sw3-lcd-bar em { max-width: 98%; font-style: normal; font-size: 1.32em; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sw3-lcd-bar .on i { background: #ffe14a; border-color: #fff6b8; color: #3b3300; }
+.sw3-lcd-bar .on em { color: #ffe14a; font-weight: 800; }
+.sw3-lcd-bar u { position: absolute; left: 25%; top: 0.62em; transform: translateX(-50%); font-size: 0.86em; line-height: 1.02; text-decoration: none; color: #fff; animation: sw3-go 1s steps(2) infinite; }
+@keyframes sw3-go { 50% { opacity: 0.25; } }
+@media (max-height: 460px) { .sw3-lcd { top: 6px; } }
+@media (max-width: 600px) { .riding .sw3-joystick { bottom: 136px; } .riding .sw3-banner { bottom: 262px; } }
+@media (prefers-reduced-motion: reduce) { .sw3-lcd-bar u { animation: none; } }
+.sw3-voice-btn { width: 40px; height: 40px; padding: 0; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.22); background: rgba(16, 22, 34, 0.88); color: #fff; font-size: 16px; cursor: pointer; }
+.sw3-alight-btn[hidden], .sw3-act-btn[hidden], .sw3-top-hud[hidden] { display: none; }
 /* 🚇 지하철역 근처 안내 팝업(출입구 위에 떠 있음) */
 .nb-subway-info {
   position: absolute; z-index: 11; left: 0; top: 0;

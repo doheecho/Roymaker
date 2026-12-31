@@ -674,6 +674,7 @@ export function createTrainSystem({
       getNextStopInfo() { return null; },
       getDisembarkPoint() { return null; },
       prepareSurfaceTrainFromPortal() { return null; },
+      preloadPreset() {},
       getSurfacePlatformSpot() { return null; },
       setTrainRidden() {},
       holdTrainForBoard() {},
@@ -1699,7 +1700,7 @@ export function createTrainSystem({
   }
 
   // ── 🚇 지하 터널에서 지상 구간으로 올라올 때: 해당 노선·방향 지상 열차를 터널 출구 직전에 준비 ──
-  function prepareSurfaceTrainFromPortal({ presetKey, targetStation, approachFrom = "north" } = {}) {
+  function prepareSurfaceTrainFromPortal({ presetKey, targetStation, approachFrom = "north", fromName = "" } = {}) {
     if (!targetStation) return null;
     const wantVec = approachFrom === "north" ? { x: 0, z: 1 }
       : approachFrom === "south" ? { x: 0, z: -1 }
@@ -1714,21 +1715,28 @@ export function createTrainSystem({
       const st = tr.cor.stops.find((x) => !x.virtual && x.name === targetStation && stopsAt(tr.preset.key, x));
       if (!st) continue;
       const tan = corridorTangentAt(tr.cor, st.s, tr.dir);
-      const dot = tan.x * wantVec.x + tan.z * wantVec.z;
-      // 열차 진입 뒤편 여유 거리(너무 짧으면 이미 역을 지난 뒤임)
-      const distBack = tr.dir > 0 ? st.s : (tr.cor.total - st.s);
-      const score = dot * 10 + Math.min(200, distBack) * 0.005 + (tr.ridden ? -5 : 0);
+      const raw = tan.x * wantVec.x + tan.z * wantVec.z;
+      const flip = tr.mode === "shuttle" && raw < 0; // 오가는 열차는 방향을 돌려서 쓴다
+      const dot = Math.abs(raw) > 0 && flip ? -raw : raw, runDir = flip ? -tr.dir : tr.dir;
+      // 역에서 터널 입구(선로 끝)까지 거리
+      const distBack = runDir > 0 ? st.s : (tr.cor.total - st.s);
+      const score = dot * 10 + Math.min(200, distBack) * 0.005 + (tr.ridden ? -5 : 0) + (tr.mode === "branch" ? 0.5 : 0);
       if (score > bestScore) {
         bestScore = score;
-        best = { tr, st, distBack };
+        best = { tr, st, distBack, runDir };
       }
     }
     if (!best) return null;
-    const { tr, st, distBack } = best;
-    const offset = distBack >= 40 ? Math.min(165, Math.max(48, distBack * 0.72)) : Math.min(distBack, 24);
-    const newS = Math.max(6, Math.min(tr.cor.total - 6, st.s - tr.dir * offset));
+    const { tr, st, distBack, runDir } = best;
+    if (runDir !== tr.dir) { tr.dir = runDir; syncLampDirection(tr); }
+    // 터널 입구(선로가 시작되는 끝)에서 앞칸만 막 나온 자리. 뒤 칸은 터널 안이라 안 보이다가 차례로 나온다.
+    // 앞 역이 "방송만 나오는 역"으로 같은 선로에 있으면(회기 → 청량리) 그 역 자리에서 시작한다
+    const mouth = tr.dir > 0 ? 0 : tr.cor.total;
+    const vFrom = fromName && tr.cor.stops.find((x) => x.virtual && x.name.replace(/역$/, "") === fromName && (st.s - x.s) * tr.dir > 0);
+    const LEAD_OUT = 24; // 앞머리가 터널 밖으로 나온 길이(raw)
+    const newS = vFrom ? vFrom.s + tr.dir * 60 : mouth - tr.dir * Math.max(tr.totalLen / 2 - LEAD_OUT, tr.totalLen / 2 + LEAD_OUT - distBack);
     tr.s = newS;
-    tr.speed = tr.cruise * 0.72;
+    tr.speed = Math.min(tr.cruise * 0.6, Math.sqrt(2 * TRAIN_DECEL * Math.max(30, (st.s - newS) * tr.dir)));
     tr.dwell = 0;
     tr.stoppedStop = null;
     tr.lastStopIdx = -1;
@@ -1751,6 +1759,9 @@ export function createTrainSystem({
     loadModel(tr.preset);
     return tr;
   }
+
+  // 지하에서 올라오기 전에 그 노선 열차 모델을 미리 받아 둔다
+  function preloadPreset(key) { const p = TRAIN_PRESETS[key]; if (p) loadModel(p); }
 
   // ── ☀️ 지하 환승/입장에서 3D 지상 승강장으로 바로 이동할 안전한 좌표 계산 ──
   function getSurfacePlatformSpot({ stationName, presetKey } = {}) {
@@ -1807,6 +1818,7 @@ export function createTrainSystem({
     getNextStopInfo,
     getDisembarkPoint,
     prepareSurfaceTrainFromPortal,
+    preloadPreset,
     getSurfacePlatformSpot,
     setTrainRidden,
     holdTrainForBoard,
