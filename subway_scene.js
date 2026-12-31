@@ -1037,13 +1037,16 @@ export function openUndergroundExperience(opts) {
     }
 
     // ── 열차 탑승 선택 → 터널 주행 시작 ──
+    let boardingInProgress = false;
+    let boardingPromptTrain = null;
     async function promptBoardTrain(tt) {
-      if (promptOpen || mode !== "platform") return;
+      if (promptOpen || boardingInProgress || mode !== "platform" || !tt || tt.state !== "door_open") return;
       const st = H.getStation(curStationId);
       const nextId = st?.[tt.side]?.[0];
       if (!nextId) return;
       const toward = H.getToward(st.id, nextId, tt.side);
       const nextSt = H.getStation(nextId);
+      boardingPromptTrain = tt;
       const board = await askChoice(
         `🚇 ${st.line} 열차가 도착했어요!`,
         `${toward} 방면 (다음 역: ${nextSt?.name || ""}) · 문이 열렸습니다.`,
@@ -1052,11 +1055,17 @@ export function openUndergroundExperience(opts) {
           { label: "🚶 안 탄다 (다음 열차 기다리기)", value: false },
         ]
       );
+      boardingPromptTrain = null;
       if (!board) {
         tt.declined = true;
         tt.timer = Math.min(tt.timer, 1.0);
         return;
       }
+      // 탑승 확정 즉시 중복 탑승 팝업·플로팅 버튼을 완전히 차단!
+      boardingInProgress = true;
+      tt.declined = true;
+      ui.boardFloat.hidden = true;
+      ui.choiceBackdrop.hidden = true;
       await startTunnelRide(tt.side, nextId);
     }
 
@@ -1099,8 +1108,18 @@ export function openUndergroundExperience(opts) {
     }
 
     async function startTunnelRide(dir, nextId) {
+      boardingInProgress = true;
+      if (choiceResolver) {
+        const prevResolve = choiceResolver;
+        choiceResolver = null;
+        promptOpen = false;
+        prevResolve(false);
+      }
+      ui.choiceBackdrop.hidden = true;
+      ui.boardFloat.hidden = true;
       await playFade("🚇 열차에 탑승했어요…", false, 360);
       mode = "tunnel";
+      boardingInProgress = false;
       rideDir = dir;
       rideNextId = nextId;
       alightRequested = false;
@@ -1358,7 +1377,7 @@ export function openUndergroundExperience(opts) {
           if (!promptOpen) tt.timer -= dt;
           // 플레이어가 문 앞(같은 쪽 승강장)에 서 있으면 자동 탑승 선택창 표시
           const nearSide = side === "prev" ? playerGroup.position.x < -1.6 : playerGroup.position.x > 1.6;
-          if (tt.doorOpen >= 0.85 && !tt.declined && !promptOpen) {
+          if (tt.doorOpen >= 0.85 && tt.timer > 0.2 && !tt.declined && !promptOpen && !boardingInProgress) {
             boardableTrain = tt;
             if (nearSide && playerGroup.position.z < 12) {
               promptBoardTrain(tt);
@@ -1369,6 +1388,7 @@ export function openUndergroundExperience(opts) {
             updateLed(side, "문 닫힘 · 곧 출발");
           }
         } else if (tt.state === "door_close") {
+          if (boardingPromptTrain === tt && choiceResolver) choiceResolver(false);
           tt.doorOpen = Math.max(0, tt.doorOpen - dt * 1.8);
           if (tt.doorOpen <= 0.01) {
             tt.state = "departing";
@@ -1376,6 +1396,7 @@ export function openUndergroundExperience(opts) {
             updateLed(side, "열차 출발");
           }
         } else if (tt.state === "departing") {
+          if (boardingPromptTrain === tt && choiceResolver) choiceResolver(false);
           tt.speed = Math.min(30, tt.speed + 9.5 * dt);
           tt.z += dir * tt.speed * dt;
           if (Math.abs(tt.z) > 76) {
@@ -1395,12 +1416,15 @@ export function openUndergroundExperience(opts) {
       });
 
       // 승강장 반대쪽에 있더라도 열차가 문 열고 서 있으면 바로 탈 수 있게 퀵 버튼 노출
-      if (boardableTrain && !promptOpen) {
+      if (boardableTrain && boardableTrain.state === "door_open" && !promptOpen && !boardingInProgress) {
         const st = H.getStation(curStationId);
         const nxt = st?.[boardableTrain.side]?.[0];
         const toward = nxt ? H.getToward(st.id, nxt, boardableTrain.side) : "";
+        const targetTrain = boardableTrain;
         ui.boardNowBtn.textContent = `🚇 지금 정차 중인 [${toward} 방면] 열차 타기`;
-        ui.boardNowBtn.onclick = () => promptBoardTrain(boardableTrain);
+        ui.boardNowBtn.onclick = () => {
+          if (targetTrain.state === "door_open" && !boardingInProgress) promptBoardTrain(targetTrain);
+        };
         ui.boardFloat.hidden = false;
       } else {
         ui.boardFloat.hidden = true;

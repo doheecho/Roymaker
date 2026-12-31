@@ -1660,7 +1660,7 @@ export function createTrainSystem({
     const latRaw = (tr.preset.halfW + 1.95) * MODEL_SCALE; // 문 바깥 승강장 안전선 안쪽
     const wx = (pC.x + nx * latRaw) * W;
     const wz = (pC.z + nz * latRaw) * W;
-    return { wx, wz, railY: pC.y * W, outX: nx, outZ: nz, doorSide: tr.doorSide };
+    return { wx, wz, railY: pC.y * W, outX: nx, outZ: nz, tanX: tan.x, tanZ: tan.z, doorSide: tr.doorSide };
   }
 
   function setTrainRidden(tr, on, hideLeadCar = false) {
@@ -1787,6 +1787,8 @@ export function createTrainSystem({
       railY: pC.y * W,
       outX: -nx,
       outZ: -nz,
+      tanX: tan.x,
+      tanZ: tan.z,
       stationName: st.name,
     };
   }

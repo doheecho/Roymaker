@@ -27,7 +27,7 @@ import { createWalkCollision } from "./walk_collision.js?v=20270105b";
 import { createGlbSurface } from "./glb_surface.js?v=20270105b";
 import { buildAptComplexes, getLowAptKit } from "./apt_complexes.js?v=20270119a";
 import * as RAIL from "./railway.js?v=20270204a";
-import { createTrainSystem, TRAIN_MODEL_SCALE } from "./trains.js?v=20270215a";
+import { createTrainSystem, TRAIN_MODEL_SCALE } from "./trains.js?v=20270215c";
 import { createMonorail } from "./monorail3d.js?v=20270135a"; // 🚝 대현산배수지공원 모노레일
 import { createRailCrossingSystem } from "./rail_crossings.js?v=20270119a";
 import { placeWalks } from "./glb_walks.js?v=20270201c";
@@ -13458,7 +13458,12 @@ function disembarkTrain(train) {
     if (pt) {
       const surf = walkSurfaceAt(pt.wx, pt.wz, pt.railY + 3.2 * WORLD_SCALE);
       character.position.set(pt.wx, surf.y, pt.wz);
-      character.rotation.y = Math.atan2(pt.outX, pt.outZ);
+      const hasAxis = Number.isFinite(pt.tanX) && Number.isFinite(pt.tanZ) && Math.hypot(pt.tanX, pt.tanZ) > 0.01;
+      if (hasAxis) {
+        alignCameraToPlatformAxis(pt.tanX, pt.tanZ);
+      } else {
+        character.rotation.y = Math.atan2(pt.outX, pt.outZ);
+      }
     }
   }
   if (busStopBtnEl) {
@@ -13468,12 +13473,25 @@ function disembarkTrain(train) {
   hideBusLed();
   showBusViewButtons(false);
   busViewMode = "sky";
-  if (preBusCam) {
+  if (preBusCam && !(pt && Number.isFinite(pt.tanX) && Number.isFinite(pt.tanZ))) {
     camPitch = preBusCam.pitch;
     camDistance = preBusCam.distance;
-    preBusCam = null;
   }
+  preBusCam = null;
+  updateCamera();
   syncFlyControls();
+}
+// ── 🚇 지상 승강장 카메라 구도(지하 승강장과 동일: 이로이 등 뒤에서 승강장 길이를 따라 정면 조망) ──
+function alignCameraToPlatformAxis(tanX, tanZ) {
+  const len = Math.hypot(tanX, tanZ);
+  if (!character || len < 1e-4) return;
+  const fx = tanX / len, fz = tanZ / len;
+  character.rotation.y = Math.atan2(fx, fz);
+  // neighborhood3d.js 카메라는 character + (sin(camYaw), cos(camYaw)) * h 에 위치 → 뒤쪽(-fx, -fz)에 배치해야 앞(fx, fz)을 바라본다
+  camYaw = Math.atan2(-fx, -fz);
+  camPitch = 0.28;
+  camDistance = 2.65;
+  updateCamera();
 }
 // ── 🚇 지상 3D 열차 ↔ 지하 터널·승강장 심리스 연동 ──
 function handleTrainEnterTunnel(tr, info) {
@@ -13566,8 +13584,15 @@ window.teleport3DToSurfacePlatform = function teleport3DToSurfacePlatform(target
   const y = surf && surf.y >= spot.railY - 0.35 * WORLD_SCALE ? surf.y : minPlatformY;
   character.visible = true;
   character.position.set(spot.wx, y, spot.wz);
-  character.rotation.y = Math.atan2(spot.outX, spot.outZ) || 0;
-  camYaw = character.rotation.y;
+  if (Number.isFinite(spot.tanX) && Number.isFinite(spot.tanZ) && Math.hypot(spot.tanX, spot.tanZ) > 0.01) {
+    alignCameraToPlatformAxis(spot.tanX, spot.tanZ);
+  } else {
+    character.rotation.y = Math.atan2(spot.outX, spot.outZ) || 0;
+    camYaw = character.rotation.y + Math.PI;
+    camPitch = 0.28;
+    camDistance = 2.65;
+    updateCamera();
+  }
   royCross = null;
   for (const zn of [...buildRemoteGateZones(), ...subwayStops3D.values()]) {
     if (Math.hypot(spot.wx - zn.x, spot.wz - zn.z) <= zn.exitR) suppressedRemoteGates.add(zn.key);

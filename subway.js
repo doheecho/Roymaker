@@ -258,12 +258,21 @@ function subwayEnsureUI() {
           <button type="button" data-z="out" aria-label="축소">－</button>
           <button type="button" data-z="here" aria-label="지금 역으로">📍</button>
         </div>
+        <button type="button" class="subway-map-back" hidden>↩️ 돌아간다</button>
       </div>
       <div class="subway-info"></div>
     </div>`;
   document.body.appendChild(m);
   const svg = m.querySelector(".subway-svg");
-  SUBWAY.ui = { m, svg, info: m.querySelector(".subway-info"), quick: m.querySelector(".subway-quick"), here: m.querySelector(".subway-here") };
+  SUBWAY.ui = {
+    m,
+    svg,
+    info: m.querySelector(".subway-info"),
+    quick: m.querySelector(".subway-quick"),
+    here: m.querySelector(".subway-here"),
+    closeBtn: m.querySelector(".subway-close"),
+    mapBack: m.querySelector(".subway-map-back"),
+  };
   subwayBuildSvg(svg);
   subwayWirePanZoom(svg);
   m.querySelectorAll(".subway-zoom button").forEach((b) => b.addEventListener("click", () => {
@@ -563,9 +572,12 @@ function subwayChoose(fromG, virtual = false, { viewOnly = false } = {}) {
   SUBWAY.view = { x: 0, y: 0, w: 120, h: 80, fromG, sel: null, lastK: null, virtual, viewOnly: !!viewOnly };
   SUBWAY.groups.forEach((g) => g.el.classList.toggle("here", g.i === fromG));
   const fg = SUBWAY.groups[fromG];
+  ui.m.classList.toggle("view-only", !!viewOnly);
+  if (ui.closeBtn) ui.closeBtn.textContent = viewOnly ? "✕ 닫기" : "🚶 안 탈래요";
+  if (ui.mapBack) ui.mapBack.hidden = !viewOnly;
   ui.here.innerHTML = `📍 지금: ${subwayLineBadges(fg)} <b>${fg.name}</b>`;
   ui.info.innerHTML = viewOnly
-    ? '<p>🗺️ <b>노선도 보기</b> — 역을 누르면 현재 역에서 가는 경로·환승역·방면을 확인할 수 있어요. (확인 후 닫고 승강장에서 직접 열차를 타세요)</p>'
+    ? '<p>🗺️ <b>노선도 보기</b> — 역을 누르면 현재 역에서 가는 경로·환승역·방면을 확인할 수 있어요. (확인 후 우하단 <b>돌아간다</b>를 눌러 승강장으로 돌아가세요)</p>'
     : '<p>노선도에서 <b>가고 싶은 역</b>을 눌러 보세요. 어느 역이든 내릴 수 있어요 — 🚪 표시 역은 진짜 출입구로, 나머지는 그 근처 길로 나와요. (끌어서 움직이고, 두 손가락·휠로 확대)</p>';
   subwayDrawRoute(null);
   subwayRenderQuick();
@@ -576,7 +588,9 @@ function subwayChoose(fromG, virtual = false, { viewOnly = false } = {}) {
       SUBWAY.view.resolve = null;
       resolve(r);
     };
-    ui.m.querySelector(".subway-close").onclick = () => SUBWAY.view.resolve?.(null);
+    const closeNow = () => SUBWAY.view.resolve?.(null);
+    ui.m.querySelector(".subway-close").onclick = closeNow;
+    if (ui.mapBack) ui.mapBack.onclick = closeNow;
   });
 }
 
@@ -807,7 +821,7 @@ async function subwayRunFastTravel(fromGroup, virtual, prePicked = null) {
 let subwaySceneModPromise = null;
 function loadSubwaySceneModule() {
   if (!subwaySceneModPromise) {
-    subwaySceneModPromise = import("./subway_scene.js?v=20270215b").catch((err) => {
+    subwaySceneModPromise = import("./subway_scene.js?v=20270215c").catch((err) => {
       subwaySceneModPromise = null;
       throw err;
     });
