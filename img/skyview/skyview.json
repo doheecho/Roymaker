@@ -3895,6 +3895,38 @@
   "width": 216.388,
   "depth": 175.533
  },
+ "models/place_성동고등학교본관.glb": {
+  "file": "img/skyview/place_성동고등학교본관.webp",
+  "hash": "c4efc57f0f",
+  "minX": -69.661,
+  "minZ": -52.192,
+  "width": 151.401,
+  "depth": 83.98
+ },
+ "models/place_성동고북쪽상가.glb": {
+  "file": "img/skyview/place_성동고북쪽상가.webp",
+  "hash": "b0bd73726e",
+  "minX": -137.1,
+  "minZ": -47.166,
+  "width": 207.279,
+  "depth": 79.619
+ },
+ "models/place_성동고일대간판.glb": {
+  "file": "img/skyview/place_성동고일대간판.webp",
+  "hash": "e2f8dc8380",
+  "minX": -162.609,
+  "minZ": -180.439,
+  "width": 339.61,
+  "depth": 355.826
+ },
+ "models/place_성동고일대땅.glb": {
+  "file": "img/skyview/place_성동고일대땅.webp",
+  "hash": "ca140f98eb",
+  "minX": -174.044,
+  "minZ": -220.484,
+  "width": 371.492,
+  "depth": 431.627
+ },
  "models/place_성동공유센터.glb": {
   "file": "img/skyview/place_성동공유센터.webp",
   "hash": "cd0368349d",
@@ -4543,6 +4575,30 @@
   "width": 45.066,
   "depth": 83.6
  },
+ "models/place_신당동주택가남쪽.glb": {
+  "file": "img/skyview/place_신당동주택가남쪽.webp",
+  "hash": "9ce6eabe17",
+  "minX": -165.968,
+  "minZ": -71.607,
+  "width": 267.496,
+  "depth": 177.286
+ },
+ "models/place_신당동주택가동쪽.glb": {
+  "file": "img/skyview/place_신당동주택가동쪽.webp",
+  "hash": "30029a452d",
+  "minX": -91.966,
+  "minZ": -49.143,
+  "width": 206.214,
+  "depth": 81.626
+ },
+ "models/place_신당동주택가서쪽.glb": {
+  "file": "img/skyview/place_신당동주택가서쪽.webp",
+  "hash": "b2a3cb9007",
+  "minX": -89.04,
+  "minZ": -99.008,
+  "width": 162.79,
+  "depth": 184.127
+ },
  "models/place_신당역하나은행.glb": {
   "file": "img/skyview/place_신당역하나은행.webp",
   "hash": "53cc7cc633",
@@ -4582,6 +4638,14 @@
   "minZ": -11.996,
   "width": 24,
   "depth": 24
+ },
+ "models/place_신당초등학교.glb": {
+  "file": "img/skyview/place_신당초등학교.webp",
+  "hash": "bc30aa7850",
+  "minX": -60.188,
+  "minZ": -22.477,
+  "width": 78.149,
+  "depth": 84.296
  },
  "models/place_신당판상_01.glb": {
   "file": "img/skyview/place_신당판상_01.webp",
@@ -5014,6 +5078,14 @@
   "minZ": -72.34,
   "width": 130.759,
   "depth": 152.851
+ },
+ "models/place_신영빌딩하나은행.glb": {
+  "file": "img/skyview/place_신영빌딩하나은행.webp",
+  "hash": "abe2c11ba8",
+  "minX": -13.847,
+  "minZ": -14.801,
+  "width": 27.333,
+  "depth": 26.917
  },
  "models/place_신평화블록.glb": {
   "file": "img/skyview/place_신평화블록.webp",
@@ -5582,6 +5654,14 @@
   "minZ": -42.003,
   "width": 108.15,
   "depth": 84.07
+ },
+ "models/place_중구보훈회관.glb": {
+  "file": "img/skyview/place_중구보훈회관.webp",
+  "hash": "e2107f3d7b",
+  "minX": -6.759,
+  "minZ": -16.862,
+  "width": 11.5,
+  "depth": 34.25
  },
  "models/place_청계광장.glb": {
   "file": "img/skyview/place_청계광장.webp",
