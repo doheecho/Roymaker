@@ -3791,6 +3791,22 @@
   "width": 88.001,
   "depth": 80.094
  },
+ "models/place_성동구청블록.glb": {
+  "file": "img/skyview/place_성동구청블록.webp",
+  "hash": "b3e0f7665d",
+  "minX": -87.674,
+  "minZ": -190.243,
+  "width": 141.758,
+  "depth": 384.701
+ },
+ "models/place_성동구청블록간판.glb": {
+  "file": "img/skyview/place_성동구청블록간판.webp",
+  "hash": "c9687ae268",
+  "minX": -58.764,
+  "minZ": -190.273,
+  "width": 93.562,
+  "depth": 382.708
+ },
  "models/place_성동아이사랑복합문화센터.glb": {
   "file": "img/skyview/place_성동아이사랑복합문화센터.webp",
   "hash": "62725b729f",
