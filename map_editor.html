@@ -880,6 +880,7 @@
       const rgm = line.match(/\brailGap:\s*"([LR]:[\d.]+-[\d.]+)"/); // 난간 틈(역 출구 등)
       if (rgm) seg.railGap = rgm[1];
       if (/\bnoPier:\s*true/.test(line)) seg.noPier = true; // 교각 없는 고가
+      if (/\btunnel:\s*true/.test(line)) seg.tunnel = true; // 지하차도·높이가 다른 길 — 지우면 게임에서 진입로가 길게 뻗는다
       if (/\bnoLamp:\s*true/.test(line)) seg.noLamp = true; // 가로등 없음(지하차도) — 저장할 때 지키게 읽어 둔다
       const blm = line.match(/\bbikeLane:\s*"(L|R)"/); // 보도 위 빨간 자전거길(청계천로)
       if (blm) seg.bikeLane = blm[1];
@@ -925,6 +926,8 @@
             const pk = { id, pts };
             const name = grab(line, /name:\s*"([^"]*)"/, String);
             if (name) pk.name = name;
+            if (/\bnoPaint:\s*true/.test(line)) pk.noPaint = true; // 바닥을 GLB가 그리는 공원
+            if (/\bfine:\s*true/.test(line)) pk.fine = true; // 비탈에 맞춰 잔디를 잘게 까는 공원
             parks.push(pk);
           }
         } catch (err) { /* 깨진 줄은 건너뜀 */ }
@@ -1012,6 +1015,8 @@
         const h = grab(line, /(?:\{|,)\s*h:\s*(-?[\d.]+)/, Number);
         if (Number.isFinite(h)) sh.h = h;
         if (/\bwalls:\s*false/.test(line)) sh.walls = false;
+        const ewm = line.match(/\bedgeWalls:\s*"([01]+)"/); // 변마다 옹벽을 세울지
+        if (ewm && ewm[1].length === sh.pts.length) sh.edgeWalls = ewm[1];
         out.push(sh);
       } catch (err) { /* 깨진 줄은 건너뜀 */ }
     }
@@ -8597,7 +8602,7 @@
       + ["nodeA", "nodeB"].filter((k) => Array.isArray(r[k])).map((k) => `, ${k}: [${fmtNum(r[k][0])}, ${fmtNum(r[k][1])}]`).join("")
       + (r.noWall === "L" || r.noWall === "R" || r.noWall === "LR" ? `, noWall: "${r.noWall}"` : "")
       + (r.railGap ? `, railGap: "${r.railGap}"` : "")
-      + (r.noPier ? ", noPier: true" : "") + (r.noLamp ? ", noLamp: true" : "") + (r.bikeLane ? `, bikeLane: "${r.bikeLane}"` : "") + (r.girder === "green" ? ', girder: "green"' : "");
+      + (r.tunnel ? ", tunnel: true" : "") + (r.noPier ? ", noPier: true" : "") + (r.noLamp ? ", noLamp: true" : "") + (r.bikeLane ? `, bikeLane: "${r.bikeLane}"` : "") + (r.girder === "green" ? ', girder: "green"' : "");
     const endParts = ["crosswalkA", "crosswalkB", "signalA", "signalB"].filter((k) => typeof r[k] === "boolean").map((k) => `, ${k}: ${r[k]}`).join("") +
       ["joinA", "joinB"].filter((k) => r[k] === false).map((k) => `, ${k}: false`).join("");
     return `  { a: [${fmtNum(r.a[0])}, ${fmtNum(r.a[1])}], b: [${fmtNum(r.b[0])}, ${fmtNum(r.b[1])}], width: ${fmtNum(r.width)}${curvePart}${sidewalkPart}${railingPart}${kindPart}${bikeStylePart}${onewayPart}${lanesPart}${swPart}${housesPart}${houseRowsPart}${houseStylePart}${bridgePart}${elevPart}${deckPart}${rampPart}${endParts} },`;
@@ -8654,7 +8659,7 @@
   function serializeTerrainShape(sh) {
     const r = (v) => Math.round(v * 100) / 100;
     const pts = sh.pts.map((pt) => `[${fmtNum(pt[0])}, ${fmtNum(pt[1])}${pt[2] != null ? ", " + r(pt[2]) : ""}]`).join(", ");
-    return `  { name: ${JSON.stringify(sh.name || "")}${sh.h != null ? ", h: " + r(sh.h) : ""}${sh.walls === false ? ", walls: false" : ""}, pts: [${pts}] },`;
+    return `  { name: ${JSON.stringify(sh.name || "")}${sh.h != null ? ", h: " + r(sh.h) : ""}${sh.walls === false ? ", walls: false" : ""}${sh.edgeWalls && sh.edgeWalls.length === sh.pts.length ? `, edgeWalls: "${sh.edgeWalls}"` : ""}, pts: [${pts}] },`;
   }
   function serializeIntersectionZone(z) {
     const swPart = z.sidewalk && z.sidewalk > 0 ? `, sidewalk: ${fmtNum(z.sidewalk)}` : "";
@@ -8700,7 +8705,7 @@
   }
   function serializePark(p) {
     if (p.pts) {
-      return `  { id: ${p.id}${p.name ? `, name: ${JSON.stringify(p.name)}` : ""}, pts: [${p.pts.map(([x, zz]) => `[${fmtNum(x)}, ${fmtNum(zz)}]`).join(", ")}] },`;
+      return `  { id: ${p.id}${p.name ? `, name: ${JSON.stringify(p.name)}` : ""}${p.noPaint ? ", noPaint: true" : ""}${p.fine ? ", fine: true" : ""}, pts: [${p.pts.map(([x, zz]) => `[${fmtNum(x)}, ${fmtNum(zz)}]`).join(", ")}] },`;
     }
     return `  { id: ${p.id}, x: ${fmtNum(p.x)}, z: ${fmtNum(p.z)}, w: ${fmtNum(p.w)}, d: ${fmtNum(p.d)}, rotationDeg: ${fmtNum(p.rotationDeg || 0)} },`;
   }
