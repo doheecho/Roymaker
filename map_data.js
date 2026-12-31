@@ -2291,8 +2291,8 @@ export const PLACES = [
   { id: 3300, name: "청량리역", floors: 1, type: "기타", x: 3240, z: -4440, noLabel: true, model: "models/place_청량리역_본체.glb", rotationDeg: 0, terrain: "baked" },
   { id: 3301, name: "청량리역", floors: 1, type: "기타", x: 3240, z: -4440, noLabel: true, model: "models/place_청량리역_광장.glb", rotationDeg: 0, terrain: "baked" },
   { id: 3302, name: "청량리역", floors: 1, type: "기타", x: 3240, z: -4440, noLabel: true, model: "models/place_청량리역_간판.glb", rotationDeg: 0, terrain: "baked" },
-  { id: 3303, name: "청량리역", floors: 1, type: "지하철역", x: 3045.4, z: -4505.3, model: "models/place_청량리역_4번출구.glb", rotationDeg: 0, terrain: "baked", station: "청량리", line: "1호선" },
-  { id: 3304, name: "청량리역", floors: 1, type: "지하철역", x: 3071.8, z: -4540.7, noLabel: true, model: "models/place_청량리역_5번출구.glb", rotationDeg: 0, terrain: "baked", station: "청량리", line: "1호선" },
+  { id: 3303, name: "청량리역", floors: 1, type: "지하철역", x: 3045.4, z: -4505.3, model: "models/place_청량리역_4번출구.glb", rotationDeg: 0, terrain: "baked", station: "청량리", line: "1호선", exitNo: 4 },
+  { id: 3304, name: "청량리역", floors: 1, type: "지하철역", x: 3071.8, z: -4540.7, noLabel: true, model: "models/place_청량리역_5번출구.glb", rotationDeg: 0, terrain: "baked", station: "청량리", line: "1호선", exitNo: 5 },
   { id: 3230, name: "무학중학교·무학여자고등학교", floors: 1, type: "학교", x: 1100, z: -500, y: 37.7, noLabel: true, model: "models/place_무학중무학여고.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" },
   { id: 3231, name: "무학중·무학여고 앞 간판", floors: 1, type: "기타", x: 1100, z: -500, y: 37.7, noLabel: true, model: "models/place_무학간판.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" },
   { id: 382, name: "서울성동경찰서", floors: 5, type: "기타", x: 1668.4, z: -1253 },
@@ -2317,6 +2317,25 @@ export const PLACES = [
   { id: 3412, name: "예수소망교회", floors: 4, type: "교회", x: -794.3, z: -962.2, y: 28.2, model: "models/place_예수소망교회.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" },
   { id: 3413, name: "다산로36길 상가", floors: 1, type: "상가", x: -641.1, z: -978, y: 28.1, noLabel: true, model: "models/place_다산로36길상가.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" },
   { id: 3414, name: "신당푸르지오 간판", floors: 1, type: "기타", x: -720, z: -850, y: 15.8, noLabel: true, model: "models/place_신당푸르지오간판.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" },
+  { id: 3501, name: "청구이편한세상 101동", floors: 17, type: "아파트", x: -1222.2, z: -943.2, y: 0.72, model: "models/place_청구이편한세상101동.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [청구이편한세상]
+  { id: 3502, name: "청구이편한세상 102동", floors: 17, type: "아파트", x: -1157.9, z: -920.2, y: 0.72, model: "models/place_청구이편한세상102동.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [청구이편한세상]
+  { id: 3503, name: "청구이편한세상 103동", floors: 16, type: "아파트", x: -1080.3, z: -889.1, y: 0.72, model: "models/place_청구이편한세상103동.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [청구이편한세상]
+  { id: 3504, name: "청구이편한세상 104동", floors: 17, type: "아파트", x: -1186.1, z: -1025.9, y: 0.72, model: "models/place_청구이편한세상104동.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [청구이편한세상]
+  { id: 3505, name: "청구이편한세상 105동", floors: 20, type: "아파트", x: -1124, z: -1004.8, y: 0.72, model: "models/place_청구이편한세상105동.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [청구이편한세상]
+  { id: 3506, name: "청구이편한세상 106동", floors: 18, type: "아파트", x: -1044.7, z: -970.9, y: 0.72, model: "models/place_청구이편한세상106동.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [청구이편한세상]
+  { id: 3507, name: "청구이편한세상 107동", floors: 15, type: "아파트", x: -986.8, z: -936.4, y: 0.72, model: "models/place_청구이편한세상107동.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [청구이편한세상]
+  { id: 3508, name: "청구이편한세상 108동", floors: 16, type: "아파트", x: -1085, z: -1088.8, y: 0.72, model: "models/place_청구이편한세상108동.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [청구이편한세상]
+  { id: 3509, name: "청구이편한세상 109동", floors: 18, type: "아파트", x: -1005.4, z: -1053.3, y: 0.72, model: "models/place_청구이편한세상109동.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [청구이편한세상]
+  { id: 3510, name: "청구이편한세상 110동", floors: 17, type: "아파트", x: -925.7, z: -1020.1, y: 0.72, model: "models/place_청구이편한세상110동.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [청구이편한세상]
+  { id: 3511, name: "청구이편한세상 111동", floors: 14, type: "아파트", x: -1049.4, z: -1154.4, y: 0.72, model: "models/place_청구이편한세상111동.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [청구이편한세상]
+  { id: 3512, name: "청구이편한세상 112동", floors: 17, type: "아파트", x: -963.8, z: -1149.5, y: 0.72, model: "models/place_청구이편한세상112동.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [청구이편한세상]
+  { id: 3513, name: "청구이편한세상 113동", floors: 17, type: "아파트", x: -896.1, z: -1104.8, y: 0.72, model: "models/place_청구이편한세상113동.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [청구이편한세상]
+  { id: 3514, name: "청구이편한세상 114동", floors: 17, type: "아파트", x: -815.6, z: -1055.5, y: 0.72, model: "models/place_청구이편한세상114동.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [청구이편한세상]
+  { id: 3515, name: "청구이편한세상 115동", floors: 17, type: "아파트", x: -756.4, z: -1009.8, y: 0.72, model: "models/place_청구이편한세상115동.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [청구이편한세상]
+  { id: 3500, name: "청구이편한세상", floors: 1, type: "기타", x: -1050, z: -1010, y: 31.6, noLabel: true, model: "models/place_청구이편한세상단지.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [청구이편한세상]
+  { id: 3516, name: "청구이편한세상 정문", floors: 1, type: "기타", x: -1227.2, z: -1009.7, y: 35.51, model: "models/place_청구이편한세상정문.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [청구이편한세상]
+  { id: 3517, name: "청구이편한세상 상가", floors: 2, type: "상가", x: -920.6, z: -1195.8, y: 35.32, model: "models/place_청구이편한세상상가.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [청구이편한세상]
+  { id: 3518, name: "청구이편한세상 간판", floors: 1, type: "기타", x: -1050, z: -1010, y: 31.6, noLabel: true, model: "models/place_청구이편한세상간판.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [청구이편한세상]
 ];
 
 // 2026-11-21 갱신: 금호파크힐스 단지 주변(위 네 상수로 폭을 정하던 구간 중 old raw 기준
@@ -2368,7 +2387,6 @@ export const ROAD_SEGMENTS = [
   { a: [-577.3, -172], b: [-573.3, -129.6], width: 22, sidewalk: 8.5 },
   { a: [-577.3, -258], b: [-606.2, -382.3], width: 22, curve: [-577.6, -318], sidewalk: 8.5 },
   { a: [-641.2, -469], b: [-714.7, -614.3], width: 22, curve: [-691.8, -537.2], sidewalk: 8.5 },
-  { a: [-942.4, -896], b: [-1129.4, -849.5], width: 22, curve: [-1013.4, -809.4], sidewalk: 8.5 },
   { a: [-406.9, 492.9], b: [-337.1, 546.3], width: 11, curve: [-346.2, 528.3], sidewalk: 4 },
   { a: [-668.2, -34.9], b: [-676.2, 20.1], width: 8, curve: [-672.1, -1.5], sidewalk: 1.2 },
   { a: [-676.2, 20.1], b: [-703.7, 68.6], width: 8, curve: [-702.4, 54.6], sidewalk: 1.2 },
@@ -2629,10 +2647,7 @@ export const ROAD_SEGMENTS = [
   { a: [-2384.7, -1657.3], b: [-2404.7, -1651.5], width: 30, sidewalk: 10 },
   { a: [-2404.7, -1651.5], b: [-2784.2, -1541.5], width: 30, sidewalk: 10 },
   { a: [-2784.2, -1541.5], b: [-2983.3, -1483.8], width: 30, sidewalk: 10 },
-  { a: [-1279.9, -919.6], b: [-1083.3, -1375.8], width: 15, sidewalk: 10 },
-  { a: [-1279.9, -919.6], b: [-1129.4, -849.5], width: 22, sidewalk: 8.5 },
   { a: [-1358.1, -956.1], b: [-1139.5, -1429.3], width: 15, sidewalk: 10 },
-  { a: [-1358.1, -956.1], b: [-1279.9, -919.6], width: 22, sidewalk: 8.5 },
   { a: [-1209.5, -1495.8], b: [-1139.5, -1429.3], width: 15, sidewalk: 10 },
   { a: [-1139.5, -1429.3], b: [-1044.7, -1634.7], width: 15, sidewalk: 10 },
   { a: [-1139.5, -1429.3], b: [-1083.3, -1375.8], width: 15, sidewalk: 10 },
@@ -14282,7 +14297,6 @@ export const ROAD_SEGMENTS = [
   { a: [1840.9, -1701.3], b: [1855, -1745.2], width: 7, curve: [1847.8, -1720.5], sidewalk: 1.5, lanes: 2, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false },
   { a: [1668.9, -1770.8], b: [1672.2, -1800], width: 25, sidewalk: 15, lanes: 6 },
   { a: [1672.2, -1800], b: [1695.2, -2007.1], width: 25, sidewalk: 15, lanes: 6 },
-  { a: [-1083.3, -1375.8], b: [-779, -1086.4], width: 15, sidewalk: 10, crosswalkB: false, signalB: false },
   { a: [-942.4, -896], b: [-919.5, -923.5], width: 22, curve: [-928.6, -913.6], sidewalk: 8.5, lanes: 4, crosswalkB: false, signalB: false },
   { a: [-919.5, -923.5], b: [-894.2, -937.1], width: 22, curve: [-910.4, -933.3], sidewalk: 8.5, lanes: 4, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false },
   { a: [-894.2, -937.1], b: [-856.3, -937.1], width: 22, curve: [-878, -940.8], sidewalk: 8.5, lanes: 4, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false },
@@ -14298,9 +14312,6 @@ export const ROAD_SEGMENTS = [
   { a: [-743.2, -697.6], b: [-736.7, -670.3], width: 22, curve: [-740.6, -681.8], sidewalk: 8.5, lanes: 4, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false },
   { a: [-736.7, -670.3], b: [-727.2, -648.2], width: 22, curve: [-732.7, -658.9], sidewalk: 8.5, lanes: 4, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false },
   { a: [-727.2, -648.2], b: [-714.7, -614.3], width: 22, curve: [-721.6, -637.5], sidewalk: 8.5, lanes: 4, crosswalkA: false, signalA: false },
-  { a: [-779, -1086.4], b: [-760.9, -1069.2], width: 14, sidewalk: 8, lanes: 2, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false },
-  { a: [-760.9, -1069.2], b: [-742.8, -1052], width: 12, sidewalk: 5.6, lanes: 2, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false },
-  { a: [-742.8, -1052], b: [-696.4, -1007.9], width: 11, sidewalk: 3.4, lanes: 2, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false },
   { a: [-696.4, -1007.9], b: [-672.8, -985.5], width: 11, sidewalk: 3.4, lanes: 2, crosswalkA: false, signalA: false },
   { a: [-672.8, -985.5], b: [-655.8, -969.3], width: 11, sidewalk: 3.4, lanes: 2, crosswalkB: false, signalB: false },
   { a: [-672.8, -985.5], b: [-693.4, -971.3], width: 7, curve: [-685.7, -972.8], sidewalk: 1.4, lanes: 2, crosswalkB: false, signalB: false },
@@ -14317,6 +14328,41 @@ export const ROAD_SEGMENTS = [
   { a: [-549.9, -492.6], b: [-603.5, -468.3], width: 10, sidewalk: 5 },
   { a: [-603.5, -468.3], b: [-606.2, -382.3], width: 10, curve: [-585.6, -422], sidewalk: 5 },
   { a: [-603.5, -468.3], b: [-622.7, -524.4], width: 10, sidewalk: 5 },
+  { a: [-1358.1, -956.1], b: [-1292.4, -926.2], width: 22, sidewalk: 8.5, lanes: 4 }, // [청구이편한세상] 청구로 서쪽
+  { a: [-1292.4, -926.2], b: [-1245.6, -902.2], width: 22, curve: [-1264.5, -910.6], sidewalk: 8.5, lanes: 4, crosswalkB: false, signalB: false }, // [청구이편한세상] 청구로 서쪽
+  { a: [-1245.6, -902.2], b: [-1204.4, -883.3], width: 22, curve: [-1226.7, -893.9], sidewalk: 8.5, lanes: 4, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [청구이편한세상] 청구로 서쪽
+  { a: [-1204.4, -883.3], b: [-1163.7, -864.9], width: 22, curve: [-1182.1, -872.7], sidewalk: 8.5, lanes: 4, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [청구이편한세상] 청구로 서쪽
+  { a: [-1163.7, -864.9], b: [-1127.5, -851], width: 22, curve: [-1145.3, -857.1], sidewalk: 8.5, lanes: 4, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [청구이편한세상] 청구로 서쪽
+  { a: [-1127.5, -851], b: [-1093, -842.1], width: 22, curve: [-1109.7, -844.9], sidewalk: 8.5, lanes: 4, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [청구이편한세상] 청구로 서쪽
+  { a: [-1093, -842.1], b: [-1059.6, -840.1], width: 22, curve: [-1076.3, -839.3], sidewalk: 8.5, lanes: 4, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [청구이편한세상] 청구로 서쪽
+  { a: [-1059.6, -840.1], b: [-1026.2, -846], width: 22, curve: [-1042.9, -841], sidewalk: 8.5, lanes: 4, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [청구이편한세상] 청구로 서쪽
+  { a: [-1026.2, -846], b: [-997.7, -857.1], width: 22, curve: [-1009.4, -851], sidewalk: 8.5, lanes: 4, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [청구이편한세상] 청구로 서쪽
+  { a: [-997.7, -857.1], b: [-974.9, -871.6], width: 22, curve: [-986, -863.2], sidewalk: 8.5, lanes: 4, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [청구이편한세상] 청구로 서쪽
+  { a: [-974.9, -871.6], b: [-942.4, -896], width: 22, curve: [-963.8, -879.9], sidewalk: 8.5, lanes: 4, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [청구이편한세상] 청구로 서쪽
+  { a: [-1292.4, -926.2], b: [-1256.7, -1006.7], width: 13, curve: [-1267.9, -980.2], sidewalk: 3.2, lanes: 2, crosswalkB: false, signalB: false }, // [청구이편한세상] 청구로4길
+  { a: [-1256.7, -1006.7], b: [-1235.3, -1055.4], width: 13, curve: [-1245.6, -1033.1], sidewalk: 3.2, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [청구이편한세상] 청구로4길
+  { a: [-1235.3, -1055.4], b: [-1206.6, -1117.8], width: 13, curve: [-1225, -1077.7], sidewalk: 3.2, lanes: 2, crosswalkA: false, signalA: false, signalB: false }, // [청구이편한세상] 청구로4길
+  { a: [-1206.6, -1117.8], b: [-1174, -1204.4], width: 9, curve: [-1186.6, -1169.6], sidewalk: 2.4, lanes: 2, signalA: false, crosswalkB: false, signalB: false }, // [청구이편한세상] 청구로4길
+  { a: [-1174, -1204.4], b: [-1149.5, -1262.9], width: 9, curve: [-1161.5, -1239.2], sidewalk: 2.4, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [청구이편한세상] 청구로4길
+  { a: [-1149.5, -1262.9], b: [-1123.6, -1309.7], width: 9, curve: [-1137.5, -1286.5], sidewalk: 2.4, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [청구이편한세상] 청구로4길
+  { a: [-1123.6, -1309.7], b: [-1083.3, -1375.8], width: 9, curve: [-1109.7, -1332.8], sidewalk: 2.4, lanes: 2, crosswalkA: false, signalA: false }, // [청구이편한세상] 청구로4길
+  { a: [-1206.6, -1117.8], b: [-1156.8, -1096.1], width: 9, curve: [-1169.3, -1101.1], sidewalk: 2.4, lanes: 2, signalA: false, crosswalkB: false, signalB: false }, // [청구이편한세상] 다산로32·34길
+  { a: [-1156.8, -1096.1], b: [-1137.5, -1096.9], width: 9, curve: [-1144.2, -1091], sidewalk: 2.4, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [청구이편한세상] 다산로32·34길
+  { a: [-1137.5, -1096.9], b: [-1124.7, -1115.3], width: 9, curve: [-1130.9, -1102.7], sidewalk: 2.4, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [청구이편한세상] 다산로32·34길
+  { a: [-1124.7, -1115.3], b: [-1109.7, -1148.4], width: 9, curve: [-1118.6, -1127.8], sidewalk: 2.4, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [청구이편한세상] 다산로32·34길
+  { a: [-1109.7, -1148.4], b: [-1092.4, -1186.8], width: 9, curve: [-1100.8, -1169], sidewalk: 2.4, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [청구이편한세상] 다산로32·34길
+  { a: [-1092.4, -1186.8], b: [-1073.2, -1203], width: 9, curve: [-1084.1, -1204.7], sidewalk: 2.4, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [청구이편한세상] 다산로32·34길
+  { a: [-1073.2, -1203], b: [-1047, -1195.2], width: 9, curve: [-1062.4, -1201.3], sidewalk: 2.4, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [청구이편한세상] 다산로32·34길
+  { a: [-1047, -1195.2], b: [-1019.5, -1188], width: 9, curve: [-1031.7, -1189.1], sidewalk: 2.4, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [청구이편한세상] 다산로32·34길
+  { a: [-1019.5, -1188], b: [-1000, -1201.3], width: 9, curve: [-1007.2, -1186.8], sidewalk: 2.4, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [청구이편한세상] 다산로32·34길
+  { a: [-1000, -1201.3], b: [-967.1, -1264.8], width: 9, curve: [-992.7, -1215.8], sidewalk: 2.4, lanes: 2, crosswalkA: false, signalA: false, signalB: false }, // [청구이편한세상] 다산로32·34길
+  { a: [-1083.3, -1375.8], b: [-967.1, -1264.8], width: 13, curve: [-1031.7, -1329.4], sidewalk: 5, lanes: 2, signalB: false }, // [청구이편한세상] 다산로36길 북서쪽
+  { a: [-967.1, -1264.8], b: [-896.9, -1203.6], width: 13, curve: [-922.6, -1225.8], sidewalk: 5, lanes: 2, signalA: false, crosswalkB: false, signalB: false }, // [청구이편한세상] 다산로36길 북서쪽
+  { a: [-896.9, -1203.6], b: [-859.1, -1168.5], width: 13, curve: [-871.3, -1181.3], sidewalk: 5, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [청구이편한세상] 다산로36길 북서쪽
+  { a: [-859.1, -1168.5], b: [-824.5, -1131.7], width: 13, curve: [-846.8, -1155.7], sidewalk: 5, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [청구이편한세상] 다산로36길 북서쪽
+  { a: [-824.5, -1131.7], b: [-778.8, -1084.4], width: 13, curve: [-802.2, -1107.8], sidewalk: 5, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [청구이편한세상] 다산로36길 북서쪽
+  { a: [-778.8, -1084.4], b: [-737.6, -1043.4], width: 13, curve: [-755.5, -1061], sidewalk: 5, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [청구이편한세상] 다산로36길 북서쪽
+  { a: [-737.6, -1043.4], b: [-696.4, -1007.9], width: 11.5, curve: [-719.8, -1025.9], sidewalk: 4, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [청구이편한세상] 다산로36길 북서쪽
 ];
 
 // ── 가로수(TREES) ──
@@ -14380,6 +14426,13 @@ export const CROSSWALKS = [
   { x: -533.6, z: -841.4 },
   { x: -619.9, z: -717.2 },
   { x: -619.8, z: -681.7 },
+  { x: -1155, z: -861.3 }, // [청구이편한세상] 101동 앞 청구로
+  { x: -975.6, z: -871.1 }, // [청구이편한세상] 청구로1길 앞 청구로
+  { x: -1229.1, z: -1068.9 }, // [청구이편한세상] 북서 모퉁이 청구로4길
+  { x: -1264.5, z: -988.5 }, // [청구이편한세상] 정문 남쪽 청구로4길
+  { x: -919, z: -1222.8 }, // [청구이편한세상] 상가 앞 다산로36길
+  { x: -840.4, z: -1148.7 }, // [청구이편한세상] 산책로 앞 다산로36길
+  { x: -786.6, z: -1092.2 }, // [청구이편한세상] 114동 앞 다산로36길
 ];
 
 // 울타리 — a·b(raw 좌표 m)를 잇는 토막, type은 fence_types.js의 종류, base: false면 아래 돌 기단 없이.
@@ -16144,7 +16197,7 @@ export const PONDS = [
 // style: "town" = 주택가(shops: 큰길가 상가·1층 가게 섞기, apts: 5층 소규모 아파트 섞기)
 //        "oldapt" = 15층 구축 대단지(apt_complexes.js 단지 생성기) / "empty" = 비우기(다른 구역 안에 구멍)
 export const FILL_ZONES = [
-  { name: "주택가 1", style: "town", shops: true, apts: true, offices: "few", floors: [4, 7], pts: [[-1335.9, -973.1], [-1282.9, -946.2], [-1204.2, -1124.8], [-1135.6, -1091], [-1076.3, -1227.1], [-1005.6, -1190.3], [-965, -1287.8], [-584.8, -930.2], [-576.9, -942.6], [-613, -1008], [-448.3, -1031.7], [-526.2, -1144.5], [-485.3, -1203.2], [-487.9, -1247.8], [-497.1, -1259.6], [-329.3, -1325.1], [-242.8, -1306.8], [-134.1, -1335.6], [-149.8, -1472.6], [-151.1, -1490.9], [-44.9, -1481.8], [-41, -1528.9], [-346.4, -1584], [-294, -1797.6], [-421.1, -1827.8], [-527.3, -1835.6], [-716, -1827.8], [-1014.8, -1780.6], [-1094.8, -1795], [-1014.8, -1754.4], [-1031.9, -1653.5], [-1118.4, -1438.5], [-1191.8, -1278.6], [-1253.4, -1155.4]] },
+  { name: "주택가 1", style: "town", shops: true, apts: true, offices: "few", floors: [4, 7], pts: [[-1291.9, -950.8], [-1248.9, -1048.9], [-1215.4, -1121.8], [-1213.2, -1124.9], [-1209.1, -1127.2], [-1203.5, -1127], [-1200.2, -1125.1], [-1197.9, -1122], [-1158.4, -1104.7], [-1148.4, -1101.3], [-1143.3, -1101.8], [-1137.5, -1108], [-1132.2, -1116.8], [-1099, -1190.1], [-1094.5, -1198.3], [-1089.5, -1204.3], [-1082.1, -1209.2], [-1076.9, -1210.4], [-1072.6, -1210.4], [-1058.1, -1207], [-1029.6, -1197.3], [-1018.9, -1195.4], [-1013.9, -1196.1], [-1010.4, -1198.8], [-1007.6, -1202.8], [-978.4, -1259.1], [-1041.2, -1320.4], [-1092.2, -1367.7], [-1094.9, -1372.9], [-1094.9, -1378.7], [-1092.9, -1383], [-1088.4, -1386.7], [-1085.1, -1387.7], [-1081.5, -1387.7], [-1078.2, -1386.6], [-1075.2, -1384.7], [-1024.6, -1337.8], [-958.9, -1273.6], [-865, -1191.1], [-850.4, -1176.8], [-788, -1110.8], [-729.2, -1051.9], [-726, -1046.5], [-707, -1029.5], [-689, -1015.6], [-701.8, -1034.7], [-699.6, -1037.1], [-717, -1052.4], [-719.9, -1057.3], [-699.1, -1037.7], [-691.6, -1045.1], [-654.5, -1043.5], [-634.8, -1004.8], [-619.8, -990.6], [-606.7, -996.6], [-613, -1008], [-448.3, -1031.7], [-526.2, -1144.5], [-485.3, -1203.2], [-487.9, -1247.8], [-497.1, -1259.6], [-329.3, -1325.1], [-242.8, -1306.8], [-134.1, -1335.6], [-149.8, -1472.6], [-151.1, -1490.9], [-44.9, -1481.8], [-41, -1528.9], [-346.4, -1584], [-294, -1797.6], [-421.1, -1827.8], [-527.3, -1835.6], [-716, -1827.8], [-1014.8, -1780.6], [-1093.1, -1794.7], [-1093.2, -1794.2], [-1014.8, -1754.4], [-1031.9, -1653.5], [-1118.4, -1438.5], [-1191.8, -1278.6], [-1253.4, -1155.4], [-1335.9, -973.1]] },
   { name: "사무 구역 2", style: "office", floors: [5, 9], pts: [[-1329.4, -1177.3], [-1279.8, -1156.6], [-1064.5, -1626.9], [-1029.6, -1856.9], [-1090.6, -1851.5], [-1103.7, -1723.4], [-1116.8, -1674.9]] },
   { name: "사무 구역 3", style: "office", floors: [10, 20], pts: [[-953.8, -1924], [-973.5, -2062.9], [-1093.9, -2052.6], [-1087.4, -1908.7]] },
   { name: "신금호역 3번출구 블록(자동 채움 비움)", style: "empty", pts: [[-556.3, -120.7], [-506.6, -120.7], [-498.9, -97.7], [-486.3, -60], [-487.4, -40.2], [-556.3, -40.1]] },
@@ -16211,6 +16264,7 @@ export const FILL_ZONES = [
   { name: "신당푸르지오 일대", style: "empty", pts: [[-627.4, -954.7], [-589.6, -915.5], [-576.1, -925.8], [-570.7, -932.9], [-575.1, -932.7], [-577.6, -934.9], [-604.7, -997.3], [-619.8, -990.6], [-634.8, -1004.8], [-654.5, -1043.5], [-691.6, -1045.1], [-701.8, -1034.7], [-684.2, -1008.6]] },
   { name: "신당푸르지오 일대", style: "empty", pts: [[-906.4, -954.5], [-885.6, -958.1], [-864.4, -957.8], [-836.1, -953.1], [-805.7, -945.7], [-783.4, -938.2], [-769.7, -931.6], [-756, -920.9], [-745.5, -908], [-736.9, -888.7], [-732.2, -863.7], [-727.2, -734.1], [-723.9, -700.7], [-718.3, -676.6], [-705.5, -647.7], [-698.8, -629.2], [-682, -634.8], [-650.6, -641.3], [-639.2, -646.1], [-634.1, -650.7], [-630.7, -659.3], [-628.7, -671.2], [-628.5, -715.1], [-626.9, -731.2], [-621.5, -748.6], [-612.9, -760.8], [-604.9, -766.1], [-594.1, -769.1], [-583, -769.7], [-556.5, -768.3], [-544.6, -769.8], [-534.6, -774.7], [-528.3, -782.3], [-526.5, -788.5], [-526.4, -796.2], [-530.4, -813.8], [-538.6, -833], [-554.3, -858.4], [-573.9, -879.2], [-596.4, -896.4], [-627.6, -930.2], [-675.7, -976], [-686, -968.9], [-695, -966], [-708.8, -965], [-737, -965.6], [-761.7, -969.8], [-797.6, -982.5], [-794.2, -991.7], [-760.4, -979.6], [-739.2, -975.6], [-699, -975.4], [-691.6, -977], [-683.1, -982.7], [-707.4, -1006.1], [-716.1, -1003.2], [-721.6, -991.4], [-735.1, -982.7], [-755.6, -985.1], [-787.2, -993], [-793.5, -1005.6], [-805.4, -1019.8], [-826.7, -1028.5], [-858.3, -1026.9], [-878.9, -1019], [-887.5, -1004.8], [-899.4, -978.8]] },
   { name: "주택가 67", style: "town", shops: true, apts: false, pts: [[-666.7, -546.5], [-626.3, -481.9], [-570.2, -340.4], [-509.2, -347.9], [-456.7, -439.7], [-459.9, -544.7], [-446.3, -574], [-516.3, -569.4]] },
+  { name: "청구이편한세상", style: "empty", pts: [[-1239.4, -1022.5], [-1275.6, -939.2], [-1240.5, -921.3], [-1170.5, -889.1], [-1137.1, -875.2], [-1099.1, -863.2], [-1083, -860.4], [-1067.3, -859.4], [-1040.7, -862.3], [-1011.4, -872.1], [-992.8, -882.8], [-956.3, -910], [-932.3, -938.3], [-920.2, -948.3], [-906, -953.7], [-899.4, -978.8], [-887.6, -1004.8], [-878.9, -1019], [-858.3, -1027], [-826.7, -1028.5], [-805.4, -1019.9], [-793.5, -1005.6], [-787.1, -993], [-755.6, -985.1], [-735.2, -982.8], [-721.7, -991.4], [-716.1, -1003.2], [-709.5, -1005.6], [-740, -1032.1], [-745.7, -1035.2], [-804.9, -1094.4], [-878.4, -1171.4], [-967.1, -1249.5], [-995.3, -1195.6], [-1001.4, -1187.6], [-1007.5, -1183.3], [-1015.5, -1181.1], [-1024.4, -1181.6], [-1037.7, -1184.7], [-1069.5, -1195.3], [-1075.6, -1196.2], [-1079.5, -1194.1], [-1086.2, -1183.8], [-1120.5, -1108.4], [-1128.2, -1096.6], [-1136, -1089.5], [-1144.7, -1086.9], [-1154.8, -1088.1], [-1200.7, -1107.4]] }, // [청구이편한세상]
 ];
 
 // ── 바닥 구역: 이 다각형 안은 바닥 재질이 바뀐다 ──────────────────────
@@ -16277,7 +16331,7 @@ export const RAILWAYS = [
   { name: "선로 20", pts: [[2283.3, -2864.2], [2692.2, -3523.9], [2877.5, -3821]], tracks: 2, fence: "rail_chain", elev: 12 },
   { name: "선로 21", pts: [[2877.5, -3821], [2963.9, -3967.3]], tracks: 2, fence: "rail_chain", elevA: 12, elevB: 9 },
   { name: "청량리역 남쪽 선로 (2선)", pts: [[2963.9, -3967.3], [3027.2, -4054.4], [3089.7, -4145]], tracks: 2, gap: 6, fence: "rail_chain", elevA: 9, elevB: 0 },
-  { name: "청량리역~창동 선로 (2선)", pts: [[3554.8, -4903.9], [3790, -5340], [3930, -5560], [4100, -5740], [4220, -5830], [4400, -5930], [4620, -6070], [4850, -6240], [5000, -6400], [5130, -6620], [5300, -6900], [5420, -7180], [5560, -7480], [5740, -7760], [5900, -7980], [5935, -8200], [5940, -8600], [5960, -9400], [5950, -9900], [5870, -10250], [5740, -10560], [5560, -11050], [5440, -11380], [5300, -11800], [5190, -12100], [5010, -12500], [4950, -12700], [4870, -13000], [4790, -13300], [4775, -13700], [4760, -14000], [4600, -14350], [4350, -14700], [4080, -15050], [3830, -15350], [3700, -15700], [3560, -16100], [3480, -16400], [3400, -16750], [3240, -17100], [3150, -17420]], tracks: 2, gap: 6, fence: "rail_chain", bridgeZones: [{"name":"회기 가는 길 건널다리","x":3812,"z":-5375,"r":50,"elev":8.5},{"name":"이문로 쪽 건널다리","x":5241,"z":-6820,"r":50,"elev":8.5},{"name":"외대앞 남쪽 건널다리","x":5176,"z":-6696,"r":50,"elev":8.5},{"name":"신이문 북쪽 건널다리","x":5936,"z":-8256,"r":50,"elev":8.5},{"name":"석계역 건널다리","x":5770,"z":-10480,"r":50,"elev":8.5},{"name":"석계역 북쪽 건널다리","x":5634,"z":-10847,"r":50,"elev":8.5},{"name":"월계역 남쪽 건널다리","x":4829,"z":-13152,"r":50,"elev":8.5},{"name":"월계역 북쪽 건널다리","x":4765,"z":-13897,"r":50,"elev":8.5},{"name":"녹천 남쪽 건널다리","x":4382,"z":-14655,"r":50,"elev":8.5},{"name":"녹천역 앞 건널다리","x":4142,"z":-14969,"r":50,"elev":8.5},{"name":"녹천 북쪽 건널다리","x":3645,"z":-15856,"r":50,"elev":8.5},{"name":"창동역 건널다리","x":3274,"z":-17025,"r":50,"elev":8.5}] },
+  { name: "청량리역~창동 선로 (2선)", pts: [[3554.8, -4903.9], [3790, -5340], [3930, -5560], [4100, -5740], [4220, -5830], [4400, -5930], [4620, -6070], [4850, -6240], [5000, -6400], [5130, -6620], [5300, -6900], [5420, -7180], [5560, -7480], [5740, -7760], [5900, -7980], [5935, -8200], [5940, -8600], [5960, -9400], [5950, -9900], [5870, -10250], [5740, -10560], [5560, -11050], [5440, -11380], [5300, -11800], [5190, -12100], [5010, -12500], [4950, -12700], [4870, -13000], [4790, -13300], [4775, -13700], [4760, -14000], [4600, -14350], [4350, -14700], [4080, -15050], [3830, -15350], [3700, -15700], [3560, -16100], [3480, -16400], [3400, -16750], [3240, -17100], [3150, -17420]], tracks: 2, gap: 6, fence: "rail_chain", bridgeStyle: "girder", bridgeZones: [{"name":"회기 가는 길 건널다리","x":3812,"z":-5375,"r":50,"elev":8.5},{"name":"이문로 쪽 건널다리","x":5241,"z":-6820,"r":50,"elev":8.5},{"name":"외대앞 남쪽 건널다리","x":5176,"z":-6696,"r":50,"elev":8.5},{"name":"신이문 북쪽 건널다리","x":5936,"z":-8256,"r":50,"elev":8.5},{"name":"석계역 건널다리","x":5770,"z":-10480,"r":50,"elev":8.5},{"name":"석계역 북쪽 건널다리","x":5634,"z":-10847,"r":50,"elev":8.5},{"name":"월계역 남쪽 건널다리","x":4829,"z":-13152,"r":50,"elev":8.5},{"name":"월계역 북쪽 건널다리","x":4765,"z":-13897,"r":50,"elev":8.5},{"name":"녹천 남쪽 건널다리","x":4382,"z":-14655,"r":50,"elev":8.5},{"name":"녹천역 앞 건널다리","x":4142,"z":-14969,"r":50,"elev":8.5},{"name":"녹천 북쪽 건널다리","x":3645,"z":-15856,"r":50,"elev":8.5},{"name":"창동역 건널다리","x":3274,"z":-17025,"r":50,"elev":8.5}] },
 ];
 
 // 왕십리~서울역 사이 간이역(승강장 플랫폼 돌멩이 1동씩) — 응봉역·옥수역·이촌역·남영역·용산역은 별도 GLB 역사가 있어 제외.

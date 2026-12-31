@@ -63,7 +63,7 @@ const puRegion = (x, z) => (puW(x, z) <= 0.02 || INNER.some((t) => t.inside(x, z
     def pl(i, name, g, c, ty, ex='', h=0., fl=1): return f'  {{ id: {i}, name: "{name}", floors: {fl}, type: "{ty}", x: {r1(c[0])}, z: {r1(c[1])}, y: {round(h - ground_at(round(c[0], 1), round(c[1], 1)), 2):g}, {ex}model: "models/{g}.glb", rotationDeg: 0, scaleRatio: {S:g}, terrain: "baked" }}, {tag}'
     FLR = {'101': 21, '102': 25, '103': 20, '104': 25, '105': 10, '106': 22, '107': 21, '108': 20, '109': 20}; IDS = range(3400, 3416); add_ = [pl(3401 + i, f'신당푸르지오 {k}동', f'place_신당푸르지오{k}동', FIT[k]['at'], '아파트', '', FIT[k]['h'], FLR[k]) for i, k in enumerate(FIT)]
     add_ += [pl(3400, '신당푸르지오', 'place_신당푸르지오단지', (OX, OZ), '기타', 'noLabel: true, '), pl(3410, '신당푸르지오 상가', 'place_신당푸르지오상가', CEN['mall'], '상가'), pl(3411, '동화동주민센터', 'place_동화동주민센터', CEN['center'], '기타', '', 0, 4), pl(3412, '예수소망교회', 'place_예수소망교회', CEN['church'], '교회', '', 0, 4), pl(3413, '다산로36길 상가', 'place_다산로36길상가', CEN['shops'], '상가', 'noLabel: true, '), pl(3414, '신당푸르지오 간판', 'place_신당푸르지오간판', (OX, OZ), '기타', 'noLabel: true, ')]
-    STP = {'02213': (511, 215, 1), '02214': (560, 290, -1), '02255': (690, 817, -1)}      # 정류장: 새 청구로 보도 위로
+    STP = {}      # 정류장은 맵 에디터에서 손으로 옮겨 둔 자리를 그대로 둔다
     def pf(l):
         q = re.match(r'\s*\{ id: (\d+), name: "([^"]*)"', l)
         if q and int(q[1]) in IDS:
