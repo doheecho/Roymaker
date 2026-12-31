@@ -312,7 +312,7 @@ export function openUndergroundExperience(opts) {
     let mode = opts.initialMode === "tunnel" ? "tunnel" : "platform"; // platform | tunnel | portal
     let curId = opts.startStationId;
     let rideDir = opts.initialDir || "next", rideNext = opts.initialNextId || null;
-    let rideSpeed = 1, wantAlight = false, camMode = 0, prompt = false, choiceDone = null, stairsCool = 0.6;
+    let rideSpeed = 1, wantAlight = false, camMode = 0, prompt = false, choiceDone = null, stairsArmed = false;
     let minutes = 0, transfers = 0;
     const visited = [H.getStation(curId)?.name].filter(Boolean);
     const camera = new THREE.PerspectiveCamera(58, 1, 0.18, 260);
@@ -321,7 +321,10 @@ export function openUndergroundExperience(opts) {
 
     // ── 이로이 ──
     const P = { x: 0, z: -1.2, yaw: Math.PI, inside: null, auto: null, relZ: 0 }; // inside: 타고 있는 쪽("prev"|"next")
-    let camYaw = 0, camPitch = 0; // 화면을 끌어 둘러보기
+    let camYaw = 0, camPitch = 0; // 화면을 끌어 둘러보기(걸을 때)
+    let lookYaw = 0, lookPitch = 0, zoomTo = 1; // 타고 가는 동안 둘러보기, 확대(휠·두 손가락)
+    const UP = new THREE.Vector3(0, 1, 0);
+    const lookAround = (k = 1) => { if (lookYaw || lookPitch) { camera.rotateOnWorldAxis(UP, lookYaw * k); camera.rotateX(lookPitch * k); } };
     const loadRoy = (async () => {
       const file = OUTFIT_MODELS[window.getEquippedOutfit?.() || ""] || "char_roy_rise1.glb";
       if (W.royFile === file) return;
@@ -484,8 +487,6 @@ export function openUndergroundExperience(opts) {
             t.timer -= dt;
             if (t.timer <= 0 && !prompt) { // 벨이 먼저 울린다
               t.state = "bell"; t.timer = BELL_SEC; led(side, "열차가 들어오고 있습니다", true); SFX.bell(side);
-              const st = S(curId);
-              window.speakSubway?.(`지금 ${dirLabel(st, side).replace(" 방면", "")} ${/순환/.test(dirLabel(st, side)) ? "" : "방면 "}열차가 들어오고 있습니다. 한 걸음 물러서 주세요.`, { delay: 2400, chime: false });
             }
           } else if (t.state === "bell") { t.timer -= dt; if (t.timer <= 0) { t.state = "coming"; t.z = -t.dir * 126; } }
           else if (t.state === "coming") {
@@ -519,11 +520,10 @@ export function openUndergroundExperience(opts) {
 
     // ── 타고 내리기 ──
     let switching = false;
-    function departAboard(side) { // 역을 떠나는 순간: 다음 역 안내방송(지상 구간과 같은 문구)
+    function departAboard(side) {
       const st = S(curId);
       if (mode !== "platform" || !st) return;
       rideDir = side; rideNext = st[side][0]; wantAlight = false;
-      window.announceSubwayStop?.(S(rideNext).name, "left", st.line);
       hud();
     }
     async function toTunnel() {
@@ -540,6 +540,8 @@ export function openUndergroundExperience(opts) {
       layRide(0);
       portal = H.getSurfacePortal ? H.getSurfacePortal(curId, rideNext, rideDir) : null;
       if (portal) H.onApproachSurface?.(portal); // 지상 열차 모델을 미리 받아 둔다
+      const nx = S(rideNext), line = S(curId).line; // 다음 역 안내방송(지상 구간과 같은 문구)은 터널 화면이 나온 뒤에
+      setTimeout(() => { if (!closed && mode !== "platform") window.announceSubwayStop?.(nx.name, "left", line); }, 900);
       hud();
     }
     function addHop() {
@@ -560,7 +562,7 @@ export function openUndergroundExperience(opts) {
       const d = W.doors[side].reduce((a, b) => (Math.abs(b.z + 3) < Math.abs(a.z + 3) ? b : a));
       P.inside = side; pickInsideCam(d.z); P.relZ = d.z; P.x = sideS(side) * (TX - 0.1); P.z = P.relZ + t.z; P.yaw = -sideS(side) * Math.PI / 2; P.auto = null;
       rideNext = S(id)[side]?.[0] || null;
-      mode = "platform"; camYaw = camPitch = 0; camSnap = true; arriving = false;
+      mode = "platform"; camYaw = camPitch = lookYaw = lookPitch = 0; camSnap = true; arriving = false;
       hud(); clearFade();
     }
     function arrivedAboard() {
@@ -572,7 +574,7 @@ export function openUndergroundExperience(opts) {
     }
     const nearDoor = (side, z) => W.doors[side].reduce((a, b) => (Math.abs(b.z - z) < Math.abs(a.z - z) ? b : a));
     function stepOut() { // 승강장으로 나왔다
-      P.inside = null; wantAlight = false;
+      P.inside = null; wantAlight = false; lookYaw = lookPitch = 0;
       const st = S(curId), x = (H.getGroup(st.g)?.lines || []).filter((l) => l !== st.line);
       banner(x.length ? `🚉 <b>${stName(st.name)}</b> — 앞쪽 계단에서 <b>${x.join("·")}</b> 환승 · 나가기` : `🚉 <b>${stName(st.name)}</b> — 앞쪽 계단으로 나가요`, 3400);
       hud();
@@ -640,7 +642,7 @@ export function openUndergroundExperience(opts) {
       list.push({ label: "🗺️ 노선도를 본다", value: { act: "map" }, accent: true }, { label: "🚶 승강장으로 내려간다", value: null });
       const pick = await ask(`${stName(st.name)} 대합실`, others.length ? "밖으로 나가거나 다른 노선으로 갈아탈 수 있어요." : "밖으로 나갈까요?", list);
       if (closed) return;
-      const back = () => { P.auto = { pts: [[-0.9, STAIR_Z0 + 1.6]] }; stairsCool = 1.5; };
+      const back = () => { P.auto = { pts: [[-0.9, STAIR_Z0 + 1.6]] }; };
       if (!pick) return back();
       if (pick.act === "map") { await openMap(); return back(); }
       if (pick.act === "exit") { await fade("", true, 380); finish({ action: "exit", stationId: curId, groupIndex: st.g, visitedStations: visited, transfers, totalMinutes: minutes }); return; }
@@ -662,11 +664,13 @@ export function openUndergroundExperience(opts) {
       if (!H.openMapViewer) return;
       prompt = true; await H.openMapViewer(S(curId).g); prompt = false; syncHost(ui.wrap); resize();
     }
-    function spawnPlayer() { Object.assign(P, { x: 0, z: -1.2, yaw: Math.PI, inside: null, auto: null }); camYaw = camPitch = 0; camSnap = true; stairsCool = 0.6; }
+    function spawnPlayer() { Object.assign(P, { x: 0, z: -1.2, yaw: Math.PI, inside: null, auto: null }); camYaw = camPitch = 0; camSnap = true; stairsArmed = false; }
 
     // ── 입력 ──
     const keys = { u: 0, d: 0, l: 0, r: 0 }, joy = { x: 0, y: 0 };
-    let joyId = null, dragId = null, dragX = 0, dragY = 0;
+    let joyId = null, dragId = null, dragX = 0, dragY = 0, pinch = 0;
+    const touches = new Map();
+    const zoomBy = (k) => { zoomTo = Math.max(0.75, Math.min(3, zoomTo * k)); };
     const KEY = { ArrowUp: "u", KeyW: "u", ArrowDown: "d", KeyS: "d", ArrowLeft: "l", KeyA: "l", ArrowRight: "r", KeyD: "r" };
     const onKey = (e) => { const k = KEY[e.code] || KEY[e.key]; if (k) { keys[k] = e.type === "keydown" ? 1 : 0; if (!prompt) e.preventDefault(); } };
     window.addEventListener("keydown", onKey); window.addEventListener("keyup", onKey);
@@ -680,14 +684,29 @@ export function openUndergroundExperience(opts) {
     const joyUp = (e) => { if (e.pointerId !== joyId) return; joyId = null; joy.x = joy.y = 0; ui.knob.style.transform = ""; };
     const J = [["pointerdown", joyDown], ["pointermove", joyMove], ["pointerup", joyUp], ["pointercancel", joyUp]];
     J.forEach(([n, f]) => ui.joy.addEventListener(n, f));
-    const cDown = (e) => { dragId = e.pointerId; dragX = e.clientX; dragY = e.clientY; };
-    const cMove = (e) => { if (e.pointerId !== dragId || mode !== "platform") return; camYaw -= (e.clientX - dragX) * 0.005; camPitch = Math.max(-0.35, Math.min(0.45, camPitch + (e.clientY - dragY) * 0.003)); dragX = e.clientX; dragY = e.clientY; };
-    const cUp = (e) => { if (e.pointerId === dragId) dragId = null; };
+    const pinchLen = () => { const [a, b] = [...touches.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); };
+    const cDown = (e) => {
+      touches.set(e.pointerId, [e.clientX, e.clientY]); ui.canvas.setPointerCapture?.(e.pointerId);
+      if (touches.size === 2) { pinch = pinchLen(); dragId = null; return; }
+      if (touches.size === 1) { dragId = e.pointerId; dragX = e.clientX; dragY = e.clientY; }
+    };
+    const cMove = (e) => {
+      if (!touches.has(e.pointerId)) return;
+      touches.set(e.pointerId, [e.clientX, e.clientY]);
+      if (touches.size === 2) { const l = pinchLen(); if (pinch > 0) zoomBy(l / pinch); pinch = l; return; } // 두 손가락으로 확대
+      if (e.pointerId !== dragId) return;
+      const dx = (e.clientX - dragX) / camera.zoom, dy = (e.clientY - dragY) / camera.zoom; dragX = e.clientX; dragY = e.clientY;
+      if (mode === "platform" && !P.inside) { camYaw -= dx * 0.005; camPitch = Math.max(-0.35, Math.min(0.45, camPitch + dy * 0.003)); }
+      else { lookYaw -= dx * 0.005; lookPitch = Math.max(-0.75, Math.min(0.75, lookPitch - dy * 0.004)); } // 타고 가는 동안: 그 자리에서 고개를 돌린다
+    };
+    const cUp = (e) => { touches.delete(e.pointerId); pinch = 0; if (e.pointerId === dragId) dragId = null; };
+    const cWheel = (e) => { e.preventDefault(); zoomBy(e.deltaY < 0 ? 1.12 : 1 / 1.12); };
+    ui.canvas.addEventListener("wheel", cWheel, { passive: false });
     const C = [["pointerdown", cDown], ["pointermove", cMove], ["pointerup", cUp], ["pointercancel", cUp]];
     C.forEach(([n, f]) => ui.canvas.addEventListener(n, f));
     ui.map.onclick = () => openMap();
     ui.spd.forEach((b) => { b.classList.toggle("active", b.dataset.spd === "1"); b.onclick = () => { rideSpeed = +b.dataset.spd || 1; ui.spd.forEach((x) => x.classList.toggle("active", x === b)); }; });
-    ui.cam.onclick = () => { camMode = (camMode + 1) % 3; banner(`🎥 ${["앞쪽 옆 시점", "기관실 시점", "뒤쪽 옆 시점"][camMode]}`, 1100); };
+    ui.cam.onclick = () => { lookYaw = lookPitch = 0; zoomTo = 1; if (mode === "platform") return; camMode = (camMode + 1) % 3; banner(`🎥 ${["앞쪽 옆 시점", "기관실 시점", "뒤쪽 옆 시점"][camMode]}`, 1100); };
     const voiceUi = () => { ui.voice.textContent = window.isTransitVoiceOn?.() === false ? "🔇" : "🔊"; };
     ui.voice.onclick = () => { window.toggleTransitVoice?.(); voiceUi(); }; voiceUi();
     ui.alight.onclick = () => {
@@ -707,7 +726,7 @@ export function openUndergroundExperience(opts) {
       closed = true; cancelAnimationFrame(raf); setRumble(0, 0); clearTimeout(bannerT);
       window.removeEventListener("keydown", onKey); window.removeEventListener("keyup", onKey); window.removeEventListener("resize", resize);
       document.removeEventListener("fullscreenchange", onFs); document.removeEventListener("webkitfullscreenchange", onFs);
-      J.forEach(([n, f]) => ui.joy.removeEventListener(n, f)); C.forEach(([n, f]) => ui.canvas.removeEventListener(n, f));
+      J.forEach(([n, f]) => ui.joy.removeEventListener(n, f)); C.forEach(([n, f]) => ui.canvas.removeEventListener(n, f)); ui.canvas.removeEventListener("wheel", cWheel);
       ui.choice.hidden = ui.banner.hidden = ui.wrap.hidden = true; ui.lcd.dataset.key = ""; clearFade();
       resolveSession(result);
     }
@@ -772,8 +791,10 @@ export function openUndergroundExperience(opts) {
       const actor = W.royActor;
       if (actor) { actor.play(go && !(P.inside && tracks[P.inside].state !== "open") ? "Walking" : "Idle", go ? 1.35 * (sp / 3.9) : 1); actor.mixer.update(dt); }
       roy.position.set(P.x, ax > 5.4 ? PY + 0.06 : platformFloorY(P.x, P.z), P.z); roy.rotation.y = P.yaw;
-      if (stairsCool > 0) stairsCool -= dt;
-      if (!prompt && !P.auto && stairsCool <= 0 && !P.inside && P.z < -17.2 && Math.abs(P.x) < STAIR_HW) { stairsCool = 9; stairsMenu(); }
+      // 메뉴는 정면 계단 입구에 올라섰을 때만 뜬다. 한 번 뜨면 계단에서 내려왔다가 다시 가야 또 뜬다(계단 뒤쪽·옆길에서는 안 뜬다)
+      const onStairs = !P.inside && Math.abs(P.x) < STAIR_HW && P.z < STAIR_Z0 - 0.7 && P.z > STAIR_Z0 - 9;
+      if (!onStairs && P.z > STAIR_Z0 + 0.3) stairsArmed = true;
+      if (onStairs && stairsArmed && !prompt && !P.auto && !switching) { stairsArmed = false; stairsMenu(); }
     }
 
     // ── 카메라 ──
@@ -806,7 +827,7 @@ export function openUndergroundExperience(opts) {
         cl.set(P.x - Math.sin(yaw) * 2.4, fy + 1.5 - camPitch * 1.4, P.z - Math.cos(yaw) * 2.4);
       }
       const k = camSnap ? 1 : Math.min(1, dt * (P.inside ? 3.2 : 7)); camSnap = false;
-      camera.position.lerp(cp, k); look.lerp(cl, k); camera.up.set(0, 1, 0); camera.lookAt(look);
+      camera.position.lerp(cp, k); look.lerp(cl, k); camera.up.set(0, 1, 0); camera.lookAt(look); if (P.inside) lookAround();
     }
 
     // ── 터널 달리기 ──
@@ -847,6 +868,7 @@ export function openUndergroundExperience(opts) {
       else if (camMode === 1) { camera.position.set(0.25, 2.55 + sh + rampY(half + 0.6), half + 0.6); const f = half + 36; camera.lookAt(curve * 34 * 34 * 0.9 + 0.3, 1.9 + rampY(f), f); }
       else { camera.position.set(2.1, 2.9 + sh + rampY(half - 24), half - 24); camera.lookAt(0.7, 2.0 + rampY(half + 10), half + 10); }
       if (mode === "portal" && camMode === 0) { const k = Math.min(1, portalP * 2.2); camera.position.set(2.6, 2.6 + rampY(half - 13), half + 9.5 - k * 23); camera.lookAt(0.6 * k, 2 + rampY(half - 13 + 22 * k), half - 13 + k * 45); }
+      if (mode === "portal") { const k = 1 - Math.min(1, portalP * 2.2); lookAround(k); zoomTo += (1 - zoomTo) * Math.min(1, dt * 6); } else lookAround();
     }
     function flashOut({ ...info }) {
       const from = S(curId), to = S(rideNext); addHop();
@@ -876,17 +898,18 @@ export function openUndergroundExperience(opts) {
     const probe = new THREE.Vector3();
     function layLcd(dt) {
       const w = ui.wrap.clientWidth || innerWidth, h = ui.wrap.clientHeight || innerHeight, tall = w < h * 0.95;
-      let trainRight = false;
-      if (mode === "platform" && P.inside) trainRight = probe.set(1, 0, 0).applyQuaternion(camera.quaternion).x * sideS(P.inside) > 0;
+      camera.zoom += (zoomTo - camera.zoom) * Math.min(1, dt * 10);
+      let trainRight = lcdSide === "left";
+      if (mode === "platform" && P.inside) { const v = probe.set(1, 0, 0).applyQuaternion(camera.quaternion).x * sideS(P.inside); if (Math.abs(v) > 0.12) trainRight = v > 0; }
       else if (mode !== "platform") {
         if (camMode === 1 && mode === "tunnel") trainRight = false;
-        else trainRight = probe.set(1, 0, 0).applyQuaternion(camera.quaternion).x * (0 - camera.position.x) > 0; // 열차(x=0)가 카메라의 어느 쪽인가
+        else { const v = probe.set(1, 0, 0).applyQuaternion(camera.quaternion).x * -Math.sign(camera.position.x); if (Math.abs(v) > 0.12) trainRight = v > 0; } // 열차(x=0)가 카메라의 어느 쪽인가
       }
       const side = tall ? "mid" : trainRight ? "left" : "right";
       if (side !== lcdSide) { lcdSide = side; ui.lcd.dataset.side = side; }
       const on = !ui.lcd.hidden, k = Math.min(1, dt * 5);
       shX += ((on && !tall ? (trainRight ? -0.1 : 0.1) : 0) - shX) * k; shY += ((on && tall ? 0.15 : 0) - shY) * k;
-      if (Math.abs(shX) + shY < 0.003) camera.clearViewOffset(); else camera.setViewOffset(w, h, shX * w, -shY * h, w, h);
+      if (Math.abs(shX) + shY < 0.003) { camera.clearViewOffset(); camera.updateProjectionMatrix(); } else camera.setViewOffset(w, h, shX * w, -shY * h, w, h);
     }
     function step(dt, t) {
       layLcd(dt);
@@ -923,7 +946,7 @@ export function openUndergroundExperience(opts) {
       if (mode === "platform") await cap(W.npcLoading, 3500);
       if (closed) return;
       ui.renderer.compile(stn.scene, camera); ui.renderer.compile(tun.scene, camera);
-      if (mode === "tunnel") { startTunnel(); window.announceSubwayStop?.(S(rideNext).name, "left", S(curId).line); }
+      if (mode === "tunnel") startTunnel();
       else { spawnPlayer(); const st = S(curId); hud(); banner(`<b>${st.line} ${stName(st.name)}</b> — 열차가 서면 열린 문으로 걸어 들어가세요`, 4200); }
       clearFade(); last = performance.now(); raf = requestAnimationFrame(tick);
     })().catch((err) => { console.warn("지하철 화면을 열지 못했다", err); finish(null); });
