@@ -65,7 +65,6 @@ sat = lambda r, x, y: r.line.project(Point(D(x, y)))
 # 남서길 서쪽 난간(은색 U자)과 낮은 돌담, 서쪽길 난간
 edgew(R_S, HL.union(DHZ), R_S.w / 2 + R_S.sw - .25, 2, sat(R_S, 628, 884), 'urail', 1.1); _q = RD['신당현대 서쪽길 남']; edgew(_q, HL.union(DHZ), _q.w / 2 + _q.sw - .2, sat(_q, 380, 672), _q.L - 1, 'urail', 1.1); edgew(R_W, SG_, R_W.w / 2 + R_W.sw - .2, 6, R_W.L - 8, 'brail', 1.05)
 edgew(R36B, HL.union(DHZ), R36B.w / 2 + .5, 14, sat(R36B, 352, 712), 'bfence', 1.0)
-_pu = sat(R36B, 372, 745); edgew(R36B, PR, R36B.w / 2 + .5, _pu, R36B.L * .86, 'bfence', 1.0)
 # ── 동쪽길 바깥 옹벽(극동미라주 쪽): 부지 띠가 없는 자리에 벽만 세운다 ──
 _L = R_S.line; n_ = int(_L.length / 3); V_ = []
 for i in range(n_ + 1):
