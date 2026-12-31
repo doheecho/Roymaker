@@ -1,0 +1,4 @@
+import { NodeIO } from "@gltf-transform/core"; import { ALL_EXTENSIONS } from "@gltf-transform/extensions"; import { dequantize, unpartition } from "@gltf-transform/functions"; import { MeshoptDecoder } from "meshoptimizer";
+await MeshoptDecoder.ready; const io=new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({"meshopt.decoder":MeshoptDecoder});
+const d=await io.read(process.argv[2]);await d.transform(dequantize(),unpartition());for(const e of d.getRoot().listExtensionsUsed()) if(/meshopt|quantiz/i.test(e.extensionName)) e.dispose();
+await io.write(process.argv[3],d);console.log(d.getRoot().listTextures().map(t=>[t.getName(),t.getMimeType(),t.getSize()+""]).join(" | "));console.log(d.getRoot().listMaterials().map(m=>[m.getName(),m.getMetallicFactor(),m.getRoughnessFactor(),m.getDoubleSided()]).join(" | "));console.log(d.getRoot().listExtensionsUsed().map(e=>e.extensionName));
