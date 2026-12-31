@@ -1025,11 +1025,19 @@
  },
  "models/place_DDP.glb": {
   "file": "img/skyview/place_DDP.webp",
-  "hash": "505b74a4eb",
-  "minX": -186.4,
-  "minZ": -188.596,
-  "width": 389.4,
-  "depth": 339.711
+  "hash": "ce67d0e6f7",
+  "minX": -168.582,
+  "minZ": -137.117,
+  "width": 373.954,
+  "depth": 277.544
+ },
+ "models/place_DDP단지.glb": {
+  "file": "img/skyview/place_DDP단지.webp",
+  "hash": "91ae0e12b7",
+  "minX": -177.029,
+  "minZ": -164.052,
+  "width": 382.564,
+  "depth": 334.744
  },
  "models/place_GS25.glb": {
   "file": "img/skyview/place_GS25.webp",
