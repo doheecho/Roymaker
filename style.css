@@ -2530,6 +2530,22 @@ li:last-child { border-bottom: none; }
 @media (max-height: 460px) { .sw3-lcd { top: 6px; } }
 @media (max-width: 600px) { .riding .sw3-joystick { bottom: 136px; } .riding .sw3-banner { bottom: 262px; } }
 @media (prefers-reduced-motion: reduce) { .sw3-lcd-bar u { animation: none; } }
+.sw3-guide { position: absolute; top: 58px; left: 50%; transform: translateX(-50%); z-index: 6; width: max-content; max-width: min(560px, calc(100vw - 28px)); box-sizing: border-box; display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 14px; border-radius: 14px; background: rgba(255, 249, 226, 0.96); color: #3a2c06; border: 2px solid #f2b749; font-size: 13.5px; font-weight: 700; line-height: 1.35; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35); }
+.sw3-guide[hidden] { display: none; }
+.sw3-guide span b { color: #b4470a; font-weight: 900; margin-right: 3px; }
+.sw3-guide button { flex: none; width: 32px; height: 32px; border: 0; border-radius: 9px; background: rgba(60, 45, 10, 0.1); color: #5b4a1c; font-size: 13px; cursor: pointer; }
+.sw3-guide[data-kind="goal"] { background: #e6fbea; border-color: #35b765; color: #0f4a26; }
+.sw3-guide[data-kind="wrong"] { background: #ffeceb; border-color: #e2574c; color: #6d1710; }
+.riding .sw3-guide { top: 12px; left: auto; right: 12px; transform: none; max-width: min(420px, 46vw); }
+.sw3-lcd[data-side="right"] ~ .sw3-guide { left: 12px; right: auto; }
+@media (max-aspect-ratio: 95/100) { .riding .sw3-guide { top: calc(min(50.5vw, 290px) + 24px); left: 50%; right: auto; transform: translateX(-50%); max-width: calc(100vw - 28px); } }
+.sw3-alight-btn.here { animation: sw3-here 0.9s ease-in-out infinite alternate; }
+@keyframes sw3-here { to { background: #e2690b; border-color: #fff3b0; color: #fff; transform: scale(1.06); } }
+.sw3-choice-btn.pick { background: #fff1cf; border-color: #f0a51d; border-width: 2.5px; color: #4a2f00; }
+.nb-guide-chip { position: absolute; left: 50%; bottom: 128px; transform: translateX(-50%); z-index: 41; width: max-content; max-width: min(520px, calc(100vw - 32px)); box-sizing: border-box; padding: 8px 14px; border-radius: 14px; background: rgba(255, 249, 226, 0.96); color: #3a2c06; border: 2px solid #f2b749; font-size: 13.5px; font-weight: 700; pointer-events: none; }
+.nb-guide-chip[hidden] { display: none; }
+.sw-guide-go { background: #f2a51d !important; color: #2d1e00 !important; }
+@media (prefers-reduced-motion: reduce) { .sw3-alight-btn.here { animation: none; background: #e2690b; color: #fff; } }
 .sw3-voice-btn { width: 40px; height: 40px; padding: 0; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.22); background: rgba(16, 22, 34, 0.88); color: #fff; font-size: 16px; cursor: pointer; }
 .sw3-alight-btn[hidden], .sw3-act-btn[hidden], .sw3-top-hud[hidden] { display: none; }
 /* 🚇 지하철역 근처 안내 팝업(출입구 위에 떠 있음) */

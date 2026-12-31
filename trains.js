@@ -8,7 +8,7 @@
 // - 역 승강장 도착 시 플랫폼 방향 출입문이 슬라이딩으로 열리고, 승강장 안내 팝업·탑승/하차·
 //   차량 지붕 위 탑승(루프 라이딩)·출발 시 다음 역 안내방송 연동을 제공한다.
 
-import { RAIL_TOP, railSide, railTrackSpan, filterActiveSimpleStations } from "./railway.js?v=20270204a";
+import { RAIL_TOP, railSide, railTrackSpan, filterActiveSimpleStations, railServes, metroLineOf } from "./railway.js?v=20270302a";
 
 // ── 열차 모델: trains/*.glb (원본 → tools/make_trains.mjs로 줄인 것. models/에 두면 자동 최적화가 칸을 합쳐 버리므로 따로 둔다) ──
 //   Car_i(칸) · Car_i_Bogie_Front/Rear(대차) · Coupler_k_Rib_r(연결부 주름막) · Far_i(멀리서 쓰는 가벼운 칸) · extras.layout(편성 치수, m)
@@ -373,7 +373,7 @@ function buildPolylinesAndStitch(railPlans, anchors, places, simpleStations = []
   for (const st of activeSimple) {
     const hits = [];
     for (const cor of cors) {
-      if (cor.parked || cor.stops.some((x) => x.name === st.name)) continue;
+      if (cor.parked || cor.stops.some((x) => x.name === st.name) || !railServes(cor.names, st)) continue;
       let bestS = -1, bestD = Infinity, bestPt = null, bestIdx = 0;
       for (let i = 0; i < cor.pts.length - 1; i++) {
         const a = cor.pts[i], b = cor.pts[i + 1];
@@ -393,7 +393,7 @@ function buildPolylinesAndStitch(railPlans, anchors, places, simpleStations = []
       const tl = Math.hypot(b.x - a.x, b.z - a.z) || 1;
       const lx = (b.z - a.z) / tl, lz = -(b.x - a.x) / tl; // +s 방향 왼쪽 법선
       const dot = (h.bestPt.x - cx) * lx + (h.bestPt.z - cz) * lz;
-      const platformSideFwd = dot >= 0 ? "left" : "right";
+      const platformSideFwd = dot >= 0 ? "left" : "right"; // 성수지선 안쪽 선로는 본선 북쪽 승강장과 마주 보므로 그대로 맞다
       h.cor.stops.push({
         s: h.bestS,
         name: st.name,
@@ -410,9 +410,16 @@ function buildPolylinesAndStitch(railPlans, anchors, places, simpleStations = []
     }
   }
 
+  // 지하철 지상 구간: 역에서 바로 끝나는 선로(성수지선 성수역)는 그 역이 종착이다
+  for (const cor of cors) {
+    cor.metro = metroLineOf(cor.names);
+    if (!cor.metro) continue;
+    for (const st of cor.stops) { if (st.s < 150) { st.terminal = true; cor.metroTerm = -1; } else if (cor.total - st.s < 150) { st.terminal = true; cor.metroTerm = 1; } }
+  }
+
   // 안내방송만 나오는 역
   for (const cor of cors) {
-    if (cor.parked) continue;
+    if (cor.parked || cor.metro) continue;
     VIRTUAL_STATIONS.forEach(([name, x, z], k) => {
       const h = nearOn(cor.pts, { x, z });
       if (h.d > 150) return;
@@ -543,10 +550,26 @@ export const TRAIN_PRESETS = {
     halfW: 1.60, roofH: 3.80, doorY: 2.02, doorH: 1.92, doorW: 1.32, doorZs: [-7.2, -2.4, 2.4, 7.2], doorColor: 0xd8dfe4, doorStripe: 0xf5a200,
   },
 };
+// 지상 구간이 있는 다른 지하철 노선(모델은 3호선과 같은 치수의 trains/lineN.glb)
+[["line2", "2호선", "#00A84D", 0x00a84d], ["line4", "4호선", "#00A5DE", 0x00a5de], ["line5", "5호선", "#996CAC", 0x996cac], ["line6", "6호선", "#CD7C2F", 0xcd7c2f], ["line7", "7호선", "#747F00", 0x747f00], ["line8", "8호선", "#E6186C", 0xe6186c]].forEach(([key, label, color, doorStripe]) => { TRAIN_PRESETS[key] = { ...TRAIN_PRESETS.line3, key, label, short: label, color, doorStripe }; });
+// 지상 구간 끝 역 다음에 오는 땅속 역 [북쪽으로 들어갈 때, 남쪽으로 들어갈 때]
+const METRO_BEYOND = {
+  line2: { 한양대역: ["왕십리", null], 잠실나루역: [null, "잠실"], 신답역: ["용두", null], 당산역: ["합정", "영등포구청"] },
+  line3: { 옥수역: ["금호", "압구정"] }, line4: { 동작역: ["이촌", "총신대입구"] }, line7: { 자양역: ["건대입구", "청담"] },
+};
+export const metroBeyond = (presetKey, stopName, tanZ) => METRO_BEYOND[presetKey]?.[stopName]?.[tanZ < 0 ? 0 : 1] || null;
+// 승강장 안내에 쓰는 방면: 노선별로 [이 역들이 앞에 있거나 이 방위로 갈 때, 문구]
+const METRO_TOWARD = {
+  line2: (stop, tan, ahead) => stop.name === "당산역" ? (tan.z < 0 ? "합정 · 홍대입구 · 시청 방면" : "영등포구청 · 신도림 · 강남 방면")
+    : /용답|신답/.test(stop.name) || stop.terminal ? (tan.z < 0 || stop.terminal ? "용답 · 신답 · 신설동 방면" : "성수 방면")
+    : tan.x + tan.z > 0 ? `${ahead ? ahead.replace(/역$/, "") + " · " : ""}잠실 · 강남 방면` : `${ahead ? ahead.replace(/역$/, "") + " · " : ""}왕십리 · 시청 방면`,
+  line4: (stop, tan) => (tan.z < 0 ? "이촌 · 서울역 · 진접 방면" : "총신대입구(이수) · 사당 · 오이도 방면"),
+  line7: (stop, tan) => (tan.z < 0 ? "건대입구 · 상봉 · 장암 방면" : "청담 · 고속터미널 · 석남 방면"),
+};
 TRAIN_PRESETS.line1k = { ...TRAIN_PRESETS.line1, key: "line1k", file: "line1_kwangwoon" }; // 1호선 광운대행(line1과 혼용 운행)
 TRAIN_PRESETS.line1x = { ...TRAIN_PRESETS.line1, key: "line1x", file: "line1", label: "1호선 급행", short: "1호선 급행" }; // 남영역을 지나친다
 TRAIN_PRESETS.line1kx = { ...TRAIN_PRESETS.line1k, key: "line1kx", file: "line1_kwangwoon", label: "1호선 급행", short: "1호선 급행" };
-const CRUISE = { ktx: 70, itx: 70, gj: 46, suin: 44, line3: 44, line1: 46, line1k: 46, line1x: 60, line1kx: 60, maum: 70 }; // raw m/s (기존 2배) — 같은 선로를 쓰는 KTX·ITX는 서로 따라잡지 않게 같은 속도
+const CRUISE = { line2: 44, line4: 44, line5: 44, line6: 44, line7: 44, line8: 44, ktx: 70, itx: 70, gj: 46, suin: 44, line3: 44, line1: 46, line1k: 46, line1x: 60, line1kx: 60, maum: 70 }; // raw m/s (기존 2배) — 같은 선로를 쓰는 KTX·ITX는 서로 따라잡지 않게 같은 속도
 
 // 편성 → 칸마다 편성 가운데에서의 거리(at)와 치수(raw m)
 function makeConsist(p) {
@@ -566,6 +589,10 @@ function makeConsist(p) {
 // ── 역·선로·방향별 행선지 안내 문구 생성 ──
 function directionLabelFor(cor, stop, dir, presetKey) {
   if (presetKey === "line3") return corridorTangentAt(cor, stop.s, dir).z < 0 ? "금호 · 약수 · 대화 방면" : "압구정 · 고속터미널 · 오금 방면";
+  if (METRO_TOWARD[presetKey]) {
+    const nx = cor.stops.filter((st) => (st.s - stop.s) * dir > 20).sort((a, b) => Math.abs(a.s - stop.s) - Math.abs(b.s - stop.s))[0];
+    return METRO_TOWARD[presetKey](stop, corridorTangentAt(cor, stop.s, dir), nx?.name);
+  }
   // 코리더에 진행방향 앞쪽 역이 있으면 그 역과 최종 방면을 함께 표시한다
   const ahead = cor.stops.filter((st) => st !== stop && (st.s - stop.s) * dir > 20 && stopsAt(presetKey, st));
   if (ahead.length) {
@@ -940,8 +967,8 @@ export function createTrainSystem({
   // ── 선로 성격에 맞게 배치 ──
   // 1) 왕십리~응봉~서울역 복선(길이 > 3000m): 경의중앙선·ITX-청춘·KTX-산천이 선로 2개를 함께 쓴다. 실제처럼 왼쪽 선로로 달린다
   //    (선로가 넷 이상이면 바깥쪽 = 경의중앙선, 안쪽 = KTX · ITX)
-  const longCors = corridors.filter((c) => c.total > 3000 && !c.parked && !c.branch);
-  const shortCors = corridors.filter((c) => c.total <= 3000 && !c.parked && !c.branch);
+  const longCors = corridors.filter((c) => c.total > 3000 && !c.parked && !c.branch && !c.metro);
+  const shortCors = corridors.filter((c) => c.total <= 3000 && !c.parked && !c.branch && !c.metro);
   corridors.filter((c) => c.parked && TRAIN_PRESETS[c.parked]).forEach((c) => spawnTrain(c, TRAIN_PRESETS[c.parked], { startS: c.total / 2, mode: "parked" }));
   const midPt = (c) => c.pts[c.pts.length >> 1];
   // 짝이 되는 선로가 진행방향 오른쪽에 오는 방향 = 왼쪽 통행
@@ -1013,6 +1040,16 @@ export function createTrainSystem({
     });
   });
 
+  // 3) 지하철 지상 구간(2·4·7호선…): 오른쪽 통행. 역에서 끝나는 성수지선은 선로마다 한 대씩 터널과 성수역을 오간다
+  const metroCors = corridors.filter((c) => c.metro && TRAIN_PRESETS[c.metro]);
+  metroCors.forEach((cor, idx) => {
+    const m = midPt(cor), mate = metroCors.filter((c) => c !== cor && c.metro === cor.metro).map((c) => ({ c, d: nearOn(c.pts, m).d })).sort((a, b) => a.d - b.d)[0], preset = TRAIN_PRESETS[cor.metro];
+    const dir = mate && mate.d < 30 ? -leftHandDir(cor, mate.c) : 1;
+    if (cor.metroTerm) { spawnTrain(cor, preset, { dir: idx % 2 ? cor.metroTerm : -cor.metroTerm, startS: cor.total * (idx % 2 ? 0.25 : 0.7), mode: "shuttle" }); return; }
+    const n = Math.max(1, Math.round(cor.total / 2600));
+    for (let k = 0; k < n; k++) spawnTrain(cor, preset, { dir, startS: ((k + 0.2 + idx * 0.37) % n) / n * cor.total });
+  });
+
   // 각 코리더별 대표 운행 노선/방향 정보 미리 정리 (승강장 안내 팝업용)
   corridors.forEach((cor) => {
     const trs = trains.filter((t) => t.cor === cor);
@@ -1031,9 +1068,15 @@ export function createTrainSystem({
     const refS = fromStop ? fromStop.s : tr.s;
     const ahead = stops.filter((st) => st !== fromStop && (st.s - refS) * dir > 20 && stopsAt(preset.key, st));
     ahead.sort((a, b) => Math.abs(a.s - refS) - Math.abs(b.s - refS));
+    // 앞에 지상역이 더 없으면 땅속 다음 역(금호·왕십리·이촌…)을 알려 준다
+    const under = (st) => { const n = st && metroBeyond(preset.key, st.name, corridorTangentAt(cor, dir > 0 ? cor.total - 4 : 4, dir).z); return n ? { name: `${n}역`, virtual: true, underground: true, s: dir > 0 ? cor.total + 200 : -200 } : null; };
+    if (!ahead.length) {
+      const last = stops.filter((st) => stopsAt(preset.key, st)).sort((a, b) => (b.s - a.s) * dir)[0], u = under(last);
+      if (u) return { nextStop: u, followingStop: null, stationName: u.name, followingName: null, doorSide: "", direction: directionLabelFor(cor, last, dir, preset.key) };
+    }
     if (ahead.length) {
       const nextStop = ahead[0];
-      const followingStop = ahead[1] || null;
+      const followingStop = ahead[1] || under(nextStop);
       return {
         nextStop,
         followingStop,
@@ -1232,6 +1275,7 @@ export function createTrainSystem({
         if (departedStop) {
           if (tr.mode === "branch" && departedStop.terminal) { const p = departedStop.s; swapToMate(tr, undefined); void p; tr.committed = true; }
           else if (departedStop.turn && tr.ridden && cor.mate && departedStop === cor.turnStop && (tr.dir > 0) === (cor.turnStop.s > cor.total / 2)) swapToMate(tr);
+          if (departedStop.terminal && cor.metroTerm && tr.mode === "shuttle") { tr.dir = -cor.metroTerm; syncLampDirection(tr); } // 성수지선: 성수역에서 그대로 돌아 나간다
           onTrainDepart?.(tr, departedStop, getNextStopInfo(tr, departedStop));
           // 종착역에 닿은 열차: 선로 반대편 끝에서 다시 들어온다(타고 있으면 그 자리에서 돌아 나간다)
           if (departedStop.terminal && tr.mode === "loop" && (tr.dir > 0 ? cor.termEnd : cor.termStart)) {
@@ -1282,7 +1326,8 @@ export function createTrainSystem({
 
     // 회차 모드(shuttle) 끝점 감속
     if (stopTriggerIdx < 0 && tr.mode === "shuttle") {
-      const endS = tr.dir > 0 ? Math.max(margin, cor.total - margin) : Math.min(cor.total - margin, margin);
+      const deep = cor.metroTerm && tr.dir !== cor.metroTerm; // 터널 속으로 완전히 들어갔다가 돌아 나온다
+      const endS = deep ? (tr.dir > 0 ? cor.total + margin + 260 : -margin - 260) : tr.dir > 0 ? Math.max(margin, cor.total - margin) : Math.min(cor.total - margin, margin);
       const distEnd = (endS - tr.s) * tr.dir;
       if (distEnd <= 3.0) {
         tr.s = endS;

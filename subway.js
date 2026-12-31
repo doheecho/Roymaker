@@ -158,10 +158,11 @@ function subwayHopMin(aId, bId) {
   return Math.max(1.2, 0.8 + km * perKm);
 }
 // ── 길 찾기: 출발 건물의 모든 노선에서 동시에 시작하는 다익스트라(갈아타기는 시간을 더 쳐서 덜 갈아타는 길을 고른다) ──
-function subwayRoute(fromG, toG) {
+// fromId를 주면 그 노선 승강장에 서 있는 것으로 치고(다른 노선은 갈아타기) 찾는다
+function subwayRoute(fromG, toG, fromId = null) {
   const S = SUBWAY.byId;
   const dist = {}, prevNode = {}, done = new Set();
-  const start = SUBWAY.groups[fromG].ids;
+  const start = fromId ? [fromId] : SUBWAY.groups[fromG].ids;
   start.forEach((id) => (dist[id] = 0));
   const goal = new Set(SUBWAY.groups[toG].ids);
   const open = new Set(start);
@@ -192,7 +193,9 @@ function subwayRoute(fromG, toG) {
     const a = S[path[i]], b = S[path[i + 1]];
     if (a.g === b.g) continue; // 갈아타기
     const last = legs[legs.length - 1];
-    if (last && last.line === a.line && last.toId === a.id) {
+    // 2호선 본선 ↔ 성수·신정지선은 같은 2호선이라도 갈아타야 한다
+    const split = last && last.line === "2호선" && subwayIsSpur(last.ids[last.ids.length - 2]) !== subwayIsSpur(b.id);
+    if (last && last.line === a.line && last.toId === a.id && !split) {
       last.toId = b.id;
       last.ids.push(b.id);
     } else {
@@ -202,11 +205,85 @@ function subwayRoute(fromG, toG) {
   legs.forEach((l) => {
     l.stops = l.ids.length - 1;
     l.min = l.ids.slice(1).reduce((t, id, i) => t + subwayHopMin(l.ids[i], id), 0);
-    l.toward = subwayToward(l.ids[0], l.ids[1], l.dir);
+    // 갈라지는 노선(5호선 강동, 1호선 구로)은 내릴 역을 지나는 쪽 종착역으로 말한다
+    const loop = S[l.ids[1]][l.dir][0] && subwayToward(l.ids[0], l.ids[1], l.dir) === S[l.ids[1]].name, n = l.ids.length;
+    l.toward = loop ? S[l.ids[1]].name : subwayToward(l.ids[n - 2], l.ids[n - 1], l.dir);
   });
   const minutes = Math.round(SUBWAY_WALK_MIN + legs.reduce((s, l) => s + l.min, 0) + Math.max(0, legs.length - 1) * SUBWAY_TRANSFER_MIN);
   return { legs, minutes, path };
 }
+const subwayIsSpur = (id) => /^2\d\d-\d$/.test(id); // 2호선 성수지선(211-1…)·신정지선(234-1…)
+// 이 역에서 그 방향으로 떠나는 열차들: 갈라지는 곳마다 종착역이 다르다(5호선 마천행·하남검단산행, 1호선 인천행·신창행…)
+// → [{ ids: [다음 역부터 차례로], name: 종착역 이름, loop: 순환선, w: 자주 다니는 정도 }]
+function subwayServices(id, dir) {
+  const S = SUBWAY.byId, out = [], main2 = S[id]?.line === "2호선" && !subwayIsSpur(id);
+  if (!S[id]) return out;
+  const walk = (cur, ids, seen, w) => {
+    let nb = S[cur][dir].filter((x) => S[x].line === S[id].line);
+    if (S[id].line === "2호선" && ids.length) nb = main2 && !subwayIsSpur(ids[0]) ? nb.filter((x) => !subwayIsSpur(x)) : subwayIsSpur(cur) ? nb : []; // 지선 열차는 지선만 오간다
+    nb = nb.filter((x) => !seen.has(x));
+    if (!nb.length || ids.length > 150) { if (ids.length) out.push({ ids, name: S[cur].name, loop: S[cur][dir].some((x) => seen.has(x)), w }); return; }
+    nb.forEach((x) => walk(x, [...ids, x], new Set([...seen, x]), nb.length > 1 && !S[x][dir].length ? w * 0.3 : w / nb.length));
+  };
+  walk(id, [], new Set([id]), 1);
+  return out;
+}
+
+// ── 🎯 길안내: 가고 싶은 역을 정해 두면 지금 자리에서 무엇을 타고 어디서 내릴지 알려 준다 ──
+window.subwaySetGuide = function subwaySetGuide(gi) { SUBWAY.guide = gi == null ? null : { g: gi }; window.dispatchEvent(new Event("subwayguide")); };
+const subwayTo = (w) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return `${w}${c >= 0 && c < 11172 && c % 28 && c % 28 !== 8 ? "으로" : "로"}`; };
+const subwayGuideName = () => (SUBWAY.guide ? SUBWAY.groups[SUBWAY.guide.g].name : "");
+// id = 지금 있는(또는 막 떠난) 역. ahead = 타고 있으면 앞으로 설 역들
+// → { goal, kind: "goal"|"transfer"|"board"|"ride"|"wrong", line, side, toward, legIds, alightId, left, then, text }
+function subwayGuideAdvice(id, ahead = null) {
+  const S = SUBWAY.byId, st = S[id];
+  if (!SUBWAY.guide || !st) return null;
+  const goalG = SUBWAY.guide.g, goal = subwayGuideName();
+  const nm = (x) => S[x].name, what = (legs, k) => (k + 1 < legs.length ? `에서 ${subwayTo(legs[k + 1].line === legs[k].line ? `${legs[k + 1].toward} 방면` : legs[k + 1].line)} 갈아타요` : " 도착");
+  if (ahead && ahead.length) {
+    // 타고 있는 열차가 지나는 역 가운데, 거기서 내려 가는 길이 가장 빠른 역을 고른다
+    let best = null, t = 0;
+    for (let i = 0; i < Math.min(ahead.length, 60); i++) {
+      t += subwayHopMin(i ? ahead[i - 1] : id, ahead[i]);
+      const a = ahead[i];
+      if (S[a].g === goalG) { if (!best || t <= best.cost + 0.01) best = { i, cost: t, r: null }; break; }
+      if (best && t > best.cost) break;
+      const r = subwayRoute(null, goalG, a); if (!r || !r.legs.length) continue;
+      const L0 = r.legs[0]; if (L0.fromId === a && ahead[i + 1] === L0.ids[1]) continue; // 그대로 타고 가면 되는 역
+      const c = t + r.minutes - SUBWAY_WALK_MIN + (L0.fromId === a ? 4 : SUBWAY_TRANSFER_MIN) + 0.5; if (!best || c < best.cost) best = { i, cost: c, r };
+    }
+    if (!best) return null;
+    const al = ahead[best.i], left = best.i + 1, L0 = best.r?.legs[0], back = L0 && L0.line === st.line && L0.fromId === al && L0.ids[1] === (best.i ? ahead[best.i - 1] : id);
+    const then = !L0 ? "도착이에요" : back ? "반대쪽 열차로 갈아타요" : L0.line === S[al].line && L0.fromId === al ? `${L0.toward}행으로 갈아타요` : `${subwayTo(L0.line)} 갈아타요`;
+    return { goal, kind: back ? "wrong" : "ride", alightId: al, left, then, text: `${left === 1 ? "다음 역" : `${left}정거장 뒤`} ${nm(al)}${L0 ? `에서 내려 ${then}` : " 도착"}` };
+  }
+  if (st.g === goalG) return { goal, kind: "goal", text: "도착했어요! 앞쪽 계단으로 나가요" };
+  const r = subwayRoute(null, goalG, id), L = r?.legs[0];
+  if (!L) return null;
+  if (L.fromId !== id) return { goal, kind: "transfer", line: L.line, text: `앞쪽 계단에서 ${subwayTo(L.line)} 갈아타요`, legs: r.legs };
+  return { goal, kind: "board", line: L.line, side: L.dir, toward: L.toward, legIds: L.ids, alightId: L.toId, left: L.stops, then: what(r.legs, 0), text: `${L.toward} 방면 · ${L.stops}정거장 뒤 ${nm(L.toId)}${what(r.legs, 0)}`, legs: r.legs, minutes: r.minutes };
+}
+// 지상역에서 내렸을 때: 목적지면 안내를 마치고, 갈아탈 곳이면 다음에 탈 것을 알려 준다
+window.subwayGuideAlighted = function subwayGuideAlighted(line, name) {
+  const base = String(name || "").replace(/역$/, ""), ln = ({ 경의중앙선: "경의·중앙선", 수인분당선: "수인·분당선" })[line] || String(line).replace(/ 급행$/, "");
+  const st = SUBWAY.guide && Object.values(SUBWAY.byId).find((s) => s.line === ln && (s.name === base || s.name === `${base}역`));
+  const a = st && subwayGuideAdvice(st.id); if (!a) return;
+  if (a.kind === "goal") window.subwaySetGuide(null);
+  setTimeout(() => window.show3DToast?.(a.kind === "goal" ? `🎯 ${a.goal}에 도착했어요!` : `🎯 ${a.goal}까지: ${a.text.replace("앞쪽 계단에서 ", "🚇 표지판에서 ")}`, 5200), 1200);
+};
+// 지상 열차: 노선 이름과 "이번 역·다음 역" 이름으로 같은 안내를 만든다
+window.subwayGuideForSurface = function subwayGuideForSurface(line, nextName, followName, lastName) {
+  if (!SUBWAY.guide) return null;
+  const b = (s) => String(s || "").replace(/역$/, ""), same = (s, n) => s && (s.name === n || (n === "서울" && s.name === "서울역") || s.name === `${n}역`), ln = line === "경의중앙선" ? "경의·중앙선" : line === "수인분당선" ? "수인·분당선" : line.replace(/ 급행$/, "");
+  const S = SUBWAY.byId, now = Object.values(S).filter((s) => s.line === ln && same(s, b(nextName)));
+  for (const n of now) for (const d of ["prev", "next"]) {
+    const sv = subwayServices(n.id, d), from = S[n.id][d === "prev" ? "next" : "prev"][0];
+    const hit = followName ? sv.find((x) => same(S[x.ids[0]], b(followName))) : lastName ? (S[from] && same(S[from], b(lastName)) ? sv[0] || { ids: [] } : null) : null;
+    if (hit) return subwayGuideAdvice(from || n.id, [n.id, ...hit.ids]);
+  }
+  return now[0] ? { goal: subwayGuideName(), kind: "board", text: "" } : null;
+};
+
 // "○○ 방면" — 그 방향으로 끝까지 가서 만나는 종착역(순환선이면 다음 역 이름)
 function subwayToward(aId, bId, dir) {
   const S = SUBWAY.byId;
@@ -530,7 +607,7 @@ function subwaySelect(gi) {
   const late = arrive >= (typeof BEDTIME_MIN !== "undefined" ? BEDTIME_MIN : 22 * 60) - 10;
   let btn = "";
   if (v.viewOnly) {
-    btn = `<p class="sw-meta" style="margin-top:6px">📍 <b>일반 이동 중</b> — 경로·환승역을 확인한 뒤 승강장에서 직접 열차를 타세요.</p><button type="button" class="sw-go sw-back-only">↩️ 승강장으로 돌아가기</button>`;
+    btn = `${route ? `<button type="button" class="sw-go sw-guide-go">🎯 ${g.name}까지 길안내 받기</button>` : ""}<p class="sw-meta" style="margin-top:6px">📍 <b>일반 이동 중</b> — 경로·환승역을 확인한 뒤 승강장에서 직접 열차를 타세요.</p><button type="button" class="sw-go sw-back-only">↩️ 승강장으로 돌아가기</button>`;
   } else if (!route) btn = `<p class="sw-warn">이 역까지 가는 길을 찾지 못했어요.</p>`;
   else if (wallet < fare) btn = `<button type="button" class="sw-go" disabled>💰 용돈이 모자라요 (${fare}원)</button>`;
   else if (late) btn = `<button type="button" class="sw-go" disabled>🌙 너무 늦었어요</button>`;
@@ -543,11 +620,13 @@ function subwaySelect(gi) {
       : ' <span class="sw-ready">📍 역 근처 길에 내려요</span>';
   ui.info.innerHTML = `
     <div class="sw-info-name">${subwayLineBadges(g)} <b>${g.name}</b>${where}</div>
+    ${v.viewOnly ? btn : ""}
     ${route ? `<ol class="sw-steps">${steps.map((s) => `<li class="${s.kind}"><i style="background:${subwayLineColor(s.line)}"></i><span>${s.text}</span>${s.sub ? `<small>${s.sub}</small>` : ""}</li>`).join("")}</ol>
     <p class="sw-meta">⏱️ 약 ${route.minutes}분 · 🔁 환승 ${route.legs.length - 1}번 · 도착 ${minutesToClock(Math.min(24 * 60 - 1, arrive))}</p>` : ""}
-    ${btn}`;
+    ${v.viewOnly ? "" : btn}`;
   const backOnly = ui.info.querySelector(".sw-back-only");
   if (backOnly) backOnly.addEventListener("click", () => v.resolve?.(null));
+  ui.info.querySelector(".sw-guide-go")?.addEventListener("click", () => { window.subwaySetGuide(gi); v.resolve?.(null); });
   const go = !v.viewOnly ? ui.info.querySelector(".sw-go:not([disabled])") : null;
   if (go) go.addEventListener("click", () => v.resolve?.({ go: gi, route }));
 }
@@ -741,6 +820,9 @@ const SUBWAY_SURFACE_LINES = {
   "경의·중앙선": { presetKey: "gj", stations: new Set(["용산", "이촌", "서빙고", "한남", "옥수", "응봉", "왕십리", "청량리"]) },
   "1호선": { presetKey: "line1", stations: new Set(["서울역", "남영", "용산"]) },
   "수인·분당선": { presetKey: "suin", stations: new Set(["왕십리", "청량리"]) },
+  "2호선": { presetKey: "line2", stations: new Set(["한양대", "뚝섬", "성수", "건대입구", "구의", "강변", "잠실나루", "용답", "신답", "당산"]) },
+  "4호선": { presetKey: "line4", stations: new Set(["동작"]) },
+  "7호선": { presetKey: "line7", stations: new Set(["자양"]) },
 };
 function subwayIsSurfaceStation(line, stationName) {
   const rec = SUBWAY_SURFACE_LINES[line];
@@ -771,6 +853,15 @@ function subwayGetSurfacePortal(fromId, toId, dir) {
     "경의·중앙선:효창공원앞->용산": { approachFrom: "west", targetStation: "용산역" },
     "경의·중앙선:회기->청량리": { approachFrom: "north", targetStation: "청량리역" },
     "수인·분당선:서울숲->왕십리": { approachFrom: "south", targetStation: "왕십리역" },
+    "2호선:왕십리->한양대": { approachFrom: "north", targetStation: "한양대역" },
+    "2호선:잠실->잠실나루": { approachFrom: "south", targetStation: "잠실나루역" },
+    "2호선:용두->신답": { approachFrom: "north", targetStation: "신답역" },
+    "2호선:합정->당산": { approachFrom: "north", targetStation: "당산역" },
+    "2호선:영등포구청->당산": { approachFrom: "south", targetStation: "당산역" },
+    "4호선:이촌->동작": { approachFrom: "north", targetStation: "동작역" },
+    "4호선:총신대입구->동작": { approachFrom: "south", targetStation: "동작역" },
+    "7호선:건대입구->자양": { approachFrom: "north", targetStation: "자양역" },
+    "7호선:청담->자양": { approachFrom: "south", targetStation: "자양역" },
   };
   const ap = approachMap[key] || { approachFrom: dir === "next" ? "north" : "south", targetStation: toSt.name.endsWith("역") ? toSt.name : `${toSt.name}역` };
   return { line: toSt.line, presetKey: rec.presetKey, ...ap };
@@ -821,7 +912,7 @@ async function subwayRunFastTravel(fromGroup, virtual, prePicked = null) {
 let subwaySceneModPromise = null;
 function loadSubwaySceneModule() {
   if (!subwaySceneModPromise) {
-    subwaySceneModPromise = import("./subway_scene.js?v=20270301b").catch((err) => {
+    subwaySceneModPromise = import("./subway_scene.js?v=20270302a").catch((err) => {
       subwaySceneModPromise = null;
       throw err;
     });
@@ -859,6 +950,9 @@ async function subwayRunUndergroundSession({ startStationId, initialMode = "plat
       getLineColor: subwayLineColor,
       getLineShort: subwayLineShort,
       getToward: subwayToward,
+      getServices: subwayServices,
+      getGuide: subwayGuideAdvice,
+      clearGuide: () => window.subwaySetGuide(null),
       getHopMin: subwayHopMin,
       getClockText: () => (typeof minutesToClock === "function" ? minutesToClock(state.dayClock) : ""),
       isSurfaceStation: subwayIsSurfaceStation,
@@ -914,7 +1008,8 @@ async function subwayRunUndergroundSession({ startStationId, initialMode = "plat
     }
     window.syncNeighborhoodClock?.(state.dayClock);
     logLine(`${minutesToClock(state.dayClock)} 🔁 ${res.stationName}역 ${res.line} 지상 승강장으로 환승`);
-    window.show3DToast?.(`☀️ ${res.stationName}역 ${res.line} 지상 승강장에 도착했어요! 열차를 기다려 탈 수 있어요`, 4200);
+    const gid = SUBWAY.groups[res.groupIndex]?.ids.find((x) => SUBWAY.byId[x].line === res.line), ga = gid && subwayGuideAdvice(gid);
+    window.show3DToast?.(ga?.kind === "board" ? `🎯 ${ga.goal}까지: ${ga.text}` : `☀️ ${res.stationName}역 ${res.line} 지상 승강장에 도착했어요! 열차를 기다려 탈 수 있어요`, ga ? 6500 : 4200);
     renderStats(state.character);
     saveGame();
     return null;

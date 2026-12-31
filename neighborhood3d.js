@@ -10,7 +10,7 @@ import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
 import { TOWN_LANES } from "./town_lanes.js?v=20270202a"; // 아파트 단지 안 차 길
-import * as MAP_DATA from "./map_data.js?v=20270214a";
+import * as MAP_DATA from "./map_data.js?v=20270302a";
 import { RIVERS, RIVER_BANK_ABOVE, RIVER_BED_BELOW } from "./river_data.js?v=20270119a";
 import { CG_PIECES, CG_PATHS } from "./cheonggye_data.js?v=20270119a"; // 청계천 산책로·화단·길가 땅
 import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D, isElevatedRoad, roadOneway } from "./road_markings.js?v=20270119a";
@@ -26,8 +26,8 @@ import { PALACE_GARDEN } from "./palace_garden.js?v=20270119a"; // 경복궁 경
 import { createWalkCollision } from "./walk_collision.js?v=20270105b";
 import { createGlbSurface } from "./glb_surface.js?v=20270105b";
 import { buildAptComplexes, getLowAptKit } from "./apt_complexes.js?v=20270119a";
-import * as RAIL from "./railway.js?v=20270204a";
-import { createTrainSystem, TRAIN_MODEL_SCALE } from "./trains.js?v=20270301a";
+import * as RAIL from "./railway.js?v=20270302a";
+import { createTrainSystem, TRAIN_MODEL_SCALE, metroBeyond } from "./trains.js?v=20270302a";
 import { createMonorail } from "./monorail3d.js?v=20270135a"; // 🚝 대현산배수지공원 모노레일
 import { createRailCrossingSystem } from "./rail_crossings.js?v=20270119a";
 import { placeWalks } from "./glb_walks.js?v=20270201c";
@@ -2045,7 +2045,7 @@ function prepareRailways() {
     if (!plan) return;
     const { L } = plan;
     const hit = L.line.map((p, i) => {
-      if (plan.deck[i]) return false;
+      if (plan.deck[i] || plan.metro) return false; // 지하철에는 건널목이 없다
       for (let k = 0; k <= 6; k++) { const q = RAIL.railSide(p, L.secs[i].l + ((L.secs[i].r - L.secs[i].l) * k) / 6); if (onFlatRoad(q[0], q[1])) return true; }
       return false;
     });
@@ -2059,6 +2059,20 @@ function prepareRailways() {
   return shapes;
 }
 let simpleRailPlatforms = [];
+// 고가역 지붕: 이로이가 그 승강장·계단에 있는데 카메라가 지붕 위에 있으면 지붕을 잠깐 숨긴다
+function updateStationRoofs() {
+  if (!character) return;
+  const px = character.position.x / WORLD_SCALE, pz = character.position.z / WORLD_SCALE, py = character.position.y / WORLD_SCALE, cy = camera.position.y / WORLD_SCALE;
+  for (const pl of simpleRailPlatforms) {
+    if (!pl.roof) continue;
+    let on = false;
+    if (cy > pl.roofY - 5.5 && py < pl.roofY && py > pl.roofY - 20 && Math.hypot(px - pl.cx, pz - pl.cz) < pl.radius) {
+      on = pl.segs.some((s) => Math.abs((px - s.mx) * s.ux + (pz - s.mz) * s.uz) < s.halfL + 1 && Math.abs((px - s.mx) * -s.uz + (pz - s.mz) * s.ux) < s.halfW + 0.6)
+        || pl.ramps.some((r) => { const d = (px - r.sx) * r.ox + (pz - r.sz) * r.oz; return d > -4 && d < r.len + 1 && Math.abs((px - r.sx) * r.ux + (pz - r.sz) * r.uz) < r.halfW + 0.5; });
+    }
+    if (pl.roof.visible === on) pl.roof.visible = !on;
+  }
+}
 function simpleRailPlatformSurfaceAt(wx, wz, baseY) {
   if (!simpleRailPlatforms.length) return null;
   const rx = wx / WORLD_SCALE, rz = wz / WORLD_SCALE;
@@ -2075,8 +2089,7 @@ function simpleRailPlatformSurfaceAt(wx, wz, baseY) {
       if (baseY != null && hy > baseY + TERRAIN_STEP_MAX) continue;
       if (best === null || hy > best) best = hy;
     }
-    if (pl.ramp) {
-      const rm = pl.ramp;
+    for (const rm of pl.ramps || [pl.ramp]) {
       const dx = rx - rm.sx, dz = rz - rm.sz;
       const outD = dx * rm.ox + dz * rm.oz;
       if (outD >= -0.3 && outD <= rm.len + 0.3) {
@@ -2114,13 +2127,36 @@ function buildRailways() {
     THREE, worldScale: WORLD_SCALE, addMesh: (m) => scene.add(m),
     groundRaw,
     onRoad: (x, z) => pointOnRoad(x * WORLD_SCALE, z * WORLD_SCALE, null, 0.1),
+    pierSpot: metroPierSpot,
+    inStation: (x, z) => (MAP_DATA.SIMPLE_RAIL_STATIONS || []).some((st) => Math.hypot(st.x - x, st.z - z) < 99),
   }));
+  RAIL.buildRailPortals(RAIL.railPortalEnds(railPlans, MAP_DATA.SIMPLE_RAIL_STATIONS || []), { THREE, worldScale: WORLD_SCALE, addMesh: (m) => scene.add(m), groundRaw });
   simpleRailPlatforms = RAIL.buildSimpleStationPlatforms(
     railPlans,
     MAP_DATA.SIMPLE_RAIL_STATIONS || [],
     PLACES,
-    { THREE, worldScale: WORLD_SCALE, addMesh: (m) => scene.add(m), groundRaw }
+    { THREE, worldScale: WORLD_SCALE, addMesh: (m) => scene.add(m), groundRaw, onRoad: (x, z) => pointOnRoad(x * WORLD_SCALE, z * WORLD_SCALE, null, 0.1) }
   );
+}
+// 지하철 고가 기둥 자리(raw): true = 찻길이 아니다, "median" = 나란한 도로의 한가운데(중앙분리대), false = 못 세운다
+function metroPierSpot(rx, rz, u) {
+  const x = rx * WORLD_SCALE, z = rz * WORLD_SCALE;
+  if (!pointOnRoad(x, z, null, 0.12)) return true;
+  if (pointInIntersectionZone(x, z, 0.3)) return false;
+  const list = roadFootprintGrid.get(gridKey(Math.floor(x / ROAD_GRID_CELL), Math.floor(z / ROAD_GRID_CELL))) || [];
+  let ok = false;
+  for (const f of list) {
+    if (x < f.minx - f.half || x > f.maxx + f.half || z < f.minz - f.half || z > f.maxz + f.half) continue;
+    let d = Infinity, par = 0;
+    for (let i = 0; i < f.pts.length - 1; i++) {
+      const [ax, az] = f.pts[i], [bx, bz] = f.pts[i + 1], e = distToSegment(x, z, ax, az, bx, bz);
+      if (e < d) { d = e; const l = Math.hypot(bx - ax, bz - az) || 1; par = Math.abs(((bx - ax) * u[0] + (bz - az) * u[1]) / l); }
+    }
+    if (d > f.half) continue;
+    if (d > 0.9 * WORLD_SCALE || par < 0.96 || ROAD_SEGMENTS[f.index]?.oneway) return false;
+    ok = true;
+  }
+  return ok ? "median" : false;
 }
 // (x, z)가 들어 있는 구역 번호와 그 안 삼각형 번호 — 없으면 null. skip번 구역은 건너뛴다
 function shapeHitAt(x, z, skip, noTriForCoarse = false) { return TS.shapeHitAt(terrainShapes, x, z, skip, noTriForCoarse); }
@@ -12869,7 +12905,17 @@ window.toggleTransitVoice = () => setBusVoiceOn(!busVoiceOn);
 window.speakSubway = (text, o) => speakTransit(text, o);
 window.announceSubwayStop = (name, doorSide, lineLabel) => speakTransit(trainStopAnnounceText(name, doorSide, lineLabel));
 window.preloadSurfaceTrain = (key) => trainSystem?.preloadPreset?.(key);
+// 🎯 길안내: 지상 열차를 타고 가는 동안 "몇 정거장 뒤 어디서 내려 무엇으로 갈아타는지"를 띄운다(계산은 subway.js)
+let guideChipEl = null;
+function showGuideChip(tr, nextInfo) {
+  const riding = tr && trainFlowState?.phase === "riding", last = tr?.stoppedStop?.name || tr?.cor.stops.filter((s) => (tr.s - s.s) * tr.dir > 0).sort((a, b) => Math.abs(a.s - tr.s) - Math.abs(b.s - tr.s))[0]?.name || "";
+  const g = riding && nextInfo?.stationName ? window.subwayGuideForSurface?.(tr.preset.label, nextInfo.stationName, nextInfo.followingName, last) : null;
+  if (!g?.text) { if (guideChipEl) guideChipEl.hidden = true; return; }
+  if (!guideChipEl) { guideChipEl = document.createElement("div"); guideChipEl.className = "nb-guide-chip"; canvasEl.parentElement.appendChild(guideChipEl); }
+  guideChipEl.textContent = `🎯 ${g.goal} — ${g.text}`; guideChipEl.hidden = false;
+}
 function showTrainLed(tr, nextInfo, announce = false) {
+  showGuideChip(tr, nextInfo);
   if (!ledEl || !ledCurrentEl || !ledNextEl) return;
   const stName = nextInfo?.stationName || "-";
   const followName = nextInfo?.followingName || "종착";
@@ -13004,6 +13050,7 @@ function showBusLed(st, car) {
   }
 }
 function hideBusLed() {
+  if (guideChipEl) guideChipEl.hidden = true;
   if (ledEl) ledEl.hidden = true;
 }
 const BUS_APPROACH_DOOR_RADIUS = 5.5 * WORLD_SCALE; // 버스 앞문(앞쪽 옆) 기준 탑승 가능 거리(raw 5.5m)
@@ -13450,6 +13497,7 @@ window.resolveTrainAlightChoice = function resolveTrainAlightChoice(train, disem
   }
 };
 function disembarkTrain(train) {
+  if (train?.stoppedStop) window.subwayGuideAlighted?.(train.preset.label, train.stoppedStop.name);
   stopBusAnnouncement();
   lastAnnouncedStopKey = null;
   if (trainFlowState?.alightPromptOpen) {
@@ -13530,6 +13578,10 @@ function handleTrainEnterTunnel(tr, info) {
     }
   } else if (key === "suin") {
     if (tan.z > 0) portal = { line: "수인·분당선", fromName: "왕십리", nextName: "서울숲" };
+  } else {
+    // 지하철 지상 구간: 마지막으로 지난 역 → 땅속 다음 역
+    const next = metroBeyond(key, lastName, tan.z);
+    if (next) portal = { line: tr.preset.label, fromName: lastName.replace(/역$/, ""), nextName: next };
   }
   if (!portal) return false;
 
@@ -13761,6 +13813,7 @@ function pressBusStopBell() {
       return;
     }
     const virt = tr.stoppedStop?.virtual ? tr.stoppedStop : tr.stoppedStop ? null : trainSystem?.getNextStopInfo(tr)?.nextStop;
+    if (virt?.underground) { showBottomToast(`🚇 곧 터널로 들어가요 — ${virt.name} 승강장에서 내릴 수 있어요`); return; }
     if (virt?.virtual) { showBottomToast(`🚉 ${virt.name}은 안내방송만 나오는 역이라 내릴 수 없어요`); return; }
     if (tr.stoppedStop && (tr.dwell > 0 || tr.awaitingAlight) && tr.speed < 0.35) {
       const name = tr.stoppedStop.name || "역";
@@ -18057,6 +18110,7 @@ function animate() {
   }
   updateTrainRide(rideDt);
   updateMonorail(dt, rideDt);
+  updateStationRoofs();
   applyRoofRideCarry(); // 🏄 움직이는 자동차·버스·열차 지붕 위에 서 있으면 차량과 같이 이동한다
   syncRoofSpeedBar(); // 지붕 위에 올라타 있는 동안에도 X1~X4 배속 바를 띄운다
   updateCamera();
