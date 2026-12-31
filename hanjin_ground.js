@@ -26,6 +26,7 @@ import { HYVER_GROUND as HV } from "./hyver_ground_data.js?v=20270130a"; // 래�
 import { EPYEON_GROUND as EP } from "./epyeon_ground_data.js?v=20270208a"; // 청구이편한세상(부지 안쪽 + 청구로 서쪽·청구로4길·다산로32·34·36길 둘레)
 import { DDP_GROUND as DP } from "./ddp_ground_data.js?v=20270209a"; // DDP 블록(부지 안쪽 + 장충단로·을지로·을지로45길·마장로 둘레)
 import { PRUGIO_GROUND as PU } from "./prugio_ground_data.js?v=20270207a"; // 신당푸르지오 일대(부지 안쪽 + 청구로·다산로36길 북쪽·공원 앞길 둘레)
+import { SHINPYEONG_GROUND } from "./shinpyeong_ground_data.js?v=20270210a"; // 신평화패션타운 블록(부지 안쪽만)
 import { SDHD_GROUND as SD } from "./sdhd_ground_data.js?v=20270207a"; // 신당현대아파트(순환길 안 단지 + 금호중·신당푸르지오·모노레일 대지)
 import { PUNGNIM_GROUND as PN } from "./pungnim_ground_data.js?v=20270126a"; // 왕십리풍림아이원(부지 안쪽 + 둘레 무학봉길·무학봉7길·난계로4길)
 import { NAMDAN_GROUND as ND } from "./namdan_ground_data.js?v=20270201a"; // 금호파크힐스 남단(신금호공원·금호고·117동·성동중앙교회·난계로 상가·119안전센터 + 둘레 금호로·117동 옆 골목)
@@ -56,7 +57,7 @@ try {
 } catch (e) { console.warn("[한진타운] 둘레 땅 데이터를 못 읽어 원래 지형을 쓴다", e); O = null; }
 
 // 둘레는 게임 지형 그대로 두고 안쪽 땅만 내리는 단지들
-const INNER_DATA = [["DDP", DP], ["청구이편한세상", EP], ["신당푸르지오", PU], ["성동구청", CIVIC_GROUND], ["무학", MH], ["금파힐남단", ND], ["행당대림", DAELIM_GROUND], ["극동미라주", KUKDONG_GROUND], ["청계벽산", CHEONGGYE_GROUND], ["N서울타워", N], ["신라호텔", SL], ["금호센트럴자이", XG], ["금호벽산", BY], ["신금호파크자이", XP], ["래미안금호하이리버", HR], ["텐즈힐", TS], ["텐즈힐2", TS2], ["센트라스", CT], ["센트라스 동쪽", CE], ["하이베르", HV], ["신당현대", SD], ["풍림아이원", PN], ["왕십리자이", WX], ["대현산배수지공원", DAEHYUN_GROUND], ["서울숲삼부", SAMBU_GROUND], ["행당1동", HAENGDANG_GROUND]];
+const INNER_DATA = [["신평화", SHINPYEONG_GROUND], ["DDP", DP], ["청구이편한세상", EP], ["신당푸르지오", PU], ["성동구청", CIVIC_GROUND], ["무학", MH], ["금파힐남단", ND], ["행당대림", DAELIM_GROUND], ["극동미라주", KUKDONG_GROUND], ["청계벽산", CHEONGGYE_GROUND], ["N서울타워", N], ["신라호텔", SL], ["금호센트럴자이", XG], ["금호벽산", BY], ["신금호파크자이", XP], ["래미안금호하이리버", HR], ["텐즈힐", TS], ["텐즈힐2", TS2], ["센트라스", CT], ["센트라스 동쪽", CE], ["하이베르", HV], ["신당현대", SD], ["풍림아이원", PN], ["왕십리자이", WX], ["대현산배수지공원", DAEHYUN_GROUND], ["서울숲삼부", SAMBU_GROUND], ["행당1동", HAENGDANG_GROUND]];
 export const TOWN_HOLES = SAMBU_GROUND.holes || []; // 굴 입구처럼 땅을 뚫는 자리(raw 다각형)
 const INNER = (await Promise.all(INNER_DATA.map(async ([name, E]) => {
   const [et, es, ec, ecols, erows] = E.i, [nt, ns, nc, ncols, nrows] = E.m, [gx, gz, gk] = E.fit;

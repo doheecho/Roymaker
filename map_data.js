@@ -272,7 +272,6 @@ export const PLACES = [
   { id: 541, name: "금남시장", floors: 15, type: "상가", x: -255.4, z: 1034.5, model: "models/place_금남시장.glb", rotationDeg: -2.6 },
   { id: 542, name: "신라호텔·장충체육관", floors: 20, type: "기타", x: -2478, z: -425, y: -21.7, model: "models/place_신라호텔_장충체육관.glb", rotationDeg: 0, scaleRatio: 1.585, terrain: "baked" },
   { id: 543, name: "대한민국역사박물관", floors: 15, type: "박물관", x: -6395, z: -3331.9, model: "models/place_대한민국역사박물관.glb", rotationDeg: 1, scaleRatio: 1.7 },
-  { id: 544, name: "남평화상가", floors: 15, type: "아파트", x: -1846.9, z: -2465.2, model: "models/place_남평화상가.glb", scaleRatio: 1.5 },
   { id: 545, name: "남평화상가", floors: 15, type: "아파트", x: -2235.2, z: -2769.3, model: "models/place_동대문종합시장.glb", rotationDeg: 2.2, scaleRatio: 1.2 },
   { id: 546, name: "평화시장", floors: 15, type: "아파트", x: -2477.8, z: -2549.1, model: "models/place_평화시장.glb", rotationDeg: 1.1, scaleRatio: 1.7 },
   { id: 547, name: "광화문교보빌딩", floors: 15, type: "상가", x: -6389.6, z: -2818.9, model: "models/place_광화문교보빌딩.glb", scaleRatio: 1.5 },
@@ -2342,6 +2341,13 @@ export const PLACES = [
   { id: 3603, name: "이간수문전시장", floors: 1, type: "기타", x: -1837.3, z: -2339.2 }, // [DDP] 이름표만(모델은 523·3600)
   { id: 3604, name: "을지로119안전센터", floors: 2, type: "기타", x: -1681.6, z: -2111.3 }, // [DDP] 이름표만(모델은 523·3600)
   { id: 3605, name: "동대문역사문화공원", floors: 1, type: "기타", x: -1857.3, z: -2177.4 }, // [DDP] 이름표만(모델은 523·3600)
+  { id: 3700, name: "신평화 블록 바닥", floors: 1, type: "기타", x: -1790, z: -2455, y: 41.58, noLabel: true, model: "models/place_신평화블록.glb", rotationDeg: 0, scaleRatio: 1.55, terrain: "baked" }, // [신평화]
+  { id: 3701, name: "신평화패션타운", floors: 4, type: "상가", x: -1827.2, z: -2567.1, y: 43.82, model: "models/place_신평화패션타운.glb", rotationDeg: 0, scaleRatio: 1.55, terrain: "baked" }, // [신평화]
+  { id: 3702, name: "남평화상가", floors: 4, type: "상가", x: -1818.9, z: -2526.3, y: 43.63, model: "models/place_남평화상가_수협.glb", rotationDeg: 0, scaleRatio: 1.55, terrain: "baked" }, // [신평화]
+  { id: 3703, name: "맥스타일", floors: 24, type: "상가", x: -1904.2, z: -2477.1, y: 42.82, model: "models/place_맥스타일.glb", rotationDeg: 0, scaleRatio: 1.55, terrain: "baked" }, // [신평화]
+  { id: 3704, name: "제일평화시장", floors: 9, type: "상가", x: -1785.9, z: -2424.3, y: 40.28, model: "models/place_제일평화시장.glb", rotationDeg: 0, scaleRatio: 1.55, terrain: "baked" }, // [신평화]
+  { id: 3705, name: "광희패션몰·벨포스트", floors: 7, type: "상가", x: -1702, z: -2424.3, y: 40.13, model: "models/place_광희패션몰_벨포스트.glb", rotationDeg: 0, scaleRatio: 1.55, terrain: "baked" }, // [신평화]
+  { id: 3706, name: "신평화 블록 간판", floors: 1, type: "기타", x: -1790, z: -2455, y: 41.58, noLabel: true, model: "models/place_신평화블록간판.glb", rotationDeg: 0, scaleRatio: 1.55, terrain: "baked" }, // [신평화]
 ];
 
 // 2026-11-21 갱신: 금호파크힐스 단지 주변(위 네 상수로 폭을 정하던 구간 중 old raw 기준
@@ -4356,7 +4362,6 @@ export const ROAD_SEGMENTS = [
   { a: [-2009.2, -2597.4], b: [-1886.6, -2596.2], width: 16, sidewalk: 5.6, oneway: 1, lanes: 3, bikeLane: "L" },
   { a: [-1886.6, -2596.2], b: [-1845.5, -2596.3], width: 16, sidewalk: 5.6, oneway: 1, lanes: 3, bikeLane: "L" },
   { a: [-1845.5, -2596.3], b: [-1764, -2596.4], width: 16, sidewalk: 5.6, oneway: 1, lanes: 3, bikeLane: "L" },
-  { a: [-1764, -2596.4], b: [-1641.6, -2595.9], width: 16, sidewalk: 5.6, oneway: 1, lanes: 3, bikeLane: "L" },
   { a: [-1641.6, -2595.9], b: [-1519.1, -2596.1], width: 16, sidewalk: 5.6, oneway: 1, lanes: 3, bikeLane: "L" },
   { a: [-1519.1, -2596.1], b: [-1397, -2599.2], width: 16, curve: [-1458.2, -2599.5], sidewalk: 5.6, oneway: 1, lanes: 3, bikeLane: "L" },
   { a: [-1397, -2599.2], b: [-1274.5, -2601.2], width: 16, sidewalk: 5.6, oneway: 1, lanes: 3, bikeLane: "L" },
@@ -13199,7 +13204,6 @@ export const ROAD_SEGMENTS = [
   { a: [2416.9, -3182], b: [2352.5, -3161.6], width: 11, sidewalk: 4, oneway: 1, lanes: 2 },
   { a: [-2547.6, -2575.4], b: [-2413.1, -2602.7], width: 11, oneway: 1, lanes: 2, bridge: true },
   { a: [-2413.1, -2602.7], b: [-2211.9, -2590.9], width: 11, oneway: 1, lanes: 2, bridge: true },
-  { a: [-2009.5, -2606.6], b: [-1845.5, -2596.3], width: 11, oneway: 1, lanes: 2, bridge: true },
   { a: [-6835.3, -938.6], b: [-6926, -915.3], width: 19, sidewalk: 5, lanes: 4 },
   { a: [-12012.7, -773.1], b: [-12009.7, -926.1], width: 11, sidewalk: 4, oneway: 1, lanes: 2 },
   { a: [10584.1, -9494.5], b: [10475.8, -9341.6], width: 11, sidewalk: 4, oneway: 1, lanes: 2 },
@@ -14369,7 +14373,6 @@ export const ROAD_SEGMENTS = [
   { a: [-1765, -2329.5], b: [-1717, -2309.2], width: 15, curve: [-1744, -2314], sidewalk: 5, oneway: 1, lanes: 2 }, // [DDP] 마장로 남쪽 차로
   { a: [-1717, -2309.2], b: [-1613.1, -2322.9], width: 15, curve: [-1690, -2304.5], sidewalk: 5, oneway: 1, lanes: 2 }, // [DDP] 마장로 남쪽 차로
   { a: [-1613.1, -2322.9], b: [-1697, -2333.5], width: 12, curve: [-1672, -2329], sidewalk: 5, oneway: 1, lanes: 2 }, // [DDP] 마장로 북쪽 차로
-  { a: [-1697, -2333.5], b: [-1747, -2350.5], width: 12, curve: [-1722, -2338], sidewalk: 5, oneway: 1, lanes: 2 }, // [DDP] 마장로 북쪽 차로
   { a: [-1747, -2350.5], b: [-1826, -2378], width: 12, curve: [-1772, -2363], sidewalk: 5, oneway: 1, lanes: 2, crosswalkB: false, signalB: false }, // [DDP] 마장로 북쪽 차로
   { a: [-1613.1, -2322.9], b: [-1611, -2242.5], width: 26, curve: [-1609, -2270], sidewalk: 6, lanes: 4 }, // [DDP] 을지로45길
   { a: [-1611, -2242.5], b: [-1618.5, -2182.5], width: 26, curve: [-1613, -2215], sidewalk: 6, lanes: 4 }, // [DDP] 을지로45길
@@ -14380,6 +14383,32 @@ export const ROAD_SEGMENTS = [
   { a: [-1809, -2019], b: [-1880, -1998], width: 26, curve: [-1850, -2008], sidewalk: 6, lanes: 4 }, // [DDP] 을지로45길
   { a: [-1880, -1998], b: [-1932.5, -1966], width: 26, curve: [-1910, -1988], sidewalk: 6, lanes: 4 }, // [DDP] 을지로45길
   { a: [-1932.5, -1966], b: [-1984, -1885.5], width: 26, curve: [-1955, -1944], sidewalk: 6, lanes: 4 }, // [DDP] 을지로45길
+  { a: [-1764, -2596.4], b: [-1669.8, -2596], width: 16, sidewalk: 5.6, oneway: 1, lanes: 3, bikeLane: "L" }, // [신평화] 청계천로 남쪽(마장로1길 서쪽)
+  { a: [-1669.8, -2596], b: [-1641.6, -2595.9], width: 16, sidewalk: 5.6, oneway: 1, lanes: 3, bikeLane: "L" }, // [신평화] 청계천로 남쪽(마장로1길 동쪽)
+  { a: [-1697, -2333.5], b: [-1732, -2343.8], width: 12, curve: [-1714.5, -2336.7], sidewalk: 5, oneway: 1, lanes: 2, crosswalkB: false, signalB: false }, // [신평화] 마장로 북쪽 차로(DDP 블록 길을 M2에서 나눔)
+  { a: [-1732, -2343.8], b: [-1747, -2350.5], width: 12, curve: [-1739.5, -2346.8], sidewalk: 5, oneway: 1, lanes: 2, crosswalkA: false, signalA: false }, // [신평화] 마장로 북쪽 차로(DDP 블록 길을 M2에서 나눔)
+  { a: [-1669.8, -2596], b: [-1669.4, -2552.7], width: 17, curve: [-1669.6, -2568.3], sidewalk: 5, lanes: 2, crosswalkB: false, signalB: false }, // [신평화] 마장로1길 1
+  { a: [-1669.4, -2552.7], b: [-1667.4, -2504.5], width: 17, curve: [-1669.3, -2537.1], sidewalk: 5, lanes: 2, crosswalkA: false, signalA: false }, // [신평화] 마장로1길 1
+  { a: [-1667.4, -2504.5], b: [-1656.9, -2443.5], width: 17, curve: [-1661.3, -2467.5], sidewalk: 5, lanes: 2, crosswalkB: false, signalB: false }, // [신평화] 마장로1길 2
+  { a: [-1656.9, -2443.5], b: [-1647, -2396.7], width: 17, curve: [-1652.5, -2419.5], sidewalk: 5, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [신평화] 마장로1길 2
+  { a: [-1647, -2396.7], b: [-1613.1, -2322.9], width: 17, curve: [-1641.5, -2373.9], sidewalk: 5, lanes: 2, crosswalkA: false, signalA: false }, // [신평화] 마장로1길 2
+  { a: [-2007.5, -2551.7], b: [-1952.3, -2549], width: 6.4, curve: [-1970.2, -2549.6], sidewalk: 0.6, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [신평화] 신평화 뒷길
+  { a: [-1952.3, -2549], b: [-1921.8, -2548.5], width: 6.4, curve: [-1934.4, -2548.4], sidewalk: 0.6, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [신평화] 신평화 뒷길
+  { a: [-1921.8, -2548.5], b: [-1907.5, -2542.6], width: 6.4, curve: [-1909.1, -2548.6], sidewalk: 0.6, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [신평화] 신평화 뒷길
+  { a: [-1907.5, -2542.6], b: [-1904.7, -2528.5], width: 6.4, curve: [-1905.8, -2536.6], sidewalk: 0.6, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [신평화] 신평화 뒷길
+  { a: [-1904.7, -2528.5], b: [-1901.7, -2509.5], width: 6.4, curve: [-1903.6, -2520.3], sidewalk: 0.6, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [신평화] 신평화 뒷길
+  { a: [-1901.7, -2509.5], b: [-1896.5, -2494.7], width: 6.4, curve: [-1899.8, -2498.7], sidewalk: 0.6, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [신평화] 신평화 뒷길
+  { a: [-1896.5, -2494.7], b: [-1882.2, -2490.4], width: 6.4, curve: [-1893.2, -2490.8], sidewalk: 0.6, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [신평화] 신평화 뒷길
+  { a: [-1882.2, -2490.4], b: [-1834.3, -2489.3], width: 6.4, curve: [-1871.2, -2490.1], sidewalk: 0.6, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [신평화] 신평화 뒷길
+  { a: [-1834.3, -2489.3], b: [-1781.8, -2490.5], width: 8, curve: [-1796.9, -2489.6], sidewalk: 0.5, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [신평화] 남평화 앞길 1
+  { a: [-1781.8, -2490.5], b: [-1742.7, -2494.9], width: 8, curve: [-1766.7, -2491.5], sidewalk: 0.5, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [신평화] 남평화 앞길 1
+  { a: [-1742.7, -2494.9], b: [-1702, -2501.7], width: 8, curve: [-1714.4, -2500.4], sidewalk: 0.5, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [신평화] 남평화 앞길 2
+  { a: [-1702, -2501.7], b: [-1667.4, -2504.5], width: 8, curve: [-1689.7, -2503], sidewalk: 0.5, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [신평화] 남평화 앞길 2
+  { a: [-1834.3, -2489.3], b: [-1834.3, -2443.5], width: 8, curve: [-1834.3, -2467.5], sidewalk: 1.6, oneway: 1, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [신평화] 맥스타일 동쪽길
+  { a: [-1834.3, -2443.5], b: [-1826, -2378], width: 8, curve: [-1834.3, -2419.5], sidewalk: 1.6, oneway: 1, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [신평화] 맥스타일 동쪽길
+  { a: [-1732, -2343.8], b: [-1738.2, -2401.5], width: 5.6, curve: [-1736.1, -2371.5], sidewalk: 0.3, oneway: 1, lanes: 1, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [신평화] 제일평화 동쪽길
+  { a: [-1738.2, -2401.5], b: [-1741.9, -2451.9], width: 5.6, curve: [-1740.2, -2431.5], sidewalk: 0.3, oneway: 1, lanes: 1, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [신평화] 제일평화 동쪽길
+  { a: [-1741.9, -2451.9], b: [-1742.7, -2494.9], width: 5.6, curve: [-1743.6, -2472.3], sidewalk: 0.3, oneway: 1, lanes: 1, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [신평화] 제일평화 동쪽길
 ];
 
 // ── 가로수(TREES) ──
@@ -16288,6 +16317,7 @@ export const FILL_ZONES = [
   { name: "청구이편한세상", style: "empty", pts: [[-1239.4, -1022.5], [-1275.6, -939.2], [-1240.5, -921.3], [-1170.5, -889.1], [-1137.1, -875.2], [-1099.1, -863.2], [-1083, -860.4], [-1067.3, -859.4], [-1040.7, -862.3], [-1011.4, -872.1], [-992.8, -882.8], [-956.3, -910], [-932.3, -938.3], [-920.2, -948.3], [-906, -953.7], [-899.4, -978.8], [-887.6, -1004.8], [-878.9, -1019], [-858.3, -1027], [-826.7, -1028.5], [-805.4, -1019.9], [-793.5, -1005.6], [-787.1, -993], [-755.6, -985.1], [-735.2, -982.8], [-721.7, -991.4], [-716.1, -1003.2], [-709.5, -1005.6], [-740, -1032.1], [-745.7, -1035.2], [-804.9, -1094.4], [-878.4, -1171.4], [-967.1, -1249.5], [-995.3, -1195.6], [-1001.4, -1187.6], [-1007.5, -1183.3], [-1015.5, -1181.1], [-1024.4, -1181.6], [-1037.7, -1184.7], [-1069.5, -1195.3], [-1075.6, -1196.2], [-1079.5, -1194.1], [-1086.2, -1183.8], [-1120.5, -1108.4], [-1128.2, -1096.6], [-1136, -1089.5], [-1144.7, -1086.9], [-1154.8, -1088.1], [-1200.7, -1107.4]] }, // [청구이편한세상]
   { name: "DDP 블록", style: "empty", pts: [[-1981, -2435.9], [-1999.8, -2403.5], [-2038.3, -2342.9], [-2169.2, -2116.1], [-2197.8, -2060.6], [-2226.2, -1999.2], [-2225.1, -1997.8], [-2164, -1979.1], [-2115.3, -1962.6], [-1991.4, -1914.4], [-1970.7, -1948.1], [-1953.2, -1971.7], [-1935.5, -1988.9], [-1916.3, -2002.3], [-1903.3, -2009.1], [-1886.3, -2016], [-1788.2, -2044.9], [-1745.5, -2060.5], [-1724.3, -2070.3], [-1705.3, -2080.7], [-1688.6, -2091.8], [-1674.7, -2103.3], [-1665.7, -2113.2], [-1656.6, -2126.6], [-1649.4, -2141.8], [-1642.4, -2162.6], [-1638, -2181.7], [-1633, -2214.2], [-1629.5, -2255], [-1629.8, -2283.9], [-1631.8, -2305.5], [-1672.1, -2298.4], [-1698.4, -2295.8], [-1714.9, -2296.3], [-1742.1, -2303.1], [-1759.6, -2311.2], [-1772.5, -2319.4], [-1823.7, -2359.9], [-1833.8, -2361.8], [-1892.8, -2396.5], [-1927.7, -2415.2], [-1958.2, -2428.2]] }, // [DDP]
   { name: "DDP 블록", style: "empty", pts: [[-1760.1, -2344.4], [-1761.6, -2344], [-1761.6, -2342.6], [-1755, -2337.8], [-1733.3, -2326.5], [-1714.9, -2321.6], [-1700.8, -2321.6], [-1701.6, -2323.2], [-1734.3, -2332.8]] }, // [DDP]
+  { name: "신평화 블록", style: "empty", pts: [[-2009.2, -2597.4], [-2004.2, -2461.6], [-1963.9, -2449.4], [-1924.7, -2433.7], [-1884, -2412.2], [-1826, -2378], [-1771.6, -2360.9], [-1723.7, -2340.6], [-1707, -2335.6], [-1689.7, -2332.3], [-1613.1, -2322.9], [-1631.6, -2358], [-1641.4, -2380], [-1646, -2393], [-1652.6, -2421.6], [-1667.4, -2504.5], [-1669.3, -2544.6], [-1669.8, -2596]] }, // [신평화]
 ];
 
 // ── 바닥 구역: 이 다각형 안은 바닥 재질이 바뀐다 ──────────────────────
