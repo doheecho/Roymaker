@@ -1617,6 +1617,7 @@ export function createTrainSystem({
           latDist,
           playerSideFwd,
           px: bestPt.x - rx, pz: bestPt.z - rz,
+          ax: bestPt.x, az: bestPt.z, tx: tan.x, tz: tan.z, // 선로 가운데 점과 방향(승강장 끝 막기·문으로 타기)
           lines: stopLines,
           direction,
           nextTrain: bestTrain,
@@ -1731,6 +1732,17 @@ export function createTrainSystem({
     tr.boardDeclinedStop = null;
     if (tr.dwell > 0) tr.dwell = Math.min(tr.dwell, 1.25); // 문이 부드럽게 닫힌 뒤 곧 출발
   }
+  // (rx, rz)(raw)에서 가장 가까운 열차 문 가운데 자리와, 그 문과 선로 방향으로 얼마나 어긋났는지
+  function nearestDoor(tr, rx, rz) {
+    let best = null;
+    tr.slots.forEach((c, i) => {
+      if (!c.active) return;
+      const zs = tr.preset.key === "ktx" && (i === 0 || i === tr.preset.cars - 1) ? [i === 0 ? -6.6 : 6.6] : tr.preset.doorZs;
+      const along = (rx - c.wx / W) * c.fx + (rz - c.wz / W) * c.fz;
+      for (const z of zs) { const off = Math.abs(along - z * MODEL_SCALE); if (!best || off < best.off) best = { off, x: c.wx / W + c.fx * z * MODEL_SCALE, z: c.wz / W + c.fz * z * MODEL_SCALE }; }
+    });
+    return best;
+  }
   function holdTrainForAlight(tr, hold) {
     if (!tr) return;
     tr.awaitingAlight = !!hold;
@@ -1828,11 +1840,11 @@ export function createTrainSystem({
       }
     }
     if (!best) return null;
-    const { cor, st } = best;
+    const { cor, st } = best, track = stopPath(cor, st); // 옆 선로에 서는 역(옥수역)은 그 선로 옆 승강장
     const pC = { x: 0, y: 0, z: 0 };
-    sampleCorridor(cor, st.s, pC);
+    sampleCorridor(track, st.s, pC);
     const sideFwd = resolveStopPlatformSideFwd(cor, st);
-    const tan = corridorTangentAt(cor, st.s, 1);
+    const tan = corridorTangentAt(track, st.s, 1);
     const sideSign = sideFwd === "left" ? 1 : -1;
     const nx = tan.z * sideSign;
     const nz = -tan.x * sideSign;
@@ -1870,5 +1882,6 @@ export function createTrainSystem({
     declineTrainBoard,
     departAfterBoard,
     holdTrainForAlight,
+    nearestDoor,
   };
 }

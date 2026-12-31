@@ -27,7 +27,7 @@ import { createWalkCollision } from "./walk_collision.js?v=20270105b";
 import { createGlbSurface } from "./glb_surface.js?v=20270105b";
 import { buildAptComplexes, getLowAptKit } from "./apt_complexes.js?v=20270119a";
 import * as RAIL from "./railway.js?v=20270302a";
-import { createTrainSystem, TRAIN_MODEL_SCALE, metroBeyond } from "./trains.js?v=20270302a";
+import { createTrainSystem, TRAIN_MODEL_SCALE, metroBeyond } from "./trains.js?v=20270303a";
 import { createMonorail } from "./monorail3d.js?v=20270135a"; // 🚝 대현산배수지공원 모노레일
 import { createRailCrossingSystem } from "./rail_crossings.js?v=20270119a";
 import { placeWalks } from "./glb_walks.js?v=20270201c";
@@ -12696,8 +12696,7 @@ const busStopCheckPoints = PLACES.filter((p) => p.type === "버스정류장" && 
   stopId: normalizeStopId(p.stopId), x: p.x * WORLD_SCALE, z: p.z * WORLD_SCALE,
 }));
 let busFlowState = null; // null | { phase: "waiting", stopId, selectedBus } | { phase: "riding", car }
-let trainFlowState = null; // null | { phase: "riding", train, playerRequestedStop, alightPromptOpen }
-let trainPromptBusy = false; // 승강장 탑승 선택창 중복 호출 방지
+let trainFlowState = null; // null | { phase: "riding", train, playerRequestedStop, moveArmed }
 let platformInfoEl = null, platformInfoKey = null, currentPlatformInfo = null; // 역 승강장 안내 팝업
 let jumpFromMono = false; // 모노레일 지붕에서 뛰어내리는 점프인가
 let ridingRoof = null; // null | { kind: "car" | "train", ref, train?, slot?, prevX, prevY, prevZ, prevYaw }
@@ -13266,7 +13265,7 @@ function platformInfoHtml(info) {
     let statusTxt = "열차 대기 중";
     let statusCls = "";
     if (tk.stoppedTrain) {
-      statusTxt = tk.stoppedTrain.doorOpen >= 0.45 ? "🚪 출입문 열림 · 승차 가능" : "🚆 당역 정차 중";
+      statusTxt = tk.stoppedTrain.doorOpen >= 0.45 ? "🚪 문이 열렸어요 · 걸어 들어가면 타요" : "🚆 당역 정차 중";
       statusCls = " arrived";
     } else if (tk.etaSec != null) {
       statusTxt = tk.etaSec <= 12 ? "🚆 곧 도착 (진입 중)" : `약 ${tk.etaSec}초 후 도착`;
@@ -13276,10 +13275,8 @@ function platformInfoHtml(info) {
   }).join("");
   return `<div class="nb-plt-head" style="border-top-color:${accent}"><span class="nb-sw-icon">🚉</span><b>${esc(info.stationName)}</b><span class="nb-plt-tag">승강장</span></div>${rows}`;
 }
-let heldBoardTrain = null;
 function updatePlatformInfoPopup() {
   if (!character || !trainSystem || flyMode || isRidingTransit() || knockdownState) {
-    if (heldBoardTrain && !trainPromptBusy) { trainSystem?.holdTrainForBoard(heldBoardTrain, false); heldBoardTrain = null; }
     if (platformInfoEl) platformInfoEl.classList.remove("visible");
     platformInfoKey = null;
     currentPlatformInfo = null;
@@ -13288,7 +13285,6 @@ function updatePlatformInfoPopup() {
   const info = trainSystem.getPlatformInfoAt(character.position.x, character.position.z, character.position.y);
   currentPlatformInfo = info;
   if (!info) {
-    if (heldBoardTrain && !trainPromptBusy) { trainSystem.holdTrainForBoard(heldBoardTrain, false); heldBoardTrain = null; }
     if (platformInfoEl) platformInfoEl.classList.remove("visible");
     platformInfoKey = null;
     return;
@@ -13306,27 +13302,62 @@ function updatePlatformInfoPopup() {
   }
   platformInfoEl.classList.add("visible");
 
-  // 승강장에 서 있는 상태에서 열차가 도착해 정차하면 먼저 문이 열리고, 문이 열린 뒤 "탄다/타지 않는다" 메뉴를 띄운다
-  const bs = info.bestStoppedTrain;
-  if (heldBoardTrain && !trainPromptBusy && bs?.train !== heldBoardTrain) {
-    trainSystem.holdTrainForBoard(heldBoardTrain, false);
-    heldBoardTrain = null;
-  }
-  if (bs && !trainPromptBusy && !busPromptBusy && !busFlowState && !trainFlowState && !isOnTrainRoof() && !currentErrand && !is3DWorldPaused()) {
-    const tr = bs.train;
-    trainSystem.holdTrainForBoard(tr, true);
-    heldBoardTrain = tr;
-    if (!tr._doorChimePlayed) {
-      tr._doorChimePlayed = true;
-      ensureAudio();
-      playTrainDoorChime();
-    }
-    if (tr.doorOpen >= 0.85) {
-      heldBoardTrain = null;
-      trainPromptBusy = true;
-      window.onTrainBoardPrompt?.(bs);
+  // 지하역과 같은 차례: 벨 → 열차가 들어옴 → 문이 열림 → 걸어 들어가면 탑승(묻지 않는다) → 문이 닫히고 출발
+  for (const tk of info.tracks) {
+    const next = tk.nextTrain, tr = tk.stoppedTrain;
+    if (!tr && next && !next.ridden && next._bellStop !== tk.stop && tk.etaSec != null && tk.etaSec <= 8 && !is3DWorldPaused()) { next._bellStop = tk.stop; playPlatformBell(next.dir); }
+    if (tr && tr._platStop !== tk.stop) { // 기다리는 손님이 있으니 문을 지하역만큼 열어 둔다
+      tr._platStop = tk.stop; tr.dwell = Math.max(tr.dwell, PLATFORM_DOOR_SEC);
+      ensureAudio(); playTrainDoorChime();
     }
   }
+}
+const PLATFORM_DOOR_SEC = 12; // 승강장에 이로이가 있을 때 / 타고 가다 선 역에서 문이 열려 있는 시간
+const RIDE_STOP_SEC = 9.5;
+const PLATFORM_EDGE = 2.95; // 선로 가운데에서 이만큼(raw)까지만 다가갈 수 있다
+let platformWait = null; // 승강장으로 옮겨졌는데 역 모형이 아직 없을 때 { x, z, railY, left(초) }
+let royBoarding = null; // 문으로 걸어 들어가는 중 { tr, t, x0, z0, x1, z1, y }
+let errandTrainToastAt = 0;
+const onPlatformNow = () => !!currentPlatformInfo && !jumping && !isOnTrainRoof(); // 승강장에서는 지하역처럼 걷기만 한다
+function playPlatformBell(dir) { // 지하 승강장과 같은 따르르릉
+  ensureAudio();
+  const f = dir > 0 ? 1180 : 1320;
+  for (let i = 0; i < 34; i++) playTone({ freq: i % 2 ? f : f * 0.84, start: i * 0.07, dur: 0.085, attack: 0.006, gain: 0.035, type: "triangle" });
+}
+// 승강장 규칙: 열린 문 앞에서 열차 쪽으로 걸으면 타고, 그 밖에는 승강장 끝에서 멈춘다(뛰어도 선로로 못 떨어진다).
+// 반환: 옮겨 갈 자리 [x, z] 또는 null(타기 시작했다)
+let platformTracks = null; // 마지막으로 발을 딛고 있던 승강장의 선로(뛰어오른 동안에도 쓴다)
+function platformStep(curX, curZ, nx, nz, dirX, dirZ) {
+  if (!jumping) platformTracks = currentPlatformInfo?.tracks || null;
+  if (!platformTracks || isOnTrainRoof()) return [nx, nz];
+  const W = WORLD_SCALE;
+  for (const tk of platformTracks) {
+    const vx = -tk.tz, vz = tk.tx, lat = (x, z) => (x / W - tk.ax) * vx + (z / W - tk.az) * vz;
+    const l0 = lat(curX, curZ), sg = l0 >= 0 ? 1 : -1, d0 = Math.abs(l0), l1 = lat(nx, nz) * sg, toward = -(dirX * vx + dirZ * vz) * sg;
+    const tr = tk.stoppedTrain;
+    if (tr && !jumping && toward > 0.35 && l1 < 4.3 && tr.stoppedStop === tk.stop && tr.doorOpen >= 0.72 && !tr.ridden && !busFlowState && !trainFlowState && !busPromptBusy) {
+      const d = trainSystem.nearestDoor(tr, nx / W, nz / W);
+      if (d && d.off < 1.25) {
+        if (!currentErrand) { royBoarding = { tr, t: 0, x0: curX, z0: curZ, x1: d.x * W, z1: d.z * W, y: character.position.y }; trainSystem.holdTrainForBoard(tr, true); return null; }
+        if (performance.now() > errandTrainToastAt) { errandTrainToastAt = performance.now() + 6000; showToast("🧺 심부름을 하는 동안에는 열차를 탈 수 없어요", 2200); }
+      }
+    }
+    if (l1 >= PLATFORM_EDGE || l1 >= d0) continue;
+    if (jumping && walkSurfaceAt(nx, nz, character.position.y).roofVeh) continue; // 열차 지붕으로 뛰어오르는 건 그대로
+    const back = (Math.min(PLATFORM_EDGE, d0) - l1) * sg * W;
+    nx += vx * back; nz += vz * back;
+  }
+  return [nx, nz];
+}
+function updateRoyBoarding(dt) {
+  const b = royBoarding; b.t += dt / 0.8;
+  if (!b.tr.stoppedStop || trainFlowState || is3DWorldPaused()) { trainSystem.holdTrainForBoard(b.tr, false); royBoarding = null; return; }
+  const k = Math.min(1, b.t), side = Math.min(1, k * 1.6); // 문 가운데로 맞추면서 들어간다
+  const ux = b.tr.slots[0].fx, uz = b.tr.slots[0].fz, dx = b.x1 - b.x0, dz = b.z1 - b.z0, al = dx * ux + dz * uz;
+  character.position.set(b.x0 + ux * al * side + (dx - ux * al) * k, b.y, b.z0 + uz * al * side + (dz - uz * al) * k);
+  character.rotation.y = Math.atan2(dx - ux * al, dz - uz * al);
+  playAction("Walking");
+  if (b.t >= 1) { royBoarding = null; window.boardTrainNow(b.tr); }
 }
 window.setBusPromptBusy = function setBusPromptBusy(v) {
   busPromptBusy = !!v;
@@ -13440,20 +13471,19 @@ window.boardTrainNow = function boardTrainNow(train) {
   ridingRoof = null;
   if (busFlowState?.phase === "waiting" && window.onBusArrival) window.onBusArrival({ cancelled: true });
   busFlowState = null;
-  trainFlowState = { phase: "riding", train, playerRequestedStop: false, alightPromptOpen: false };
-  trainPromptBusy = false;
+  trainFlowState = { phase: "riding", train, playerRequestedStop: false, moveArmed: false };
   lastAnnouncedStopKey = null;
   unlockBusSpeech();
   setBusSpeedMultiplier(1);
   const stopFrom = train.stoppedStop;
   trainSystem.setTrainRidden(train, true, false);
-  trainSystem.departAfterBoard(train);
+  trainSystem.holdTrainForBoard(train, false); // 문은 제 시간이 되면 닫힌다(지하역과 같다)
   if (character) character.visible = false;
   if (platformInfoEl) platformInfoEl.classList.remove("visible");
   platformInfoKey = null;
   currentPlatformInfo = null;
   if (busStopBtnEl) {
-    busStopBtnEl.innerHTML = "🚉<br>하차하기";
+    busStopBtnEl.innerHTML = stopFrom ? "🚪<br>지금 내리기" : "🔔<br>다음 역에서 내리기";
     busStopBtnEl.hidden = false;
   }
   if (!preBusCam) preBusCam = { pitch: camPitch, distance: camDistance };
@@ -13465,54 +13495,38 @@ window.boardTrainNow = function boardTrainNow(train) {
   showTrainLed(train, nextInfo, false); // 문이 닫히고 실제로 출발하는 순간 음성 안내방송이 울린다
   syncFlyControls();
 };
-window.finishTrainBoardPrompt = function finishTrainBoardPrompt(train, stop) {
-  trainPromptBusy = false;
-  if (train && trainSystem) trainSystem.declineTrainBoard(train, stop);
-};
+function setTrainBell(html) { if (busStopBtnEl) busStopBtnEl.innerHTML = html; }
 function handleTrainStopArrive(train, stop, _doorSide) {
-  train._doorChimePlayed = false;
   if (trainFlowState?.phase === "riding" && trainFlowState.train === train) {
     if (stop?.virtual) { showBottomToast(stop.turn ? `🚉 ${stop.name} 종점이에요. 열차가 되돌아가요` : `🚉 ${stop.name}이에요. 안내방송만 나오는 역이에요`); return; }
     ensureAudio();
     playTrainDoorChime();
-    trainSystem?.holdTrainForAlight(train, true);
+    // 지하 구간과 같다: 묻지 않고 문만 열어 둔다. 내리기로 해 뒀거나 종착역이면 문이 열리는 대로 내린다
+    train.dwell = Math.max(train.dwell, RIDE_STOP_SEC);
+    trainFlowState.moveArmed = false;
+    if (stop.terminal) trainFlowState.playerRequestedStop = true;
+    setTrainBell("🚪<br>지금 내리기");
+    showBottomToast(stop.terminal ? `🚉 ${stop.name} — 종착역이에요. 모두 내려요` : trainFlowState.playerRequestedStop ? `🚉 ${stop.name}에 내려요` : `🚉 ${stop.name} — 내리려면 걸어 나가거나 "지금 내리기"를 누르세요`);
   }
 }
 function handleTrainDepart(train, prevStop, nextInfo) {
-  train._doorChimePlayed = false;
+  train._bellStop = train._platStop = null;
   if (trainFlowState?.phase === "riding" && trainFlowState.train === train) {
-    trainFlowState.alightPromptOpen = false;
-    trainFlowState.playerRequestedStop = false;
+    setTrainBell(trainFlowState.playerRequestedStop ? "🔔<br>내려요" : "🔔<br>다음 역에서 내리기");
     showTrainLed(train, nextInfo, true);
   }
 }
-window.resolveTrainAlightChoice = function resolveTrainAlightChoice(train, disembark) {
-  if (trainFlowState?.phase === "riding" && trainFlowState.train === train) {
-    trainFlowState.alightPromptOpen = false;
-    trainFlowState.playerRequestedStop = false;
-    if (disembark) disembarkTrain(train);
-    else trainSystem?.holdTrainForAlight(train, false);
-  } else if (train && trainSystem) {
-    trainSystem.holdTrainForAlight(train, false);
-  }
-};
 function disembarkTrain(train) {
   if (train?.stoppedStop) window.subwayGuideAlighted?.(train.preset.label, train.stoppedStop.name);
   stopBusAnnouncement();
   lastAnnouncedStopKey = null;
-  if (trainFlowState?.alightPromptOpen) {
-    trainFlowState.alightPromptOpen = false;
-    window.dismissChoicePrompt?.("trainAlight", "closed");
-  }
   const stop = train?.stoppedStop || null;
   if (train && trainSystem) {
-    trainSystem.holdTrainForAlight(train, false);
-    trainSystem.declineTrainBoard(train, stop);
+    trainSystem.holdTrainForBoard(train, false);
     trainSystem.setTrainRidden(train, false, false);
   }
   const pt = train && trainSystem ? trainSystem.getDisembarkPoint(train, stop) : null;
   trainFlowState = null;
-  trainPromptBusy = false;
   ridingBusLastHeading = null;
   ridingBusSmoothedGroundY = null;
   if (character) {
@@ -13520,6 +13534,7 @@ function disembarkTrain(train) {
     if (pt) {
       const surf = walkSurfaceAt(pt.wx, pt.wz, pt.railY + 3.2 * WORLD_SCALE);
       character.position.set(pt.wx, surf.y, pt.wz);
+      if (surf.y < pt.railY - 0.35 * WORLD_SCALE) platformWait = { x: pt.wx, z: pt.wz, railY: pt.railY, left: 25 };
       const hasAxis = Number.isFinite(pt.tanX) && Number.isFinite(pt.tanZ) && Math.hypot(pt.tanX, pt.tanZ) > 0.01;
       if (hasAxis) {
         alignCameraToPlatformAxis(pt.tanX, pt.tanZ);
@@ -13588,16 +13603,11 @@ function handleTrainEnterTunnel(tr, info) {
   // 캐릭터를 선로에 떨어뜨리지 않고 탑승 상태만 조용히 해제한 뒤 지하 터널로 넘긴다
   stopBusAnnouncement();
   lastAnnouncedStopKey = null;
-  if (trainFlowState?.alightPromptOpen) {
-    trainFlowState.alightPromptOpen = false;
-    window.dismissChoicePrompt?.("trainAlight", "closed");
-  }
   if (trainSystem) {
     trainSystem.holdTrainForAlight(tr, false);
     trainSystem.setTrainRidden(tr, false, false);
   }
   trainFlowState = null;
-  trainPromptBusy = false;
   ridingBusLastHeading = null;
   ridingBusSmoothedGroundY = null;
   if (character) character.visible = true;
@@ -13651,6 +13661,7 @@ window.teleport3DToSurfacePlatform = function teleport3DToSurfacePlatform(target
   const y = surf && surf.y >= spot.railY - 0.35 * WORLD_SCALE ? surf.y : minPlatformY;
   character.visible = true;
   character.position.set(spot.wx, y, spot.wz);
+  if (y === minPlatformY) platformWait = { x: spot.wx, z: spot.wz, railY: spot.railY, left: 25 };
   if (Number.isFinite(spot.tanX) && Number.isFinite(spot.tanZ) && Math.hypot(spot.tanX, spot.tanZ) > 0.01) {
     alignCameraToPlatformAxis(spot.tanX, spot.tanZ);
   } else {
@@ -13698,16 +13709,14 @@ function updateTrainRide(dt) {
     }
   }
 
-  // 역 도착 후 문이 충분히 열리면 하차/계속 탑승 선택창을 띄운다
-  if (tr.stoppedStop && tr.awaitingAlight && !trainFlowState.alightPromptOpen && tr.doorOpen >= 0.85 && !is3DWorldPaused()) {
-    trainFlowState.alightPromptOpen = true;
-    window.onTrainAlightChoice?.({
-      train: tr,
-      stop: tr.stoppedStop,
-      stationName: tr.stoppedStop.name,
-      lineLabel: tr.preset.label,
-      doorSide: tr.doorSide,
-    });
+  // 문이 열려 있는 동안: 내리기로 해 뒀으면 바로, 아니면 방향키(조이스틱)를 새로 밀 때 걸어 나간다
+  const open = tr.stoppedStop && !tr.stoppedStop.virtual && tr.doorOpen >= 0.85 && tr.dwell > 0.4 && !is3DWorldPaused();
+  if (!open) { trainFlowState.moveArmed = false; return; }
+  const mag = getMoveInput().mag;
+  if (mag < 0.1) trainFlowState.moveArmed = true;
+  if (trainFlowState.playerRequestedStop || (trainFlowState.moveArmed && mag > 0.5)) {
+    showBottomToast(`🚉 ${tr.stoppedStop.name} 승강장에 내렸다`);
+    disembarkTrain(tr);
   }
 }
 // ── 🚝 모노레일: 차량은 monorail3d.js가 움직이고, 여기서는 로이를 태우고 카메라·시계·안내 띠를 맡는다 ──
@@ -13808,22 +13817,20 @@ function pressBusStopBell() {
     const tr = trainFlowState.train;
     ensureAudio();
     playTrainDoorChime();
-    if (trainFlowState.alightPromptOpen) {
-      window.dismissChoicePrompt?.("trainAlight", "off");
-      return;
-    }
     const virt = tr.stoppedStop?.virtual ? tr.stoppedStop : tr.stoppedStop ? null : trainSystem?.getNextStopInfo(tr)?.nextStop;
     if (virt?.underground) { showBottomToast(`🚇 곧 터널로 들어가요 — ${virt.name} 승강장에서 내릴 수 있어요`); return; }
     if (virt?.virtual) { showBottomToast(`🚉 ${virt.name}은 안내방송만 나오는 역이라 내릴 수 없어요`); return; }
-    if (tr.stoppedStop && (tr.dwell > 0 || tr.awaitingAlight) && tr.speed < 0.35) {
+    if (tr.stoppedStop && tr.doorOpen > 0.3 && tr.dwell > 0.4) {
       const name = tr.stoppedStop.name || "역";
       showBottomToast(`🚉 ${name} 승강장에 내렸다`);
       disembarkTrain(tr);
       return;
     }
-    trainFlowState.playerRequestedStop = true;
+    trainFlowState.playerRequestedStop = !trainFlowState.playerRequestedStop; // 한 번 더 누르면 취소
+    setTrainBell(trainFlowState.playerRequestedStop ? "🔔<br>내려요" : "🔔<br>다음 역에서 내리기");
+    if (!trainFlowState.playerRequestedStop) { showBottomToast("🔔 내리기를 취소했어요"); return; }
     const nextName = (ledCurrentEl && !ledEl?.hidden && ledCurrentEl.textContent) || "다음 역";
-    showBottomToast(`🚉 다음 역(${nextName})에 도착하면 하차 안내가 뜹니다`);
+    showBottomToast(`🚉 다음 역(${nextName})에 도착하면 내려요`);
     return;
   }
   if (busFlowState?.phase !== "riding") return;
@@ -16701,6 +16708,7 @@ function triggerJump() {
   }
   if (isRidingTransit()) return; // 버스 안에서는 점프 대신 시점 버튼을 쓴다
   if (currentErrand?.phase === "awaitingDialog") return;
+  if (onPlatformNow()) { showToast("🚉 승강장에서는 뛰거나 점프하지 않아요", 1800); return; }
   jumpFromMono = ridingRoof?.kind === "mono";
   jumping = true;
   jumpVelY = JUMP_VEL;
@@ -17412,6 +17420,12 @@ function updateMovement(dt) {
     return;
   }
   was3DMovementPaused = false;
+  if (platformWait) { // 역 모형을 다 받을 때까지 승강장 높이에서 기다린다(안 그러면 역 밑 땅으로 떨어진다)
+    const w = platformWait, sy = walkSurfaceAt(w.x, w.z, w.railY + 3.2 * WORLD_SCALE).y;
+    if (sy >= w.railY - 0.35 * WORLD_SCALE || (w.left -= dt) <= 0 || isRidingTransit() || flyMode) { platformWait = null; if (!isRidingTransit() && !flyMode) character.position.y = sy; }
+    else { character.position.set(w.x, w.railY + 1.6 * WORLD_SCALE, w.z); playAction("Idle_02"); return; }
+  }
+  if (royBoarding) { updateRoyBoarding(dt); return; }
   if (isRidingTransit()) return; // 버스·열차에 타고 있는 동안은 멈춰 선다(차량 위치를 그대로 따라간다) — 기다리는 중엔 자유롭게 움직일 수 있다
   const { forward: inputForward, right: inputRight, mag: inputMag } = getMoveInput();
   const moving = inputMag > 0.05;
@@ -17475,7 +17489,7 @@ function updateMovement(dt) {
     const len = Math.hypot(dx, dz) || 1;
     moveDirX = dx / len;
     moveDirZ = dz / len;
-    moveSpeed = (moveMode === "run" ? RUN_SPEED * royMoveBonus.run : WALK_SPEED * royMoveBonus.walk) * inputMag * (jumping ? JUMP_FORWARD_BOOST : 1);
+    moveSpeed = (moveMode === "run" && !onPlatformNow() ? RUN_SPEED * royMoveBonus.run : WALK_SPEED * royMoveBonus.walk) * inputMag * (jumping ? JUMP_FORWARD_BOOST : 1);
     if (royInWater && !jumping) moveSpeed *= moveMode === "run" ? 0.55 : 0.7; // 물속은 느리다
     // 아픈 친구를 부축하는 중엔 둘이 바짝 붙어 아주 천천히 걷는다(뛰지도 못한다)
     if (fallenFriend?.state === "escort" && !jumping) moveSpeed = Math.min(moveSpeed, WALK_SPEED * FALLEN_ESCORT_SPEED);
@@ -17597,6 +17611,7 @@ function updateMovement(dt) {
         nx = tx; nz = tz;
       }
     }
+    { const q = platformStep(curX, curZ, nx, nz, moveDirX, moveDirZ); if (!q) return; [nx, nz] = q; }
     character.position.x = nx;
     character.position.z = nz;
     character.rotation.y = Math.atan2(moveDirX, moveDirZ);
@@ -17666,7 +17681,7 @@ function updateMovement(dt) {
     const limp = fallenFriend?.state === "escort" && actions["Limping_Walk_inplace"];
     // 허리 높이 턱을 기어오르는 중에는 계단 오르기 동작(없으면 걷기)
     const climbing = royStairClimb && !limp && actions["Climb_Stairs"];
-    playAction(climbing ? "Climb_Stairs" : limp ? "Limping_Walk_inplace" : moveMode === "run" ? "Running" : "Walking");
+    playAction(climbing ? "Climb_Stairs" : limp ? "Limping_Walk_inplace" : moveMode === "run" && !onPlatformNow() ? "Running" : "Walking");
   } else if (animTestRoyPose && actions[animTestRoyPose]) {
     // 🎬 동작 테스트에서 고른 동작은 서 있는 동안 로이도 부른 사람들과 같이 한다
     playAction(animTestRoyPose);
