@@ -5903,6 +5903,158 @@
   "width": 236.298,
   "depth": 836.3
  },
+ "models/place_청구이편한세상101동.glb": {
+  "file": "img/skyview/place_청구이편한세상101동.webp",
+  "hash": "ed0a64cbfc",
+  "minX": -18.954,
+  "minZ": -15.549,
+  "width": 37.917,
+  "depth": 29.833
+ },
+ "models/place_청구이편한세상102동.glb": {
+  "file": "img/skyview/place_청구이편한세상102동.webp",
+  "hash": "35fd0ba09a",
+  "minX": -20.575,
+  "minZ": -19.591,
+  "width": 35.75,
+  "depth": 37.083
+ },
+ "models/place_청구이편한세상103동.glb": {
+  "file": "img/skyview/place_청구이편한세상103동.webp",
+  "hash": "7b104c2f30",
+  "minX": -16.251,
+  "minZ": -15.306,
+  "width": 31.083,
+  "depth": 30.667
+ },
+ "models/place_청구이편한세상104동.glb": {
+  "file": "img/skyview/place_청구이편한세상104동.webp",
+  "hash": "5d36345afc",
+  "minX": -17.416,
+  "minZ": -15.098,
+  "width": 34.75,
+  "depth": 27.833
+ },
+ "models/place_청구이편한세상105동.glb": {
+  "file": "img/skyview/place_청구이편한세상105동.webp",
+  "hash": "ad2acce4bb",
+  "minX": -19.339,
+  "minZ": -25.473,
+  "width": 38,
+  "depth": 51.25
+ },
+ "models/place_청구이편한세상106동.glb": {
+  "file": "img/skyview/place_청구이편한세상106동.webp",
+  "hash": "f0617dbc1b",
+  "minX": -19.946,
+  "minZ": -25.074,
+  "width": 38.583,
+  "depth": 50.667
+ },
+ "models/place_청구이편한세상107동.glb": {
+  "file": "img/skyview/place_청구이편한세상107동.webp",
+  "hash": "e15743b8bf",
+  "minX": -14.901,
+  "minZ": -10.867,
+  "width": 29.583,
+  "depth": 25.5
+ },
+ "models/place_청구이편한세상108동.glb": {
+  "file": "img/skyview/place_청구이편한세상108동.webp",
+  "hash": "4cfc9b3278",
+  "minX": -19.188,
+  "minZ": -25.698,
+  "width": 37.833,
+  "depth": 51.667
+ },
+ "models/place_청구이편한세상109동.glb": {
+  "file": "img/skyview/place_청구이편한세상109동.webp",
+  "hash": "abb216f1a5",
+  "minX": -19.268,
+  "minZ": -25.693,
+  "width": 38,
+  "depth": 51.667
+ },
+ "models/place_청구이편한세상110동.glb": {
+  "file": "img/skyview/place_청구이편한세상110동.webp",
+  "hash": "49128074e6",
+  "minX": -19.571,
+  "minZ": -23.753,
+  "width": 37.5,
+  "depth": 48.083
+ },
+ "models/place_청구이편한세상111동.glb": {
+  "file": "img/skyview/place_청구이편한세상111동.webp",
+  "hash": "6034b84e21",
+  "minX": -21.407,
+  "minZ": -14.862,
+  "width": 36.667,
+  "depth": 28.667
+ },
+ "models/place_청구이편한세상112동.glb": {
+  "file": "img/skyview/place_청구이편한세상112동.webp",
+  "hash": "07045ba954",
+  "minX": -25.51,
+  "minZ": -33.36,
+  "width": 46.333,
+  "depth": 59.333
+ },
+ "models/place_청구이편한세상113동.glb": {
+  "file": "img/skyview/place_청구이편한세상113동.webp",
+  "hash": "2e0429269e",
+  "minX": -23.673,
+  "minZ": -27.133,
+  "width": 43.583,
+  "depth": 46
+ },
+ "models/place_청구이편한세상114동.glb": {
+  "file": "img/skyview/place_청구이편한세상114동.webp",
+  "hash": "b48260ac5b",
+  "minX": -17.668,
+  "minZ": -20.444,
+  "width": 37.583,
+  "depth": 39.833
+ },
+ "models/place_청구이편한세상115동.glb": {
+  "file": "img/skyview/place_청구이편한세상115동.webp",
+  "hash": "c6f3ec768c",
+  "minX": -20.072,
+  "minZ": -17.544,
+  "width": 39.167,
+  "depth": 36.5
+ },
+ "models/place_청구이편한세상간판.glb": {
+  "file": "img/skyview/place_청구이편한세상간판.webp",
+  "hash": "86989d04e3",
+  "minX": -135.87,
+  "minZ": -148.581,
+  "width": 300.351,
+  "depth": 200.234
+ },
+ "models/place_청구이편한세상단지.glb": {
+  "file": "img/skyview/place_청구이편한세상단지.webp",
+  "hash": "9b722260a4",
+  "minX": -177.174,
+  "minZ": -178.035,
+  "width": 401.594,
+  "depth": 279.756
+ },
+ "models/place_청구이편한세상상가.glb": {
+  "file": "img/skyview/place_청구이편한세상상가.webp",
+  "hash": "1e45a567ef",
+  "minX": -32.627,
+  "minZ": -29.502,
+  "width": 61.75,
+  "depth": 58.75
+ },
+ "models/place_청구이편한세상정문.glb": {
+  "file": "img/skyview/place_청구이편한세상정문.webp",
+  "hash": "e83ffd6e7b",
+  "minX": -6.775,
+  "minZ": -12.248,
+  "width": 18.833,
+  "depth": 24.583
+ },
  "models/place_청량리역_4번출구.glb": {
   "file": "img/skyview/place_청량리역_4번출구.webp",
   "hash": "ada46526cd",
