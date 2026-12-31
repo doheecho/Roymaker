@@ -13318,7 +13318,7 @@ const PLATFORM_EDGE = 2.95; // 선로 가운데에서 이만큼(raw)까지만 �
 let platformWait = null; // 승강장으로 옮겨졌는데 역 모형이 아직 없을 때 { x, z, railY, left(초) }
 let royBoarding = null; // 문으로 걸어 들어가는 중 { tr, t, x0, z0, x1, z1, y }
 let errandTrainToastAt = 0;
-const onPlatformNow = () => !!currentPlatformInfo && !jumping && !isOnTrainRoof(); // 승강장에서는 지하역처럼 걷기만 한다
+const onPlatformNow = () => !!currentPlatformInfo && !jumping && !isOnTrainRoof(); // 승강장에서는 달리지 않고 걷는다(점프는 된다 — 열차 지붕으로 뛰어오르기)
 function playPlatformBell(dir) { // 지하 승강장과 같은 따르르릉
   ensureAudio();
   const f = dir > 0 ? 1180 : 1320;
@@ -13342,8 +13342,19 @@ function platformStep(curX, curZ, nx, nz, dirX, dirZ) {
         if (performance.now() > errandTrainToastAt) { errandTrainToastAt = performance.now() + 6000; showToast("🧺 심부름을 하는 동안에는 열차를 탈 수 없어요", 2200); }
       }
     }
-    if (l1 >= PLATFORM_EDGE || l1 >= d0) continue;
-    if (jumping && walkSurfaceAt(nx, nz, character.position.y).roofVeh) continue; // 열차 지붕으로 뛰어오르는 건 그대로
+    if (l1 >= PLATFORM_EDGE) continue;
+    if (jumping) { // 열차가 있고 발이 지붕 높이까지 올라왔으면 지붕으로 넘어가게 둔다(가장자리가 아니라 열차 안쪽 자리를 본다)
+      const m = (l1 - Math.min(l1, 1.8)) * sg * W;
+      if (walkSurfaceAt(nx - vx * m, nz - vz * m, character.position.y).roofVeh) {
+        if (l1 < 1.7 || d0 < 1.7) { // 열차 위에 들어섰으면 앞으로 나가는 힘을 빼서 지붕에 내려앉게 한다(안 그러면 반대편까지 날아간다)
+          jumpLaunchSpeed = 0;
+          const j = d0 < 1.7 ? 0.1 : Math.min(1, (d0 - 1.2) / Math.max(0.01, d0 - l1));
+          nx = curX + (nx - curX) * j; nz = curZ + (nz - curZ) * j;
+        }
+        return [nx, nz];
+      }
+    }
+    if (l1 >= d0) continue;
     const back = (Math.min(PLATFORM_EDGE, d0) - l1) * sg * W;
     nx += vx * back; nz += vz * back;
   }
@@ -16708,7 +16719,6 @@ function triggerJump() {
   }
   if (isRidingTransit()) return; // 버스 안에서는 점프 대신 시점 버튼을 쓴다
   if (currentErrand?.phase === "awaitingDialog") return;
-  if (onPlatformNow()) { showToast("🚉 승강장에서는 뛰거나 점프하지 않아요", 1800); return; }
   jumpFromMono = ridingRoof?.kind === "mono";
   jumping = true;
   jumpVelY = JUMP_VEL;
