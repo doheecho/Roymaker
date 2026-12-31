@@ -2241,10 +2241,31 @@ const pendingChoiceDismiss = {}; // dismissKey → 클릭 없이 지금 뜬 선�
 window.dismissChoicePrompt = function dismissChoicePrompt(key, value) {
   pendingChoiceDismiss[key]?.(value);
 };
+function ensureInFullscreenHost(el) {
+  if (!el) return;
+  const fs = document.fullscreenElement || document.webkitFullscreenElement;
+  if (fs && fs !== document.documentElement && fs !== document.body) {
+    if (!el._fsHomeParent && el.parentElement !== fs) el._fsHomeParent = el.parentElement;
+    if (el.parentElement !== fs) fs.appendChild(el);
+  } else if (el._fsHomeParent && el.parentElement !== el._fsHomeParent) {
+    el._fsHomeParent.appendChild(el);
+  }
+}
+window.ensureInFullscreenHost = ensureInFullscreenHost;
+["fullscreenchange", "webkitfullscreenchange"].forEach((ev) => {
+  document.addEventListener(ev, () => {
+    ["event-panel", "store-modal", "intro-panel", "scene-panel", "help-modal", "settings-modal", "slot-modal"].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el && (!el.hidden || el._fsHomeParent)) ensureInFullscreenHost(el);
+    });
+  });
+});
+
 function presentChoice(panelId, heading, options, { body = null, tone = null, speaker = null, speakerName = null, dismissKey = null, autoCloseMs = 0, autoCloseValue = null, instant = null } = {}) {
   if (typeof hideScene === "function") hideScene();
   return new Promise((resolve) => {
     const panel = document.getElementById("event-panel");
+    ensureInFullscreenHost(panel);
     const spec = speaker && typeof portraitSpec === "function" ? portraitSpec(speaker) : null;
     panel.className = `map-overlay-panel pm-dialog${spec ? "" : " no-portrait"}`;
     panel.dataset.tone = tone ?? "";
@@ -6673,6 +6694,7 @@ function openStoreModal(shop) {
 
   renderTabs();
   renderGrid();
+  ensureInFullscreenHost(modal);
   modal.hidden = false;
 
   return new Promise((resolve) => {

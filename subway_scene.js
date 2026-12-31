@@ -7,6 +7,7 @@
 
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 
 const TRAIN_ASSET_VER = "20261228a";
@@ -160,6 +161,9 @@ function makeStairsSignTexture(hasTransfer) {
 // ── 공유 로더 및 캐시 (씬을 여러 번 열고 닫아도 재사용) ──
 const gltfLoader = new GLTFLoader();
 gltfLoader.setMeshoptDecoder(MeshoptDecoder);
+const ktx2Loader = new KTX2Loader().setTranscoderPath("https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/basis/");
+gltfLoader.setKTX2Loader(ktx2Loader);
+let ktx2Detected = false;
 const trainGlbCache = new Map(); // glbKey -> Promise<THREE.Group>
 const charGlbCache = new Map(); // file -> Promise<gltf>
 
@@ -303,22 +307,39 @@ function loadIroiModel() {
   const animFile = "char_roy_rise1.glb";
   const loadOne = (f) => {
     if (!charGlbCache.has(f)) {
-      charGlbCache.set(f, gltfLoader.loadAsync(`models/${f}?v=${CHAR_ASSET_VER}`).catch(() => null));
+      charGlbCache.set(
+        f,
+        gltfLoader.loadAsync(`models/${f}?v=${CHAR_ASSET_VER}`).catch((err) => {
+          console.warn("지하철 이로이 캐릭터 GLB 로드 실패:", f, err);
+          charGlbCache.delete(f);
+          return null;
+        })
+      );
     }
     return charGlbCache.get(f);
   };
   return Promise.all([loadOne(file), loadOne(animFile)]).then(([charGltf, animGltf]) => {
-    if (!charGltf) return null;
-    // 다른 씬에서 이미 쓸 수 있으므로 복제 대신 새 인스턴스로 다시 읽지 않고, 필요 시 로드
-    return { charGltf, clips: (charGltf.animations?.length ? charGltf.animations : animGltf?.animations) || [] };
+    const picked = charGltf || animGltf;
+    if (!picked) return null;
+    return { charGltf: picked, clips: (picked.animations?.length ? picked.animations : animGltf?.animations) || [] };
   });
+}
+
+function syncSubwayOverlayHost(wrap) {
+  if (!wrap) return;
+  const fs = document.fullscreenElement || document.webkitFullscreenElement;
+  const host = fs && fs !== document.documentElement && fs !== document.body ? fs : document.body;
+  if (wrap.parentElement !== host) host.appendChild(wrap);
 }
 
 // ── 싱글턴 오버레이 컨테이너 + WebGLRenderer ──
 let singleton = null;
 
 function ensureOverlay() {
-  if (singleton) return singleton;
+  if (singleton) {
+    syncSubwayOverlayHost(singleton.wrap);
+    return singleton;
+  }
   const wrap = document.createElement("div");
   wrap.id = "subway-3d-overlay";
   wrap.className = "subway-3d-overlay";
@@ -359,13 +380,16 @@ function ensureOverlay() {
     </div>
     <div class="sw3-fade" hidden><span></span></div>
   `;
-  document.body.appendChild(wrap);
+  syncSubwayOverlayHost(wrap);
 
   const canvas = wrap.querySelector(".sw3-canvas");
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.08;
+  if (!ktx2Detected) {
+    try { ktx2Loader.detectSupport(renderer); ktx2Detected = true; } catch (err) { console.warn("지하철 씬 KTX2 지원 확인 실패:", err); }
+  }
 
   singleton = {
     wrap,
@@ -625,28 +649,37 @@ export function openUndergroundExperience(opts) {
 
     loadIroiModel().then((res) => {
       if (closed || !res || !res.charGltf) return;
-      // 글로브 씬에서 뼈대가 있는 캐릭터는 새로 파싱하지 않고 그대로 쓰되(서브 씬 전용 캐시), 위치 초기화
       const model = res.charGltf.scene;
-      // 스케일 맞춤 (~1.42m 키)
+      model.position.set(0, 0, 0);
+      model.rotation.set(0, 0, 0);
       model.scale.setScalar(1);
+      model.traverse((o) => {
+        if (o.isMesh) {
+          o.frustumCulled = false;
+          if (o.material && o.material.metalness != null && o.material.metalness > 0.4) o.material.metalness = 0.25;
+        }
+      });
+      model.updateMatrixWorld(true);
       const b = new THREE.Box3().setFromObject(model);
-      const h = Math.max(0.1, b.max.y - b.min.y);
-      const s = 1.42 / h;
+      const h = b.max.y - b.min.y;
+      const s = Number.isFinite(h) && h > 0.2 && h < 20 ? 1.44 / h : 0.9;
       model.scale.setScalar(s);
+      model.updateMatrixWorld(true);
       const b2 = new THREE.Box3().setFromObject(model);
-      model.position.set(0, -b2.min.y, 0);
+      const minY = Number.isFinite(b2.min.y) ? b2.min.y : 0;
+      model.position.set(0, -minY, 0);
       playerGroup.remove(playerMesh);
       playerMesh = model;
       playerGroup.add(playerMesh);
       if (res.clips.length) {
         playerMixer = new THREE.AnimationMixer(model);
         const findClip = (re) => res.clips.find((c) => re.test(c.name));
-        const ic = findClip(/idle/i) || res.clips[0];
-        const wc = findClip(/walk/i) || findClip(/run/i) || ic;
+        const ic = findClip(/^idle$/i) || findClip(/idle/i) || res.clips[0];
+        const wc = findClip(/^walking$/i) || findClip(/walk/i) || findClip(/run/i) || ic;
         idleAct = playerMixer.clipAction(ic);
         walkAct = playerMixer.clipAction(wc);
         activeAct = idleAct;
-        idleAct.play();
+        idleAct.reset().play();
       }
     });
 
@@ -997,11 +1030,10 @@ export function openUndergroundExperience(opts) {
       if (!H.openMapViewer) return;
       const st = H.getStation(curStationId);
       promptOpen = true;
-      const res = await H.openMapViewer(st.g);
+      await H.openMapViewer(st.g);
       promptOpen = false;
-      if (res && res.go != null && res.route) {
-        finish({ action: "fast-travel", fromGroupIndex: st.g, toGroupIndex: res.go, route: res.route, visitedStations, transfers: transferCount, totalMinutes });
-      }
+      syncSubwayOverlayHost(ui.wrap);
+      onResize();
     }
 
     // ── 열차 탑승 선택 → 터널 주행 시작 ──
@@ -1204,7 +1236,13 @@ export function openUndergroundExperience(opts) {
       camera.updateProjectionMatrix();
       ui.renderer.setSize(w, h, false);
     };
+    const onFsChange = () => {
+      syncSubwayOverlayHost(ui.wrap);
+      onResize();
+    };
     window.addEventListener("resize", onResize);
+    document.addEventListener("fullscreenchange", onFsChange);
+    document.addEventListener("webkitfullscreenchange", onFsChange);
 
     // ── 종료 정리 ──
     function finish(result) {
@@ -1214,6 +1252,8 @@ export function openUndergroundExperience(opts) {
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("keyup", onKeyUp);
       window.removeEventListener("resize", onResize);
+      document.removeEventListener("fullscreenchange", onFsChange);
+      document.removeEventListener("webkitfullscreenchange", onFsChange);
       ui.joystick.removeEventListener("pointerdown", onJoyDown);
       ui.joystick.removeEventListener("pointermove", updateJoy);
       ui.joystick.removeEventListener("pointerup", onJoyUp);
@@ -1505,6 +1545,7 @@ export function openUndergroundExperience(opts) {
     }
 
     // ── 시작 초기화 ──
+    syncSubwayOverlayHost(ui.wrap);
     ui.wrap.hidden = false;
     onResize();
     syncStationVisuals();

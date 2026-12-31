@@ -520,7 +520,9 @@ function subwaySelect(gi) {
   const arrive = (state.dayClock ?? 0) + (route?.minutes ?? 0);
   const late = arrive >= (typeof BEDTIME_MIN !== "undefined" ? BEDTIME_MIN : 22 * 60) - 10;
   let btn = "";
-  if (!route) btn = `<p class="sw-warn">이 역까지 가는 길을 찾지 못했어요.</p>`;
+  if (v.viewOnly) {
+    btn = `<p class="sw-meta" style="margin-top:6px">📍 <b>일반 이동 중</b> — 경로·환승역을 확인한 뒤 승강장에서 직접 열차를 타세요.</p><button type="button" class="sw-go sw-back-only">↩️ 승강장으로 돌아가기</button>`;
+  } else if (!route) btn = `<p class="sw-warn">이 역까지 가는 길을 찾지 못했어요.</p>`;
   else if (wallet < fare) btn = `<button type="button" class="sw-go" disabled>💰 용돈이 모자라요 (${fare}원)</button>`;
   else if (late) btn = `<button type="button" class="sw-go" disabled>🌙 너무 늦었어요</button>`;
   else btn = `<button type="button" class="sw-go">🚇 출발! (${fare}원)</button>`;
@@ -535,7 +537,9 @@ function subwaySelect(gi) {
     ${route ? `<ol class="sw-steps">${steps.map((s) => `<li class="${s.kind}"><i style="background:${subwayLineColor(s.line)}"></i><span>${s.text}</span>${s.sub ? `<small>${s.sub}</small>` : ""}</li>`).join("")}</ol>
     <p class="sw-meta">⏱️ 약 ${route.minutes}분 · 🔁 환승 ${route.legs.length - 1}번 · 도착 ${minutesToClock(Math.min(24 * 60 - 1, arrive))}</p>` : ""}
     ${btn}`;
-  const go = ui.info.querySelector(".sw-go:not([disabled])");
+  const backOnly = ui.info.querySelector(".sw-back-only");
+  if (backOnly) backOnly.addEventListener("click", () => v.resolve?.(null));
+  const go = !v.viewOnly ? ui.info.querySelector(".sw-go:not([disabled])") : null;
   if (go) go.addEventListener("click", () => v.resolve?.({ go: gi, route }));
 }
 
@@ -554,13 +558,15 @@ function subwayRenderQuick() {
 }
 
 // 노선도를 띄우고 고를 때까지 기다린다 → { go, route } | { legacy } | null
-function subwayChoose(fromG, virtual = false) {
+function subwayChoose(fromG, virtual = false, { viewOnly = false } = {}) {
   const ui = subwayEnsureUI();
-  SUBWAY.view = { x: 0, y: 0, w: 120, h: 80, fromG, sel: null, lastK: null, virtual };
+  SUBWAY.view = { x: 0, y: 0, w: 120, h: 80, fromG, sel: null, lastK: null, virtual, viewOnly: !!viewOnly };
   SUBWAY.groups.forEach((g) => g.el.classList.toggle("here", g.i === fromG));
   const fg = SUBWAY.groups[fromG];
   ui.here.innerHTML = `📍 지금: ${subwayLineBadges(fg)} <b>${fg.name}</b>`;
-  ui.info.innerHTML = '<p>노선도에서 <b>가고 싶은 역</b>을 눌러 보세요. 어느 역이든 내릴 수 있어요 — 🚪 표시 역은 진짜 출입구로, 나머지는 그 근처 길로 나와요. (끌어서 움직이고, 두 손가락·휠로 확대)</p>';
+  ui.info.innerHTML = viewOnly
+    ? '<p>🗺️ <b>노선도 보기</b> — 역을 누르면 현재 역에서 가는 경로·환승역·방면을 확인할 수 있어요. (확인 후 닫고 승강장에서 직접 열차를 타세요)</p>'
+    : '<p>노선도에서 <b>가고 싶은 역</b>을 눌러 보세요. 어느 역이든 내릴 수 있어요 — 🚪 표시 역은 진짜 출입구로, 나머지는 그 근처 길로 나와요. (끌어서 움직이고, 두 손가락·휠로 확대)</p>';
   subwayDrawRoute(null);
   subwayRenderQuick();
   subwayShow(true);
@@ -801,7 +807,7 @@ async function subwayRunFastTravel(fromGroup, virtual, prePicked = null) {
 let subwaySceneModPromise = null;
 function loadSubwaySceneModule() {
   if (!subwaySceneModPromise) {
-    subwaySceneModPromise = import("./subway_scene.js?v=20270215a").catch((err) => {
+    subwaySceneModPromise = import("./subway_scene.js?v=20270215b").catch((err) => {
       subwaySceneModPromise = null;
       throw err;
     });
@@ -850,11 +856,11 @@ async function subwayRunUndergroundSession({ startStationId, initialMode = "plat
         window.syncNeighborhoodClock?.(state.dayClock);
       },
       openMapViewer: async (fromGi) => {
-        const picked = await subwayChoose(fromGi, true);
+        await subwayChoose(fromGi, true, { viewOnly: true });
         subwayShow(false);
         // subwayShow(false)가 __pause3DRender를 풀므로 지하 씬 유지 중엔 다시 일시 정지
         window.__pause3DRender = true;
-        return picked;
+        return null;
       },
     },
   });

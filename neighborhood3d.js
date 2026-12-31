@@ -18101,7 +18101,18 @@ function showExitFullscreenBtnTemporarily() {
   }, 2500);
 }
 const sharedOverlayHomeParents = new Map();
-const SHARED_OVERLAY_IDS = ["event-panel", "intro-panel", "scene-panel"];
+const SHARED_OVERLAY_IDS = [
+  "event-panel",
+  "intro-panel",
+  "scene-panel",
+  "store-modal",
+  "subway-3d-overlay",
+  "subway-modal",
+  "help-modal",
+  "settings-modal",
+  "slot-modal",
+  "diary-overlay",
+];
 function syncEventPanelFullscreenParent(fs) {
   if (!wrapEl) return;
   for (const id of SHARED_OVERLAY_IDS) {
@@ -26214,6 +26225,7 @@ async function initNeighborhood3D() {
   fullscreenBtnEl = document.getElementById("neighborhood3d-fullscreen-btn");
   exitFullscreenBtnEl = document.getElementById("neighborhood3d-exit-fullscreen-btn");
   topZoneEl = document.getElementById("neighborhood3d-top-zone");
+  syncEventPanelFullscreenParent(isWrapFullscreen());
   if (!canvasEl || ready || loading) {
     resize();
     if (ready && !rafId) {
