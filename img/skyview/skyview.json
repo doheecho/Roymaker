@@ -3119,6 +3119,86 @@
   "width": 71.991,
   "depth": 255.97
  },
+ "models/place_동대문_간판.glb": {
+  "file": "img/skyview/place_동대문_간판.webp",
+  "hash": "49f6eefe51",
+  "minX": -392.181,
+  "minZ": -73.603,
+  "width": 675.764,
+  "depth": 367.799
+ },
+ "models/place_동대문_국립중앙의료원.glb": {
+  "file": "img/skyview/place_동대문_국립중앙의료원.webp",
+  "hash": "c6146f4d14",
+  "minX": -146.962,
+  "minZ": -80.095,
+  "width": 286.059,
+  "depth": 204.86
+ },
+ "models/place_동대문_굿모닝시티.glb": {
+  "file": "img/skyview/place_동대문_굿모닝시티.webp",
+  "hash": "ff15f10835",
+  "minX": -44.706,
+  "minZ": -57.759,
+  "width": 87.84,
+  "depth": 110.773
+ },
+ "models/place_동대문_두타몰밀리오레.glb": {
+  "file": "img/skyview/place_동대문_두타몰밀리오레.webp",
+  "hash": "7be0a69d66",
+  "minX": -46.938,
+  "minZ": -70.009,
+  "width": 99.499,
+  "depth": 157.232
+ },
+ "models/place_동대문_을지로43길상가.glb": {
+  "file": "img/skyview/place_동대문_을지로43길상가.webp",
+  "hash": "c0ccd77167",
+  "minX": -123.624,
+  "minZ": -100.731,
+  "width": 248.29,
+  "depth": 199.796
+ },
+ "models/place_동대문_패션타운광장.glb": {
+  "file": "img/skyview/place_동대문_패션타운광장.webp",
+  "hash": "37968194d8",
+  "minX": -86.203,
+  "minZ": -80.417,
+  "width": 220.603,
+  "depth": 171.197
+ },
+ "models/place_동대문_평화동화상가.glb": {
+  "file": "img/skyview/place_동대문_평화동화상가.webp",
+  "hash": "074b71cca5",
+  "minX": -368.886,
+  "minZ": -79.242,
+  "width": 677.202,
+  "depth": 173.709
+ },
+ "models/place_동대문_헬로apm.glb": {
+  "file": "img/skyview/place_동대문_헬로apm.webp",
+  "hash": "0bb937de8a",
+  "minX": -31.406,
+  "minZ": -39.478,
+  "width": 67.304,
+  "depth": 80.015
+ },
+ "models/place_동대문_현대시티아울렛.glb": {
+  "file": "img/skyview/place_동대문_현대시티아울렛.webp",
+  "hash": "ac3f9fe949",
+  "minX": -34.186,
+  "minZ": -31.293,
+  "width": 66.126,
+  "depth": 82.846
+ },
+ "models/place_동대문_훈련원공원방산.glb": {
+  "file": "img/skyview/place_동대문_훈련원공원방산.webp",
+  "hash": "b594cc1d37",
+  "minX": -138.99,
+  "minZ": -173.345,
+  "width": 315.088,
+  "depth": 320.513
+ },
  "models/place_동대문apm.glb": {
   "file": "img/skyview/place_동대문apm.webp",
   "hash": "86413b04d5",
