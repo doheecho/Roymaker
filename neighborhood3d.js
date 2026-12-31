@@ -27,7 +27,7 @@ import { createWalkCollision } from "./walk_collision.js?v=20270105b";
 import { createGlbSurface } from "./glb_surface.js?v=20270105b";
 import { buildAptComplexes, getLowAptKit } from "./apt_complexes.js?v=20270119a";
 import * as RAIL from "./railway.js?v=20270204a";
-import { createTrainSystem, TRAIN_MODEL_SCALE } from "./trains.js?v=20270204a";
+import { createTrainSystem, TRAIN_MODEL_SCALE } from "./trains.js?v=20270215a";
 import { createMonorail } from "./monorail3d.js?v=20270135a"; // 🚝 대현산배수지공원 모노레일
 import { createRailCrossingSystem } from "./rail_crossings.js?v=20270119a";
 import { placeWalks } from "./glb_walks.js?v=20270201c";
@@ -963,6 +963,7 @@ async function buildStaticScene() {
     },
     onTrainStopArrive: handleTrainStopArrive,
     onTrainDepart: handleTrainDepart,
+    onRiddenTrainEnterTunnel: handleTrainEnterTunnel,
   });
   timeListeners.push((_h, night) => trainSystem?.setNight(night));
   monorail = createMonorail({ THREE, scene, gltfLoader, W: WORLD_SCALE, version: ASSET_VERSION + "b", bodyR: 0.18 * WORLD_SCALE });
@@ -13474,6 +13475,105 @@ function disembarkTrain(train) {
   }
   syncFlyControls();
 }
+// ── 🚇 지상 3D 열차 ↔ 지하 터널·승강장 심리스 연동 ──
+function handleTrainEnterTunnel(tr, info) {
+  if (!window.enterSubwayTunnelFromSurface || trainFlowState?.phase !== "riding" || trainFlowState.train !== tr) return false;
+  const key = tr?.preset?.key || "";
+  const tan = info?.tan || { x: 0, z: 0 };
+  const lastName = info?.lastStop?.name || "";
+  let portal = null;
+  if (key === "line3") {
+    portal = tan.z < 0
+      ? { line: "3호선", fromName: "옥수", nextName: "금호" }
+      : { line: "3호선", fromName: "옥수", nextName: "압구정" };
+  } else if (key === "line1" || key === "line1k" || key === "line1x" || key === "line1kx") {
+    portal = tan.z < 0
+      ? { line: "1호선", fromName: "서울역", nextName: "시청" }
+      : { line: "1호선", fromName: "용산", nextName: "노량진" };
+  } else if (key === "gj") {
+    if (lastName === "용산역" || tan.x < -0.25) {
+      portal = { line: "경의·중앙선", fromName: "용산", nextName: "효창공원앞" };
+    } else if (lastName === "청량리역" || tan.z < -0.25) {
+      portal = { line: "경의·중앙선", fromName: "청량리", nextName: "회기" };
+    }
+  } else if (key === "suin") {
+    if (tan.z > 0) portal = { line: "수인·분당선", fromName: "왕십리", nextName: "서울숲" };
+  }
+  if (!portal) return false;
+
+  // 캐릭터를 선로에 떨어뜨리지 않고 탑승 상태만 조용히 해제한 뒤 지하 터널로 넘긴다
+  stopBusAnnouncement();
+  lastAnnouncedStopKey = null;
+  if (trainFlowState?.alightPromptOpen) {
+    trainFlowState.alightPromptOpen = false;
+    window.dismissChoicePrompt?.("trainAlight", "closed");
+  }
+  if (trainSystem) {
+    trainSystem.holdTrainForAlight(tr, false);
+    trainSystem.setTrainRidden(tr, false, false);
+  }
+  trainFlowState = null;
+  trainPromptBusy = false;
+  ridingBusLastHeading = null;
+  ridingBusSmoothedGroundY = null;
+  if (character) character.visible = true;
+  if (busStopBtnEl) {
+    busStopBtnEl.innerHTML = "🚏<br>BUS STOP";
+    busStopBtnEl.hidden = true;
+  }
+  hideBusLed();
+  showBusViewButtons(false);
+  busViewMode = "sky";
+  if (preBusCam) {
+    camPitch = preBusCam.pitch;
+    camDistance = preBusCam.distance;
+    preBusCam = null;
+  }
+  syncFlyControls();
+
+  Promise.resolve().then(() => {
+    window.enterSubwayTunnelFromSurface?.(portal);
+  });
+  return true;
+}
+window.enterSurfaceTrainFromSubway = function enterSurfaceTrainFromSubway(res) {
+  if (!trainSystem || !res?.portalInfo) return false;
+  const tr = trainSystem.prepareSurfaceTrainFromPortal(res.portalInfo);
+  if (!tr) return false;
+  window.boardTrainNow?.(tr);
+  const pose = trainSystem.getTrainLeadPose(tr);
+  if (pose && character) {
+    const rawRideY = pose.y + 0.16;
+    character.position.set(pose.x, rawRideY, pose.z);
+    character.rotation.y = pose.yaw;
+    camYaw = pose.yaw;
+    ridingBusLastHeading = pose.yaw;
+    ridingBusSmoothedGroundY = rawRideY;
+  }
+  return true;
+};
+window.teleport3DToSurfacePlatform = function teleport3DToSurfacePlatform(target) {
+  if (!trainSystem || !character || !target) return false;
+  const spot = trainSystem.getSurfacePlatformSpot(target);
+  if (!spot) return false;
+  if (flyMode) setFlyMode(false, { silent: true });
+  ridingRoof = null;
+  if (trainFlowState?.phase === "riding" && trainFlowState.train) disembarkTrain(trainFlowState.train);
+  if (busFlowState?.phase === "waiting" && window.onBusArrival) window.onBusArrival({ cancelled: true });
+  busFlowState = null;
+  const surf = walkSurfaceAt(spot.wx, spot.wz, spot.railY + 3.2 * WORLD_SCALE);
+  const minPlatformY = spot.railY + 0.85 * WORLD_SCALE;
+  const y = surf && surf.y >= spot.railY - 0.35 * WORLD_SCALE ? surf.y : minPlatformY;
+  character.visible = true;
+  character.position.set(spot.wx, y, spot.wz);
+  character.rotation.y = Math.atan2(spot.outX, spot.outZ) || 0;
+  camYaw = character.rotation.y;
+  royCross = null;
+  for (const zn of [...buildRemoteGateZones(), ...subwayStops3D.values()]) {
+    if (Math.hypot(spot.wx - zn.x, spot.wz - zn.z) <= zn.exitR) suppressedRemoteGates.add(zn.key);
+  }
+  return true;
+};
 function updateTrainRide(dt) {
   if (trainFlowState?.phase !== "riding" || !trainFlowState.train || !trainSystem || !character) return;
   const tr = trainFlowState.train;

@@ -699,6 +699,253 @@ async function subwayRideScreen(route, fromG, toG) {
   ui.m.classList.remove("riding");
 }
 
+// ── 롤백 / 구버전 호환 스위치 (?legacySubway=1 또는 localStorage.roymaker_legacy_subway="1") ──
+function subwayUseLegacyMode() {
+  try {
+    if (new URLSearchParams(location.search).get("legacySubway") === "1") return true;
+    if (localStorage.getItem("roymaker_legacy_subway") === "1") return true;
+  } catch (_) {}
+  return false;
+}
+window.setLegacySubwayMode = function setLegacySubwayMode(on) {
+  try {
+    if (on) localStorage.setItem("roymaker_legacy_subway", "1");
+    else localStorage.removeItem("roymaker_legacy_subway");
+  } catch (_) {}
+  window.show3DToast?.(on ? "🚇 지하철 시스템을 기존(빠른 이동 전용) 모드로 되돌렸어요." : "🚇 지하철 일반 이동(지하 역사·터널) 모드를 켰어요.", 3200);
+};
+
+// ── ☀️ 3D 지상 맵에 실제 선로·승강장이 구현된 지상역 및 지하↔지상 포털 테이블 ──
+const SUBWAY_SURFACE_LINES = {
+  "3호선": { presetKey: "line3", stations: new Set(["옥수"]) },
+  "경의·중앙선": { presetKey: "gj", stations: new Set(["용산", "이촌", "서빙고", "한남", "옥수", "응봉", "왕십리", "청량리"]) },
+  "1호선": { presetKey: "line1", stations: new Set(["서울역", "남영", "용산"]) },
+  "수인·분당선": { presetKey: "suin", stations: new Set(["왕십리", "청량리"]) },
+};
+function subwayIsSurfaceStation(line, stationName) {
+  const rec = SUBWAY_SURFACE_LINES[line];
+  return !!(rec && rec.stations.has(stationName));
+}
+function subwayGetSurfaceTransferTarget(stationName, line) {
+  if (!subwayIsSurfaceStation(line, stationName)) return null;
+  const rec = SUBWAY_SURFACE_LINES[line];
+  return {
+    line,
+    presetKey: rec.presetKey,
+    stationName: stationName.endsWith("역") ? stationName : `${stationName}역`,
+  };
+}
+function subwayGetSurfacePortal(fromId, toId, dir) {
+  const fromSt = SUBWAY.byId[fromId], toSt = SUBWAY.byId[toId];
+  if (!fromSt || !toSt || fromSt.line !== toSt.line) return null;
+  if (subwayIsSurfaceStation(fromSt.line, fromSt.name)) return null;
+  if (!subwayIsSurfaceStation(toSt.line, toSt.name)) return null;
+  const rec = SUBWAY_SURFACE_LINES[toSt.line];
+  // 3D 지상 코리더에서 어느 방향 끝(터널 출구)으로 진입하는지 지정
+  const key = `${toSt.line}:${fromSt.name}->${toSt.name}`;
+  const approachMap = {
+    "3호선:금호->옥수": { approachFrom: "north", targetStation: "옥수역" },
+    "3호선:압구정->옥수": { approachFrom: "south", targetStation: "옥수역" },
+    "1호선:시청->서울역": { approachFrom: "north", targetStation: "서울역" },
+    "1호선:노량진->용산": { approachFrom: "south", targetStation: "용산역" },
+    "경의·중앙선:효창공원앞->용산": { approachFrom: "west", targetStation: "용산역" },
+    "경의·중앙선:회기->청량리": { approachFrom: "north", targetStation: "청량리역" },
+    "수인·분당선:서울숲->왕십리": { approachFrom: "south", targetStation: "왕십리역" },
+  };
+  const ap = approachMap[key] || { approachFrom: dir === "next" ? "north" : "south", targetStation: toSt.name.endsWith("역") ? toSt.name : `${toSt.name}역` };
+  return { line: toSt.line, presetKey: rec.presetKey, ...ap };
+}
+
+function subwayLandAtGroup(toG) {
+  const exits = subwayExitsOf(toG);
+  if (exits.length) {
+    const ex = exits[Math.floor(Math.random() * exits.length)];
+    window.teleport3DToPlace?.(ex.placeId);
+    return `🚇 ${toG.name}역 ${ex.label || "출입구"}로 나왔다!`;
+  }
+  const r = window.teleport3DToLatLng?.(toG.lat, toG.lon, toG.key, `🚇 ${toG.name}역`);
+  return r?.outside
+    ? `🗺️ ${toG.name}역은 지도 밖이라 그쪽 끝에 내렸어요 (역까지 약 ${subwayKm(r.offM)}). 🚇 표지판에서 다시 탈 수 있어요`
+    : `🚇 ${toG.name}역 근처로 나왔다! 🚇 표지판에서 다시 탈 수 있어요`;
+}
+
+// 기존 빠른 이동 흐름 (노선도에서 도착역 선택 → 이로이 얼굴 이동 → 즉시 도착)
+async function subwayRunFastTravel(fromGroup, virtual, prePicked = null) {
+  const pick = prePicked || await subwayChoose(fromGroup.i, virtual);
+  if (!pick || pick.legacy) {
+    subwayShow(false);
+    return pick?.legacy ? "legacy" : null;
+  }
+  const fare = typeof SUBWAY_FARE !== "undefined" ? SUBWAY_FARE : 450;
+  const toG = SUBWAY.groups[pick.go];
+  if (!prePicked) {
+    state.character.wallet = Math.max(0, state.character.wallet - fare);
+    renderStats(state.character);
+  }
+  await subwayRideScreen(pick.route, fromGroup.i, pick.go);
+  state.dayClock = Math.min(BEDTIME_MIN, state.dayClock + pick.route.minutes);
+  const toast = subwayLandAtGroup(toG);
+  window.syncNeighborhoodClock?.(state.dayClock);
+  subwayShow(false);
+  const S = SUBWAY.byId, L = pick.route.legs;
+  const how = subwayRouteText(pick.route).map((s) => s.text).join(" → ");
+  logLine(`${minutesToClock(state.dayClock)} 🚇 ${how} (요금 ${fare}원 · ${pick.route.minutes}분)`);
+  if (typeof diary === "function") diary(`지하철을 타고 ${josa(fromGroup.name, "에서/에서")} ${toG.name}역까지 갔다${L.length > 1 ? ` (${S[L[1].fromId].name}에서 갈아탔다)` : ""}.`);
+  window.show3DToast?.(toast, 4200);
+  renderStats(state.character);
+  saveGame();
+  return null;
+}
+
+// 일반 이동(지하 공통 역사 + 양방향 열차 도착/탑승 + 터널 주행 + 환승 + 지상 전환) 실행기
+let subwaySceneModPromise = null;
+function loadSubwaySceneModule() {
+  if (!subwaySceneModPromise) {
+    subwaySceneModPromise = import("./subway_scene.js?v=20270215a").catch((err) => {
+      subwaySceneModPromise = null;
+      throw err;
+    });
+  }
+  return subwaySceneModPromise;
+}
+
+async function subwayRunUndergroundSession({ startStationId, initialMode = "platform", initialDir = "next", initialNextId = null, startName = "", chargeFare = true }) {
+  const fare = typeof SUBWAY_FARE !== "undefined" ? SUBWAY_FARE : 450;
+  if (chargeFare) {
+    state.character.wallet = Math.max(0, state.character.wallet - fare);
+    renderStats(state.character);
+  }
+  window.__pause3DRender = true;
+  let mod;
+  try {
+    mod = await loadSubwaySceneModule();
+  } catch (err) {
+    console.warn("subway_scene.js 로드 실패 — 빠른 이동으로 자동 전환합니다", err);
+    window.__pause3DRender = false;
+    const st = SUBWAY.byId[startStationId];
+    const g = st ? SUBWAY.groups[st.g] : null;
+    if (g) return subwayRunFastTravel(g, false);
+    return null;
+  }
+
+  const res = await mod.openUndergroundExperience({
+    startStationId,
+    initialMode,
+    initialDir,
+    initialNextId,
+    helpers: {
+      getStation: (id) => SUBWAY.byId[id] || null,
+      getGroup: (gi) => SUBWAY.groups[gi] || null,
+      getLineColor: subwayLineColor,
+      getLineShort: subwayLineShort,
+      getToward: subwayToward,
+      getHopMin: subwayHopMin,
+      getClockText: () => (typeof minutesToClock === "function" ? minutesToClock(state.dayClock) : ""),
+      isSurfaceStation: subwayIsSurfaceStation,
+      getSurfacePortal: subwayGetSurfacePortal,
+      getSurfaceTransferTarget: subwayGetSurfaceTransferTarget,
+      onAdvanceClock: (mins) => {
+        if (!mins) return;
+        state.dayClock = Math.min(BEDTIME_MIN, state.dayClock + mins);
+        window.syncNeighborhoodClock?.(state.dayClock);
+      },
+      openMapViewer: async (fromGi) => {
+        const picked = await subwayChoose(fromGi, true);
+        subwayShow(false);
+        // subwayShow(false)가 __pause3DRender를 풀므로 지하 씬 유지 중엔 다시 일시 정지
+        window.__pause3DRender = true;
+        return picked;
+      },
+    },
+  });
+
+  if (!res) return null;
+  window.__pause3DRender = false;
+
+  if (res.action === "fast-travel" && res.route && res.toGroupIndex != null) {
+    const fg = SUBWAY.groups[res.fromGroupIndex];
+    return subwayRunFastTravel(fg, true, { go: res.toGroupIndex, route: res.route });
+  }
+
+  if (res.action === "surface-ride") {
+    const ok = window.enterSurfaceTrainFromSubway?.(res);
+    const routeTxt = (res.visitedStations || []).join(" → ") + (res.toName ? ` → ${res.toName}(지상)` : "");
+    logLine(`${minutesToClock(state.dayClock)} 🚇 지하철 지상 진입: ${res.line} ${res.fromName} → ${res.toName}역`);
+    renderStats(state.character);
+    saveGame();
+    if (!ok) {
+      // 혹시 3D 지상 선로 매칭에 실패하면 해당 지상역 출구로 안전하게 하차
+      const toSt = SUBWAY.byId[res.toStationId];
+      const toG = toSt ? SUBWAY.groups[toSt.g] : null;
+      if (toG) {
+        const t = subwayLandAtGroup(toG);
+        window.show3DToast?.(t, 4000);
+      }
+    } else {
+      window.show3DToast?.(`☀️ ${res.line} 지상 구간(${res.toName}역 방면)으로 올라왔어요!`, 4200);
+    }
+    return null;
+  }
+
+  if (res.action === "surface-transfer") {
+    const ok = window.teleport3DToSurfacePlatform?.(res.surfaceTarget);
+    if (!ok) {
+      const toG = SUBWAY.groups[res.groupIndex];
+      if (toG) subwayLandAtGroup(toG);
+    }
+    window.syncNeighborhoodClock?.(state.dayClock);
+    logLine(`${minutesToClock(state.dayClock)} 🔁 ${res.stationName}역 ${res.line} 지상 승강장으로 환승`);
+    window.show3DToast?.(`☀️ ${res.stationName}역 ${res.line} 지상 승강장에 도착했어요! 열차를 기다려 탈 수 있어요`, 4200);
+    renderStats(state.character);
+    saveGame();
+    return null;
+  }
+
+  // 기본: 계단으로 지상에 나옴
+  const endG = SUBWAY.groups[res.groupIndex];
+  const toast = endG ? subwayLandAtGroup(endG) : "🚇 역 밖으로 나왔다!";
+  window.syncNeighborhoodClock?.(state.dayClock);
+  const pathStr = (res.visitedStations || []).join(" → ");
+  if (res.visitedStations && res.visitedStations.length > 1) {
+    logLine(`${minutesToClock(state.dayClock)} 🚇 일반 이동: ${pathStr} (${res.totalMinutes || 0}분)`);
+    if (typeof diary === "function" && endG) {
+      diary(`지하철을 직접 타고 ${josa(startName || res.visitedStations[0], "에서/에서")} ${endG.name}역까지 다녀왔다${res.transfers ? ` (환승 ${res.transfers}회)` : ""}.`);
+    }
+  }
+  window.show3DToast?.(toast, 4000);
+  renderStats(state.character);
+  saveGame();
+  return null;
+}
+
+// 지상 3D 열차를 탄 상태로 터널 입구에 진입했을 때 neighborhood3d.js가 호출
+window.enterSubwayTunnelFromSurface = async function enterSubwayTunnelFromSurface(info) {
+  await SUBWAY.ready;
+  if (!info || !state.character || state.worldBusy || state.dayRunning || subwayUseLegacyMode()) return false;
+  const fromSt = Object.values(SUBWAY.byId).find((s) => s.line === info.line && s.name === info.fromName);
+  const nextSt = Object.values(SUBWAY.byId).find((s) => s.line === info.line && s.name === info.nextName);
+  if (!fromSt || !nextSt) return false;
+  const dir = fromSt.next.includes(nextSt.id) ? "next" : fromSt.prev.includes(nextSt.id) ? "prev" : null;
+  if (!dir) return false;
+  state.worldBusy = true;
+  try {
+    await subwayRunUndergroundSession({
+      startStationId: fromSt.id,
+      initialMode: "tunnel",
+      initialDir: dir,
+      initialNextId: nextSt.id,
+      startName: fromSt.name,
+      chargeFare: false,
+    });
+    return true;
+  } finally {
+    if (SUBWAY.ui && !SUBWAY.ui.m.hidden) subwayShow(false);
+    window.__pause3DRender = false;
+    state.worldBusy = false;
+    if (typeof renderHomeHub === "function") renderHomeHub();
+  }
+};
+
 // main.js on3DRemoteGate가 부른다. "legacy"를 돌려주면 예전 행선지 목록을 이어서 띄운다.
 window.openSubwayGate = async function openSubwayGate(placeId) {
   await SUBWAY.ready;
@@ -712,49 +959,82 @@ window.openSubwayGate = async function openSubwayGate(placeId) {
   if (!state.character || state.worldBusy || state.dayRunning || window.isErrandActive?.()) return null;
   if (typeof ensureTodayInitialized === "function") ensureTodayInitialized();
   state.worldBusy = true;
-  let pick;
   try {
-    // 먼저 "○○역(5호선)에 들어간다" — 들어간다 / 그냥 지나간다
     const lineTxt = fromGroup.lines.map((l) => (/^\d/.test(l) ? l : l.replace("·", ""))).join("·");
-    const enter = await presentChoice("event-panel", `🚇 ${fromGroup.name}역 (${lineTxt})`, [
-      { label: "🚇 들어간다", value: true },
+
+    // 롤백(구버전) 플래그가 켜져 있으면 기존 메뉴 그대로 동작
+    if (subwayUseLegacyMode()) {
+      const enter = await presentChoice("event-panel", `🚇 ${fromGroup.name}역 (${lineTxt})`, [
+        { label: "🚇 들어간다", value: true },
+        { label: "🚶 그냥 지나간다", value: false },
+      ], { body: `${fromGroup.name}역(${lineTxt})에 들어간다.` });
+      if (!enter) return null;
+      return await subwayRunFastTravel(fromGroup, virtual);
+    }
+
+    // 새 메뉴: 일반 이동(지하 역사/열차 체험) vs 빠른 이동(기존 노선도 바로 이동)
+    const modePick = await presentChoice("event-panel", `🚇 ${fromGroup.name}역 (${lineTxt})`, [
+      { label: "🚇 일반 이동 (지하 승강장·열차 직접 타기)", value: "normal" },
+      { label: "⚡ 빠른 이동 (노선도로 바로 이동)", value: "fast" },
       { label: "🚶 그냥 지나간다", value: false },
-    ], { body: `${fromGroup.name}역(${lineTxt})에 들어간다.` });
-    if (!enter) return null;
-    pick = await subwayChoose(fromGroup.i, virtual);
-    if (!pick || pick.legacy) {
-      subwayShow(false);
-      return pick?.legacy ? "legacy" : null;
+    ], { body: `${fromGroup.name}역(${lineTxt})에 들어간다. 어떻게 이동할까?` });
+    if (!modePick) return null;
+    if (modePick === "fast") {
+      return await subwayRunFastTravel(fromGroup, virtual);
     }
+
+    // 일반 이동: 출입구의 노선이 정해져 있으면 그 노선으로, 여러 노선이면 승강장 선택
     const fare = typeof SUBWAY_FARE !== "undefined" ? SUBWAY_FARE : 450;
-    const toG = SUBWAY.groups[pick.go];
-    state.character.wallet = Math.max(0, state.character.wallet - fare);
-    renderStats(state.character);
-    await subwayRideScreen(pick.route, fromGroup.i, pick.go);
-    state.dayClock = Math.min(BEDTIME_MIN, state.dayClock + pick.route.minutes);
-    const exits = subwayExitsOf(toG);
-    let toast;
-    if (exits.length) {
-      const ex = exits[Math.floor(Math.random() * exits.length)];
-      window.teleport3DToPlace?.(ex.placeId);
-      toast = `🚇 ${toG.name}역 ${ex.label || "출입구"}로 나왔다!`;
-    } else {
-      // 지도에 출입구가 없는 역: 위도·경도로 내리고, 다시 탈 수 있게 임시 입구를 세운다
-      const r = window.teleport3DToLatLng?.(toG.lat, toG.lon, toG.key, `🚇 ${toG.name}역`);
-      toast = r?.outside
-        ? `🗺️ ${toG.name}역은 지도 밖이라 그쪽 끝에 내렸어요 (역까지 약 ${subwayKm(r.offM)}). 🚇 표지판에서 다시 탈 수 있어요`
-        : `🚇 ${toG.name}역 근처로 나왔다! 🚇 표지판에서 다시 탈 수 있어요`;
+    if ((state.character?.wallet ?? 0) < fare) {
+      window.show3DToast?.(`💰 용돈이 모자라요 (지하철 요금 ${fare}원)`, 3200);
+      return null;
     }
-    window.syncNeighborhoodClock?.(state.dayClock);
-    subwayShow(false);
-    const S = SUBWAY.byId, L = pick.route.legs;
-    const how = subwayRouteText(pick.route).map((s) => s.text).join(" → ");
-    logLine(`${minutesToClock(state.dayClock)} 🚇 ${how} (요금 ${fare}원 · ${pick.route.minutes}분)`);
-    if (typeof diary === "function") diary(`지하철을 타고 ${josa(fromGroup.name, "에서/에서")} ${toG.name}역까지 갔다${L.length > 1 ? ` (${S[L[1].fromId].name}에서 갈아탔다)` : ""}.`);
-    window.show3DToast?.(toast, 4200);
-    renderStats(state.character);
-    saveGame();
-    return null;
+    const placeMeta = !virtual && Array.isArray(window.__subwayPlaces3D)
+      ? window.__subwayPlaces3D.find((p) => p.placeId === placeId)
+      : null;
+    let startId = null;
+    if (placeMeta?.line) {
+      const normLine = placeMeta.line.replace("경의중앙선", "경의·중앙선").replace("수인분당선", "수인·분당선");
+      startId = fromGroup.ids.find((id) => SUBWAY.byId[id]?.line === normLine) || null;
+    }
+    if (!startId && fromGroup.lines.length > 1) {
+      const lineOpts = fromGroup.lines.map((l) => {
+        const surf = subwayGetSurfaceTransferTarget(fromGroup.name, l);
+        return {
+          label: surf ? `☀️ ${l} (지상 승강장)` : `🚇 ${l} 승강장`,
+          value: l,
+        };
+      });
+      lineOpts.push({ label: "🚶 돌아가기", value: null });
+      const chosenLine = await presentChoice("event-panel", `🚇 ${fromGroup.name}역 — 어느 노선을 탈까?`, lineOpts);
+      if (!chosenLine) return null;
+      const surfTarget = subwayGetSurfaceTransferTarget(fromGroup.name, chosenLine);
+      if (surfTarget) {
+        const ok = window.teleport3DToSurfacePlatform?.(surfTarget);
+        if (ok) {
+          window.show3DToast?.(`☀️ ${fromGroup.name}역 ${chosenLine} 지상 승강장으로 이동했어요!`, 3600);
+          return null;
+        }
+      }
+      startId = fromGroup.ids.find((id) => SUBWAY.byId[id]?.line === chosenLine) || fromGroup.ids[0];
+    } else if (!startId) {
+      startId = fromGroup.ids[0];
+    }
+
+    // 선택한 역 자체가 3D 지상역 단일 노선(예: 응봉역·한남역·남영역·서빙고역)이면 바로 지상 승강장으로!
+    const chosenSt = SUBWAY.byId[startId];
+    const singleSurf = chosenSt ? subwayGetSurfaceTransferTarget(chosenSt.name, chosenSt.line) : null;
+    if (singleSurf && window.teleport3DToSurfacePlatform?.(singleSurf)) {
+      window.show3DToast?.(`☀️ ${chosenSt.name}역 ${chosenSt.line} 지상 승강장으로 이동했어요! 열차를 기다려 탈 수 있어요`, 3800);
+      return null;
+    }
+
+    return await subwayRunUndergroundSession({
+      startStationId: startId,
+      initialMode: "platform",
+      startName: fromGroup.name,
+      chargeFare: true,
+    });
   } finally {
     if (SUBWAY.ui && !SUBWAY.ui.m.hidden) subwayShow(false);
     window.__pause3DRender = false;

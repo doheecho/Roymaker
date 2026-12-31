@@ -657,6 +657,7 @@ export function createTrainSystem({
   probePlatformY = null, // (rawX, rawZ, railY) => rawPlatformY | null
   onTrainStopArrive = null, // (train, stop, doorSide) => void
   onTrainDepart = null, // (train, prevStop, nextInfo) => void
+  onRiddenTrainEnterTunnel = null, // (train, info) => boolean
 }) {
   const corridors = buildPolylinesAndStitch(railPlans, anchors, places, simpleStations);
   if (!corridors.length || !gltfLoader) {
@@ -672,6 +673,8 @@ export function createTrainSystem({
       getTrainLeadPose() { return null; },
       getNextStopInfo() { return null; },
       getDisembarkPoint() { return null; },
+      prepareSurfaceTrainFromPortal() { return null; },
+      getSurfacePlatformSpot() { return null; },
       setTrainRidden() {},
       holdTrainForBoard() {},
       declineTrainBoard() {},
@@ -1306,6 +1309,21 @@ export function createTrainSystem({
         if (!prevStop || Math.abs(tr.s - prevStop.s) > 40) tr.lastStopIdx = -1;
       }
 
+      // 🚇 탑승 중인 지상 열차가 선로 끝(터널 입구)에 도달하면 지하 터널 주행으로 자연스럽게 전환
+      if (tr.ridden && onRiddenTrainEnterTunnel) {
+        const hitEnd = (tr.dir > 0 && tr.s > cor.total + 18 && !cor.termEnd) || (tr.dir < 0 && tr.s < -18 && !cor.termStart);
+        if (hitEnd) {
+          const clampS = Math.max(0, Math.min(cor.total, tr.s));
+          const tan = corridorTangentAt(cor, clampS, tr.dir);
+          // 진행 방향 기준 가장 마지막에 지난 실물 역
+          const realStops = cor.stops.filter((st) => !st.virtual && stopsAt(preset.key, st));
+          const lastSt = tr.dir > 0 ? realStops[realStops.length - 1] : realStops[0];
+          if (onRiddenTrainEnterTunnel(tr, { cor, dir: tr.dir, tan, lastStop: lastSt || null })) {
+            return;
+          }
+        }
+      }
+
       if (tr.mode === "branch" && tr.s > cor.total + margin) { swapToMate(tr, -margin); tr.committed = false; return; }
       if (tr.ridden && tr.mode === "loop" && cor.turnStop && cor.mate) { // 타고 있는 KTX·ITX도 선로 끝에서 건너편으로 돌아온다
         const far = cor.turnStop.s > cor.total / 2;
@@ -1673,6 +1691,106 @@ export function createTrainSystem({
     if (hold) tr.dwell = Math.max(tr.dwell, 1.5);
   }
 
+  function presetMatchesPortal(trKey, reqKey) {
+    if (!reqKey) return true;
+    if (trKey === reqKey) return true;
+    if (reqKey === "line1" && (trKey === "line1" || trKey === "line1k")) return true;
+    return false;
+  }
+
+  // ── 🚇 지하 터널에서 지상 구간으로 올라올 때: 해당 노선·방향 지상 열차를 터널 출구 직전에 준비 ──
+  function prepareSurfaceTrainFromPortal({ presetKey, targetStation, approachFrom = "north" } = {}) {
+    if (!targetStation) return null;
+    const wantVec = approachFrom === "north" ? { x: 0, z: 1 }
+      : approachFrom === "south" ? { x: 0, z: -1 }
+      : approachFrom === "west" ? { x: 1, z: 0 }
+      : { x: -1, z: 0 };
+
+    let best = null;
+    let bestScore = -Infinity;
+    for (const tr of trains) {
+      if (tr.mode === "parked") continue;
+      if (!presetMatchesPortal(tr.preset.key, presetKey)) continue;
+      const st = tr.cor.stops.find((x) => !x.virtual && x.name === targetStation && stopsAt(tr.preset.key, x));
+      if (!st) continue;
+      const tan = corridorTangentAt(tr.cor, st.s, tr.dir);
+      const dot = tan.x * wantVec.x + tan.z * wantVec.z;
+      // 열차 진입 뒤편 여유 거리(너무 짧으면 이미 역을 지난 뒤임)
+      const distBack = tr.dir > 0 ? st.s : (tr.cor.total - st.s);
+      const score = dot * 10 + Math.min(200, distBack) * 0.005 + (tr.ridden ? -5 : 0);
+      if (score > bestScore) {
+        bestScore = score;
+        best = { tr, st, distBack };
+      }
+    }
+    if (!best) return null;
+    const { tr, st, distBack } = best;
+    const offset = distBack >= 40 ? Math.min(165, Math.max(48, distBack * 0.72)) : Math.min(distBack, 24);
+    const newS = Math.max(6, Math.min(tr.cor.total - 6, st.s - tr.dir * offset));
+    tr.s = newS;
+    tr.speed = tr.cruise * 0.72;
+    tr.dwell = 0;
+    tr.stoppedStop = null;
+    tr.lastStopIdx = -1;
+    tr.awaitingBoard = false;
+    tr.awaitingAlight = false;
+    tr.boardDeclinedStop = null;
+    tr.doorOpen = 0;
+    if (tr.mode === "branch" && tr.cor.share?.length) {
+      tr.committed = newS >= tr.cor.share[0].s0;
+    }
+    // 같은 선로에서 바로 앞을 막고 있는 다른 열차가 있으면 살짝 비켜 준다
+    for (const o of trains) {
+      if (o === tr || o.cor !== tr.cor || o.mode === "parked") continue;
+      if (Math.abs(o.s - newS) < 230) {
+        o.s = ((o.s + tr.dir * 380) % Math.max(400, tr.cor.total) + Math.max(400, tr.cor.total)) % Math.max(400, tr.cor.total);
+        o.stoppedStop = null;
+        o.dwell = 0;
+      }
+    }
+    loadModel(tr.preset);
+    return tr;
+  }
+
+  // ── ☀️ 지하 환승/입장에서 3D 지상 승강장으로 바로 이동할 안전한 좌표 계산 ──
+  function getSurfacePlatformSpot({ stationName, presetKey } = {}) {
+    if (!stationName) return null;
+    const norm = stationName.endsWith("역") ? stationName : `${stationName}역`;
+    let best = null;
+    let bestRank = -1;
+    for (const cor of corridors) {
+      if (cor.parked) continue;
+      for (const st of cor.stops) {
+        if (st.virtual || st.name !== norm) continue;
+        if (presetKey && !stopsAt(presetKey, st)) continue;
+        const hasMatchTrain = trains.some((t) => t.cor === cor && presetMatchesPortal(t.preset.key, presetKey));
+        const rank = (hasMatchTrain ? 4 : 0) + (st.siding ? 0 : 2) + (cor.branch ? 1 : 0);
+        if (rank > bestRank) {
+          bestRank = rank;
+          best = { cor, st };
+        }
+      }
+    }
+    if (!best) return null;
+    const { cor, st } = best;
+    const pC = { x: 0, y: 0, z: 0 };
+    sampleCorridor(cor, st.s, pC);
+    const sideFwd = resolveStopPlatformSideFwd(cor, st);
+    const tan = corridorTangentAt(cor, st.s, 1);
+    const sideSign = sideFwd === "left" ? 1 : -1;
+    const nx = tan.z * sideSign;
+    const nz = -tan.x * sideSign;
+    const latRaw = (1.55 + 2.35) * MODEL_SCALE;
+    return {
+      wx: (pC.x + nx * latRaw) * W,
+      wz: (pC.z + nz * latRaw) * W,
+      railY: pC.y * W,
+      outX: -nx,
+      outZ: -nz,
+      stationName: st.name,
+    };
+  }
+
   return {
     corridors,
     trains,
@@ -1686,6 +1804,8 @@ export function createTrainSystem({
     getTrainLeadPose,
     getNextStopInfo,
     getDisembarkPoint,
+    prepareSurfaceTrainFromPortal,
+    getSurfacePlatformSpot,
     setTrainRidden,
     holdTrainForBoard,
     declineTrainBoard,
