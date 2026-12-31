@@ -10,7 +10,7 @@ import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
 import { TOWN_LANES } from "./town_lanes.js?v=20270202a"; // 아파트 단지 안 차 길
-import * as MAP_DATA from "./map_data.js?v=20270203a";
+import * as MAP_DATA from "./map_data.js?v=20270206a";
 import { RIVERS, RIVER_BANK_ABOVE, RIVER_BED_BELOW } from "./river_data.js?v=20270119a";
 import { CG_PIECES, CG_PATHS } from "./cheonggye_data.js?v=20270119a"; // 청계천 산책로·화단·길가 땅
 import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D, isElevatedRoad, roadOneway } from "./road_markings.js?v=20270119a";
@@ -26,12 +26,12 @@ import { PALACE_GARDEN } from "./palace_garden.js?v=20270119a"; // 경복궁 경
 import { createWalkCollision } from "./walk_collision.js?v=20270105b";
 import { createGlbSurface } from "./glb_surface.js?v=20270105b";
 import { buildAptComplexes, getLowAptKit } from "./apt_complexes.js?v=20270119a";
-import * as RAIL from "./railway.js?v=20270120a";
-import { createTrainSystem, TRAIN_MODEL_SCALE } from "./trains.js?v=20270120c";
+import * as RAIL from "./railway.js?v=20270204a";
+import { createTrainSystem, TRAIN_MODEL_SCALE } from "./trains.js?v=20270204a";
 import { createMonorail } from "./monorail3d.js?v=20270135a"; // 🚝 대현산배수지공원 모노레일
 import { createRailCrossingSystem } from "./rail_crossings.js?v=20270119a";
 import { placeWalks } from "./glb_walks.js?v=20270201c";
-import { TOWN_HOLES, TOWN_BOXES, HANJIN_EDGE, hanjinWeight, hanjinGroundY, hanjinOuterY, hanjinInside, hanjinOutline, townEdgeHit, townFloorY, geumbukRegion } from "./hanjin_ground.js?v=20270203a"; // 행당한진타운·행당대림아파트 둘레 땅 높이
+import { TOWN_HOLES, TOWN_BOXES, HANJIN_EDGE, hanjinWeight, hanjinGroundY, hanjinOuterY, hanjinInside, hanjinOutline, townEdgeHit, townFloorY, geumbukRegion } from "./hanjin_ground.js?v=20270206a"; // 행당한진타운·행당대림아파트 둘레 땅 높이
 
 let bgHouseSystem = null;
 let cityFill = null; // 캐릭터 주변을 실제 성동구처럼 자동으로 채우는 시스템(city_fill.js)
@@ -7704,8 +7704,7 @@ function buildSidewalkCorners(stores) {
       if (Math.abs(det) < 1e-6) continue;
       const u = (dxy[0] * -gB[1] - dxy[1] * -gB[0]) / det;
       const v = (gA[0] * dxy[1] - gA[1] * dxy[0]) / det;
-      if (u < 0 || v < 0) continue;
-      if (Math.max(u, v) > 80 * WORLD_SCALE) continue; // 거의 나란한 두 길: 연장선 교점이 수천 m 밖으로 튀어 도로·보도가 바늘처럼 뻗는다
+      if (u < 0 || v < 0 || Math.max(u, v) > 120 * WORLD_SCALE) continue; // 거의 나란한 두 길은 교점이 수 km 밖에 잡혀 가는 길이 온 동네를 가로지른다 — 건너뛴다
       const rf = Math.min(u, v, SIDEWALK_CORNER_MAX_RAW * WORLD_SCALE);
       const K = [IA[0] + gA[0] * u, IA[1] + gA[1] * u];
       const TA = [IA[0] + gA[0] * (u - rf), IA[1] + gA[1] * (u - rf)];
@@ -12838,7 +12837,7 @@ function announceTrainStop(stationName, doorSide, lineLabel, stopKey) {
   const transferTxt = transfers.length
     ? ` ${transfers.join(", ")} 방면으로 갈아타실 승객께서는 이번 역에서 내리시기 바랍니다.`
     : "";
-  const text = `이번 역은 ${spokenSt}입니다. 내리실 문은 ${doorKr}입니다.${transferTxt}`;
+  const text = doorSide ? `이번 역은 ${spokenSt}입니다. 내리실 문은 ${doorKr}입니다.${transferTxt}` : `이번 역은 ${spokenSt}입니다.`; // 안내방송만 나오는 역은 문을 안 알린다
   busAnnounceTimer = setTimeout(() => {
     busAnnounceTimer = 0;
     if (trainFlowState?.phase !== "riding" || !busVoiceOn || !soundOn || document.hidden) return;
@@ -12866,7 +12865,7 @@ function showTrainLed(tr, nextInfo, announce = false) {
   }
   ledEl.hidden = false;
   if (announce && trainFlowState?.phase === "riding" && trainFlowState.train === tr && stName !== "-") {
-    announceTrainStop(stName, nextInfo?.doorSide || "left", tr.preset.label, `train:${tr.cor.id}:${stName}:${tr.dir}`);
+    announceTrainStop(stName, nextInfo?.nextStop?.virtual ? "" : nextInfo?.doorSide || "left", tr.preset.label, `train:${tr.cor.id}:${stName}:${tr.dir}`);
   }
 }
 function setBusViewMode(mode) {
@@ -13411,6 +13410,7 @@ window.finishTrainBoardPrompt = function finishTrainBoardPrompt(train, stop) {
 function handleTrainStopArrive(train, stop, _doorSide) {
   train._doorChimePlayed = false;
   if (trainFlowState?.phase === "riding" && trainFlowState.train === train) {
+    if (stop?.virtual) { showBottomToast(stop.turn ? `🚉 ${stop.name} 종점이에요. 열차가 되돌아가요` : `🚉 ${stop.name}이에요. 안내방송만 나오는 역이에요`); return; }
     ensureAudio();
     playTrainDoorChime();
     trainSystem?.holdTrainForAlight(train, true);
@@ -13611,6 +13611,8 @@ function pressBusStopBell() {
       window.dismissChoicePrompt?.("trainAlight", "off");
       return;
     }
+    const virt = tr.stoppedStop?.virtual ? tr.stoppedStop : tr.stoppedStop ? null : trainSystem?.getNextStopInfo(tr)?.nextStop;
+    if (virt?.virtual) { showBottomToast(`🚉 ${virt.name}은 안내방송만 나오는 역이라 내릴 수 없어요`); return; }
     if (tr.stoppedStop && (tr.dwell > 0 || tr.awaitingAlight) && tr.speed < 0.35) {
       const name = tr.stoppedStop.name || "역";
       showBottomToast(`🚉 ${name} 승강장에 내렸다`);
@@ -13747,7 +13749,7 @@ function onPlaceModelReady(entry, gltf) {
       } else if (isCommBase) {
         conformParkHillsCommunityModel(entry, model);
       } else {
-        if (!isParkHillsBldg && !/place_(옥수역|용산역|용산선|반얀트리|그랜드하얏트|신라호텔|경복궁|광화문광장블록)/.test(entry.place.model)) { // 옥수역·반얀트리·하얏트는 층마다 높이가 이미 맞춰져 있다
+        if (!isParkHillsBldg && !/place_(옥수역|용산역|용산선|청량리역|반얀트리|그랜드하얏트|신라호텔|경복궁|광화문광장블록)/.test(entry.place.model)) { // 옥수역·반얀트리·하얏트는 층마다 높이가 이미 맞춰져 있다
           conformModelToSlopedShapes(model, entry.group.position.y + model.position.y, entry.groundY);
         }
         if (entry.place.id === 201) {
