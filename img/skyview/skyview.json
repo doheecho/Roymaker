@@ -2151,6 +2151,14 @@
   "width": 49.137,
   "depth": 120.181
  },
+ "models/place_광희패션몰_벨포스트.glb": {
+  "file": "img/skyview/place_광희패션몰_벨포스트.webp",
+  "hash": "08707ee6cc",
+  "minX": -25.119,
+  "minZ": -46.153,
+  "width": 49.41,
+  "depth": 99.861
+ },
  "models/place_구립금일어린이집.glb": {
   "file": "img/skyview/place_구립금일어린이집.webp",
   "hash": "5eb358109a",
@@ -3007,6 +3015,14 @@
   "width": 171.781,
   "depth": 155.9
  },
+ "models/place_남평화상가_수협.glb": {
+  "file": "img/skyview/place_남평화상가_수협.webp",
+  "hash": "b4405971a6",
+  "minX": -54.399,
+  "minZ": -14.716,
+  "width": 140.151,
+  "depth": 33.578
+ },
  "models/place_논골경사로잔디.glb": {
   "file": "img/skyview/place_논골경사로잔디.webp",
   "hash": "365e9da13f",
@@ -3454,6 +3470,14 @@
   "minZ": -18.363,
   "width": 47.5,
   "depth": 42.917
+ },
+ "models/place_맥스타일.glb": {
+  "file": "img/skyview/place_맥스타일.webp",
+  "hash": "5b83cab1a8",
+  "minX": -25.385,
+  "minZ": -39.71,
+  "width": 65.509,
+  "depth": 81.278
  },
  "models/place_메가커피.glb": {
   "file": "img/skyview/place_메가커피.webp",
@@ -4903,6 +4927,30 @@
   "width": 130.759,
   "depth": 152.851
  },
+ "models/place_신평화블록.glb": {
+  "file": "img/skyview/place_신평화블록.webp",
+  "hash": "74b3b9abde",
+  "minX": -129.408,
+  "minZ": -85.885,
+  "width": 228.716,
+  "depth": 162.603
+ },
+ "models/place_신평화블록간판.glb": {
+  "file": "img/skyview/place_신평화블록간판.webp",
+  "hash": "6fe83b0f4a",
+  "minX": -112.413,
+  "minZ": -83.065,
+  "width": 191.64,
+  "depth": 155.208
+ },
+ "models/place_신평화패션타운.glb": {
+  "file": "img/skyview/place_신평화패션타운.webp",
+  "hash": "a7d44867db",
+  "minX": -89.513,
+  "minZ": -10.921,
+  "width": 182.355,
+  "depth": 26.356
+ },
  "models/place_아담리즈수학.glb": {
   "file": "img/skyview/place_아담리즈수학.webp",
   "hash": "2c292e9640",
@@ -5414,6 +5462,14 @@
   "minZ": -115.003,
   "width": 108.209,
   "depth": 212.001
+ },
+ "models/place_제일평화시장.glb": {
+  "file": "img/skyview/place_제일평화시장.webp",
+  "hash": "d583feadf9",
+  "minX": -27.186,
+  "minZ": -38.787,
+  "width": 57.727,
+  "depth": 81.198
  },
  "models/place_제주수퍼.glb": {
   "file": "img/skyview/place_제주수퍼.webp",
