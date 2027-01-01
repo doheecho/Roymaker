@@ -22,14 +22,16 @@ function shade(geo, color, k = 1) {
 }
 
 export function buildCabin({ doors, half }) {
+  half = Number.isFinite(half) && half > 2 ? half : 9.8;
   const { HW, H, DOOR } = CABIN, group = new THREE.Group(); group.name = "객실";
   const bags = {}, put = (k, g, color, s) => (bags[k] ||= []).push(shade(g, color, s));
   const box = (k, x, y, z, w, h, d, color, s) => { const g = new THREE.BoxGeometry(w, h, d); g.translate(x, y, z); put(k, g, color, s); };
   const rbox = (k, x, y, z, w, h, d, r, color, rot = 0) => { const g = new RoundedBoxGeometry(w, h, d, 2, r); if (rot) g.rotateZ(rot); g.translate(x, y, z); put(k, g, color); };
   const tube = (k, a, b, r, color) => { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), l = A.distanceTo(B), g = new THREE.CylinderGeometry(r, r, l, 8, 1, true); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), B.clone().sub(A).normalize())); g.translate(...A.add(B).multiplyScalar(0.5).toArray()); put(k, g, color); };
   const plane = (mat, x, y, z, w, h, ry, rz = 0, parent = group) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat); m.position.set(x, y, z); m.rotation.set(0, ry, 0); if (rz) m.rotateX(rz); parent.add(m); return m; };
-  const zs = [...doors].sort((a, b) => a - b), edges = [-half, ...zs.flatMap((z) => [z - DOOR, z + DOOR]), half];
-  const bays = []; for (let i = 0; i < edges.length; i += 2) bays.push([edges[i], edges[i + 1]]);
+  const zs = [...(doors || [])].filter((z) => Number.isFinite(z) && Math.abs(z) < half - DOOR - 0.1).sort((a, b) => a - b);
+  const edges = [-half, ...zs.flatMap((z) => [z - DOOR, z + DOOR]), half];
+  const bays = []; for (let i = 0; i < edges.length; i += 2) if (edges[i + 1] - edges[i] > 0.2) bays.push([edges[i], edges[i + 1]]);
 
   // 바닥
   const floorT = canvasTex(512, 512, (g, w, h) => {
@@ -49,21 +51,22 @@ export function buildCabin({ doors, half }) {
   for (const [a, b] of bays) for (const s of [-1, 1]) {
     const m = (a + b) / 2, L = b - a, x = s * (HW + 0.03);
     box("solid", x, Y0 / 2, m, 0.06, Y0, L, WALL2); box("solid", x, (Y1 + 2.02) / 2, m, 0.06, 2.02 - Y1, L, WALL);
-    const pad = 0.16, wl = L - pad * 2;
+    const pad = 0.16, wl = Math.max(0.2, L - pad * 2);
     for (const z of [a + pad / 2, b - pad / 2]) box("solid", x, (Y0 + Y1) / 2, z, 0.06, Y1 - Y0, pad, WALL);
     if (wl > 2) box("solid", x, (Y0 + Y1) / 2, m, 0.06, Y1 - Y0, 0.07, WALL);
     for (const y of [Y0, Y1]) box("steel", s * (HW - 0.005), y, m, 0.03, 0.035, wl + 0.05, 0x9aa3a9);
     for (const z of [m - wl / 2, m + wl / 2]) box("steel", s * (HW - 0.005), (Y0 + Y1) / 2, z, 0.03, Y1 - Y0, 0.035, 0x9aa3a9);
     plane(glass, s * (HW + 0.02), (Y0 + Y1) / 2, m, wl, Y1 - Y0, -s * Math.PI / 2);
-    // 의자
-    const full = L > 2.6, n = full ? 7 : Math.max(2, Math.floor((L - 0.35) / 0.46)), base = full ? m : a < 0 && a === -half ? a + 0.22 + n * 0.23 : m > 0 ? b - 0.22 - n * 0.23 : a + 0.22 + n * 0.23;
+    // 의자 (2량 경전철 등 칸 길이가 짧은 열차에서도 문틀을 침범하지 않도록 폭에 맞춰 좌석 수 계산)
+    const full = L > 2.6, maxFit = Math.max(1, Math.floor((L - 0.2) / 0.46)), n = full ? Math.min(7, maxFit) : Math.max(1, Math.min(maxFit, Math.floor((L - 0.35) / 0.46) || 1));
+    const base = full ? m : a < 0 && a === -half ? a + 0.22 + n * 0.23 : m > 0 ? b - 0.22 - n * 0.23 : a + 0.22 + n * 0.23;
     const special = !full, w = 0.46;
     for (let i = 0; i < n; i++) {
       const z = base + (i - (n - 1) / 2) * w, pink = full && i === n - 1 && s > 0, col = pink ? 0xf07fa8 : special ? 0xe0703a : i % 2 ? 0x2f6f9e : 0x37799f;
       rbox("seat", s * 1.15, 0.41, z, 0.46, 0.09, w - 0.02, 0.035, col); rbox("seat", s * 1.345, 0.72, z, 0.075, 0.52, w - 0.02, 0.03, col, -s * 0.1);
       if (pink) box("solid", s * (HW - 0.012), 1.1, z, 0.012, 0.13, 0.3, 0xf9a8c6);
     }
-    box("solid", s * 1.24, 0.2, base, 0.3, 0.32, n * w, 0x6b747b); box("steel", s * 1.085, 0.2, base, 0.012, 0.2, n * w - 0.1, 0x3d454b);
+    box("solid", s * 1.24, 0.2, base, 0.3, 0.32, n * w, 0x6b747b); box("steel", s * 1.085, 0.2, base, 0.012, 0.2, Math.max(0.1, n * w - 0.1), 0x3d454b);
     for (const e of [-1, 1]) { // 의자 끝 칸막이와 봉
       const z = base + e * (n * w) / 2 + e * 0.02; if (Math.abs(z) > half - 0.1) continue;
       const pg = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.95, 0.018), glass); pg.position.set(s * 1.17, 0.94, z); group.add(pg);
@@ -80,9 +83,9 @@ export function buildCabin({ doors, half }) {
   for (const s of [-1, 1]) { const g = new THREE.BoxGeometry(0.72, 0.04, half * 2); g.rotateZ(-s * 0.4); g.translate(s * 1.08, 2.13, 0); put("solid", g, 0xcfd3d3, 1.32); }
   const lampM = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }), lampG = [];
   for (const s of [-1, 1]) for (let z = -half + 1.1; z < half - 0.6; z += 1.62) { const g = new THREE.BoxGeometry(0.15, 0.03, 1.5); g.translate(s * 0.6, H - 0.012, z); lampG.push(g); }
-  group.add(new THREE.Mesh(mergeGeometries(lampG), lampM));
+  if (lampG.length) group.add(new THREE.Mesh(mergeGeometries(lampG), lampM));
   const grille = canvasTex(64, 256, (g) => { g.fillStyle = "#d8dcdd"; g.fillRect(0, 0, 64, 256); g.fillStyle = "#6c757b"; for (let y = 6; y < 256; y += 12) g.fillRect(4, y, 56, 5); }, { repeat: true }); grille.repeat.set(1, half * 1.2);
-  const gr = new THREE.Mesh(new THREE.PlaneGeometry(0.44, half * 2 - 1), new THREE.MeshBasicMaterial({ map: grille, color: 0xdfe3e4 })); gr.rotation.x = Math.PI / 2; gr.position.y = H - 0.005; group.add(gr);
+  const gr = new THREE.Mesh(new THREE.PlaneGeometry(0.44, Math.max(0.5, half * 2 - 1)), new THREE.MeshBasicMaterial({ map: grille, color: 0xdfe3e4 })); gr.rotation.x = Math.PI / 2; gr.position.y = H - 0.005; group.add(gr);
 
   // 손잡이
   const strapN = [], railX = 0.6;
@@ -93,7 +96,7 @@ export function buildCabin({ doors, half }) {
   }
   const strapG = mergeGeometries([shade(new THREE.BoxGeometry(0.03, 0.2, 0.008).translate(0, -0.1, 0), 0xe7e9ea), shade(new THREE.BoxGeometry(0.036, 0.05, 0.03).translate(0, -0.02, 0), 0x6d767c)]);
   const ringG = shade(new THREE.TorusGeometry(0.058, 0.0105, 7, 18).rotateY(Math.PI / 2).translate(0, -0.255, 0), 0xffffff), vc = new THREE.MeshBasicMaterial({ vertexColors: true });
-  const straps = [strapG, ringG].map((g) => { const m = new THREE.InstancedMesh(g, vc, strapN.length); m.frustumCulled = false; group.add(m); return m; });
+  const straps = [strapG, ringG].map((g) => { const m = new THREE.InstancedMesh(g, vc, Math.max(1, strapN.length)); m.count = strapN.length; m.frustumCulled = false; group.add(m); return m; });
 
   // 문
   const leafs = [];
@@ -126,12 +129,12 @@ export function buildCabin({ doors, half }) {
 
   // 재질별로 합치기
   const mats = { solid: vc, seat: vc, steel: new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.75, roughness: 0.28, envMapIntensity: 1.5, emissive: 0x6d7478, emissiveIntensity: 0.3 }) };
-  Object.entries(bags).forEach(([k, l]) => { l.forEach((g) => { g.deleteAttribute("uv"); }); const m = new THREE.Mesh(mergeGeometries(l), mats[k]); m.name = `객실_${k}`; m.frustumCulled = false; group.add(m); });
+  Object.entries(bags).forEach(([k, l]) => { if (!l.length) return; l.forEach((g) => { g.deleteAttribute("uv"); }); const m = new THREE.Mesh(mergeGeometries(l), mats[k]); m.name = `객실_${k}`; m.frustumCulled = false; group.add(m); });
 
   // 서거나 앉는 자리: 앉는 자리 [x, z, 몸 방향], 서는 자리
-  const seats = [], full = bays.filter(([a, b]) => b - a > 2.6);
-  full.forEach(([a, b], bi) => [-1, 1].forEach((s) => { const m = (a + b) / 2; for (const i of [[0, 2, 5], [1, 4], [0, 3, 4], [2, 5, 1]][(bi * 2 + (s > 0 ? 1 : 0)) % 4]) seats.push([s * 1.1, m + (i - 3) * 0.46, -s * Math.PI / 2]); }));
-  const stands = full.flatMap(([a, b], i) => [[(i % 2 ? 1 : -1) * 0.72, (a + b) / 2 + 0.6, (i % 2 ? 1 : -1) * Math.PI / 2]]);
+  const seats = [], full = bays.filter(([a, b]) => b - a > 2.6), seatBays = full.length ? full : bays.filter(([a, b]) => b - a > 1.2);
+  seatBays.forEach(([a, b], bi) => [-1, 1].forEach((s) => { const m = (a + b) / 2, maxFit = Math.max(1, Math.floor((b - a - 0.2) / 0.46)), halfFit = (maxFit - 1) / 2; for (const i of [[0, 2, 5], [1, 4], [0, 3, 4], [2, 5, 1]][(bi * 2 + (s > 0 ? 1 : 0)) % 4]) { if (i >= maxFit) continue; seats.push([s * 1.1, m + (i - halfFit) * 0.46, -s * Math.PI / 2]); } }));
+  const stands = seatBays.flatMap(([a, b], i) => [[(i % 2 ? 1 : -1) * 0.72, (a + b) / 2 + Math.min(0.6, (b - a) * 0.2), (i % 2 ? 1 : -1) * Math.PI / 2]]);
 
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), V = new THREE.Vector3(), O = new THREE.Vector3(1, 1, 1);
   let key = "";
