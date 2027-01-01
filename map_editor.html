@@ -18,7 +18,7 @@
   #skyOpacity { width: 80px; vertical-align: middle; }
   /* 👁 보기 설정 팝업 */
   #viewPop { position: fixed; z-index: 45; background: #1d2027; border: 1px solid #4a4f5b; border-radius: 10px; padding: 10px 12px; box-shadow: 0 10px 30px rgba(0,0,0,.5); display: flex; flex-direction: column; gap: 8px; font-size: 13px; max-width: calc(100vw - 12px); }
-  #viewPop[hidden] { display: none; }
+  #viewPop[hidden], #viewPop .vp-row[hidden] { display: none; }
   #viewPop .vp-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   #viewPop select { font: inherit; }
   #viewPop #layerFilterGroup button { cursor: pointer; border: 1px solid transparent; border-radius: 6px; font: inherit; font-size: 12px; }
@@ -259,6 +259,7 @@
   .fillzone-vtx { fill: #ffc27a; stroke: #4a2a08; stroke-width: 2; cursor: grab; pointer-events: all; transform-box: fill-box; transform-origin: center; transform: scale(var(--icon-k, 1)); }
   .fillzone-mid { fill: #fff; fill-opacity: 0.85; stroke: #ec8a2e; stroke-width: 1.5; cursor: pointer; pointer-events: all; transform-box: fill-box; transform-origin: center; transform: scale(var(--icon-k, 1)); }
   /* 🛰️ 위성 주택가(img/landuse_seoul.png) — 구역 그릴 때 참고용, 읽기 전용, 버튼으로만 켠다 */
+  #vworldCredit { position: absolute; left: 6px; bottom: 6px; padding: 2px 6px; font-size: 11px; color: #fff; background: rgba(0, 0, 0, 0.85); border-radius: 4px; pointer-events: none; z-index: 5; }
   #landuseLayer { pointer-events: none; }
   #landuseLayer image { image-rendering: pixelated; }
   #fillToggleBtn.active { background: #b8641f !important; border-color: #e8a04a !important; }
@@ -522,7 +523,9 @@
   <button id="tbScrollRight" class="tb-scroll-btn" type="button" aria-label="메뉴 오른쪽으로 스크롤" title="메뉴 오른쪽으로 스크롤">▶</button>
 </div>
 <div id="viewPop" hidden>
-  <div class="vp-row"><label title="네이버 지도·위성 캡처를 이어 붙인 배경(img/editor_naver/, tools/make_editor_maps.py로 만듦) — 게임 지형과 같은 범위">🗺 네이버 <select id="naverBgSelect"><option value="">끔</option><option value="map">일반지도</option><option value="sat">위성</option></select></label> <input id="naverBgOpacity" type="range" min="0.1" max="1" step="0.05" value="1" title="네이버 배경 진하기" /></div>
+  <div class="vp-row"><label title="편집할 때 밑에 까는 기준 지도 — 브이월드(국토교통부)는 인증키를 넣으면 쓸 수 있습니다">🗺 기준 지도 <select id="naverBgSelect"><option value="">끔</option><optgroup label="브이월드"><option value="v:sat">영상지도</option><option value="v:hybrid">영상+길 이름</option><option value="v:base">일반지도</option></optgroup><optgroup label="예전 네이버 캡처"><option value="map">일반지도</option><option value="sat">위성</option></optgroup></select></label> <input id="naverBgOpacity" type="range" min="0.1" max="1" step="0.05" value="1" title="기준 지도 진하기" /></div>
+  <div class="vp-row" id="vworldKeyRow"><label title="vworld.kr에서 발급받은 인증키 — 이 기기에만 저장됩니다">🔑 <input id="vworldKeyInput" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="브이월드 인증키" style="width:150px" /></label> <button id="vworldKeyBtn" type="button">저장</button></div>
+  <div class="vp-row" id="vworldShiftRow"><span title="기준 지도만 옮깁니다(건물·도로는 그대로). 이 기기에만 저장됩니다">↔ 지도 위치 <b id="vworldShiftText">0, 0m</b></span> <button type="button" data-vshift="-1,0" aria-label="지도를 서쪽으로 1m">←</button><button type="button" data-vshift="1,0" aria-label="지도를 동쪽으로 1m">→</button><button type="button" data-vshift="0,-1" aria-label="지도를 북쪽으로 1m">↑</button><button type="button" data-vshift="0,1" aria-label="지도를 남쪽으로 1m">↓</button><button type="button" data-vshift="0" title="처음 위치로">0</button></div>
   <div class="vp-row"><label title="편집 화면을 게임 지형 전체(약 15×20km)로 넓힙니다 — 바꾸면 페이지를 다시 불러옵니다"><input type="checkbox" id="wideMapToggle" /> 전체 지도</label></div>
   <div class="vp-row"><label id="labelToggleWrap"><input type="checkbox" id="labelToggle" checked /> 라벨 표시</label></div>
   <div class="vp-row"><label id="skyToggleWrap" title="models/의 glb를 위에서 본 그림(img/skyview/)을 각 건물 자리에 깝니다 — 그림은 node tools/make_skyview.cjs로 만듭니다"><input type="checkbox" id="skyToggle" checked /> 스카이뷰</label> <input id="skyOpacity" type="range" min="0.2" max="1" step="0.05" value="0.9" title="스카이뷰 진하기" /></div>
@@ -1309,10 +1312,11 @@
   const SCALE = mapImage.scale;
   // ── 네이버 배경(img/editor_naver/index.json) — 범위는 지형 모델 좌표라 terrain_align.js 값으로 raw로 바꾼다.
   // "전체 지도"를 켜면 편집 화면(stage)을 배경 범위 전체로 넓힌다: 기존 지도 그림·좌표는 그대로 두고 원점만 옮긴다(OFF_X/Y).
-  let naverBg = null;
+  let naverBg = null, bgAlign = null;
   try {
     const idx = await (await fetch("img/editor_naver/index.json", { cache: "no-store" })).json();
     const A = (await import("./terrain_align.js?v=20270119a")).TERRAIN_ALIGN;
+    bgAlign = A;
     const toRaw = (L) => ({ ...L, x0: L.minX * A.scale + A.offsetX, z0: L.minZ * A.scale + A.offsetZ, x1: (L.minX + L.width) * A.scale + A.offsetX, z1: (L.minZ + L.depth) * A.scale + A.offsetZ });
     naverBg = { map: idx.layers.map.map(toRaw), sat: idx.layers.sat.map(toRaw) };
   } catch (err) { console.warn("네이버 배경(img/editor_naver/index.json)을 못 불러왔다 — python tools/make_editor_maps.py로 만들 수 있다", err); }
@@ -1331,7 +1335,7 @@
   function pxToRaw(px, py) { return [(px - ANCHOR.x) * SCALE, (py - ANCHOR.y) * SCALE]; }
 
   // ── 화면 구성 (뷰포트 크기 Canvas 2D + 활성 핸들 전용 경량 SVG) ──
-  const { createEditorCanvas } = await import("./editor_canvas.js?v=20270120d");
+  const { createEditorCanvas } = await import("./editor_canvas.js?v=20270321a");
   const mapCanvas = document.getElementById("mapCanvas");
   const stageWrap = document.getElementById("stageWrap");
   const svg = document.getElementById("overlay");
@@ -1341,6 +1345,7 @@
   let naverBgKind = "";
   let naverBgLayers = [];
   let naverOpacity = 1;
+  let vworldLayer = null;
   let terrainBgInfo = null;
   let showTerrainBg = false;
   let terrainOpacity = Number(document.getElementById("terrainOpacity").value) || 0.9;
@@ -1478,14 +1483,39 @@
     return terrainAlignCache;
   }
   const naverSel = document.getElementById("naverBgSelect");
+  // 브이월드 타일 층(vworld_bg.js) — 인증키·위치 보정은 이 기기에만 저장한다
+  const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { /* 저장 막힌 브라우저 */ } } };
+  const { createVworldLayer, VWORLD_ATTRIBUTION } = await import("./vworld_bg.js?v=20270321a");
+  const vworldCredit = document.createElement("div");
+  vworldCredit.id = "vworldCredit";
+  vworldCredit.textContent = VWORLD_ATTRIBUTION;
+  vworldCredit.hidden = true;
+  stageWrap.appendChild(vworldCredit);
+  vworldLayer = bgAlign && createVworldLayer({
+    rawToPx, align: bgAlign, onUpdate: () => editorCanvas?.scheduleRender(),
+    onStatus: (st) => { if (st === "fail") { toast("브이월드 지도를 못 불러왔어요 — 인증키와 발급받을 때 적은 서비스 주소(" + location.origin + ")를 확인해 주세요. 그동안 예전 지도를 보여 드려요.", 7000); showNaverBg(naverSel.value); } },
+  });
+  const vKeyRow = document.getElementById("vworldKeyRow"), vKeyInput = document.getElementById("vworldKeyInput");
+  const vShiftRow = document.getElementById("vworldShiftRow"), vShiftText = document.getElementById("vworldShiftText");
+  let vworldKey = store.get("vworldKey") || "", vShift = { x: 0, z: 0 }; // 위치 보정은 실제 m
+  try { vShift = { ...vShift, ...JSON.parse(store.get("vworldShift") || "{}") }; } catch { /* 깨진 값은 무시 */ }
+  const RAW_PER_M = 1.56; // 실제 1m(terrain_align.js 배율 ÷ cos 위도)
+  function applyVShift() {
+    vworldLayer?.setShift({ x: vShift.x * RAW_PER_M, z: vShift.z * RAW_PER_M });
+    vShiftText.textContent = `${vShift.x}, ${vShift.z}m`;
+    editorCanvas?.scheduleRender();
+  }
+  vKeyInput.value = vworldKey;
+  vworldLayer?.setKey(vworldKey);
+  applyVShift();
   function showNaverBg(kind) {
-    naverBgKind = kind || "";
-    if (!naverBg || !kind) {
-      naverBgLayers = [];
-      editorCanvas?.scheduleRender();
-      return;
-    }
-    naverBgLayers = naverBg[kind].map((L) => {
+    const vk = (kind || "").startsWith("v:") ? kind.slice(2) : "";
+    vworldLayer?.setKind(vk);
+    vworldCredit.hidden = !vworldLayer?.active;
+    vKeyRow.hidden = !vk;
+    vShiftRow.hidden = !vworldLayer?.active;
+    naverBgKind = vk ? (vk === "base" ? "map" : "sat") : kind || ""; // 브이월드를 못 쓰는 동안 대신 보일 예전 배경
+    naverBgLayers = !naverBg || !naverBgKind ? [] : naverBg[naverBgKind].map((L) => {
       const [x0, y0] = rawToPx(L.x0, L.z0), [x1, y1] = rawToPx(L.x1, L.z1);
       return {
         url: `img/editor_naver/${L.file}`,
@@ -1495,9 +1525,32 @@
     });
     editorCanvas?.scheduleRender();
   }
-  naverSel.value = localStorage.getItem("editorNaverBg") ?? (WIDE_MAP ? "map" : "");
+  const savedBg = store.get("editorBg"); // 새로 고른 적이 없으면: 인증키가 있으면 브이월드, 없으면 예전 네이버
+  naverSel.value = savedBg ?? (vworldKey ? "v:hybrid" : store.get("editorNaverBg") ?? (WIDE_MAP ? "map" : ""));
   showNaverBg(naverSel.value);
-  naverSel.addEventListener("change", () => { localStorage.setItem("editorNaverBg", naverSel.value); showNaverBg(naverSel.value); });
+  naverSel.addEventListener("change", () => {
+    store.set("editorBg", naverSel.value);
+    showNaverBg(naverSel.value);
+    if (naverSel.value.startsWith("v:") && !vworldKey) { toast("브이월드 인증키를 넣고 [저장]을 눌러 주세요."); vKeyInput.focus(); }
+  });
+  const saveVKey = () => {
+    vworldKey = vKeyInput.value.trim();
+    store.set("vworldKey", vworldKey);
+    vworldLayer?.setKey(vworldKey);
+    showNaverBg(naverSel.value);
+    vKeyInput.blur();
+    toast(vworldKey ? "인증키를 이 기기에 저장했어요." : "인증키를 지웠어요.");
+  };
+  document.getElementById("vworldKeyBtn").addEventListener("click", saveVKey);
+  vKeyInput.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter") saveVKey(); });
+  vShiftRow.addEventListener("click", (e) => {
+    const d = e.target.closest("[data-vshift]")?.dataset.vshift;
+    if (d == null) return;
+    const [dx, dz] = d.split(",").map(Number);
+    vShift = d === "0" ? { x: 0, z: 0 } : { x: vShift.x + dx, z: vShift.z + dz };
+    store.set("vworldShift", JSON.stringify(vShift));
+    applyVShift();
+  });
   const naverOp = document.getElementById("naverBgOpacity");
   naverOpacity = Number(naverOp.value) || 1;
   naverOp.addEventListener("input", () => { naverOpacity = Number(naverOp.value); editorCanvas?.scheduleRender(); });
@@ -4030,6 +4083,7 @@
       naverBgKind,
       naverBgLayers,
       naverOpacity,
+      tileBg: vworldLayer?.active ? vworldLayer : null,
       showTerrainBg,
       terrainBgInfo,
       terrainOpacity,
