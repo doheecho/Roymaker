@@ -114,7 +114,7 @@ const suRegion = (x, z) => (suW(x, z) <= 0.02 || INNER.some((t) => t.inside(x, z
         return l
     edit('PLACES', pf, add_); ring_ = lambda g, t=1.2: '[' + ', '.join(pr(v) for v in list(Polygon(g.exterior).simplify(t).exterior.coords)[:-1]) + ']'
     edit('FILL_ZONES', lambda l: None if tag in l else l, [f'  {{ name: "서울숲 일대", style: "empty", pts: {ring_(BV, 2)} }}, {tag}'])
-    SP = PARK.union(ECO).buffer(3).buffer(-3); edit('PARKS', lambda l: None if tag in l else l, [f'  {{ id: {3820 + i_}, name: "{n}", noPaint: true, pts: {ring_(vpoly(max(geoms(g, 1), key=lambda q: q.area)), 2)} }}, {tag}' for i_, (n, g) in enumerate((('서울숲', SP), ('뚝섬유수지공원', WET)))])
+    SP = PARK.union(ECO).buffer(3).buffer(-3); edit('PARKS', lambda l: None if tag in l else l, [f'  {{ id: {5770 + i_}, name: "{n}", noPaint: true, pts: {ring_(vpoly(max(geoms(g, 1), key=lambda q: q.area)), 2)} }}, {tag}' for i_, (n, g) in enumerate((('서울숲', SP), ('뚝섬유수지공원', WET)))])
     m = re.search(r'export const TREES = (\[.*?\]\]);', s, re.S); T9 = json.loads(m.group(1)); T2_ = [t for t in T9 if not BV.contains(Point(t[:2]))]; print('나무', len(T9), len(T2_)); s = s[:m.start(1)] + (json.dumps(T2_) if len(T2_) != len(T9) else m.group(1)) + s[m.end(1):]; open(ROOT + 'map_data.js', 'w', encoding='utf8', newline='').write(s)
     import struct as _st                                 # 스카이뷰 목록에 모델 범위를 미리 적어 둔다(테두리 거리로 불러오게). 그림은 푸시 뒤 자동 작업이 그린다
     fj = ROOT + 'img/skyview/skyview.json'; J = json.load(open(fj, encoding='utf8'))

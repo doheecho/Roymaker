@@ -7031,6 +7031,70 @@
   "width": 29.417,
   "depth": 35.917
  },
+ "models/place_월드컵경기장.glb": {
+  "file": "img/skyview/place_월드컵경기장.webp",
+  "hash": "98d7ec44a4",
+  "minX": -142.379,
+  "minZ": -150.856,
+  "width": 288.776,
+  "depth": 301.742
+ },
+ "models/place_월드컵경기장_나무남.glb": {
+  "file": "img/skyview/place_월드컵경기장_나무남.webp",
+  "hash": "94c54f21ec",
+  "minX": -316.28,
+  "minZ": 199.458,
+  "width": 470.908,
+  "depth": 657.559
+ },
+ "models/place_월드컵경기장_나무북.glb": {
+  "file": "img/skyview/place_월드컵경기장_나무북.webp",
+  "hash": "484724cc7f",
+  "minX": -405.661,
+  "minZ": -514.435,
+  "width": 609.869,
+  "depth": 734.136
+ },
+ "models/place_월드컵경기장_나무서.glb": {
+  "file": "img/skyview/place_월드컵경기장_나무서.webp",
+  "hash": "72cbbd8064",
+  "minX": -657.851,
+  "minZ": 224.161,
+  "width": 347.015,
+  "depth": 661.309
+ },
+ "models/place_월드컵경기장_바닥.glb": {
+  "file": "img/skyview/place_월드컵경기장_바닥.webp",
+  "hash": "63110876ca",
+  "minX": -665.841,
+  "minZ": -548.485,
+  "width": 871.426,
+  "depth": 1433.095
+ },
+ "models/place_월드컵경기장_북쪽과다리.glb": {
+  "file": "img/skyview/place_월드컵경기장_북쪽과다리.webp",
+  "hash": "e37470d6b5",
+  "minX": -247.681,
+  "minZ": -523.105,
+  "width": 513.718,
+  "depth": 843.025
+ },
+ "models/place_월드컵경기장_이름판.glb": {
+  "file": "img/skyview/place_월드컵경기장_이름판.webp",
+  "hash": "1e76dcd85f",
+  "minX": -509.109,
+  "minZ": -109.957,
+  "width": 628.973,
+  "depth": 707.25
+ },
+ "models/place_월드컵경기장_평화의공원.glb": {
+  "file": "img/skyview/place_월드컵경기장_평화의공원.webp",
+  "hash": "bae645b814",
+  "minX": -586.785,
+  "minZ": 196.721,
+  "width": 737.286,
+  "depth": 692.166
+ },
  "models/place_응봉근린공원.glb": {
   "file": "img/skyview/place_응봉근린공원.webp",
   "hash": "28aee13825",
@@ -9586,10 +9650,10 @@
  "models/place_무지개터널.glb": {
   "file": "img/skyview/place_무지개터널.webp",
   "hash": "",
-  "minX": -145.849,
-  "minZ": -63.14,
-  "width": 291.706,
-  "depth": 125.151
+  "minX": -292.266,
+  "minZ": -108.044,
+  "width": 438.123,
+  "depth": 170.056
  },
  "models/place_서울숲곤충식물원.glb": {
   "file": "img/skyview/place_서울숲곤충식물원.webp",
@@ -10066,10 +10130,10 @@
  "models/place_응봉교교차로지하차도.glb": {
   "file": "img/skyview/place_응봉교교차로지하차도.webp",
   "hash": "",
-  "minX": -43.449,
+  "minX": -52.691,
   "minZ": -153.318,
-  "width": 133.157,
-  "depth": 402.16
+  "width": 142.399,
+  "depth": 416.115
  },
  "models/place_트리마제101동.glb": {
   "file": "img/skyview/place_트리마제101동.webp",
