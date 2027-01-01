@@ -5807,6 +5807,22 @@
   "width": 2.25,
   "depth": 4.833
  },
+ "models/place_장충단공원.glb": {
+  "file": "img/skyview/place_장충단공원.webp",
+  "hash": "5b40c85e0c",
+  "minX": -76.076,
+  "minZ": -191.443,
+  "width": 217.532,
+  "depth": 243.534
+ },
+ "models/place_장충리틀야구장.glb": {
+  "file": "img/skyview/place_장충리틀야구장.webp",
+  "hash": "a71c76de29",
+  "minX": -76.03,
+  "minZ": -48.364,
+  "width": 127.545,
+  "depth": 94.33
+ },
  "models/place_장충체육관.glb": {
   "file": "img/skyview/place_장충체육관.webp",
   "hash": "2753b743c5",
