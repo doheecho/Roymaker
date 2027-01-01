@@ -6439,6 +6439,206 @@
   "width": 65.225,
   "depth": 86.367
  },
+ "models/place_어린이대공원_간판.glb": {
+  "file": "img/skyview/place_어린이대공원_간판.webp",
+  "hash": "75222c6ef5",
+  "minX": -550.626,
+  "minZ": -329.261,
+  "width": 1075.816,
+  "depth": 691.996
+ },
+ "models/place_어린이대공원_꿈마루.glb": {
+  "file": "img/skyview/place_어린이대공원_꿈마루.webp",
+  "hash": "a5034671f7",
+  "minX": -286.345,
+  "minZ": -76.345,
+  "width": 106.695,
+  "depth": 93.22
+ },
+ "models/place_어린이대공원_남쪽시설.glb": {
+  "file": "img/skyview/place_어린이대공원_남쪽시설.webp",
+  "hash": "26aae8b425",
+  "minX": -310.341,
+  "minZ": -386.243,
+  "width": 624.047,
+  "depth": 779.298
+ },
+ "models/place_어린이대공원_놀이동산.glb": {
+  "file": "img/skyview/place_어린이대공원_놀이동산.webp",
+  "hash": "a1ce92bfdf",
+  "minX": 121.156,
+  "minZ": -358.472,
+  "width": 120.65,
+  "depth": 195.072
+ },
+ "models/place_어린이대공원_동물원.glb": {
+  "file": "img/skyview/place_어린이대공원_동물원.webp",
+  "hash": "fac029cd36",
+  "minX": -64.202,
+  "minZ": -55.156,
+  "width": 201.226,
+  "depth": 279.967
+ },
+ "models/place_어린이대공원_땅1.glb": {
+  "file": "img/skyview/place_어린이대공원_땅1.webp",
+  "hash": "c1a57c2a6f",
+  "minX": -551.6,
+  "minZ": -346.668,
+  "width": 325.174,
+  "depth": 338.852
+ },
+ "models/place_어린이대공원_땅2.glb": {
+  "file": "img/skyview/place_어린이대공원_땅2.webp",
+  "hash": "c2edad04d0",
+  "minX": -232.898,
+  "minZ": -412.365,
+  "width": 425.91,
+  "depth": 404.837
+ },
+ "models/place_어린이대공원_땅3.glb": {
+  "file": "img/skyview/place_어린이대공원_땅3.webp",
+  "hash": "0ccf44122c",
+  "minX": 186.03,
+  "minZ": -391.984,
+  "width": 508.691,
+  "depth": 384.83
+ },
+ "models/place_어린이대공원_땅4.glb": {
+  "file": "img/skyview/place_어린이대공원_땅4.webp",
+  "hash": "2a32f989fb",
+  "minX": -649.147,
+  "minZ": -13.47,
+  "width": 429.815,
+  "depth": 390.079
+ },
+ "models/place_어린이대공원_땅5.glb": {
+  "file": "img/skyview/place_어린이대공원_땅5.webp",
+  "hash": "c3a64b10d8",
+  "minX": -232.814,
+  "minZ": -14,
+  "width": 425.942,
+  "depth": 428.734
+ },
+ "models/place_어린이대공원_땅6.glb": {
+  "file": "img/skyview/place_어린이대공원_땅6.webp",
+  "hash": "75e92a7c23",
+  "minX": 186.002,
+  "minZ": -13.756,
+  "width": 303.947,
+  "depth": 434.695
+ },
+ "models/place_어린이대공원_상상나라.glb": {
+  "file": "img/skyview/place_어린이대공원_상상나라.webp",
+  "hash": "9e7394073d",
+  "minX": -435.27,
+  "minZ": -305.062,
+  "width": 153.607,
+  "depth": 176.867
+ },
+ "models/place_어린이대공원_숲1.glb": {
+  "file": "img/skyview/place_어린이대공원_숲1.webp",
+  "hash": "b691038019",
+  "minX": -533.166,
+  "minZ": -329.201,
+  "width": 305.501,
+  "depth": 318.351
+ },
+ "models/place_어린이대공원_숲2.glb": {
+  "file": "img/skyview/place_어린이대공원_숲2.webp",
+  "hash": "80c270a79a",
+  "minX": -231.755,
+  "minZ": -397.777,
+  "width": 423.132,
+  "depth": 388.973
+ },
+ "models/place_어린이대공원_숲3.glb": {
+  "file": "img/skyview/place_어린이대공원_숲3.webp",
+  "hash": "c18858d1f1",
+  "minX": 190.421,
+  "minZ": -378.579,
+  "width": 486.365,
+  "depth": 370.473
+ },
+ "models/place_어린이대공원_숲4.glb": {
+  "file": "img/skyview/place_어린이대공원_숲4.webp",
+  "hash": "8851436dd9",
+  "minX": -644.111,
+  "minZ": -13.345,
+  "width": 417.562,
+  "depth": 375.697
+ },
+ "models/place_어린이대공원_숲5.glb": {
+  "file": "img/skyview/place_어린이대공원_숲5.webp",
+  "hash": "4dc9dbae1d",
+  "minX": -232.882,
+  "minZ": -9.767,
+  "width": 424.909,
+  "depth": 422.696
+ },
+ "models/place_어린이대공원_숲6.glb": {
+  "file": "img/skyview/place_어린이대공원_숲6.webp",
+  "hash": "9b81dd7659",
+  "minX": 188.076,
+  "minZ": -11.46,
+  "width": 170.55,
+  "depth": 429.45
+ },
+ "models/place_어린이대공원_숲속의무대.glb": {
+  "file": "img/skyview/place_어린이대공원_숲속의무대.webp",
+  "hash": "a6abf64e58",
+  "minX": -187.623,
+  "minZ": -62,
+  "width": 109.722,
+  "depth": 113.109
+ },
+ "models/place_어린이대공원_식물원.glb": {
+  "file": "img/skyview/place_어린이대공원_식물원.webp",
+  "hash": "226e77221b",
+  "minX": -115.643,
+  "minZ": 9.924,
+  "width": 85.732,
+  "depth": 77.471
+ },
+ "models/place_어린이대공원_어린이회관.glb": {
+  "file": "img/skyview/place_어린이대공원_어린이회관.webp",
+  "hash": "d122d4f23c",
+  "minX": -634.245,
+  "minZ": 75.991,
+  "width": 574.86,
+  "depth": 336.084
+ },
+ "models/place_어린이대공원_정문.glb": {
+  "file": "img/skyview/place_어린이대공원_정문.webp",
+  "hash": "ab75c04ce2",
+  "minX": -554.157,
+  "minZ": -210.101,
+  "width": 353.871,
+  "depth": 229.625
+ },
+ "models/place_어린이대공원_팔각당.glb": {
+  "file": "img/skyview/place_어린이대공원_팔각당.webp",
+  "hash": "2da6e800f3",
+  "minX": 36.358,
+  "minZ": -132.752,
+  "width": 114.838,
+  "depth": 63.4
+ },
+ "models/place_어린이대공원_학교.glb": {
+  "file": "img/skyview/place_어린이대공원_학교.webp",
+  "hash": "c067359daf",
+  "minX": 390.997,
+  "minZ": -255.967,
+  "width": 204.477,
+  "depth": 281.43
+ },
+ "models/place_어린이대공원_후문.glb": {
+  "file": "img/skyview/place_어린이대공원_후문.webp",
+  "hash": "24ffc2f521",
+  "minX": -93.664,
+  "minZ": -341.24,
+  "width": 763.912,
+  "depth": 341.174
+ },
  "models/place_영자네곱창.glb": {
   "file": "img/skyview/place_영자네곱창.webp",
   "hash": "c89709f556",
