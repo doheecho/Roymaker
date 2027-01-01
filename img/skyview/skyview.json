@@ -2607,6 +2607,14 @@
   "width": 31.417,
   "depth": 29.583
  },
+ "models/place_금호로상가.glb": {
+  "file": "img/skyview/place_금호로상가.webp",
+  "hash": "2cb7fbaade",
+  "minX": -28.901,
+  "minZ": -170.476,
+  "width": 103.88,
+  "depth": 338.052
+ },
  "models/place_금호로새마을금고.glb": {
   "file": "img/skyview/place_금호로새마을금고.webp",
   "hash": "aaa0d4a9ca",
@@ -2753,7 +2761,7 @@
  },
  "models/place_금호벽산단지.glb": {
   "file": "img/skyview/place_금호벽산단지.webp",
-  "hash": "02cba8ac9c",
+  "hash": "f5ef403862",
   "minX": -186.535,
   "minZ": -302.559,
   "width": 345.153,
@@ -2774,6 +2782,22 @@
   "minZ": -61.787,
   "width": 48.91,
   "depth": 131.339
+ },
+ "models/place_금호삼성래미안간판.glb": {
+  "file": "img/skyview/place_금호삼성래미안간판.webp",
+  "hash": "213a28d6c3",
+  "minX": -106.57,
+  "minZ": -173.824,
+  "width": 137.399,
+  "depth": 337.133
+ },
+ "models/place_금호삼성래미안땅.glb": {
+  "file": "img/skyview/place_금호삼성래미안땅.webp",
+  "hash": "f26938191d",
+  "minX": -138.301,
+  "minZ": -176.679,
+  "width": 344.126,
+  "depth": 381.92
  },
  "models/place_금호새마을금고.glb": {
   "file": "img/skyview/place_금호새마을금고.webp",
@@ -2830,6 +2854,94 @@
   "minZ": -104.396,
   "width": 263.811,
   "depth": 267.292
+ },
+ "models/place_금호신당래미안101.glb": {
+  "file": "img/skyview/place_금호신당래미안101.webp",
+  "hash": "8425e69634",
+  "minX": -30.352,
+  "minZ": -27.06,
+  "width": 59.5,
+  "depth": 52.583
+ },
+ "models/place_금호신당래미안102.glb": {
+  "file": "img/skyview/place_금호신당래미안102.webp",
+  "hash": "4a19cca4f7",
+  "minX": -26.325,
+  "minZ": -23.714,
+  "width": 51.417,
+  "depth": 45.833
+ },
+ "models/place_금호신당래미안103.glb": {
+  "file": "img/skyview/place_금호신당래미안103.webp",
+  "hash": "7030843cdc",
+  "minX": -30.352,
+  "minZ": -27.06,
+  "width": 59.5,
+  "depth": 52.583
+ },
+ "models/place_금호신당래미안104.glb": {
+  "file": "img/skyview/place_금호신당래미안104.webp",
+  "hash": "b56be98776",
+  "minX": -13.845,
+  "minZ": -16.411,
+  "width": 29.917,
+  "depth": 31.167
+ },
+ "models/place_금호신당래미안201.glb": {
+  "file": "img/skyview/place_금호신당래미안201.webp",
+  "hash": "ba4e7c5d78",
+  "minX": -26.325,
+  "minZ": -23.714,
+  "width": 51.417,
+  "depth": 45.833
+ },
+ "models/place_금호신당래미안202.glb": {
+  "file": "img/skyview/place_금호신당래미안202.webp",
+  "hash": "f89973f5e0",
+  "minX": -19.707,
+  "minZ": -20.705,
+  "width": 38,
+  "depth": 42.583
+ },
+ "models/place_금호신당래미안203.glb": {
+  "file": "img/skyview/place_금호신당래미안203.webp",
+  "hash": "87138ebe84",
+  "minX": -26.325,
+  "minZ": -23.714,
+  "width": 51.417,
+  "depth": 45.833
+ },
+ "models/place_금호신당래미안204.glb": {
+  "file": "img/skyview/place_금호신당래미안204.webp",
+  "hash": "b4ce245902",
+  "minX": -13.845,
+  "minZ": -16.411,
+  "width": 29.917,
+  "depth": 31.167
+ },
+ "models/place_금호신당래미안301.glb": {
+  "file": "img/skyview/place_금호신당래미안301.webp",
+  "hash": "027a8cdae3",
+  "minX": -19.707,
+  "minZ": -20.705,
+  "width": 38,
+  "depth": 42.583
+ },
+ "models/place_금호신당래미안302.glb": {
+  "file": "img/skyview/place_금호신당래미안302.webp",
+  "hash": "17bb288dd8",
+  "minX": -19.707,
+  "minZ": -20.705,
+  "width": 38,
+  "depth": 42.583
+ },
+ "models/place_금호신당래미안303.glb": {
+  "file": "img/skyview/place_금호신당래미안303.webp",
+  "hash": "74ac435ed1",
+  "minX": -19.707,
+  "minZ": -20.705,
+  "width": 38,
+  "depth": 42.583
  },
  "models/place_금호연풍교회.glb": {
   "file": "img/skyview/place_금호연풍교회.webp",
@@ -3118,6 +3230,14 @@
   "minZ": -135.425,
   "width": 71.991,
   "depth": 255.97
+ },
+ "models/place_독서당로51길주택가.glb": {
+  "file": "img/skyview/place_독서당로51길주택가.webp",
+  "hash": "40f4c49bba",
+  "minX": -40.105,
+  "minZ": -108.696,
+  "width": 118.112,
+  "depth": 275.714
  },
  "models/place_동대문_간판.glb": {
   "file": "img/skyview/place_동대문_간판.webp",
@@ -3649,7 +3769,7 @@
  },
  "models/place_벽산상가간판.glb": {
   "file": "img/skyview/place_벽산상가간판.webp",
-  "hash": "ac989119d8",
+  "hash": "c0155c4168",
   "minX": -62.182,
   "minZ": -24.871,
   "width": 100.993,
@@ -6854,6 +6974,14 @@
   "minZ": -85.007,
   "width": 216,
   "depth": 170.156
+ },
+ "models/place_하나아파트.glb": {
+  "file": "img/skyview/place_하나아파트.webp",
+  "hash": "730f82c3e8",
+  "minX": -6.348,
+  "minZ": -15.697,
+  "width": 13.417,
+  "depth": 39.5
  },
  "models/place_한국은행.glb": {
   "file": "img/skyview/place_한국은행.webp",
