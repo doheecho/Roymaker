@@ -1,11 +1,11 @@
 # 아파트 외벽 무늬(2026년 6월 거리뷰의 남색 도색 기준). 한 장 = 한 칸 폭 × 네 층. 이름: 칸 종류 + (b = 화강석 저층부)
 import random
 from PIL import Image, ImageDraw, ImageFilter
-K, FH, RW = 48, 2.85, 4
+K, FH, RW = 64, 2.85, 4
 hx = lambda c: tuple(int(c[i:i + 2], 16) for i in (1, 3, 5))
 mul = lambda c, k: tuple(max(0, min(255, int(v * k))) for v in (hx(c) if isinstance(c, str) else c))
 mix = lambda a, b, t: tuple(int(p * (1 - t) + q * t) for p, q in zip(hx(a) if isinstance(a, str) else a, hx(b) if isinstance(b, str) else b))
-WHT, BEI, TAU, NAV, DRK, SPD = '#f1f4fa', '#bdbec3', '#918f8d', '#3c4070', '#62666f', '#5f646d'
+WHT, BEI, TAU, NAV, DRK, SPD = '#f1f4fa', '#bdbec3', '#918f8d', '#4a4e78', '#787c86', '#666b75'
 GRN = ['#abadb4', '#a4a6ad', '#b2b4ba', '#9fa1a9', '#a8aab1']; GRL = ['#c3c6cc', '#cccfd4', '#babdc4', '#c7cacf']
 TEAL = ['#8ab4ba', '#98c0c3', '#7ea8b0', '#a8c9ca', '#8fb2b8']; MID = ['#6f8d95', '#7b979c', '#8fa9ab', '#62808a']; DARK = ['#39464d', '#48565c', '#2f3b42', '#566469']
 S_ = lambda v: int(round(v * K))
@@ -59,10 +59,12 @@ def c_L(d, w, y, q, b):                                   # 남색 실외기 칸
 def c_V(d, w, y, q, b): window(d, .5, y + .66, 1.95, y + 1.95, q, 2, '#f4f5f6'); window(d, 2.75, y + .95, 3.3, y + 1.65, q, 1, '#f4f5f6')      # 남색 넓은 칸: 창 + 아주 작은 창
 def c_H(d, w, y, q, b):                                   # 흰 칸 실외기 갤러리
     window(d, .5, y + .62, w - .5, y + 1.9, q, 2) if int(y / FH) % 2 else louver(d, .55, y + .7, w - .55, y + 1.95, '#dadde1')
-def c_K(d, w, y, q, b):                                   # 계단실: 격자창
-    x0, x1 = w * .5 - .62, w * .5 + .62; d.rectangle((S_(x0) - 4, S_(y + .1), S_(x1) + 4, S_(y + 2.1)), fill=hx('#4d525a'))
-    for i in range(3):
-        for j in range(4): a, b_ = x0 + (x1 - x0) * i / 3, y + .14 + j * .49; d.rectangle((S_(a) + 2, S_(b_) + 2, S_(a + (x1 - x0) / 3) - 2, S_(b_ + .49) - 2), fill=hx(q.choice(['#9db4c6', '#8da6ba', '#adc2d1', '#7d97ab', '#b9cbd6'])))
+def c_K(d, w, y, q, b):                                   # 계단실: 두 칸 세 줄 격자창이 아래위로 이어진다
+    x0, x1 = w * .5 - .62, w * .5 + .62; d.rectangle((S_(x0) - 5, S_(y + .12), S_(x1) + 5, S_(y + 2.28)), fill=hx('#43474f')); d.line((S_(x0) - 6, S_(y + 2.3), S_(x1) + 6, S_(y + 2.3)), fill=hx('#8f939b'), width=3)
+    for i in range(2):
+        for j in range(3):
+            a, b_ = x0 + (x1 - x0) * i / 2, y + .16 + j * .7; c = q.choice(['#9fb2c4', '#8ea5b8', '#afc1ce', '#7f97aa', '#bccbd5']); d.rectangle((S_(a) + 3, S_(b_) + 3, S_(a + (x1 - x0) / 2) - 3, S_(b_ + .7) - 3), fill=hx(c)); d.polygon([(S_(a) + 3, S_(b_) + 3), (S_(a) + 24, S_(b_) + 3), (S_(a) + 3, S_(b_) + 30)], fill=mul(c, 1.14)); d.line((S_(a) + 3, S_(b_) + 4, S_(a + (x1 - x0) / 2) - 3, S_(b_) + 4), fill=mul(c, .68), width=2)
+    for x in (.02, w - .02): d.line((S_(x), S_(y), S_(x), S_(y + FH)), fill=mul(DRK, .72), width=3)
 def c_S(d, w, y, q, b): window(d, w * .5 - .5, y + .7, w * .5 + .5, y + 1.55, q, 2, '#f4f5f6', kinds=['t', 'd'])
 def ribbon(wall, band, n):                                # 금호로 쪽 띠창: 진회색 창틀, 창 사이 밝은 기둥
     def fn(d, w, y, q, b):

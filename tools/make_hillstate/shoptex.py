@@ -58,6 +58,28 @@ def tex():
         while x < w: b = q.uniform(.06, .16); R(d, x, 0, x + b, h, q.choice(cs)); x += b
         im = refl(im.filter(ImageFilter.GaussianBlur(1.3)), nm, .14); d = ImageDraw.Draw(im); R(d, 0, 0, w, .08, fr); R(d, 0, h - .1, w, h, fr); R(d, 0, .8, w, .86, fr); [R(d, i * w / 5 - .04, 0, i * w / 5 + .04, h, fr) for i in range(6)]; T[nm] = im, [w, h]
     cur('teal', ['#4f8f86', '#5fa196', '#77b3a8', '#478379', '#8cc2b6'], '#dfe5e3'); cur('teal2', ['#a5c9c9', '#b9d6d4', '#94bcbd', '#c9e0dd'], '#e9eeed')
+    # 단지 바닥: 황토색 벽돌 포장(큰길)·회분홍 산책로 포장·주황 화강판 마당·화단 흙·자갈
+    def brick(nm, pal, n, m, w, h, j_, dark=None, seed=40):
+        q = random.Random(seed); im = Image.new('RGB', (512, 512), hx(j_)); d = ImageDraw.Draw(im); bw, bh = 512 / n, 512 / m
+        for j in range(m):
+            for i in range(-1, n + 1): x = (i + (j % 2) * .5) * bw; c = q.choice(pal if not (dark and q.random() < .07) else dark); d.rectangle((x + 1, j * bh + 1, x + bw - 2, (j + 1) * bh - 2), fill=mul(c, q.uniform(.94, 1.05)))
+        T[nm] = im, [w, h]
+    brick('pavt', ['#b5a590', '#bdae9a', '#ad9c86', '#c4b6a3', '#a8988a'], 16, 32, 3.2, 3.2, '#8d8071', ['#8a7d72', '#92857c'], 41); brick('pavw', ['#b3a6a0', '#bcb0a9', '#a99b95', '#c1b7b0'], 16, 32, 3.2, 3.2, '#8b807a', ['#8f6f63', '#96786b'], 42); brick('sandp', ['#cfa987', '#d6b394', '#c79f7c', '#dabb9f'], 8, 16, 4.8, 4.8, '#a98a6e', None, 43)
+    for nm, base, dots, r, s, sd in (('mulch', '#5d4b3c', ['#4a3b2f', '#6e5a48', '#7c6650', '#3f3228', '#65704a', '#7a4a3a'], 7, 4, 44), ('gravel', '#a5a39e', ['#8f8d88', '#b8b6b1', '#c7c5c0', '#7f7d79', '#9b958c'], 5, 2.4, 45)):
+        q = random.Random(sd); im = Image.new('RGB', (512, 512), hx(base)); d = ImageDraw.Draw(im)
+        for _ in range(5200): x, y = q.uniform(-4, 512), q.uniform(-4, 512); a = q.uniform(2, r); b = a if nm == 'gravel' else q.uniform(1.5, 3); d.ellipse((x, y, x + a, y + b), fill=hx(q.choice(dots)))
+        T[nm] = im, [s, s]
+    # 안내판·표지·분리수거함 그림
+    w, h = 1.05, 2.4; im = Image.new('RGB', (210, 480), hx('#4a5066')); d = ImageDraw.Draw(im); d.rectangle((18, 90, 192, 300), fill=hx('#e9ecef')); q = random.Random(46); [d.polygon([(x, y), (x + 26, y - 8), (x + 34, y + 10), (x + 8, y + 20)], fill=hx(q.choice(['#8fb07a', '#c9b27a', '#7f9fb8', '#b88f8f']))) for x in range(30, 160, 40) for y in range(120, 280, 40)]; d.text((105, 55), '단지안내도', font=F(28), fill='#ffffff', anchor='mm'); [d.line((24, y, 24 + q.randint(70, 150), y), fill=hx('#aeb4c6'), width=4) for y in range(325, 420, 18)]; T['bmap'] = im, [w, h]
+    im = Image.new('RGB', (210, 480), hx('#4a5066')); d = ImageDraw.Draw(im); d.text((105, 55), '종합안내', font=F(28), fill='#ffffff', anchor='mm')
+    for i in range(7): y = 100 + i * 44; d.rectangle((18, y, 192, y + 34), fill=hx('#5f6680')); d.text((40, y + 17), str(101 + i * 2), font=F(20), fill='#f0d9a0', anchor='lm'); d.polygon([(165, y + 10), (182, y + 17), (165, y + 24)], fill=hx('#e9ecef'))
+    T['bdir'] = im, [w, h]
+    im = Image.new('RGB', (256, 256), hx('#d23a34')); d = ImageDraw.Draw(im); d.ellipse((8, 8, 248, 248), fill=hx('#f4f4f2'), outline=hx('#c62f2a'), width=26); d.text((128, 104), '차량', font=F(54), fill='#23262a', anchor='mm'); d.text((128, 164), '진입금지', font=F(44), fill='#23262a', anchor='mm'); T['stopc'] = im, [1, 1]
+    im = Image.new('RGB', (512, 128), hx('#f0c62c')); d = ImageDraw.Draw(im); d.text((256, 64), '차량 출입금지', font=F(66), fill='#1b1d20', anchor='mm'); T['ybar'] = im, [2, .5]
+    im = Image.new('RGB', (640, 200), hx('#dfe1e0')); d = ImageDraw.Draw(im); [(d.rectangle((x * 128 + 6, 30, x * 128 + 122, 196), fill=hx(c)), d.rectangle((x * 128 + 30, 52, x * 128 + 98, 78), fill=hx('#22262a')), d.text((x * 128 + 64, 128), s, font=F(28), fill='#ffffff', anchor='mm')) for x, (c, s) in enumerate((('#3f7fb8', '종이'), ('#4f9a5a', '유리'), ('#d08a2f', '캔'), ('#8a5aa8', '비닐'), ('#c84a3f', '플라'))) ]; T['bins'] = im, [5, 1.5]
+    # 아파트 공동 현관 자동문·필로티 안쪽 유리, 평난간(투명)
+    w, h = 3.8, 2.8; q = random.Random(31); im, d = room(w, h, q, '#8a8f8c', '#5c6062', .12); im = refl(im, 31, .2); d = ImageDraw.Draw(im); fr = '#2b2f34'; [R(d, x, 0, x + .07, h, fr) for x in (0, .78, 1.865, 2.95, 3.73)]; R(d, 0, 0, w, .1, fr); R(d, 0, .55, w, .68, fr); R(d, 0, h - .14, w, h, fr); R(d, .2, 1.25, .6, 2.0, '#1a1d20'); R(d, .26, 1.32, .54, 1.55, '#5f86a0'); [R(d, x, 1.45, x + .04, 2.0, '#cfd4d6') for x in (1.78, 1.97)]; R(d, 1.2, 1.1, 2.6, 1.14, '#dfe6e6'); R(d, 1.3, .2, 2.5, .46, '#3a3f45'); T['door'] = im, [w, h]
+    w, h = 3.4, 3.2; q = random.Random(32); im, d = room(w, h, q, '#6b7274', '#3c4144', .05); im = refl(im, 32, .14); d = ImageDraw.Draw(im); [R(d, x, 0, x + .07, h, '#33383d') for x in (0, 1.1, 2.2, 3.33)]; R(d, 0, 0, w, .1, '#33383d'); R(d, 0, 2.3, w, 2.36, '#33383d'); R(d, 0, h - .3, w, h, '#77797e'); T['lobby'] = im, [w, h]
     # 시계탑 격자창
     w, h = 2.4, 6.4; q = random.Random(12); im = Image.new('RGB', (int(w * K), int(h * K)), hx('#3a4442')); d = ImageDraw.Draw(im); [R(d, i * .8 + .05, j * .8 + .05, i * .8 + .75, j * .8 + .75, q.choice(['#56635f', '#66746f', '#4a5653', '#74827c', '#5d6b68'])) for i in range(3) for j in range(8)]; [R(d, 0, j * .8 + .36, w, j * .8 + .44, '#9aa39f') for j in range(8)]; T['lat'] = im, [w, h]
     # 갈색 갤러리문·보도 붉은 도색
@@ -68,6 +90,7 @@ def tex():
         b = q.choice([40, 52, 64, 78]); c = q.choice(['#7b7a7c', '#727173', '#838284', '#6c6b6e']); d.rectangle((x, 0, x + b, 512), fill=hx(c)); [d.line((x, y, x + b, y), fill=mul(c, .84), width=2) for y in range(q.randrange(60), 512, 86)]; x += b
         e = q.choice([7, 7, 12, 30]); d.rectangle((x, 0, x + e, 512), fill=hx('#2c2c2f')); d.line((x + e, 0, x + e, 512), fill=hx('#918f92'), width=2); x += e
     T['rstrip'] = im, [12, 8]
+    im = Image.new('RGB', (512, 512), hx('#666468')); d = ImageDraw.Draw(im); q = random.Random(51); [(d.rectangle((x, y, x + 63, y + 127), fill=hx(q.choice(['#5e6068', '#666870', '#565860', '#6b6d75']))), d.line((x, y + 127, x + 63, y + 127), fill=hx('#47464a'), width=3)) for x in range(0, 512, 64) for y in range(0, 512, 128)]; T['dstone'] = im, [4, 4]
     def cw(nm, n, m, pal, fr, w, h, t=5, K_=64):
         q = random.Random(nm); im = Image.new('RGB', (n * K_, m * K_), hx(fr)); d = ImageDraw.Draw(im)
         for i in range(n):

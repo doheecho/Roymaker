@@ -116,40 +116,10 @@ def wedge(x0, z0, x1, z1, y):                             # 흰 화강석 비스
         for o, fl in ((t, 0), (0, 1)): p = [w.P(a, o, y - .4), w.P(b, o, y - .4), w.P(b, o, y + h(b)), w.P(a, o, y + h(a))]; uv = [(a / 4.8, 0), (b / 4.8, 0), (b / 4.8, -h(b) / 2.4), (a / 4.8, -h(a) / 2.4)]; quad('pbl', *(p if not fl else p[::-1]), uv if not fl else uv[::-1])
         quad('conc', w.P(a, t, y + h(a)), w.P(b, t, y + h(b)), w.P(b, 0, y + h(b)), w.P(a, 0, y + h(a)), None, '#d3d3d1')
     w.lt('pbl', 0, 0, t, y - .4, y + h(0)); w.rt('pbl', L, 0, t, y - .4, y + h(L))
-def gate():                                               # 정문: 길고 얇은 얼룩 화강석 보 + 오른쪽 두꺼운 다리, 안쪽은 계단처럼 접힌 세로 골 돌. 새 좌표로 바로 그린다
-    PART[0] = '힐스테이트'; NEWF[0] = 1; NL = LineString([F1(GR.interpolate(d).coords[0]) for d in np.arange(0, GR.length, 1.5)]); D = 24
-    c, e = [np.array(NL.interpolate(t).coords[0]) for t in (D - 1, D + 1)]; u = (e - c) / np.hypot(*(e - c)); c = (c + e) / 2; n = np.array((-u[1], u[0])); y = yN(*c); HW, HR = 10.4 * S, 8.5 * S; w = Wall(tuple(c - n * HW), tuple(c + n * HR)); w = w if w.n @ u < 0 else Wall(tuple(c + n * HW), tuple(c - n * HR)); L = w.L; rt_ = w.u      # 길에서 들어오며 보는 방향: 왼 s=0, 오른 s=L
-    y0, y1, dp = y + 4.75, y + 6.35, 1.35
-    w.box(FL_, 0, L, -dp, dp, y0, y1, None, 'frltk'); w.box(FL_, L - 1.5, L, -dp, dp, y - .6, y0, None, 'frk'); w.box(FL_, 0, .55, -dp, dp, y - .6, y0, None, 'flk')
-    for i in range(5):                                     # 접힌 골 안감: 안으로 갈수록 얇아진다
-        k = .2 * i; a, b = .55 + k * .6, L - 1.5 - k; o0, o1 = -dp + .18 + k * 1.1, dp - .18 - k * 1.1; w.box('rib', b - .2, b, o0, o1, y - .5, y0 - k, None, 'flk'); w.box('rib', a, b, o0, o1, y0 - k - .2, y0 - k, None, 'fbk'); w.box('rib', a, a + .12, o0, o1, y - .5, y0 - k, None, 'frk')
-    for v, nm in ((w, 1), (Wall(*[(p[0] * S + OX, p[2] * S + OZ) for p in (w.P(L, 0, 0), w.P(0, 0, 0))]), 0)): lab(v, 'hsgate2', L * .40, y0 + .33, .98, dp + .05, 5.4); lab(v, 'hsriver', L * .84, y0 + .5, .55, dp + .05, 2.6); nm and lab(v, 'd344', L * .075, y0 + .5, .6, dp + .05, 2.5)
-    w.box('paint', L - .95, L - .2, dp, dp + .03, y + 2.5, y + 3.2, '#c9304a', 'f'); w.box('paint', L - 1.0, L - .88, dp, dp + .1, y + 1.6, y + 2.3, '#eef0f0', 'f')
-    def booth(s0, s1, o0, o1, info):
-        yb = y + .12; w.box(FL_, s0, s1, o0, o1, y - .4, yb + .9, None, 'frltk'); w.box('paint', s0 + .06, s1 - .06, o0 + .06, o1 - .06, yb + .9, yb + 2.35, '#7f979e' if info else '#9fb0b3', 'frlk'); w.box(FL_ if info else 'paint', s0 - .25, s1 + .25, o0 - .25, o1 + .25, yb + 2.35, yb + 2.95 if info else yb + 2.55, None if info else '#1b1d1f', 'frltbk')
-        for s in np.linspace(s0, s1 - .08, 4): w.box('paint', s, s + .08, o1 - .05, o1 + .03, yb + .9, yb + 2.35, '#1b1d1f', 'frl'); w.box('paint', s, s + .08, o0 - .03, o0 + .05, yb + .9, yb + 2.35, '#1b1d1f', 'krl')
-        for o in np.linspace(o0, o1 - .08, 3): w.box('paint', s0 - .03, s0 + .05, o, o + .08, yb + .9, yb + 2.35, '#1b1d1f', 'lfk'); w.box('paint', s1 - .05, s1 + .03, o, o + .08, yb + .9, yb + 2.35, '#1b1d1f', 'rfk')
-        info and lab(w, 'info', (s0 + s1) / 2, yb + 2.45, .4, o1 + .3, 2.3); info or [w.box('paint', s0 + .4, s1 - .9, o1 + .03, o1 + .05, yb + q, yb + q + .5, '#f1f1ee', 'f') for q in (1.5,)]
-    booth(1.1, 3.9, -1.2, .9, 1); booth(L - 4.0, L - 2.0, -.6, 1.3, 0)
-    for s, sg_ in ((6.1, 1), (10.4, -1), (10.9, 1), (15.9, -1)):      # 빨강·초록 불 들어오는 차단기 기둥과 가로대
-        w.box('paint', s - .14, s + .14, -2.4, -2.1, y - .3, y + 1.35, '#1b1d1f', 'frltk'); w.box('paint', s - .08, s + .08, -2.1, -2.08, y + .35, y + 1.25, '#e0362f' if sg_ > 0 else '#39b36a', 'f')
-    for a, b, d in ((6.1, 9.9, 1), (15.9, 12.1, -1)): bar('paint', w.P(a, -2.24, y + 1.02), w.P(a + d * .8, -2.24, y + 4.4), .09, '#f4f4f2'); [bar('paint', w.P(a + d * .8 * t, -2.24, y + 1.02 + 3.38 * t), w.P(a + d * .8 * (t + .09), -2.24, y + 1.02 + 3.38 * (t + .09)), .1, '#e8b92e') for t in (.2, .45, .7)]      # 가로대는 들어 올린 채로(걸어 다닐 수 있게)
-    for s0, s1 in ((4.3, 5.2), (L - 4.9, L - 4.3)): w.box('paint', s0, s0 + .07, -1.5, 2.2, y - .2, y + 1.25, '#2b2e31', 'frlkt'); [w.box('paint', s0, s0 + .05, o, o + .05, y, y + 1.9, '#2b2e31', 'frlk') for o in (-1.5, .4, 2.2)]
-    # 길 위 색: 붉은 두 차로, 하늘색·분홍 유도선, 흰 점선, 화살표
-    def P_(t, o): p, q = [np.array(NL.interpolate(v).coords[0]) for v in (t - .8, t + .8)]; d = (q - p) / np.hypot(*(q - p)); m = np.array((-d[1], d[0])); m = m if m @ rt_ > 0 else -m; p = np.array(NL.interpolate(t).coords[0]) + m * o * S; return tuple(p)
-    def band(t0, t1, a, b, col, dy=.05, a2=None, b2=None, st=2.5):
-        a2, b2 = a if a2 is None else a2, b if b2 is None else b2; T_s = np.linspace(t0, t1, max(1, round((t1 - t0) / st)) + 1); m = lambda p, q, t: p + (q - p) * (t - t0) / (t1 - t0)
-        for s, t in zip(T_s, T_s[1:]): q = [P_(s, m(a, a2, s)), P_(s, m(b, b2, s)), P_(t, m(b, b2, t)), P_(t, m(a, a2, t))]; v = [V3(p, yN(*p) + dy) for p in q]; nn = np.cross(np.subtract(v[1], v[0]), np.subtract(v[2], v[0]))[1]; quad('paint', *(v if nn > 0 else v[::-1]), None, col)
-    r0, r1 = .25, 5.6; band(5, D + 6, r0, r1, '#a8434b'); band(5, D + 2, 1.0, 1.5, '#8cc4e6', .07); band(5, D + 2, 4.9, 5.4, '#eda3c2', .07, 3.9, 4.4); [band(t, t + 3.2, 2.95, 3.1, '#f2f2ee', .07) for t in (6.5, 13, 19.5)]; band(5, D + 9, .05, .2, '#f0c62c', .07); band(5, D + 9, r1 + .05, r1 + .2, '#f0c62c', .07)
-    band(12.5, 17, -2.7, -2.5, '#f2f2ee', .07)
-    for t, o in ((11, -2.6),): q = [P_(t, o), P_(t + 2.6, o - .75), P_(t + 2.6, o + .75)]; v = [V3(p, yN(*p) + .07) for p in q]; nn = np.cross(np.subtract(v[1], v[0]), np.subtract(v[2], v[0]))[1]; v = v if nn > 0 else v[::-1]; tri('paint', *v, ((0, 0),) * 3, '#f2f2ee')
-    for t in range(3): band(D + 11 + t * 1.1, D + 11.6 + t * 1.1, -5, 5.3, '#eceae4', .06, st=.6)
-    piece('gate', 'HillstateGate', tuple(c), round(y * S, 2))
 def ramp103():                                            # 103동 옆 지하주차장: 얼룩 화강석 문틀, 흰 안내 띠, 갈색 골 옆벽
     PART[0] = '힐스테이트'; a, b = [np.array(GRMP.interpolate(t).coords[0]) for t in (1.5, 3)]; u = (b - a) / np.hypot(*(b - a)); n = np.array((-u[1], u[0])); y = Y(GH); w = facing(tuple(a - n * 6.9), tuple(a + n * 6.9), tuple(a - u * 9)); L = w.L
     w.box(FL_, 0, L, -.9, .9, y + 3.35, y + 4.75, None, 'frltbk'); [w.box(FL_, s, s + .85, -.9, .9, y - .5, y + 3.35, None, 'frlk') for s in (0, L - .85)]; w.box('paint', .85, L - .85, -.5, .62, y + 2.55, y + 3.35, '#e3e5e7', 'fbk'); lab(w, 'hsgate', L * .5, y + 3.65, .85, .95, 6.0); lab(w, 'pinout2', L / 2, y + 2.67, .56, .68, L - 2.2); w.box('paint', L - .55, L - .4, .9, 1.0, y + 1.7, y + 2.4, '#eef0f0', 'f')
     e = np.array(GRMP.interpolate(GRMP.length).coords[0]); ye = Y(GH - 5.8); v = facing(tuple(e - n * 6), tuple(e + n * 6), tuple(e - u * 9)); v.face('paint', 0, v.L, .3, ye - .2, ye + 3, None, '#15181a'); v.box(GR_, 0, v.L, -.4, .35, ye + 3, Y(GH) + .9, None, 'frltbk')
     for sg in (1, -1): P = [tuple(np.array(GRMP.interpolate(t).coords[0]) + n * sg * 6.3) for t in np.linspace(3, GRMP.length, 8)]; fence(P, 'bfence', 1.0, None, [GH if gh(*p) < GH else gh(*p) for p in P])
-    w0, w1 = F1((411, 1227)), F1((420, 1237)); wedge(411, 1227, 418, 1235, YG(415, 1231)); boards(424, 1224, -.9)
     y = YG(394, 1258); bx_, bz_ = X(394), Z(1258); [blob(bx_ + .62 * cos(t) * k, y + 1.25 + h_, bz_ + .62 * sin(t) * k, .62, .62, .62, '#d3d7dc') for h_, k, m in ((-.55, .85, 5), (.05, 1.15, 6), (.65, .8, 5)) for t in np.linspace(0, 2 * pi, m, endpoint=False)]; cyl('paint', bx_, bz_, y + 2.3, y + 2.9, .05, n=6, col='#c3c7cb', cap=False)
     piece('ramp103', 'HillstateRamp103', tuple(a), GH)

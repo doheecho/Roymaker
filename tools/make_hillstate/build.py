@@ -48,38 +48,7 @@ import io, skin, shoptex
 for _k, (_im, _s) in {**skin.skins(), **shoptex.tex()}.items(): _u = io.BytesIO(); _im.save(_u, 'WEBP', quality=86, method=4); TX[_k] = (_u.getvalue(), _s)
 TX['gwall'], TX['gwalld'] = TX['tile'], TX['flame']
 for _f in ('tower.py', 'podium.py'): exec(open(os.path.join(HERE, _f), encoding='utf8').read())
-def rims():                                               # 데크 가장자리 검은 난간과 화단 나무
-    for g, h in ((POD, DA), (EST, DC)):
-        IN = LineString(max(geoms(g.buffer(-.7)), key=lambda q: q.area).exterior.coords); P = along(IN, 4); E_ = LineString(g.exterior.coords); hh = ys(P); k = []
-        for p in P: q = E_.interpolate(E_.project(Point(p))); o = (p[0] + (q.x - p[0]) * 3.4, p[1] + (q.y - p[1]) * 3.4); k.append(gh(*o) if SITE.contains(Point(o)) else float(OUT(*o)[0]))
-        for i in range(len(P) - 1):
-            if hh[i] - k[i] > 1.2 and hh[i + 1] - k[i + 1] > 1.2 and not DRV.buffer(1).contains(Point(P[i])): fence([P[i], P[i + 1]], 'bfence', 1.15, None, hh[i:i + 2])
-def garden():
-    slide(268, 1277, .5); swing(226, 1371, .3); slide(497, 1214, 1.2, '#3f9a5a', '#8f9699', '#e0a52a'); [bench(*q) for q in ((244, 1301, 0), (253, 1311, 1.2), (229, 1452, .5), (236, 1464, 2), (206, 1381, .4), (222, 1385, 2.2), (281, 1284, 1), (484, 1222, 1.2), (398, 1268, 0))]
-    f = Fr(252, 1259, 0); fence(along(LineString(list(CRT.buffer(1).exterior.coords)), 5), 'wire', 2.6, '#3f6a50', None, .07)
-    for x, z, a in ((233, 1459, .5), (205, 1384, .2)):    # 정자 그늘
-        f = Fr(x, z, a); y = YG(x, z); [box3('wood', f, i - .1, i + .1, j - .1, j + .1, y - .1, y + 2.6, None, 'nsew') for i in (-2.2, 2.2) for j in (-1.6, 1.6)]; box3('wood', f, -2.8, 2.8, -2.2, 2.2, y + 2.6, y + 2.8, None, 'nsewtb'); [box3('wood', f, -1.8, 1.8, j - .2, j + .2, y + .4, y + .48, None, 'nsewtb') for j in (-1.1, 1.1)]
-    for d in np.arange(10, IN1.length, 22): a, b = IN1.interpolate(d), IN1.interpolate(d + 1); ilamp(a.x - (b.y - a.y) * 5.2, a.y + (b.x - a.x) * 5.2)
-    for x, z in ((205, 1392), (196, 1344), (250, 1376), (222, 1300), (290, 1292), (300, 1434), (222, 1440), (205, 1478), (440, 1232), (376, 1400), (350, 1380)): ilamp(x, z)
-    for c, n, r in (((240, 1354), 9, 9), ((210, 1452), 5, 5)):
-        for i in range(n): a = 2 * pi * i / n; x, z = c[0] + cos(a) * r * 1.4, c[1] + sin(a) * r * .8; blob(X(x), YG(x, z) + .2, Z(z), R0.uniform(.4, .8), R0.uniform(.35, .6), R0.uniform(.4, .8), R0.choice(['#8f8a80', '#7f7b72', '#a09a8e']))
-T = []
-AV = unary_union([g.buffer(3) for g in [*AF.values(), *PUB.values(), *NB.values()]] + [r[1].buffer(1.3) for r in REG if r[0] in ('drive', 'walk', 'play', 'court', 'pond', 'plaza', 'gate', 'gatew', 'ramp', 'sr', 'srw', 'nr', 'nrw', 'shopw', 'lot', 'pumpy', 'oval', 'ovalp', 'ovw', 'trail', 'deck', 'dirt', 'top', 'view', 'ebpad', 'play3', 'nbw', 'pubw')]); shapely.prepare(AV)
-def plant(poly, n, kinds, gap, s=(.8, 1.1), fn=None):
-    gap = max(gap, 14) if fn is None else gap             # 나무 규칙: 나무끼리 실제 약 9m
-    b = poly.bounds; k = 0; poly = poly.intersection(SITE.buffer(-2.5)).difference(AV); shapely.prepare(poly)
-    for _ in range(n * 40):
-        if k >= n: break
-        p = (R0.uniform(b[0], b[2]), R0.uniform(b[1], b[3]))
-        if not shapely.contains_xy(poly, *p) or any(abs(p[0] - q[0]) < gap and dist(p, q) < gap for q in T): continue
-        T.append(p); k += 1; tree(*p, R0.choice(kinds), R0.uniform(*s)) if fn is None else fn(p)
-def green():
-    edge_ = POD.buffer(-1.6).difference(POD.buffer(-6)); plant(edge_, 46, ['pine', 'maple', 'round', 'pine'], 8, (.55, .8)); plant(POD.buffer(-5), 52, ['round', 'pine', 'round', 'ginkgo', 'maple'], 10, (.6, .85)); plant(EST.buffer(-2), 34, ['pine', 'round', 'round'], 10, (.6, .9)); plant(NCT.buffer(-2), 26, ['pine', 'pine', 'round', 'maple'], 9, (.7, 1.0)); plant(unary_union([r[1] for r in REG if r[0] in ('wood', 'nrg')]).buffer(-1.5), 64, ['round', 'pine', 'round', 'ginkgo'], 11, (.8, 1.15)); plant(SPL.buffer(-1), 4, ['pine'], 8, (.7, .9))
-    for x, z in ((197, 1252), (189, 1270), (183, 1286), (177, 1302), (171, 1318), (165.5, 1334), (160, 1350)): tree(x - 3.2, z + 2, 'round', .72)
-    sh = unary_union([POD.buffer(-1), EST.buffer(-1), NCT.buffer(-1)]).difference(AV); shapely.prepare(sh); b = sh.bounds
-    for i in range(420):
-        p = (R0.uniform(b[0], b[2]), R0.uniform(b[1], b[3]))
-        if shapely.contains_xy(sh, *p): bush(*p, R0.uniform(.5, .8), R0.choice(['#5f8a3c', '#6d9a43', '#4f7a38', '#8a4a3a' if i % 5 == 0 else '#5f8a3c']))
+exec(open(os.path.join(HERE, 'yard.py'), encoding='utf8').read())      # 단지 안 조경·시설
 exec(open(os.path.join(HERE, 'near.py'), encoding='utf8').read()); exec(open(os.path.join(HERE, 'civic.py'), encoding='utf8').read()); exec(open(os.path.join(HERE, 'hill.py'), encoding='utf8').read())
 HO = (760.0, 1230.0)                                       # 응봉산 GLB의 원점(raw)
 WD = [0]
@@ -104,8 +73,8 @@ def signs():                                              # 간판 모음(편집
     WD[0] = 1
 if __name__ == '__main__':
     HSR = [r for r in REG if HS.contains(r[1].representative_point())]; EBR = [r for r in REG if not HS.contains(r[1].representative_point())]
-    ground(HSR, 5, 8); rims(); garden(); green(); save(os.path.join(OUTD, 'danji.glb'), 'HillstateGround'); G.clear(); shops(); clock(); gate(); ramp103()
+    ground(HSR, 5, 8); rims(); garden(); green(); save(os.path.join(OUTD, 'danji.glb'), 'HillstateGround'); G.clear(); shops(); clock(); ramp103()
     apts(); civic(); west(); save(os.path.join(OUTD, 'west.glb'), 'GeumhoWest'); G.clear()
     ground(EBR, 5, 9); hill(); shift(HO); save(os.path.join(OUTD, 'hill.glb'), 'Eungbongsan'); G.clear(); signs(); save(os.path.join(OUTD, 'signs.glb'), 'HillstateSigns'); G.clear()
-    json.dump({**{f't{n}': [*TORG[n], TH[n]] for n in T_}, **{k: [*map(float, o), float(h)] for k, (o, h) in PIECES.items()}}, open(os.path.join(HERE, 'pieces.json'), 'w'))      # 조각마다 원점(x, z)과 바닥 높이
+    json.dump({**{f't{n}': [*TORG[n], TH[n]] for n in T_}, **{k: [*map(float, o), float(h)] for k, (o, h) in PIECES.items()}, 'gate': [round(float(GC[0]), 1), round(float(GC[1]), 1), float(LG), round(degrees(atan2(GU[0], GU[1])), 2)]}, open(os.path.join(HERE, 'pieces.json'), 'w'))      # 조각마다 원점(x, z)과 바닥 높이
     json.dump(SLOT, open(os.path.join(HERE, 'shop_slots.json'), 'w'), ensure_ascii=False); print('간판', len(SLOT), '안 쓴 간판', set(btex.SHOPC) - set(SLOT))
