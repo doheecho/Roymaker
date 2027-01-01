@@ -3943,6 +3943,30 @@
   "width": 100.993,
   "depth": 137.279
  },
+ "models/place_벽산평창힐스101동.glb": {
+  "file": "img/skyview/place_벽산평창힐스101동.webp",
+  "hash": "02c625ecab",
+  "minX": 11.071,
+  "minZ": -52.25,
+  "width": 39.842,
+  "depth": 70.181
+ },
+ "models/place_벽산평창힐스102동.glb": {
+  "file": "img/skyview/place_벽산평창힐스102동.webp",
+  "hash": "5bf8c6e0b8",
+  "minX": 49.195,
+  "minZ": -49.997,
+  "width": 72.377,
+  "depth": 62.199
+ },
+ "models/place_벽산평창힐스103동.glb": {
+  "file": "img/skyview/place_벽산평창힐스103동.webp",
+  "hash": "754083e710",
+  "minX": 69.295,
+  "minZ": -18.97,
+  "width": 84.932,
+  "depth": 62.814
+ },
  "models/place_벽산하이마트.glb": {
   "file": "img/skyview/place_벽산하이마트.webp",
   "hash": "fe941db503",
@@ -6439,6 +6463,14 @@
   "width": 6.833,
   "depth": 12.25
  },
+ "models/place_종로써밋39아레나.glb": {
+  "file": "img/skyview/place_종로써밋39아레나.webp",
+  "hash": "ee8b0f1712",
+  "minX": -26.929,
+  "minZ": 30.768,
+  "width": 33.917,
+  "depth": 38
+ },
  "models/place_주한미국대사관.glb": {
   "file": "img/skyview/place_주한미국대사관.webp",
   "hash": "3a3ed4a565",
@@ -7135,6 +7167,14 @@
   "width": 340,
   "depth": 340
  },
+ "models/place_크래스빌아파트.glb": {
+  "file": "img/skyview/place_크래스빌아파트.webp",
+  "hash": "47e367abc5",
+  "minX": 103.205,
+  "minZ": -79.141,
+  "width": 43.917,
+  "depth": 42.833
+ },
  "models/place_키잉글리시.glb": {
   "file": "img/skyview/place_키잉글리시.webp",
   "hash": "77346a798c",
@@ -7534,6 +7574,54 @@
   "minZ": -11.747,
   "width": 23.333,
   "depth": 24.083
+ },
+ "models/place_평창7교빌라.glb": {
+  "file": "img/skyview/place_평창7교빌라.webp",
+  "hash": "6b10a1298f",
+  "minX": -35.593,
+  "minZ": 42.715,
+  "width": 78.66,
+  "depth": 72.207
+ },
+ "models/place_평창문화로뒷집.glb": {
+  "file": "img/skyview/place_평창문화로뒷집.webp",
+  "hash": "84d1bc0f72",
+  "minX": -120.638,
+  "minZ": 111.769,
+  "width": 56.417,
+  "depth": 30.75
+ },
+ "models/place_평창문화로식당가.glb": {
+  "file": "img/skyview/place_평창문화로식당가.webp",
+  "hash": "2e8e95ce24",
+  "minX": -141.772,
+  "minZ": 65.957,
+  "width": 93.384,
+  "depth": 74.902
+ },
+ "models/place_평창힐스길가.glb": {
+  "file": "img/skyview/place_평창힐스길가.webp",
+  "hash": "19051faaf5",
+  "minX": -137.595,
+  "minZ": -82.637,
+  "width": 288.529,
+  "depth": 237.06
+ },
+ "models/place_평창힐스땅.glb": {
+  "file": "img/skyview/place_평창힐스땅.webp",
+  "hash": "f26677f684",
+  "minX": -150.273,
+  "minZ": -116.629,
+  "width": 309.184,
+  "depth": 274.562
+ },
+ "models/place_평창힐스숲.glb": {
+  "file": "img/skyview/place_평창힐스숲.webp",
+  "hash": "3f671dda50",
+  "minX": -150.754,
+  "minZ": -116.794,
+  "width": 308.038,
+  "depth": 274.747
  },
  "models/place_평화시장.glb": {
   "file": "img/skyview/place_평화시장.webp",
@@ -8006,6 +8094,14 @@
   "minZ": -70,
   "width": 93.34,
   "depth": 135
+ },
+ "models/place_형우럭스빌아파트.glb": {
+  "file": "img/skyview/place_형우럭스빌아파트.webp",
+  "hash": "5a8b2273fa",
+  "minX": 33.758,
+  "minZ": 27.812,
+  "width": 27.083,
+  "depth": 24.5
  },
  "models/place_홈플러스익스프레스.glb": {
   "file": "img/skyview/place_홈플러스익스프레스.webp",
