@@ -5,17 +5,19 @@ H_ = os.path.dirname(os.path.abspath(__file__)); _s = importlib.util.spec_from_f
 G, W, noise, blocks, hx, tile = b.G, b.W, b.noise, b.blocks, b.hx, b.tile
 BL = lambda c='#f2f1ec': c
 b.SIGNS = {  # 이름: (폭, 높이, 바탕, 글자들, 도형들)
- 'gate1': (900, 120, None, [G('서울숲 푸르지오', '#f4f5f0', .9, .8, 'g7', sh='#2e3a2c')], []), 'gate1b': (560, 200, '#3a3d3f', [G('서울숲', '#e9ebe6', .46, .32, 'g7', cy=.3), G('PRUGIO', '#9fc06a', .8, .34, 'mo6', cy=.7)], []),
+ 'gate1': (700, 120, None, [G('PRUGIO', '#57524b', .8, .8, 'mo5', sh='#e6e2da')], []), 'gate1b': (560, 200, '#3a3d3f', [G('서울숲', '#e9ebe6', .46, .32, 'g7', cy=.3), G('PRUGIO', '#9fc06a', .8, .34, 'mo6', cy=.7)], []),
  'logo1': (520, 300, '#4e8a45', [G('PRUGIO', '#f6f7f2', .86, .42, 'mo6')], []), 'logo2': (520, 300, '#3f8f4e', [G('PRUGIO', '#f6f7f2', .86, .42, 'mo6')], []),
  'gate2': (760, 120, None, [G('PRUGIO', '#f2f2ee', .8, .8, 'mo6', sh='#3a3836')], []), 'park2': (560, 130, None, [G('서울숲2차 푸르지오', '#f0efea', .92, .6, 'g7', sh='#3a3836')], []), 'canopy': (620, 120, None, [G('서 울 숲', '#f6f7f4', .8, .84, 'g9', sh='#2c4256')], []),
  'jung': (900, 130, '#2b2320', [G('중앙해장', '#f3e7cf', .5, .66, cx=.36), G('포장 금호점', '#d9a24a', .26, .4, cx=.8)], []), 'eden': (1000, 120, '#eef0ee', [G('이든필라테스&자이로토닉', '#3e5a57', .92, .58, 'g7')], []),
- 'm1a': (700, 120, '#e9e6de', [], []), 'm1b': (700, 120, '#dfe3e4', [], []), 'm1c': (700, 120, '#e9e6de', [], []), 'mall1': (900, 110, None, [G('서울숲 푸르지오 상가', '#4b4640', .94, .8, 'g7')], []),
+ 'm1a': (560, 130, '#5a2d82', [G('CU', '#c5d92d', .3, .76, 'g9')], []), 'm1b': (1100, 120, '#f2c21f', [G('한성부동산', '#c4302b', .5, .74, 'g9')], []), 'm1c': (1000, 110, None, [G('자이로토닉 앤 필라테스', '#eef0ee', .94, .8, 'g8', sh='#1e3a50')], []), 'm1d': (700, 130, None, [G('발 레 클 래 식', '#f4f6f6', .94, .8, 'g8', sh='#1e3a50')], []), 'm1e': (130, 620, '#f2c21f', [b.TT('한성부동산', 'g9', '#c4302b', .5, .5, .7, .9, v=1)], []), 'mall1': (900, 130, None, [G('JES ISLAND', '#4b4640', .8, .8, 'mo6')], []),
  'mateo': (820, 130, '#31402f', [G('마테오견문록', '#f0e6cf', .84, .62, 'mjb')], []), 'your': (620, 130, '#f2eee4', [G('유어사이드', '#3b3a36', .76, .56)], []), 'from': (900, 130, '#f4f3ef', [G('FROMHEARTS COFFEE', '#7b2f33', .88, .44, 'mo6')], []), 'salon': (700, 130, '#26272a', [G('살롱드봉', '#eae3d4', .7, .6, 'mjb')], []),
  'sea': (560, 130, '#1f3f63', [G('해 양', '#f1f4f6', .62, .68, 'g9')], []), 'gs': (900, 130, '#f5f7f8', [G('GS25', '#2a4f9c', .34, .7)], [('r', '#2f8fc8', 0, 0, .06, 1), ('r', '#3fa06a', .94, 0, 1, 1)]), 's2a': (700, 130, '#e6e4de', [], []), 's2b': (700, 130, '#dcdfe0', [], []),
  'kid1': (900, 110, None, [G('서울숲미래연 어린이집', '#3f7f5a', .94, .8, 'jua', sh='#eef0ea')], []), 'kid2': (900, 110, None, [G('구립 서울숲어린이집', '#e07a3a', .94, .8, 'jua', sh='#f3eee6')], []), 'church': (700, 120, None, [G('새행복교회', '#3d4d6b', .9, .8, 'mjb', sh='#eef0f2')], []),
  'inout': (700, 90, '#1d2124', [G('OUT', '#9fd6ec', .16, .5, 'mo6', cx=.2), G('P', '#9fd6ec', .06, .6, 'mo6', cx=.5), G('IN', '#9fd6ec', .1, .5, 'mo6', cx=.8)], []), 'parking': (420, 90, None, [G('Parking', '#e9e7e2', .9, .9, 'mo5')], []), 'height': (700, 60, '#f3f3ee', [G('차고높이제한 2.3M', '#c8372c', .8, .74)], []), 'moon': (560, 150, '#4a3a26', [G('달맞이근린공원', '#f3e6c8', .86, .56, 'mjb')], []), 'parkn': (560, 150, '#5a3d26', [G('푸른어린이공원', '#f3e6c8', .86, .56, 'mjb')], [])}
-NAMES = {'logo1': '1차 동 벽 로고', 'logo2': '2차 동 벽 로고', 'gate1': '1차 정문 들보', 'gate1b': '1차 정문 기둥', 'gate2': '2차 상가 가운데 문', 'park2': '2차 정문 벽', 'canopy': '1차 주차장 덮개', 'm1a': '빈 간판 ①', 'm1b': '빈 간판 ②', 'm1c': '빈 간판 ③', 's2a': '빈 간판 ①', 's2b': '빈 간판 ②'}
+NAMES = {'logo1': '1차 동 벽 로고', 'logo2': '2차 동 벽 로고', 'gate1': '1차 정문 들보', 'gate1b': '1차 정문 기둥', 'gate2': '2차 상가 가운데 문', 'park2': '2차 정문 벽', 'canopy': '1차 주차장 덮개', 'mall1': '1차 상가 꼭대기', 's2a': '빈 간판 ①', 's2b': '빈 간판 ②'}
 b.SIGN2 = {}; b.FIXED = {'moon', 'inout', 'parking', 'height', 'parkn'}; SHOPC = b.SHOPC; sname = lambda k: NAMES.get(k) or b.sname(k)
+import importlib.util as _iu
+_r = _iu.spec_from_file_location('fac', os.path.join(os.path.dirname(os.path.abspath(__file__)), '../make_real/fac.py')); FAC = _iu.module_from_spec(_r); _r.loader.exec_module(FAC)
 def shopf(s=1, fr='#1c1d1f', gl=('#39474c', '#43535a', '#2e3a3f')):      # 가게 유리문
     q = random.Random(s); im = Image.new('RGB', (512, 384), hx(fr)); d = ImageDraw.Draw(im); w = 512 / 4
     for i in range(4):
@@ -39,6 +41,14 @@ def textures():
     im = Image.new('RGBA', (512, 384), (150, 176, 178, 120)); d = ImageDraw.Draw(im); d.polygon([(0, 0), (260, 0), (100, 384), (0, 384)], fill=(196, 214, 214, 110)); [d.rectangle(v, fill=(112, 128, 122, 255)) for v in ((0, 0, 14, 384), (0, 0, 512, 10), (0, 186, 512, 194), (0, 374, 512, 384))]; T['signpanel'] = im, [3.2, 2.6]      # 뚝섬로 쪽 방음판
     im = Image.new('RGBA', (256, 256), (70, 130, 178, 205)); d = ImageDraw.Draw(im); [d.rectangle((x, 0, x + 9, 256), fill=(46, 62, 74, 255)) for x in (0, 128)]; d.rectangle((0, 0, 256, 8), fill=(46, 62, 74, 255)); T['signblue'] = im, [2.4, 2.4]      # 1차 주차장 파란 덮개
     for i in range(4): T[f'shop{i}'] = shopf(i + 3), [1, 1]
+    H9 = FAC.hill(); [T.__setitem__(f'shop{i}', (H9[f'sf{i}'][0], [1, 1])) for i in range(4)]
+    T['bwall'] = FAC.brick(4, 4, FAC.MIXB, '#a08a78', 9, bands=['#c8a27c', '#bf9872', '#d0ad88']), [4, 4]; T['gwall'] = FAC.stone(6, 4.8, 1.2, .6, ['#a69c93', '#a0968d', '#aca299', '#9a9087'], '#7b726a', 12, True, .008, 6), [6, 4.8]; T['gdark'] = FAC.stone(4.8, 3.6, 1.2, .45, ['#4b4f52', '#515558', '#464a4d'], '#2c2e30', 13, True, .01, 9), [4.8, 3.6]; T['gran'] = FAC.stone(4.8, 4.8, 1.2, 1.2, ['#c9c5bd', '#c4c0b8', '#cecac2'], '#a19d95', 14, False, .006, 9), [4.8, 4.8]; T['stone1'] = FAC.stone(4.2, 3.2, 1.05, .8, ['#c4c0b8', '#beb9b1', '#cac6be'], '#9a968f', 15, True, .008, 6), [4.2, 3.2]
+    p = FAC.Pn(7.2, 6.6, '#2b3c4a', 21); [p.glass(i * .9 + .025, j * 1.1 + .025, i * .9 + .875, j * 1.1 + 1.075, p.q.choice(['#3a7aa2', '#336f97', '#4788ad']) if j % 3 else '#27546f', p.q.choice(['plain'] * 8 + ['dark', 'blind'])) for i in range(8) for j in range(6)]; T['bcurt'] = p.done(1, 1, 0), [7.2, 6.6]
+    p = FAC.Pn(8, 4, '#d9cfc2', 22); [p.R(x, 0, x + .03, 4, '#a99f92') for x in range(8)]; T['beig'] = p.done(3, 1, 3), [8, 4]
+    p = FAC.Pn(7.2, 3.3, '#cdc4b6', 23); [p.win(x, .9, x + 1.5, 2.5, 2, '#e9ebe9', '#3f7896') for x in (.9, 4.5)]; p.R(0, 3.27, 7.2, 3.3, '#8f877b'); T['bewin'] = p.done(3, 1, 3), [7.2, 3.3]
+    p = FAC.Pn(6, 3.2, '#e2ae1c', 24)
+    for x in (0, 1.5, 3, 4.5): p.glass(x + .05, .1, x + 1.42, 3.1, '#8a8460', 'plain'); p.R(x + .15, .5, x + .68, 1.5, '#f3ead0'); p.R(x + .77, .7, x + 1.3, 1.7, '#c98a4a'); p.R(x, 0, x + .05, 3.2, '#54504a')
+    T['yshop'] = p.done(0, 1, 0), [6, 3.2]
     for k, (im, s) in T.items(): u = io.BytesIO(); im.save(u, 'WEBP', quality=88, method=4, exact=True); o[k] = (u.getvalue(), s)
     return o, cell
 # ── 아파트 벽 무늬: 가로 2칸 × 세로 4층 ──
@@ -68,34 +78,21 @@ def facade(kind, base, seed, gl, fr, rib=None, brick=None):
         d.rectangle((0, y + PH_ - 9, PW_ * 2, y + PH_ - 1), fill=tuple(int(v * .84) for v in hx(base)) if not brick else (96, 62, 50) if base == '#a06a52' else (118, 116, 112))
     return noise(im, 2, seed)
 GLA = ('#5f9a92', '#4f8a84', '#6fa9a0', '#467d79', '#85b8ae', '#3f726f'); GLB_ = ('#5d7f86', '#4d6e76', '#6d9096', '#41606a', '#7fa0a4', '#56787a')
-def tower_tex(k):                                        # k: 1차 'p'·'c', 2차 'd'
-    T = {}; br = noise(blocks(768, 1024, 64, 16, '#70564c', ['#95604c', '#87533f', '#a06c55', '#7a4837', '#ab7b60', '#8f5a46'], 8, 1), 7, 6)
-    if k == 'd':                                        # 2차: 흰 벽·회색 띠, 옆벽은 주황·회색 세로 조각
-        W2 = '#dfe0dd'; gr = noise(blocks(768, 1024, 16, 4, '#8d8b87', ['#b0aea9', '#a8a6a1', '#b7b5b0'], 4, 1, 0), 5, 9)
-        for n_, kd in (('liv', 'liv'), ('bed', 'bed'), ('back', 'back'), ('stair', 'stair')): T[n_] = facade(kd, W2 if kd != 'back' else '#d3d4d2', len(n_) + 20, GLB_, '#f3f4f2', '#cfd0cd'); T[n_ + 'b'] = facade(kd, W2, len(n_) + 30, GLB_, '#eceeec', None, gr)
-        q = random.Random(7); im = Image.new('RGB', (1024, 1024), hx('#a7a8a8')); d = ImageDraw.Draw(im)
-        for i in range(16):
-            y = -q.uniform(0, 200)
-            while y < 1024: h = q.uniform(90, 300); c = q.choices(['#a7a8a8', '#b9baba', '#c9cac9', '#8f9091', '#c9773f', '#d78f55'], [5, 4, 3, 2, 1.3, .8])[0]; d.rectangle((i * 64 + 2, y, i * 64 + 61, y + h - 3), fill=hx(c)); y += h
-        T['side'] = noise(im, 2, 5); T['sideb'] = gr
-    else:                                               # 1차: 베이지 회색에 가로 홈, 아래 세 층은 붉은 벽돌
-        for n_, kd in (('liv', 'liv'), ('bed', 'bed'), ('back', 'back'), ('stair', 'stair')): T[n_] = facade(kd, '#c9c4b8' if kd != 'back' else '#bdb8ad', len(n_) + 40, GLA, '#eef0ec', '#aba69b'); T[n_ + 'b'] = facade(kd, '#a06a52', len(n_) + 50, GLA, '#e6e8e3', None, br)
-        im = Image.new('RGB', (768, 1024), hx('#a19c93')); d = ImageDraw.Draw(im); [d.rectangle((0, y, 768, y + 5), fill=hx('#87827a')) for y in range(0, 1024, 32)]; [d.rectangle((0, y, 768, y + 10), fill=hx('#77736b')) for y in range(0, 1024, 256)]; T['side'] = noise(im, 2, 5); T['sideb'] = br
+def tower_tex(k):                                        # k: 1차 'p'·'c', 2차 'd'. 외벽은 로드뷰 사진대로 그린 make_real/fac.py
+    T = FAC.prugio(k == 'd')
     im = Image.new('RGB', (512, 512), hx('#7d5f4c')); d = ImageDraw.Draw(im); q = random.Random(4)
     for j in range(16):
         for i in range(-1, 16): c = hx(q.choice(['#8b6a55', '#84634f', '#93735d', '#7c5c49'])); x = i * 32 + (j % 2) * 16; d.rectangle((x + 1, j * 32 + 3, x + 30, j * 32 + 31), fill=c); d.rectangle((x + 1, j * 32 + 3, x + 30, j * 32 + 6), fill=tuple(min(255, v + 24) for v in c))
     T['rtile'] = noise(im, 4, 3)
-    im = Image.new('RGB', (512, 512), hx('#3c6fa6')); d = ImageDraw.Draw(im); q = random.Random(3)
-    for j in range(4):
-        for i in range(4): c = hx(q.choice(['#4d86bd', '#3f78b0', '#5c95c8', '#376a9f', '#6ba3cf'])); _sh(d, i * 128 + 6, j * 128 + 5, i * 128 + 122, j * 128 + 90, c, q); d.rectangle((i * 128 + 6, j * 128 + 96, i * 128 + 122, j * 128 + 122), fill=hx('#2c527c'))
+    p = FAC.Pn(5.4, 11.6, '#3f5f78', 3); [p.glass(i * .9 + .03, j * 1.45 + .03, i * .9 + .87, j * 1.45 + 1.42, '#3f78a4' if j % 2 else '#3a6c92', 'plain') for i in range(6) for j in range(8)]; im = p.done(1, 1, 0)
     T['cglass'] = noise(im, 2, 4)
-    im = Image.new('RGB', (256, 256), hx('#b9b8b2')); T['roof'] = noise(noise(im, 6, 8), 5, 9, 5); im = blocks(512, 512, 8, 4, '#3b3d3c', ['#56605a', '#4f5953', '#5d675f'], 5, 1, 0); T['gdark'] = noise(im, 5, 5); im = Image.new('RGB', (256, 192), hx('#26282a')); d = ImageDraw.Draw(im); [_sh(d, x, 8, x + 112, 184, hx('#47585c'), None) for x in (12, 132)]; d.rectangle((124, 90, 132, 110), fill=hx('#d5d8d8')); T['door'] = im
+    im = Image.new('RGB', (256, 256), hx('#b9b8b2')); T['roof'] = noise(noise(im, 6, 8), 5, 9, 5); im = blocks(512, 512, 8, 4, '#3b3d3c', ['#50565a', '#4a5054', '#565c5f'], 5, 1, 0); T['gdark'] = noise(im, 5, 5); im = Image.new('RGB', (256, 192), hx('#26282a')); d = ImageDraw.Draw(im); [_sh(d, x, 8, x + 112, 184, hx('#47585c'), None) for x in (12, 132)]; d.rectangle((124, 90, 132, 110), fill=hx('#d5d8d8')); T['door'] = im
     o = {}
     for n_, im in T.items(): u = io.BytesIO(); im.save(u, 'WEBP', quality=86, method=5); o[n_] = (u.getvalue(), [1, 1])
     return o
 def num_tex(no):                                         # 동 번호(벽 글자) · 현관 PRUGIO 글자
     im = Image.new('RGBA', (512, 256), (0, 0, 0, 0)); b.put(im, G(str(no), '#f4f4f0' if no < 200 else '#5a5c5d', .62, .6, 'g8', cx=.5, cy=.34)) if 0 else None
-    a = b.drawn((512, 168, None, [G(str(no), '#f1f1ec' if no < 200 else '#4d5052', .8, .84, 'g8')], []), 1); e = b.drawn((512, 84, '#4b5450', [G('PRUGIO', '#f1f2ee', .6, .6, 'mo6')], []), 1); im.paste(a, (0, 0)); im.paste(e, (0, 170)); u = io.BytesIO(); im.save(u, 'WEBP', quality=92, exact=True); return u.getvalue()
+    a = b.drawn((512, 168, None, [G(str(no), '#f4f4f0' if no < 200 else '#e9eae8', .58, .92, 'g8', sh='#8d877c' if no < 200 else '#5d5f61')], []), 1); e = b.drawn((512, 84, '#4b5450', [G('PRUGIO', '#f1f2ee', .6, .6, 'mo6')], []), 1); im.paste(a, (0, 0)); im.paste(e, (0, 170)); u = io.BytesIO(); im.save(u, 'WEBP', quality=92, exact=True); return u.getvalue()
 if __name__ == '__main__':
     t, c = textures(); print(len(t), sum(len(v[0]) for v in t.values()) // 1024, 'KB', list(SHOPC)[:5]); im = Image.new('RGB', (2400, 1100), 'white'); x = 0
     for k in 'pd':

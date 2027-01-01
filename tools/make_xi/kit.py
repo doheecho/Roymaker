@@ -72,7 +72,7 @@ def ico():
         T = [z for a, b, c in Fc for ab, bc, ca in [(mid(a, b), mid(b, c), mid(c, a))] for z in ((a, ab, ca), (b, bc, ab), (c, ca, bc), (ab, bc, ca))]; ICO = (np.array(V), T)
     return ICO
 def blob(x, y, z, rx, ry, rz, col, low=False):          # 잎 덩어리(부드러운 음영)
-    V, T = ico(); T = T if not low else T
+    V, _ = ico(); T = [(0, 11, 5), (0, 5, 1), (0, 1, 7), (0, 7, 10), (0, 10, 11), (1, 5, 9), (5, 11, 4), (11, 10, 2), (10, 7, 6), (7, 1, 8), (3, 9, 4), (3, 4, 2), (3, 2, 6), (3, 6, 8), (3, 8, 9), (4, 9, 5), (2, 4, 11), (6, 2, 10), (8, 6, 7), (9, 8, 1)]   # 나무 규칙: 잎 덩어리는 20면(.claude/CLAUDE.md)
     j = np.array([1 + R0.uniform(-.17, .17) for _ in V])[:, None]; P = V * j * (rx, ry, rz) + (x, y, z); c = np.array(lin(col)); s = G.setdefault('leaf', ([], [], [], [], [])); ix = {}; ou, ov = R0.random(), R0.random()
     for t in T:
         n = np.abs(np.cross(P[t[1]] - P[t[0]], P[t[2]] - P[t[0]])); ax = int(np.argmax(n))
@@ -89,7 +89,7 @@ def tree(px, py, kind=None, s=1):
     else:
         h = 8.5 * s; cyl('paint', x, z, y - .2, y + h * .5, .18 * s, .12 * s, 5, '#7a5a44', False); c = R0.choice(['#4d7a45', '#456f45', '#5a8350'])
         for r, a, b in ((2.0, .28, .62), (1.55, .5, .82), (1.0, .72, 1.02)):
-            n = 8; tw = R0.random(); P = [(x + r * s * R0.uniform(.8, 1.1) * cos(i * 2 * pi / n + tw), y + h * a, z - r * s * R0.uniform(.8, 1.1) * sin(i * 2 * pi / n + tw)) for i in range(n)]; [tri('leaf', P[i], P[(i + 1) % n], (x, y + h * b, z), ((0, 0), (r * .4, 0), (r * .2, r * .55)), c) for i in range(n)]; [tri('leaf', P[(i + 1) % n], P[i], (x, y + h * a + .1, z), ((0, 0), (1, 0), (.5, 1)), '#33502f') for i in range(n)]
+            n = 5; tw = R0.random(); P = [(x + r * s * R0.uniform(.8, 1.1) * cos(i * 2 * pi / n + tw), y + h * a, z - r * s * R0.uniform(.8, 1.1) * sin(i * 2 * pi / n + tw)) for i in range(n)]; [tri('leaf', P[i], P[(i + 1) % n], (x, y + h * b, z), ((0, 0), (r * .4, 0), (r * .2, r * .55)), c) for i in range(n)]; [tri('leaf', P[(i + 1) % n], P[i], (x, y + h * a + .1, z), ((0, 0), (1, 0), (.5, 1)), '#33502f') for i in range(n)]
 def bush(px, py, r=.9, col=None): blob(X(px), YG(px, py) + r * .45, Z(py), r * 1.25, r * .8, r * 1.25, col or R0.choice(['#5f8a3c', '#6d9a43', '#4f7a38']))
 def lamp(px, py, two=False):
     x, z = X(px), Z(py); y = YG(px, py); cyl('paint', x, z, y, y + .9, .1, n=6, col='#9ba0a3', cap=False); cyl('paint', x, z, y + .9, y + 5, .06, n=5, col='#b3b7ba')

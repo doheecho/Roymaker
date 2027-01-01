@@ -12,5 +12,7 @@ python3 tower.py /tmp/out; python3 build.py /tmp/out
 python3 apply_map.py 20270306a
 NODE_MODULES=$NODE_DIR/node_modules python3 make_editor.py /tmp/out   # sforest_sign_editor.html
 ```
-장소 3850~3853·3811~3829·3831~3842, 공원 15·3805, 도로 꼬리표 `// [서숲푸]`.
+장소 4450~4453·4401~4419·4431~4442, 공원 15·3805, 도로 꼬리표 `// [서숲푸]`.
 층수·옹벽 높이·가게 순서는 지도·항공사진·장소 사진으로 어림한 값이 섞여 있다(113~116·111·112동 4층, 212동 12층은 그림자로 본 값).
+
+외벽·창·벽돌·가게 앞면 무늬는 `../make_real/fac.py`(로드뷰 사진대로 그림). 금호로·금호로3길·뚝섬로·입체교차는 힐스테이트 자료가 놓으므로 **힐스테이트 `apply_map.py`를 먼저, 이 폴더 `apply_map.py`를 나중에** 돌린다. `natural.json`은 힐스테이트를 넣은 뒤·서울숲푸르지오를 넣기 전의 게임 지형이다.

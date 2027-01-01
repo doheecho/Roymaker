@@ -11,7 +11,7 @@ px_, pz_ = np.meshgrid((T0 + Q_ * np.arange(C2)) * S + OX, (S0 + Q_ * np.arange(
 FL = np.zeros(px_.shape); m = shapely.contains_xy(SITE.buffer(6), px_, pz_); FL[m] = gha(px_[m], pz_[m]); OT = np.full(px_.shape, -99.); OT[BF] = outer(px_[BF], pz_[BF]) + .45
 BM = shapely.contains_xy(SITE.buffer(-3.2), px_, pz_) | (BF & (OT > FL - .6)); _rim = BF & ~shapely.contains_xy(SITE.buffer(-1.1), px_, pz_); BM &= ~(_rim & (OT - .45 < FL - .1))      # 가장자리 한 뼘은 길 높이 그대로
 LO = minimum_filter(np.where(BF, FL, 99), 5) - .6; LO = np.where(LO > 50, FL - .6, LO)
-C_ = 2; b = unary_union([r.buf(FALL + 10) for r in ROADS] + [q.line.buffer(14) for q in PATHS] + [Point(CLR).buffer(30), TK.buffer(36)]).bounds; gx, gz = floor(b[0]), floor(b[1]); nc, nr = int((b[2] - gx) / C_) + 3, int((b[3] - gz) / C_) + 3; ox_, oz_ = np.meshgrid(gx + C_ * np.arange(nc), gz + C_ * np.arange(nr)); O, W = [a.reshape(nr, nc) for a in road_ow(ox_.ravel(), oz_.ravel())]; O = np.where(minimum_filter(-W, 5) < -.001, O, 0)
+C_ = 2; b = unary_union([r.buf(FALL + 10) for r in ROADS] + [q.line.buffer(14) for q in PATHS] + [Point(CLR).buffer(30)]).bounds; gx, gz = floor(b[0]), floor(b[1]); nc, nr = int((b[2] - gx) / C_) + 3, int((b[3] - gz) / C_) + 3; ox_, oz_ = np.meshgrid(gx + C_ * np.arange(nc), gz + C_ * np.arange(nr)); O, W = [a.reshape(nr, nc) for a in road_ow(ox_.ravel(), oz_.ravel())]; O = np.where(minimum_filter(-W, 5) < -.001, O, 0)
 ij = lambda x, z: (int(round(((z - OZ) / S - S0) / Q_)), int(round(((x - OX) / S - T0) / Q_)))
 def ground_at(x, z):
     i, j = ij(x, z); return float(LO[i, j]) if 0 <= i < R2 and 0 <= j < C2 and BM[i, j] else float(outer(x, z)[0])
@@ -47,24 +47,23 @@ const sfRegion = (x, z) => (sfW(x, z) <= 0.02 || INNER.some((t) => t.inside(x, z
         print(name, len(L), '→', len(K_), '+', len(add)); s = s[:i] + nl.join(K_ + add) + s[e:]
     # ── 길 ──
     fr_ = lambda a, b_: frozenset((tuple(round(float(v), 1) for v in a), tuple(round(float(v), 1) for v in b_)))
-    OLD = [((-101, 1642), (-73.9, 1657.9)), ((-73.9, 1657.9), (-138.9, 1728.9)), ((-19.4, 1644.2), (-36.8, 1648.6)), ((-36.8, 1648.6), (-73.9, 1657.9)), ((-19.4, 1644.2), (-33.5, 1661.7)), (N3, (10, 1702)), DT1[:2], DT2[:2]]; KS = {fr_(*q) for q in OLD}; hit = []      # 단지 안을 지나던 옛 길과 나눈 뚝섬로·금호로 토막
+    OLD = [((-101, 1642), (-73.9, 1657.9)), ((-73.9, 1657.9), (-138.9, 1728.9)), ((-19.4, 1644.2), (-36.8, 1648.6)), ((-36.8, 1648.6), (-73.9, 1657.9)), ((-19.4, 1644.2), (-33.5, 1661.7))]; KS = {fr_(*q) for q in OLD}; hit = []      # 단지 안을 지나던 옛 길과 나눈 뚝섬로·금호로 토막
     def rf(l):
         q = re.match(r'\s*\{ a: \[([-\d.]+), ([-\d.]+)\], b: \[([-\d.]+), ([-\d.]+)\]', l)
         if q and fr_((q[1], q[2]), (q[3], q[4])) in KS: hit.append(l); return None
         return None if tag in l else l
-    rd = []; CROSS = {(R_P.name, r1_(K)): 1, (R_3.name, r1_(N3)): 1, (R_KH.name, r1_(N3)): 2, (R_KH.name, r1_(K)): 1, (RG.name, r1_(PZ)): 1, (RH.name, r1_(JB)): 1, (R_1B.name, r1_(P3)): 1}      # 1 횡단보도만, 2 신호까지
+    rd = []; CROSS = {(R_P.name, r1_(K)): 1, (R_3.name, r1_(N3)): 1, (RG.name, r1_(PZ)): 1, (RH.name, r1_(JB)): 1, (R_1B.name, r1_(P3)): 1}      # 1 횡단보도만, 2 신호까지
     for r in ROADS:
         for i, (a, b_, k) in enumerate(r.segs):
             f = ''
             for e, p in (('A', a), ('B', b_)): v = CROSS.get((r.name, tuple(p)), 0) if (e == 'A' and i == 0) or (e == 'B' and i == len(r.segs) - 1) else 0; f += ['', f', signal{e}: false', ''][v] if v else f', crosswalk{e}: false, signal{e}: false'
             rd.append(f'  {{ a: {pr(a)}, b: {pr(b_)}, width: {r.w:g}' + (f', curve: {pr(k)}' if k else '') + f', sidewalk: {r.sw:g}, lanes: {r.lanes}{r.ex}{f} }}, {tag} {r.name}')
-    for (A, B_, _c), M_0, (c1, c2) in ((DT1, JS, DC1), (DT2, JB, DC2)): rd += [f'  {{ a: {pr(A)}, b: {pr(M_0)}, width: 26, curve: {pr(c1)}, sidewalk: 4, lanes: 6, crosswalkB: false, signalB: false }}, {tag} 뚝섬로', f'  {{ a: {pr(M_0)}, b: {pr(B_)}, width: 26, curve: {pr(c2)}, sidewalk: 4, lanes: 6, crosswalkA: false, signalA: false }}, {tag} 뚝섬로']
     edit('ROAD_SEGMENTS', rf, rd); print('지운 도로', len(hit))
     # ── 장소 ──
     def pl(i, name, g, c, ty, h_=0., fl=1, sc=S, ex=''): return f'  {{ id: {i}, name: "{name}", floors: {fl}, type: "{ty}", x: {r1(c[0])}, z: {r1(c[1])}, y: {round(h_ - ground_at(round(float(c[0]), 1), round(float(c[1]), 1)), 2):g}, {ex}model: "models/{g}.glb", rotationDeg: 0, scaleRatio: {sc:g}, terrain: "baked" }}, {tag}'
-    nl_ = 'noLabel: true, '; add_ = [pl(3850, '서울숲푸르지오 1차', 'place_서울숲푸르지오1차단지', D1O, '기타', ex=nl_), pl(3851, '서울숲푸르지오 2차', 'place_서울숲푸르지오2차단지', D2O, '기타', ex=nl_), pl(3852, '달맞이근린공원', 'place_달맞이근린공원', PO, '기타', .28, ex=nl_), pl(3853, '서울숲푸르지오 간판', 'place_서울숲푸르지오간판', (OX, OZ), '기타', ex=nl_)]
-    add_ += [pl((3710 if k < 200 else 3630) + k, f"서울숲푸르지오 {k}동", f'place_서울숲푸르지오{k}동', d['c'], '아파트', d['h'] + .02, d['F'], SB) for k, d in DONG.items()]; IDS = {int(re.search(r'id: (\d+)', l)[1]) for l in add_}
-    STOP = {1739: (R_KH, None, 15.2), 1711: (R_KH, None, 15.2), 1788: (R_P, None, 6.6)}      # 옮긴 길의 정류장을 새 보도 위로
+    nl_ = 'noLabel: true, '; add_ = [pl(4450, '서울숲푸르지오 1차', 'place_서울숲푸르지오1차단지', D1O, '기타', ex=nl_), pl(4451, '서울숲푸르지오 2차', 'place_서울숲푸르지오2차단지', D2O, '기타', ex=nl_), pl(4452, '달맞이근린공원', 'place_달맞이근린공원', PO, '기타', .28, ex=nl_), pl(4453, '서울숲푸르지오 간판', 'place_서울숲푸르지오간판', (OX, OZ), '기타', ex=nl_)]
+    add_ += [pl((4300 if k < 200 else 4230) + k, f"서울숲푸르지오 {k}동", f'place_서울숲푸르지오{k}동', d['c'], '아파트', d['h'] + .02, d['F'], SB) for k, d in DONG.items()]; IDS = {int(re.search(r'id: (\d+)', l)[1]) for l in add_}
+    STOP = {1788: (R_P, None, 6.6)}      # 옮긴 길의 정류장을 새 보도 위로
     def pf(l):
         q = re.match(r'\s*\{ id: (\d+), name: "([^"]*)"', l)
         if not q: return l

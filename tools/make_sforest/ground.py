@@ -36,7 +36,7 @@ def LAWN(T, B, wall, slope):                            # 잔디 비탈: 가장�
     return f
 _road1 = unary_union([r.line for r in INR]); _t3 = R_3.line
 def w1(x, z):                                           # 1차: 단지 길가 1.1, 뚝섬로 옹벽 3.4, 금호로1길 2.6, 학교·숲 쪽 돌벽 5
-    P = shapely.points(x, z); i = shapely.distance(_road1, P) < 7; r = np.minimum(shapely.distance(R_1A.line, P), shapely.distance(R_P.line, P)) < 9; k = np.min([shapely.distance(l, P) - h for l, h in KEEP[:4]], axis=0) < 2
+    P = shapely.points(x, z); i = shapely.distance(_road1, P) < 7; r = np.minimum(shapely.distance(R_1A.line, P), shapely.distance(R_P.line, P)) < 9; k = np.min([shapely.distance(l, P) - h for l, h in KEEP[:3]], axis=0) < 2
     return np.where(i, 1.1, np.where(r, 2.6, np.where(k, 3.4, 4.6)))
 def w2(x, z): return np.full(np.shape(x), 2.4)
 # ── 2차 구역 나누기 ──

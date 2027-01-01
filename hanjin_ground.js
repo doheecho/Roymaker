@@ -23,12 +23,16 @@ import { TENSHILL2_GROUND as TS2 } from "./tenshill2_ground_data.js?v=20270122a"
 import { CENTRAS_GROUND as CT } from "./centras_ground_data.js?v=20270133a"; // 센트라스 서쪽(연결도로로 나뉜 두 블록 + 난계로·연결도로 둘레)
 import { CENTRAS_EAST_GROUND as CE } from "./centras_east_ground_data.js?v=20270201c"; // 센트라스 동쪽(남쪽 길로 나뉜 두 블록 + 남쪽 길 둘레)
 import { HYVER_GROUND as HV } from "./hyver_ground_data.js?v=20270130a"; // 래미안신당하이베르(큰길로 나뉜 두 블록 + 둘레 골목길·단지 큰길)
+import { MUHAKBONG_GROUND as MB } from "./muhakbong_ground_data.js?v=20270305b"; // 무학봉공원(부지 안쪽만)
+import { DAEHYEONSAN_GROUND as DS } from "./daehyeonsan_ground_data.js?v=20270305b"; // 대현산공원(부지 안쪽만)
 import { VENEZIA_GROUND as VZ } from "./venezia_ground_data.js?v=20270305a"; // 베네치아메가몰·황학동 롯데캐슬(부지 + 마장로9길·21길·23길·윗길 둘레)
-import { SFOREST_GROUND as SF } from "./sforest_ground_data.js?v=20270306a"; // 서울숲푸르지오 1·2차·달맞이근린공원(길로 나뉜 네 블록 + 금호로 남쪽·금호로1·3길·독서당로46길·단지 길·산책로 둘레)
+import { JANGCHUNG_GROUND as JC } from "./jangchung_ground_data.js?v=20270308a"; // 장충단공원(부지 안쪽만)
+import { SFOREST_GROUND as SF } from "./sforest_ground_data.js?v=20270312c"; // 서울숲푸르지오 1·2차·달맞이근린공원(길로 나뉜 네 블록 + 금호로 남쪽·금호로1·3길·독서당로46길·단지 길·산책로 둘레)
 import { SAMSUNG_GROUND as SR } from "./samsung_ground_data.js?v=20270304a"; // 금호삼성래미안·독서당로51길 주택가(블록들 + 금호로·독서당로·51·55길 둘레)
 import { SEONGDONG_GROUND as SG } from "./seongdong_ground_data.js?v=20270214a"; // 성동고·신당초·둘레 주택가(길로 나뉜 블록들 + 퇴계로·난계로·다산로42·44길·퇴계로88·90길 둘레)
 import { EPYEON_GROUND as EP } from "./epyeon_ground_data.js?v=20270208a"; // 청구이편한세상(부지 안쪽 + 청구로 서쪽·청구로4길·다산로32·34·36길 둘레)
 import { JONGHAP_GROUND as JH } from "./jonghap_ground_data.js?v=20270212a"; // 동대문종합시장·흥인지문 블록(부지 두 곳 + 종로·율곡로·종로46길 둘레)
+import { THEATER_GROUND as NT } from "./theater_ground_data.js?v=20270310b"; // 국립극장·장충단공원 남쪽(부지 안쪽 + 장충단로·진입로·남산공원길 둘레)
 import { DDP_GROUND as DP } from "./ddp_ground_data.js?v=20270209a"; // DDP 블록(부지 안쪽 + 장충단로·을지로·을지로45길·마장로 둘레)
 import { PRUGIO_GROUND as PU } from "./prugio_ground_data.js?v=20270207a"; // 신당푸르지오 일대(부지 안쪽 + 청구로·다산로36길 북쪽·공원 앞길 둘레)
 import { SHINPYEONG_GROUND } from "./shinpyeong_ground_data.js?v=20270210a"; // 신평화패션타운 블록(부지 안쪽만)
@@ -37,11 +41,13 @@ import { PUNGNIM_GROUND as PN } from "./pungnim_ground_data.js?v=20270126a"; // 
 import { NAMDAN_GROUND as ND } from "./namdan_ground_data.js?v=20270201a"; // 금호파크힐스 남단(신금호공원·금호고·117동·성동중앙교회·난계로 상가·119안전센터 + 둘레 금호로·117동 옆 골목)
 import { DAEHYUN_GROUND } from "./daehyun_ground_data.js?v=20270133a"; // 대현산배수지공원(모노레일 비탈 포함)
 import { DONGDAEMUN_GROUND as DD } from "./dongdaemun_ground_data.js?v=20270211a"; // 동대문 현대아울렛·평화시장 일대(길로 나뉜 일곱 블록)
+import { SEOULSTATION_GROUND } from "./seoulstation_ground_data.js?v=20270308d"; // 서울역 앞(서울스퀘어~숭례문~후암로, 길로 나뉜 블록들)
 import { MUHAK_GROUND as MH } from "./muhak_ground_data.js?v=20270203a"; // 무학중·무학여고(길로 나뉜 여섯 블록 + 고산자로·행당로8길·행당로17길·골목 둘레)
 import { WXI_GROUND as WX } from "./wxi_ground_data.js?v=20270129a"; // 왕십리자이(부지 안쪽 + 둘레 무학봉7길·난계로 갈림길·금호베스트빌/스위첸 터)
 import { HAENGDANG_GROUND } from "./haengdang_ground_data.js?v=20270202a"; // 행당1동(KT 행당지사~나래타워)
 import { SAMBU_GROUND } from "./sambu_ground_data.js?v=20270134a"; // 서울숲삼부 단지·왕십리역 광장·행당마을마당
 import { CIVIC_GROUND } from "./civic_ground_data.js?v=20270206a"; // 성동구청·성동경찰서 블록
+import { HILLSTATE_GROUND as HS, EUNGBONG_GROUND } from "./hillstate_ground_data.js?v=20270312c"; // 힐스테이트 서울숲리버 블록(부지 안쪽 + 금호로·독서당로·금호로 서쪽 길 둘레)과 응봉산
 import { GEUMBUK_GROUND as B } from "./geumbuk_ground_data.js?v=20261225g"; // 금북초 블록
 import { GEUMHO_GROUND as GH } from "./geumho_ground_data.js?v=20270119a"; // 금호초·열린금호교육문화관 블록(부지 안쪽 + 금호산길·금호산12길 둘레)
 import { BANYAN_BOX, banyanInside, banyanGroundY, banyanRegion } from "./banyan_ground.js?v=20261225a"; // 반얀트리 서울 둘레(비탈·길 높이)
@@ -63,7 +69,7 @@ try {
 } catch (e) { console.warn("[한진타운] 둘레 땅 데이터를 못 읽어 원래 지형을 쓴다", e); O = null; }
 
 // 둘레는 게임 지형 그대로 두고 안쪽 땅만 내리는 단지들
-const INNER_DATA = [["서울숲푸르지오", SF], ["베네치아", VZ], ["삼성래미안", SR], ["성동고", SG], ["종합시장", JH], ["동대문", DD], ["신평화", SHINPYEONG_GROUND], ["DDP", DP], ["청구이편한세상", EP], ["신당푸르지오", PU], ["성동구청", CIVIC_GROUND], ["무학", MH], ["금파힐남단", ND], ["행당대림", DAELIM_GROUND], ["극동미라주", KUKDONG_GROUND], ["청계벽산", CHEONGGYE_GROUND], ["N서울타워", N], ["신라호텔", SL], ["금호센트럴자이", XG], ["금호벽산", BY], ["신금호파크자이", XP], ["래미안금호하이리버", HR], ["텐즈힐", TS], ["텐즈힐2", TS2], ["센트라스", CT], ["센트라스 동쪽", CE], ["하이베르", HV], ["신당현대", SD], ["풍림아이원", PN], ["왕십리자이", WX], ["대현산배수지공원", DAEHYUN_GROUND], ["서울숲삼부", SAMBU_GROUND], ["행당1동", HAENGDANG_GROUND]];
+const INNER_DATA = [["서울숲푸르지오", SF], ["국립극장", NT], ["서울역앞", SEOULSTATION_GROUND], ["힐스테이트", HS], ["응봉산", EUNGBONG_GROUND], ["장충단공원", JC], ["대현산공원", DS], ["무학봉공원", MB], ["베네치아", VZ], ["삼성래미안", SR], ["성동고", SG], ["종합시장", JH], ["동대문", DD], ["신평화", SHINPYEONG_GROUND], ["DDP", DP], ["청구이편한세상", EP], ["신당푸르지오", PU], ["성동구청", CIVIC_GROUND], ["무학", MH], ["금파힐남단", ND], ["행당대림", DAELIM_GROUND], ["극동미라주", KUKDONG_GROUND], ["청계벽산", CHEONGGYE_GROUND], ["N서울타워", N], ["신라호텔", SL], ["금호센트럴자이", XG], ["금호벽산", BY], ["신금호파크자이", XP], ["래미안금호하이리버", HR], ["텐즈힐", TS], ["텐즈힐2", TS2], ["센트라스", CT], ["센트라스 동쪽", CE], ["하이베르", HV], ["신당현대", SD], ["풍림아이원", PN], ["왕십리자이", WX], ["대현산배수지공원", DAEHYUN_GROUND], ["서울숲삼부", SAMBU_GROUND], ["행당1동", HAENGDANG_GROUND]];
 export const TOWN_HOLES = SAMBU_GROUND.holes || []; // 굴 입구처럼 땅을 뚫는 자리(raw 다각형)
 const INNER = (await Promise.all(INNER_DATA.map(async ([name, E]) => {
   const [et, es, ec, ecols, erows] = E.i, [nt, ns, nc, ncols, nrows] = E.m, [gx, gz, gk] = E.fit;
@@ -223,6 +229,15 @@ const ndW = (x, z) => (ND_BOX && x > ND_BOX[0] && x < ND_BOX[2] && z > ND_BOX[1]
 const ndO = (x, z) => bil(NDO, ndcols, ndrows, (x - ndx) / ndc, (z - ndz) / ndc);
 const ndY = (x, z, y, w) => y + (ndO(x, z) - y) * w;
 const ndRegion = (x, z) => (ndW(x, z) <= 0.02 || INNER.some((t) => t.inside(x, z)) ? null : -23000 - Math.round((ndO(x, z) + 60) / 0.6));
+// 힐스테이트 서울숲리버 둘레: 금호로·독서당로·금호로 서쪽 비스듬한 길·금호로3가길 높이. 금파힐 남단과 같은 방식
+const [hsx, hsz, hsc, hscols, hsrows] = HS.o;
+let HSO = null, HSW = null;
+try { if (INNER.some((t) => t.name === "힐스테이트")) [HSO, HSW] = await Promise.all([grid(HS.O, hscols), grid(HS.W, hscols)]); } catch (e) { console.warn("[힐스테이트] 둘레 땅 데이터를 못 읽어 원래 지형을 쓴다", e); HSO = null; }
+const HS_BOX = HSO ? [hsx, hsz, hsx + (hscols - 1) * hsc, hsz + (hsrows - 1) * hsc] : null; // raw
+const hsW = (x, z) => (HS_BOX && x > HS_BOX[0] && x < HS_BOX[2] && z > HS_BOX[1] && z < HS_BOX[3] && !innerAt(x, z) ? bil(HSW, hscols, hsrows, (x - hsx) / hsc, (z - hsz) / hsc) : 0);
+const hsO = (x, z) => bil(HSO, hscols, hsrows, (x - hsx) / hsc, (z - hsz) / hsc);
+const hsY = (x, z, y, w) => y + (hsO(x, z) - y) * w;
+const hsRegion = (x, z) => (hsW(x, z) <= 0.02 || INNER.some((t) => t.inside(x, z)) ? null : -31000 - Math.round((hsO(x, z) + 60) / 0.6));
 
 // 베네치아메가몰: 마장로9길·롯데캐슬 윗길·난계로21길·23길 둘레 높이
 const [vzx, vzz, vzc, vzcols, vzrows] = VZ.o;
@@ -289,6 +304,17 @@ const jhW = (x, z) => (jhIn(x, z) && !innerAt(x, z) ? bil(JHW, jhcols, jhrows, (
 const jhO = (x, z) => bil(JHO, jhcols, jhrows, (x - jhx) / jhc, (z - jhz) / jhc);
 const jhY = (x, z, y, w) => y + (jhO(x, z) - y) * w;
 const jhRegion = (x, z) => (jhW(x, z) <= 0.02 || INNER.some((t) => t.inside(x, z)) ? null : -27000 - Math.round((jhO(x, z) + 60) / 0.6));
+
+// 국립극장: 장충단로(신라호텔 남쪽~국립극장교차로)·극장 진입로·남산공원길 둘레 높이. 신라호텔·반얀트리 둘레 땅 위에 얹는다
+const [ntx, ntz, ntc, ntcols, ntrows] = NT.o;
+let NTO = null, NTW = null;
+try { if (INNER.some((t) => t.name === "국립극장")) [NTO, NTW] = await Promise.all([grid(NT.O, ntcols), grid(NT.W, ntcols)]); } catch (e) { console.warn("[국립극장] 둘레 땅 데이터를 못 읽어 원래 지형을 쓴다", e); NTO = null; }
+const NT_BOX = NTO ? [ntx, ntz, ntx + (ntcols - 1) * ntc, ntz + (ntrows - 1) * ntc] : null; // raw
+const ntIn = (x, z) => NT_BOX && x > NT_BOX[0] && x < NT_BOX[2] && z > NT_BOX[1] && z < NT_BOX[3];
+const ntW = (x, z) => (ntIn(x, z) && !innerAt(x, z) ? bil(NTW, ntcols, ntrows, (x - ntx) / ntc, (z - ntz) / ntc) : 0);
+const ntO = (x, z) => bil(NTO, ntcols, ntrows, (x - ntx) / ntc, (z - ntz) / ntc);
+const ntY = (x, z, y, w) => y + (ntO(x, z) - y) * w;
+const ntRegion = (x, z) => (ntW(x, z) <= 0.02 || INNER.some((t) => t.inside(x, z)) ? null : -33000 - Math.round((ntO(x, z) + 60) / 0.6));
 
 // DDP: 둘레 길 높이. 수치표고에 남은 옛 공사 구덩이(을지로 쪽 약 4m)를 메운다
 const [dpx, dpz, dpc, dpcols, dprows] = DP.o;
@@ -362,7 +388,7 @@ export function geumbukInside(x, z) {
 const gbAt = (F, x, z) => bil(F, bcols, brows, (x - bx) / bc, (z - bz) / bc);
 // 땅 메시를 얼마나 잘게 나눌지 정하는 영역 번호: 둘레 근처는 옹벽처럼(-6), 안쪽은 높이 0.7m마다 다른 번호
 export function geumbukRegion(x, z) {
-  if (!geumbukInside(x, z)) return mhRegion(x, z) ?? vzRegion(x, z) ?? sfRegion(x, z) ?? srRegion(x, z) ?? sgRegion(x, z) ?? epRegion(x, z) ?? puRegion(x, z) ?? dpRegion(x, z) ?? jhRegion(x, z) ?? ndRegion(x, z) ?? geumhoRegion(x, z) ?? wxRegion(x, z) ?? banyanRegion(x, z) ?? hyattRegion(x, z) ?? shillaRegion(x, z) ?? xiRegion(x, z) ?? byRegion(x, z) ?? xpRegion(x, z) ?? hrRegion(x, z) ?? sdRegion(x, z) ?? tsRegion(x, z) ?? pnRegion(x, z);
+  if (!geumbukInside(x, z)) return ntRegion(x, z) ?? hsRegion(x, z) ?? mhRegion(x, z) ?? vzRegion(x, z) ?? sfRegion(x, z) ?? srRegion(x, z) ?? sgRegion(x, z) ?? epRegion(x, z) ?? puRegion(x, z) ?? dpRegion(x, z) ?? jhRegion(x, z) ?? ndRegion(x, z) ?? geumhoRegion(x, z) ?? wxRegion(x, z) ?? banyanRegion(x, z) ?? hyattRegion(x, z) ?? shillaRegion(x, z) ?? xiRegion(x, z) ?? byRegion(x, z) ?? xpRegion(x, z) ?? hrRegion(x, z) ?? sdRegion(x, z) ?? tsRegion(x, z) ?? pnRegion(x, z);
   for (const [dx, dz] of [[2, 0], [-2, 0], [0, 2], [0, -2]]) if (!geumbukInside(x + dx, z + dz)) return -6;
   return -100 - Math.round((gbAt(BG, x, z) + 30) / 0.7);
 }
@@ -373,7 +399,7 @@ function bil(F, cols, rows, u, v) {
   return (F[i] * (1 - p) + F[i + 1] * p) * (1 - q) + (F[i + cols] * (1 - p) + F[i + cols + 1] * p) * q;
 }
 const HJ_BOX = O ? [ox, oz, ox + (ocols - 1) * oc, oz + (orows - 1) * oc] : null; // raw
-export const TOWN_BOXES = [HJ_BOX, ...INNER.map((t) => t.box), GB_BOX, NAMSAN_BOX, BANYAN_BOX, HYATT_BOX, SHILLA_BOX, XI_BOX, GHO_BOX, BY_BOX, XP_BOX, HR_BOX, TS_BOX, TS2_BOX, CT_BOX, CE_BOX, HV_BOX, SD_BOX, PN_BOX, WX_BOX, ND_BOX, MH_BOX, PU_BOX, DP_BOX, JH_BOX, EP_BOX, SG_BOX, SR_BOX, VZ_BOX, SF_BOX].filter(Boolean); // 단지별 네모(raw)
+export const TOWN_BOXES = [HJ_BOX, ...INNER.map((t) => t.box), GB_BOX, NAMSAN_BOX, BANYAN_BOX, HYATT_BOX, SHILLA_BOX, XI_BOX, GHO_BOX, BY_BOX, XP_BOX, HR_BOX, TS_BOX, TS2_BOX, CT_BOX, CE_BOX, HV_BOX, SD_BOX, PN_BOX, WX_BOX, HS_BOX, ND_BOX, MH_BOX, PU_BOX, DP_BOX, JH_BOX, EP_BOX, SG_BOX, SR_BOX, VZ_BOX, NT_BOX, SF_BOX].filter(Boolean); // 단지별 네모(raw)
 export const HANJIN_EDGE = D.edge.map(([t, s]) => [fx + fk * t, fz + fk * s]); // 단지 둘레(raw)
 const bitAt = (B, x, z) => {
   if (!O) return false;
@@ -408,12 +434,18 @@ export function townEdgeHit(px, pz, qx, qz) {
 const inBox = (x, z) => O && x >= HJ_BOX[0] && x <= HJ_BOX[2] && z >= HJ_BOX[1] && z <= HJ_BOX[3];
 export function hanjinWeight(x, z) {
   if (innerAt(x, z) || geumbukInside(x, z) || inGeumho(x, z) || inNamsan(x, z) || banyanInside(x, z) || hyattInside(x, z) || inShilla(x, z)) return 1;
-  const xw = Math.max(xiW(x, z), ghW(x, z), byW(x, z), xpW(x, z), hrW(x, z), tsW(x, z), sdW(x, z), pnW(x, z), wxW(x, z), ndW(x, z), mhW(x, z), puW(x, z), dpW(x, z), jhW(x, z), vzW(x, z), sfW(x, z), srW(x, z), sgW(x, z), epW(x, z));
+  const xw = Math.max(ntW(x, z), xiW(x, z), ghW(x, z), byW(x, z), xpW(x, z), hrW(x, z), tsW(x, z), sdW(x, z), pnW(x, z), wxW(x, z), hsW(x, z), ndW(x, z), mhW(x, z), puW(x, z), dpW(x, z), jhW(x, z), vzW(x, z), sfW(x, z), srW(x, z), sgW(x, z), epW(x, z));
   if (xw > 0) return xw;
   if (!inBox(x, z)) return 0;
   return hanjinInside(x, z) ? 1 : bil(WT, ocols, orows, (x - ox) / oc, (z - oz) / oc);
 }
 export function hanjinOuterY(x, z, base) {
+  const nt = ntW(x, z);
+  if (nt > 0) return ntY(x, z, outerBaseY(x, z, base), nt);
+  const y = hanjinOuterY0(x, z, base), hs = hsW(x, z);
+  return hs > 0 ? hsY(x, z, y, hs) : y;
+}
+function hanjinOuterY0(x, z, base) {
   const mh = mhWo(x, z);
   if (mh > 0) return mhY(x, z, outerBaseY(x, z, base), mh);
   const vz = vzW(x, z);
@@ -474,6 +506,12 @@ export function townFloorY(x, z) {
   return null;
 }
 export function hanjinGroundY(x, z, base) {
+  const nt = ntW(x, z);
+  if (nt > 0) return ntY(x, z, groundBaseY(x, z, base), nt) - (INNER.some((q) => q.outline(x, z)) ? 0.1 : 0);
+  const y = hanjinGroundY0(x, z, base), hs = hsW(x, z);
+  return hs > 0 ? hsY(x, z, y, hs) - (INNER.some((q) => q.outline(x, z)) ? 0.1 : 0) : y;
+}
+function hanjinGroundY0(x, z, base) {
   const mh = mhW(x, z);
   if (mh > 0) return mhY(x, z, groundBaseY(x, z, base), mh) - (INNER.some((q) => q.outline(x, z)) ? 0.45 : 0); // 부지 가장자리(GLB 바닥이 덮는 자리)는 넉넉히 낮춰 보도 뒤로 흙이 비치지 않게
   const vz = vzW(x, z);

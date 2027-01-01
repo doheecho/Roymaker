@@ -4,7 +4,7 @@
 //  · 내려와 있는 동안: 차는 정지선에 서고(bySeg), 로이와 행인은 차단봉을 못 넘는다(blocksMove). 안에 있던 차·사람은 나갈 수 있다
 //  · 열차가 다 지나가면 올라간다. 역에 서 있는 열차 때문에 오래 막히지 않게, 출발할 때 맞춰 내린다
 //  · 고가·지하차도처럼 높이가 다르면 만들지 않는다. 도로 줄에 noCrossing: true를 적으면 그 길에는 안 생긴다
-import { isElevatedRoad } from "./road_markings.js?v=20261226k";
+import { isElevatedRoad } from "./road_markings.js?v=20270308d";
 
 function segIntersect2D(ax, az, bx, bz, cx, cz, dx, dz) {
   const r1x = bx - ax, r1z = bz - az;

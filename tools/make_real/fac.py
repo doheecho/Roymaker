@@ -52,7 +52,7 @@ def stone(w, h, bw, bh, cols, joint, seed, off=True, g=.012, amt=5, k=K):       
     q = random.Random(seed); im = Image.new('RGB', (round(w * k), round(h * k)), hx(joint)); d = ImageDraw.Draw(im); nx, ny = round(w / bw), round(h / bh)
     for j in range(ny):
         for i in range(-1, nx + 1):
-            o = (j % 2) * .5 if off else 0; c = mul(q.choice(cols), q.uniform(.96, 1.04)); x0, x1 = (i + o) * w / nx, (i + 1 + o) * w / nx
+            o = (j % 2) * .5 if off else 0; c = mul(q.choice(cols), q.uniform(.985, 1.015)); x0, x1 = (i + o) * w / nx, (i + 1 + o) * w / nx
             if i == -1: q2 = c
             if i == nx and off: continue
             d.rectangle((x0 * k + g * k, j * h / ny * k + g * k, x1 * k - g * k, (j + 1) * h / ny * k - g * k), fill=c)
@@ -100,6 +100,7 @@ def prugio(two):
             for a, b, c, d in ((x0, y0, x1, y0 + .05), (x0, y1 - .05, x1, y1), (x0, y0, x0 + .05, y1), (x1 - .05, y0, x1, y1)): p.R(a, b, c, d, mul(p.c, .72))
         T['side'] = p.done().resize((1024, 1080), Image.LANCZOS); q_ = Pn(W_, H_, '#d4cfc4', 78); q_.grooves(.725, 0, None, 0, None, .03, .7); [q_.R(0, j * FH, W_, j * FH + .05, mul(q_.c, .55)) for j in range(4)]; T['sidep'] = q_.done().resize((700, 740), Image.LANCZOS)
         T['sideb'] = brick(8, 8, MIXB, '#a08a78', 9, bands=['#c8a27c', '#bf9872', '#d0ad88']).resize((1400, 1400), Image.LANCZOS) if 0 else brick(4, 4, MIXB, '#a08a78', 9, bands=['#c8a27c', '#bf9872', '#d0ad88']); T['terra'] = stone(4.2, 3.2, 1.4, .8, TERRA, '#6d4a3e', 4, True, .008, 8)
+        p = Pn(4.1, 2.9, '#9c6d5d', 60); t = T['terra'].resize((int(4.2 * p.k), int(3.2 * p.k))).crop((0, 0, *p.im.size)); p.im.paste(t, (0, 0)); p.d = ImageDraw.Draw(p.im); p.R(.45, .95, 3.65, 2.9, '#1c1b1b'); p.R(.45, .95, 3.65, 1.15, '#3f6a55'); p.R(.5, 1.5, 3.6, 2.0, '#262524'); p.R(.9, 2.15, 2.6, 2.75, '#34383b'); p.R(1.15, 1.9, 2.3, 2.2, '#2a2f33'); p.R(1.0, 2.35, 1.2, 2.43, '#7d3a34'); T['pilo'] = p.done(0, 1, 0)
     else:
         C = '#e9e9e5'; G2 = '#4d8f8b'; gs = stone(CW * 2, FH * 2, 1.03, .58, ['#a2a1a0', '#9b9a9a', '#a8a7a5', '#949394'], '#77777a', 3, False, .01, 6)
         def liv(p, i, j): p.win(.3, .32, CW - .3, FH - .5, 4, '#f1f3f0', G2, .04, FH - 1.35, True, None, [.8, 1.2, 1.2, .8]); p.R(0, FH - .05, CW, FH, mul(p.c, .78))
@@ -119,11 +120,11 @@ def prugio(two):
     return T
 # ════ 힐스테이트 ════ 이름 → (그림, [폭, 높이]). 세 층(8.55m)이 한 장
 def hill(F=2.85):
-    T = {}; W, GL, GM, NV, DG, TP = '#e8e9eb', '#b9b9b5', '#8f9397', '#2b2e5e', '#66696f', '#918d86'; G = '#4f8f94'; B = '#7f9fa3'; sd = [200]
-    SG = ['#a9a4a1', '#a39e9b', '#b0aba8', '#9d9895']; SGD = ['#77777b', '#717175', '#7d7d81', '#6b6b70']
+    T = {}; W, GL, GM, NV, DG, TP = '#e8e9eb', '#b9b9b5', '#8f9397', '#2f3358', '#66696f', '#918d86'; G = '#4f8f94'; B = '#7f9fa3'; sd = [200]
+    SG = ['#a8a3a0', '#a5a09d', '#aca7a4', '#a19c99']; SGD = ['#77777b', '#717175', '#7d7d81', '#6b6b70']
     def sh(nm, w, c, fn, rows=3, base=None, g=.57, dk=.74, size=None):
         t = base and stone(round(w / 1.2 + .3) * 1.2 if 0 else w, F, w / max(1, round(w / 1.2)), F / 5, base, mul(base[0], .66), sd[0], False, .009, 4)
-        def one(j): sd[0] += 1; p = Pn(w, F, c, sd[0]); (p.im.paste(t.resize(p.im.size), (0, 0)), setattr(p, 'd', ImageDraw.Draw(p.im))) if t else p.grooves(g, 0, None, 0, None, .018, dk); fn(p); return p.done(*((3, 2, 2.4) if not t else (1, 1, 1)))
+        def one(j): sd[0] += 1; p = Pn(w, F, c, sd[0]); (p.im.paste(t.resize(p.im.size), (0, 0)), setattr(p, 'd', ImageDraw.Draw(p.im))) if t else p.grooves(g, 0, None, 0, None, .018, dk); fn(p); return p.done(*((1, 1.2, 1) if c == NV else (2.2, 2, 2) if not t else (1, 1, 1)))
         im = stack(one, rows); T[nm] = (im if not size else im.resize(size, Image.LANCZOS)), [w, F * rows]
     nil = lambda p: None; fr = '#eef0f0'
     def A(p): p.win(.35, .55, 2.0, 2.25, 2, fr, G); p.rail(.33, 2.02, 1.5, 2.27, '#c9ccce', .11, .018); p.win(2.45, .42, 5.7, 2.35, 4, fr, G, .04, 1.45, True, None, [.9, 1.1, 1.1, .9]); p.rail(2.43, 5.72, 1.5, 2.37, '#c9ccce', .11, .018)
@@ -138,11 +139,14 @@ def hill(F=2.85):
     sh('hsA', 6, W, A); sh('hsB', 3.5, GL, Bb); sh('hsC', 2.9, W, Cc); sh('hsCg', 2.9, GM, Cg); sh('hsL', 3.1, W, Lv); sh('hsN', 2.4, NV, Nn, 3, None, .43, .62); sh('hsNp', 2.4, NV, nil, 1, None, .43, .62); sh('hsW', 3, W, nil, 1, None, .57, .8); sh('hsG', 3, GM, nil, 1, None, .57, .8); sh('hsK', 3.2, DG, Kk, 3, None, .57, .78); sh('hsD', 3, DG, nil, 1, None, .57, .78); sh('hsT', 3, TP, nil, 1, None, .57, .8); sh('hsCt', 2.9, TP, Cg)
     sh('hsR', 6, W, Rb); sh('hsRt', 6, TP, Rb); sh('hsRn', 6, NV, Rb, 3, None, .43, .62)
     sh('hsAb', 6, SG[0], A, 3, SG); sh('hsBb', 3.5, SG[1], Bb, 3, SG); sh('hsCb', 2.9, SG[0], Cc, 3, SG); sh('hsS', 3, SG[0], nil, 1, SG); sh('hsSd', 3, SGD[0], nil, 1, SGD); sh('hsKb', 3.2, SGD[0], Kk, 3, SGD)
-    PG = ['#b4b3b5', '#aeadaf', '#bab9bb', '#a9a8ab']; T['gwall'] = stone(7.2, 4.8, 1.2, .6, PG, '#7e7d80', 70, True, .008, 5), [7.2, 4.8]; T['gwalld'] = stone(4.8, 3.6, 1.2, .9, ['#4c4d50', '#525356', '#47484b'], '#2e2f31', 71, False, .007, 13), [4.8, 3.6]
-    im = Pn(8, 4, '#8fc2bd', 72); [im.glass(i + .03, j * 1.333 + .03, i + .97, j * 1.333 + 1.3, '#63ada8', im.q.choice(['plain', 'plain', 'plain', 'dark'])) for i in range(8) for j in range(3)]; T['gglass'] = im.done(1, 1, 1), [8, 4]
-    im = Pn(8, 4, '#22384a', 73); [im.glass(i + .02, j * 2 + .03, i + .98, j * 2 + 1.97, '#2f6f98', im.q.choice(['plain', 'plain', 'dark'])) for i in range(8) for j in range(2)]; T['bglass'] = im.done(1, 1, 1), [8, 4]
+    def Pb(p): [p.win(x, .9, x + .42, 1.9, 1, fr, G, .04) for x in (.7, 1.6, 2.5)]; p.win(3.9, .8, 4.9, 1.9, 2, fr, G)
+    def Dk(p): p.R(0, 0, p.w, .32, '#26282a'); [p.glass(i * .8 + .05, .36, (i + 1) * .8 - .03, F - .04, '#4d5f63', p.q.choice(['dark', 'dark', 'plain', 'screen'])) for i in range(4)]
+    sh('hsPb', 6, '#a3a3a6', Pb, 3, ['#a4a3a6', '#a1a0a3', '#a7a6a9', '#9e9da0']); sh('hsP', 3, '#a3a3a6', nil, 1, ['#a4a3a6', '#a1a0a3', '#a7a6a9', '#9e9da0']); sh('w_dark', 3.2, '#17191b', Dk)
+    PG = ['#b3b2b4', '#b0afb1', '#b6b5b7', '#adacae']; T['gwall'] = stone(7.2, 4.8, 1.2, .6, PG, '#7e7d80', 70, True, .008, 5), [7.2, 4.8]; T['gwalld'] = stone(4.8, 3.6, 1.2, .9, ['#4c4d50', '#525356', '#47484b'], '#2e2f31', 71, False, .007, 13), [4.8, 3.6]
+    im = Pn(8, 4, '#8fc2bd', 72); [im.glass(i + .03, j * 1.333 + .03, i + .97, j * 1.333 + 1.3, '#63ada8', 'plain') for i in range(8) for j in range(3)]; T['gglass'] = im.done(1, 1, 1), [8, 4]
+    im = Pn(8, 4, '#22384a', 73); [im.glass(i + .02, j * 2 + .03, i + .98, j * 2 + 1.97, '#2f6f98', im.q.choice(['plain'] * 7 + ['dark'])) for i in range(8) for j in range(2)]; T['bglass'] = im.done(1, 1, 1), [8, 4]
     im = Pn(4, 4, '#54605f', 74); [im.glass(i * .5 + .02, j * .5 + .02, i * .5 + .48, j * .5 + .48, '#6f8f8d', im.q.choice(['plain', 'dark', 'plain'])) for i in range(8) for j in range(8)]; T['cglass'] = im.done(1, 1, 1), [4, 4]
-    im = Pn(8, 8, '#5b5a5c', 75); x = 0
+    im = Pn(8, 8, '#69686a', 75); x = 0
     while x < 8: im.R(x, 0, x + .17, 8, '#33363c'); x += im.q.choice([.5, .62, .75])
     [im.R(0, y, 8, y + .02, '#4a494b') for y in range(0, 8, 1)]; T['dstrip'] = speck(im.done(5, 2, 3), 8, 6), [8, 8]
     im = Pn(6, 6, '#e9eae8', 76); [im.R(x, 0, x + .03, 6, '#c9cbca') for x in np.arange(0, 6, .5)]; T['mwall'] = im.done(2, 1, 4), [6, 6]
@@ -156,10 +160,10 @@ def hill(F=2.85):
             if j == dr: p.R(a + .02, 2.2, a + .07, 2.9, '#d8dadb'); p.R(a, 1.25, b, 1.31, fr_)
             p.R(a, .6, b, .68, mul(fr_, .5))
         T[f'sf{i}'] = p.done(0, 1.5, 0), [5.6, 3.8]
-    p = Pn(5.6, 3, '#2c3033', 320); [p.glass(i * .93 + .05, .12, (i + 1) * .93 - .02, 2.9, '#5f7f82') for i in range(6)]; [p.R(i * .93 - .02, 0, i * .93 + .05, 3, '#c6c9ca') for i in range(7)]; [p.R(0, y, 5.6, y + .06, '#c6c9ca') for y in (.06, .85, 2.9)]; T['w_up'] = p.done(0, 1, 0), [5.6, 3]
+    p = Pn(5.6, 3, '#2c3033', 320); [p.glass(i * .93 + .05, .12, (i + 1) * .93 - .02, 2.9, '#5f7f82') for i in range(6)]; [p.R(i * .93 - .02, 0, i * .93 + .05, 3, '#c6c9ca') for i in range(7)]; [p.R(0, y, 5.6, y + .06, '#c6c9ca') for y in (.06, .85, 2.9)]; T['w_up'] = p.done(0, 1, 0), [5.6, 3]; [T.__setitem__(a_, T[b_]) for a_, b_ in (('sf_grey', 'sf4'), ('sf_blk', 'sf3'), ('sf_wh', 'sf1'), ('sf_wood', 'sf2'), ('sf_blu', 'sf1'), ('sf_red', 'sf0'))]
     # 둘레 건물
     p = Pn(6, 6, '#c67a45', 330); [p.R(x, 0, x + .03, 6, '#8d5530') for x in np.arange(0, 6, 1.0)]; [p.R(0, y, 6, y + .03, '#8d5530') for y in np.arange(0, 6, .75)]; T['orng'] = speck(p.done(7, 2, 5), 3, 4), [6, 6]
-    T['brkg'] = brick(4, 4, ['#9c7468', '#8f685d', '#a98276', '#7f5a50', '#b18d80'], '#a39a92', 331), [4, 4]; T['brkb'] = brick(4, 4, ['#8b7767', '#7d6a5b', '#98846f', '#6f5d50'], '#5f574f', 332), [4, 4]; T['bgst'] = stone(4.8, 4.8, 1.2, .8, ['#d3c6ae', '#d9ccb5', '#ccbfa7'], '#a3977f', 333, True, .01, 4), [4.8, 4.8]
+    T['brkg'] = brick(4, 4, ['#a08478', '#94796e', '#ab9085', '#86695f', '#b59c90'], '#aaa29a', 331), [4, 4]; T['brkb'] = brick(4, 4, ['#8b7767', '#7d6a5b', '#98846f', '#6f5d50'], '#5f574f', 332), [4, 4]; T['bgst'] = stone(4.8, 4.8, 1.2, .8, ['#d3c6ae', '#d9ccb5', '#ccbfa7'], '#a3977f', 333, True, .01, 4), [4.8, 4.8]
     T['wgran'] = stone(6, 4.8, 1.2, .8, ['#dedddb', '#d7d6d4', '#e3e2e0'], '#a9a8a6', 334, True, .009, 5), [6, 4.8]
     for n_, c, tint in (('nbwin', '#dcdcda', '#4f8088'), ('nbgry', '#9a9a9c', '#52777d'), ('nbbei', '#cfc0a4', '#4d6a70')):
         def nw(p, tint=tint): p.R(0, 0, p.w, .02, mul(p.c, .75)); p.win(.75, .85, 2.45, 2.15, 2, '#4a4d50' if n_ != 'nbgry' else '#e6e8e8', tint)
@@ -167,7 +171,7 @@ def hill(F=2.85):
     def bw(p): p.win(.9, .8, 2.5, 2.1, 1, '#3d3530', '#56676c', .09)
     b_ = T['brkg'][0]; sd[0] += 1; P_ = []
     for j in range(3): p = Pn(3.2, F, '#8f685d', 400 + j); t = b_.crop((0, 0, int(3.2 * b_.width / 4), int(F * b_.height / 4))).resize(p.im.size); p.im.paste(t, (0, 0)); p.d = ImageDraw.Draw(p.im); bw(p); P_.append(p.done(0, 0, 0))
-    M = Image.new('RGB', (P_[0].width, P_[0].height * 3)); [M.paste(v, (0, j * v.height)) for j, v in enumerate(P_)]; T['nbbrk'] = M, [3.2, F * 3]
+    M = Image.new('RGB', (P_[0].width, P_[0].height * 3)); [M.paste(v, (0, j * v.height)) for j, v in enumerate(P_)]; T['nbbrk'] = M, [3.2, F * 3]; T['w_red'] = T['nbbrk']; T['redb'] = T['brkg']
     return T
 if __name__ == '__main__':
     import sys

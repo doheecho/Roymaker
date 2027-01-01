@@ -22,10 +22,10 @@ def boxw(m, a, b, n, o0, o1, y0, y1, col=None, top=True, bot=False, ends=True): 
     if top: quad(m, V(A, y1), V(B, y1), V(B0, y1), V(A0, y1), ((0, 0), (t[0], 0), (t[0], .1), (0, .1)), col)
     if bot: quad(m, V(A0, y0), V(B0, y0), V(B, y0), V(A, y0), ((0, 0), (t[0], 0), (t[0], .1), (0, .1)), col)
 def build(k, out):
-    D_ = DONG[k]; c = D_['c']; kind = D_['k']; G.clear(); TX.clear(); TX.update(btex.tower_tex('d' if kind == 'd' else 'p')); TX['sign'] = (btex.num_tex(k), [1, 1]); R0.seed(k); two = kind == 'd'
-    ns = D_.get('F2') or [D_['F']] * len(D_['bp']); B = [Blk(p, n, c) for p, n in zip(D_['bp'], ns)]; nb = 2 if two else min(3, D_['F'] - 1) if D_['F'] > 5 else 1
+    D_ = DONG[k]; c = D_['c']; kind = D_['k']; G.clear(); TX.clear(); TX.update(btex.tower_tex('d' if kind == 'd' else 'p')); TX['sign'] = (btex.num_tex(k), [1, 1]); R0.seed(k); two = kind == 'd'; SBT = 8 if two else 4; TB = 'sideb' if two else 'terra'; low = D_['F'] == 5; midp = two and k % 2 == 0
+    ns = D_.get('F2') or [D_['F']] * len(D_['bp']); B = [Blk(p, n, c) for p, n in zip(D_['bp'], ns)]; nb = 3 if two else min(3, D_['F'] - 1) if D_['F'] > 5 else 1
     if 'corep' in D_: B.append(Blk(D_['corep'], D_['F'] + 1, c)); B[-1].core = 1
-    EDGE, TRIM = ('#efefec', '#5d6062') if two else ('#dcd8cd', '#8f887c'); logos = []; sides = []; backs = []
+    EDGE, TRIM = ('#f0f0ed', '#5d6062') if two else ('#e2ded4', '#8f887c'); logos = []; sides = []; backs = []
     def hide(p, n, o=.35): return max([q.n for q in B if q is not blk and q.poly.contains(Point(p + n * o))] + [0])
     for blk in B:
         core = getattr(blk, 'core', 0)
@@ -47,16 +47,21 @@ def build(k, out):
                 for y0, y1, sx in ((0, nb, 'b'), (nb, nn, '')):
                     y0 = max(y0, f0)
                     if y1 <= y0: continue
-                    if t == 'side': s_ = (i * w / 11, (i + 1) * w / 11); wallq('side' + sx, p, q, y0 * FH, y1 * FH, *s_, -y1 / 4 if sx == '' else -y1 * FH / 8, -y0 / 4 if sx == '' else -y0 * FH / 8); continue
+                    if t == 'side':
+                        if sx: wallq('sidebd' if two and y0 == 0 else 'sideb', p, q, y0 * FH, y1 * FH, i * w / SBT, (i + 1) * w / SBT, -y1 * FH / SBT, -y0 * FH / SBT); continue
+                        e_ = 1 - (L - i * w) / 11; f_ = e_ + w / 11; pl = not two and (core or L < 5 or e_ < -.3)      # 물결 무늬 틀이 벽 오른쪽 끝에 한 줄로 서게
+                        if midp and y1 > nb + 6: wallq('sidem', p, q, y0 * FH, (nb + 5) * FH, i * w / 11, (i + 1) * w / 11, -(nb + 5) / 4, -y0 / 4); y0 = nb + 5
+                        wallq('sidep' if pl else 'side', p, q, y0 * FH, y1 * FH, e_, f_, -y1 / 4, -y0 / 4); continue
+                    if low and sx and t in ('liv', 'bed'): wallq('pilo', p + n * o, q + n * o, y0 * FH, y1 * FH); o and [wallq('terra', *e, y0 * FH, y1 * FH, 0, .2, 0, .9) for e in ((p, p + n * o), (q + n * o, q))]; continue
                     v = (-y1 / 4, -y0 / 4); wallq(t + sx, p + n * o, q + n * o, y0 * FH, y1 * FH, u0, u0 + .5, *v)
-                    if o: [wallq('side' + sx, *e, y0 * FH, y1 * FH, 0, .07, *v) for e in ((p, p + n * o), (q + n * o, q))]
+                    if o: [wallq((TB if sx else 'side' if two else 'sidep'), *e, y0 * FH, y1 * FH, 0, .07, *v) for e in ((p, p + n * o), (q + n * o, q))]
                 if o:                                    # 발코니 바닥판
                     for j in range(f0, nn + 1): boxw('paint', p, q, n, o - .02, o + .16, j * FH - .13, j * FH + .07, EDGE, True, True)
                 if t == 'bed' and nn > 5:                # 실외기 선반
                     for j in range(max(f0, 1), nn, 1):
                         if R0.random() < .5: m_ = (p + q) / 2 + u * w * .36; boxw('paint', m_ - u * .42, m_ + u * .42, n, 0, .42, j * FH + .25, j * FH + .95, '#d5d6d3', True, True)
-                wallq('sideb', p, q, -BASE, 0, 0, w / 8, 0, BASE / 8)
-                if o: [wallq('sideb', *e, -BASE, 0, 0, .1, 0, .5) for e in ((p, p + n * o), (q + n * o, q))]; wallq('sideb', p + n * o, q + n * o, -BASE, 0, 0, w / 8, 0, BASE / 8)
+                wallq('sideb', p, q, -BASE, 0, 0, w / SBT, 0, BASE / SBT)
+                if o: [wallq('sideb', *e, -BASE, 0, 0, .1, 0, .5) for e in ((p, p + n * o), (q + n * o, q))]; wallq(TB, p + n * o, q + n * o, -BASE, 0, 0, w / 4.2, 0, BASE / 3.2)
             vis = [r for r in runs if r]
             if not vis: continue
             if face in ('front', 'back') and not core:    # 세로 기둥: 칸 사이와 모서리
@@ -66,12 +71,12 @@ def build(k, out):
                     f0 = min(x_[3] for x_ in (l, r) if x_); p = a + u * w * i; h_ = .17; pr = .95 if face == 'front' else .16
                     if face == 'back' and 0 < i < cnt: continue
                     boxw('paint', p - u * h_, p + u * h_, n, -.05, pr, f0 * FH, blk.H + (.9 if two else 0), EDGE if two else ('#cbc5b7'), True)
-                    if nb and f0 < nb: boxw('sideb', p - u * (h_ + .04), p + u * (h_ + .04), n, -.05, pr + .05, max(f0 * FH, -1), nb * FH, None, True)
+                    if nb and f0 < nb: boxw(TB, p - u * (h_ + .04), p + u * (h_ + .04), n, -.05, pr + .05, max(f0 * FH, -1), nb * FH, None, True)
             if face in ('front', 'back'):                 # 아래층과 윗층 사이 띠
                 for r in vis:
-                    if r[3] < nb: o = .75 if r[2] == 'liv' else 0; boxw('paint', r[0], r[1], n, o - .05, o + .24, nb * FH - .22, nb * FH + .14, '#b9b4a8' if not two else '#c9cac8', True, True)
+                    if r[3] < nb: o = .75 if r[2] == 'liv' else 0; boxw('paint', r[0], r[1], n, o - .05, o + .24, nb * FH - .22, nb * FH + .14, '#8d6556' if not two else '#b5b6b5', True, True)
             if face == 'side' and len(vis) == cnt and all(r[3] == 0 for r in vis) and not core: sides.append((L * (1.2 if nz > -.2 else 1), a, b, u, n, L, blk))
-            if face == 'side' and len(vis) == cnt: boxw('paint', a, a + u * .3, n, -.05, .1, 0, blk.H, EDGE); boxw('paint', b - u * .3, b, n, -.05, .1, 0, blk.H, EDGE); [boxw('paint', a, b, n, -.02, .06, j * FH - .07, j * FH + .07, '#8b867d' if not two else '#8f9192') for j in range(nb, blk.n + 1, 4)]
+            if face == 'side' and len(vis) == cnt: boxw('paint', a, a + u * .3, n, -.05, .1, nb * FH, blk.H, EDGE); boxw('paint', b - u * .3, b, n, -.05, .1, nb * FH, blk.H, EDGE); boxw('paint', a, b, n, -.02, .12, nb * FH - .14, nb * FH + .1, '#8d6556' if not two else '#77797b')
             if face == 'back' and not core and L > 7:
                 i = min((i for i in range(cnt) if runs[i] and runs[i][3] == 0), key=lambda i: abs(i - cnt // 2), default=None)
                 if i is not None: backs.append((L, runs[i], u, n))
@@ -110,8 +115,15 @@ def build(k, out):
     sides.sort(key=lambda v: -v[0]); used = []
     for _, a, b, u, n, L, blk in sides:
         if len(used) > 3: break
-        used.append(1); m = (a + b) / 2; w = min(5.2, L * .5); h = w * 168 / 512; y = blk.H - 4.6 - h if blk.n > 5 else blk.H - 2.2 - h; wallq('sign', m - u * w / 2 + n * .09, m + u * w / 2 + n * .09, y, y + h, 0, 1, 0, 168 / 256)
-        if blk.n > 5: wallq('sign', m - u * w * .3 + n * .09, m + u * w * .3 + n * .09, nb * FH + .8, nb * FH + .8 + h * .6, 0, 1, 0, 168 / 256)
+        used.append(1); m = (a + b) / 2; w = min(4.4, L * .36); h = w * 168 / 512
+        if two: y, c_ = nb * FH - h - .5, m
+        elif blk.n > 5: y, c_ = nb * FH + 1.5, m - u * L * .16
+        else: y, c_ = blk.H - 5.2 - h, m - u * L * .12
+        wallq('sign', c_ - u * w / 2 + n * .13, c_ + u * w / 2 + n * .13, y, y + h, 0, 1, 0, 168 / 256)
+        if not two and blk.n > 5 and L > 7:              # 1차 옆벽 아래: 가운데 짙은 돌 띠 안에 물결 벽돌 기둥, 양옆 벽돌, 테두리 적갈색 화강석
+            H3 = nb * FH - .16; [boxw('terra', m + u * s0, m + u * s1, n, 0, .1, 0, H3, None, False) for s0, s1 in ((-L / 2, -L / 2 + .9), (L / 2 - .9, L / 2))]; boxw('gdark', m - u * L * .2, m + u * L * .2, n, 0, .07, 0, H3, None, False); wallq('sidep', m - u * L * .11 + n * .09, m + u * L * .11 + n * .09, .4, H3 - .9, 0, .2, 0, .6)
+            P2 = [(m + u * (L * .05 * sin(t * 4.4 + .6)) + n * .12, .4 + t * (H3 - 1.3)) for t in np.linspace(0, 1, 11)]
+            for (p0, ya), (p1, yb) in zip(P2, P2[1:]): quad('paint', V(p0 - u * L * .032, ya), V(p0 + u * L * .032, ya), V(p1 + u * L * .032, yb), V(p1 - u * L * .032, yb), None, '#a5806a')
         logos.append([float(v) for v in (m[0], m[1], n[0], n[1], min(4.6, L * .44), blk.H, blk.n)])
     # ── 101~103동: 강 쪽 모서리의 둥근 푸른 유리 ──
     if kind == 'c':

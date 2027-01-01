@@ -9,14 +9,14 @@ import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
-import { TOWN_LANES } from "./town_lanes.js?v=20270303d"; // 아파트 단지·호텔·공원·남산 안 차 길
-import * as MAP_DATA from "./map_data.js?v=20270306a";
+import { TOWN_LANES } from "./town_lanes.js?v=20270312c"; // 아파트 단지·호텔·공원·남산 안 차 길
+import * as MAP_DATA from "./map_data.js?v=20270312c";
 import { RIVERS, RIVER_BANK_ABOVE, RIVER_BED_BELOW } from "./river_data.js?v=20270119a";
 import { CG_PIECES, CG_PATHS } from "./cheonggye_data.js?v=20270303d"; // 청계천 산책로·축대 위 보도·화단·길가 땅
-import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D, isElevatedRoad, roadOneway } from "./road_markings.js?v=20270119a";
+import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D, isElevatedRoad, roadOneway, hasBusway } from "./road_markings.js?v=20270308d";
 import { FENCE_TYPES, DEFAULT_FENCE_TYPE } from "./fence_types.js?v=20270119a";
 import { TERRAIN_ALIGN, TERRAIN_GLB_FILE, TERRAIN_EXTRA_GLB_FILES } from "./terrain_align.js?v=20270119a";
-import * as TS from "./terrain_shapes.js?v=20261228a";
+import * as TS from "./terrain_shapes.js?v=20270308c";
 import { BG_HOUSES, BG_HOUSE_TINTS } from "./bg_houses_data.js?v=20261207a";
 import { buildBgHouses, bakeGlbGeometry } from "./bg_houses.js?v=20261212b";
 import { createCityFill } from "./city_fill.js?v=20270119a";
@@ -29,9 +29,9 @@ import { buildAptComplexes, getLowAptKit } from "./apt_complexes.js?v=20270119a"
 import * as RAIL from "./railway.js?v=20270302a";
 import { createTrainSystem, TRAIN_MODEL_SCALE, metroBeyond } from "./trains.js?v=20270303a";
 import { createMonorail } from "./monorail3d.js?v=20270135a"; // 🚝 대현산배수지공원 모노레일
-import { createRailCrossingSystem } from "./rail_crossings.js?v=20270119a";
-import { placeWalks } from "./glb_walks.js?v=20270303d";
-import { TOWN_HOLES, TOWN_BOXES, HANJIN_EDGE, hanjinWeight, hanjinGroundY, hanjinOuterY, hanjinInside, hanjinOutline, townEdgeHit, townFloorY, geumbukRegion } from "./hanjin_ground.js?v=20270306a"; // 행당한진타운·행당대림아파트 둘레 땅 높이
+import { createRailCrossingSystem } from "./rail_crossings.js?v=20270308d";
+import { placeWalks } from "./glb_walks.js?v=20270308b";
+import { TOWN_HOLES, TOWN_BOXES, HANJIN_EDGE, hanjinWeight, hanjinGroundY, hanjinOuterY, hanjinInside, hanjinOutline, townEdgeHit, townFloorY, geumbukRegion } from "./hanjin_ground.js?v=20270312c"; // 행당한진타운·행당대림아파트 둘레 땅 높이
 
 let bgHouseSystem = null;
 let cityFill = null; // 캐릭터 주변을 실제 성동구처럼 자동으로 채우는 시스템(city_fill.js)
@@ -2034,11 +2034,11 @@ function prepareRailways() {
   // 땅 위 도로(보도 포함)와 만나는 곳 = 건널목
   const flatRoads = ROAD_SEGMENTS.filter((sg) => !isElevatedRoad(sg)).map((sg) => {
     const pts = roadPolyline(sg), h = sg.width / 2 + (sg.sidewalk || 0) + 0.6, xs = pts.map((q) => q[0]), zs = pts.map((q) => q[1]);
-    return { pts, h, x0: Math.min(...xs) - h, x1: Math.max(...xs) + h, z0: Math.min(...zs) - h, z1: Math.max(...zs) + h };
+    return { pts, h, noCross: !!sg.noCrossing, x0: Math.min(...xs) - h, x1: Math.max(...xs) + h, z0: Math.min(...zs) - h, z1: Math.max(...zs) + h };
   });
   const FRC = 60, frGrid = new Map(); // 도로 수천 개를 점마다 다 훑지 않게 60m 칸에 담아 둔다
   flatRoads.forEach((R) => { for (let i = Math.floor(R.x0 / FRC); i <= Math.floor(R.x1 / FRC); i++) for (let j = Math.floor(R.z0 / FRC); j <= Math.floor(R.z1 / FRC); j++) { const k = i * 100003 + j, l = frGrid.get(k); if (l) l.push(R); else frGrid.set(k, [R]); } });
-  const onFlatRoad = (x, z) => (frGrid.get(Math.floor(x / FRC) * 100003 + Math.floor(z / FRC)) || []).some((R) => x > R.x0 && x < R.x1 && z > R.z0 && z < R.z1 && R.pts.some((q, i) => i && distToSegment(x, z, R.pts[i - 1][0], R.pts[i - 1][1], q[0], q[1]) < R.h));
+  const onFlatRoad = (x, z, crossOnly = false) => (frGrid.get(Math.floor(x / FRC) * 100003 + Math.floor(z / FRC)) || []).some((R) => !(crossOnly && R.noCross) && x > R.x0 && x < R.x1 && z > R.z0 && z < R.z1 && R.pts.some((q, i) => i && distToSegment(x, z, R.pts[i - 1][0], R.pts[i - 1][1], q[0], q[1]) < R.h));
   const shapes = [];
   RAILWAYS.forEach((r) => {
     const plan = RAIL.planRailway(r, RAIL_ANCHORS, { groundRaw, wetAt: (x, z) => inRiverArea(x, z), anchorBaseY });
@@ -2046,7 +2046,7 @@ function prepareRailways() {
     const { L } = plan;
     const hit = L.line.map((p, i) => {
       if (plan.deck[i] || plan.metro) return false; // 지하철에는 건널목이 없다
-      for (let k = 0; k <= 6; k++) { const q = RAIL.railSide(p, L.secs[i].l + ((L.secs[i].r - L.secs[i].l) * k) / 6); if (onFlatRoad(q[0], q[1])) return true; }
+      for (let k = 0; k <= 6; k++) { const q = RAIL.railSide(p, L.secs[i].l + ((L.secs[i].r - L.secs[i].l) * k) / 6); if (onFlatRoad(q[0], q[1], true)) return true; } // noCrossing 길(선로 옆 옹벽길)은 건널목을 만들지 않는다 — 울타리만 비운다
       return false;
     });
     const crossing = hit.map((v, i) => v || !!hit[i - 1] || !!hit[i + 1]);
@@ -2166,7 +2166,8 @@ function shapeHeightAt(x, z, skip) {
   return inFixedShape(x, z, skip) ? h : ph2ApronY(x, z, h);
 }
 // 금호파크힐스 둘레 맞춤(ph2ApronY)이 당겨 내리지 않는 구역 — 벽산아파트 후문길은 난계로보다 한 층 높은 실제 높이를 그대로 쓴다
-const FIXED_SHAPE_RE = /^논골 후문길/;
+// 뚝섬로·금호로 삼거리(램프·옹벽길)도 적어 둔 높이를 그대로 쓴다 — 힐스테이트 둘레 땅과 섞이면 높은 길이 낮은 램프 쪽으로 처진다
+const FIXED_SHAPE_RE = /^(논골 후문길|(뚝섬로|금호로|용비교|옥수동) )/;
 let fixedShapes = { src: null, list: [], box: null };
 function inFixedShape(x, z, skip) {
   if (fixedShapes.src !== terrainShapes) {
@@ -2337,7 +2338,7 @@ function makeTerrainRefiner(opts = {}) {
   // 바깥 지형 조각은 40m로 크게 나누는데, 손으로 그린 작은 평지(지하 통로·출구 마당 등)는 삼각형이 통째로 건너뛰어 땅이
   // 통로를 막는다 → 그런 구역 근처만 촘촘하게 나눈다
   const FINE = { big: 4 * W0, small: 0.6 * W0 }, TOWN_FINE = { big: 8 * W0, small: 1.5 * W0 };
-  const fineBoxes = (opts.bigRaw ?? 6) > 10 ? terrainShapes.filter((S) => S.name.includes("지하차도") || /^경복궁 (연못|금천|물길)/.test(S.name) || (!isCoarse(S) && S.flat && !S.meta && Math.max(S.box[2] - S.box[0], S.box[3] - S.box[1]) < 160 * W0)).map((S) => S.box) : [];
+  const fineBoxes = (opts.bigRaw ?? 6) > 10 ? terrainShapes.filter((S) => S.name.includes("지하차도") || (S.walls && /^(뚝섬로|금호로|용비교|옥수동) /.test(S.name)) || /^경복궁 (연못|금천|물길)/.test(S.name) || (!isCoarse(S) && S.flat && !S.meta && Math.max(S.box[2] - S.box[0], S.box[3] - S.box[1]) < 160 * W0)).map((S) => S.box) : [];
   // 넓은 구역은 안쪽을 big 크기로만, 경계는 small 크기까지 나눈다(raw m). 자동 하천은 우리집에서 멀수록 거칠게 —
   // 화면엔 2km 안쪽만 그려지니 먼 곳은 불러오는 시간만 잡아먹는다(지도 전체 하천 경계가 수백 km다).
   const coarseLod = (S) => {
@@ -2428,7 +2429,7 @@ function makeTerrainRefiner(opts = {}) {
       parkHillsFrontGateApproachHeightAt(P[0], P[2]) !== null
     ) return -4;
     const gbR = geumbukRegion(P[0] / W, P[2] / W); // 금북초 블록
-    if (gbR !== null) return gbR;
+    if (gbR !== null && !inFixedShape(P[0], P[2], -1)) return gbR;
     const h = shapeHitAt(P[0], P[2], -1, true);
     if (!h) {
       const rx = P[0] / W, rz = P[2] / W;
@@ -3697,7 +3698,7 @@ function buildTerrainShapeWalls() {
     const slope = !S.walls && (S.name.startsWith("경복궁") && S.name.endsWith("비탈") || /^(서빙고역 (?!지하차도)|보광언덕 )/.test(S.name) || S.name === "선로 건널목 터"); // 터 둘레 흙 비탈: 옹벽은 없지만 비탈끼리 어긋난 틈은 흙 치마로 막는다
     if (!S.walls && !slope) return;
     const isRiver = !!S.meta?.river;
-    const sealGap = !!S.meta?.rail || S.name.startsWith("왕십리역") || S.name.startsWith("서울역") || S.name.startsWith("응봉역") || S.name.startsWith("한남역") || S.name.startsWith("용산역") || S.name.startsWith("경복궁") || S.name.startsWith("서빙고역") || slope; // 선로 터·왕십리역 둘레는 땅 이음매 틈을 땅 색 띠로 막는다
+    const sealGap = !!S.meta?.rail || S.name.startsWith("왕십리역") || S.name.startsWith("서울역") || S.name.startsWith("응봉역") || S.name.startsWith("한남역") || S.name.startsWith("용산역") || S.name.startsWith("경복궁") || S.name.startsWith("서빙고역") || /^(뚝섬로|금호로|용비교|옥수동) /.test(S.name) || slope; // 선로 터·왕십리역 둘레는 땅 이음매 틈을 땅 색 띠로 막는다
     // 경복궁 마당: 터끼리 1m 안팎으로 어긋나는 턱은 돌 옹벽 대신 흙 비탈로 보이게 마사토 색 치마만 두른다(연못·물길은 돌벽 그대로)
     const soil = S.name.startsWith("경복궁") && !/연못|금천|물길|계단/.test(S.name);
     const skirtOf = soil ? soilSkirt : skirt, minWall = slope ? Infinity : soil ? 1.7 * W : MIN;
@@ -3748,7 +3749,8 @@ function buildTerrainShapeWalls() {
         }
         // 인접한 두 TERRAIN_SHAPES 공유 경계는 앞선 구역 한쪽만 옹벽을 세운다(중복 옹벽·깜빡임 방지)
         const midOut = shapeHitAt((A.x + B.x) / 2 + nx * EPS, (A.z + B.z) / 2 + nz * EPS, si);
-        if (midOut && terrainShapes[midOut.si].walls && midOut.si < si
+        // 뚝섬로·금호로 램프: 나중 구역이 이기므로 겹친 자리의 턱은 늘 이 변에 생긴다 — 앞 구역에 미루지 않는다
+        if (midOut && terrainShapes[midOut.si].walls && midOut.si < si && !/^(뚝섬로|금호로|용비교|옥수동) /.test(S.name)
           && !(/^옥수역|지하차도/.test(S.name) && (terrainShapes[midOut.si].meta?.river || !TS.nearPolyEdge((A.x + B.x) / 2, (A.z + B.z) / 2, terrainShapes[midOut.si].poly, 1.2 * WORLD_SCALE)))) continue; // 겹친 구역이 이 변을 나눠 갖지 않으면 벽을 세운다(옥수역 둔치)
         // 금파힐 커뮤니티 데크·동측 주차장 진입로는 바깥 언덕/보도가 더 높은 절개지(hout > hin) 외곽 경계에만 다크 화강석 옹벽을 세운다.
         if (isParkHillsDeck) {
@@ -5823,7 +5825,7 @@ function buildParks() {
       const tris = THREE.ShapeUtils.triangulateShape(contour, []);
       if (!tris.length) return;
       const positions = [], uvs = [];
-      // fine: 비탈진 공원 — 잘게 쪼개 지형 높이를 직접 굽는다(크게 두면 볼록한 땅이 잔디를 뚫고 나온다). 숫자면 그 크기(raw)로 쪼갠다
+      // fine: 비탈진 공원 — 잘게 쪼개 지형 높이를 직접 굽는다(크게 두면 볼록한 땅이 잔디를 뚫고 나온다)
       let fine = null;
       if (park.fine) { fine = []; tris.forEach(([ia, ib, ic]) => splitTriRaw(raw[ia], raw[ic], raw[ib], park.fine === true ? 2.2 : park.fine, fine, 60000)); }
       if (fine) fine.forEach((t) => t.forEach(([x, z]) => {
@@ -6189,6 +6191,7 @@ function polylineTangents(pts) {
 
 const bikeLaneMat = new THREE.MeshStandardMaterial({ color: 0xa8483a, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -3 }); // 빨간 자전거길
 const bikeEdgeMat = new THREE.MeshBasicMaterial({ color: 0xe6e2da, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -5 });
+const busLineMat = new THREE.MeshBasicMaterial({ color: 0x3f6fd8, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
 const yellowLineMat = new THREE.MeshBasicMaterial({ color: LANE_YELLOW, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
 let schoolDecals = []; // 어린이 보호구역 글씨 자리 { x, z(가운데, 월드), fx, fz(차가 달리는 방향), w, l(월드), y }
 // 다리(seg.bridge: true) 도로는 강(고수부지·수면)을 지나도 안 꺼지게, 일반 지형 추종(conformToTerrain)을
@@ -6695,8 +6698,26 @@ function buildRoadRibbon(seg, segIndex) {
     for (let k = 1; k < look.perDir; k++) pushDashes((-seg.width / 2 + k * look.laneW) * WORLD_SCALE, whiteDashTransforms);
     return;
   }
+  // 중앙버스전용차로: 버스 차로 바깥쪽에 파란 실선
+  const busway = hasBusway(seg);
+  if (busway) {
+    for (const [s0, s1] of ranges) {
+      const subRaw = slicePolyline(rawPts, s0, s1);
+      const sub = subRaw.map(([x, z]) => [x * WORLD_SCALE, z * WORLD_SCALE]), subT = polylineTangents(sub);
+      for (const sd of [-1, 1]) {
+        const g = buildRibbonGeometry(sub, subT, 0.3 * WORLD_SCALE, sd * look.laneW * WORLD_SCALE);
+        if (deckY) bakeRibbonDeckY(g, subRaw, deckY, s0);
+        const m = new THREE.Mesh(g, busLineMat);
+        m.position.y = surfaceY + 0.002 + MARK_LIFT;
+        m.userData.noCollide = true;
+        m.userData.flat = true;
+        if (deckY) m.userData.noConform = true;
+        scene.add(m);
+      }
+    }
+  }
   // 방향별 차로 사이 흰 점선(왕복 4차로면 양쪽 한 줄씩, 6차로면 두 줄씩…)
-  for (let k = 1; k < look.perDir; k++) {
+  for (let k = busway ? 2 : 1; k < look.perDir; k++) {
     const o = k * look.laneW * WORLD_SCALE;
     pushDashes(-o, whiteDashTransforms);
     pushDashes(o, whiteDashTransforms);
@@ -13923,7 +13944,7 @@ const BUS_STOP_SCALE = 1.5;
 function placeScaleRatio(place) {
   return place.scaleRatio ?? (place.type === "버스정류장" ? BUS_STOP_SCALE : 1);
 }
-const SHARED_PLACE_MODEL_PATHS = new Set(["models/asset_버스정류장.glb", ...Object.values(SUBWAY_LINE_MODELS), SUBWAY_DEFAULT_MODEL, ...SUBWAY_EXTRA_MODELS]);
+const SHARED_PLACE_MODEL_PATHS = new Set(["models/asset_버스정류장.glb", "models/asset_중앙차로정류장.glb", ...Object.values(SUBWAY_LINE_MODELS), SUBWAY_DEFAULT_MODEL, ...SUBWAY_EXTRA_MODELS]);
 const sharedPlaceModelCache = {}; // path → 원본 gltf.scene(절대 직접 쓰지 않고 clone()만 꺼내 쓴다)
 
 function loadPlaceModelInto(entry) {
@@ -14019,7 +14040,7 @@ function onPlaceModelReady(entry, gltf) {
       } else if (isCommBase) {
         conformParkHillsCommunityModel(entry, model);
       } else {
-        if (!isParkHillsBldg && !/place_(옥수역|용산역|용산선|청량리역|반얀트리|그랜드하얏트|신라호텔|경복궁|광화문광장블록)/.test(entry.place.model)) { // 옥수역·반얀트리·하얏트는 층마다 높이가 이미 맞춰져 있다
+        if (!isParkHillsBldg && !/place_(옥수역|용산역|용산선|청량리역|반얀트리|그랜드하얏트|신라호텔|국립극장|경복궁|광화문광장블록)/.test(entry.place.model)) { // 옥수역·반얀트리·하얏트는 층마다 높이가 이미 맞춰져 있다
           conformModelToSlopedShapes(model, entry.group.position.y + model.position.y, entry.groundY);
         }
         if (entry.place.id === 201) {
@@ -19529,7 +19550,7 @@ function polyDirSmoothAt(pts, cum, s) {
 
 // 단지 안 차 길(town_lanes.js) — 입구에서 끝나는 길은 입구 토막(townGate)을 타고 바깥 큰길 마디까지 잇는다
 const TOWN_SPEED_FACTOR = 0.5;
-const QUIET_TOWNS = new Set(["eungbong", "shilla"]); // 막다른 길·주차장이라 차가 몰리지 않게 덜 들여보내는 곳
+const QUIET_TOWNS = new Set(["eungbong", "shilla", "theater"]); // 막다른 길·주차장이라 차가 몰리지 않게 덜 들여보내는 곳
 function townRoadSegs() {
   if (!TOWN_BOXES.length) return [];
   const gates = ROAD_SEGMENTS.filter((s) => s.townGate);
@@ -19580,11 +19601,14 @@ function buildCarNetwork() {
     // 일방통행이면 길 전체 폭을 차로로 나눈다(왼쪽부터 — 마지막이 가장 오른쪽 = 버스가 서는 차로)
     const oneway = look.oneway || 0;
     for (let k = 0; k < Math.max(1, look.perDir); k++) lanes.push(oneway ? -w / 2 + (k + 0.5) * look.laneW : (k + 0.5) * look.laneW);
+    // 중앙버스전용차로: 가장 안쪽은 버스만, 그 옆은 정류장 자리라 비우고 나머지로 다른 차가 다닌다
+    const busLane = hasBusway(seg) ? lanes[0] : null;
+    if (busLane !== null) lanes.splice(0, 2);
     // 고가도로(다리 포함)는 차가 지형 대신 상판 높이를 달린다(s → 월드 높이)
     const deck = isDeckRoad(seg) ? bridgeDeckYFn(seg, L) : null;
     // 어린이 보호구역에서는 천천히(시속 30km 느낌), 고속화도로는 조금 빠르게
     const speedFactor = look.kind === "school" ? SCHOOL_SPEED_FACTOR : look.kind === "expressway" ? 1.35 : 1;
-    return { i, pts, cum, L, w, x0, x1, z0, z1, drivable, gapA, gapB, lanes, oneway, deck, speedFactor, tunnel: !!seg.tunnel };
+    return { i, pts, cum, L, w, x0, x1, z0, z1, drivable, gapA, gapB, lanes, busLane, oneway, deck, speedFactor, tunnel: !!seg.tunnel };
   });
   // 도로 끝 → 교차로(노드)
   const ends = [];
@@ -19682,7 +19706,9 @@ function buildBusStops() {
     const side = (place.x - best.q.x) * -best.q.dz + (place.z - best.q.z) * best.q.dx; // dir=+1 기준 오른쪽(-dz, dx)이면 양수
     const dir = side >= 0 ? 1 : -1;
     const stopId = place.stopId != null ? normalizeStopId(place.stopId) : "";
-    const entry = { seg: best.r.i, s: best.s, dir, place, stopId };
+    // 찻길 안쪽에 놓인 정류장 = 중앙차로 정류장: 버스가 안쪽(도로 가운데 쪽) 차로에 선다
+    const inner = best.q.dist < best.r.w / 2 - 1;
+    const entry = { seg: best.r.i, s: best.s, dir, place, stopId, inner };
     if (!busStopsBySeg.has(best.r.i)) busStopsBySeg.set(best.r.i, []);
     busStopsBySeg.get(best.r.i).push(entry);
     if (stopId && !busStopById.has(stopId)) busStopById.set(stopId, entry);
@@ -20128,8 +20154,16 @@ function carRoadPose(r, s, dir, lane) {
 }
 
 // 버스는 오른쪽 끝 차로(정류장 쪽), 택배차·오토바이는 바깥 차로 우선, 승용차는 아무 차로나
+// 중앙버스전용차로가 있는 길에서는 안쪽 버스 차로로 달리고, 그 길의 길가 정류장에 설 때만 바깥 차로로 간다
+function busLaneOf(car, r) {
+  const last = r.lanes[r.lanes.length - 1];
+  if (r.busLane == null) return last;
+  const st = car.routeStops?.[car.routeStopIdx];
+  return st && st.seg === r.i && !st.inner ? last : r.busLane;
+}
 function laneFor(car, r) {
-  if (car.type === "bus" || car.type === "truck" || (car.type === "moto" && Math.random() < 0.8)) return r.lanes[r.lanes.length - 1];
+  if (car.type === "bus") return busLaneOf(car, r);
+  if ( car.type === "truck" || (car.type === "moto" && Math.random() < 0.8)) return r.lanes[r.lanes.length - 1];
   return r.lanes[Math.floor(Math.random() * r.lanes.length)];
 }
 
@@ -20446,7 +20480,7 @@ function startCarTurn(car) {
       return;
     }
     const nextS = nextDir > 0 ? r.gapA : r.L - r.gapB;
-    const lane = car.type === "bus" ? r.lanes[r.lanes.length - 1] : car.lane;
+    const lane = car.type === "bus" ? busLaneOf(car, r) : car.lane;
     beginTurn(car, carRoadPose(r, nextS, nextDir, lane), { seg: car.seg, dir: nextDir, s: nextS, lane });
     return;
   }
@@ -20454,7 +20488,7 @@ function startCarTurn(car) {
   const dir = m.which === "a" ? 1 : -1;
   const s = dir > 0 ? nr.gapA : nr.L - nr.gapB;
   let lane;
-  if (car.type === "bus") lane = nr.lanes[nr.lanes.length - 1];
+  if (car.type === "bus") lane = busLaneOf(car, nr);
   else {
     const idx = carRoads[car.seg].lanes.indexOf(car.lane);
     lane = nr.lanes[Math.min(nr.lanes.length - 1, Math.max(0, idx))];
@@ -21351,7 +21385,8 @@ function buildPedBehaviorSpots() {
 
       // 대기 기준점: 정류장 표지/쉘터 앞쪽(도로 방향 1.15m), 차도 경계(r.w/2 + 1.05m) 안쪽으로는 들어가지 않게 클램프
       const minDistFromCenter = r.w * 0.5 + 1.05;
-      const baseDistFromCenter = Math.max(minDistFromCenter, Math.min(toRoadL - 1.15, r.w * 0.5 + 3.2));
+      // 중앙차로 정류장은 찻길 안에 있으므로 승강장 위(버스 차로 쪽 끝)에서 기다린다
+      const baseDistFromCenter = entry.inner ? Math.max(0.5, toRoadL - 1.2) : Math.max(minDistFromCenter, Math.min(toRoadL - 1.15, r.w * 0.5 + 3.2));
       const anchorRawX = q.x - toRoadX * baseDistFromCenter;
       const anchorRawZ = q.z - toRoadZ * baseDistFromCenter;
 
@@ -25320,6 +25355,7 @@ function buildShopSigns() {
 // 건물 모델이 불러와질 때 입간판 자리에서 건물 쪽으로 광선을 쏴서 1층 벽(가게 앞면)을 찾고, 그 벽이 좌우로
 // 이어지는 만큼(최대 약 8m) 셔터 판을 붙인다. 큰 마트·학원은 셔터를 달지 않는다.
 const SHUTTER_TYPES = new Set(["편의점", "카페", "식당", "중형마트", "마트"]);
+const NO_SHUTTER_IDS = new Set([377]); // 섬진강민물장어: 앞마당이 주차장이라 셔터가 가게 벽이 아닌 길가 울타리에 붙는다
 const SHUTTER_H = 0.42; // 월드(약 2.8m) — 1층 가게 앞
 let shutterMaterial = null;
 let shuttersListening = false;
@@ -25398,7 +25434,7 @@ function fitShopToModel(entry) {
 function addShopShutter(entry, sg, baseY) {
   const place = entry.place;
   const model = entry.loadedModel;
-  if (entry.shutter || !SHUTTER_TYPES.has(place.type)) return;
+  if (entry.shutter || !SHUTTER_TYPES.has(place.type) || NO_SHUTTER_IDS.has(place.id)) return;
   // 입간판에서 보도를 가로질러 건물 쪽으로 광선을 쏴서 1층 벽(가게 앞면)을 찾는다
   let dx = -sg.tz, dz = sg.tx;
   if (dx * (entry.px - sg.x) + dz * (entry.pz - sg.z) < 0) { dx = -dx; dz = -dz; }
@@ -27734,13 +27770,16 @@ function updateLandmarkSilhouettes() {
 // (예: Gate_center_LeftPivot → Gate_center_LeftLeaf). 로이가 다가가면 로이가 가는 쪽(=로이 반대편)으로
 // 밀려 열리고, 지나가서 멀어지면 다시 닫힌다. 앞에서 오면 안쪽으로, 뒤에서 오면 바깥쪽으로 열린다.
 const DOOR_PIVOT_RE = /(?:Pivot|Hinge)$/i;
+// 아파트 동 전체를 돌려 앉힌 노드(TowerPivot·Main_Pivot 등)도 이름이 Pivot으로 끝난다 — 문 이름이 들어간 것만 문으로 본다
+const DOOR_NAME_RE = /door|gate|passage|(?:left|right)_?(?:pivot|hinge)$/i;
+const DOOR_NOT_RE = /tower|building|roof|arch_?pivot/i;
 const DOOR_OPEN_ANGLE = THREE.MathUtils.degToRad(84);
 const DOOR_NEAR_Z = 5.5;   // 문 면에서 앞뒤로 이 거리(모델 단위 ≈ m) 안에 들어오면 연다
 const DOOR_SIDE_PAD = 1.4; // 문짝 폭 바깥으로 이만큼 여유
 function tagPlaceDoorPivots(model) {
   const pivots = [];
   model.traverse((o) => {
-    if (o.isMesh || !DOOR_PIVOT_RE.test(o.name || "")) return;
+    if (o.isMesh || !DOOR_PIVOT_RE.test(o.name || "") || !DOOR_NAME_RE.test(o.name) || DOOR_NOT_RE.test(o.name)) return;
     let hasMesh = false;
     o.traverse((m) => { if (m.isMesh) hasMesh = true; });
     if (!hasMesh) return;

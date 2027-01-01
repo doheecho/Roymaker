@@ -6,7 +6,7 @@ from kit import *
 import btex, ground as GR
 _t, _c = btex.textures(); TX.update(_t); CELL.update(_c); MASK.update(('wfence', 'bfence')); OUTD = sys.argv[1]
 _src = open(os.path.join(HERE, '../make_byeoksan/build.py'), encoding='utf8').read(); _sign0 = sign; SQ = []
-SHOPN = {'1차 정문': ('gate1', 'gate1b', 'canopy', 'logo1', 'kid1'), '1차 상가': ('jung', 'eden', 'm1a', 'm1b', 'm1c', 'mall1'), '2차 상가': ('mateo', 'your', 'from', 'salon', 'sea', 'gs', 's2a', 's2b', 'gate2'), '2차 단지': ('park2', 'logo2', 'kid2', 'church')}
+SHOPN = {'1차 정문': ('gate1', 'gate1b', 'canopy', 'logo1', 'kid1'), '1차 상가': ('jung', 'eden', 'm1a', 'm1b', 'm1c', 'm1d', 'm1e', 'mall1'), '2차 상가': ('mateo', 'your', 'from', 'salon', 'sea', 'gs', 's2a', 's2b', 'gate2'), '2차 단지': ('park2', 'logo2', 'kid2', 'church')}
 def sign(k, p0, p1, y0, y1, off=.05):                   # 바꿀 수 있는 간판은 모아서 간판 GLB 하나로
     if k not in btex.SHOPC: return _sign0(k, p0, p1, y0, y1, off)
     d = np.array(p1) - np.array(p0); w = float(np.linalg.norm(d)); d = d / w; n = (-d[1], d[0]); SQ.append([k, float((p0[0] + p1[0]) / 2 + n[0] * off), float(y0), float((p0[1] + p1[1]) / 2 + n[1] * off), w, float(y1 - y0), float(n[0]), float(n[1])])
@@ -54,6 +54,7 @@ def rims(S_, fm):                                        # 밖이 1.2 넘게 낮
             i += 1
 T_ALL = []; TR = unary_union([ALLF.buffer(3.4)] + [r.buf(1) for r in ROADS] + [r[1] for r in REG if r[0] not in ('lawn', 'bed')]).buffer(.6)
 def plant(poly, n, kinds, gap=8, s=(.7, 1.0)):
+    gap = max(gap, 14)                                    # 나무 규칙: 나무끼리 실제 약 9m
     poly = poly.difference(TR); 
     if poly.is_empty: return
     shapely.prepare(poly); b = poly.bounds; k = 0
@@ -95,17 +96,15 @@ GAPS = []; REGA = list(REG)
 def part(site): s = site.buffer(.5); shapely.prepare(s); return [r for r in REGA if s.contains(r[1].representative_point())]
 # ════════ 1차 ════════
 REG = part(SITE1); GAPS = [(np.array(PZ), 12), ((1.5, 1665), 17)]
-ground(); rims(SITE1, lambda p: ('signpanel', 2.6) if min(l.distance(Point(p)) - h for l, h in KEEP[:4]) < 4 and p[0] < 40 else ('bfence', 1.1))
+ground(); rims(SITE1, lambda p: ('signpanel', 2.6) if min(l.distance(Point(p)) - h for l, h in KEEP[:3]) < 4 else ('bfence', 1.1))
 # 정문: 초록 들보 문주, 경비실, 차단기
 _l = RG.line; g0 = np.array(_l.interpolate(24).coords[0]); g1 = np.array(_l.interpolate(26).coords[0]); u = unit(g0, g1); n = nrm(u); yg = Y(float(RG.h(*g0)) + .45); A, B_ = g0 + n * 8.6, g0 - n * 9.4      # 바깥(북동)에서 보아 왼 A… 안쪽으로 들어가는 방향 u
 L_, R_ = (A, B_) if nrm(unit(A, B_)) @ -u > 0 else (B_, A); w_ = unit(L_, R_)
-bx('gdark', L_ - w_ * 5, L_ + w_ * .8, 2.2, yg - 1.5, yg + 3.0); bx('stone1', R_ - w_ * .8, R_ + w_ * 4.6, 3.4, yg - 1.5, yg + 3.3); q = [L_ - w_ * 4, R_ + w_ * 3.4]
-for dz, c in ((.0, '#eef0ea'), (.34, '#6f9f3d')):
-    a, b = q; y0, y1 = yg + 4.1 + dz, yg + 5.0 + dz; f = -u * 1.1; r_ = u * 1.1; th = .34
-    P = [V3(a + f, y0), V3(b + f, y1), V3(b + r_, y1), V3(a + r_, y0)]; T_ = [(p[0], p[1] + th, p[2]) for p in P]; quad('paint', *P[::-1], None, c) if 0 else None
-    quad('paint', *T_, None, c); quad('paint', P[3], P[2], P[1], P[0], None, c); [quad('paint', P[i], P[(i + 1) % 4], T_[(i + 1) % 4], T_[i], None, c) for i in range(4)]
-for p in (L_ + w_ * .2, R_ + w_ * .2): bx('paint', p - w_ * .3, p + w_ * .3, .5, yg, yg + 4.9, '#8d9294')
-signa('gate1', L_ - u * 1.25 + w_ * 1, R_ - u * 1.25 - w_ * 1, yg + 5.5, .95, .02); signa('gate1b', R_ - w_ * .4, R_ + w_ * 4.2, yg + 1.4, 1.1, .04)
+bx('gdark', L_ - w_ * 6, L_ - w_ * 1.6, 1.2, yg - 1.5, yg + 3.6); bx('gdark', R_ + w_ * 1.6, R_ + w_ * 9, 4.6, yg - 1.5, yg + 3.2); bx('paint', R_ + w_ * 1.5, R_ + w_ * 9.3, 5.4, yg + 2.55, yg + 2.85, '#2f7a5c'); bx('paint', R_ + w_ * 3, R_ + w_ * 5.4, 4.7, yg + .9, yg + 2.3, '#8fa9ad'); bx('paint', R_ + w_ * 6.2, R_ + w_ * 7.6, 4.7, yg + .1, yg + 2.3, '#b3262b')      # 정문: 화강석 ㄷ자 문틀, 왼쪽 짙은 돌벽, 오른쪽 경비실(초록 띠)
+bx('gran', L_ - w_ * 1.6, R_ + w_ * 1.6, 1.9, yg + 4.5, yg + 5.7)
+for p in (L_ - w_ * .6, R_ + w_ * .6): bx('gran', p - w_ * 1, p + w_ * 1, 1.9, yg - 1.2, yg + 4.5)
+_a = L_ - w_ * 5.6 - u * .72; [quad('paint', *[V3(_a + w_ * (k * .5 + d), yg + .3 + v) for k, v, d in ((i, (i / 7) ** 1.7 * 3, 0), (i, (i / 7) ** 1.7 * 3, .5), (i + 1, ((i + 1) / 7) ** 1.7 * 3, .32), (i + 1, ((i + 1) / 7) ** 1.7 * 3, 0))], None, '#7fb33f') for i in range(6)]
+signa('gate1', (L_ + R_) / 2 - u * 1.1, R_ - u * 1.1 + w_ * .5, yg + 4.8, .62, .02); signa('gate1b', L_ - w_ * 4.2 - u * .7, L_ - w_ * 1.8 - u * .7, yg + 1.5, .8, .04)
 c = np.array(_l.interpolate(36).coords[0]); y = Y(float(RG.h(*c)) + .45); f = Fr(*(c + w_ * 9), -atan2(w_[1], w_[0])); box3('gdark', f, -1.5, 1.5, -1.3, 1.3, y - .8, y + .9); box3('paint', f, -1.5, 1.5, -1.3, 1.3, y + .9, y + 2.2, '#3b5158'); box3('paint', f, -1.8, 1.8, -1.6, 1.6, y + 2.2, y + 2.5, '#d9dad6', 'nsewtb')
 for s in (1, -1): gatebar(c + w_ * s * 4.9, -w_ * s, float(RG.h(*c)) + .45, 4.4)
 def canopy(p, ang, L=9, w=6.2, y=None):                   # 지하주차장 입구: 벽돌 옆벽 + 파란 아치 덮개. ang = 들어가는 방향
@@ -117,21 +116,21 @@ def canopy(p, ang, L=9, w=6.2, y=None):                   # 지하주차장 입�
     a, b = f(-.1, -R1 * .55, 0), f(-.1, R1 * .55, 0); wd = R1 * 1.1; sign('canopy', (a[0], a[2]), (b[0], b[2]), y + h0 + rise + .1, y + h0 + rise + .1 + wd * 120 / 620, .05)
 canopy(E1(634, 622), pi + .06); canopy(E1(408, 517), pi, 7); canopy(E1(134, 790), pi / 2, 7)
 # 1차 상가동: 3층, 갈색 벽돌·유리, 옥상 정원
-def mall1():
-    P = list(MALL1.exterior.coords)[:-1]; P = P if LineString(P).is_ring or not Polygon(P).exterior.is_ccw else P; m = MALL1.centroid; y0 = Y(GR.MY); FHS = 3.5
-    if nrm(unit(P[0], P[1])) @ (np.array(P[0]) - (m.x, m.y)) < 0: P = P[::-1]
-    for i in range(len(P)):
-        a, b = np.array(P[i]), np.array(P[(i + 1) % len(P)]); u = unit(a, b); n = nrm(u); wl = dist(a, b)
-        for j in range(3):
-            y = y0 + j * FHS; bx('bwall' if j else 'stone1', a, b, 1, y - (.8 if j == 0 else 0), y + FHS, None, 's' if 0 else 'nsewt'); k = max(1, round(wl / 8)); g = .7
-            for t in range(k): p, r = a + u * (wl * t / k + g), a + u * (wl * (t + 1) / k - g); shopbay(p, r, y + (.15 if j == 0 else .7), y + 2.55, f'shop{(i + t + j) % 4}' if j == 0 else 'blueg', .06)
-            bx('paint', a + n * .5, b + n * .5, .6, y + FHS - .16, y + FHS + .04, '#d8d2c4')
-        bx('stone1', a + n * .6, b + n * .6, 1.2, y0 + 3 * FHS, y0 + 3 * FHS + .9)
-    V, T = earcut(MALL1); yt = y0 + 3 * FHS + .05; [tri('grass', *[V3(V[i], yt) for i in (t if (V[t[1]][0] - V[t[0]][0]) * (V[t[2]][1] - V[t[0]][1]) - (V[t[1]][1] - V[t[0]][1]) * (V[t[2]][0] - V[t[0]][0]) < 0 else t[::-1])], [(V[i][0] / 9, V[i][1] / 9) for i in t]) for t in T]
-    f = Fr(m.x - 3, m.y - 1); box3('bwall', f, -2.2, 2.2, -2, 2, yt, yt + 2.8); box3('paint', f, -2.5, 2.5, -2.3, 2.3, yt + 2.8, yt + 3.1, '#cfc9bb', 'nsewtb'); [blob(X(m.x + a), yt + .5, Z(m.y + b), .9, .7, .9, '#6d9a43') for a, b in ((6, 4), (8, 0), (5, -6), (-7, 6), (0, 7), (-8, 2))]
-    E_ = sorted([(np.array(P[i]), np.array(P[(i + 1) % len(P)])) for i in range(len(P))], key=lambda e: -dist(*e)); side = lambda d: max(E_, key=lambda e: nrm(unit(*e)) @ d * dist(*e) ** .3)
-    N1, N2, EA, SE = side((-.3, -1)), side((.5, -1)), side((1, 0)), side((.6, .8))
-    signa('jung', *N2, y0 + 2.4, .85, .22); signa('eden', *N2, y0 + FHS + 2.6, .85, .22); signa('m1a', *N1, y0 + 2.4, .85, .22); signa('m1b', *EA, y0 + 2.4, .85, .22); signa('m1c', *SE, y0 + 2.4, .85, .22); signa('mall1', *SE, y0 + 3 * FHS + .05, .8, .45); signa('mall1', *N1, y0 + 3 * FHS + .05, .8, .45)
+def Wall_(a, b, v): u = unit(a, b); return (a, b, dist(a, b) / S) if nrm(u) @ v > 0 else (b, a, dist(a, b) / S)
+def face2(w, m, ya, yb, y0, u0, u1, col=None, vn=1): a, b, L = w; quad(m, V3(a, y0 + ya), V3(b, y0 + ya), V3(b, y0 + yb), V3(a, y0 + yb), ((u0, 0), (u1, 0), (u1, -vn), (u0, -vn)), col)
+def mall1():                                              # 1차 정문 앞 6층 상가: 둥근 파란 유리 벽, 베이지 금속 처마(로드뷰)
+    c = MALL1.centroid; y0 = Y(GR.MY); N_ = 32; FF = 3.3; ht = 4.2 + 5 * FF; rx, rz = 13.4, 10.6; ang = lambda i: 2 * pi * i / N_; pt = lambda i, e=0: np.array((c.x + cos(ang(i)) * (rx + e), c.y + sin(ang(i)) * (rz + e)))
+    for i in range(N_):
+        a, b = pt(i + 1), pt(i); v = (a + b) / 2 - (c.x, c.y); gl = ang(i + .5) < radians(160) or ang(i + .5) > radians(322); w = Wall_(a, b, v); L = w[2]; j = N_ - 1 - i; u0, u1 = j * L / 7.2, (j + 1) * L / 7.2; uc = '#a79d8f'
+        face2(w, 'stone1', -.9, .05, y0, 0, .5, None, .3); face2(w, 'yshop' if gl else 'shop1', .05, 3.2, y0, j % 3 / 3, j % 3 / 3 + .333); face2(w, 'beig', 3.2, 4.2, y0, 0, .3, '#ffd23a' if gl else None, .25)
+        if gl: face2(w, 'bcurt', 4.2, ht, y0, u0, u1, None, (ht - 4.2) / 6.6)
+        else: face2(w, 'bewin', 4.2, ht, y0, j % 2 / 2, j % 2 / 2 + .5, None, 5)
+        o = Wall_(pt(i + 1, 1.3), pt(i, 1.3), v); n_ = Wall_(pt(i + 1, -2.4), pt(i, -2.4), v); H = y0 + ht; U = ((0, .5), (.25, .5), (.25, 0), (0, 0)); quad('beig', V3(o[0], H), V3(o[1], H), V3(o[1], H + 1.9), V3(o[0], H + 1.9), U); quad('beig', V3(o[0], H + 1.9), V3(o[1], H + 1.9), V3(n_[1], H + 2.9), V3(n_[0], H + 2.9), U); quad('paint', V3(w[0], H), V3(w[1], H), V3(o[1], H), V3(o[0], H), None, uc)
+        quad('paint', V3(n_[0], H + 2.6), V3(n_[1], H + 2.6), V3((c.x, c.y), H + 2.6), V3((c.x, c.y), H + 2.6), None, '#9c968c') if 0 else tri('paint', V3(n_[0], H + 2.6), V3(n_[1], H + 2.6), V3((c.x, c.y), H + 2.6), ((0, 0),) * 3, '#9c968c')
+    for i in (13.2, 16.5, 20.5, 24.5, 28.5): p = pt(i, .5); cyl('beig', X(p[0]), Z(p[1]), y0 - .5, y0 + ht, .55, n=8)
+    box3('beig', Fr(c.x - 3, c.y - 1), -2.4, 2.4, -2, 2, y0 + ht + 2.5, y0 + ht + 5)
+    def sg(k, i0, i1, y, h, o=.5): a, b = pt(i1, o), pt(i0, o); w = Wall_(a, b, (a + b) / 2 - (c.x, c.y)); e = (1 - cos(pi * (i1 - i0) / N_)) * rx / S + .05; signa(k, w[0], w[1], y0 + y, h, e)      # 둥근 벽 앞에 평평한 간판
+    sg('mall1', 1, 5, ht + .35, 1.2, 1.5); sg('m1b', 2, 6, 3.25, .85); sg('m1e', 6, 8, .2, 2.6); sg('m1c', 1, 5, 6.1, .7); sg('m1d', 2, 5, 9.4, .9); sg('m1a', 21, 24, 3.25, .8); sg('jung', 25, 28, 3.25, .8); sg('eden', 17, 20, 6.1, .7)
 mall1(); [stallrow((-27, 1653.5), (-15.5, 1656.5), 1, .5)]
 # 놀이터·연못·나무다리·테니스장·바위 정원
 slide(*E1(657, 760), .6); slide(*E1(219, 884), 2.2, '#3f9a5a', '#c84a3a'); slide(*E1(586, 462), .2); swing(*E1(600, 484), 0); swing(*E1(670, 776), .5)
@@ -147,6 +146,9 @@ pavil(E1(640, 795)); pavil(E1(300, 872)); [bench(E1(*p), a) for p, a in (((612, 
 for r in INR: [lamp(*(lambda p, t: (p.x + t[1] * (r.w / 2 + r.sw + 1), p.y - t[0] * (r.w / 2 + r.sw + 1)))(r.line.interpolate(d), unit(r.line.interpolate(d - 1).coords[0], r.line.interpolate(d + 1).coords[0]))) for d in np.arange(14, r.L - 8, 34)]
 I = SITE1.buffer(-2.6); plant(I.intersection(KEEPB.buffer(16)), 20, ['pine', 'pine', 'round'], 9); plant(I, 150, ['round', 'round', 'pine', 'pine', 'ginkgo', 'ginkgo', 'round', 'pine', 'maple'], 11)
 _ed = [LineString(g.buffer(-1.9).exterior.coords) for g in BL1 if g.buffer(-1.9).geom_type == 'Polygon']; [bush(*p, R0.uniform(.6, .9), R0.choice(['#5f8a3c', '#6d9a43', '#c05a86', '#4f7a38'])) for l in _ed for p in along(l, 7) if not TR.contains(Point(p))]
+# 금호로 삼거리 모퉁이: 길과 단지 사이에 남는 세모 땅을 보도블록으로 메운다
+_fl = Polygon([(46, 1636), (92, 1634), (114, 1641), (106, 1667), (96, 1698), (86, 1724), (54, 1738), (18, 1736), (18, 1696), (16, 1686), (30, 1660)]).buffer(-.3).difference(unary_union([R_P.line.buffer(R_P.w / 2 + .2), R_KH.line.buffer(R_KH.w / 2 + .2), LY._RNW.buffer(4.4), LY._RM.buffer(16), LineString([(-11, 1754.7), (8.3, 1738.9), (29.9, 1726.7), (54, 1719), (76, 1709)]).buffer(6.5), SITE.buffer(.02), box(67.8, 1600, 200, 1800), LineString([(67.8, 1654), (69, 1682), (76, 1709)]).buffer(11.5)]))
+for q in geoms(_fl.buffer(-.2).buffer(.2), 3): V, T = earcut(q); [tri('paver', *[V3(V[i], Y(-43.5) + .05) for i in (t if (V[t[1]][0] - V[t[0]][0]) * (V[t[2]][1] - V[t[0]][1]) - (V[t[1]][1] - V[t[0]][1]) * (V[t[2]][0] - V[t[0]][0]) < 0 else t[::-1])], [(V[i][0] / 5, V[i][1] / 5) for i in t]) for t in T]; print('모퉁이', round(q.area), [round(v) for v in q.bounds])
 save(os.path.join(OUTD, 'danji1.glb'), 'SeoulForestPrugio1'); G.clear()
 # ════════ 2차 ════════
 REG = part(SITE2); _ga = np.array(D(817, 480)); GAPS = [(_ga, 11), (np.array(N(1100, 540)), 13)]
@@ -181,7 +183,7 @@ a, b = N(606, 470), N(628, 470); c = np.array(N(612, 448)); f = Fr(*c, .3); y = 
 for s in (D(836, -30), D(842, 40), D(838, 86)): [rock((s[0] + R0.uniform(-3, 3), s[1] + R0.uniform(-5, 5)), R0.uniform(.3, .6)) for _ in range(6)]
 for p in [D(824, y) for y in range(-130, 350, 62)] + [D(782, y) for y in range(-190, 400, 84)] + [N(600, 420), N(700, 372), N(800, 420)]: lamp(*p)
 I = SITE2.buffer(-2.6); plant(EZ.intersection(I).intersection(R_KH.line.buffer(32)), 18, ['round', 'pine'], 8, (.6, .8)); plant(PARKZ.intersection(I), 44, ['round', 'round', 'pine', 'pine', 'ginkgo', 'ginkgo', 'maple'], 9); plant(WZ.intersection(I), 40, ['round', 'pine', 'round', 'pine', 'ginkgo', 'round', 'maple'], 10); plant(EZ.intersection(I), 46, ['round', 'pine', 'round', 'pine', 'ginkgo', 'round', 'maple'], 10, (.6, .9))
-_ed = [LineString(g.buffer(-1.9).exterior.coords) for g in BL2 if g.buffer(-1.9).geom_type == 'Polygon']; [bush(*p, R0.uniform(.6, .9)) for l in _ed for p in along(l, 7) if not TR.contains(Point(p)) and R_KH.line.distance(Point(p)) > 24]
+_ed = [LineString(g.buffer(-1.9).exterior.coords) for g in BL2 if g.buffer(-1.9).geom_type == 'Polygon']; [bush(*p, R0.uniform(.6, .9)) for l in _ed for p in along(l, 7) if not TR.contains(Point(p)) and R_KH.line.distance(Point(p)) > 24 and SX.distance(Point(p)) > 36]
 save(os.path.join(OUTD, 'danji2.glb'), 'SeoulForestPrugio2'); G.clear()
 # ════════ 달맞이근린공원 ════════
 ow = lambda x, z: outer(x, z); gy = lambda p: Y(h1(outer, p)); YG = lambda x, z: gy((x, z)); kit.YG = YG; kit.gh = lambda x, z: h1(outer, (x, z)); gh = kit.gh
@@ -216,6 +218,7 @@ board((ENT[0] - 3, ENT[1] - 5), .6); board((CLR[0] + 2, CLR[1] - 13), 0); board(
 [rock((ENT[0] + cos(t) * R0.uniform(8, 10.5), ENT[1] + sin(t) * R0.uniform(8, 10.5)), R0.uniform(.5, 1.4), gy((ENT[0] + cos(t) * 9, ENT[1] + sin(t) * 9))) for t in np.linspace(radians(150), radians(330), 22)]
 _pk = PARK.buffer(-6).difference(unary_union([q.line.buffer(5) for q in PATHS] + [Point(CLR).buffer(18), Point(ENT).buffer(12), Point(np.array(CLR) + w * 20).buffer(16)])); T_ALL = []
 def plantp(g, n, kinds, gap, s):
+    gap = max(gap, 14)
     shapely.prepare(g); b = g.bounds; k = 0
     for _ in range(n * 40):
         p = (R0.uniform(b[0], b[2]), R0.uniform(b[1], b[3]))
