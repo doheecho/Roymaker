@@ -598,7 +598,7 @@
   <div id="dockSub" hidden>
     <div class="dock-sub" data-cat="road"><button id="addRoadBtn" title="도로 추가 (단축키 R)">🛣️ 도로 추가 (R)</button> <button id="mergeRoadsBtn" title="여러 도로 구간을 차례로 클릭해 선택한 뒤 오른쪽 패널의 '병합 시행'을 누르면 하나의 도로로 합칩니다 (단축키 M)">🧲 도로 병합 (M)</button> <button id="copyRoadStyleBtn" title="엑셀 서식복사처럼 선택한 도로의 서식(폭·차선·종류·보도·주택·다리 등)을 클릭하는 다른 도로에 그대로 복사합니다 (도로 선택 상태에서 F4를 누른 채 클릭해도 바로 복사돼요)">🎨 도로 서식 복사</button> <button id="addRampBtn" title="차가 달리는 순서대로 눌러 진출입로(램프)를 그립니다 — 첫 점 = 빠져나올 길 위, 가운데 = 지나갈 자리(고리 모양도 OK), 끝 점 = 들어갈 길 위. 높이·경사·교차하는 길 넘기는 자동이에요.">↪️ 램프 그리기</button> <label id="rampOpts" title="램프 폭(m) — 1차로 8m, 2차로 11m쯤">램프 <select id="rampLanes"><option value="1">1차로</option><option value="2">2차로</option></select></label> <label id="roadHousesDefaultWrap" title="체크한 상태로 '도로 추가'로 새 도로를 그리면 그 도로 양옆에 한국형 주택이 자동 생성됩니다"><input id="roadHousesDefault" type="checkbox" /> 🏘️ 주택자동</label> <button id="addSignalBtn" title="도로 위를 누르면 그 자리에 횡단보도+신호등을 놓습니다 (단축키 L)">🚦 신호등 추가 (L)</button> <button id="addJunctionBtn" title="누른 뒤 지도에서 길끼리 닿거나 가로지르는 자리를 누르면 그 자리만 교차로로 이어 줍니다 (단축키 J)">🔗 교차로 추가 (J)</button> <button id="addZoneBtn" title="누른 뒤 지도를 클릭하면 원형(8각형) 교차로 구역이 생깁니다 — 신금호역처럼 복잡한 다지 교차로 전체를 하나로 묶고 꼭짓점을 끌어 모양을 자유롭게 바꿀 수 있어요">⭕ 교차로 구역</button> <button id="deleteModeBtn" title="누른 뒤 지도에서 교차로(빨간 점선 원)나 신호등(빨간 원)을 누르면 지웁니다 (단축키 X)">🗑 교차로·신호등 삭제 (X)</button></div>
     <div class="dock-sub" data-cat="terrain"><button id="addShapeBtn" title="실제 지형 위에 평지(운동장 등)·경사로(진입로 등) 구역을 그립니다 (단축키 G)">⛰ 평지·경사 구역 (G)</button> <button id="pickElevationBtn" title="누른 뒤 지도를 누르면 그 자리의 raw 좌표(x,z)와 실제 지형 고도를 클립보드에 복사합니다 (단축키 E)">📍 위치+고도 뽑기 (E)</button> <button id="addTerrainBtn" title="(지금 꺼 둔 예전 기능) 금호파크힐스 단지 높이 점 — 노란 점선 = 높이가 있는 구역">⛰ 단지 높이(꺼둠)</button> <button id="addGroundZoneBtn" title="바닥 재질을 바꿀 구역을 그립니다 — 지도를 차례로 눌러 꼭짓점을 찍고 첫 점(큰 원)·Enter로 완료. 오른쪽 패널에서 흙마당(마사토) / 박석(돌바닥)을 고르세요. 가운데를 지나는 판석 길(어도)은 🛣️ 도로 추가로 그린 뒤 도로 종류를 🏯 궁궐 어도로 바꾸면 됩니다">🏯 바닥 구역(흙·박석)</button></div>
-    <div class="dock-sub" data-cat="place"><button id="addPlaceBtn" title="건물 추가 (단축키 C)">🏢 건물 추가 (C)</button> <button id="dupPlaceBtn" title="선택한 건물을 일정 거리 옆에 그대로 복사합니다 (Ctrl+D)" disabled>📋 건물 복사</button> <button id="addSubwayBtn" title="누른 뒤 도로를 클릭하면 누른 쪽 도로 가장자리에 지하철역 출입구가 놓입니다 (단축키 S)">🚇 지하철역 추가 (S)</button> <button id="addBusStopBtn" title="누른 뒤 도로를 클릭하면 같은 자리에서 우측 → 좌측 → 양쪽 순으로 버스정류장이 자동 배치됩니다 (단축키 B)">🚏 버스정류장 추가 (B)</button> <button id="addAptBtn" title="지도를 차례로 눌러 대형 구역을 그리세요 (단축키 A)">🏢 아파트·빌라 단지 (A)</button> <button id="addFillZoneBtn" title="구역을 그리면 그 안에만 게임이 실제 성동구 주택가처럼 빌라·골목길 등을 자동으로 채웁니다 (단축키 H)">🏘️ 자동 주택가 구역 (H)</button> <button id="addAreaZoneBtn" title="지도를 차례로 눌러(클릭-클릭-클릭) 구역을 그리고 이름(예: 금호파크힐스)을 붙이세요 — 집은 채우지 않고, 게임에서 이로이가 이 구역에 들어가면 '금호파크힐스에 도착했다' 메시지가 떠요. 첫 점·Enter로 완료">📛 구역 이름(도착 알림)</button> <button id="satDraftBtn" title="위성사진에서 저층 주택가로 보이는 곳(🛰️ 위성 주택가의 주황)을 큰길로 나눠 자동 주택가 구역 초안을 한꺼번에 만듭니다 — 초안은 구역 안에서도 위성상 주택가 칸만 채워요. 필요 없는 구역은 골라서 지우세요">🛰️ 위성 초안 만들기</button> <button id="satDraftClearBtn" title="위성 초안 구역(이름이 '위성 초안 N'인 것)을 모두 지웁니다 — 직접 그린 구역·이름을 바꾼 구역은 남아요">🧹 위성 초안 지우기</button></div>
+    <div class="dock-sub" data-cat="place"><button id="addPlaceBtn" title="건물 추가 (단축키 C)">🏢 건물 추가 (C)</button> <button id="dupPlaceBtn" title="선택한 건물을 일정 거리 옆에 그대로 복사합니다 (Ctrl+D)" disabled>📋 건물 복사</button> <button id="addSubwayBtn" title="누른 뒤 도로를 클릭하면 누른 쪽 도로 가장자리에 지하철역 출입구가 놓입니다 (단축키 S)">🚇 지하철역 추가 (S)</button> <button id="addBusStopBtn" title="누른 뒤 도로를 클릭하면 같은 자리에서 우측 → 좌측 → 양쪽 순으로 버스정류장이 자동 배치됩니다 (단축키 B)">🚏 버스정류장 추가 (B)</button> <button id="addMidStopBtn" title="왕복 6차로 이상 도로를 누르면 중앙버스전용차로와 찻길 가운데 정류장이 놓입니다">🚌 중앙차로 정류장 추가</button> <button id="addAptBtn" title="지도를 차례로 눌러 대형 구역을 그리세요 (단축키 A)">🏢 아파트·빌라 단지 (A)</button> <button id="addFillZoneBtn" title="구역을 그리면 그 안에만 게임이 실제 성동구 주택가처럼 빌라·골목길 등을 자동으로 채웁니다 (단축키 H)">🏘️ 자동 주택가 구역 (H)</button> <button id="addAreaZoneBtn" title="지도를 차례로 눌러(클릭-클릭-클릭) 구역을 그리고 이름(예: 금호파크힐스)을 붙이세요 — 집은 채우지 않고, 게임에서 이로이가 이 구역에 들어가면 '금호파크힐스에 도착했다' 메시지가 떠요. 첫 점·Enter로 완료">📛 구역 이름(도착 알림)</button> <button id="satDraftBtn" title="위성사진에서 저층 주택가로 보이는 곳(🛰️ 위성 주택가의 주황)을 큰길로 나눠 자동 주택가 구역 초안을 한꺼번에 만듭니다 — 초안은 구역 안에서도 위성상 주택가 칸만 채워요. 필요 없는 구역은 골라서 지우세요">🛰️ 위성 초안 만들기</button> <button id="satDraftClearBtn" title="위성 초안 구역(이름이 '위성 초안 N'인 것)을 모두 지웁니다 — 직접 그린 구역·이름을 바꾼 구역은 남아요">🧹 위성 초안 지우기</button></div>
     <div class="dock-sub" data-cat="nature"><button id="addParkBtn">🌳 공원 추가</button> <button id="addParkPolyBtn" title="지도를 차례로 눌러 공원 구역 꼭짓점을 찍습니다 (단축키 P)">🌳 공원 구역 (P)</button> <button id="addTreeBtn" title="나무 추가 (단축키 T)">🌲 나무 추가 (T)</button></div>
     <div class="dock-sub" data-cat="fence"><button id="addFenceBtn" title="누른 뒤 지도를 차례로 누르면 그 점들을 따라 울타리가 이어집니다 (단축키 F)">🧱 울타리 추가 (F)</button> <button id="addFortressBtn" title="한양도성 성곽을 그립니다 — 지도를 차례로 누르면 성벽+내부 산책로가 이어집니다. 그린 뒤 성벽을 클릭할 때마다 내부(산책로) / 외부가 전환됩니다">🏯 한양도성 성곽</button> <button id="addGyeongbokWallBtn" title="경복궁 성곽(궁장)을 그립니다 — 건춘문 실측 너비 6.0m · 높이 5.4m 체성 + 3D 맞배 기와지붕. 지도를 차례로 누르면 이어집니다">🏯 경복궁 성곽</button> <button id="fortressSideBtn" title="새로 그릴 한양도성 성곽의 내부(산책로) 방향을 미리 바꿉니다">🧭 내부(산책로): 왼쪽</button></div>
     <div class="dock-sub" data-cat="rail"><button id="addRailBtn" title="지도를 차례로 눌러 선로가 지나갈 점을 찍습니다 (단축키 K)">🚆 선로 추가 (K)</button> <label>선로 <select id="railNewTracks"></select></label> <label>울타리 <select id="railNewFence"></select></label></div>
@@ -923,6 +923,7 @@
       if (bkm) seg.bikeStyle = bkm[1];
       const owm = line.match(/\boneway:\s*(-?1)\b/);
       if (owm) seg.oneway = parseInt(owm[1], 10);
+      if (/\bbusway:\s*true/.test(line)) seg.busway = true; // 중앙버스전용차로
       const eam = line.match(/\belevA:\s*([\d.]+)/);
       if (eam && parseFloat(eam[1]) > 0) seg.elevA = parseFloat(eam[1]);
       const ebm = line.match(/\belevB:\s*([\d.]+)/);
@@ -1908,7 +1909,7 @@
   }
   let RM = null;
   try {
-    RM = await import("./road_markings.js?v=20270120c");
+    RM = await import("./road_markings.js?v=20270305a");
   } catch (err) {
     console.warn("road_markings.js를 못 불러와서 교차로 표시 없이 그려요", err);
   }
@@ -5361,6 +5362,14 @@
             updateRoadVisual(node);
             renderPanel();
           }, laneNote));
+        if (!node.seg.oneway && st.lanes >= 6) {
+          panelBody.appendChild(choice("중앙버스전용차로", [[0, "없음"], [1, "🚌 있음"]], node.seg.busway ? 1 : 0, (v) => {
+            checkpoint();
+            if (v) node.seg.busway = true; else delete node.seg.busway;
+            updateRoadVisual(node);
+            renderPanel();
+          }, "가장 안쪽 차로는 버스만 다니고, 그 옆 차로는 중앙차로 정류장 자리로 비워 둬요. 정류장은 '중앙차로 정류장 추가' 버튼으로 놓으세요."));
+        }
       }
       if (node.seg.sidewalk) {
         panelBody.appendChild(choice("보도블록", [["gray", "회색 블록"], ["red", "붉은 벽돌"], ["beige", "베이지 블록"], ["twotone", "회색·붉은 투톤"]], node.seg.swStyle || "gray", (v) => {
@@ -6894,7 +6903,7 @@
   const ROAD_FORMAT_KEYS = [
     "width", "lanes", "kind", "paving", "bikeStyle", "bikeLane",
     "sidewalk", "swStyle", "railing", "oneway",
-    "bridge", "bridgeStyle", "girder", "noPier", "noWall", "noLamp", "railGap", "townGate",
+    "bridge", "bridgeStyle", "girder", "noPier", "noWall", "noLamp", "railGap", "townGate", "busway",
     "houses", "houseRows", "houseStyle",
   ];
   const ROAD_ELEV_KEYS = ["elevA", "elevB"];
@@ -7000,6 +7009,13 @@
   // ── 추가 모드 ──
   const BUS_STOP_EDGE_OFFSET = 2.5;
   const BUS_STOP_MODEL = "models/asset_버스정류장.glb";
+  const MID_STOP_MODEL = "models/asset_중앙차로정류장.glb"; // 찻길 가운데(중앙버스전용차로)에 놓는 정류장
+  // 도로 가운데에서 중앙차로 정류장 중심까지: 안쪽 둘째 차로의 가운데
+  function midStopOffset(segIdx) {
+    const seg = ROADS[segIdx];
+    const n = seg && RM?.roadLaneCount ? RM.roadLaneCount(seg) : 0;
+    return seg && !seg.oneway && n >= 6 ? (seg.width / n) * 1.5 : null;
+  }
   let busStopCycle = null;
   let subwayCycle = null;
   function findNearestRoadForBusStop(rx, rz, margin = 14) {
@@ -7057,17 +7073,21 @@
     const dot = (place.x - anchor.cx) * anchor.nx + (place.z - anchor.cz) * anchor.nz;
     const curSide = dot >= 0 ? 1 : -1;
     const side = flip ? -curSide : curSide;
-    const off = anchor.half + BUS_STOP_EDGE_OFFSET;
+    const isMid = place.model === MID_STOP_MODEL;
+    const midOff = isMid ? midStopOffset(anchor.segIdx) : null;
+    if (isMid && midOff == null) { toast("중앙차로 정류장은 왕복 6차로 이상 도로에만 놓을 수 있어요."); return; }
+    const off = isMid ? midOff : anchor.half + BUS_STOP_EDGE_OFFSET;
     checkpoint();
     place.x = Math.round((anchor.cx + anchor.nx * side * off) * 10) / 10;
     place.z = Math.round((anchor.cz + anchor.nz * side * off) * 10) / 10;
     place.rotationDeg = Math.round((Math.atan2(-anchor.nx * side, -anchor.nz * side) * 180 / Math.PI) * 10) / 10;
     place.floors = 1;
-    place.model = BUS_STOP_MODEL;
+    place.model = isMid ? MID_STOP_MODEL : BUS_STOP_MODEL;
     updatePlaceVisual(place.id);
     updateSky(place.id);
     renderPanel();
     window.__refreshPlaceElevation?.();
+    if (isMid) { toast("🚌 버스 차로 옆 중앙차로 자리에 맞췄어요."); return; }
     toast(flip ? "🚏 도로 반대편(가장자리 2.5m)으로 옮기고 방향을 맞췄어요." : "🚏 가장 가까운 도로 가장자리(2.5m)에 위치·방향을 맞췄어요.");
   }
   // 🚇 지하철역 출입구를 가장 가까운 도로 가장자리(5m)에 붙이고, 긴 변이 도로와 나란하게·앞이 찻길 쪽을 보게 돌린다
@@ -7099,6 +7119,7 @@
   const addButtons = {
     "add-place": document.getElementById("addPlaceBtn"),
     "add-busstop": document.getElementById("addBusStopBtn"),
+    "add-midstop": document.getElementById("addMidStopBtn"),
     "add-subway": document.getElementById("addSubwayBtn"),
     "add-road": document.getElementById("addRoadBtn"),
     "merge-roads": document.getElementById("mergeRoadsBtn"),
@@ -7125,6 +7146,7 @@
     "select": "",
     "add-place": "지도를 클릭하면 그 자리에 새 건물이 생깁니다(다시 누르면 꺼집니다).",
     "add-subway": "도로 가장자리 쪽을 클릭하면 그쪽에 지하철역 출입구가 놓여요 — 가장 가까운 실제 역 이름·노선·노선별 모델이 자동으로 채워져요. 같은 자리를 다시 누르면 반대편으로(Esc로 종료).",
+    "add-midstop": "왕복 6차로 이상 도로를 클릭하면 중앙버스전용차로를 켜고 찻길 가운데에 정류장을 놓습니다. 같은 자리를 다시 누르면 반대 방향 → 양쪽 순으로 바뀝니다(Esc로 종료).",
     "add-busstop": "도로를 클릭하면 우측 → 좌측 → 양쪽 순으로 버스정류장이 자동 배치됩니다(도로 가장자리 2.5m · 1층 · Esc로 종료).",
     "add-road": "지도를 두 번 클릭해서 도로의 시작점 → 끝점을 찍으세요 — 보도는 기본 5m로 붙고, 오른쪽 패널 '보도 폭'에서 고칠 수 있어요(다시 누르면 꺼집니다).",
     "merge-roads": "합칠 도로들을 지도에서 차례로 클릭해 선택한 뒤 오른쪽 패널의 '✅ 병합 시행'(또는 Enter)을 누르세요 (다시 클릭하면 해제 · Esc로 종료).",
@@ -7267,7 +7289,7 @@
     if (mode !== "select") {
       clearSelectionVisual();
       selected = null;
-      if ((mode === "add-place" || mode === "add-busstop" || mode === "add-subway") && !showPlaces) {
+      if ((mode === "add-place" || mode === "add-busstop" || mode === "add-midstop" || mode === "add-subway") && !showPlaces) {
         showPlaces = true;
         if (showPlacesToggle) showPlacesToggle.checked = true;
       }
@@ -7279,7 +7301,7 @@
         showShapes = true;
         if (showShapesToggle) showShapesToggle.checked = true;
       }
-      if ((mode === "add-busstop" || mode === "add-subway" || mode === "add-signal" || mode === "delete") && activeLayerFilter !== "all") {
+      if ((mode === "add-busstop" || mode === "add-midstop" || mode === "add-subway" || mode === "add-signal" || mode === "delete") && activeLayerFilter !== "all") {
         setLayerFilter("all", { force: true, silent: true });
       }
       const needed = MODE_TO_FILTER[mode];
@@ -7302,6 +7324,7 @@
   }
   addButtons["add-place"].addEventListener("click", () => setMode("add-place"));
   addButtons["add-busstop"].addEventListener("click", () => setMode("add-busstop"));
+  addButtons["add-midstop"].addEventListener("click", () => setMode("add-midstop"));
   addButtons["add-subway"].addEventListener("click", () => setMode("add-subway"));
   addButtons["add-road"].addEventListener("click", () => setMode("add-road"));
   addButtons["merge-roads"]?.addEventListener("click", () => setMode("merge-roads"));
@@ -7980,9 +8003,11 @@
       toast(st ? `🚇 ${st.name}역(${st.line}, ${Math.round(st.dist)}m 떨어진 역) 출입구를 놓았어요 — 같은 자리를 다시 누르면 반대편으로` : "🚇 출입구를 놓았어요 — 근처(800m)에 역이 없어서 오른쪽에서 역 이름을 적어 주세요");
       return;
     }
-    if (mode === "add-busstop") {
+    if (mode === "add-busstop" || mode === "add-midstop") {
+      const isMid = mode === "add-midstop";
       const hit = findNearestRoadForBusStop(rx, rz, 14);
       if (!hit) { toast("도로 위(또는 바로 옆)를 눌러 주세요."); return; }
+      if (isMid && midStopOffset(hit.seg) == null) { toast("중앙차로 정류장은 왕복 6차로 이상 도로에만 놓을 수 있어요."); return; }
       checkpoint();
 
       const removePlaceSilent = (pid) => {
@@ -7993,6 +8018,7 @@
 
       const sameSpot = busStopCycle &&
         busStopCycle.segIdx === hit.seg &&
+        !!busStopCycle.mid === isMid &&
         Math.abs(busStopCycle.s - hit.s) <= 14 &&
         busStopCycle.ids.some((pid) => PLACES.some((p) => p.id === pid));
 
@@ -8008,7 +8034,13 @@
       }
 
       const sides = nextPhase === 1 ? [1] : nextPhase === 2 ? [-1] : [1, -1];
-      const off = anchor.half + BUS_STOP_EDGE_OFFSET;
+      const midOff = isMid ? midStopOffset(anchor.segIdx) : null;
+      const off = isMid ? midOff : anchor.half + BUS_STOP_EDGE_OFFSET;
+      if (isMid && !ROADS[anchor.segIdx].busway) {
+        ROADS[anchor.segIdx].busway = true;
+        const rn = roadNodes.find((n) => n.seg === ROADS[anchor.segIdx]);
+        if (rn) updateRoadVisual(rn);
+      }
       const createdIds = [];
       for (const side of sides) {
         const id = nextId(PLACES);
@@ -8022,7 +8054,7 @@
           type: "버스정류장",
           x: bx,
           z: bz,
-          model: BUS_STOP_MODEL,
+          model: isMid ? MID_STOP_MODEL : BUS_STOP_MODEL,
           rotationDeg: rotDeg,
         };
         PLACES.push(place);
@@ -8030,7 +8062,7 @@
         createdIds.push(id);
       }
 
-      busStopCycle = { ...anchor, phase: nextPhase, ids: createdIds };
+      busStopCycle = { ...anchor, mid: isMid, phase: nextPhase, ids: createdIds };
       selectPlace(createdIds[createdIds.length - 1]);
       const phaseMsg = nextPhase === 1
         ? "🚏 버스정류장 [우측] 배치 — 같은 자리를 다시 누르면 좌측 → 양쪽 순으로 바뀝니다"
@@ -8669,7 +8701,7 @@
       + ["nodeA", "nodeB"].filter((k) => Array.isArray(r[k])).map((k) => `, ${k}: [${fmtNum(r[k][0])}, ${fmtNum(r[k][1])}]`).join("")
       + (r.noWall === "L" || r.noWall === "R" || r.noWall === "LR" ? `, noWall: "${r.noWall}"` : "")
       + (r.railGap ? `, railGap: "${r.railGap}"` : "")
-      + (r.tunnel ? ", tunnel: true" : "") + (r.noPier ? ", noPier: true" : "") + (r.noLamp ? ", noLamp: true" : "") + (r.bikeLane ? `, bikeLane: "${r.bikeLane}"` : "") + (r.girder === "green" ? ', girder: "green"' : "");
+      + (r.tunnel ? ", tunnel: true" : "") + (r.noPier ? ", noPier: true" : "") + (r.noLamp ? ", noLamp: true" : "") + (r.busway ? ", busway: true" : "") + (r.bikeLane ? `, bikeLane: "${r.bikeLane}"` : "") + (r.girder === "green" ? ', girder: "green"' : "");
     const endParts = ["crosswalkA", "crosswalkB", "signalA", "signalB"].filter((k) => typeof r[k] === "boolean").map((k) => `, ${k}: ${r[k]}`).join("") +
       ["joinA", "joinB"].filter((k) => r[k] === false).map((k) => `, ${k}: false`).join("");
     return `  { a: [${fmtNum(r.a[0])}, ${fmtNum(r.a[1])}], b: [${fmtNum(r.b[0])}, ${fmtNum(r.b[1])}], width: ${fmtNum(r.width)}${curvePart}${sidewalkPart}${railingPart}${kindPart}${bikeStylePart}${onewayPart}${lanesPart}${swPart}${housesPart}${houseRowsPart}${houseStylePart}${bridgePart}${elevPart}${deckPart}${rampPart}${endParts} },`;
@@ -8994,7 +9026,7 @@
   const MODE_TO_CAT = {
     "add-road": "road", "merge-roads": "road", "copy-road-style": "road", "add-signal": "road", "add-junction": "road", "add-zone": "road", "delete": "road", "add-ramp": "road",
     "add-shape": "terrain", "pick-elevation": "terrain", "add-terrain": "terrain",
-    "add-place": "place", "add-busstop": "place", "add-subway": "place", "add-apt": "place", "add-fillzone": "place", "add-groundzone": "terrain",
+    "add-place": "place", "add-busstop": "place", "add-midstop": "place", "add-subway": "place", "add-apt": "place", "add-fillzone": "place", "add-groundzone": "terrain",
     "add-park": "nature", "add-park-poly": "nature", "add-tree": "nature", "add-fence": "fence",
     "add-water": "water", "add-rail": "rail",
   };

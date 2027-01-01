@@ -10,10 +10,10 @@ import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
 import { TOWN_LANES } from "./town_lanes.js?v=20270303d"; // 아파트 단지·호텔·공원·남산 안 차 길
-import * as MAP_DATA from "./map_data.js?v=20270304a";
+import * as MAP_DATA from "./map_data.js?v=20270305a";
 import { RIVERS, RIVER_BANK_ABOVE, RIVER_BED_BELOW } from "./river_data.js?v=20270119a";
 import { CG_PIECES, CG_PATHS } from "./cheonggye_data.js?v=20270303d"; // 청계천 산책로·축대 위 보도·화단·길가 땅
-import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D, isElevatedRoad, roadOneway } from "./road_markings.js?v=20270119a";
+import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D, isElevatedRoad, roadOneway, hasBusway } from "./road_markings.js?v=20270305a";
 import { FENCE_TYPES, DEFAULT_FENCE_TYPE } from "./fence_types.js?v=20270119a";
 import { TERRAIN_ALIGN, TERRAIN_GLB_FILE, TERRAIN_EXTRA_GLB_FILES } from "./terrain_align.js?v=20270119a";
 import * as TS from "./terrain_shapes.js?v=20261228a";
@@ -29,9 +29,9 @@ import { buildAptComplexes, getLowAptKit } from "./apt_complexes.js?v=20270119a"
 import * as RAIL from "./railway.js?v=20270302a";
 import { createTrainSystem, TRAIN_MODEL_SCALE, metroBeyond } from "./trains.js?v=20270303a";
 import { createMonorail } from "./monorail3d.js?v=20270135a"; // 🚝 대현산배수지공원 모노레일
-import { createRailCrossingSystem } from "./rail_crossings.js?v=20270119a";
+import { createRailCrossingSystem } from "./rail_crossings.js?v=20270305a";
 import { placeWalks } from "./glb_walks.js?v=20270303d";
-import { TOWN_HOLES, TOWN_BOXES, HANJIN_EDGE, hanjinWeight, hanjinGroundY, hanjinOuterY, hanjinInside, hanjinOutline, townEdgeHit, townFloorY, geumbukRegion } from "./hanjin_ground.js?v=20270304a"; // 행당한진타운·행당대림아파트 둘레 땅 높이
+import { TOWN_HOLES, TOWN_BOXES, HANJIN_EDGE, hanjinWeight, hanjinGroundY, hanjinOuterY, hanjinInside, hanjinOutline, townEdgeHit, townFloorY, geumbukRegion } from "./hanjin_ground.js?v=20270305a"; // 행당한진타운·행당대림아파트 둘레 땅 높이
 
 let bgHouseSystem = null;
 let cityFill = null; // 캐릭터 주변을 실제 성동구처럼 자동으로 채우는 시스템(city_fill.js)
@@ -6189,6 +6189,7 @@ function polylineTangents(pts) {
 
 const bikeLaneMat = new THREE.MeshStandardMaterial({ color: 0xa8483a, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -3 }); // 빨간 자전거길
 const bikeEdgeMat = new THREE.MeshBasicMaterial({ color: 0xe6e2da, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -5 });
+const busLineMat = new THREE.MeshBasicMaterial({ color: 0x3f6fd8, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
 const yellowLineMat = new THREE.MeshBasicMaterial({ color: LANE_YELLOW, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
 let schoolDecals = []; // 어린이 보호구역 글씨 자리 { x, z(가운데, 월드), fx, fz(차가 달리는 방향), w, l(월드), y }
 // 다리(seg.bridge: true) 도로는 강(고수부지·수면)을 지나도 안 꺼지게, 일반 지형 추종(conformToTerrain)을
@@ -6695,8 +6696,26 @@ function buildRoadRibbon(seg, segIndex) {
     for (let k = 1; k < look.perDir; k++) pushDashes((-seg.width / 2 + k * look.laneW) * WORLD_SCALE, whiteDashTransforms);
     return;
   }
+  // 중앙버스전용차로: 버스 차로 바깥쪽에 파란 실선
+  const busway = hasBusway(seg);
+  if (busway) {
+    for (const [s0, s1] of ranges) {
+      const subRaw = slicePolyline(rawPts, s0, s1);
+      const sub = subRaw.map(([x, z]) => [x * WORLD_SCALE, z * WORLD_SCALE]), subT = polylineTangents(sub);
+      for (const sd of [-1, 1]) {
+        const g = buildRibbonGeometry(sub, subT, 0.3 * WORLD_SCALE, sd * look.laneW * WORLD_SCALE);
+        if (deckY) bakeRibbonDeckY(g, subRaw, deckY, s0);
+        const m = new THREE.Mesh(g, busLineMat);
+        m.position.y = surfaceY + 0.002 + MARK_LIFT;
+        m.userData.noCollide = true;
+        m.userData.flat = true;
+        if (deckY) m.userData.noConform = true;
+        scene.add(m);
+      }
+    }
+  }
   // 방향별 차로 사이 흰 점선(왕복 4차로면 양쪽 한 줄씩, 6차로면 두 줄씩…)
-  for (let k = 1; k < look.perDir; k++) {
+  for (let k = busway ? 2 : 1; k < look.perDir; k++) {
     const o = k * look.laneW * WORLD_SCALE;
     pushDashes(-o, whiteDashTransforms);
     pushDashes(o, whiteDashTransforms);
@@ -13923,7 +13942,7 @@ const BUS_STOP_SCALE = 1.5;
 function placeScaleRatio(place) {
   return place.scaleRatio ?? (place.type === "버스정류장" ? BUS_STOP_SCALE : 1);
 }
-const SHARED_PLACE_MODEL_PATHS = new Set(["models/asset_버스정류장.glb", ...Object.values(SUBWAY_LINE_MODELS), SUBWAY_DEFAULT_MODEL, ...SUBWAY_EXTRA_MODELS]);
+const SHARED_PLACE_MODEL_PATHS = new Set(["models/asset_버스정류장.glb", "models/asset_중앙차로정류장.glb", ...Object.values(SUBWAY_LINE_MODELS), SUBWAY_DEFAULT_MODEL, ...SUBWAY_EXTRA_MODELS]);
 const sharedPlaceModelCache = {}; // path → 원본 gltf.scene(절대 직접 쓰지 않고 clone()만 꺼내 쓴다)
 
 function loadPlaceModelInto(entry) {
@@ -19580,11 +19599,14 @@ function buildCarNetwork() {
     // 일방통행이면 길 전체 폭을 차로로 나눈다(왼쪽부터 — 마지막이 가장 오른쪽 = 버스가 서는 차로)
     const oneway = look.oneway || 0;
     for (let k = 0; k < Math.max(1, look.perDir); k++) lanes.push(oneway ? -w / 2 + (k + 0.5) * look.laneW : (k + 0.5) * look.laneW);
+    // 중앙버스전용차로: 가장 안쪽은 버스만, 그 옆은 정류장 자리라 비우고 나머지로 다른 차가 다닌다
+    const busLane = hasBusway(seg) ? lanes[0] : null;
+    if (busLane !== null) lanes.splice(0, 2);
     // 고가도로(다리 포함)는 차가 지형 대신 상판 높이를 달린다(s → 월드 높이)
     const deck = isDeckRoad(seg) ? bridgeDeckYFn(seg, L) : null;
     // 어린이 보호구역에서는 천천히(시속 30km 느낌), 고속화도로는 조금 빠르게
     const speedFactor = look.kind === "school" ? SCHOOL_SPEED_FACTOR : look.kind === "expressway" ? 1.35 : 1;
-    return { i, pts, cum, L, w, x0, x1, z0, z1, drivable, gapA, gapB, lanes, oneway, deck, speedFactor, tunnel: !!seg.tunnel };
+    return { i, pts, cum, L, w, x0, x1, z0, z1, drivable, gapA, gapB, lanes, busLane, oneway, deck, speedFactor, tunnel: !!seg.tunnel };
   });
   // 도로 끝 → 교차로(노드)
   const ends = [];
@@ -19682,7 +19704,9 @@ function buildBusStops() {
     const side = (place.x - best.q.x) * -best.q.dz + (place.z - best.q.z) * best.q.dx; // dir=+1 기준 오른쪽(-dz, dx)이면 양수
     const dir = side >= 0 ? 1 : -1;
     const stopId = place.stopId != null ? normalizeStopId(place.stopId) : "";
-    const entry = { seg: best.r.i, s: best.s, dir, place, stopId };
+    // 찻길 안쪽에 놓인 정류장 = 중앙차로 정류장: 버스가 안쪽(도로 가운데 쪽) 차로에 선다
+    const inner = best.q.dist < best.r.w / 2 - 1;
+    const entry = { seg: best.r.i, s: best.s, dir, place, stopId, inner };
     if (!busStopsBySeg.has(best.r.i)) busStopsBySeg.set(best.r.i, []);
     busStopsBySeg.get(best.r.i).push(entry);
     if (stopId && !busStopById.has(stopId)) busStopById.set(stopId, entry);
@@ -20128,8 +20152,16 @@ function carRoadPose(r, s, dir, lane) {
 }
 
 // 버스는 오른쪽 끝 차로(정류장 쪽), 택배차·오토바이는 바깥 차로 우선, 승용차는 아무 차로나
+// 중앙버스전용차로가 있는 길에서는 안쪽 버스 차로로 달리고, 그 길의 길가 정류장에 설 때만 바깥 차로로 간다
+function busLaneOf(car, r) {
+  const last = r.lanes[r.lanes.length - 1];
+  if (r.busLane == null) return last;
+  const st = car.routeStops?.[car.routeStopIdx];
+  return st && st.seg === r.i && !st.inner ? last : r.busLane;
+}
 function laneFor(car, r) {
-  if (car.type === "bus" || car.type === "truck" || (car.type === "moto" && Math.random() < 0.8)) return r.lanes[r.lanes.length - 1];
+  if (car.type === "bus") return busLaneOf(car, r);
+  if ( car.type === "truck" || (car.type === "moto" && Math.random() < 0.8)) return r.lanes[r.lanes.length - 1];
   return r.lanes[Math.floor(Math.random() * r.lanes.length)];
 }
 
@@ -20446,7 +20478,7 @@ function startCarTurn(car) {
       return;
     }
     const nextS = nextDir > 0 ? r.gapA : r.L - r.gapB;
-    const lane = car.type === "bus" ? r.lanes[r.lanes.length - 1] : car.lane;
+    const lane = car.type === "bus" ? busLaneOf(car, r) : car.lane;
     beginTurn(car, carRoadPose(r, nextS, nextDir, lane), { seg: car.seg, dir: nextDir, s: nextS, lane });
     return;
   }
@@ -20454,7 +20486,7 @@ function startCarTurn(car) {
   const dir = m.which === "a" ? 1 : -1;
   const s = dir > 0 ? nr.gapA : nr.L - nr.gapB;
   let lane;
-  if (car.type === "bus") lane = nr.lanes[nr.lanes.length - 1];
+  if (car.type === "bus") lane = busLaneOf(car, nr);
   else {
     const idx = carRoads[car.seg].lanes.indexOf(car.lane);
     lane = nr.lanes[Math.min(nr.lanes.length - 1, Math.max(0, idx))];
@@ -21351,7 +21383,8 @@ function buildPedBehaviorSpots() {
 
       // 대기 기준점: 정류장 표지/쉘터 앞쪽(도로 방향 1.15m), 차도 경계(r.w/2 + 1.05m) 안쪽으로는 들어가지 않게 클램프
       const minDistFromCenter = r.w * 0.5 + 1.05;
-      const baseDistFromCenter = Math.max(minDistFromCenter, Math.min(toRoadL - 1.15, r.w * 0.5 + 3.2));
+      // 중앙차로 정류장은 찻길 안에 있으므로 승강장 위(버스 차로 쪽 끝)에서 기다린다
+      const baseDistFromCenter = entry.inner ? Math.max(0.5, toRoadL - 1.2) : Math.max(minDistFromCenter, Math.min(toRoadL - 1.15, r.w * 0.5 + 3.2));
       const anchorRawX = q.x - toRoadX * baseDistFromCenter;
       const anchorRawZ = q.z - toRoadZ * baseDistFromCenter;
 
