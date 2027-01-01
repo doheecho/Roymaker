@@ -1,6 +1,8 @@
 // node tools/make_seomjingang/apply_map.mjs → map_data.js(평창문화로 선형 · 주차장 터 · 가게 자리). 다시 돌려도 된다
 import fs from "fs"; import { ORIGIN, ROT, SCALE, GY, LIFT, SINK, pad, emptyZone } from "./layout.mjs";
 const F = new URL("../../map_data.js", import.meta.url); let s = fs.readFileSync(F, "utf8"); const nl = s.includes("\r\n") ? "\r\n" : "\n", TAG = "// [섬진강]";
+// 평창동 블록(tools/make_pyeongchang)이 길과 땅을 다시 놓은 뒤에는 이 파일의 옛 길·터를 되살리지 않는다
+if (s.includes("// [평창동]")) { console.log("평창동 블록이 이미 있어 그만둔다. 모델만 바꿨으면 map_data.js에서 377번의 ver만 올리면 된다"); process.exit(0); }
 // 옛 길(좌표로 찾는다: 맵 에디터로 저장하면 줄 끝 설명이 사라진다)
 const OLD = ["-7172.2,-9231.8>-7084.5,-9373.8", "-6987.8,-9469.6>-7084.5,-9373.8", "-7293.4,-9082.3>-7314.6,-9110.5", "-7314.6,-9110.5>-7255.5,-9148.3", "-7230.9,-9111.5>-7255.5,-9148.3", "-7255.5,-9148.3>-7172.2,-9231.8"];
 const W = "width: 26", X = "sidewalk: 5, lanes: 6";
