@@ -7079,9 +7079,153 @@
   "width": 16.417,
   "depth": 19.25
  },
+ "models/place_옥수강변풍림아이원101동.glb": {
+  "file": "img/skyview/place_옥수강변풍림아이원101동.webp",
+  "hash": "b0ddec69ee",
+  "minX": -25.625,
+  "minZ": -14.624,
+  "width": 51.167,
+  "depth": 28.167
+ },
+ "models/place_옥수강변풍림아이원102동.glb": {
+  "file": "img/skyview/place_옥수강변풍림아이원102동.webp",
+  "hash": "e7b24ca7fa",
+  "minX": -9.607,
+  "minZ": -12.326,
+  "width": 18.417,
+  "depth": 24.917
+ },
+ "models/place_옥수강변풍림아이원103동.glb": {
+  "file": "img/skyview/place_옥수강변풍림아이원103동.webp",
+  "hash": "9dc9eb0978",
+  "minX": -22.554,
+  "minZ": -12.07,
+  "width": 44.917,
+  "depth": 23.25
+ },
+ "models/place_옥수강변풍림아이원104동.glb": {
+  "file": "img/skyview/place_옥수강변풍림아이원104동.webp",
+  "hash": "0f5d76a767",
+  "minX": -22.494,
+  "minZ": -11.94,
+  "width": 44.917,
+  "depth": 23.083
+ },
+ "models/place_옥수강변풍림아이원105동.glb": {
+  "file": "img/skyview/place_옥수강변풍림아이원105동.webp",
+  "hash": "cd4dcaacd0",
+  "minX": -13.464,
+  "minZ": -15.33,
+  "width": 25.417,
+  "depth": 30.917
+ },
+ "models/place_옥수동인샤인빌.glb": {
+  "file": "img/skyview/place_옥수동인샤인빌.webp",
+  "hash": "82b0390077",
+  "minX": -28.459,
+  "minZ": -16.306,
+  "width": 57.083,
+  "depth": 33.417
+ },
+ "models/place_옥수동주택가.glb": {
+  "file": "img/skyview/place_옥수동주택가.webp",
+  "hash": "84d47e3ddb",
+  "minX": -72.937,
+  "minZ": -76.557,
+  "width": 87.655,
+  "depth": 287.687
+ },
+ "models/place_옥수동주택가땅.glb": {
+  "file": "img/skyview/place_옥수동주택가땅.webp",
+  "hash": "a67bf340d6",
+  "minX": -98.006,
+  "minZ": -116.059,
+  "width": 132.202,
+  "depth": 320.288
+ },
+ "models/place_옥수동쪽간판.glb": {
+  "file": "img/skyview/place_옥수동쪽간판.webp",
+  "hash": "ab85cbc74d",
+  "minX": -147.95,
+  "minZ": -211.531,
+  "width": 257.882,
+  "depth": 386.824
+ },
+ "models/place_옥수미타사.glb": {
+  "file": "img/skyview/place_옥수미타사.webp",
+  "hash": "2b23559c47",
+  "minX": -63.533,
+  "minZ": -41.674,
+  "width": 95.917,
+  "depth": 170.126
+ },
+ "models/place_옥수어울림101동.glb": {
+  "file": "img/skyview/place_옥수어울림101동.webp",
+  "hash": "9c5df87b5c",
+  "minX": -18.749,
+  "minZ": -15.244,
+  "width": 37.583,
+  "depth": 30.583
+ },
+ "models/place_옥수어울림102동.glb": {
+  "file": "img/skyview/place_옥수어울림102동.webp",
+  "hash": "f29167c799",
+  "minX": -19.543,
+  "minZ": -15.098,
+  "width": 39.167,
+  "depth": 30.25
+ },
+ "models/place_옥수어울림103동.glb": {
+  "file": "img/skyview/place_옥수어울림103동.webp",
+  "hash": "92d09cbd16",
+  "minX": -18.671,
+  "minZ": -13.784,
+  "width": 37.333,
+  "depth": 27.083
+ },
+ "models/place_옥수어울림105동.glb": {
+  "file": "img/skyview/place_옥수어울림105동.webp",
+  "hash": "555f161e3e",
+  "minX": -15.131,
+  "minZ": -16.304,
+  "width": 30.333,
+  "depth": 32.667
+ },
+ "models/place_옥수어울림106동.glb": {
+  "file": "img/skyview/place_옥수어울림106동.webp",
+  "hash": "a7f0e7a04b",
+  "minX": -16.904,
+  "minZ": -15.787,
+  "width": 33.833,
+  "depth": 31.583
+ },
+ "models/place_옥수어울림107동.glb": {
+  "file": "img/skyview/place_옥수어울림107동.webp",
+  "hash": "7fc7d751d3",
+  "minX": -18.863,
+  "minZ": -9.034,
+  "width": 37.75,
+  "depth": 18.083
+ },
+ "models/place_옥수어울림상가.glb": {
+  "file": "img/skyview/place_옥수어울림상가.webp",
+  "hash": "fd75706240",
+  "minX": -106.769,
+  "minZ": 21.006,
+  "width": 76.934,
+  "depth": 38.968
+ },
+ "models/place_옥수어울림풍림단지.glb": {
+  "file": "img/skyview/place_옥수어울림풍림단지.webp",
+  "hash": "fdd4056dae",
+  "minX": -191.438,
+  "minZ": -81.755,
+  "width": 310.293,
+  "depth": 155.55
+ },
  "models/place_옥수역_3호선.glb": {
   "file": "img/skyview/place_옥수역_3호선.webp",
-  "hash": "44dee38bc1",
+  "hash": "cea7829fd2",
   "minX": -140.235,
   "minZ": -472.442,
   "width": 297.092,
@@ -7102,6 +7246,94 @@
   "minZ": -0.81,
   "width": 1.667,
   "depth": 1.667
+ },
+ "models/place_옥수이테크빌.glb": {
+  "file": "img/skyview/place_옥수이테크빌.webp",
+  "hash": "b1e6dca8bc",
+  "minX": -7.549,
+  "minZ": -13.114,
+  "width": 15.167,
+  "depth": 26.333
+ },
+ "models/place_옥수현대상가.glb": {
+  "file": "img/skyview/place_옥수현대상가.webp",
+  "hash": "c2d950139a",
+  "minX": -173.056,
+  "minZ": 48.202,
+  "width": 105.503,
+  "depth": 60.719
+ },
+ "models/place_옥수현대아파트101동.glb": {
+  "file": "img/skyview/place_옥수현대아파트101동.webp",
+  "hash": "bc4854129d",
+  "minX": -36.678,
+  "minZ": -20.265,
+  "width": 72.983,
+  "depth": 41.338
+ },
+ "models/place_옥수현대아파트102동.glb": {
+  "file": "img/skyview/place_옥수현대아파트102동.webp",
+  "hash": "5875d6bb97",
+  "minX": -14.197,
+  "minZ": -22.182,
+  "width": 27.75,
+  "depth": 44
+ },
+ "models/place_옥수현대아파트103동.glb": {
+  "file": "img/skyview/place_옥수현대아파트103동.webp",
+  "hash": "95d26b3ac6",
+  "minX": -25.198,
+  "minZ": -15.627,
+  "width": 50.5,
+  "depth": 31.417
+ },
+ "models/place_옥수현대아파트104동.glb": {
+  "file": "img/skyview/place_옥수현대아파트104동.webp",
+  "hash": "f98fe93975",
+  "minX": -15.231,
+  "minZ": -24.357,
+  "width": 29.667,
+  "depth": 48.333
+ },
+ "models/place_옥수현대아파트105동.glb": {
+  "file": "img/skyview/place_옥수현대아파트105동.webp",
+  "hash": "36b7b96e11",
+  "minX": -24.507,
+  "minZ": -14.444,
+  "width": 48.667,
+  "depth": 29.667
+ },
+ "models/place_옥수현대아파트106동.glb": {
+  "file": "img/skyview/place_옥수현대아파트106동.webp",
+  "hash": "a38b955fc1",
+  "minX": -33.349,
+  "minZ": -19.94,
+  "width": 67.059,
+  "depth": 39.904
+ },
+ "models/place_옥수현대아파트107동.glb": {
+  "file": "img/skyview/place_옥수현대아파트107동.webp",
+  "hash": "fbf13a6e43",
+  "minX": -29.717,
+  "minZ": -13.652,
+  "width": 59,
+  "depth": 27
+ },
+ "models/place_옥수현대아파트108동.glb": {
+  "file": "img/skyview/place_옥수현대아파트108동.webp",
+  "hash": "c3e3a5db6c",
+  "minX": -18.586,
+  "minZ": -17.087,
+  "width": 36.583,
+  "depth": 33.667
+ },
+ "models/place_옥수현대아파트단지.glb": {
+  "file": "img/skyview/place_옥수현대아파트단지.webp",
+  "hash": "d15c2e1c95",
+  "minX": -162.174,
+  "minZ": -108.579,
+  "width": 226.104,
+  "depth": 227.884
  },
  "models/place_왕도교회.glb": {
   "file": "img/skyview/place_왕도교회.webp",
