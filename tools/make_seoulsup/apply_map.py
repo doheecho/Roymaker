@@ -92,13 +92,13 @@ const suRegion = (x, z) => (suW(x, z) <= 0.02 || INNER.some((t) => t.inside(x, z
         return l
     edit('ROAD_SEGMENTS', rf, rd); print('지운 도로', len(hit), '/', len(KS))
     # ── 장소 ──
-    add_ = []; ID0 = 5100; names = sorted(ORG)
+    add_ = []; ID0 = 5600; names = sorted(ORG)
     LBL = [(*q, '아파트' if re.search(r'\d+동|[AB]동', q[0]) else '학교' if '학교' in q[0] else '공원' if '공원' in q[0] and '주차장' not in q[0] and '체육' not in q[0] else '상가' if '트리마제 상가' == q[0] or '디타워' in q[0] else '기타') for f in ('labels_towers.json', 'labels_park.json') for q in json.load(open(os.path.join(HERE, f)))]; cen = {n.replace(' ', ''): (n, fl, ty) for n, _, _, fl, ty in LBL}
     for i, n in enumerate(names):
         x, z = ORG[n]; yy = round(D0 - ground_at(x, z), 2); add_.append(f'  {{ id: {ID0 + i}, name: "{n}", floors: 1, type: "기타", x: {x:g}, z: {z:g}, y: {yy:g}, noLabel: true, noBox: true, model: "models/place_{n}.glb", rotationDeg: 0, scaleRatio: {SV:g}, terrain: "baked", ver: "{VER[-5:]}" }}, {tag}')
-    i = 5200
+    i = 5700
     for n, x, z, fl, ty in LBL + [(q[0], q[1], q[2], 2, '식당' if q[3] in 'cf' else '편의점' if q[3] == 'v' else '상가') for q in houses.SH if q[0] in houses.LABEL]: p = k2v((x, z)); add_.append(f'  {{ id: {i}, name: "{n}", floors: {fl}, type: "{ty}", x: {r1(p[0])}, z: {r1(p[1])}, noBox: true }}, {tag} 이름표만'); i += 1
-    IDS = set(range(ID0, ID0 + len(names))) | set(range(5200, i)); print('장소 번호', ID0, ID0 + len(names) - 1, 5200, i - 1); assert len(names) < 100
+    IDS = set(range(ID0, ID0 + len(names))) | set(range(5700, i)); print('장소 번호', ID0, ID0 + len(names) - 1, 5700, i - 1); assert len(names) < 100
     SW_ = [(r, l) for r, l in zip(R, LV) if r.sw >= 4]
     def pf(l):
         if tag in l: return None
