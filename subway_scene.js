@@ -9,7 +9,7 @@ import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
 import { DIM, platformFloorY, createKit, buildStation, buildTunnel, rampY } from "./subway_world.js?v=20270302a";
-import { CABIN, buildCabin, poseSeated } from "./subway_cabin.js?v=20270302a";
+import { CABIN, buildCabin, poseSeated } from "./subway_cabin.js?v=20270303e";
 
 const TRAIN_ASSET_VER = "20261228a";
 const CHAR_ASSET_VER = "20261222a"; // neighborhood3d.js CHAR_ASSET_VERSION과 같게(이미 받은 파일을 다시 쓴다)
@@ -149,7 +149,7 @@ function loadTrain(lineName) {
       cur -= z1 - z0;
     });
     doors.sort((a, b) => b - a); // 앞칸부터
-    root.userData = { half: total / 2, doors, cars: infos.map((c) => c.car.position.z + (c.z0 + c.z1) / 2) };
+    root.userData = { half: total / 2, doors, cars: infos.map((c) => c.car.position.z + (c.z0 + c.z1) / 2), carHalfs: infos.map((c) => (c.z1 - c.z0) / 2) };
     return root;
   }).catch((err) => {
     console.warn("지하철 열차를 못 불러왔어요 — 간단한 모양으로 대신합니다", key, err);
@@ -169,7 +169,7 @@ function fallbackTrain() {
     c.add(a, w); root.add(c);
     [7.2, 2.4, -2.4, -7.2].forEach((z) => doors.push(c.position.z + z));
   }
-  root.userData = { half: 40, doors, cars: [30, 10, -10, -30] };
+  root.userData = { half: 40, doors, cars: [30, 10, -10, -30], carHalfs: [10, 10, 10, 10] };
   return root;
 }
 // 문짝을 모은다. side = 칸의 왼쪽(+X)만 연다 — 승강장은 늘 진행 방향 왼쪽
@@ -825,7 +825,8 @@ export function openUndergroundExperience(opts) {
           const d = nearDoor(s, z), ok = t.state === "open" && t.open > 0.72 && Math.abs(z - d.z) < 0.62;
           if (Math.abs(P.x) > 5.62) { // 열차 안
             const z0 = W.tpl.userData.cars.map((c) => c * (s === "prev" ? 1 : -1)).reduce((a, b) => (Math.abs(b + t.z - P.z) < Math.abs(a + t.z - P.z) ? b : a));
-            const zc = z0 + t.z; nz = Math.max(zc - 9.3, Math.min(zc + 9.3, nz));
+            const carLim = Math.max(2.5, (W.cabin?.half ?? W.tpl.userData.carHalfs?.[0] ?? 9.8) - 0.5);
+            const zc = z0 + t.z; nz = Math.max(zc - carLim, Math.min(zc + carLim, nz));
             const wide = Math.abs(nz - t.z - nearDoor(s, nz - t.z).z) < 0.62 ? 1.1 : Math.abs(P.x) - TX > 0.62 || TX - Math.abs(P.x) > 0.62 ? (nz = P.z, 1.1) : 0.6; // 의자 앞은 좁다
             const lo = ok ? 0 : TX - wide;
             return Math.sign(x) * Math.max(lo, Math.min(TX + wide, ax));
@@ -900,10 +901,14 @@ export function openUndergroundExperience(opts) {
     let cabIdx = 1, cab = null; // cab = 터널에서 이로이 자리(열차 좌표 x, z, 방향)
     const inCabin = () => camMode === 0 && (mode === "tunnel" || (mode === "platform" && !!P.inside));
     function ensureCabin() {
-      const u = W.tpl?.userData; if (!u) return null;
+      const u = W.tpl?.userData; if (!u || !u.cars?.length) return null;
       const key = W.tpl.uuid;
       if (!W.cabins.has(key)) {
-        const c = u.cars[1], half = Math.abs(u.cars[1] - u.cars[2]) / 2 - 0.12;
+        // 2량 경전철(동북선 등)은 u.cars가 2칸뿐이므로 u.cars[2] 참조 시 NaN이 되던 버그를 방지
+        const ci = u.cars.length > 2 ? 1 : 0;
+        const c = u.cars[ci];
+        const rawHalf = u.carHalfs?.[ci] || (u.cars.length >= 2 ? Math.abs(u.cars[0] - u.cars[1]) / 2 : u.half || 9.8);
+        const half = Math.max(3.5, rawHalf - 0.12);
         W.cabins.set(key, buildCabin({ doors: u.doors.filter((z) => Math.abs(z - c) < half).map((z) => z - c), half }));
       }
       const C = W.cabins.get(key);
@@ -930,7 +935,7 @@ export function openUndergroundExperience(opts) {
         W.crowd = list;
       });
     }
-    const carZ = () => W.tpl.userData.cars[cabIdx];
+    const carZ = () => W.tpl.userData.cars[Math.min(cabIdx, W.tpl.userData.cars.length - 1)] ?? 0;
     function nearestCar(lz) { let b = 0; W.tpl.userData.cars.forEach((c, i) => { if (Math.abs(c - lz) < Math.abs(W.tpl.userData.cars[b] - lz)) b = i; }); return b; }
     // 객실 모형을 그 열차에 끼우고(보일 때만) 원래 칸은 숨긴다
     function showCabin(holderName) {
@@ -945,7 +950,7 @@ export function openUndergroundExperience(opts) {
     function enterCabinTunnel() {
       cab = P.inside && mode !== "tunnel" ? platLoc() : null;
       ensureCabin();
-      if (!cab) { cabIdx = 1; cab = { x: 0.1, z: carZ() - 2.4, yaw: 0 }; cabYaw = 0; } // 지상에서 내려왔을 때
+      if (!cab) { cabIdx = Math.min(1, W.tpl.userData.cars.length - 1); cab = { x: 0.1, z: carZ() - 2.4, yaw: 0 }; cabYaw = 0; } // 지상에서 내려왔을 때
       cabIdx = nearestCar(cab.z); P.inside = null; tun.scene.add(roy); W.royActor?.glow(0.3);
     }
     function walkCabin(dt) {
