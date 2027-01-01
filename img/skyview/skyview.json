@@ -4025,7 +4025,7 @@
  },
  "models/place_삼성본관일대.glb": {
   "file": "img/skyview/place_삼성본관일대.webp",
-  "hash": "71344c41a6",
+  "hash": "2641b50fdb",
   "minX": -268.482,
   "minZ": -202.955,
   "width": 440.304,
@@ -4033,7 +4033,7 @@
  },
  "models/place_삼성본관일대_골목.glb": {
   "file": "img/skyview/place_삼성본관일대_골목.webp",
-  "hash": "723d0397c7",
+  "hash": "f4ea1e32b1",
   "minX": -265.54,
   "minZ": -196.327,
   "width": 429.798,
@@ -4041,7 +4041,7 @@
  },
  "models/place_삼성본관일대_공사장.glb": {
   "file": "img/skyview/place_삼성본관일대_공사장.webp",
-  "hash": "388a68a2d6",
+  "hash": "fe78896c09",
   "minX": -265.54,
   "minZ": -196.327,
   "width": 429.798,
@@ -4049,7 +4049,7 @@
  },
  "models/place_삼성본관일대_본관태평로빌딩.glb": {
   "file": "img/skyview/place_삼성본관일대_본관태평로빌딩.webp",
-  "hash": "6aa5c836ca",
+  "hash": "d21b942373",
   "minX": -265.54,
   "minZ": -196.327,
   "width": 429.798,
@@ -4057,7 +4057,7 @@
  },
  "models/place_삼성본관일대_부영태평빌딩.glb": {
   "file": "img/skyview/place_삼성본관일대_부영태평빌딩.webp",
-  "hash": "dd1dc537c6",
+  "hash": "29d96ef905",
   "minX": -265.54,
   "minZ": -196.327,
   "width": 429.798,
@@ -4065,7 +4065,7 @@
  },
  "models/place_삼성본관일대_상공회의소.glb": {
   "file": "img/skyview/place_삼성본관일대_상공회의소.webp",
-  "hash": "ff1429fa23",
+  "hash": "005d48fa12",
   "minX": -265.54,
   "minZ": -196.327,
   "width": 429.798,
@@ -4073,7 +4073,7 @@
  },
  "models/place_삼성본관일대_서소문로.glb": {
   "file": "img/skyview/place_삼성본관일대_서소문로.webp",
-  "hash": "553a4d64de",
+  "hash": "3a0134b262",
   "minX": -265.54,
   "minZ": -196.327,
   "width": 429.798,
@@ -4081,7 +4081,7 @@
  },
  "models/place_삼성본관일대_서쪽.glb": {
   "file": "img/skyview/place_삼성본관일대_서쪽.webp",
-  "hash": "a014bd017f",
+  "hash": "9f5e21174f",
   "minX": -265.54,
   "minZ": -196.327,
   "width": 429.798,
@@ -4089,7 +4089,7 @@
  },
  "models/place_삼성본관일대_신한은행부영.glb": {
   "file": "img/skyview/place_삼성본관일대_신한은행부영.webp",
-  "hash": "b6e5ec6df1",
+  "hash": "b68b56b108",
   "minX": -265.54,
   "minZ": -196.327,
   "width": 429.798,
@@ -4097,10 +4097,10 @@
  },
  "models/place_삼성본관일대간판.glb": {
   "file": "img/skyview/place_삼성본관일대간판.webp",
-  "hash": "ff6272dc23",
-  "minX": -260.307,
+  "hash": "ca8e4ae799",
+  "minX": -251.354,
   "minZ": -186.831,
-  "width": 419.582,
+  "width": 410.643,
   "depth": 429.08
  },
  "models/place_삼화페인트.glb": {
