@@ -13,7 +13,7 @@ def slab(m, g, y0, H, roof='hsroof', cap='#8f8f8d'):       # 기운 지붕 벽�
 def winb(w, s, y, b, h, o=.0, fr='#2c3034', gl='#56697a', n=2, d=.06):      # 창: 창틀 + 유리 짝
     w.box('paint', s, s + b, o, o + d, y, y + h, fr, 'frltb'); k = b / n; [w.face('paint', s + k * i + .05, s + k * (i + 1) - .03, o + d + .01, y + .06, y + h - .06, None, gl if i % 2 else mulc(gl, .8)) for i in range(n)]
 def hedge(P, h=1.0, r=.55, every=1.3):
-    L = LineString(P); [blob(X(p.x), YG(p.x, p.y) + h * .45, Z(p.y), r * 1.15, h * .6, r * 1.15, R0.choice(['#5f8a3c', '#6d9a43', '#4f7a38', '#7aa64c'])) for p in (L.interpolate(t) for t in np.arange(0, L.length, every * S))]
+    L = LineString(P); [blob(X(p.x), YG(p.x, p.y) + h * .45, Z(p.y), r * 1.15, h * .6, r * 1.15, R0.choice(['#5f8a3c', '#6d9a43', '#4f7a38', '#7aa64c'])) for p in (L.interpolate(t) for t in np.arange(0, L.length, every * S)) if RK2.line.distance(Point(F1((p.x, p.y)))) > 17.5 and RH.line.distance(Point(F1((p.x, p.y)))) > 7]      # 차도·보도 안쪽에는 심지 않는다
 def centre(g): c = g.centroid; return (c.x, c.y)
 def civic():
     # ── 독서당인문아카데미센터: 오른쪽으로 들리는 지붕선, 떠 있는 2층 상자, 파란 유리 띠 ──

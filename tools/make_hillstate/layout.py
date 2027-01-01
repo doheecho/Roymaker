@@ -152,7 +152,7 @@ def _warp(groups, give, rot):
     return _laplace(fix, V), sh
 
 GRP = {**{k: g for k, g in AF.items() if k not in ('112', '113', '101', '105', '109', '110')}, 't112': unary_union([AF['112'], AF['113']]), 't101': unary_union([AF['101'], AF['105']]), 't109': unary_union([AF['109'], AF['110']]), 'pub1': unary_union([PUB[k] for k in ('sports', 'sportsw', 'sportss')]), 'academy': PUB['academy'], 'pump': PUB['pump'], 'pumpg': PUB['pumpg'], 'pumps': PUB['pumps'], 'nb1': unary_union([NB[k] for k in ('simmons', 'redb', 'cream')]).convex_hull, 'midas': unary_union([NB['midas'], NB['midasb']]), 'church': unary_union([NB['church'], NB['churchb']]), 'vet': NB['vet'], 'clock': Point(210.2, 1443.6).buffer(5), 'top': Point(777, 1162).buffer(14), 'climb': box(866, 1014, 940, 1060)}
-SHM = {'102': (9.9, 61.5), '103': (24.1, 70.2), '104': (14.6, 48.7), '106': (9.3, 24.2), '107': (10.8, 16.5), '108': (31.2, 37.8), '111': (23.6, 59.4), '114': (31.1, 53.7), '115': (30.7, 59.4), 't112': (36.1, 63.5), 't101': (29.8, 52.7), 't109': (6.7, 41.4), 'pub1': (49.5, 15.0), 'academy': (44.9, 26.8), 'pump': (42.0, 1.0), 'pumpg': (32.0, -7.0), 'pumps': (32.0, -7.0), 'nb1': (24.6, 86.5), 'midas': (24.1, 94.4), 'church': (29.1, 81.7), 'vet': (31.7, 70.3), 'clock': (18.8, 40.3)}      # 묶음마다 옮기는 거리(raw). 길·이웃과의 간격이 실제와 비슷하도록 푼 값(정상·암벽은 자동)
+SHM = {'102': (9.9, 61.5), '103': (24.1, 70.2), '104': (14.6, 48.7), '106': (9.3, 24.2), '107': (10.8, 16.5), '108': (31.2, 37.8), '111': (23.6, 59.4), '114': (31.1, 53.7), '115': (30.7, 59.4), 't112': (36.1, 63.5), 't101': (29.8, 52.7), 't109': (6.7, 41.4), 'pub1': (53.5, 14.5), 'academy': (44.9, 26.8), 'pump': (42.0, 1.0), 'pumpg': (32.0, -7.0), 'pumps': (32.0, -7.0), 'nb1': (24.6, 86.5), 'midas': (24.1, 94.4), 'church': (29.1, 81.7), 'vet': (31.7, 70.3), 'clock': (18.8, 40.3)}      # 묶음마다 옮기는 거리(raw). 길·이웃과의 간격이 실제와 비슷하도록 푼 값(정상·암벽은 자동)
 ROT = {'pub1': 4, 'pump': 4, 'pumpg': 4, 'pumps': 4, 'academy': 4}              # 금호로 아래쪽이 기운 만큼 돌리는 각도
 _D, SHF = _warp(GRP, SHM, ROT)
 def _dv(x, z): c = [(z - GW[1]) / GW[4], (x - GW[0]) / GW[4]]; return [map_coordinates(_D[:, :, k], c, order=1, mode='nearest') for k in (0, 1)]
@@ -161,6 +161,14 @@ def F1(p): a, b = F([p[0]], [p[1]]); return (float(a[0]), float(b[0]))
 def Fi(x, z):
     x, z = np.asarray(x, float), np.asarray(z, float); s_ = x.shape; X_, Z_ = x.ravel(), z.ravel(); u, v = _fi0(X_, Z_).T
     for _ in range(25): a, b = _dv(u, v); u, v = u + (X_ - u - a) * .7, v + (Z_ - v - b) * .7
+    bu, bv, be = u.copy(), v.copy(), np.full(u.shape, 1e9)      # 땅이 급하게 늘어나는 자리에서는 위 반복이 튀므로 여러 걸음 크기로 다시 풀어 가장 잘 맞은 값을 쓴다
+    for k in (0, .3, .12, .05):
+        u, v = (bu.copy(), bv.copy()) if k else (u, v)
+        for _ in range(60 if k else 1):
+            a, b = _dv(u, v); ex, ez = X_ - u - a, Z_ - v - b; e = np.hypot(ex, ez); m = e < be; bu[m], bv[m], be[m] = u[m], v[m], e[m]
+            if be.max(initial=0) < .05: break
+            u, v = u + ex * k, v + ez * k
+    u, v = bu, bv
     return u.reshape(s_), v.reshape(s_)
 from scipy.interpolate import LinearNDInterpolator, NearestNDInterpolator
 _fx, _fz = _wx + _D[:, :, 0], _wz + _D[:, :, 1]; _fi1 = LinearNDInterpolator(np.c_[_fx.ravel(), _fz.ravel()], np.c_[_wx.ravel(), _wz.ravel()])
