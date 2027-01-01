@@ -1,8 +1,9 @@
-# 무학봉(mh)·대현산(dh) — SITEK=mh python3 build.py 출력폴더 → mh.glb / dh.glb·gym·park·book .glb
+# 무학봉(mh)·대현산(dh)·금호산(gh) — SITEK=mh python3 build.py 출력폴더 → mh.glb / dh.glb·gym·park·book .glb / gh.glb·mak.glb
 import sys, os
 HERE0 = os.path.dirname(os.path.abspath(__file__)); rd_ = lambda p: open(os.path.join(HERE0, p), encoding='utf8').read(); sys.path.append(os.path.join(HERE0, '../make_xi'))
 _hd, _pr = rd_('../make_haengdang/build.py'), rd_('../make_prugio/build.py')
-_hd = _hd[:_hd.index("exec(open(os.path.join(HERE, 'landmarks.py')")].replace("exec(_g); exec(", "_g = _g.replace(\"'conc' if ea[i] - ha[i] > 1.2\", \"'rwall' if ea[i] - ha[i] > 1.2\").replace(\"else 'conc', lo[0]\", \"else 'rwall', lo[0]\").replace('cells(g, 9)', 'cells(g, 7)'); exec(_g); exec(", 1); exec(_hd); import ground as GR, layout as LY
+_hd = _hd[:_hd.index("exec(open(os.path.join(HERE, 'landmarks.py')")].replace("exec(_g); exec(", "_g = _g.replace(\"'conc' if ea[i] - ha[i] > 1.2\", \"'rwall' if ea[i] - ha[i] > 1.2\").replace(\"else 'conc', lo[0]\", \"else 'rwall', lo[0]\").replace('cells(g, 9)', 'cells(g, 7)').replace('if d < .04: continue', 'if d < .04 or (out[i] and PORT(mid[i])): continue'); exec(_g); exec(", 1); exec(_hd); import ground as GR, layout as LY
+PORT = lambda p: LY.PLINE is not None and LY.PLINE.distance(Point(p)) < 2.5      # 굴 입구 선에는 벽을 세우지 않는다
 MISS = set(); _qd = quad
 def quad(m, *a, **k): m in TX or m == 'paint' or MISS.add(m); return _qd(m, *a, **k)
 _q = random.Random(11); YG = lambda x, y: Y(gh(x, y)); NOT = unary_union([r[1] for r in REG if r[0] in ('pad', 'path')]); shapely.prepare(NOT)
