@@ -3,7 +3,7 @@ from kit import *
 import kit, inspect, io, os
 from shapely.geometry.polygon import orient
 import rtex
-_sv = inspect.getsource(kit.save).replace("m in ('paint', 'leaf', 'canopyg'): at_", "m in ('paint', 'leaf', 'canopyg') or m.startswith('v_'): at_").replace("if m == 'canopyg':", "if m == 'v_gl': M['pbrMetallicRoughness']['roughnessFactor'] = .42\n        if m == 'canopyg':")
+_sv = inspect.getsource(kit.save).replace("m in ('paint', 'leaf', 'canopyg'): at_", "m in ('paint', 'leaf', 'canopyg') or m.startswith('v_'): at_").replace("if m == 'canopyg':", "if m == 'v_gl': M['pbrMetallicRoughness']['roughnessFactor'] = .42\n        if m.startswith(('v_lob', 'v_shop', 'shopsign')): M.update(emissiveFactor=[.34, .32, .29] if m[0] == 'v' else [.4, .4, .4], emissiveTexture=dict(index=len(J['textures']) - 1))\n        if m == 'mediaboard': M.update(emissiveFactor=[.55, .55, .55], emissiveTexture=dict(index=len(J['textures']) - 1))\n        if m == 'canopyg':")
 exec(_sv)
 kit.TX.update(rtex.build()); rq = random.Random(77)
 pl = lambda p: (X(p[0]), Z(p[1]))
@@ -127,7 +127,7 @@ def doors(w, c, y, o, h=2.5, n=2, col='#2f3336', wd=.95):          # 유리 여�
     for i in range(n): q = a + i * wd + (wd - .2 if i % 2 == 0 else .2); w.box('paint', q - .02, q + .02, o + .09, o + .15, y + .8, y + 1.7, '#d5d9db', 'frltb')
 def revolve(w, c, y, o, r=1.5, h=2.6, col='#b9bdbf'):              # 회전문
     p = w.P(c, o, 0); N = 16; Q = lambda i, rr, yy: (p[0] + cos(i * 2 * pi / N) * rr, yy, p[2] - sin(i * 2 * pi / N) * rr)
-    for i in range(N): quad('v_gl', Q(i, r, y), Q(i + 1, r, y), Q(i + 1, r, y + h), Q(i, r, y + h), None, L3('#5d7278')); i % 4 == 0 and bar('paint', Q(i, r + .02, y), Q(i, r + .02, y + h), .09, col)
+    for i in range(N): quad('v_lob', Q(i, r, y), Q(i + 1, r, y), Q(i + 1, r, y + h), Q(i, r, y + h), ((.1 + i * .02, 1), (.12 + i * .02, 1), (.12 + i * .02, .7), (.1 + i * .02, .7)), L3('#c9d2d0')); i % 4 == 0 and bar('paint', Q(i, r + .02, y), Q(i, r + .02, y + h), .09, col)
     cyl('paint', p[0], p[2], y + h, y + h + .7, r + .12, n=20, col=col); cyl('paint', p[0], p[2], y, y + .06, r + .12, n=20, col='#8d9193')
 def pilasters(w, y0, nf, fh, n, pw, pd, col, rows, gl_, rail, belt='#77797a', s0=0, s1=None, grp=2, bh=.35, bd=.28, nx=2, tile=(1.2, .9), first=True, o=0, md=.16):      # 돌기둥 사이 창(상공회의소): grp층마다 굵은 처마선
     s1 = w.L if s1 is None else s1; st = (s1 - s0) / n; y1 = y0 + nf * fh; w.y0 = y0; tot = sum(r[0] for r in rows)
@@ -146,7 +146,7 @@ def pilasters(w, y0, nf, fh, n, pw, pd, col, rows, gl_, rail, belt='#77797a', s0
                 w.box('paint', p, q, o, o + .08, y - .04, y + .04, rail, 'ftb'); y += h
     for j in range(0 if first else grp, nf + 1, grp): y = y0 + j * fh; w.box('paint', s0, s1, o, o + pd + bd, y - bh / 2, y + bh / 2, belt, 'frltb'); w.box('paint', s0, s1, o, o + pd + bd * .5, y - bh * .5 - .16, y - bh / 2, '#8f9190', 'fb')
 def shopfront(w, s0, s1, y, h, k, fr='#2e3134', o=.04, door=.5, base=.35, bc='#77736b'):      # 가게 앞: 안 그림 + 문틀 + 유리문 + 걸레받이
-    n = max(2, round((s1 - s0) / 1.5)); st = (s1 - s0) / n; d = min(n - 1, int(n * door)); w.pic(f'v_shop{k % 4}', s0, s1, o, y, y + h, 0, min(1, (s1 - s0) / 5))
+    n = max(2, round((s1 - s0) / 1.5)); st = (s1 - s0) / n; d = min(n - 1, int(n * door)); w.pic(f'v_shop{k % 6}', s0, s1, o, y, y + h, 0, min(1, (s1 - s0) / 5))
     for i in range(n + 1): c = s0 + i * st; w.box('paint', max(s0, c - .045), min(s1, c + .045), o, o + .1, y, y + h, fr, 'frl')
     w.box('paint', s0, s1, o, o + .11, y + h - .1, y + h, fr, 'ftb'); w.box('paint', s0, s1, o, o + .08, y + h * .76, y + h * .76 + .06, fr, 'ftb')
     for i in range(n): i != d and w.box('v_pl', s0 + i * st, s0 + (i + 1) * st, o, o + .09, y, y + base, bc, 'ft')

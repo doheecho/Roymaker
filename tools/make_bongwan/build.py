@@ -34,10 +34,10 @@ def construction():
         for p, q, yp, yq in ((A, B2, ya, yb), (B2, A, yb, ya)): quad('hoard', (p[0], yp - .4, p[1]), (q[0], yq - .4, q[1]), (q[0], yq + 4, q[1]), (p[0], yp + 4, p[1]), ((s0 / 4.8, 1), ((s0 + L) / 4.8, 1), ((s0 + L) / 4.8, 0), (s0 / 4.8, 0)))
         s0 += L
     L_ = r.exterior.length; rs = r.simplify(3)
-    for d, ks in (((-.3, -1), ('fnM', 'fnA', 'fnM')), ((-.84, .5), ('fnA', 'fnM')), ((.5, .84), ('fnM', 'fnA')), ((.95, -.3), ('fnM', 'fnA'))):
+    for d, ks in (((-.3, -1), ('fnM', 'fnM')), ((.5, .84), ('fnM',)), ((.95, -.3), ('fnM',))):
         w = toward(Ws(rs), d, 15)
         for j, k in enumerate(ks):
-            t = (j + .5) / len(ks); p = w.P(w.L * t, 0, 0); put(k, w, t, YG(p[0] * S + OX, p[2] * S + OZ) + (.5 if k == 'fnM' else 1.2), h=2.9 if k == 'fnM' else 1.5, o=.9, shop='공사장 가림막')
+            t = (j + .5) / len(ks); p = w.P(w.L * t, 0, 0); put(k, w, t, YG(p[0] * S + OX, p[2] * S + OZ) + .5, h=2.9, o=.9, shop='공사장 가림막')
     def crane(p, h, jib, ang):
         f = Fr(*p, ang); y = YG(*p); R_ = '#d8892a'
         for a in (-.9, .9): [bar('paint', f(a, b, y), f(a, b, y + h), .2, R_) for b in (-.9, .9)]
@@ -63,6 +63,6 @@ if __name__ == '__main__':
         kit.G.clear(); SL = {}
         for n, b in enumerate(SBYTES): kit.TX['shopsign%d' % n] = (b, (1, 1))
         for k, x, y, z, w, h, nx, nz, shop in SQ:
-            p, u, v, cw, ch = CELLS[k]; tx, tz = nz * w / 2, -nx * w / 2; quad('shopsign%d' % p, (x - tx, y, z - tz), (x + tx, y, z + tz), (x + tx, y + h, z + tz), (x - tx, y + h, z - tz), ((u / 1024, (v + ch) / 1024), ((u + cw) / 1024, (v + ch) / 1024), ((u + cw) / 1024, v / 1024), (u / 1024, v / 1024)))
+            p, u, v, cw, ch = CELLS[k]; tx, tz = nz * w / 2, -nx * w / 2; quad('shopsign%d' % p, (x - tx, y, z - tz), (x + tx, y, z + tz), (x + tx, y + h, z + tz), (x - tx, y + h, z - tz), ((u / SG.PX, (v + ch) / SG.PX), ((u + cw) / SG.PX, (v + ch) / SG.PX), ((u + cw) / SG.PX, v / SG.PX), (u / SG.PX, v / SG.PX)))
             SL.setdefault(k, dict(name=SG.name(k), shop='로고 모음' if '로고' in SG.name(k) else shop, cell=[p, u, v, cw, ch], w=round(w, 2), h=round(h, 2), at=[]))['at'].append([round(float(q), 2) for q in (x, y + h / 2, z, nx, nz)])
         SL = dict(sorted(SL.items(), key=lambda t: t[1]['shop'] != '로고 모음')); relief.save(O_ + '/signs.glb', 'BongwanSigns'); only or json.dump(SL, open(H_ + '/shop_slots.json', 'w'), ensure_ascii=False); print('간판', len(SL), '자리', len(SQ), '안 쓴 간판', set(SG.S) - set(SL))

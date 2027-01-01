@@ -1,7 +1,8 @@
-# 간판 그림. 글·색은 사용자가 준 로드뷰(2026.09)와 지도 상호, 글자는 비슷한 공개 글꼴. 회사 로고 도안은 그리지 않고 둥근 로고 자리만 둔다 → bongwan_sign_editor.html에서 이미지로 넣는다
+# 간판 그림. 저장소 주인이 준 로고 이미지(img/*.webp)와 사진에서 확인한 글자만 둔다. 사진·지도에 없는 간판은 만들지 않는다(주인 요청).
+# 회사 로고 도안은 코드로 그리지 않는다. HSBC 로고는 투명한 빈 자리만 있고 bongwan_sign_editor.html에서 이미지로 넣는다
 import os, sys, importlib.util
 H_ = os.path.dirname(os.path.abspath(__file__)); _s = importlib.util.spec_from_file_location('xi_signs', os.path.join(H_, '../make_xi/signs.py')); X_ = importlib.util.module_from_spec(_s); _s.loader.exec_module(X_)
-from PIL import ImageFont as _IF
+from PIL import Image, ImageFont as _IF
 _ft = X_.ft; X_.ft = lambda k, s, z: _IF.truetype(os.path.join(H_, 'webfonts/tinos-latin-700-normal.woff2'), z) if k == 'ti' else _ft(k, s, z)
 T, W = X_.T, '#ffffff'
 C = lambda s, col, w=.96, f='g9', W_=None, H=110, **k: (W_ or round(len(s) * 92 + 30), H, None, [T(s, f, col, .5, .5, w, None, **k)], [])      # 벽에 붙은 글자(바탕 없음)
@@ -10,33 +11,38 @@ def G(s, bg, fg, f='g9', w=.84, H=92, W_=None):
 L = lambda c, c2='#eef2f5': (130, 130, None, [T('로고', 'g7', c2, .5, .5, .42)], [('e', c, .5, .5, .47)])
 V = lambda s, bg, fg, f='g9': (84, 84 * len(s) + 20, bg, [T(s, f, fg, .5, .5, .6, .9, v=1)], [])
 S = {
- 'shT': (100, 200, None, [T('신한은행', 'g8', '#eef0f2', .5, .62, .8)], [('e', '#dfe5ee', .5, .3, .15)]), 'ctS': C('CITY SQUARE', '#e9edee', f='mo6', W_=760, H=90), 'ctP': C('PAUL BASSETT', '#f4f6f6', f='fi', W_=760, H=100), 'hsK': C('은행', '#33363b', W_=230), 'btC2': (760, 110, None, [T('부', 'g9', '#3b5fae', .1, .5, .13), T('영', 'g9', '#3b5fae', .9, .5, .13), T('로고', 'g7', '#f6f0f2', .5, .5, .07)], [('r', '#f3eeee', .41, .08, .59, .92), ('e', '#d98a9a', .5, .5, .34)]),
- 'shR': C('신한은행', '#3f66c8', f='g9', ol='#8fa6dc', ow=.018), 'shL': L('#3f63c0'), 'shE': (900, 92, None, [T('신한은행', 'g9', '#f4f5f6', .31, .5, .3), T('Shinhan Bank', 'mo6', '#f0f2f4', .74, .52, .46)], [('e', '#e6ebf2', .07, .5, .4)]), 'shC': G('카페스윗', '#3b2f28', '#f1e6d4'),
- 'kcR': C('대한상공회의소', '#f7f9fa', ol='#aab4bb', ow=.018), 'kcL': L('#2f6fc4'), 'kcE': C('상공회의소회관', '#dfe2e4', f='g8'), 'kcS': G('STARBUCKS COFFEE', '#1f4a3a', '#f3f5f2', 'mo6', .8, W_=640), 'kcSL': L('#1f6a4c'), 'kcO': G('OK저축은행', '#f08a24', '#fffaf0'), 'kcH': G('하나은행', '#16877a', '#f8fbfa'), 'kcP': (110, 560, '#8fb8cc', [T('P', 'mo6', '#f4f8fa', .5, .12, .4), T('대한상공회의소', 'g8', '#f4f8fa', .5, .62, .34, .6, v=1)], []), 'kcB': G('한국산업기술기획평가원', '#eceff1', '#2f4a78', 'g8', .9),
- 'byR': C('부영', '#3f62b8', W_=250, H=120, w=.96, ol='#8ba0d4', ow=.016), 'byL': (190, 140, None, [T('로고', 'g7', '#f7eef0', .5, .5, .3)], [('e', '#dd8f9f', .5, .5, .4)]), 'byT': (420, 96, '#b9b2a6', [T('부영', 'g9', '#2f4f9a', .56, .5, .3)], [('e', '#2f4f9a', .3, .5, .24)]), 'byB': G('BNK경남은행', '#c8272f', '#fdf6f4'), 'byC': G('CU', '#5f2a8a', '#c2dc52', 'mo6', .36, W_=300),
- 'btR': C('부영태평빌딩', '#f0e6de', f='g9'), 'btP': (520, 110, '#4a2e2a', [T('부영태평빌딩', 'g8', '#ead9c4', .5, .36, .76), T('BOOYOUNG TAEPYUNG B/D', 'mo5', '#d6c2ac', .5, .76, .7)], []), 'btI': (760, 92, '#f2f4f5', [T('서울특별시', 'g8', '#2b4c8f', .2, .5, .25), T('도시기반시설본부', 'g9', '#26313d', .65, .5, .5)], []), 'btC': G('CU', '#5f2a8a', '#c2dc52', 'mo6', .36, W_=300),
- 'mnP': (560, 120, '#57524a', [T('삼성본관빌딩', 'g8', '#f1ece0', .5, .36, .7), T('SAMSUNG MAIN BUILDING', 'mo5', '#ddd5c4', .5, .76, .7)], []), 'mnE': C('삼성본관빌딩', '#5b564c', f='g8'), 'mnS': G('삼성스토어', '#1f3f9a', '#f7f9fc'), 'mnL': L('#1f3f9a'), 'mnT': G('삼성물산 상사부문', '#eceae4', '#23334f', 'g8'), 'mnH': G('강북삼성병원 서울종합검진센터', '#f0f3f6', '#22508f', 'g8', .9),
- 'tpE': (760, 80, None, [T('TAEPYEONGRO', 'mo5', '#f2f4f5', .5, .5, .96, sp=.06)], []), 'tpP': (420, 96, '#33424e', [T('태평로빌딩', 'g8', '#eef2f4', .5, .5, .76)], []), 'ctE': (1000, 190, None, [T('서울특별시청 서소문2청사', 'g9', '#fbfcfd', .55, .3, .88), T('Seoul City Hall Seosomun Ⅱ' if 0 else 'Seoul City Hall Seosomun II', 'mo6', '#eef2f4', .55, .78, .6)], [('e', '#fbfcfd', .05, .32, .24)]), 'ctC': G('카페아이엠티', '#3a4a3f', '#f0eee2', 'dh'), 'ctR': G('서평옥', '#5a2a22', '#f4e4c8', 'mjb', .66), 'ctB': G('완백부대찌개', '#c8342a', '#fff4e4', 'bhs'),
- 'enR': C('ENA CENTER', '#3c4650', f='mo6', W_=760), 'enI': G('IBK기업은행', '#1f5fae', '#f7fafd'), 'enS': G('STARBUCKS COFFEE', '#1f4a3a', '#f3f5f2', 'mo6', .8, W_=640), 'enSL': L('#1f6a4c'), 'enN': G('노무법인한수', '#eef0f1', '#2e3c4c', 'g8'),
- 'ywN': G('NH농협은행', '#1f5fb0', '#ffe14a'), 'ywE': C('유원빌딩', '#dfe2e5', f='g8'), 'ywC': G('커피앤시가렛', '#2b2624', '#efe3cf', 'mjb'), 'ywD': C('동성케미컬', '#e6e9ec', f='g9'),
- 'hnH': G('하나은행', '#16877a', '#f8fbfa'), 'hnL': L('#16877a'),
- 'pcR': C('PACIFIC TOWER', '#5a5248', f='mo6', W_=900), 'pcE': (560, 110, '#4c463e', [T('퍼시픽타워', 'g8', '#f0e9dc', .5, .34, .48), T('PACIFIC TOWER', 'mo5', '#ddd2c0', .5, .76, .6)], []), 'pcO': G('오펠리스 웨딩컨벤션', '#f4efe8', '#7a5a4a', 'mjb', .86), 'pcW': G('와인앤모어', '#4a1f2a', '#f4e9dc', 'g8'), 'pcS': G('STARBUCKS COFFEE', '#1f4a3a', '#f3f5f2', 'mo6', .8, W_=640), 'pcSL': L('#1f6a4c'), 'pcD': C('대상홀딩스', '#5a5248', f='g8'),
- 'kbK': G('KB국민은행', '#6b5f52', '#ffc82e'), 'kbG': G('GS25', '#1f8fd0', '#f8fcfe', 'mo6', .5, W_=340), 'emE': C('이마트', '#ffc21e', W_=330), 'emL': L('#f2b21c', '#5a4410'), 'emC': G('CU', '#5f2a8a', '#c2dc52', 'mo6', .36, W_=300), 's1E': C('에스원', '#e8eef0', W_=330), 's1L': L('#2f58b0'), 'hsR': (560, 150, None, [T('HSBC', 'ti', '#33363b', .5, .5, .96)], []), 'hsL': L('#c8323a'), 'hsH': G('해담채', '#3d5a3a', '#f4f0de', 'mjb', .66),
- 'jmE': (760, 96, '#f4f6f7', [T('소공동주민센터', 'g9', '#2a4c8c', .55, .5, .74)], [('e', '#3a8f5a', .09, .5, .28)]), 'jmN': G('소공누리센터', '#3a8f6a', '#f6faf4', 'jua'), 'chE': C('서소문교회', '#f0e6da', f='mjb', ol='#4a2e26', ow=.04), 'woE': C('우정아트센터', '#55595e', f='g8'), 'soP': G('솔랜드', '#4a6a44', '#f2f0e0', 'mjb', .6, W_=260),
- 'fnM': (980, 250, '#eef1f6', [T('언제나 든든한', 'g7', '#3a4250', .24, .36, .3), T('내편', 'bhs', '#2f8fd8', .58, .3, .16), T('중구', 'bhs', '#d8343c', .58, .72, .16)], [('l', '#9aa4b8', .012, [(.74, .8), (.74, .46), (.7, .46), (.8, .28), (.9, .46), (.86, .46), (.86, .8)]), ('l', '#9aa4b8', .012, [(.7, .8), (.96, .8)])]), 'fnA': (700, 150, '#f4f5f6', [T('안전제일', 'g9', '#2f8a4a', .4, .5, .44), T('공사 중', 'g8', '#d8343c', .8, .5, .24)], [('e', '#2f8a4a', .06, .5, .24), ('r', '#f4f5f6', .049, .3, .071, .7), ('r', '#f4f5f6', .027, .44, .093, .56)]),
+ 'kcR': C('대한상공회의소', '#f7f9fa', ol='#aab4bb', ow=.018),
+ 'tpE': (760, 80, None, [T('TAEPYEONGRO', 'mo5', '#f2f4f5', .5, .5, .96, sp=.06)], []),
+ 'ctE': (1000, 190, None, [T('서울특별시청 서소문2청사', 'g9', '#fbfcfd', .5, .3, .97), T('Seoul City Hall Seosomun II', 'mo6', '#eef2f4', .5, .78, .66)], []),
+ 'hsR': (560, 150, None, [T('HSBC', 'ti', '#33363b', .5, .5, .96)], []), 'hsL': (130, 130, None, [], []), 'hsK': C('은행', '#33363b', W_=230),
+ 'jmE': (760, 96, '#f4f6f7', [T('소공동주민센터', 'g9', '#2a4c8c', .5, .5, .8)], []),
+ 'mjV': (110, 300, '#f6f5f0', [T('만', 'yeon', '#2f9a3a', .5, .2, .66), T('족', 'yeon', '#d8322a', .5, .48, .66), T('오향족발', 'yeon', '#26282c', .5, .74, .8), T('753-4755', 'g9', '#d8322a', .5, .9, .8)], []),
+ 'fnM': (980, 250, '#eef1f6', [T('언제나 든든한', 'g7', '#3a4250', .24, .36, .3), T('내편', 'bhs', '#2f8fd8', .58, .3, .16), T('중구', 'bhs', '#d8343c', .58, .72, .16)], [('l', '#9aa4b8', .012, [(.74, .8), (.74, .46), (.7, .46), (.8, .28), (.9, .46), (.86, .46), (.86, .8)]), ('l', '#9aa4b8', .012, [(.7, .8), (.96, .8)])]),
 }
-LOWS = {  # 작은 가게: 이름 → (바탕, 글자색, 글꼴)
- '그릭팩토리': ('#f2f4f8', '#2f5fa8', 'dh'), '잼배옥': ('#4a2a1e', '#f4e2c0', 'mjb'), 'VIP참치': ('#1f2f5a', '#f6d86a', 'bhs'), 'ENA스위트호텔': ('#3a3f48', '#f0eee8', 'g8'), '히바리': ('#2a2422', '#f2e6d6', 'yeon'), '진주회관': ('#f6f2e6', '#c8282e', 'mjb'), '할머니의부뚜막': ('#6a3a22', '#f6e6c8', 'yeon'), '누구나홀딱반한닭': ('#e8a02a', '#3a2010', 'jua'), 'CU': ('#5f2a8a', '#c2dc52', 'mo6'), '작심라운지': ('#26324a', '#f2f4f6', 'g9'), 'KFC': ('#b8202a', '#ffffff', 'mo6'), '만족반점': ('#a8221e', '#ffe6a0', 'mjb'), '만족오향족발': ('#3a2018', '#f2c86a', 'yeon'), '법무사': ('#eef0f2', '#33404e', 'g8'), '이비인후과': ('#2f8fb0', '#ffffff', 'g9'), '슬로우캘리': ('#e9efe2', '#3f6a3a', 'dh'), '타코라붐': ('#e8b82e', '#7a2018', 'bhs'), '보건교육': ('#e8ecee', '#2f5f8a', 'g8'), '교동전선생': ('#5a3a24', '#f6ead0', 'mjb'), '시청역 모퉁이': ('#eef4f6', '#2f7fa0', 'g9'), '가배도': ('#2a3a34', '#efe6d2', 'mjb'), '담원순대': ('#8a2a20', '#fff0d8', 'mjb'), '가락': ('#f0e4c8', '#6a2a1a', 'yeon'), '고모네': ('#e87a2a', '#fff6e4', 'jua'), '오리마당': ('#3f6a3a', '#fbf4d8', 'jua'), '선교교육관': ('#eceae6', '#5a3a2a', 'g8'), '우림정': ('#7a2a2a', '#f8e8c8', 'mjb'), '파리바게뜨': ('#1f3f8a', '#f8f8fa', 'g9')}
-SHOW = {'법무사': '김형두 법무사사무소', '이비인후과': '이비인후과의원', '보건교육': '건설업 보건교육', '시청역 모퉁이': '밝은안과의원', '고모네': '고모네분식', '선교교육관': '서소문교회 선교교육관', 'VIP참치': 'VIP참치'}
+IMG = dict(btR='booyoung_taepyeong', cu='cu', mnP='samsung_main', shR='shinhan_top', shE='shinhan_gate', byR='booyoung', ctP='paul', emE='emart', kcL='kcci')      # 주인이 준 이미지 간판
+for k, f in IMG.items():
+    w, h = Image.open(os.path.join(H_, 'img', f + '.webp')).size; q = min(1010 / w, 700 / h); S[k] = (round(w * q), round(h * q), None, [], [])
+LOWS = {  # 골목 가게(지도에 있는 식당·가게만): 이름 → (바탕, 글자색, 글꼴)
+ '그릭팩토리': ('#f2f4f8', '#2f5fa8', 'dh'), '잼배옥': ('#4a2a1e', '#f4e2c0', 'mjb'), 'VIP참치': ('#1f2f5a', '#f6d86a', 'bhs'), 'ENA스위트호텔': ('#3a3f48', '#f0eee8', 'g8'), '히바리': ('#2a2422', '#f2e6d6', 'yeon'), '진주회관': ('#f6f2e6', '#c8282e', 'mjb'), '할머니의부뚜막': ('#6a3a22', '#f6e6c8', 'yeon'), '누구나홀딱반한닭': ('#e8a02a', '#3a2010', 'jua'), 'KFC': ('#b8202a', '#ffffff', 'mo6'), '만족반점': ('#a8221e', '#ffe6a0', 'mjb'), '만족오향족발': ('#20242c', '#f4f4f0', 'yeon'), '슬로우캘리': ('#e9efe2', '#3f6a3a', 'dh'), '타코라붐': ('#e8b82e', '#7a2018', 'bhs'), '교동전선생': ('#5a3a24', '#f6ead0', 'mjb'), '가배도': ('#2a3a34', '#efe6d2', 'mjb'), '담원순대': ('#8a2a20', '#fff0d8', 'mjb'), '가락': ('#f0e4c8', '#6a2a1a', 'yeon'), '고모네': ('#e87a2a', '#fff6e4', 'jua'), '오리마당': ('#3f6a3a', '#fbf4d8', 'jua'), '우림정': ('#7a2a2a', '#f8e8c8', 'mjb'), '파리바게뜨': ('#1f3f8a', '#f8f8fa', 'g9')}
+SHOW = {'고모네': '고모네분식'}
 for i, (k, (b, f, t)) in enumerate(LOWS.items()): S['lw%d' % i] = G(SHOW.get(k, k), b, f, t, .82, 96)
+S['lw%d' % list(LOWS).index('만족오향족발')] = (620, 100, '#20242c', [T('만', 'yeon', '#f2d23a', .1, .5, .1), T('·', 'g9', '#f4f4f0', .19, .5, .02), T('족', 'yeon', '#e8382c', .27, .5, .1), T('오향족발', 'yeon', '#f4f4f0', .64, .5, .42)], [])      # 사진대로
 S.update(x9=(230, 110, '#3ba84a', [T('시청역', 'g9', W, .67, .5, .5), T('9', 'mo6', '#3ba84a', .17, .52, .12)], [('e', '#ffe04a', .17, .5, .36)]), x8=(230, 110, '#3ba84a', [T('시청역', 'g9', W, .67, .5, .5), T('8', 'mo6', '#3ba84a', .17, .52, .12)], [('e', '#ffe04a', .17, .5, .36)]))
 X_.S.clear(); X_.S.update(S)
-NAME = {'shT': '신한은행 안내 기둥', 'ctS': 'CITY SQUARE', 'ctP': 'PAUL BASSETT', 'btC2': '부영태평빌딩 유리벽 로고', 'byL': '부영 로고(옥상)', 'shR': '신한은행(옥상)', 'shL': '신한은행 로고', 'shE': '신한은행 입구', 'kcR': '대한상공회의소(옥상)', 'kcL': '대한상공회의소 로고', 'kcE': '상공회의소회관', 'kcSL': '스타벅스 로고', 'kcP': '대한상공회의소 기둥간판', 'byR': '부영(옥상)', 'byL': '부영 로고', 'byT': '부영 표지석', 'btR': '부영태평빌딩', 'btP': '부영태평빌딩 표지석', 'btI': '서울시 도시기반시설본부', 'mnP': '삼성본관빌딩 표지석', 'mnE': '삼성본관빌딩', 'mnL': '삼성스토어 로고', 'tpP': '태평로빌딩 표지석', 'ctE': '서울시청 서소문2청사', 'enSL': '스타벅스 로고', 'hnL': '하나은행 로고', 'pcR': 'PACIFIC TOWER(옥상)', 'pcE': '퍼시픽타워 입구', 'pcSL': '스타벅스 로고', 'emL': '이마트 로고', 's1L': '에스원 로고', 'hsR': 'HSBC(옥상)', 'hsL': 'HSBC 로고', 'jmE': '소공동주민센터', 'fnM': '공사장 가림막(내편 중구)', 'fnA': '공사장 가림막(안전제일)', 'x8': '시청역 8번 출구', 'x9': '시청역 9번 출구'}
+NAME = {'btR': '부영태평빌딩 꼭대기', 'cu': 'CU', 'mnP': '삼성본관빌딩 표지석', 'shR': '신한은행 꼭대기', 'shE': '신한은행 입구', 'byR': '부영 본사 꼭대기', 'ctP': 'PAUL BASSETT', 'emE': '이마트 본사', 'kcL': '대한상공회의소 로고', 'kcR': '대한상공회의소(옥상)', 'ctE': '서울시청 서소문2청사', 'hsR': 'HSBC(옥상)', 'hsL': 'HSBC 로고(빈 자리)', 'hsK': '은행(HSBC)', 'jmE': '소공동주민센터', 'mjV': '만족오향족발 세로 간판', 'fnM': '공사장 가림막(내편 중구)', 'x8': '시청역 8번 출구', 'x9': '시청역 9번 출구'}
 def name(k): return NAME.get(k) or ' '.join(t[0] for t in S[k][3])
+PX = 2048; _dr = X_.draw
+def _draw(k, k2=1.5, q=2):                               # 이미지 간판은 그대로 줄여 넣는다(투명한 곳의 색은 글자색으로 채워 테두리가 어둡지 않게)
+    if k not in IMG: return _dr(k, k2, q)
+    import numpy as np; from scipy.ndimage import distance_transform_edt
+    w, h = int(S[k][0] * k2), int(S[k][1] * k2); im = Image.open(os.path.join(H_, 'img', IMG[k] + '.webp')).convert('RGBA'); im = im.convert('RGBa').resize((w, h), Image.LANCZOS).convert('RGBA'); a = np.array(im)
+    if a[..., 3].min() < 200: i = distance_transform_edt(a[..., 3] < 120, return_distances=False, return_indices=True); a[..., :3] = a[..., :3][tuple(i)]
+    return Image.fromarray(a)
+X_.draw = _draw
 def atlas():
-    import io; p, c = X_.shop_atlas(1024, 1.0); o = []
+    import io; p, c = X_.shop_atlas(PX, 2.0); o = []
     for i in p: b = io.BytesIO(); i.save(b, 'PNG'); o.append(b.getvalue())
     return p, o, c
 if __name__ == '__main__':
     from PIL import Image
-    p, _, _ = atlas(); R = Image.new('RGB', (1030 * min(3, len(p)), 1030 * ((len(p) + 2) // 3)), '#8a9298'); [R.paste(i, (n % 3 * 1030, n // 3 * 1030), i) for n, i in enumerate(p)]; R.save('/home/claude/w/signs.png'); print(len(p), len(S))
+    p, _, _ = atlas(); n_ = len(p); R = Image.new('RGB', (1030 * n_, 1030), '#5a6268'); [R.paste(i.resize((1024, 1024)), (n * 1030, 0), i.resize((1024, 1024))) for n, i in enumerate(p)]; R.save('/home/claude/w/signs.png'); print(len(p), len(S))
