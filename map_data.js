@@ -2349,7 +2349,7 @@ export const PLACES = [
   { id: 3648, name: "굿모닝시티", floors: 1, type: "상가", x: -2316.9, z: -2109.9, y: 0.8, model: "models/place_동대문_굿모닝시티.glb", rotationDeg: 0, scaleRatio: 1.44, terrain: "baked" },
   { id: 3649, name: "헬로apm", floors: 1, type: "상가", x: -2229.5, z: -2213.7, y: 0.8, model: "models/place_동대문_헬로apm.glb", rotationDeg: 0, scaleRatio: 1.44, terrain: "baked" },
   { id: 545, name: "동대문종합시장", floors: 9, type: "상가", x: -2258, z: -2757, y: 0.7, model: "models/place_동대문종합시장.glb", rotationDeg: 3.2, scaleRatio: 1.2 },
-  { id: 526, name: "흥인지문(동대문)", floors: 2, type: "기타", x: -2028, z: -2878, y: 0.2, model: "models/place_흥인지문.glb", rotationDeg: 9, scaleRatio: 1.95 },
+  { id: 526, name: "흥인지문(동대문)", floors: 2, type: "기타", x: -2028, z: -2878, y: 0.2, model: "models/place_흥인지문_정밀.glb", rotationDeg: 0, scaleRatio: 1.56, ver: "h1" },
   { id: 3720, name: "종합시장 블록", floors: 1, type: "기타", x: -2080, z: -2780, y: 39.8, noLabel: true, model: "models/place_동대문종합시장블록.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" },
   { id: 3721, name: "JW 메리어트 동대문", floors: 9, type: "상가", x: -2147.4, z: -2757.2 },
   { id: 3722, name: "동대문관광호텔", floors: 9, type: "상가", x: -1918.5, z: -2832 },

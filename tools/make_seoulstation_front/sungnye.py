@@ -119,6 +119,7 @@ def extr(m, pts, o, a, b, t, col=None, em=None, uv=None):  # 옆모습 pts(가�
     for (p, _, _), (q, _, _) in zip(P, P[1:] + P[:1]):
         r = [tuple(p - b * t / 2), tuple(q - b * t / 2), tuple(q + b * t / 2), tuple(p + b * t / 2)]; Q4(em or 'paint', *(r if hand > 0 else r[::-1]), None if em is None else ((0, 1), (1, 1), (1, 0), (0, 0)), col if em is None else None)
 # ── 육축 ──
+DV = 0.; STAIRS = True; SLIT = False; PN = lambda L_: {4: 3, 5: 4, 8: 8, 3: 3}.get(int(round(L_)), max(2, int(L_ / 1.0)))      # 흥인지문(tools/make_heunginjimun)에서 바꿔 쓴다
 def base_gate():
     bat = lambda y: .32 * (1 - y / HB); uvf = lambda u, y: ((u + 16.9) / 33.8, 1 - y / HB); AR, AJ, AH = 2.95, 2.5, 5.45      # 홍예: 반지름, 곁선대 높이, 꼭대기
     arc = [(AR * cos(t), AJ + AR * sin(t)) for t in np.linspace(pi, 0, 25)]
@@ -162,12 +163,13 @@ def base_gate():
         for s in (1, -1): a, b = c[0] + m * s, c[1] + m * s; W4 = [(*a, HB + h), (*b, HB + h), (*c[1], HB + h + .24), (*c[0], HB + h + .24)]; Q4('sn_tile', *(W4 if s > 0 else W4[::-1])); Q4('sn_tile', *(W4[::-1] if s > 0 else W4)); W4 = [(*a, HB + h - .1), (*b, HB + h - .1), (*b, HB + h + .02), (*a, HB + h + .02)]; Q4('paint', *W4, None, '#3a3c3e'); Q4('paint', *W4[::-1], None, '#3a3c3e')
     for s in (1, -1): para(-HL, s * (HD - .3), HL, s * (HD - .3))
     for s in (1, -1):
-        para(s * (HL - .3), -HD + .6, s * (HL - .3), -1.15); para(s * (HL - .3), 1.15, s * (HL - .3), HD - .6)
-        for v in (-1.3, 1.3): bx('sn_brick', *sorted((s * (HL - .85), s * HL)), v - .36, v + .36, HB, HB + 2.7)      # 협문
-        bx('sn_wood', *sorted((s * (HL - .5), s * (HL - .36))), -.95, .95, HB + .1, HB + 2.3); bx('sn_beam2', *sorted((s * (HL - .8), s * (HL - .05))), -1.0, 1.0, HB + 2.3, HB + 2.7, None, 'nsew')
-        for k in (1, -1): a, b = s * (HL - .42) - 1.05, s * (HL - .42) + 1.05; c = s * (HL - .42); W4 = [(c + k * 1.0, -2.1, HB + 2.7), (c + k * 1.0, 2.1, HB + 2.7), (c, 1.75, HB + 3.45), (c, -1.75, HB + 3.45)]; W4 = W4 if k > 0 else W4[::-1]; Q4('sn_tile', *W4[::-1]); Q4('sn_tile', *W4); [bar('sn_rib', gp(c + k * 1.02, v, HB + 2.76), gp(c, v * .84, HB + 3.52), .13) for v in np.arange(-1.95, 2, .3)]
-        bar('sn_plas', gp(c, -1.85, HB + 3.55), gp(c, 1.85, HB + 3.55), .3)
+        para(s * (HL - .3), -HD + .6, s * (HL - .3), DV - 1.15); para(s * (HL - .3), DV + 1.15, s * (HL - .3), HD - .6)
+        for v in (-1.3, 1.3): bx('sn_brick', *sorted((s * (HL - .85), s * HL)), DV + v - .36, DV + v + .36, HB, HB + 2.7)      # 협문
+        bx('sn_wood', *sorted((s * (HL - .5), s * (HL - .36))), DV - .95, DV + .95, HB + .1, HB + 2.3); bx('sn_beam2', *sorted((s * (HL - .8), s * (HL - .05))), DV - 1.0, DV + 1.0, HB + 2.3, HB + 2.7, None, 'nsew')
+        for k in (1, -1): a, b = s * (HL - .42) - 1.05, s * (HL - .42) + 1.05; c = s * (HL - .42); W4 = [(c + k * 1.0, DV - 2.1, HB + 2.7), (c + k * 1.0, DV + 2.1, HB + 2.7), (c, DV + 1.75, HB + 3.45), (c, DV - 1.75, HB + 3.45)]; W4 = W4 if k > 0 else W4[::-1]; Q4('sn_tile', *W4[::-1]); Q4('sn_tile', *W4); [bar('sn_rib', gp(c + k * 1.02, DV + v, HB + 2.76), gp(c, DV + v * .84, HB + 3.52), .13) for v in np.arange(-1.95, 2, .3)]
+        bar('sn_plas', gp(c, DV - 1.85, HB + 3.55), gp(c, DV + 1.85, HB + 3.55), .3)
         # 뒤편 돌계단: 협문에서 옆면을 따라 안쪽(북동)으로 내려간다
+        if not STAIRS: continue
         n = 26
         for i in range(n): y1 = HB - (i + 1) * HB / n; v1 = 1.2 - i * .46; bx('sn_cap', *sorted((s * HL, s * (HL + 2.7))), v1 - .46, v1, -2, y1 + HB / n, None, 'nt'); bx('sn_wall', *sorted((s * (HL + 2.7), s * (HL + 3.15))), v1 - .46, v1, -2, y1 + HB / n + .55, None, 'nsewt')
         bx('sn_cap', *sorted((s * HL, s * (HL + 3.15))), 1.2, 3.4, -2, HB, None, 'nsewt'); bx('sn_side', *sorted((s * HL, s * (HL + 3.15))), 3.4, 3.42, -2, HB + .9, None, 'nsewt')
@@ -270,7 +272,7 @@ def storey(cx, cz, ax_, az, y0, ycol, hb, tiers, hg, step, lower):
         slab(bm, .24, L_ - .24, -.14, .14, ycol, ycol + hb, F); slab('sn_pyung', -.1, L_ + .1, -.26, .26, ycol + hb, ycol + hb + .24)
         if lower: slab(bm, .24, L_ - .24, -.1, .1, ycol - .62, ycol - .22, F); [slab('sn_soro', s - .09, s + .09, -.07, .07, ycol - .22, ycol, F) for s in np.linspace(.9, L_ - .9, max(2, int(L_ / 1.1)))]; slab('paint', .2, L_ - .2, -.1, .1, y0 + .1, y0 + .4, None, '#9c3b28')
         else:
-            n = {4: 3, 5: 4, 8: 8, 3: 3}.get(int(round(L_)), max(2, int(L_ / 1.0))); h1 = y0 + 1.0; w = (L_ - .5) / n; slab('sn_wood', .2, L_ - .2, -.06, .06, h1 + .1, ycol); slab('paint', .2, L_ - .2, -.12, .14, h1, h1 + .14, None, '#a8402c'); slab('paint', .2, L_ - .2, -.12, .14, y0, y0 + .14, None, '#a8402c')
+            n = PN(L_); h1 = y0 + 1.0; w = (L_ - .5) / n; slab('sn_wood', .2, L_ - .2, -.06, .06, h1 + .1, ycol); slab('paint', .2, L_ - .2, -.12, .14, h1, h1 + .14, None, '#a8402c'); slab('paint', .2, L_ - .2, -.12, .14, y0, y0 + .14, None, '#a8402c')
             for i in range(n): slab('sn_tae', .25 + i * w + .03, .25 + (i + 1) * w - .03, -.05, .09, y0 + .14, h1, F)
             for i in range(1, n): slab('paint', .25 + i * w - .04, .25 + i * w + .04, -.06, .1, h1 + .14, ycol, None, '#8a3424')
         yg = ycol + hb + .24; n = max(1, round(L_ / step)); [gongpo(A_ + a * L_ * i / n, a, b, yg, tiers, hg) for i in range(0, n)]
@@ -293,7 +295,8 @@ def merlon(a, b, y0, y1, n_, h=1.05, t=.75, m='sn_wall'):  # 여장 한 타: 몸
     for za, zb, s in ((z0, zm, 1), (zm, z1, 1)): ya, yb = (h, h + .2) if za == z0 else (h + .2, h); q('sn_cap', [P(0.02, za, Y_(0) + ya), P(L_ - .02, za, Y_(L_) + ya), P(L_ - .02, zb, Y_(L_) + yb), P(.02, zb, Y_(0) + yb)])
     for z, s in ((z0, 1), (z1, -1)): W4 = [P(.02, z, Y_(0) + h - .14), P(L_ - .02, z, Y_(L_) + h - .14), P(L_ - .02, z, Y_(L_) + h + .01), P(.02, z, Y_(0) + h + .01)]; q('sn_cap', W4 if s > 0 else [W4[1], W4[0], W4[3], W4[2]])
     for s in (L_ * .2, L_ * .5, L_ * .8):
-        for z, k in ((.012, 1), (-t - .012, -1)): W4 = [P(s - .13, z, Y_(s) + .38), P(s + .13, z, Y_(s) + .38), P(s + .13, z, Y_(s) + .68), P(s - .13, z, Y_(s) + .68)]; q('paint', W4 if k > 0 else [W4[1], W4[0], W4[3], W4[2]], None, '#1d1c1a')
+        g0, g1 = (.1, .8) if SLIT and abs(s - L_ * .5) < .01 else (.38, .68)
+        for z, k in ((.012, 1), (-t - .012, -1)): W4 = [P(s - .13, z, Y_(s) + g0), P(s + .13, z, Y_(s) + g0), P(s + .13, z, Y_(s) + g1), P(s - .13, z, Y_(s) + g1)]; q('paint', W4 if k > 0 else [W4[1], W4[0], W4[3], W4[2]], None, '#1d1c1a')
 def citywall(path, n_sign, thick, hs, mixlen, end):        # path: 바깥선 점들(육축에서 먼 쪽으로), hs(s)=위 높이, 끝은 계단처럼 잘린 단면
     L_ = LineString(path); T = L_.length; st = [i * T / max(1, round(T / 3.05)) for i in range(round(T / 3.05) + 1)]; at = lambda s: np.array(L_.interpolate(s).coords[0])
     def nrm(s): a, b = at(max(0, s - .5)), at(min(T, s + .5)); d = (b - a) / np.hypot(*(b - a)); return np.array((-d[1], d[0])) * n_sign
