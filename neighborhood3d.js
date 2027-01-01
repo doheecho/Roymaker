@@ -9,8 +9,8 @@ import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
-import { TOWN_LANES } from "./town_lanes.js?v=20270319b"; // 아파트 단지·호텔·공원·남산 안 차 길
-import * as MAP_DATA from "./map_data.js?v=20270321b";
+import { TOWN_LANES } from "./town_lanes.js?v=20270320a"; // 아파트 단지·호텔·공원·남산 안 차 길
+import * as MAP_DATA from "./map_data.js?v=20270322a";
 import { RIVERS, RIVER_BANK_ABOVE, RIVER_BED_BELOW } from "./river_data.js?v=20270119a";
 import { CG_PIECES, CG_PATHS } from "./cheonggye_data.js?v=20270303d"; // 청계천 산책로·축대 위 보도·화단·길가 땅
 import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D, isElevatedRoad, roadOneway, hasBusway } from "./road_markings.js?v=20270308d";
@@ -32,7 +32,7 @@ import { buildMetroStation, buildMetroViaduct, metroConcrete, metroTunnelDepth, 
 import { createMonorail } from "./monorail3d.js?v=20270135a"; // 🚝 대현산배수지공원 모노레일
 import { createRailCrossingSystem } from "./rail_crossings.js?v=20270308d";
 import { placeWalks } from "./glb_walks.js?v=20270314u";
-import { TOWN_HOLES, TOWN_BOXES, HANJIN_EDGE, hanjinWeight, hanjinGroundY, hanjinOuterY, hanjinInside, hanjinOutline, townEdgeHit, townFloorY, geumbukRegion } from "./hanjin_ground.js?v=20270321b"; // 행당한진타운·행당대림아파트 둘레 땅 높이
+import { TOWN_HOLES, TOWN_BOXES, HANJIN_EDGE, hanjinWeight, hanjinGroundY, hanjinOuterY, hanjinInside, hanjinOutline, townEdgeHit, townFloorY, geumbukRegion } from "./hanjin_ground.js?v=20270322a"; // 행당한진타운·행당대림아파트 둘레 땅 높이
 
 let bgHouseSystem = null;
 let cityFill = null; // 캐릭터 주변을 실제 성동구처럼 자동으로 채우는 시스템(city_fill.js)
@@ -9767,6 +9767,24 @@ function groundHeightAt(x, z, refY = null) {
 }
 let modelStreamTimer = 0;
 
+// 한 단지를 동마다 GLB로 나누면 같은 외벽 무늬가 파일마다 들어 있다. PLACES 줄에 texShare가 같은 모델끼리는 이름·크기가 같은
+// 무늬를 처음 받은 것 하나로 돌려 써서 그래픽 메모리를 동 수만큼 아낀다(지워져도 원본 데이터가 남아 다시 올라간다).
+const sharedPlaceTextures = new Map();
+function shareModelTextures(model, place) {
+  if (!place.texShare) return;
+  model.traverse((o) => {
+    if (!o.isMesh) return;
+    (Array.isArray(o.material) ? o.material : [o.material]).forEach((mat) => {
+      const t = mat?.map;
+      if (!t?.name) return;
+      const key = `${place.texShare}|${place.ver || ""}|${t.name}|${t.image?.width}x${t.image?.height}|${t.wrapS}|${t.wrapT}`;
+      const first = sharedPlaceTextures.get(key);
+      if (!first) sharedPlaceTextures.set(key, t);
+      else if (first !== t) { mat.map = first; t.dispose(); }
+    });
+  });
+}
+
 // keepTextures: 같은 모델을 복제해 여러 곳(정류장 등)에서 나눠 쓰면 텍스처도 공유라 지우면 안 된다
 function disposeObject3D(obj, { keepTextures = false } = {}) {
   obj.traverse((o) => {
@@ -14055,6 +14073,7 @@ function onPlaceModelReady(entry, gltf) {
       const curDist = character ? entryDistance(entry, character.position.x, character.position.z) : Infinity;
       if (curDist > entryVisibleRange(entry) * 1.3) return;
       const model = gltf.scene;
+      shareModelTextures(model, entry.place);
       if (entry.place.id === NAMSAN_PLACE_ID) thinFogForLandmark(model);
       const doorPivots = tagPlaceDoorPivots(model); // 움직이는 문짝(…Pivot/…Hinge)은 합치기·지형 맞추기·충돌에서 뺀다
       const barrierArms = tagBarrierArms(model);    // 주차 차단기 팔(Boom_Arm_*/Barrier_Arm_*)도 마찬가지
