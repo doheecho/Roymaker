@@ -9,10 +9,10 @@ import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
-import { TOWN_LANES } from "./town_lanes.js?v=20270202a"; // 아파트 단지 안 차 길
+import { TOWN_LANES } from "./town_lanes.js?v=20270303d"; // 아파트 단지·호텔·공원·남산 안 차 길
 import * as MAP_DATA from "./map_data.js?v=20270302a";
 import { RIVERS, RIVER_BANK_ABOVE, RIVER_BED_BELOW } from "./river_data.js?v=20270119a";
-import { CG_PIECES, CG_PATHS } from "./cheonggye_data.js?v=20270119a"; // 청계천 산책로·화단·길가 땅
+import { CG_PIECES, CG_PATHS } from "./cheonggye_data.js?v=20270303d"; // 청계천 산책로·축대 위 보도·화단·길가 땅
 import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D, isElevatedRoad, roadOneway } from "./road_markings.js?v=20270119a";
 import { FENCE_TYPES, DEFAULT_FENCE_TYPE } from "./fence_types.js?v=20270119a";
 import { TERRAIN_ALIGN, TERRAIN_GLB_FILE, TERRAIN_EXTRA_GLB_FILES } from "./terrain_align.js?v=20270119a";
@@ -30,7 +30,7 @@ import * as RAIL from "./railway.js?v=20270302a";
 import { createTrainSystem, TRAIN_MODEL_SCALE, metroBeyond } from "./trains.js?v=20270303a";
 import { createMonorail } from "./monorail3d.js?v=20270135a"; // 🚝 대현산배수지공원 모노레일
 import { createRailCrossingSystem } from "./rail_crossings.js?v=20270119a";
-import { placeWalks } from "./glb_walks.js?v=20270201c";
+import { placeWalks } from "./glb_walks.js?v=20270303d";
 import { TOWN_HOLES, TOWN_BOXES, HANJIN_EDGE, hanjinWeight, hanjinGroundY, hanjinOuterY, hanjinInside, hanjinOutline, townEdgeHit, townFloorY, geumbukRegion } from "./hanjin_ground.js?v=20270214a"; // 행당한진타운·행당대림아파트 둘레 땅 높이
 
 let bgHouseSystem = null;
@@ -8200,7 +8200,7 @@ function addGlbWalkPaths() {
     walks.forEach((p) => {
       const pts = p.pts.map((q) => [q[0] * W, q[2] * W]), ys = p.pts.map((q) => base + q[1] * W), cum = [0];
       for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
-      if (cum[cum.length - 1] > 0) pedPaths.push({ pts, ys, cum, len: cum[cum.length - 1], w: p.w * W, overhead: p.kind !== "plaza" });
+      if (cum[cum.length - 1] > 0) pedPaths.push({ pts, ys, cum, len: cum[cum.length - 1], w: p.w * W, overhead: p.kind !== "plaza", snapGround: !!p.snap });
     });
   });
 }
@@ -8213,7 +8213,7 @@ function buildRoads() {
   deckRailPosts = [];
   buildRoadSidewalks(); // (다리 보도 행인 길은 buildRoadRibbon이 pedPaths에 더하므로 보도를 먼저 만든다 — 여기서 pedPaths를 비운다)
   if (ph2PedPaths.length) pedPaths.push(...ph2PedPaths); // 새 파크힐스 단지 안 산책로·보도
-  // 청계천 산책로를 걷는 사람들
+  // 청계천 산책로 및 축대 위 양쪽 보도를 걷는 사람들
   [...(CG_PATHS || []), ...(RIVERSIDE.PEDS || [])].forEach((r) => {
     const pts = [], ys = [], cum = [];
     for (let i = 0; i + 2 < r.p.length; i += 3) {
@@ -8221,7 +8221,7 @@ function buildRoads() {
       cum.push(pts.length ? cum[cum.length - 1] + Math.hypot(x - pts[pts.length - 1][0], z - pts[pts.length - 1][1]) : 0);
       pts.push([x, z]); ys.push(r.p[i + 2] * WORLD_SCALE);
     }
-    if (pts.length > 1) pedPaths.push({ pts, ys, cum, len: cum[cum.length - 1], w: r.w * WORLD_SCALE });
+    if (pts.length > 1) pedPaths.push({ pts, ys, cum, len: cum[cum.length - 1], w: r.w * WORLD_SCALE, snapGround: !!r.snap });
   });
   addGlbWalkPaths(); // 서울로7017처럼 건물 모델 안에 있는 보행 고가·계단
   ROAD_SEGMENTS.forEach(buildRoadRibbon);
@@ -22220,7 +22220,7 @@ function updatePedestrians(dt) {
       ped.x = q.x - q.tz * ped.lateral;
       ped.z = q.z + q.tx * ped.lateral;
       fx = q.tx * ped.dir; fz = q.tz * ped.dir;
-      groundY = q.y != null ? q.y : y0;
+      groundY = path.snapGround ? groundHeightAt(ped.x, ped.z) : (q.y != null ? q.y : y0);
 
       // 보도 위 횡단보도 도달 체크 (O(1): 이 보도에 붙은 0~3개만 확인)
       if (ped.type !== "suspicious" && ped.crossCooldown <= 0 && path.crossings && path.crossings.length) {
