@@ -4513,11 +4513,11 @@
  },
  "models/place_섬진강민물장어.glb": {
   "file": "img/skyview/place_섬진강민물장어.webp",
-  "hash": "4a61bc80d4",
-  "minX": -42.861,
+  "hash": "dfb621aed6",
+  "minX": -42.73,
   "minZ": -9.002,
-  "width": 76.258,
-  "depth": 25.916
+  "width": 76.12,
+  "depth": 25.968
  },
  "models/place_성동고등학교.glb": {
   "file": "img/skyview/place_성동고등학교.webp",
