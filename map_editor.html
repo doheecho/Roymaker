@@ -872,6 +872,7 @@
         model: grab(line, /model:\s*"([^"]*)"/, String),
         rotationDeg: grab(line, /rotationDeg:\s*(-?[\d.]+)/, Number),
         scaleRatio: grab(line, /scaleRatio:\s*(-?[\d.]+)/, Number),
+        ver: grab(line, /[ {,]ver:\s*"([^"]*)"/, String), // 모델 파일 버전(캐시 갱신용) — 저장해도 지워지지 않게 그대로 둔다
         terrain: grab(line, /terrain:\s*"([^"]+)"/, String),
         stopId: grab(line, /stopId:\s*"?(\d+)"?/, String),
         station: grab(line, /station:\s*"([^"]*)"/, String),
@@ -1909,7 +1910,7 @@
   }
   let RM = null;
   try {
-    RM = await import("./road_markings.js?v=20270305b");
+    RM = await import("./road_markings.js?v=20270308a");
   } catch (err) {
     console.warn("road_markings.js를 못 불러와서 교차로 표시 없이 그려요", err);
   }
@@ -8672,6 +8673,7 @@
     if (p.noLabel) parts.push("noLabel: true");
     if (p.model) parts.push(`model: ${JSON.stringify(p.model)}`);
     if (p.rotationDeg != null) parts.push(`rotationDeg: ${fmtNum(p.rotationDeg)}`);
+    if (p.ver) parts.push(`ver: "${p.ver}"`);
     if (p.scaleRatio != null && p.scaleRatio !== 1) parts.push(`scaleRatio: ${Math.round(p.scaleRatio * 1000) / 1000}`); // 배율은 셋째 자리까지(1.585가 1.6으로 커지면 역·단지가 어긋난다)
     if (p.terrain) parts.push(`terrain: ${JSON.stringify(p.terrain)}`);
     if (p.stopId) parts.push(`stopId: "${normalizeStopId(p.stopId)}"`);

@@ -10,10 +10,10 @@ import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
 import { TOWN_LANES } from "./town_lanes.js?v=20270303d"; // 아파트 단지·호텔·공원·남산 안 차 길
-import * as MAP_DATA from "./map_data.js?v=20270305b";
+import * as MAP_DATA from "./map_data.js?v=20270307v";
 import { RIVERS, RIVER_BANK_ABOVE, RIVER_BED_BELOW } from "./river_data.js?v=20270119a";
 import { CG_PIECES, CG_PATHS } from "./cheonggye_data.js?v=20270303d"; // 청계천 산책로·축대 위 보도·화단·길가 땅
-import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D, isElevatedRoad, roadOneway, hasBusway } from "./road_markings.js?v=20270305b";
+import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D, isElevatedRoad, roadOneway, hasBusway } from "./road_markings.js?v=20270308a";
 import { FENCE_TYPES, DEFAULT_FENCE_TYPE } from "./fence_types.js?v=20270119a";
 import { TERRAIN_ALIGN, TERRAIN_GLB_FILE, TERRAIN_EXTRA_GLB_FILES } from "./terrain_align.js?v=20270119a";
 import * as TS from "./terrain_shapes.js?v=20261228a";
@@ -29,9 +29,9 @@ import { buildAptComplexes, getLowAptKit } from "./apt_complexes.js?v=20270119a"
 import * as RAIL from "./railway.js?v=20270302a";
 import { createTrainSystem, TRAIN_MODEL_SCALE, metroBeyond } from "./trains.js?v=20270303a";
 import { createMonorail } from "./monorail3d.js?v=20270135a"; // 🚝 대현산배수지공원 모노레일
-import { createRailCrossingSystem } from "./rail_crossings.js?v=20270305b";
+import { createRailCrossingSystem } from "./rail_crossings.js?v=20270308a";
 import { placeWalks } from "./glb_walks.js?v=20270303d";
-import { TOWN_HOLES, TOWN_BOXES, HANJIN_EDGE, hanjinWeight, hanjinGroundY, hanjinOuterY, hanjinInside, hanjinOutline, townEdgeHit, townFloorY, geumbukRegion } from "./hanjin_ground.js?v=20270305b"; // 행당한진타운·행당대림아파트 둘레 땅 높이
+import { TOWN_HOLES, TOWN_BOXES, HANJIN_EDGE, hanjinWeight, hanjinGroundY, hanjinOuterY, hanjinInside, hanjinOutline, townEdgeHit, townFloorY, geumbukRegion } from "./hanjin_ground.js?v=20270306a"; // 행당한진타운·행당대림아파트 둘레 땅 높이
 
 let bgHouseSystem = null;
 let cityFill = null; // 캐릭터 주변을 실제 성동구처럼 자동으로 채우는 시스템(city_fill.js)
@@ -25353,6 +25353,7 @@ function buildShopSigns() {
 // 건물 모델이 불러와질 때 입간판 자리에서 건물 쪽으로 광선을 쏴서 1층 벽(가게 앞면)을 찾고, 그 벽이 좌우로
 // 이어지는 만큼(최대 약 8m) 셔터 판을 붙인다. 큰 마트·학원은 셔터를 달지 않는다.
 const SHUTTER_TYPES = new Set(["편의점", "카페", "식당", "중형마트", "마트"]);
+const NO_SHUTTER_IDS = new Set([377]); // 섬진강민물장어: 앞마당이 주차장이라 셔터가 가게 벽이 아닌 길가 울타리에 붙는다
 const SHUTTER_H = 0.42; // 월드(약 2.8m) — 1층 가게 앞
 let shutterMaterial = null;
 let shuttersListening = false;
@@ -25431,7 +25432,7 @@ function fitShopToModel(entry) {
 function addShopShutter(entry, sg, baseY) {
   const place = entry.place;
   const model = entry.loadedModel;
-  if (entry.shutter || !SHUTTER_TYPES.has(place.type)) return;
+  if (entry.shutter || !SHUTTER_TYPES.has(place.type) || NO_SHUTTER_IDS.has(place.id)) return;
   // 입간판에서 보도를 가로질러 건물 쪽으로 광선을 쏴서 1층 벽(가게 앞면)을 찾는다
   let dx = -sg.tz, dz = sg.tx;
   if (dx * (entry.px - sg.x) + dz * (entry.pz - sg.z) < 0) { dx = -dx; dz = -dz; }

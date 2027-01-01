@@ -51,11 +51,14 @@ def curbtrees(names, step=17, off=2.6, kinds=('round',), s=.95, sides=(1, -1), h
             for d in np.arange(h0, l.length - h0, step * S):
                 p = l.interpolate(d)
                 if (area or SITE).contains(p) and SITE.buffer(-1).contains(p) and not any(B[k].distance(p) < 4.5 for k in B) and not SQG.contains(p): tree(p.x, p.y, R0.choice(kinds), s)
+_tree0 = tree; TREES_AT = []
+def tree(px, py, kind=None, s=1):                         # 나무 규칙: 나무끼리 실제 9m
+    if any(hypot(px - a, py - b) < 9 * S for a, b in TREES_AT): return
+    TREES_AT.append((px, py)); _tree0(px, py, kind, s)
+exec(open(os.path.join(HERE, 'front.py'), encoding='utf8').read())
 # ── 세종대로 동쪽: 그랜드센트럴 · 세브란스빌딩 · 에너지플러스 · 호텔마누 · 한화생명 ──
 def draw_sev():
-    y, top = tower('sev', 100, 'f_sev', lobh=5, crown='#eef1f3', par=2); w = long_('sev', -.5, .85); mid(w, 'sevv', y + 5.2, 1.5)
-    for a in (('sev', .6, .8), ('sev', -.9, -.3)): w = long_(*a); w.box('paint', 0, w.L, 0, 2.6, y + 4.6, y + 5, '#e4e7e9', 'frltb')
-    w = long_('sev', .8, .6); w.box('f_sev', w.L * .1, w.L * .9, 0, 7, y + 4.4, y + 5.2, None, 'frltb'); [w.box('paint', s - .3, s + .3, 6, 6.6, y - 1, y + 4.4, '#cfd3d5', 'frlk') for s in (w.L * .14, w.L * .5, w.L * .86)]; w = long_('sev', 0, 1); w.sg('atm', 1, min(8, w.L - 1), .2, y + 1, y + 2.2)
+    draw_severance()
     # 에너지플러스: 돌 틀 + 큰 유리, 3~4층 뚫린 마당, 서울로와 이어지는 다리
     y = Y(BY['gs']); H = 52; P = B['gs']; top = y + H
     for w in walls(P): w.face('stn', 0, w.L, 0, y - 4, y + 9.2); w.face('f_gs', 0, w.L, 0, y + 9.2, top - 2); w.box('paint', 0, w.L, -.3, .5, top - 2, top + .8, '#3a3634', 'ftbk')
@@ -82,7 +85,7 @@ def draw_sev():
     poly('paver2', P, y + ph, True); T1 = G_((770, -149), (809, -203), (845, -175), (806, -121)); T2 = G_((813, -116), (852, -169), (893, -139), (856, -87))
     for T, h in ((T1, 118), (T2, 124)):
         T = T.intersection(P.buffer(-.5)); T = max(geoms(T), key=lambda g: g.area)
-        for w in walls(T): w.face('f_gc' if w.L > 12 else 'f_gcs', 0, w.L, 0, y + ph, y + h); w.box('paint', 0, w.L, -.4, .1, y + h, y + h + 1.6, '#5d6064', 'ftk')
+        for w in walls(T): w.face('f_gcn' if w.n[1] < -.5 else 'f_gc' if w.L > 12 else 'f_gcs', 0, w.L, 0, y + ph, y + h); w.box('paint', 0, w.L, -.4, .1, y + h, y + h + 1.6, '#5d6064', 'ftk')
         poly('paint', T, y + h, True, '#9da0a3'); mech_(T, y + h)
     w = long_('gcp', .6, .8); mid(w, 'gc', y + 5.4, 1.2, .2); mid(w, 'gnd', y + 3, 1.2, .2, .2)
     # 공원: 분홍 고리 조형물, 소나무
@@ -97,14 +100,14 @@ def draw_sev():
     P = B['gd']; y = Y(BY['gd']); top = y + 42
     for w in walls(P): w.face('f_gdg' if w.n[0] > .5 or w.n[1] > .8 else 'f_gd', 0, w.L, 0, y - 4, top); w.box('paint', 0, w.L, -.3, .1, top, top + 1, '#e4c8be', 'ftk')
     poly('paint', P, top, True, '#b9a9a2'); mech_(P, top, .5); w = long_('gd', .45, .9); mid(w, 'gaudin', y + 5.5, 4.6, .3); mid(w, 'gaudin2', y + 3.4, 1.3, .3)
-    smalls(PART['sev']); gate_sub((637, -72), 2.2, 4); gate_sub((646, 14), 1.25, 5); gate_sub((672, 44), 2.5, 6); gate_sub((702, 60), 2.9, 7)
+    smalls(PART['sev']); gate_sub((637, -72), 2.2, 4); gate_open((644, 14), 1.25, 5); gate_open((674, 52), 2.5, 6); gate_open((704, 66), 2.9, 7)
     trees([(640 + i * 9, -18 + i * 11) for i in range(6)] + [(652 + i * 9, -14 + i * 11) for i in range(5)] + [(700 + i * 12, 62 - i * 1.2) for i in range(6)] + [(706 + i * 12, 54) for i in range(4)] + [(765, 30), (772, 42), (782, 20), (790, 34)], ('ginkgo',), 1.1); curbtrees(['세종대로 3', '세종대로 4', '퇴계로 서행 3', '퇴계로 서행 1'], sides=(1, -1), kinds=('round', 'ginkgo'), area=PART['sev']); curbtrees(['세종대로2길'], 22, 2, ('round', 'pine'), .7, area=PART['sev']); [bush(*D(905 + i * 5, -40 + i * 2.6), .8) for i in range(6)]
 # ── 숭례문 마당과 세종대로4길 안쪽 ──
 def draw_north():
-    smalls(PART['north']); trees([(862 + i * 11, -400 + (i % 3) * 16 - i * 8) for i in range(8)] + [(930 + i * 10, -372 + (i % 2) * 14) for i in range(6)] + [(990, -430), (992, -452), (988, -406), (870, -440), (874, -462)], ('pine', 'round', 'pine'), .95); p = D(958, -462); f = Fr(p[0], p[1], .3); y = YG(*p); box3('stn', f, -2, 2, -.3, .3, y - .3, y + 1.3); a, b = f(-1.8, .33, 0), f(1.8, .33, 0); sign('sl', (a[0], a[2]), (b[0], b[2]), y + .1, y + 1.2, 0)
-    curbtrees(['세종대로 1', '세종대로 2', '소월로 1', '소월로 2'], kinds=('ginkgo', 'round'), area=PART['north']); signpost((1002, -372), 3.3, 'toegye', 4.2, 1.5)
+    smalls(PART['north']); trees([(862 + i * 11, -400 + (i % 3) * 16 - i * 8) for i in range(8)] + [(930 + i * 10, -372 + (i % 2) * 14) for i in range(6)] + [(965, -470), (975, -440), (950, -450), (1010, -410), (1030, -380)], ('pine', 'round', 'pine'), .95); p = D(1000, -440); f = Fr(p[0], p[1], .3); y = YG(*p); box3('stn', f, -2, 2, -.3, .3, y - .3, y + 1.3); a, b = f(-1.8, .33, 0), f(1.8, .33, 0); sign('sl', (a[0], a[2]), (b[0], b[2]), y + .1, y + 1.2, 0)
+    curbtrees(['세종대로 1', '세종대로 1-2', '세종대로 2', '소월로 1', '소월로 2'], kinds=('ginkgo', 'round'), area=PART['north']); signpost((1002, -372), 3.3, 'toegye', 4.2, 1.5)
 def draw_west():
-    smalls(PART['west']); curbtrees(['세종대로 1', '세종대로 2', '세종대로 3', '통일로 1'], 19, kinds=('ginkgo', 'round'), area=PART['west']); gate_sub((571, -107), .5, 3)
+    smalls(PART['west']); draw_sejong_west(); draw_roadfence(); curbtrees(['세종대로 1', '세종대로 1-2', '세종대로 2', '세종대로 3', '세종대로 4', '통일로 1', '통일로 1-2', '통일로 1-3'], 19, kinds=('ginkgo', 'round'), area=PART['west'])
 # ── 퇴계로 남쪽: 메트로타워 · 서울로플라자 · 시티타워 · SK남산그린 · 남대문교회 · 힐튼 공사장 ──
 def draw_toe():
     y, top = tower('mt', 80, 'f_mt', lob='stn', lobh=6, crown='#d9d3c8', par=3)
@@ -145,27 +148,8 @@ def draw_huam():
     smalls(PART['huam']); gate_sub((716, 512), 2.5, 10); curbtrees(['후암로 2', '후암로 3', '후암로 4', '후암로58길 3', '소월로 6', '소월로 5', '소월로 4'], 16, kinds=('round', 'ginkgo'), area=PART['huam']); trees([(1075, 405), (1082, 420), (1078, 440), (1086, 455), (1000, 480), (985, 412), (830, 592), (850, 594), (870, 596), (890, 598), (910, 600), (1078, 550), (1080, 570), (1082, 590), (1076, 610)], ('pine', 'round'), .95)
     [car(*D(980 + (i % 2) * 14, 412 + (i // 2) * 7), 0) for i in range(12)]; [car(*D(1062 + (i % 2) * 18, 275 + (i // 2) * 8), 0) for i in range(18)]; signpost((700, 498), .4, 'huam', 4.2, 1.5)
 # ── 환승센터와 역 앞 ──
-def canopy(L, hw, s0, s1, h=3.5):                         # 굽은 유리 지붕: 가운데 줄 흰 기둥에서 두 팔이 뻗는다
-    n = max(2, round((s1 - s0) / 3)); Q = []
-    for i in range(n + 1):
-        d = s0 + (s1 - s0) * i / n; p = np.array(L.interpolate(d * S).coords[0]); q = np.array(L.interpolate(min(L.length, d * S + .5)).coords[0]); q = q if dist(p, q) > .1 else p + (p - np.array(L.interpolate(d * S - .5).coords[0])); u = (q - p) / dist(p, q); nn = np.array((-u[1], u[0])); y = YG(*p); Q.append([V3(p + nn * a * hw * S, y + h + b) for a, b in ((-1, .55), (-.5, .12), (0, 0), (.5, .12), (1, .55))])
-        if i % 2 == 0: c = V3(p, 0); cyl('paint', c[0], c[2], y - .2, y + h - .1, .11, n=7, col='#eef0f1', cap=False); [bar('paint', (c[0], y + h - .9, c[2]), Q[-1][j], .1, '#eef0f1') for j in (0, 4)]
-    for a, b in zip(Q, Q[1:]):
-        for j in range(4): q = (a[j], b[j], b[j + 1], a[j + 1]); v = np.cross(np.subtract(q[1], q[0]), np.subtract(q[3], q[0])); q = q if v[1] > 0 else q[::-1]; quad('canopy', *q); quad('canopy', *q[::-1])
-        [bar('paint', a[j], b[j], .12, '#e4e7e8') for j in (0, 4)]
 def draw_cen():
-    lines = dict(P1=((513, 314), (513, 420)), P2=((545.5, 228), (547, 392)), P3=((556.5, 226), (558, 388)), P4=((583, 186), (587, 250), (588, 372)), P5=((609, 180), (613.5, 240), (616, 340))); cv = dict(P1=((2, 22), (40, 64)), P2=((4, 34), (40, 70), (76, 98)), P3=((4, 40), (64, 98)), P4=((6, 30), (52, 66), (88, 112)), P5=((4, 34), (60, 94)))
-    for i, (k, v) in enumerate(lines.items()):
-        L = LineString(D_(*v)); hw = {'P1': 2.5, 'P2': 2.4, 'P3': 1.9, 'P4': 2.4, 'P5': 2.5}[k]; [canopy(L, hw, a, b_) for a, b_ in cv[k] if b_ <= L.length / S - 1]
-        for a, b_ in cv[k]:
-            if b_ > L.length / S - 1: continue
-            for d in np.arange(a + 3, b_ - 2, 9): p = L.interpolate(d * S); q = L.interpolate(d * S + 1); f = Fr(p.x, p.y, atan2(-(q.y - p.y), q.x - p.x)); y = YG(p.x, p.y); box3('wood', f, -1.3, 1.3, -.22, .22, y + .4, y + .48, None, 'nsewt'); [box3('paint', f, x - .05, x + .05, -.2, .2, y, y + .4, '#6b7074', 'nsew') for x in (-1, 1)]
-        for e, d in ((i + 1, 1.5), (i + 1, L.length / S - 1.5)):       # 번호 표지
-            p = L.interpolate(d * S); q = L.interpolate(min(L.length, d * S + 1)) if d < 5 else L.interpolate(d * S - 1); f = Fr(p.x, p.y, atan2(-(q.y - p.y), q.x - p.x)); y = YG(p.x, p.y); box3('paint', f, -.09, .09, -.75, .75, y, y + 3.2, '#3a4046')
-            for s in (1, -1): a, b = (f(.11, .7, 0), f(.11, -.7, 0)) if s > 0 else (f(-.11, -.7, 0), f(-.11, .7, 0)); sign(f'n{e}', (a[0], a[2]), (b[0], b[2]), y + 1.3, y + 3.1, 0)
-        if k in ('P2', 'P4'): p = L.interpolate(L.length * .36); q = L.interpolate(L.length * .36 + 1); f = Fr(p.x, p.y, atan2(-(q.y - p.y), q.x - p.x)); y = YG(p.x, p.y); [(lambda a, b: sign('tc', (a[0], a[2]), (b[0], b[2]), y + 2.3, y + 3.1, 0))(*((f(-2.4, .1, 0), f(2.4, .1, 0)) if s > 0 else (f(2.4, -.1, 0), f(-2.4, -.1, 0)))) for s in (1, -1)]
-    a_, b__ = D(551.2, 232), D(552.6, 386); L = LineString((a_, b__)).segmentize(8); C_ = list(L.coords)      # 2·3번 사이 울타리
-    for a, b in zip(C_, C_[1:]): q = [V3(a, YG(*a)), V3(b, YG(*b)), V3(b, YG(*b) + 1.1), V3(a, YG(*a) + 1.1)]; l = dist(a, b) / S / 2; quad('glrail', *q, ((0, 1), (l, 1), (l, 0), (0, 0)))
+    draw_platforms(dict(P1=((513, 314), (513, 420)), P2=((545.5, 228), (547, 392)), P3=((556.5, 226), (558, 388)), P4=((583, 186), (587, 250), (588, 372)), P5=((609, 180), (613.5, 240), (616, 340))))
     # 화살표·빗금: 넓은 아스팔트 위 안전지대
     def hatch(P, step=3.2, w=.45):
         P = G_(*P).intersection(shapely.ops.unary_union([g for n, g, f, m in REG if m == 'asph']).buffer(-.6)); bd = P.bounds
@@ -180,7 +164,7 @@ def rest():
         p = D(*q); c = V3(p, 0); g = float(outer(*p)[0]) / S; cyl('conc', c[0], c[2], g - 1, g + h, rr, n=26); sign('s7017', (c[0] - 1.9, c[2] + rr + .05), (c[0] + 1.9, c[2] + rr + .05), g + h - 1.3, g + h - .3, 0)
     trees([(985, -22), (1022, -41), (1040, -50)], ('round',), .8)
 # ── 묶음 ──
-PART = dict(north=G_((850, -600), (1200, -600), (1200, -100), (1030, -100), (1000, -122), (950, -140), (905, -190), (868, -216), (770, -266), (700, -300)), west=G_((380, -520), (870, -560), (790, -330), (690, -190), (600, -60), (440, -60)), toe=G_((690, 138), (800, 88), (1000, -12), (1200, -110), (1200, 400), (1095, 404), (1003, 404), (1003, 480), (900, 480), (862, 345), (800, 330), (795, 215), (660, 215), (652, 180)), huam=G_((655, 455), (786, 360), (862, 345), (900, 480), (1003, 480), (1003, 404), (1200, 404), (1200, 700), (700, 700)))
+PART = dict(north=G_((780, -322), (838, -410), (919, -501), (980, -680), (1250, -680), (1200, -100), (1030, -100), (1000, -122), (950, -140), (905, -190), (868, -216), (770, -266), (700, -300)), west=G_((380, -560), (919, -540), (919, -501), (838, -410), (780, -322), (765, -262), (678, -147), (606, -80), (600, -60), (440, -60)), toe=G_((690, 138), (800, 88), (1000, -12), (1200, -110), (1200, 400), (1095, 404), (1003, 404), (1003, 480), (900, 480), (862, 345), (800, 330), (795, 215), (660, 215), (652, 180)), huam=G_((655, 455), (786, 360), (862, 345), (900, 480), (1003, 480), (1003, 404), (1200, 404), (1200, 700), (700, 700)))
 PART['cen'] = G_((380, -62), (600, -62), (640, 90), (720, 110), (655, 178), (655, 455), (700, 560), (770, 640), (780, 700), (600, 780), (400, 780)).union(G_((600, 560), (790, 560), (790, 700), (600, 700)))
 _done = PART['north'].union(PART['west']); PART['toe'] = PART['toe'].difference(_done); _done = _done.union(PART['toe']); PART['cen'] = PART['cen'].difference(_done); _done = _done.union(PART['cen']); PART['huam'] = PART['huam'].difference(_done); _done = _done.union(PART['huam']); PART['sev'] = SITE.buffer(20).difference(_done)
 for k in B:                                               # 건물은 한 묶음에만
@@ -193,6 +177,7 @@ for t in _only:
     G.clear(); SQ.clear(); GRP[0] = SNAME[t]; R0.seed(7)
     REG = [(n, q, f, m) for n, g, f, m in ALLREG for q in geoms(g.intersection(PART[t]), .3)]; ground()
     GF[t](); c = D(*AT[t]); CEN[t] = [round(c[0], 1), round(c[1], 1)]
+    TREES_AT.clear() if t == _only[-1] else None
     for k in list(G): G[k] = list(G[k])
     shift(c); save(os.path.join(OUTD, f'{t}.glb'), 'SeoulStationFront_' + t); G.clear(); ALLSQ += SQ
 c = D(*AT['cen']); ox, oz = X(c[0]), Z(c[1])

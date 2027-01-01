@@ -3183,6 +3183,22 @@
   "width": 33,
   "depth": 35.25
  },
+ "models/place_대현산.glb": {
+  "file": "img/skyview/place_대현산.webp",
+  "hash": "b02b5a61b3",
+  "minX": -172.575,
+  "minZ": -150.554,
+  "width": 359.49,
+  "depth": 290.681
+ },
+ "models/place_대현산공영주차장.glb": {
+  "file": "img/skyview/place_대현산공영주차장.webp",
+  "hash": "493d7c9a74",
+  "minX": -15.694,
+  "minZ": -18.95,
+  "width": 29.75,
+  "depth": 36.167
+ },
  "models/place_대현산모노레일.glb": {
   "file": "img/skyview/place_대현산모노레일.webp",
   "hash": "a416d37de2",
@@ -3207,6 +3223,14 @@
   "width": 244.482,
   "depth": 344.518
  },
+ "models/place_대현산숲속책쉼터.glb": {
+  "file": "img/skyview/place_대현산숲속책쉼터.webp",
+  "hash": "b706140467",
+  "minX": -7.193,
+  "minZ": -8.797,
+  "width": 17.083,
+  "depth": 17.583
+ },
  "models/place_대현산장미원.glb": {
   "file": "img/skyview/place_대현산장미원.webp",
   "hash": "ac705d893d",
@@ -3214,6 +3238,14 @@
   "minZ": -71.847,
   "width": 74.922,
   "depth": 163.003
+ },
+ "models/place_대현산체육관.glb": {
+  "file": "img/skyview/place_대현산체육관.webp",
+  "hash": "31a78f24a3",
+  "minX": -16.274,
+  "minZ": -28.445,
+  "width": 32.583,
+  "depth": 58
  },
  "models/place_도선고등학교.glb": {
   "file": "img/skyview/place_도선고등학교.webp",
@@ -3727,6 +3759,14 @@
   "width": 25.167,
   "depth": 39.75
  },
+ "models/place_무학봉공원.glb": {
+  "file": "img/skyview/place_무학봉공원.webp",
+  "hash": "8ece2a8606",
+  "minX": -133.045,
+  "minZ": -83.558,
+  "width": 288.811,
+  "depth": 310.219
+ },
  "models/place_무학중무학여고.glb": {
   "file": "img/skyview/place_무학중무학여고.webp",
   "hash": "b7b7895932",
@@ -3854,6 +3894,22 @@
   "minZ": -5.749,
   "width": 27.5,
   "depth": 11.667
+ },
+ "models/place_삼성본관일대.glb": {
+  "file": "img/skyview/place_삼성본관일대.webp",
+  "hash": "8ced046dc8",
+  "minX": -268.639,
+  "minZ": -203.749,
+  "width": 440.485,
+  "depth": 461.518
+ },
+ "models/place_삼성본관일대간판.glb": {
+  "file": "img/skyview/place_삼성본관일대간판.webp",
+  "hash": "06eb2c5553",
+  "minX": -260.416,
+  "minZ": -188.047,
+  "width": 419.819,
+  "depth": 428.181
  },
  "models/place_삼화페인트.glb": {
   "file": "img/skyview/place_삼화페인트.webp",
