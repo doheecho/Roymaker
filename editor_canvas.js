@@ -835,7 +835,12 @@ export function createEditorCanvas(cfg) {
       }
     }
 
-    if (naverCoverIdx >= 0) {
+    if (st.tileBg) { // 브이월드 타일(vworld_bg.js) — 예전 지도 그림은 밑에 깔지 않는다
+      ctx.save();
+      ctx.globalAlpha = naverOp;
+      st.tileBg.draw(ctx, [vx0, vy0, vx1, vy1], zoom * dpr);
+      ctx.restore();
+    } else if (naverCoverIdx >= 0) {
       const L = st.naverBgLayers[naverCoverIdx];
       const im = loadImageImmediate(L.url);
       if (im) {
