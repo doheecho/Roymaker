@@ -150,11 +150,7 @@ if not ONLY or 'danji' in ONLY:
     for a, z in ((-5.2, 1), (2.8, 1), (-5.2, 4), (3, 4.2)): quad('twin1', *[f(a + u, -5.55, y + z + v) for u, v in ((1.4, 0), (0, 0), (0, 1.5), (1.4, 1.5))], ((0, 1), (1, 1), (1, 0), (0, 0)))
     for b in (8, 12, 16, 20): quad('twin1', *[f(6.05, b + u, y + 1 + v) for u, v in ((1.6, 0), (0, 0), (0, 1.5), (1.6, 1.5))], ((0, 1), (1, 1), (1, 0), (0, 0)))
     sign('edison', P(1.6, -5.5), P(-3.6, -5.5), y + 3.6, y + 5.5); sign('golfc', P(6.5, 5.6), P(6.5, -.6), y + 4.7, y + 6.3); sign('remo', P(6.5, 5.6), P(6.5, -.6), y + 2.95, y + 4.65); sign('office', P(6.5, 5), P(6.5, .5), y + 2.2, y + 2.8)
-    # ── 하나아파트(필로티 1층 + 6층) ──
-    c = KK('B', 562, 852); f = Fr(*c, radians(-4)); y = Y(-32.4); a0, a1, b0, b1 = -7.5, 7, -14, 14; box3('maroon', f, a0, a1, b0, b1, y - 1, y + 3.4); box3('aptw', f, a0 + .3, a1, b0, b1, y + 3.4, y + 3.4 + 2.8 * 6, faces='sew'); box3('wall', f, a0 + .3, a1, b0, b1, y + 3.4, y + 20.2, '#fff', 'n'); box3('wall', f, a0 - .3, a1 + .4, b0 - .4, b1 + .4, y + 20.2, y + 20.7, '#fff', 'nsewtb')
-    P = lambda a, b: (f(a, b, 0)[0], f(a, b, 0)[2])
-    for b in (-11, 5): box3('paint', f, a0 - .06, a0, b, b + 6, y, y + 2.6, '#1b1a1a', 'w')
-    sign('hanaapt', P(a0, -4), P(a0, 4), y + 2.2, y + 3.1)
+    # 하나아파트는 tools/make_samsung의 place_하나아파트.glb로 옮겼다(55길을 덮지 않게 다시 만듦)
     # ── 경동유치원 ──
     c = (596.5, 892); f = Fr(*c); y = Y(-14.4); box3('wall', f, -9, 9, -7, 7, y - 1, y + 7, '#fff'); box3('paint', f, -9.5, 9.5, -7.5, 7.5, y + 7, y + 7.4, '#7f8f96', 'nsewtb'); cy = f(-8, 6.5, 0); cyl('paint', cy[0], cy[2], y - 1, y + 9.4, 3.6, n=8, col='#dcc45e'); cyl('paint', cy[0], cy[2], y + 3, y + 8.4, 3.66, n=8, col='#4a5c66', cap=False); cyl('paint', cy[0], cy[2], y + 9.4, y + 10, 4, n=8, col='#a88a4a'); q = f(9.5, 5, 0); cyl('paint', q[0], q[2], y - 1, y + 5.4, 3, n=10, col='#6f98a6')
     P = lambda a, b: (f(a, b, 0)[0], f(a, b, 0)[2])
