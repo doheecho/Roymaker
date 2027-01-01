@@ -36,7 +36,7 @@ const sfY = (x, z, y, w) => { const q = srW(x, z); if (q > 0) y = srY(x, z, y, q
 const sfRegion = (x, z) => (sfW(x, z) <= 0.02 || INNER.some((t) => t.inside(x, z)) ? null : -30000 - Math.round((sfO(x, z) + 60) / 0.6));
 
 ''')
-        for a_, b_ in (('?? srRegion(x, z)', '?? sfRegion(x, z) ?? srRegion(x, z)'), ('SR_BOX].filter', 'SR_BOX, SF_BOX].filter')): assert h.count(a_) == 1, (a_, h.count(a_)); h = h.replace(a_, b_)
+        for a_, b_ in (('?? srRegion(x, z)', '?? sfRegion(x, z) ?? srRegion(x, z)'), ('_BOX].filter', '_BOX, SF_BOX].filter')): assert h.count(a_) == 1, (a_, h.count(a_)); h = h.replace(a_, b_)
         i = h.index('export function hanjinWeight'); e = h.index('srW(x, z)', i); h = h[:e] + 'sfW(x, z), ' + h[e:]
         ins('  const sr = srW(x, z);\n  if (sr > 0) return srY(x, z, outerBaseY', '  const sf = sfW(x, z);\n  if (sf > 0) return sfY(x, z, outerBaseY(x, z, base), sf);\n'); ins('  const sr = srW(x, z);\n  if (sr > 0) return srY(x, z, groundBaseY', '  const sf = sfW(x, z);\n  if (sf > 0) return sfY(x, z, groundBaseY(x, z, base), sf) - (INNER.some((q) => q.outline(x, z)) ? 0.1 : 0);\n')
     h = re.sub(r'(sforest_ground_data\.js\?v=)\w+', r'\g<1>' + VER, h); open(ROOT + 'hanjin_ground.js', 'w', encoding='utf8', newline='').write(h)
