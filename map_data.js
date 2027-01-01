@@ -243,8 +243,8 @@ export const PLACES = [
   { id: 460, name: "", floors: 1, type: "버스정류장", x: -1293.8, z: 1846.9, model: "models/asset_버스정류장.glb", rotationDeg: 29.3, stopId: "04162" },
   { id: 461, name: "", floors: 1, type: "버스정류장", x: -1783.7, z: 2363.1, model: "models/asset_버스정류장.glb", rotationDeg: -89.4, stopId: "04169" },
   { id: 462, name: "", floors: 1, type: "버스정류장", x: -1813.7, z: 2363.4, model: "models/asset_버스정류장.glb", rotationDeg: 90.6, stopId: "04170" },
-  { id: 463, name: "", floors: 1, type: "버스정류장", x: -1590.3, z: 2952.7, model: "models/asset_버스정류장.glb", rotationDeg: -91.4, stopId: "03211" },
-  { id: 464, name: "", floors: 1, type: "버스정류장", x: -1621.2, z: 2937.9, model: "models/asset_버스정류장.glb", rotationDeg: 88.6, stopId: "03210" },
+  { id: 463, name: "", floors: 1, type: "버스정류장", x: -1584.7, z: 2952.4, model: "models/asset_버스정류장.glb", rotationDeg: -86.8, stopId: "03211" },
+  { id: 464, name: "", floors: 1, type: "버스정류장", x: -1616.8, z: 2937.2, model: "models/asset_버스정류장.glb", rotationDeg: 99.2, stopId: "03210" },
   { id: 465, name: "", floors: 1, type: "버스정류장", x: -2134.3, z: 3604, model: "models/asset_버스정류장.glb", rotationDeg: -150.3, stopId: "03213" },
   { id: 466, name: "", floors: 1, type: "버스정류장", x: -2149.2, z: 3577.9, model: "models/asset_버스정류장.glb", rotationDeg: 29.7, stopId: "03212" },
   { id: 467, name: "", floors: 1, type: "버스정류장", x: -2190.5, z: 3773.1, model: "models/asset_버스정류장.glb", rotationDeg: -58.5, stopId: "03166" },
@@ -888,8 +888,8 @@ export const PLACES = [
   { id: 1588, name: "", floors: 1, type: "버스정류장", x: -5938.9, z: 6366, model: "models/asset_버스정류장.glb", rotationDeg: -176, stopId: "03734" },
   { id: 1589, name: "", floors: 1, type: "버스정류장", x: -6249.5, z: 6262.8, model: "models/asset_버스정류장.glb", rotationDeg: -26, stopId: "03735" },
   { id: 1590, name: "", floors: 1, type: "버스정류장", x: -2395.3, z: 4055.6, model: "models/asset_버스정류장.glb", rotationDeg: 92.5, stopId: "03736" },
-  { id: 1591, name: "", floors: 1, type: "버스정류장", x: -1779.2, z: 3342.2, model: "models/asset_버스정류장.glb", rotationDeg: -114.9, stopId: "03748" },
-  { id: 1592, name: "", floors: 1, type: "버스정류장", x: -1754.2, z: 3173.4, model: "models/asset_버스정류장.glb", rotationDeg: 60.3, stopId: "03749" },
+  { id: 1591, name: "", floors: 1, type: "버스정류장", x: -1784.5, z: 3339.1, model: "models/asset_버스정류장.glb", rotationDeg: -120.1, stopId: "03748" },
+  { id: 1592, name: "", floors: 1, type: "버스정류장", x: -1759.5, z: 3171.2, model: "models/asset_버스정류장.glb", rotationDeg: 67.4, stopId: "03749" },
   { id: 1593, name: "", floors: 1, type: "버스정류장", x: -2285.1, z: 4143, model: "models/asset_버스정류장.glb", rotationDeg: -108.5, stopId: "03750" },
   { id: 1594, name: "", floors: 1, type: "버스정류장", x: -2144.6, z: 3609.8, model: "models/asset_버스정류장.glb", rotationDeg: -150.4, stopId: "03751" },
   { id: 1595, name: "", floors: 1, type: "버스정류장", x: -2137.6, z: 3571.3, model: "models/asset_버스정류장.glb", rotationDeg: 29.6, stopId: "03752" },
@@ -2732,6 +2732,56 @@ export const PLACES = [
   { id: 7684, name: "사파이어빌라", floors: 2, type: "숙박", x: 12078, z: -752 }, // [워커힐] 이름표만
   { id: 7685, name: "펄빌라", floors: 2, type: "숙박", x: 12061, z: -656 }, // [워커힐] 이름표만
   { id: 7686, name: "그랜드 워커힐 포레스트파크", floors: 1, type: "공원", x: 11795, z: -600 }, // [워커힐] 이름표만
+  { id: 5160, name: "한남더힐 단지", floors: 1, type: "기타", x: -1997.1, z: 3029.2, y: 5.06, noLabel: true, model: "models/place_한남더힐단지.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", ver: "20270334a" }, // [한남더힐]
+  { id: 5161, name: "한남더힐 숲", floors: 1, type: "기타", x: -1997.1, z: 3029.2, y: 5.06, noLabel: true, model: "models/place_한남더힐숲.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", ver: "20270334a" }, // [한남더힐]
+  { id: 5162, name: "한남더힐 간판", floors: 1, type: "기타", x: -1997.1, z: 3029.2, y: 5.06, noLabel: true, model: "models/place_한남더힐간판.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", ver: "20270334a" }, // [한남더힐]
+  { id: 5163, name: "더줌아트센터", floors: 4, type: "기타", x: -2363.9, z: 3245.1, y: 0.6, texShare: "thehill", model: "models/place_더줌아트센터.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", ver: "20270334a" }, // [한남더힐]
+  { id: 5164, name: "말레이시아대사관", floors: 1, type: "기타", x: -1997.1, z: 3029.2, y: 5.06, noLabel: true, texShare: "thehill", model: "models/place_말레이시아대사관.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", ver: "20270334a" }, // [한남더힐]
+  { id: 5165, name: "리플레이스한남", floors: 1, type: "기타", x: -1997.1, z: 3029.2, y: 5.06, noLabel: true, texShare: "thehill", model: "models/place_리플레이스한남.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", ver: "20270334a" }, // [한남더힐]
+  { id: 5166, name: "독서당로상가", floors: 1, type: "기타", x: -1997.1, z: 3029.2, y: 5.06, noLabel: true, texShare: "thehill", model: "models/place_독서당로상가.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", ver: "20270334a" }, // [한남더힐]
+  { id: 5167, name: "서울독일학교", floors: 1, type: "기타", x: -1997.1, z: 3029.2, y: 5.06, noLabel: true, texShare: "thehill", model: "models/place_서울독일학교.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", ver: "20270334a" }, // [한남더힐]
+  { id: 5168, name: "코트빌라", floors: 1, type: "기타", x: -1997.1, z: 3029.2, y: 5.06, noLabel: true, texShare: "thehill", model: "models/place_코트빌라.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", ver: "20270334a" }, // [한남더힐]
+  { id: 5169, name: "독서당로35길", floors: 1, type: "기타", x: -1997.1, z: 3029.2, y: 5.06, noLabel: true, texShare: "thehill", model: "models/place_독서당로35길.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", ver: "20270334a" }, // [한남더힐]
+  { id: 5201, name: "한남더힐 101동", floors: 6, type: "아파트", x: -2327.7, z: 3192.3, y: 0.62, texShare: "thehill", model: "models/place_한남더힐101동.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", ver: "20270334a" }, // [한남더힐]
+  { id: 5202, name: "한남더힐 102동", floors: 6, type: "아파트", x: -2199.1, z: 3128, y: 3.24, texShare: "thehill", model: "models/place_한남더힐102동.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", ver: "20270334a" }, // [한남더힐]
+  { id: 5203, name: "한남더힐 103동", floors: 3, type: "아파트", x: -2144.3, z: 3047.6, y: 0.62, texShare: "thehill", model: "models/place_한남더힐103동.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", ver: "20270334a" }, // [한남더힐]
+  { id: 5204, name: "한남더힐 104동", floors: 3, type: "아파트", x: -2059.5, z: 3040.2, y: 0.67, texShare: "thehill", model: "models/place_한남더힐104동.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", ver: "20270334a" }, // [한남더힐]
+  { id: 5205, name: "한남더힐 105동", floors: 4, type: "아파트", x: -2124.9, z: 2970.2, y: 0.62, texShare: "thehill", model: "models/place_한남더힐105동.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", ver: "20270334a" }, // [한남더힐]
+  { id: 5206, name: "한남더힐 106동", floors: 3, type: "아파트", x: -2081.2, z: 2903.3, y: 0.62, texShare: "thehill", model: "models/place_한남더힐106동.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", ver: "20270334a" }, // [한남더힐]
+  { id: 5207, name: "한남더힐 107동", floors: 3, type: "아파트", x: -2004.2, z: 2933.1, y: 0.62, texShare: "thehill", model: "models/place_한남더힐107동.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", ver: "20270334a" }, // [한남더힐]
+  { id: 5208, name: "한남더힐 108동", floors: 4, type: "아파트", x: -2079.2, z: 2805.3, y: 0.62, texShare: "thehill", model: "models/place_한남더힐108동.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", ver: "20270334a" }, // [한남더힐]
+  { id: 5209, name: "한남더힐 109동", floors: 4, type: "아파트", x: -2007.2, z: 2852.2, y: 0.62, texShare: "thehill", model: "models/place_한남더힐109동.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", ver: "20270334a" }, // [한남더힐]
+  { id: 5210, name: "한남더힐 110동", floors: 3, type: "아파트", x: -1970.7, z: 2810.7, y: 0.62, texShare: "thehill", model: "models/place_한남더힐110동.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", ver: "20270334a" }, // [한남더힐]
+  { id: 5211, name: "한남더힐 111동", floors: 3, type: "아파트", x: -1910.6, z: 2867.9, y: 0.62, texShare: "thehill", model: "models/place_한남더힐111동.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", ver: "20270334a" }, // [한남더힐]
+  { id: 5212, name: "한남더힐 112동", floors: 4, type: "아파트", x: -1905.7, z: 2743.2, y: 0.62, texShare: "thehill", model: "models/place_한남더힐112동.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", ver: "20270334a" }, // [한남더힐]
+  { id: 5213, name: "한남더힐 113동", floors: 4, type: "아파트", x: -1860.8, z: 2807.5, y: 0.62, texShare: "thehill", model: "models/place_한남더힐113동.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", ver: "20270334a" }, // [한남더힐]
+  { id: 5214, name: "한남더힐 114동", floors: 6, type: "아파트", x: -1871.2, z: 2931.1, y: 0.62, texShare: "thehill", model: "models/place_한남더힐114동.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", ver: "20270334a" }, // [한남더힐]
+  { id: 5215, name: "한남더힐 115동", floors: 7, type: "아파트", x: -1765.8, z: 2884.5, y: 0.62, texShare: "thehill", model: "models/place_한남더힐115동.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", ver: "20270334a" }, // [한남더힐]
+  { id: 5216, name: "한남더힐 116동", floors: 7, type: "아파트", x: -1820.9, z: 2971.5, y: 0.67, texShare: "thehill", model: "models/place_한남더힐116동.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", ver: "20270334a" }, // [한남더힐]
+  { id: 5217, name: "한남더힐 117동", floors: 6, type: "아파트", x: -1848.3, z: 3041.9, y: 0.62, texShare: "thehill", model: "models/place_한남더힐117동.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", ver: "20270334a" }, // [한남더힐]
+  { id: 5218, name: "한남더힐 118동", floors: 7, type: "아파트", x: -1846.5, z: 3119.1, y: 0.67, texShare: "thehill", model: "models/place_한남더힐118동.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", ver: "20270334a" }, // [한남더힐]
+  { id: 5219, name: "한남더힐 119동", floors: 6, type: "아파트", x: -1820.5, z: 3187.3, y: 0.67, texShare: "thehill", model: "models/place_한남더힐119동.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", ver: "20270334a" }, // [한남더힐]
+  { id: 5220, name: "한남더힐 120동", floors: 10, type: "아파트", x: -1970.2, z: 3014.9, y: 0.62, texShare: "thehill", model: "models/place_한남더힐120동.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", ver: "20270334a" }, // [한남더힐]
+  { id: 5221, name: "한남더힐 121동", floors: 11, type: "아파트", x: -1954.1, z: 3082.2, y: 0.62, texShare: "thehill", model: "models/place_한남더힐121동.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", ver: "20270334a" }, // [한남더힐]
+  { id: 5222, name: "한남더힐 122동", floors: 12, type: "아파트", x: -1935.9, z: 3157.4, y: 0.62, texShare: "thehill", model: "models/place_한남더힐122동.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", ver: "20270334a" }, // [한남더힐]
+  { id: 5223, name: "한남더힐 123동", floors: 11, type: "아파트", x: -1927.1, z: 3224.2, y: 0.62, texShare: "thehill", model: "models/place_한남더힐123동.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", ver: "20270334a" }, // [한남더힐]
+  { id: 5224, name: "한남더힐 124동", floors: 12, type: "아파트", x: -2008.3, z: 3163.3, y: 0.62, texShare: "thehill", model: "models/place_한남더힐124동.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", ver: "20270334a" }, // [한남더힐]
+  { id: 5225, name: "한남더힐 125동", floors: 10, type: "아파트", x: -1995.7, z: 3243.8, y: 0.62, texShare: "thehill", model: "models/place_한남더힐125동.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", ver: "20270334a" }, // [한남더힐]
+  { id: 5226, name: "한남더힐 126동", floors: 12, type: "아파트", x: -2082, z: 3157.9, y: 0.62, texShare: "thehill", model: "models/place_한남더힐126동.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", ver: "20270334a" }, // [한남더힐]
+  { id: 5227, name: "한남더힐 127동", floors: 10, type: "아파트", x: -2077.7, z: 3239.9, y: 0.62, texShare: "thehill", model: "models/place_한남더힐127동.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", ver: "20270334a" }, // [한남더힐]
+  { id: 5228, name: "한남더힐 128동", floors: 11, type: "아파트", x: -2155.8, z: 3189.6, y: 0.62, texShare: "thehill", model: "models/place_한남더힐128동.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", ver: "20270334a" }, // [한남더힐]
+  { id: 5229, name: "한남더힐 129동", floors: 9, type: "아파트", x: -2147.3, z: 3264.5, y: 0.62, texShare: "thehill", model: "models/place_한남더힐129동.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", ver: "20270334a" }, // [한남더힐]
+  { id: 5230, name: "한남더힐 130동", floors: 5, type: "아파트", x: -2228.3, z: 3240.1, y: 0.67, texShare: "thehill", model: "models/place_한남더힐130동.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", ver: "20270334a" }, // [한남더힐]
+  { id: 5231, name: "한남더힐 131동", floors: 5, type: "아파트", x: -2299.4, z: 3282.3, y: 0.72, texShare: "thehill", model: "models/place_한남더힐131동.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", ver: "20270334a" }, // [한남더힐]
+  { id: 5232, name: "한남더힐 132동", floors: 6, type: "아파트", x: -2232.3, z: 3315, y: 0.67, texShare: "thehill", model: "models/place_한남더힐132동.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", ver: "20270334a" }, // [한남더힐]
+  { id: 5170, name: "말레이시아대사관", floors: 3, type: "기타", x: -1655.8, z: 2904.3 }, // [한남더힐] 이름표만
+  { id: 5171, name: "리플레이스 한남", floors: 3, type: "기타", x: -1744.1, z: 3022.6 }, // [한남더힐] 이름표만
+  { id: 5172, name: "갤러리그라페", floors: 4, type: "기타", x: -1651.8, z: 2995.8 }, // [한남더힐] 이름표만
+  { id: 5173, name: "서울독일학교", floors: 3, type: "기타", x: -1692, z: 2985.3 }, // [한남더힐] 이름표만
+  { id: 5174, name: "코트빌라", floors: 3, type: "기타", x: -1796.5, z: 2691.1 }, // [한남더힐] 이름표만
+  { id: 5175, name: "윌로뜨 다이닝룸", floors: 3, type: "기타", x: -1735.9, z: 2809.6 }, // [한남더힐] 이름표만
+  { id: 5176, name: "카펠라", floors: 4, type: "기타", x: -1694.5, z: 2804.2 }, // [한남더힐] 이름표만
+  { id: 5177, name: "찰리스 빅레드하우스", floors: 2, type: "기타", x: -1803.5, z: 2826.2 }, // [한남더힐] 이름표만
 ];
 
 // 2026-11-21 갱신: 금호파크힐스 단지 주변(위 네 상수로 폭을 정하던 구간 중 old raw 기준
@@ -2944,9 +2994,6 @@ export const ROAD_SEGMENTS = [
   { a: [-1473.9, 1940.3], b: [-1683.8, 2111.6], width: 25, curve: [-1585.9, 1988.9], sidewalk: 10 },
   { a: [-1683.8, 2111.6], b: [-1796, 2396.7], width: 25, curve: [-1816.8, 2249.3], sidewalk: 10 },
   { a: [-1796, 2396.7], b: [-1764.8, 2478.3], width: 25, sidewalk: 10 },
-  { a: [-1764.8, 2478.3], b: [-1696.6, 2656.2], width: 25, sidewalk: 10 },
-  { a: [-1696.6, 2656.2], b: [-1623.7, 2846.7], width: 25, sidewalk: 10 },
-  { a: [-1700.5, 3129.1], b: [-1623.7, 2846.7], width: 25, curve: [-1562.7, 3011.4], sidewalk: 10 },
   { a: [1445.3, 155.9], b: [1522.3, 516], width: 30, sidewalk: 4, elevB: 15.1, railGap: "R:382.4-388.2" },
   { a: [1445.3, 155.9], b: [1400, 222], width: 10, curve: [1385, 181], sidewalk: 3 },
   { a: [1400, 222], b: [1437.5, 375], width: 10, sidewalk: 3 },
@@ -2961,12 +3008,9 @@ export const ROAD_SEGMENTS = [
   { a: [861.6, 4565.3], b: [1324.9, 4405.3], width: 25, curve: [974.1, 4441], sidewalk: 10 },
   { a: [-1672.8, 4580.6], b: [-1765.3, 4456.2], width: 73, lanes: 12, bridge: true, elevA: 27.3, elevB: 29.1, noWall: "LR", girder: "green" },
   { a: [-1765.3, 4456.2], b: [-1822, 4380], width: 73, lanes: 12, bridge: true, elevA: 29.1, elevB: 23.8, girder: "green" },
-  { a: [-1700.5, 3129.1], b: [-1776.6, 3297.3], width: 25, curve: [-1772.8, 3203.4], sidewalk: 10 },
-  { a: [-1776.6, 3297.3], b: [-1954.6, 3484.4], width: 25, curve: [-1823.7, 3431.4], sidewalk: 10 },
   { a: [-1954.6, 3484.4], b: [-2231.9, 3642.2], width: 25, sidewalk: 10 },
   { a: [-2231.9, 3642.2], b: [-2252.1, 3653.7], width: 25, sidewalk: 10 },
   { a: [-2252.1, 3653.7], b: [-2278, 3668.5], width: 25, sidewalk: 10 },
-  { a: [-2278, 3668.5], b: [-2480.1, 3338.5], width: 35, sidewalk: 15 },
   { a: [-2480.1, 3338.5], b: [-2577.5, 3179.5], width: 35, sidewalk: 15 },
   { a: [-886.2, 5680.9], b: [-725.8, 6229.9], width: 35, sidewalk: 15 },
   { a: [-725.8, 6229.9], b: [-640.3, 6652.4], width: 35, sidewalk: 10 },
@@ -15998,6 +16042,77 @@ export const ROAD_SEGMENTS = [
   { a: [12263.2, 0.6], b: [12176.9, 213.3], width: 22, curve: [12224.5, 108.7], kind: "expressway", oneway: 1, lanes: 4, bridge: true, elevA: 1, elevB: 1, deckA: -38.6, deckB: -38.4, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [워커힐 강변북로]
   { a: [12176.9, 213.3], b: [12154.8, 263.3], width: 22, kind: "expressway", oneway: 1, lanes: 4, bridge: true, elevA: 1, elevB: 1, deckA: -38.4, deckB: -35.5, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [워커힐 강변북로]
   { a: [12154.8, 263.3], b: [12083.7, 422.5], width: 22, kind: "expressway", oneway: 1, lanes: 4, elevA: 1, elevB: 1, deckA: -35.5, deckB: -35.6, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [워커힐 강변북로]
+  { a: [-1764.8, 2478.3], b: [-1739.3, 2553], width: 24, curve: [-1747, 2528], sidewalk: 3, lanes: 4, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [한남더힐] 독서당로
+  { a: [-1739.3, 2553], b: [-1704.9, 2639.8], width: 24, curve: [-1711.7, 2618.5], sidewalk: 3, lanes: 4, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [한남더힐] 독서당로(파낸 길)
+  { a: [-1704.9, 2639.8], b: [-1691.4, 2684], width: 24, curve: [-1698.2, 2661.1], sidewalk: 3, lanes: 4, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [한남더힐] 독서당로(파낸 길)
+  { a: [-1691.4, 2684], b: [-1678.2, 2728.2], width: 24, curve: [-1684.7, 2706.9], sidewalk: 3, lanes: 4, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [한남더힐] 독서당로(파낸 길)
+  { a: [-1678.2, 2728.2], b: [-1664.9, 2769.8], width: 24, curve: [-1671.7, 2749.5], sidewalk: 3, lanes: 4, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [한남더힐] 독서당로(파낸 길)
+  { a: [-1664.9, 2769.8], b: [-1645.2, 2827.5], width: 24, curve: [-1658.2, 2790.1], sidewalk: 3, lanes: 4, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [한남더힐] 독서당로(파낸 길)
+  { a: [-1645.2, 2827.5], b: [-1623.8, 2874.5], width: 24, curve: [-1631.1, 2860.3], sidewalk: 6, lanes: 4, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [한남더힐] 독서당로
+  { a: [-1623.8, 2874.5], b: [-1610.3, 2904.4], width: 24, curve: [-1616.6, 2888.8], sidewalk: 6, lanes: 4, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [한남더힐] 독서당로
+  { a: [-1610.3, 2904.4], b: [-1601.7, 2935.6], width: 24, curve: [-1604.1, 2920], sidewalk: 6, lanes: 4, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [한남더힐] 독서당로
+  { a: [-1601.7, 2935.6], b: [-1599.7, 2965.5], width: 24, curve: [-1599.4, 2951.2], sidewalk: 6, lanes: 4, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [한남더힐] 독서당로
+  { a: [-1599.7, 2965.5], b: [-1602.3, 2990.2], width: 24, curve: [-1599.9, 2979.8], sidewalk: 6, lanes: 4, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [한남더힐] 독서당로
+  { a: [-1602.3, 2990.2], b: [-1607.5, 3012.8], width: 24, curve: [-1604.6, 3000.6], sidewalk: 6, lanes: 4, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [한남더힐] 독서당로
+  { a: [-1607.5, 3012.8], b: [-1617.1, 3036.5], width: 24, curve: [-1610.3, 3025.1], sidewalk: 6, lanes: 4, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [한남더힐] 독서당로
+  { a: [-1617.1, 3036.5], b: [-1633.7, 3059.9], width: 24, curve: [-1623.8, 3047.9], sidewalk: 6, lanes: 4, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [한남더힐] 독서당로
+  { a: [-1633.7, 3059.9], b: [-1655.6, 3083.8], width: 24, curve: [-1643.6, 3071.9], sidewalk: 6, lanes: 4, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [한남더힐] 독서당로
+  { a: [-1655.6, 3083.8], b: [-1679.5, 3106.7], width: 24, curve: [-1667.5, 3095.8], sidewalk: 6, lanes: 4, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [한남더힐] 독서당로
+  { a: [-1679.5, 3106.7], b: [-1720.5, 3144.6], width: 24, curve: [-1691.4, 3117.6], sidewalk: 6, lanes: 4, swStyle: "twotone", crosswalkA: false, signalA: false }, // [한남더힐] 독서당로
+  { a: [-1720.5, 3144.6], b: [-1745, 3175.8], width: 24, curve: [-1739.3, 3162.3], sidewalk: 6.5, lanes: 4, swStyle: "twotone", crosswalkB: false, signalB: false }, // [한남더힐] 독서당로
+  { a: [-1745, 3175.8], b: [-1754.1, 3202.9], width: 24, curve: [-1750.7, 3189.3], sidewalk: 6.5, lanes: 4, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [한남더힐] 독서당로
+  { a: [-1754.1, 3202.9], b: [-1763.7, 3247.6], width: 24, curve: [-1757.5, 3216.4], sidewalk: 6.5, lanes: 4, swStyle: "twotone", crosswalkA: false, signalA: false, signalB: false }, // [한남더힐] 독서당로
+  { a: [-1763.7, 3247.6], b: [-1780.8, 3299.6], width: 25, curve: [-1772.5, 3282.9], sidewalk: 7, lanes: 4, swStyle: "twotone", signalA: false, crosswalkB: false, signalB: false }, // [한남더힐] 독서당로
+  { a: [-1780.8, 3299.6], b: [-1799.6, 3333.9], width: 25, curve: [-1789.2, 3316.2], sidewalk: 7, lanes: 4, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [한남더힐] 독서당로
+  { a: [-1799.6, 3333.9], b: [-1823.7, 3368.7], width: 25, curve: [-1810, 3351.6], sidewalk: 7, lanes: 4, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [한남더힐] 독서당로
+  { a: [-1823.7, 3368.7], b: [-1853.9, 3405.1], width: 25, curve: [-1837.5, 3385.9], sidewalk: 7, lanes: 4, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [한남더힐] 독서당로
+  { a: [-1853.9, 3405.1], b: [-1889.5, 3439.9], width: 25, curve: [-1870.3, 3424.3], sidewalk: 7, lanes: 4, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [한남더힐] 독서당로
+  { a: [-1889.5, 3439.9], b: [-1954.6, 3484.4], width: 25, curve: [-1908.7, 3455.5], sidewalk: 7, lanes: 4, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [한남더힐] 독서당로
+  { a: [-1720.5, 3144.6], b: [-1743.7, 3119.2], width: 12.6, curve: [-1738.2, 3127], sidewalk: 3.2, lanes: 2, swStyle: "twotone", crosswalkB: false, signalB: false }, // [한남더힐] 독서당로29길
+  { a: [-1743.7, 3119.2], b: [-1754.1, 3102.8], width: 12.6, curve: [-1749.1, 3111.4], sidewalk: 3.2, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [한남더힐] 독서당로29길
+  { a: [-1754.1, 3102.8], b: [-1763.4, 3085.1], width: 12.6, curve: [-1759, 3094.2], sidewalk: 3.2, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [한남더힐] 독서당로29길
+  { a: [-1763.4, 3085.1], b: [-1771.2, 3068.7], width: 12.6, curve: [-1767.9, 3076], sidewalk: 3.2, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [한남더힐] 독서당로29길
+  { a: [-1771.2, 3068.7], b: [-1776.7, 3051.1], width: 12.6, curve: [-1774.6, 3061.5], sidewalk: 3.2, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [한남더힐] 독서당로29길
+  { a: [-1776.7, 3051.1], b: [-1779.5, 3028.7], width: 12.6, curve: [-1778.8, 3040.7], sidewalk: 3.2, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [한남더힐] 독서당로29길
+  { a: [-1779.5, 3028.7], b: [-1778, 3006.9], width: 12.6, curve: [-1780.3, 3016.7], sidewalk: 3.2, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [한남더힐] 독서당로29길
+  { a: [-1778, 3006.9], b: [-1769.9, 2989.2], width: 12.6, curve: [-1775.7, 2997], sidewalk: 3.2, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [한남더힐] 독서당로29길
+  { a: [-1769.9, 2989.2], b: [-1757.7, 2975.2], width: 12.6, curve: [-1764.2, 2981.4], sidewalk: 3.2, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [한남더힐] 독서당로29길
+  { a: [-1757.7, 2975.2], b: [-1746.3, 2958.8], width: 12.6, curve: [-1751.2, 2968.9], sidewalk: 3.2, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [한남더힐] 독서당로29길
+  { a: [-1746.3, 2958.8], b: [-1736.7, 2939], width: 12.6, curve: [-1741.3, 2948.6], sidewalk: 3.2, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [한남더힐] 독서당로29길
+  { a: [-1736.7, 2939], b: [-1721.1, 2919.5], width: 12.6, curve: [-1732, 2929.4], sidewalk: 3.2, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [한남더힐] 독서당로29길
+  { a: [-1721.1, 2919.5], b: [-1701.8, 2900.3], width: 12.6, curve: [-1710.1, 2909.6], sidewalk: 3.2, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [한남더힐] 독서당로29길
+  { a: [-1701.8, 2900.3], b: [-1691.4, 2882.1], width: 12.6, curve: [-1693.5, 2890.9], sidewalk: 3.2, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [한남더힐] 독서당로29길
+  { a: [-1691.4, 2882.1], b: [-1689.3, 2865.5], width: 12.6, curve: [-1689.3, 2873.2], sidewalk: 3.2, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [한남더힐] 독서당로29길
+  { a: [-1689.3, 2865.5], b: [-1685.2, 2842.1], width: 12.6, curve: [-1689.3, 2857.7], sidewalk: 3.2, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [한남더힐] 독서당로29길
+  { a: [-1645.2, 2827.5], b: [-1661.3, 2836.3], width: 14, curve: [-1654, 2833.7], sidewalk: 3.2, lanes: 2, swStyle: "twotone", signalA: false, crosswalkB: false, signalB: false }, // [한남더힐] 한남더힐 후문 앞길
+  { a: [-1661.3, 2836.3], b: [-1685.2, 2842.1], width: 14, curve: [-1668.6, 2838.9], sidewalk: 3.2, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [한남더힐] 한남더힐 후문 앞길
+  { a: [-2480.1, 3338.5], b: [-2420.8, 3328.2], width: 15, curve: [-2439, 3340.1], sidewalk: 4.2, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [한남더힐] 한남더힐 서문 앞길
+  { a: [-2420.8, 3328.2], b: [-2368.3, 3294.9], width: 15, curve: [-2402.7, 3316.2], sidewalk: 4.2, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [한남더힐] 한남더힐 서문 앞길
+  { a: [-1763.7, 3247.6], b: [-1797, 3259], width: 11, curve: [-1784, 3255.9], sidewalk: 3.4, lanes: 2, swStyle: "twotone", signalA: false, crosswalkB: false, signalB: false }, // [한남더힐] 한남대로20길
+  { a: [-1797, 3259], b: [-1830.8, 3265.5], width: 11, curve: [-1810, 3262.1], sidewalk: 3.4, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [한남더힐] 한남대로20길
+  { a: [-1830.8, 3265.5], b: [-1872.4, 3270.2], width: 11, curve: [-1851.6, 3268.9], sidewalk: 3.4, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [한남더힐] 한남대로20길
+  { a: [-1872.4, 3270.2], b: [-1911.3, 3273.1], width: 11, curve: [-1893.1, 3271.5], sidewalk: 3.4, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [한남더힐] 한남대로20길
+  { a: [-1911.3, 3273.1], b: [-1942, 3278.8], width: 11, curve: [-1929.5, 3274.6], sidewalk: 3.4, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [한남더힐] 한남대로20길
+  { a: [-1942, 3278.8], b: [-1965.4, 3291.8], width: 11, curve: [-1954.5, 3282.9], sidewalk: 3.4, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [한남더힐] 한남대로20길
+  { a: [-1965.4, 3291.8], b: [-1986.2, 3314.1], width: 11, curve: [-1976.3, 3300.6], sidewalk: 3.4, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [한남더힐] 한남대로20길
+  { a: [-1986.2, 3314.1], b: [-2007.5, 3335.4], width: 11, curve: [-1996.1, 3327.6], sidewalk: 3.4, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [한남더힐] 한남대로20길
+  { a: [-2007.5, 3335.4], b: [-2032.5, 3338.6], width: 11, curve: [-2019, 3343.2], sidewalk: 3.4, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [한남더힐] 한남대로20길
+  { a: [-2032.5, 3338.6], b: [-2063.2, 3318.3], width: 11, curve: [-2046, 3333.9], sidewalk: 3.4, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [한남더힐] 한남대로20길
+  { a: [-2063.2, 3318.3], b: [-2093.3, 3298.5], width: 11, curve: [-2080.3, 3302.7], sidewalk: 3.4, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [한남더힐] 한남대로20길
+  { a: [-2093.3, 3298.5], b: [-2119.3, 3298.5], width: 11, curve: [-2106.3, 3294.4], sidewalk: 3.4, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [한남더힐] 한남대로20길
+  { a: [-2119.3, 3298.5], b: [-2147.9, 3317.8], width: 11, curve: [-2132.3, 3302.7], sidewalk: 3.4, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [한남더힐] 한남대로20길
+  { a: [-2147.9, 3317.8], b: [-2179.1, 3344.3], width: 11, curve: [-2163.5, 3332.8], sidewalk: 3.4, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [한남더힐] 한남대로20길
+  { a: [-2179.1, 3344.3], b: [-2215.5, 3364.6], width: 11, curve: [-2194.7, 3355.7], sidewalk: 3.4, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [한남더힐] 한남대로20길
+  { a: [-2215.5, 3364.6], b: [-2262.3, 3383.3], width: 11, curve: [-2236.3, 3373.4], sidewalk: 3.4, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [한남더힐] 한남대로20길
+  { a: [-2262.3, 3383.3], b: [-2316.9, 3405.6], width: 11, curve: [-2288.3, 3393.2], sidewalk: 3.4, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [한남더힐] 한남대로20길
+  { a: [-2316.9, 3405.6], b: [-2358.7, 3427.1], width: 11, curve: [-2345.5, 3418.1], sidewalk: 3.4, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [한남더힐] 한남대로20길
+  { a: [-2358.7, 3427.1], b: [-2397, 3474.2], width: 11, curve: [-2372, 3436], sidewalk: 3.4, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [한남더힐] 한남대로20길
+  { a: [-2278, 3668.5], b: [-2397, 3474.2], width: 35, sidewalk: 15 }, // [한남더힐] 한남대로(한남대로20길 마디에서 나눔)
+  { a: [-2397, 3474.2], b: [-2480.1, 3338.5], width: 35, sidewalk: 15 }, // [한남더힐] 한남대로(한남대로20길 마디에서 나눔)
+  { a: [-2368.3, 3294.9], b: [-2359.7, 3285.9], width: 13, sidewalk: 0, townGate: true }, // [한남더힐] 서문
+  { a: [-1776.7, 3051.1], b: [-1787, 3052.1], width: 15, sidewalk: 0, townGate: true }, // [한남더힐] 정문
+  { a: [-1685.2, 2842.1], b: [-1696.6, 2843.3], width: 12, sidewalk: 0, townGate: true }, // [한남더힐] 후문
+  { a: [-1739.3, 2553], b: [-1743.9, 2586], width: 9, sidewalk: 0, townGate: true }, // [한남더힐] 독서당로 옆 윗길 북쪽
 ];
 
 // ── 가로수(TREES) ──
@@ -16062,6 +16177,7 @@ export const PARKS = [
   { id: 7312, name: "응봉근린공원", noPaint: true, pts: [[-934, 200], [-922.1, 171.8], [-936, 148.1], [-951.8, 141.1], [-966.5, 199.8], [-902.5, 258.9], [-902.2, 257.4], [-925, 230]] }, // [금호산]
   { id: 5016, name: "효창공원", noPaint: true, pts: [[-9101.6, 1656.2], [-9123.5, 1721.6], [-9136.4, 1765.1], [-9143.8, 1800.2], [-9146, 1827.1], [-9143.5, 1852.6], [-9135.9, 1874.8], [-9123.4, 1895.5], [-9103.8, 1916.1], [-9086.3, 1929.1], [-9067.8, 1938.8], [-9051.5, 1944.1], [-9032.2, 1946.9], [-9009.8, 1945.3], [-8956, 1933.1], [-8927.4, 1929], [-8876.3, 1926.3], [-8809.2, 1927.4], [-8805.9, 1929.5], [-8785.4, 1954.7], [-8742.7, 2011.6], [-8724.2, 2031.6], [-8712.6, 2041.8], [-8685, 2059.2], [-8616, 2093.8], [-8557.6, 2125.4], [-8556, 2124.1], [-8533.5, 2014.4], [-8526.7, 1970.4], [-8520.2, 1905.8], [-8516.2, 1885.9], [-8511.7, 1872.6], [-8505.8, 1867.8], [-8500, 1866.7], [-8468.9, 1854.3], [-8394.4, 1833.3], [-8381.1, 1828.4], [-8366.5, 1821.2], [-8352, 1811], [-8339.8, 1797.5], [-8331.8, 1782], [-8327.5, 1764.1], [-8326.5, 1746.4], [-8327.4, 1730.5], [-8330, 1713.9], [-8334.2, 1699.6], [-8345.7, 1673.8], [-8375.3, 1619.9], [-8391.9, 1586.9], [-8403.8, 1556.2], [-8410.1, 1532.3], [-8412.3, 1507.9], [-8410.4, 1483.6], [-8407.2, 1466.5], [-8391.7, 1406.9], [-8396.5, 1400.9], [-8400.8, 1390.9], [-8478.8, 1364.8], [-8510.1, 1357.4], [-8541.5, 1352.1], [-8613.4, 1346], [-8637.9, 1346.5], [-8668.3, 1349.3], [-8743.1, 1398.9], [-8857.1, 1467.5], [-8893.4, 1488.1], [-8965.8, 1525.7], [-8995.6, 1544.5], [-9037.7, 1577.6], [-9069.8, 1607.7], [-9084.3, 1626.1]] }, // [효창공원]
   { id: 7620, name: "불암산 힐링타운", noPaint: true, noBike: true, pts: [[7465.7, -17370.6], [7451.7, -17370.6], [7450.8, -17369.7], [7452.7, -17187.8], [7534.5, -17187.7], [7598.1, -17160.2], [7735.5, -17150.3], [7807.2, -17156.9], [7884.4, -17150.3], [7956, -17117.2], [8003.1, -17073.1], [8066.2, -17070.9], [8104.7, -17075.3], [8171, -17094.5], [8179, -17122.8], [8159.7, -17154.6], [8104.8, -17154.7], [8071.7, -17138.2], [8016.6, -17147.5], [7983.5, -17183.3], [8001.1, -17233], [7994.6, -17287.8], [7956, -17354.1], [7961.5, -17414.7], [7986.3, -17458.8], [8011, -17530.3], [7994.7, -17571.4], [7928.4, -17585.5], [7851.3, -17604.8], [7807.2, -17646.1], [7757.6, -17698.4], [7672.9, -17697.8], [7672.9, -17694.1], [7677.6, -17689.1], [7680.4, -17683.8], [7682.5, -17674.1], [7682.6, -17540.3], [7673.7, -17540.3], [7672.8, -17539.4], [7672.8, -17463.2], [7641.9, -17461], [7537.3, -17467.6], [7512.4, -17463.3], [7505.3, -17425.7]] }, // [불암산]
+  { id: 5180, name: "매봉산 자락 숲(한남더힐 뒤)", noPaint: true, pts: [[-2399.9, 3164.1], [-2406.8, 3200.9], [-2403.3, 3237.2], [-2392.3, 3237.2], [-2340.3, 3185.2], [-2225.9, 3081.2], [-2194.7, 2998], [-2163.5, 2925.2], [-2137.5, 2821.3], [-2059.5, 2764.1], [-1976.3, 2719.9], [-1851.6, 2670.5], [-1862, 2639.3], [-1926.1, 2666.3], [-1945.1, 2680.9], [-2007.5, 2700.6], [-2146.3, 2785.5], [-2150.5, 2790.1], [-2192.1, 2813.5], [-2235.2, 2904.4], [-2243.6, 2987.6], [-2243.6, 3029.2], [-2254.5, 3057.8], [-2280.5, 3091.6], [-2350.6, 3090.6], [-2373, 3096.7], [-2377.7, 3133.2]] }, // [한남더힐]
 ];
 
 // 길 중간 횡단보도·신호등 — x,z(raw)는 도로 위 자리(가장 가까운 도로에 붙는다), signal: false면 신호등 없이 횡단보도만.
@@ -18232,6 +18348,8 @@ export const FILL_ZONES = [
   { name: "응봉 네 단지", style: "empty", pts: [[639.9, 890.6], [628.2, 882.9], [628.7, 887.8], [646.7, 904.9], [662.5, 908.4], [651.5, 894.4]] }, // [응봉네단지]
   { name: "응봉 네 단지", style: "empty", pts: [[1023.4, 468.1], [1005.2, 443], [955.8, 417.6], [930.7, 427.5], [918.9, 433.6], [908.3, 442], [898, 453.9], [861.8, 512.9], [827.5, 557.3], [804, 602.2], [794.9, 624.8], [789.2, 646.9], [785.4, 668.8], [783.1, 715.3], [783.8, 741.2], [786.3, 763], [789.1, 771], [795.3, 777.8], [810.6, 785.5], [830.8, 793.1], [858, 797.3], [870.7, 789.8], [969.8, 720.1], [995.8, 695], [1026.5, 657.7], [1045.6, 628.7], [1061.2, 600.4], [1109, 494.9], [1110.1, 483], [1190.7, 266], [1209.8, 220.5], [1222.7, 196.8], [1339.9, 21.8], [1318.3, 26], [1276.8, 37.6], [1252, 46.3], [1233.7, 55.4], [1220.3, 65], [1207.2, 77.9], [1191.5, 96.5], [1172.1, 122.2], [1125.3, 194.3], [1092, 240.7], [1082.4, 251.3], [1084.7, 251.6], [1083.7, 294.9], [1045.2, 389.9], [1030.7, 442], [1031.7, 470.7]] }, // [응봉네단지]
   { name: "응봉 네 단지", style: "empty", pts: [[997.2, 79.1], [1010.9, 95.4], [1020.9, 111], [1029.1, 128], [1035.3, 146.3], [1041.1, 176.2], [1050.3, 259.6], [1066.9, 246.4], [1079.2, 234.3], [1118.3, 179.8], [1165.2, 107.9], [1189.8, 76.5], [1211.2, 54.3], [1232.5, 40.1], [1261.1, 28], [1320.5, 11], [1351.1, 6.2], [1382.2, -40.2], [1365.6, -139.8], [1366.4, -151.2], [1317.6, -151.2], [1317.5, -76.8], [1298.8, -76.8], [1267.7, -96.6], [1245.3, -74.5], [1221.9, -56.1], [1194.8, -38.4], [1163.9, -21.2], [1133.7, -11.1], [1112.8, -7.3], [1094.7, -7.1], [1078.1, -2.8], [1062, 3.4], [1041, 15.6], [1023.5, 31.4], [1008.2, 53.3]] }, // [응봉네단지]
+  { name: "한남더힐", style: "empty", pts: [[-2377.7, 3133.2], [-2400.1, 3164.7], [-2406.8, 3200.9], [-2402.6, 3245], [-2381.9, 3269.4], [-2372.3, 3283.2], [-2363.5, 3284.2], [-2357.7, 3289.1], [-2350.7, 3289.2], [-2329.9, 3304.8], [-2322, 3338.5], [-2298.8, 3361.8], [-2269.7, 3376.4], [-2219, 3356.4], [-2196.9, 3345.3], [-2174.3, 3329.3], [-2141, 3300.2], [-2130.4, 3293.5], [-2119.8, 3289.3], [-2103, 3287.6], [-2086.5, 3291.5], [-2071, 3300.4], [-2039.3, 3325.5], [-2028.3, 3330.6], [-2020.1, 3331.2], [-2013.6, 3328.7], [-2004.7, 3321.7], [-1983.4, 3296.6], [-1971.1, 3284.9], [-1959.2, 3276.7], [-1946.8, 3271], [-1919.5, 3265], [-1862.1, 3260.5], [-1835, 3257.1], [-1802.5, 3251.1], [-1783.6, 3245.5], [-1780.6, 3237.8], [-1771, 3194.5], [-1763.7, 3172.6], [-1755.3, 3156.2], [-1740.8, 3137.9], [-1751.4, 3124.8], [-1762.3, 3107.6], [-1782.7, 3065.4], [-1786.9, 3048.5], [-1789, 3029.3], [-1788.8, 3014.3], [-1786.5, 3001.8], [-1778.5, 2984.9], [-1757.9, 2960.1], [-1739.7, 2925.7], [-1711.1, 2896.3], [-1703.1, 2885.9], [-1700, 2876.8], [-1698, 2856.5], [-1693.7, 2836.4], [-1688.2, 2832.3], [-1664, 2826.4], [-1662.7, 2823.2], [-1687.3, 2749.6], [-1720.1, 2641.6], [-1742.2, 2585.2], [-1743.8, 2584.7], [-1744.9, 2585.9], [-1746.5, 2623.7], [-1778.8, 2640.3], [-1810, 2634.1], [-1862, 2639.3], [-1913.9, 2657], [-1945.1, 2680.9], [-2007.5, 2700.6], [-2075.1, 2719.9], [-2111.5, 2747.4], [-2150.5, 2790.1], [-2192.1, 2813.4], [-2220.3, 2831.4], [-2235.2, 2904.5], [-2243.6, 2977.1], [-2243.6, 3029.2], [-2254.5, 3057.8], [-2280.5, 3091.6], [-2350.6, 3090.6], [-2373, 3096.7]] }, // [한남더힐]
+  { name: "말레이시아대사관 블록", style: "empty", pts: [[-1727.1, 3124.1], [-1725, 3124.2], [-1687, 3089.1], [-1655.4, 3057.4], [-1635.1, 3031.4], [-1629.3, 3021.2], [-1625.4, 3010.1], [-1619.4, 2984], [-1618, 2971.8], [-1618, 2953], [-1620.5, 2932.9], [-1629.5, 2905.2], [-1657.4, 2846], [-1677.6, 2851.4], [-1681.6, 2881.7], [-1687.1, 2896.4], [-1697, 2909.2], [-1724.3, 2936.9], [-1741.7, 2970.2], [-1762.8, 2995.7], [-1768.5, 3008], [-1770.1, 3018.6], [-1769.8, 3031.2], [-1767.6, 3047.9], [-1764.4, 3060.3], [-1745.8, 3098.1], [-1735.9, 3113.7]] }, // [한남더힐]
 ];
 
 // ── 바닥 구역: 이 다각형 안은 바닥 재질이 바뀐다 ──────────────────────

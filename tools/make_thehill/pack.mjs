@@ -1,0 +1,4 @@
+// 무늬를 WebP로 바꾸고 압축: node pack.mjs 입력.glb 출력.glb
+import { NodeIO } from "@gltf-transform/core"; import { ALL_EXTENSIONS } from "@gltf-transform/extensions"; import { dedup, prune, weld, meshopt, textureCompress } from "@gltf-transform/functions"; import { MeshoptDecoder, MeshoptEncoder } from "meshoptimizer"; import sharp from "sharp"; import fs from "fs";
+await MeshoptDecoder.ready; await MeshoptEncoder.ready; const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ "meshopt.decoder": MeshoptDecoder, "meshopt.encoder": MeshoptEncoder }), d = await io.read(process.argv[2]);
+await d.transform(dedup(), prune(), weld(), textureCompress({ encoder: sharp, targetFormat: "webp", quality: 90 }), meshopt({ encoder: MeshoptEncoder, level: "medium" })); await io.write(process.argv[3], d); console.log(process.argv[3], (fs.statSync(process.argv[3]).size / 1e6).toFixed(2) + "MB");
