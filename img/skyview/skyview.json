@@ -4105,11 +4105,11 @@
  },
  "models/place_서울시청.glb": {
   "file": "img/skyview/place_서울시청.webp",
-  "hash": "e343bccfc6",
-  "minX": -68,
-  "minZ": -94,
-  "width": 144.087,
-  "depth": 190.792
+  "hash": "65ca35bee3",
+  "minX": -85.628,
+  "minZ": -93.707,
+  "width": 157.269,
+  "depth": 220.005
  },
  "models/place_서울역.glb": {
   "file": "img/skyview/place_서울역.webp",
