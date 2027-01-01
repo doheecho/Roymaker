@@ -19,7 +19,15 @@
 
     { "kind": "park", "id": "park_nongol", "name": "논골새싹공원", "place3dId": 253, "radiusRaw": 28 },
     { "kind": "park", "id": "park_daehyeonsan", "name": "대현산배수지공원", "place3dId": 67, "radiusRaw": 30 },
-    { "kind": "park", "id": "park_singeumho", "name": "신금호공원", "place3dId": 254, "radiusRaw": 30 }
+    { "kind": "park", "id": "park_singeumho", "name": "신금호공원", "place3dId": 254, "radiusRaw": 30 },
+    { "kind": "park", "id": "park_buramsan_gallery", "name": "불암산아트포레 갤러리", "place3dId": 7601, "radiusRaw": 24 },
+    { "kind": "park", "id": "park_buramsan_butterfly", "name": "불암산 나비정원", "place3dId": 7602, "radiusRaw": 36 },
+    { "kind": "park", "id": "park_buramsan_cafe", "name": "카페포레스트", "place3dId": 7603, "radiusRaw": 28 },
+    { "kind": "park", "id": "park_buramsan_healing", "name": "불암산 산림치유센터", "place3dId": 7604, "radiusRaw": 40 },
+    { "kind": "park", "id": "park_buramsan_kids", "name": "불암산 유아숲체험장", "place3dId": 7605, "radiusRaw": 36 },
+    { "kind": "park", "id": "park_buramsan_picnic", "name": "불암산 피크닉장", "place3dId": 7606, "radiusRaw": 36 },
+    { "kind": "park", "id": "park_buramsan_azalea", "name": "불암산 철쭉동산", "place3dId": 7607, "radiusRaw": 45 },
+    { "kind": "park", "id": "park_buramsan_parking", "name": "불암산 힐링타운 주차장", "place3dId": 7608, "radiusRaw": 30 }
   ],
   "remoteGate": {
     "gatePlace3dIds": [200, 211, 383, 384],
