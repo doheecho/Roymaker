@@ -7,16 +7,16 @@
 // 길 건너 행당대림아파트(place_행당대림아파트.glb)도 여기서 함께 다룬다. 그쪽은 둘레 높이를 게임 지형에 맞춰 만들었으므로
 // 바깥 땅은 그대로 두고 단지 안쪽 땅만 GLB 바닥 밑으로 내린다(daelim_ground_data.js). 극동미라주(kukdong_ground_data.js)·N서울타워(namsan_ground_data.js)도 같은 방식이다 —
 // 같은 방식의 단지를 더 넣으려면 아래 INNER_DATA에 자료만 추가하면 된다.
-import { HANJIN_GROUND as D } from "./hanjin_ground_data.js?v=20270323a";
+import { HANJIN_GROUND as D } from "./hanjin_ground_data.js?v=20270326a";
 import { DAELIM_GROUND } from "./daelim_ground_data.js?v=20261225g";
 import { KUKDONG_GROUND } from "./kukdong_ground_data.js?v=20261225g";
 import { CHEONGGYE_GROUND } from "./cheonggye_ground_data.js?v=20270119a"; // 청계벽산아파트
 
 import { NAMSAN_GROUND as N } from "./namsan_ground_data.js?v=20261226v"; // 남산 정상(N서울타워)
 import { SHILLA_GROUND as SL } from "./shilla_ground_data.js?v=20261227s"; // 신라호텔·장충체육관(부지 안쪽 + 둘레 장충단로·동호로)
-import { XI_GROUND as XG } from "./xi_ground_data.js?v=20270323a"; // 금호센트럴자이·하이리버 2단지·주민센터 블록(부지 안쪽 + 둘레 새 도로)
-import { BYEOKSAN_GROUND as BY } from "./byeoksan_ground_data.js?v=20270323a"; // 금호동 벽산아파트(도로로 나뉜 블록들 + 단지 안 도로 둘레)
-import { HIRIVER_GROUND as HR } from "./hiriver_ground_data.js?v=20270323a"; // 래미안금호하이리버·금동어린이공원(부지 안쪽 + 무수막길 둘레)
+import { XI_GROUND as XG } from "./xi_ground_data.js?v=20270326a"; // 금호센트럴자이·하이리버 2단지·주민센터 블록(부지 안쪽 + 둘레 새 도로)
+import { BYEOKSAN_GROUND as BY } from "./byeoksan_ground_data.js?v=20270326a"; // 금호동 벽산아파트(도로로 나뉜 블록들 + 단지 안 도로 둘레)
+import { HIRIVER_GROUND as HR } from "./hiriver_ground_data.js?v=20270326a"; // 래미안금호하이리버·금동어린이공원(부지 안쪽 + 무수막길 둘레)
 import { XIPARK_GROUND as XP } from "./xipark_ground_data.js?v=20270119a"; // 신금호파크자이(부지 안쪽 + 매봉18길·금호산15가길 둘레)
 import { TENSHILL_GROUND as TS } from "./tenshill_ground_data.js?v=20270122a"; // 텐즈힐 1단지(길로 나뉜 네 블록 + 단지 길 둘레)
 import { TENSHILL2_GROUND as TS2 } from "./tenshill2_ground_data.js?v=20270122a"; // 텐즈힐 2단지(정문길로 나뉜 두 블록)
@@ -24,11 +24,12 @@ import { CENTRAS_GROUND as CT } from "./centras_ground_data.js?v=20270133a"; // 
 import { CENTRAS_EAST_GROUND as CE } from "./centras_east_ground_data.js?v=20270201c"; // 센트라스 동쪽(남쪽 길로 나뉜 두 블록 + 남쪽 길 둘레)
 import { HYVER_GROUND as HV } from "./hyver_ground_data.js?v=20270130a"; // 래미안신당하이베르(큰길로 나뉜 두 블록 + 둘레 골목길·단지 큰길)
 import { MUHAKBONG_GROUND as MB } from "./muhakbong_ground_data.js?v=20270305b"; // 무학봉공원(부지 안쪽만)
-import { DAEHYEONSAN_GROUND as DS } from "./daehyeonsan_ground_data.js?v=20270323a"; // 대현산공원(부지 안쪽만)
+import { DAEHYEONSAN_GROUND as DS } from "./daehyeonsan_ground_data.js?v=20270326a"; // 대현산공원(부지 안쪽만)
 import { VENEZIA_GROUND as VZ } from "./venezia_ground_data.js?v=20270315a"; // 베네치아메가몰·황학동 롯데캐슬(부지 + 마장로9길·21길·23길·윗길 둘레)
 import { JANGCHUNG_GROUND as JC } from "./jangchung_ground_data.js?v=20270308a"; // 장충단공원(부지 안쪽만)
-import { SFOREST_GROUND as SF } from "./sforest_ground_data.js?v=20270323a"; // 서울숲푸르지오 1·2차·달맞이근린공원(길로 나뉜 네 블록 + 금호로 남쪽·금호로1·3길·독서당로46길·단지 길·산책로 둘레)
-import { SAMSUNG_GROUND as SR } from "./samsung_ground_data.js?v=20270323a"; // 금호삼성래미안·독서당로51길 주택가(블록들 + 금호로·독서당로·51·55길 둘레)
+import { SFOREST_GROUND as SF } from "./sforest_ground_data.js?v=20270326a"; // 서울숲푸르지오 1·2차·달맞이근린공원(길로 나뉜 네 블록 + 금호로 남쪽·금호로1·3길·독서당로46길·단지 길·산책로 둘레)
+import { SSAPT_GROUND as SA } from "./ssapt_ground_data.js?v=20270324a"; // 신당동 삼성아파트(부지 안쪽만)
+import { SAMSUNG_GROUND as SR } from "./samsung_ground_data.js?v=20270326a"; // 금호삼성래미안·독서당로51길 주택가(블록들 + 금호로·독서당로·51·55길 둘레)
 import { SEONGDONG_GROUND as SG } from "./seongdong_ground_data.js?v=20270214a"; // 성동고·신당초·둘레 주택가(길로 나뉜 블록들 + 퇴계로·난계로·다산로42·44길·퇴계로88·90길 둘레)
 import { EPYEON_GROUND as EP } from "./epyeon_ground_data.js?v=20270208a"; // 청구이편한세상(부지 안쪽 + 청구로 서쪽·청구로4길·다산로32·34·36길 둘레)
 import { JONGHAP_GROUND as JH } from "./jonghap_ground_data.js?v=20270212a"; // 동대문종합시장·흥인지문 블록(부지 두 곳 + 종로·율곡로·종로46길 둘레)
@@ -39,19 +40,20 @@ import { PRUGIO_GROUND as PU } from "./prugio_ground_data.js?v=20270207a"; // �
 import { SHINPYEONG_GROUND } from "./shinpyeong_ground_data.js?v=20270210a"; // 신평화패션타운 블록(부지 안쪽만)
 import { SDHD_GROUND as SD } from "./sdhd_ground_data.js?v=20270207a"; // 신당현대아파트(순환길 안 단지 + 금호중·신당푸르지오·모노레일 대지)
 import { PUNGNIM_GROUND as PN } from "./pungnim_ground_data.js?v=20270126a"; // 왕십리풍림아이원(부지 안쪽 + 둘레 무학봉길·무학봉7길·난계로4길)
-import { NAMDAN_GROUND as ND } from "./namdan_ground_data.js?v=20270323a"; // 금호파크힐스 남단(신금호공원·금호고·117동·성동중앙교회·난계로 상가·119안전센터 + 둘레 금호로·117동 옆 골목)
+import { NAMDAN_GROUND as ND } from "./namdan_ground_data.js?v=20270326a"; // 금호파크힐스 남단(신금호공원·금호고·117동·성동중앙교회·난계로 상가·119안전센터 + 둘레 금호로·117동 옆 골목)
 import { DAEHYUN_GROUND } from "./daehyun_ground_data.js?v=20270133a"; // 대현산배수지공원(모노레일 비탈 포함)
 import { DONGDAEMUN_GROUND as DD } from "./dongdaemun_ground_data.js?v=20270211a"; // 동대문 현대아울렛·평화시장 일대(길로 나뉜 일곱 블록)
 import { SEOULSTATION_GROUND } from "./seoulstation_ground_data.js?v=20270316a"; // 서울역 앞(서울스퀘어~숭례문~후암로, 길로 나뉜 블록들)
+import { WARMEMORIAL_GROUND } from "./warmemorial_ground_data.js?v=20270325a"; // 전쟁기념관·삼각지(길로 나뉜 블록들)
 import { MUHAK_GROUND as MH } from "./muhak_ground_data.js?v=20270203a"; // 무학중·무학여고(길로 나뉜 여섯 블록 + 고산자로·행당로8길·행당로17길·골목 둘레)
-import { WXI_GROUND as WX } from "./wxi_ground_data.js?v=20270323a"; // 왕십리자이(부지 안쪽 + 둘레 무학봉7길·난계로 갈림길·금호베스트빌/스위첸 터)
+import { WXI_GROUND as WX } from "./wxi_ground_data.js?v=20270129a"; // 왕십리자이(부지 안쪽 + 둘레 무학봉7길·난계로 갈림길·금호베스트빌/스위첸 터)
 import { HAENGDANG_GROUND } from "./haengdang_ground_data.js?v=20270202a"; // 행당1동(KT 행당지사~나래타워)
 import { SAMBU_GROUND } from "./sambu_ground_data.js?v=20270134a"; // 서울숲삼부 단지·왕십리역 광장·행당마을마당
 import { CIVIC_GROUND } from "./civic_ground_data.js?v=20270206a"; // 성동구청·성동경찰서 블록
-import { HILLSTATE_GROUND as HS, EUNGBONG_GROUND } from "./hillstate_ground_data.js?v=20270323a"; // 힐스테이트 서울숲리버 블록(부지 안쪽 + 금호로·독서당로·금호로 서쪽 길 둘레)과 응봉산
+import { HILLSTATE_GROUND as HS, EUNGBONG_GROUND } from "./hillstate_ground_data.js?v=20270326a"; // 힐스테이트 서울숲리버 블록(부지 안쪽 + 금호로·독서당로·금호로 서쪽 길 둘레)과 응봉산
 import { GEUMBUK_GROUND as B } from "./geumbuk_ground_data.js?v=20261225g"; // 금북초 블록
 import { GEUMHO_GROUND as GH } from "./geumho_ground_data.js?v=20270119a"; // 금호초·열린금호교육문화관 블록(부지 안쪽 + 금호산길·금호산12길 둘레)
-import { GEUMHO_SHIFT as GS } from "./geumho_shift_ground_data.js?v=20270323a"; // 금호동 벽산~금호사거리: 기본 지형도 단지와 함께 옮긴 만큼(기준 지도 맞춤)
+import { GEUMHO_SHIFT as GS } from "./geumho_shift_ground_data.js?v=20270326a"; // 금호동 벽산~금호사거리: 기본 지형도 단지와 함께 옮긴 만큼(기준 지도 맞춤)
 import { BANYAN_BOX, banyanInside, banyanGroundY, banyanRegion } from "./banyan_ground.js?v=20261225a"; // 반얀트리 서울 둘레(비탈·길 높이)
 import { HYATT_BOX, hyattInside, hyattGroundY, hyattRegion } from "./hyatt_ground.js?v=20261227a"; // 그랜드 하얏트 서울 둘레(비탈·길 높이)
 
@@ -71,7 +73,7 @@ try {
 } catch (e) { console.warn("[한진타운] 둘레 땅 데이터를 못 읽어 원래 지형을 쓴다", e); O = null; }
 
 // 둘레는 게임 지형 그대로 두고 안쪽 땅만 내리는 단지들
-const INNER_DATA = [["평창동", PC], ["서울숲푸르지오", SF], ["국립극장", NT], ["서울역앞", SEOULSTATION_GROUND], ["힐스테이트", HS], ["응봉산", EUNGBONG_GROUND], ["장충단공원", JC], ["대현산공원", DS], ["무학봉공원", MB], ["베네치아", VZ], ["삼성래미안", SR], ["성동고", SG], ["종합시장", JH], ["동대문", DD], ["신평화", SHINPYEONG_GROUND], ["DDP", DP], ["청구이편한세상", EP], ["신당푸르지오", PU], ["성동구청", CIVIC_GROUND], ["무학", MH], ["금파힐남단", ND], ["행당대림", DAELIM_GROUND], ["극동미라주", KUKDONG_GROUND], ["청계벽산", CHEONGGYE_GROUND], ["N서울타워", N], ["신라호텔", SL], ["금호센트럴자이", XG], ["금호벽산", BY], ["신금호파크자이", XP], ["래미안금호하이리버", HR], ["텐즈힐", TS], ["텐즈힐2", TS2], ["센트라스", CT], ["센트라스 동쪽", CE], ["하이베르", HV], ["신당현대", SD], ["풍림아이원", PN], ["왕십리자이", WX], ["대현산배수지공원", DAEHYUN_GROUND], ["서울숲삼부", SAMBU_GROUND], ["행당1동", HAENGDANG_GROUND]];
+const INNER_DATA = [["전쟁기념관", WARMEMORIAL_GROUND], ["신당삼성", SA], ["평창동", PC], ["서울숲푸르지오", SF], ["국립극장", NT], ["서울역앞", SEOULSTATION_GROUND], ["힐스테이트", HS], ["응봉산", EUNGBONG_GROUND], ["장충단공원", JC], ["대현산공원", DS], ["무학봉공원", MB], ["베네치아", VZ], ["삼성래미안", SR], ["성동고", SG], ["종합시장", JH], ["동대문", DD], ["신평화", SHINPYEONG_GROUND], ["DDP", DP], ["청구이편한세상", EP], ["신당푸르지오", PU], ["성동구청", CIVIC_GROUND], ["무학", MH], ["금파힐남단", ND], ["행당대림", DAELIM_GROUND], ["극동미라주", KUKDONG_GROUND], ["청계벽산", CHEONGGYE_GROUND], ["N서울타워", N], ["신라호텔", SL], ["금호센트럴자이", XG], ["금호벽산", BY], ["신금호파크자이", XP], ["래미안금호하이리버", HR], ["텐즈힐", TS], ["텐즈힐2", TS2], ["센트라스", CT], ["센트라스 동쪽", CE], ["하이베르", HV], ["신당현대", SD], ["풍림아이원", PN], ["왕십리자이", WX], ["대현산배수지공원", DAEHYUN_GROUND], ["서울숲삼부", SAMBU_GROUND], ["행당1동", HAENGDANG_GROUND]];
 export const TOWN_HOLES = SAMBU_GROUND.holes || []; // 굴 입구처럼 땅을 뚫는 자리(raw 다각형)
 const INNER = (await Promise.all(INNER_DATA.map(async ([name, E]) => {
   const [et, es, ec, ecols, erows] = E.i, [nt, ns, nc, ncols, nrows] = E.m, [gx, gz, gk] = E.fit;

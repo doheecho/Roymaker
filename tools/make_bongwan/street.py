@@ -2,10 +2,11 @@
 from bld2 import *
 SITEU = unary_union(SITE); FPB = FP.buffer(2); PC = D(497, 777); stair = Polygon(D_((352, 752), (432, 722), (446, 760), (366, 790)))
 DRV = unary_union([LineString([f(*p) for p in q]).buffer(w) for f, w, q in DR]); BAD = unary_union([FP.buffer(5), DRV.buffer(2), stair.buffer(3), Point(PC).buffer(21), CS]); TREES = []
+VIEW = Polygon(D_((735, -392), (835, -441), (812, -495), (708, -440)))      # 서소문2청사 간판 앞은 나무로 가리지 않는다
 def plant(pts, kinds, k=(.9, 1.1)):                     # 나무 규칙: 공용 나무(잎 20면, 덩어리 2개·소나무 3단), 서로 9m
     for p in pts:
         q = Point(p)
-        if SITEU.buffer(-2).contains(q) and not BAD.contains(q) and all(dist(p, t) > 9 * S for t in TREES): TREES.append(tuple(p)); tree(*p, rq.choice(kinds), rq.uniform(*k))
+        if SITEU.buffer(-2).contains(q) and not BAD.contains(q) and not VIEW.contains(q) and all(dist(p, t) > 9 * S for t in TREES): TREES.append(tuple(p)); tree(*p, rq.choice(kinds), rq.uniform(*k))
 def hedge(P, w=1.1, h=.75, col='#6d9a3f'):              # 깎은 울타리: 20면 덩어리를 이어 놓는다
     l = LineString(P)
     for s in np.arange(0, l.length + .1, 1.5 * S):
@@ -114,9 +115,6 @@ def roads():
             p = shapely.ops.nearest_points(SITEU.buffer(-.7).difference(FP.buffer(.6)), Point(p))[0].coords[0]; x, z = pl(p); y = YG(*p); cyl('v_pl', x, z, y - .3, y + 9.5, .17, .11, 10, '#b5b2aa', False); bar('paint', (x - .9, y + 8.8, z), (x + .9, y + 8.8, z), .09, '#7d8183'); cyl('paint', x + .35, z, y + 7.2, y + 8.1, .24, n=10, col='#9a9fa1'); T_.append((x, y, z))
         for a, b in zip(T_, T_[1:]):
             for o, h in ((-.8, 8.85), (0, 8.85), (.8, 8.85), (.1, 6.4)): P = [(a[0] + (b[0] - a[0]) * t + o, a[1] + (b[1] - a[1]) * t + h - 2.6 * t * (1 - t), a[2] + (b[2] - a[2]) * t) for t in np.linspace(0, 1, 7)]; [bar('paint', m, n, .03, '#26282a') for m, n in zip(P, P[1:])]
-    w = max((w for w in Ws(B['bt0'].simplify(.5)) if w.n[0] > .8), key=lambda w: w.L)
-    for i in range(13):                                       # 부영태평 앞 광장의 어두운 줄무늬
-        s = w.L * (.12 + i * .062); q = [w.P(s + a, b, 0) for a, b in ((0, 20), (1.1, 20), (1.1, 9), (0, 9))]; R_ = [(p[0] * S + OX, p[2] * S + OZ) for p in q]; SITEU.buffer(-3).contains(Polygon(R_)) and quad('v_pl', *[(p[0], YG(*r) + .04, p[2]) for p, r in zip(q, R_)], None, L3('#7d7c79'))
 def subway():
     for n, p in ((8, (1215, -600)), (9, (455, -268))):
         g = at(D(*p)) or min(SITE, key=lambda q: q.distance(Point(D(*p)))); q = g.buffer(-5).difference(FP.buffer(4)); q = shapely.ops.nearest_points(q, Point(D(*p)))[0].coords[0]; f = Fr(*q, .42); y = YG(*q); [box3('v_st', f, *z, y - .5, y + 1, L3('#c9c6c0'), 'nsewt') for z in ((-4, 4, -1.9, -1.6), (-4, 4, 1.6, 1.9), (3.7, 4, -1.9, 1.9))]; box3('paint', f, -4, 3.7, -1.6, 1.6, y, y + .03, '#26292b', 't')

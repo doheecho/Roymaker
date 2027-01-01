@@ -795,10 +795,10 @@ export const PLACES = [
   { id: 1495, name: "", floors: 1, type: "버스정류장", x: -8419.7, z: 5252.2, model: "models/asset_버스정류장.glb", rotationDeg: 54, stopId: "03002" },
   { id: 1496, name: "", floors: 1, type: "버스정류장", x: -7972.9, z: 4731.9, model: "models/asset_버스정류장.glb", rotationDeg: -125.8, stopId: "03003" },
   { id: 1497, name: "", floors: 1, type: "버스정류장", x: -7893.5, z: 4621.4, model: "models/asset_버스정류장.glb", rotationDeg: -124.9, stopId: "03004" },
-  { id: 1498, name: "", floors: 1, type: "버스정류장", x: -7436.1, z: 3989, model: "models/asset_버스정류장.glb", rotationDeg: -126.9, stopId: "03005" },
-  { id: 1499, name: "", floors: 1, type: "버스정류장", x: -7373.4, z: 3906, model: "models/asset_버스정류장.glb", rotationDeg: -127.1, stopId: "03006" },
-  { id: 1500, name: "", floors: 1, type: "버스정류장", x: -6939, z: 3365.8, model: "models/asset_버스정류장.glb", rotationDeg: -125.8, stopId: "03007" },
-  { id: 1501, name: "", floors: 1, type: "버스정류장", x: -6902, z: 3194.5, model: "models/asset_버스정류장.glb", rotationDeg: 82.9, stopId: "03008" },
+  { id: 1498, name: "", floors: 1, type: "버스정류장", x: -7391.6, z: 3950.2, model: "models/asset_버스정류장.glb", rotationDeg: -139.3, stopId: "03005" },
+  { id: 1499, name: "", floors: 1, type: "버스정류장", x: -7384.9, z: 3871.8, model: "models/asset_버스정류장.glb", rotationDeg: 41.0, stopId: "03006" },
+  { id: 1500, name: "", floors: 1, type: "버스정류장", x: -6908.8, z: 3410.6, model: "models/asset_중앙차로정류장.glb", rotationDeg: -126.5, stopId: "03007" },
+  { id: 1501, name: "", floors: 1, type: "버스정류장", x: -6835.1, z: 3028.6, model: "models/asset_중앙차로정류장.glb", rotationDeg: 102.2, stopId: "03008" },
   { id: 1502, name: "", floors: 1, type: "버스정류장", x: -7100.4, z: 1947.4, model: "models/asset_버스정류장.glb", rotationDeg: -78.5, stopId: "03009" },
   { id: 1503, name: "", floors: 1, type: "버스정류장", x: -7155.9, z: 1870.3, model: "models/asset_버스정류장.glb", rotationDeg: 101.5, stopId: "03010" },
   { id: 1504, name: "", floors: 1, type: "버스정류장", x: -7154.8, z: 613.7, model: "models/asset_버스정류장.glb", rotationDeg: -107.5, stopId: "03011" },
@@ -812,8 +812,8 @@ export const PLACES = [
   { id: 1512, name: "", floors: 1, type: "버스정류장", x: -2873.3, z: 2331.7, model: "models/asset_버스정류장.glb", rotationDeg: 110.4, stopId: "03161" },
   { id: 1513, name: "", floors: 1, type: "버스정류장", x: -2556.3, z: 3147.3, model: "models/asset_버스정류장.glb", rotationDeg: -64.9, stopId: "03162" },
   { id: 1514, name: "", floors: 1, type: "버스정류장", x: -2528.4, z: 3297.9, model: "models/asset_버스정류장.glb", rotationDeg: 121.5, stopId: "03165" },
-  { id: 1515, name: "", floors: 1, type: "버스정류장", x: -6513.4, z: 3419.4, model: "models/asset_버스정류장.glb", rotationDeg: 1.4, stopId: "03184" },
-  { id: 1516, name: "", floors: 1, type: "버스정류장", x: -6729, z: 3436, model: "models/asset_버스정류장.glb", rotationDeg: 134, stopId: "03185" },
+  { id: 1515, name: "", floors: 1, type: "버스정류장", x: -6453.1, z: 3429.1, model: "models/asset_버스정류장.glb", rotationDeg: 1.9, stopId: "03184" },
+  { id: 1516, name: "", floors: 1, type: "버스정류장", x: -6649, z: 3446, model: "models/asset_버스정류장.glb", rotationDeg: 150.5, stopId: "03185" },
   { id: 1517, name: "", floors: 1, type: "버스정류장", x: -5377.1, z: 3396.1, model: "models/asset_버스정류장.glb", rotationDeg: -2.6, stopId: "03186" },
   { id: 1518, name: "", floors: 1, type: "버스정류장", x: -5350, z: 3426.3, model: "models/asset_버스정류장.glb", rotationDeg: 177.4, stopId: "03187" },
   { id: 1519, name: "", floors: 1, type: "버스정류장", x: -4640, z: 3505.7, model: "models/asset_버스정류장.glb", rotationDeg: 4.1, stopId: "03188" },
@@ -870,7 +870,7 @@ export const PLACES = [
   { id: 1570, name: "", floors: 1, type: "버스정류장", x: -2421, z: 3806.6, model: "models/asset_버스정류장.glb", rotationDeg: 90.8, stopId: "03319" },
   { id: 1571, name: "", floors: 1, type: "버스정류장", x: -2556.7, z: 4639.6, model: "models/asset_버스정류장.glb", rotationDeg: 39.9, stopId: "03324" },
   { id: 1572, name: "", floors: 1, type: "버스정류장", x: -4775.1, z: 5990.1, model: "models/asset_버스정류장.glb", rotationDeg: -178, stopId: "03325" },
-  { id: 1573, name: "", floors: 1, type: "버스정류장", x: -6854.5, z: 3177.3, model: "models/asset_버스정류장.glb", rotationDeg: -97.1, stopId: "03328" },
+  { id: 1573, name: "", floors: 1, type: "버스정류장", x: -6743.3, z: 3244.6, model: "models/asset_버스정류장.glb", rotationDeg: -76.5, stopId: "03328" },
   { id: 1574, name: "", floors: 1, type: "버스정류장", x: -2398.2, z: 3795.2, model: "models/asset_버스정류장.glb", rotationDeg: -89.6, stopId: "03334" },
   { id: 1575, name: "", floors: 1, type: "버스정류장", x: -4620.7, z: 5853.1, model: "models/asset_버스정류장.glb", rotationDeg: 86.6, stopId: "03336" },
   { id: 1576, name: "", floors: 1, type: "버스정류장", x: -8717.1, z: 5802.6, model: "models/asset_버스정류장.glb", rotationDeg: 62.6, stopId: "03338" },
@@ -2392,16 +2392,16 @@ export const PLACES = [
   { id: 3788, name: "대현산체육관", floors: 2, type: "체육관", x: 829.2, z: 51.5, y: -42.25, model: "models/place_대현산체육관.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [대현산]
   { id: 3789, name: "대현산 공영주차장", floors: 3, type: "주차장", x: 891.5, z: 176.3, y: -40.27, model: "models/place_대현산공영주차장.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [대현산]
   { id: 3790, name: "대현산 숲속책쉼터", floors: 1, type: "도서관", x: 656.9, z: 253.3, y: -38.78, model: "models/place_대현산숲속책쉼터.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [대현산]
-  { id: 3900, name: "삼성본관 일대", floors: 1, type: "기타", x: -6760, z: -1290, model: "models/place_삼성본관일대.glb", ver: "b3", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", noBox: true, noLabel: true }, // [삼성본관]
-  { id: 3912, name: "대한상공회의소 건물", floors: 1, type: "기타", x: -6760, z: -1290, model: "models/place_삼성본관일대_상공회의소.glb", ver: "b3", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", noBox: true, noLabel: true }, // [삼성본관]
-  { id: 3913, name: "신한은행·부영 건물", floors: 1, type: "기타", x: -6760, z: -1290, model: "models/place_삼성본관일대_신한은행부영.glb", ver: "b3", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", noBox: true, noLabel: true }, // [삼성본관]
-  { id: 3914, name: "삼성본관·태평로빌딩 건물", floors: 1, type: "기타", x: -6760, z: -1290, model: "models/place_삼성본관일대_본관태평로빌딩.glb", ver: "b3", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", noBox: true, noLabel: true }, // [삼성본관]
-  { id: 3915, name: "부영태평빌딩 건물", floors: 1, type: "기타", x: -6760, z: -1290, model: "models/place_삼성본관일대_부영태평빌딩.glb", ver: "b3", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", noBox: true, noLabel: true }, // [삼성본관]
-  { id: 3916, name: "서소문로 건물", floors: 1, type: "기타", x: -6760, z: -1290, model: "models/place_삼성본관일대_서소문로.glb", ver: "b3", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", noBox: true, noLabel: true }, // [삼성본관]
-  { id: 3917, name: "세종대로7길 서쪽 건물", floors: 1, type: "기타", x: -6760, z: -1290, model: "models/place_삼성본관일대_서쪽.glb", ver: "b3", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", noBox: true, noLabel: true }, // [삼성본관]
-  { id: 3918, name: "서소문동 골목 건물", floors: 1, type: "기타", x: -6760, z: -1290, model: "models/place_삼성본관일대_골목.glb", ver: "b3", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", noBox: true, noLabel: true }, // [삼성본관]
-  { id: 3919, name: "서소문구역 공사장", floors: 1, type: "기타", x: -6760, z: -1290, model: "models/place_삼성본관일대_공사장.glb", ver: "b3", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", noBox: true, noLabel: true }, // [삼성본관]
-  { id: 3901, name: "삼성본관 일대 간판", floors: 1, type: "기타", x: -6760, z: -1290, model: "models/place_삼성본관일대간판.glb", ver: "b3", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", noBox: true, noLabel: true }, // [삼성본관]
+  { id: 3900, name: "삼성본관 일대", floors: 1, type: "기타", x: -6760, z: -1290, model: "models/place_삼성본관일대.glb", ver: "b4", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", noBox: true, noLabel: true }, // [삼성본관]
+  { id: 3912, name: "대한상공회의소 건물", floors: 1, type: "기타", x: -6760, z: -1290, model: "models/place_삼성본관일대_상공회의소.glb", ver: "b4", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", noBox: true, noLabel: true }, // [삼성본관]
+  { id: 3913, name: "신한은행·부영 건물", floors: 1, type: "기타", x: -6760, z: -1290, model: "models/place_삼성본관일대_신한은행부영.glb", ver: "b4", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", noBox: true, noLabel: true }, // [삼성본관]
+  { id: 3914, name: "삼성본관·태평로빌딩 건물", floors: 1, type: "기타", x: -6760, z: -1290, model: "models/place_삼성본관일대_본관태평로빌딩.glb", ver: "b4", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", noBox: true, noLabel: true }, // [삼성본관]
+  { id: 3915, name: "부영태평빌딩 건물", floors: 1, type: "기타", x: -6760, z: -1290, model: "models/place_삼성본관일대_부영태평빌딩.glb", ver: "b4", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", noBox: true, noLabel: true }, // [삼성본관]
+  { id: 3916, name: "서소문로 건물", floors: 1, type: "기타", x: -6760, z: -1290, model: "models/place_삼성본관일대_서소문로.glb", ver: "b4", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", noBox: true, noLabel: true }, // [삼성본관]
+  { id: 3917, name: "세종대로7길 서쪽 건물", floors: 1, type: "기타", x: -6760, z: -1290, model: "models/place_삼성본관일대_서쪽.glb", ver: "b4", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", noBox: true, noLabel: true }, // [삼성본관]
+  { id: 3918, name: "서소문동 골목 건물", floors: 1, type: "기타", x: -6760, z: -1290, model: "models/place_삼성본관일대_골목.glb", ver: "b4", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", noBox: true, noLabel: true }, // [삼성본관]
+  { id: 3919, name: "서소문구역 공사장", floors: 1, type: "기타", x: -6760, z: -1290, model: "models/place_삼성본관일대_공사장.glb", ver: "b4", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", noBox: true, noLabel: true }, // [삼성본관]
+  { id: 3901, name: "삼성본관 일대 간판", floors: 1, type: "기타", x: -6760, z: -1290, model: "models/place_삼성본관일대간판.glb", ver: "b4", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", noBox: true, noLabel: true }, // [삼성본관]
   { id: 3902, name: "삼성본관빌딩", floors: 5, type: "상가", x: -6637.2, z: -1335.6, noBox: true }, // [삼성본관]
   { id: 3903, name: "부영태평빌딩", floors: 5, type: "상가", x: -6732.4, z: -1207.9, noBox: true }, // [삼성본관]
   { id: 3904, name: "태평로빌딩", floors: 5, type: "상가", x: -6589.7, z: -1438.4, noBox: true }, // [삼성본관]
@@ -2523,6 +2523,62 @@ export const PLACES = [
   { id: 4417, name: "서울숲푸르지오 117동", floors: 18, type: "아파트", x: -316.2, z: 1704.5, y: 0.62, model: "models/place_서울숲푸르지오117동.glb", rotationDeg: 0, scaleRatio: 1.35, terrain: "baked", ver: "20270322a" }, // [서숲푸]
   { id: 4418, name: "서울숲푸르지오 118동", floors: 18, type: "아파트", x: -223.9, z: 1705.7, y: 0.62, model: "models/place_서울숲푸르지오118동.glb", rotationDeg: 0, scaleRatio: 1.35, terrain: "baked", ver: "20270322a" }, // [서숲푸]
   { id: 4419, name: "서울숲푸르지오 119동", floors: 18, type: "아파트", x: -282, z: 1736.3, y: 0.62, model: "models/place_서울숲푸르지오119동.glb", rotationDeg: 0, scaleRatio: 1.35, terrain: "baked", ver: "20270322a" }, // [서숲푸]
+  { id: 4700, name: "신당동 삼성아파트 단지", floors: 1, type: "기타", x: -890, z: -740, y: 19.32, noLabel: true, model: "models/place_신당삼성아파트단지.glb", ver: "a1", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [신당삼성]
+  { id: 4701, name: "신당삼성 101동", floors: 19, type: "아파트", x: -973, z: -597.3, y: 1.92, model: "models/place_신당삼성아파트101동.glb", ver: "a1", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", texShare: "ssapt" }, // [신당삼성]
+  { id: 4702, name: "신당삼성 102동", floors: 20, type: "아파트", x: -940.7, z: -524.7, y: 1.92, model: "models/place_신당삼성아파트102동.glb", ver: "a1", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", texShare: "ssapt" }, // [신당삼성]
+  { id: 4703, name: "신당삼성 103동", floors: 20, type: "아파트", x: -894.5, z: -557.4, y: 1.92, model: "models/place_신당삼성아파트103동.glb", ver: "a1", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", texShare: "ssapt" }, // [신당삼성]
+  { id: 4704, name: "신당삼성 104동", floors: 19, type: "아파트", x: -858.9, z: -458.8, y: 1.92, model: "models/place_신당삼성아파트104동.glb", ver: "a1", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", texShare: "ssapt" }, // [신당삼성]
+  { id: 4705, name: "신당삼성 105동", floors: 20, type: "아파트", x: -791, z: -472.7, y: 1.92, model: "models/place_신당삼성아파트105동.glb", ver: "a1", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", texShare: "ssapt" }, // [신당삼성]
+  { id: 4706, name: "신당삼성 106동", floors: 18, type: "아파트", x: -741.5, z: -495.2, y: 1.92, model: "models/place_신당삼성아파트106동.glb", ver: "a1", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", texShare: "ssapt" }, // [신당삼성]
+  { id: 4707, name: "신당삼성 107동", floors: 20, type: "아파트", x: -807.5, z: -544.2, y: 1.92, model: "models/place_신당삼성아파트107동.glb", ver: "a1", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", texShare: "ssapt" }, // [신당삼성]
+  { id: 4708, name: "신당삼성 108동", floors: 16, type: "아파트", x: -802.7, z: -613.3, y: 1.92, model: "models/place_신당삼성아파트108동.glb", ver: "a1", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", texShare: "ssapt" }, // [신당삼성]
+  { id: 4709, name: "신당삼성 109동", floors: 20, type: "아파트", x: -802.8, z: -693.2, y: 1.92, model: "models/place_신당삼성아파트109동.glb", ver: "a1", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", texShare: "ssapt" }, // [신당삼성]
+  { id: 4710, name: "신당삼성 110동", floors: 18, type: "아파트", x: -866.7, z: -655.8, y: 1.92, model: "models/place_신당삼성아파트110동.glb", ver: "a1", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", texShare: "ssapt" }, // [신당삼성]
+  { id: 4711, name: "신당삼성 111동", floors: 20, type: "아파트", x: -958.8, z: -692.4, y: 1.92, model: "models/place_신당삼성아파트111동.glb", ver: "a1", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", texShare: "ssapt" }, // [신당삼성]
+  { id: 4712, name: "신당삼성 112동", floors: 23, type: "아파트", x: -977.2, z: -754.5, y: 1.92, model: "models/place_신당삼성아파트112동.glb", ver: "a1", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", texShare: "ssapt" }, // [신당삼성]
+  { id: 4713, name: "신당삼성 113동", floors: 21, type: "아파트", x: -827.2, z: -753.5, y: 1.92, model: "models/place_신당삼성아파트113동.glb", ver: "a1", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", texShare: "ssapt" }, // [신당삼성]
+  { id: 4714, name: "신당삼성 114동", floors: 22, type: "아파트", x: -911.1, z: -769.7, y: 1.92, model: "models/place_신당삼성아파트114동.glb", ver: "a1", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", texShare: "ssapt" }, // [신당삼성]
+  { id: 4715, name: "신당삼성 115동", floors: 14, type: "아파트", x: -795.1, z: -856.1, y: 1.93, model: "models/place_신당삼성아파트115동.glb", ver: "a1", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", texShare: "ssapt" }, // [신당삼성]
+  { id: 4716, name: "신당삼성 116동", floors: 14, type: "아파트", x: -846.8, z: -886.7, y: 1.92, model: "models/place_신당삼성아파트116동.glb", ver: "a1", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", texShare: "ssapt" }, // [신당삼성]
+  { id: 4717, name: "신당삼성 117동", floors: 15, type: "아파트", x: -908.3, z: -873.5, y: 1.92, model: "models/place_신당삼성아파트117동.glb", ver: "a1", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", texShare: "ssapt" }, // [신당삼성]
+  { id: 4718, name: "신당동 삼성아파트 간판", floors: 1, type: "기타", x: -890, z: -740, y: 19.32, noLabel: true, model: "models/place_신당삼성아파트간판.glb", ver: "a1", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [신당삼성]
+  { id: 4719, name: "신당동 삼성아파트 상가", floors: 1, type: "상가", x: -1021.9, z: -701.9 }, // [신당삼성] 이름표만
+  { id: 4720, name: "GS25 신당삼성점", floors: 1, type: "편의점", x: -775.4, z: -756.9 }, // [신당삼성] 이름표만
+  { id: 4721, name: "신당동 삼성아파트 관리사무소", floors: 1, type: "기타", x: -853.7, z: -819.9 }, // [신당삼성] 이름표만
+  { id: 4800, name: "전쟁기념관 일대 바닥", floors: 1, type: "기타", x: -6399.6, z: 3204.5, y: 43.95, model: "models/place_전쟁기념관.glb", ver: "a1", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", noBox: true, noLabel: true }, // [전쟁기념관]
+  { id: 4801, name: "전쟁기념관 일대 나무와 길가", floors: 1, type: "기타", x: -6399.6, z: 3204.5, y: 43.95, model: "models/place_전쟁기념관_나무와길.glb", ver: "a1", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", noBox: true, noLabel: true }, // [전쟁기념관]
+  { id: 4802, name: "전쟁기념관 일대 본관", floors: 1, type: "기타", x: -6399.6, z: 3204.5, y: 43.95, model: "models/place_전쟁기념관_본관.glb", ver: "a1", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", noBox: true, noLabel: true }, // [전쟁기념관]
+  { id: 4803, name: "전쟁기념관 일대 회랑", floors: 1, type: "기타", x: -6399.6, z: 3204.5, y: 43.95, model: "models/place_전쟁기념관_회랑.glb", ver: "a1", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", noBox: true, noLabel: true }, // [전쟁기념관]
+  { id: 4804, name: "전쟁기념관 일대 광장과 기념물", floors: 1, type: "기타", x: -6399.6, z: 3204.5, y: 43.95, model: "models/place_전쟁기념관_광장.glb", ver: "a1", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", noBox: true, noLabel: true }, // [전쟁기념관]
+  { id: 4805, name: "전쟁기념관 일대 야외전시장", floors: 1, type: "기타", x: -6399.6, z: 3204.5, y: 43.95, model: "models/place_전쟁기념관_야외전시장.glb", ver: "a1", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", noBox: true, noLabel: true }, // [전쟁기념관]
+  { id: 4806, name: "전쟁기념관 일대 서쪽 건물", floors: 1, type: "기타", x: -6399.6, z: 3204.5, y: 43.95, model: "models/place_전쟁기념관_서쪽.glb", ver: "a1", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", noBox: true, noLabel: true }, // [전쟁기념관]
+  { id: 4807, name: "전쟁기념관 일대 한강대로 상가", floors: 1, type: "기타", x: -6399.6, z: 3204.5, y: 43.95, model: "models/place_전쟁기념관_한강대로.glb", ver: "a1", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", noBox: true, noLabel: true }, // [전쟁기념관]
+  { id: 4808, name: "전쟁기념관 일대 삼각지 동쪽 동네", floors: 1, type: "기타", x: -6399.6, z: 3204.5, y: 43.95, model: "models/place_전쟁기념관_삼각지동쪽.glb", ver: "a1", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", noBox: true, noLabel: true }, // [전쟁기념관]
+  { id: 4809, name: "전쟁기념관 일대 용산초 둘레", floors: 1, type: "기타", x: -6399.6, z: 3204.5, y: 43.95, model: "models/place_전쟁기념관_용산초.glb", ver: "a1", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", noBox: true, noLabel: true }, // [전쟁기념관]
+  { id: 4810, name: "전쟁기념관 일대 아파트", floors: 1, type: "기타", x: -6399.6, z: 3204.5, y: 43.95, model: "models/place_전쟁기념관_아파트.glb", ver: "a1", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", noBox: true, noLabel: true }, // [전쟁기념관]
+  { id: 4811, name: "전쟁기념관 일대 간판", floors: 1, type: "기타", x: -6399.6, z: 3204.5, y: 43.95, model: "models/place_전쟁기념관_간판.glb", ver: "a1", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", noBox: true, noLabel: true }, // [전쟁기념관]
+  { id: 4830, name: "전쟁기념관", floors: 1, type: "박물관", x: -6405.3, z: 3079.5, noBox: true }, // [전쟁기념관]
+  { id: 4831, name: "6·25전쟁 조형물", floors: 1, type: "기타", x: -6392.3, z: 3363.9, noBox: true }, // [전쟁기념관]
+  { id: 4832, name: "형제의 상", floors: 1, type: "기타", x: -6537.1, z: 3369, noBox: true }, // [전쟁기념관]
+  { id: 4833, name: "전쟁기념관 평화의광장", floors: 1, type: "기타", x: -6399.6, z: 3204.5, noBox: true }, // [전쟁기념관]
+  { id: 4834, name: "전쟁기념관 야외전시장", floors: 1, type: "기타", x: -6223.9, z: 3227.8, noBox: true }, // [전쟁기념관]
+  { id: 4835, name: "전쟁기념관 어린이박물관", floors: 1, type: "박물관", x: -6221, z: 2983.4, noBox: true }, // [전쟁기념관]
+  { id: 4836, name: "로얄파크컨벤션", floors: 1, type: "기타", x: -6635.6, z: 3068.5, noBox: true }, // [전쟁기념관]
+  { id: 4837, name: "용산파크자이", floors: 1, type: "아파트", x: -6980.2, z: 3119.4, noBox: true }, // [전쟁기념관]
+  { id: 4838, name: "용산월드마크센트럴", floors: 1, type: "아파트", x: -6968.5, z: 3009.9, noBox: true }, // [전쟁기념관]
+  { id: 4839, name: "베르디움프렌즈", floors: 1, type: "아파트", x: -7155.8, z: 3241.5, noBox: true }, // [전쟁기념관]
+  { id: 4840, name: "삼각맨션", floors: 1, type: "아파트", x: -6894.4, z: 3596.5, noBox: true }, // [전쟁기념관]
+  { id: 4841, name: "국방레스텔", floors: 1, type: "숙박", x: -6695.4, z: 3720, noBox: true }, // [전쟁기념관]
+  { id: 4842, name: "서울지방보훈청", floors: 1, type: "사무실", x: -6797, z: 3411.1, noBox: true }, // [전쟁기념관]
+  { id: 4843, name: "삼각지파출소", floors: 1, type: "기타", x: -6735.6, z: 3202.3, noBox: true }, // [전쟁기념관]
+  { id: 4844, name: "우리은행 삼각지지점", floors: 1, type: "은행", x: -6898.9, z: 3482.5, noBox: true }, // [전쟁기념관]
+  { id: 4845, name: "드림디포 용산점", floors: 1, type: "상가", x: -6751, z: 3466.4, noBox: true }, // [전쟁기념관]
+  { id: 4846, name: "몽탄", floors: 1, type: "음식점", x: -7076.7, z: 3218.8, noBox: true }, // [전쟁기념관]
+  { id: 4847, name: "남산돈까스", floors: 1, type: "음식점", x: -6722.9, z: 3400.9, noBox: true }, // [전쟁기념관]
+  { id: 4848, name: "서울용산초등학교", floors: 1, type: "학교", x: -7035.5, z: 3281, noBox: true }, // [전쟁기념관]
+  { id: 4849, name: "삼각지성당", floors: 1, type: "교회", x: -6763, z: 3667.4, noBox: true }, // [전쟁기념관]
+  { id: 4850, name: "삼각지교회", floors: 1, type: "교회", x: -6652.7, z: 3542.1, noBox: true }, // [전쟁기념관]
+  { id: 4851, name: "삼각지어린이공원", floors: 1, type: "공원", x: -6645.2, z: 3471.3, noBox: true }, // [전쟁기념관]
   { id: 4431, name: "서울숲푸르지오 201동", floors: 14, type: "아파트", x: 35.5, z: 1612.5, y: 0.62, model: "models/place_서울숲푸르지오201동.glb", rotationDeg: 0, scaleRatio: 1.35, terrain: "baked", ver: "20270322a" }, // [서숲푸]
   { id: 4432, name: "서울숲푸르지오 202동", floors: 15, type: "아파트", x: 44, z: 1559.3, y: 0.62, model: "models/place_서울숲푸르지오202동.glb", rotationDeg: 0, scaleRatio: 1.35, terrain: "baked", ver: "20270322a" }, // [서숲푸]
   { id: 4433, name: "서울숲푸르지오 203동", floors: 15, type: "아파트", x: 31.7, z: 1484, y: 0.62, model: "models/place_서울숲푸르지오203동.glb", rotationDeg: 0, scaleRatio: 1.35, terrain: "baked", ver: "20270322a" }, // [서숲푸]
@@ -3216,18 +3272,9 @@ export const ROAD_SEGMENTS = [
   { a: [-7230.2, 1405.5], b: [-7214.3, 1642], width: 44, sidewalk: 5, lanes: 8 },
   { a: [-7214.3, 1642], b: [-7205, 1780], width: 44, sidewalk: 5, lanes: 8 },
   { a: [-7205, 1780], b: [-7080, 2360], width: 44, sidewalk: 5, lanes: 8 },
-  { a: [-7080, 2360], b: [-6960.4, 2900.3], width: 44, sidewalk: 5, lanes: 8 },
-  { a: [-6960.4, 2900.3], b: [-6945, 2970], width: 44, sidewalk: 5, lanes: 8 },
-  { a: [-6945, 2970], b: [-6930, 3260], width: 46, sidewalk: 5, lanes: 10 },
-  { a: [-6930, 3260], b: [-7137.5, 3549.7], width: 44, sidewalk: 5, lanes: 8 },
-  { a: [-7137.5, 3549.7], b: [-7195, 3630], width: 44, sidewalk: 5, lanes: 8 },
-  { a: [-7195, 3630], b: [-7445, 3960], width: 44, sidewalk: 5, lanes: 8 },
   { a: [-7445, 3960], b: [-7655, 4240], width: 44, sidewalk: 5, lanes: 8 },
   { a: [-7695, 2980], b: [-7485, 3075], width: 24, sidewalk: 3, railing: true, lanes: 6, elevB: 11 },
   { a: [-7485, 3075], b: [-7235, 3175], width: 24, sidewalk: 3, railing: true, lanes: 6, elevA: 11, elevB: 11 },
-  { a: [-7235, 3175], b: [-6930, 3260], width: 24, sidewalk: 3, railing: true, lanes: 6, elevA: 11 },
-  { a: [-6930, 3260], b: [-6902, 3276], width: 26, sidewalk: 4, lanes: 6 },
-  { a: [-6902, 3276], b: [-6823.1, 3321.1], width: 26, sidewalk: 4, lanes: 6 },
   { a: [-7490, 3360], b: [-7420, 2940], width: 18, sidewalk: 3, lanes: 4 },
   { a: [-7420, 2940], b: [-7385, 2370], width: 18, sidewalk: 3, lanes: 4 },
   { a: [-7385, 2370], b: [-7400, 1800], width: 18, sidewalk: 3, lanes: 4 },
@@ -3613,12 +3660,6 @@ export const ROAD_SEGMENTS = [
   { a: [-3980, 8540], b: [-3320, 8380], width: 24 },
   { a: [-3320, 8380], b: [-2650, 8210], width: 24 },
   { a: [-2650, 8210], b: [-1880, 8010], width: 24 },
-  { a: [-6950, 3280], b: [-6924.5, 3307.2], width: 22 },
-  { a: [-6924.5, 3307.2], b: [-6800, 3440], width: 22 },
-  { a: [-6800, 3440], b: [-6768.7, 3439.2], width: 22 },
-  { a: [-6768.7, 3439.2], b: [-6710.6, 3437.8], width: 22 },
-  { a: [-6710.6, 3437.8], b: [-6200, 3425], width: 22 },
-  { a: [-6200, 3425], b: [-5500, 3405], width: 22 },
   { a: [-5500, 3405], b: [-5170, 3420], width: 24 },
   { a: [-4359.7, 3470], b: [-4233, 3470], width: 24 },
   { a: [-4233, 3470], b: [-4171.1, 3470], width: 24 },
@@ -9857,13 +9898,6 @@ export const ROAD_SEGMENTS = [
   { a: [8846.9, 172.1], b: [8883.3, 206.4], width: 40, sidewalk: 6, lanes: 10 },
   { a: [-3194.3, 5444.5], b: [-3112.3, 5363.1], width: 40, sidewalk: 6, lanes: 10 },
   { a: [-3112.3, 5363.1], b: [-3056.1, 5211.7], width: 40, sidewalk: 6, lanes: 10 },
-  { a: [-6923.6, 2892.2], b: [-6898.5, 3019.5], width: 40, sidewalk: 6, lanes: 10 },
-  { a: [-6898.5, 3019.5], b: [-6873.4, 3146.7], width: 40, sidewalk: 6, lanes: 10 },
-  { a: [-6873.4, 3146.7], b: [-6881.4, 3211.2], width: 40, sidewalk: 6, lanes: 10 },
-  { a: [-6881.4, 3211.2], b: [-6902, 3276], width: 40, sidewalk: 6, lanes: 10 },
-  { a: [-6902, 3276], b: [-6924.5, 3307.2], width: 40, sidewalk: 6, lanes: 10 },
-  { a: [-6924.5, 3307.2], b: [-7010.4, 3426.4], width: 40, sidewalk: 6, lanes: 10 },
-  { a: [-7010.4, 3426.4], b: [-7137.7, 3549.9], width: 40, sidewalk: 6, lanes: 10 },
   { a: [-8393.3, 5254.1], b: [-8458.7, 5344.1], width: 40, sidewalk: 6, lanes: 10 },
   { a: [-8458.7, 5344.1], b: [-8537.2, 5473.3], width: 40, sidewalk: 6, lanes: 10 },
   { a: [2788.4, 1069.2], b: [2792.9, 1109], width: 40, sidewalk: 6, lanes: 10 },
@@ -10269,7 +10303,6 @@ export const ROAD_SEGMENTS = [
   { a: [-7183.5, 1637.4], b: [-7141.6, 1843], width: 34, sidewalk: 6, lanes: 8 },
   { a: [-7141.6, 1843], b: [-7099.6, 2048.6], width: 34, sidewalk: 6, lanes: 8 },
   { a: [-7099.6, 2048.6], b: [-7057.7, 2254.2], width: 34, sidewalk: 6, lanes: 8 },
-  { a: [-7057.7, 2254.2], b: [-7015.8, 2459.8], width: 34, sidewalk: 6, lanes: 8 },
   { a: [-7230.2, 1405.5], b: [-7232.2, 1352.4], width: 34, sidewalk: 6, lanes: 8 },
   { a: [-7232.2, 1352.4], b: [-7238, 1197.8], width: 34, sidewalk: 6, lanes: 8 },
   { a: [5342.4, 7970.1], b: [5415.4, 7944.2], width: 34, sidewalk: 6, lanes: 8 },
@@ -11541,7 +11574,6 @@ export const ROAD_SEGMENTS = [
   { a: [-16931.9, -5598], b: [-16803.3, -5757.5], width: 19, sidewalk: 5, lanes: 4 },
   { a: [-16803.3, -5757.5], b: [-16774.8, -5792.9], width: 19, sidewalk: 5, lanes: 4 },
   { a: [-16774.8, -5792.9], b: [-16674.8, -5917.1], width: 19, sidewalk: 5, lanes: 4 },
-  { a: [-6823.1, 3321.1], b: [-6710.6, 3437.8], width: 19, sidewalk: 5, lanes: 4 },
   { a: [-4958.7, 3540.6], b: [-4759, 3526.3], width: 19, sidewalk: 5, lanes: 4 },
   { a: [-4759, 3526.3], b: [-4687.2, 3521.1], width: 19, sidewalk: 5, lanes: 4 },
   { a: [-4687.2, 3521.1], b: [-4559.3, 3511.9], width: 19, sidewalk: 5, lanes: 4 },
@@ -13296,7 +13328,6 @@ export const ROAD_SEGMENTS = [
   { a: [-17315, 7500.8], b: [-17346.5, 7513.5], width: 8, sidewalk: 4, oneway: 1, lanes: 1 },
   { a: [8557.7, 4046.5], b: [8592, 4058.6], width: 40, sidewalk: 5, lanes: 10 },
   { a: [12288.1, 9913.3], b: [12328.5, 9904], width: 40, sidewalk: 5, lanes: 10 },
-  { a: [-6923.6, 2892.2], b: [-6960.4, 2900.3], width: 40, sidewalk: 5, lanes: 10 },
   { a: [-8393.3, 5254.1], b: [-8360, 5230], width: 40, sidewalk: 5, lanes: 10 },
   { a: [-8537.2, 5473.3], b: [-8554.7, 5508.1], width: 40, sidewalk: 5, lanes: 10 },
   { a: [-22132.7, 4955.1], b: [-22096.1, 4940.1], width: 40, sidewalk: 5, lanes: 10 },
@@ -14266,7 +14297,7 @@ export const ROAD_SEGMENTS = [
   { a: [1840.9, -1701.3], b: [1855, -1745.2], width: 7, curve: [1847.8, -1720.5], sidewalk: 1.5, lanes: 2, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false },
   { a: [1668.9, -1770.8], b: [1672.2, -1800], width: 25, sidewalk: 15, lanes: 6 },
   { a: [1672.2, -1800], b: [1695.2, -2007.1], width: 25, sidewalk: 15, lanes: 6 },
-  { a: [-942.4, -896], b: [-919.5, -923.5], width: 22, curve: [-928.6, -913.6], sidewalk: 8.5, lanes: 4, crosswalkB: false, signalB: false },
+  { a: [-942.4, -896], b: [-919.5, -923.5], width: 22, curve: [-928.6, -913.6], sidewalk: 8.5, lanes: 4, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false },
   { a: [-919.5, -923.5], b: [-894.2, -937.1], width: 22, curve: [-910.4, -933.3], sidewalk: 8.5, lanes: 4, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false },
   { a: [-894.2, -937.1], b: [-856.3, -937.1], width: 22, curve: [-878, -940.8], sidewalk: 8.5, lanes: 4, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false },
   { a: [-856.3, -937.1], b: [-816.4, -928.4], width: 22, curve: [-834.6, -933.3], sidewalk: 8.5, lanes: 4, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false },
@@ -14275,7 +14306,6 @@ export const ROAD_SEGMENTS = [
   { a: [-766.7, -903.9], b: [-754.4, -878.8], width: 22, curve: [-758, -894.2], sidewalk: 8.5, lanes: 4, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false },
   { a: [-754.4, -878.8], b: [-750.7, -845.7], width: 22, curve: [-750.9, -863.4], sidewalk: 8.5, lanes: 4, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false },
   { a: [-750.7, -845.7], b: [-749.7, -810.1], width: 22, curve: [-750.5, -827.9], sidewalk: 8.5, lanes: 4, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false },
-  { a: [-749.7, -810.1], b: [-748.3, -772.6], width: 22, curve: [-748.9, -792.3], sidewalk: 8.5, lanes: 4, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false },
   { a: [-748.3, -772.6], b: [-746.7, -733.1], width: 22, curve: [-747.7, -752.8], sidewalk: 8.5, lanes: 4, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false },
   { a: [-746.7, -733.1], b: [-743.2, -697.6], width: 22, curve: [-745.7, -713.4], sidewalk: 8.5, lanes: 4, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false },
   { a: [-743.2, -697.6], b: [-736.7, -670.3], width: 22, curve: [-740.6, -681.8], sidewalk: 8.5, lanes: 4, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false },
@@ -14306,8 +14336,8 @@ export const ROAD_SEGMENTS = [
   { a: [-1093, -842.1], b: [-1059.6, -840.1], width: 22, curve: [-1076.3, -839.3], sidewalk: 8.5, lanes: 4, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false },
   { a: [-1059.6, -840.1], b: [-1026.2, -846], width: 22, curve: [-1042.9, -841], sidewalk: 8.5, lanes: 4, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false },
   { a: [-1026.2, -846], b: [-997.7, -857.1], width: 22, curve: [-1009.4, -851], sidewalk: 8.5, lanes: 4, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false },
-  { a: [-997.7, -857.1], b: [-974.9, -871.6], width: 22, curve: [-986, -863.2], sidewalk: 8.5, lanes: 4, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false },
-  { a: [-974.9, -871.6], b: [-942.4, -896], width: 22, curve: [-963.8, -879.9], sidewalk: 8.5, lanes: 4, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false },
+  { a: [-997.7, -857.1], b: [-974.9, -871.6], width: 22, curve: [-986, -863.2], sidewalk: 8.5, lanes: 4, crosswalkA: false, signalA: false },
+  { a: [-974.9, -871.6], b: [-942.4, -896], width: 22, curve: [-963.8, -879.9], sidewalk: 8.5, lanes: 4, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false },
   { a: [-1292.4, -926.2], b: [-1256.7, -1006.7], width: 10, curve: [-1267.9, -980.2], sidewalk: 3, lanes: 1, crosswalkB: false, signalB: false },
   { a: [-1256.7, -1006.7], b: [-1235.3, -1055.4], width: 10, curve: [-1245.6, -1033.1], sidewalk: 3, lanes: 1, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false },
   { a: [-1235.3, -1055.4], b: [-1206.6, -1117.8], width: 10, curve: [-1225, -1077.7], sidewalk: 3, lanes: 1, crosswalkA: false, signalA: false, signalB: false },
@@ -14851,7 +14881,6 @@ export const ROAD_SEGMENTS = [
   { a: [-2470.1, -770.3], b: [-2493, -777.1], width: 40, sidewalk: 8, lanes: 8 },
   { a: [-2396.3, -849], b: [-2384, -952.6], width: 6, curve: [-2489.3, -934.9], sidewalk: 5 },
   { a: [-1191.8, -436.6], b: [-1050.8, -683.7], width: 15, sidewalk: 5 },
-  { a: [-1050.8, -683.7], b: [-942.4, -896], width: 15, sidewalk: 5 },
   { a: [-1318, -490.6], b: [-1148.6, -858.7], width: 10, sidewalk: 5 },
   { a: [-1148.6, -858.7], b: [-1127.5, -851], width: 22, sidewalk: 8.5, lanes: 4, crosswalkB: false, signalB: false },
   { a: [-1457, -550.1], b: [-1482.4, -494.5], width: 6, sidewalk: 5 },
@@ -15410,6 +15439,125 @@ export const ROAD_SEGMENTS = [
   { a: [-11, 1754.7], b: [29.9, 1726.7], width: 8.4, curve: [8.3, 1738.9], noCrossing: true, sidewalk: 0.8, oneway: 1, lanes: 1, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [힐스테이트] 옥수동 → 금호로
   { a: [29.9, 1726.7], b: [76, 1709], width: 8.4, curve: [54, 1720.8], noCrossing: true, sidewalk: 0.8, oneway: 1, lanes: 1, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [힐스테이트] 옥수동 → 금호로
   { a: [67.8, 1654], b: [76, 1709], width: 18, curve: [69, 1682], sidewalk: 1.6, lanes: 4, crosswalkA: false, crosswalkB: false, signalB: false }, // [힐스테이트] 금호로 굴다리
+  { a: [-974.9, -871.6], b: [-1004.5, -785.6], width: 15, curve: [-987.6, -828.5], sidewalk: 5, lanes: 2, crosswalkB: false, signalB: false }, // [신당삼성] 청구로1길 어귀
+  { a: [-1004.5, -785.6], b: [-1050.8, -683.7], width: 15, curve: [-1025, -734], sidewalk: 5, lanes: 2, crosswalkA: false, signalA: false }, // [신당삼성] 청구로1길 어귀
+  { a: [-1050.8, -683.7], b: [-1040.8, -675.7], width: 19, sidewalk: 0, townGate: true }, // [신당삼성] 정문
+  { a: [-736.7, -670.3], b: [-755.4, -664.5], width: 20, sidewalk: 0, townGate: true }, // [신당삼성] 후문
+  { a: [-749, -791.4], b: [-768.7, -791.6], width: 15, sidewalk: 0, townGate: true }, // [신당삼성] 북동쪽 입구
+  { a: [-749.7, -810.1], b: [-749, -791.4], width: 22, sidewalk: 8.5, lanes: 4, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [신당삼성] 청구로(북동쪽 입구에서 나눔)
+  { a: [-749, -791.4], b: [-748.3, -772.6], width: 22, sidewalk: 8.5, lanes: 4, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [신당삼성] 청구로(북동쪽 입구에서 나눔)
+  { a: [-7057.7, 2254.2], b: [-7080, 2360], width: 34, sidewalk: 6, lanes: 8, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [전쟁기념관] 한강대로 북 잇기
+  { a: [-7080, 2360], b: [-6843.2, 2939.5], width: 56, curve: [-6918, 2575.9], sidewalk: 7, lanes: 8 }, // [전쟁기념관] 한강대로 북 1
+  { a: [-6843.2, 2939.5], b: [-6812, 3084.2], width: 58, sidewalk: 6, busway: true, lanes: 8 }, // [전쟁기념관] 한강대로 북 2
+  { a: [-6812, 3084.2], b: [-6803.4, 3187.8], width: 54, curve: [-6800.3, 3158.5], lanes: 8, crosswalkB: false, signalB: false }, // [전쟁기념관] 한강대로 북 3
+  { a: [-6803.4, 3187.8], b: [-6831.4, 3268.8], width: 54, curve: [-6806.5, 3217.2], lanes: 8, crosswalkA: false, signalA: false }, // [전쟁기념관] 한강대로 북 3
+  { a: [-6831.4, 3268.8], b: [-6886.7, 3361.9], width: 56, lanes: 8 }, // [전쟁기념관] 한강대로 남 1
+  { a: [-6886.7, 3361.9], b: [-6949, 3446], width: 60, busway: true, lanes: 8 }, // [전쟁기념관] 한강대로 남 2
+  { a: [-6949, 3446], b: [-7031.5, 3550.4], width: 60, curve: [-6999.6, 3510.5], sidewalk: 5, lanes: 8 }, // [전쟁기념관] 한강대로 남 3
+  { a: [-7031.5, 3550.4], b: [-7102.7, 3639.6], width: 58, sidewalk: 6, lanes: 8 }, // [전쟁기념관] 한강대로 남 4
+  { a: [-7102.7, 3639.6], b: [-7445, 3960], width: 50, curve: [-7170.9, 3725.6], sidewalk: 6, lanes: 8 }, // [전쟁기념관] 한강대로 남 5
+  { a: [-7235, 3175], b: [-6951, 3225.8], width: 24, railing: true, elevA: 11, lanes: 4 }, // [전쟁기념관] 삼각지고가
+  { a: [-6951, 3225.8], b: [-6831.4, 3268.8], width: 46, lanes: 6 }, // [전쟁기념관] 백범로
+  { a: [-6812, 3084.2], b: [-6845.8, 3174.1], width: 13, curve: [-6824.4, 3150.7], sidewalk: 3, oneway: 1, lanes: 2, signalA: false, crosswalkB: false, signalB: false }, // [전쟁기념관] 백범로 우회전
+  { a: [-6845.8, 3174.1], b: [-6886.8, 3205.8], width: 13, curve: [-6867.3, 3197.6], sidewalk: 3, oneway: 1, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [전쟁기념관] 백범로 우회전
+  { a: [-6886.8, 3205.8], b: [-6925.6, 3209.8], width: 13, curve: [-6906.2, 3214.1], sidewalk: 3, oneway: 1, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [전쟁기념관] 백범로 우회전
+  { a: [-6925.6, 3209.8], b: [-6995.8, 3185.6], width: 13, curve: [-6945.1, 3205.5], sidewalk: 3, oneway: 1, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [전쟁기념관] 백범로 우회전
+  { a: [-6995.8, 3185.6], b: [-7094.1, 3147.4], width: 13, curve: [-7046.4, 3165.6], sidewalk: 3, oneway: 1, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [전쟁기념관] 백범로 우회전
+  { a: [-7094.1, 3147.4], b: [-7175.7, 3121.4], width: 13, curve: [-7141.8, 3129.3], sidewalk: 3, oneway: 1, lanes: 2, crosswalkA: false, signalA: false, signalB: false }, // [전쟁기념관] 백범로 우회전
+  { a: [-7170.2, 3160.9], b: [-7104.8, 3188.7], width: 8, curve: [-7151.5, 3171.1], sidewalk: 1.6, oneway: 1, lanes: 1, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [전쟁기념관] 백범로 남쪽 옆길
+  { a: [-7104.8, 3188.7], b: [-7011.4, 3224.4], width: 8, curve: [-7058.1, 3206.3], sidewalk: 1.6, oneway: 1, lanes: 1, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [전쟁기념관] 백범로 남쪽 옆길
+  { a: [-7011.4, 3224.4], b: [-6929.5, 3259.4], width: 8, curve: [-6964.6, 3242.6], sidewalk: 1.6, oneway: 1, lanes: 1, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [전쟁기념관] 백범로 남쪽 옆길
+  { a: [-7175.7, 3121.4], b: [-7170.2, 3160.9], width: 9, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [전쟁기념관] 고가 밑길
+  { a: [-6929.5, 3259.4], b: [-6908.2, 3304.2], width: 11, curve: [-6910.1, 3285.6], sidewalk: 2.5, oneway: 1, lanes: 2, signalA: false, crosswalkB: false, signalB: false }, // [전쟁기념관] 한강대로 우회전
+  { a: [-6908.2, 3304.2], b: [-6915, 3348.2], width: 11, curve: [-6906.2, 3322.8], sidewalk: 2.5, oneway: 1, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [전쟁기념관] 한강대로 우회전
+  { a: [-6915, 3348.2], b: [-6949, 3446], width: 11, curve: [-6923.7, 3373.6], sidewalk: 2.5, oneway: 1, lanes: 2, crosswalkA: false, signalA: false, signalB: false }, // [전쟁기념관] 한강대로 우회전
+  { a: [-6831.4, 3268.8], b: [-6742.6, 3348.8], width: 46, curve: [-6762.1, 3329], lanes: 8, crosswalkB: false, signalB: false }, // [전쟁기념관] 이태원로 1
+  { a: [-6742.6, 3348.8], b: [-6676.4, 3402.9], width: 46, curve: [-6723.1, 3368.5], lanes: 8, crosswalkA: false, signalA: false }, // [전쟁기념관] 이태원로 1
+  { a: [-6676.4, 3402.9], b: [-6581, 3451], width: 38, curve: [-6621.9, 3442], sidewalk: 5, lanes: 6 }, // [전쟁기념관] 이태원로 2
+  { a: [-6581, 3451], b: [-6152.6, 3435.6], width: 32, curve: [-6473.9, 3449.4], sidewalk: 5, lanes: 6 }, // [전쟁기념관] 이태원로 3
+  { a: [-6152.6, 3435.6], b: [-5500, 3405], width: 32, curve: [-5745.3, 3418.3], sidewalk: 5, lanes: 6 }, // [전쟁기념관] 이태원로 4
+  { a: [-6886.7, 3361.9], b: [-6867.2, 3378.3], width: 12, oneway: 1, lanes: 2, signalA: false, signalB: false }, // [전쟁기념관] 이태원로 우회전
+  { a: [-6867.2, 3378.3], b: [-6801, 3365.6], width: 11, curve: [-6828.3, 3367.3], sidewalk: 2.4, oneway: 1, lanes: 2, signalA: false, crosswalkB: false, signalB: false }, // [전쟁기념관] 이태원로 우회전 2
+  { a: [-6801, 3365.6], b: [-6746.5, 3374.6], width: 11, curve: [-6773.8, 3363.8], sidewalk: 2.4, oneway: 1, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [전쟁기념관] 이태원로 우회전 2
+  { a: [-6746.5, 3374.6], b: [-6676.4, 3402.9], width: 11, curve: [-6719.2, 3385.3], sidewalk: 2.4, oneway: 1, lanes: 2, crosswalkA: false, signalA: false, signalB: false }, // [전쟁기념관] 이태원로 우회전 2
+  { a: [-6676.4, 3402.9], b: [-6719.2, 3334.4], width: 13, curve: [-6703.7, 3361.8], sidewalk: 3.4, oneway: 1, lanes: 2, signalA: false, crosswalkB: false, signalB: false }, // [전쟁기념관] 한강대로 옆길
+  { a: [-6719.2, 3334.4], b: [-6743.6, 3277.8], width: 13, curve: [-6734.8, 3307.1], sidewalk: 3.4, oneway: 1, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [전쟁기념관] 한강대로 옆길
+  { a: [-6743.6, 3277.8], b: [-6758.2, 3217.2], width: 13, curve: [-6752.4, 3248.4], sidewalk: 3.4, oneway: 1, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [전쟁기념관] 한강대로 옆길
+  { a: [-6758.2, 3217.2], b: [-6773.8, 3157.6], width: 13, curve: [-6764.1, 3185.9], sidewalk: 3.4, oneway: 1, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [전쟁기념관] 한강대로 옆길
+  { a: [-6773.8, 3157.6], b: [-6812, 3084.2], width: 13, curve: [-6783.5, 3129.2], sidewalk: 3.4, oneway: 1, lanes: 2, crosswalkA: false, signalA: false, signalB: false }, // [전쟁기념관] 한강대로 옆길
+  { a: [-6812, 3084.2], b: [-6710.8, 3034.1], width: 6.4, curve: [-6783.6, 3049.4], sidewalk: 1.2, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [전쟁기념관] 한강대로 안길
+  { a: [-6843.2, 2939.5], b: [-6953, 2943.9], width: 12, curve: [-6925.7, 2940.3], sidewalk: 2.6, lanes: 2, signalA: false, crosswalkB: false, signalB: false }, // [전쟁기념관] 한강대로67길
+  { a: [-6953, 2943.9], b: [-7001.6, 2952.9], width: 12, curve: [-6980.2, 2947.4], sidewalk: 2.6, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [전쟁기념관] 한강대로67길
+  { a: [-7001.6, 2952.9], b: [-7049.9, 2963.8], width: 12, curve: [-7023.1, 2958.3], sidewalk: 2.6, lanes: 2, crosswalkA: false, signalA: false, signalB: false }, // [전쟁기념관] 한강대로67길
+  { a: [-7049.9, 2963.8], b: [-7117.5, 2979.6], width: 9, curve: [-7093.2, 2972], sidewalk: 1.8, lanes: 2, signalA: false, crosswalkB: false, signalB: false }, // [전쟁기념관] 한강대로67길 2
+  { a: [-7117.5, 2979.6], b: [-7157.4, 3002.6], width: 9, curve: [-7141.8, 2987.3], sidewalk: 1.8, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [전쟁기념관] 한강대로67길 2
+  { a: [-7157.4, 3002.6], b: [-7174.8, 3043.2], width: 9, curve: [-7173, 3017.8], sidewalk: 1.8, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [전쟁기념관] 한강대로67길 2
+  { a: [-7174.8, 3043.2], b: [-7175.7, 3121.4], width: 9, curve: [-7176.5, 3068.7], sidewalk: 1.8, lanes: 2, crosswalkA: false, signalA: false, signalB: false }, // [전쟁기념관] 한강대로67길 2
+  { a: [-7049.9, 2963.8], b: [-7060.6, 3004.1], width: 8, curve: [-7049.5, 2994.3], sidewalk: 1.6, lanes: 2, signalA: false, crosswalkB: false, signalB: false }, // [전쟁기념관] 월드마크 앞길
+  { a: [-7060.6, 3004.1], b: [-7058.1, 3029.6], width: 8, curve: [-7071.7, 3013.9], sidewalk: 1.6, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [전쟁기념관] 월드마크 앞길
+  { a: [-7058.1, 3029.6], b: [-7018.2, 3060.8], width: 8, curve: [-7044.5, 3045.2], sidewalk: 1.6, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [전쟁기념관] 월드마크 앞길
+  { a: [-7018.2, 3060.8], b: [-6970.5, 3078], width: 8, curve: [-6991.9, 3076.4], sidewalk: 1.6, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [전쟁기념관] 월드마크 앞길
+  { a: [-6970.5, 3078], b: [-6919.5, 3074], width: 8, curve: [-6949.1, 3079.5], sidewalk: 1.6, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [전쟁기념관] 월드마크 앞길
+  { a: [-6919.5, 3074], b: [-6888.7, 3051], width: 8, curve: [-6889.9, 3068.6], sidewalk: 1.6, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [전쟁기념관] 월드마크 앞길
+  { a: [-6888.7, 3051], b: [-6893, 3013.9], width: 8, curve: [-6887.5, 3033.4], sidewalk: 1.6, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [전쟁기념관] 월드마크 앞길
+  { a: [-6893, 3013.9], b: [-6905.9, 2978.6], width: 8, curve: [-6898.5, 2994.3], sidewalk: 1.6, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [전쟁기념관] 월드마크 앞길
+  { a: [-6905.9, 2978.6], b: [-6953, 2943.9], width: 8, curve: [-6913.3, 2963], sidewalk: 1.6, lanes: 2, crosswalkA: false, signalA: false, signalB: false }, // [전쟁기념관] 월드마크 앞길
+  { a: [-6843.2, 2939.5], b: [-6692.1, 2923.1], width: 11, curve: [-6805, 2927], sidewalk: 1.6, lanes: 2, signalA: false, signalB: false }, // [전쟁기념관] 기념관 북쪽 길
+  { a: [-6692.1, 2923.1], b: [-6452.6, 2912.4], width: 7, curve: [-6544.1, 2916.4], lanes: 2, signalA: false, crosswalkB: false, signalB: false }, // [전쟁기념관] 기념관 북쪽 길 2
+  { a: [-6452.6, 2912.4], b: [-6293, 2906], width: 7, curve: [-6361.1, 2908.5], lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [전쟁기념관] 기념관 북쪽 길 2
+  { a: [-6293, 2906], b: [-6197.2, 2905.4], width: 7, curve: [-6224.8, 2903.4], lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [전쟁기념관] 기념관 북쪽 길 2
+  { a: [-6197.2, 2905.4], b: [-6167.6, 2923.3], width: 7, curve: [-6169.5, 2907.3], lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [전쟁기념관] 기념관 북쪽 길 2
+  { a: [-6167.6, 2923.3], b: [-6159.4, 2966.7], width: 7, curve: [-6165.6, 2939.3], lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [전쟁기념관] 기념관 북쪽 길 2
+  { a: [-6159.4, 2966.7], b: [-6151.2, 3025.4], width: 7, curve: [-6153.1, 2994.1], lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [전쟁기념관] 기념관 북쪽 길 2
+  { a: [-6151.2, 3025.4], b: [-6150.5, 3095.8], width: 7, curve: [-6149.2, 3056.7], lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [전쟁기념관] 기념관 북쪽 길 2
+  { a: [-6150.5, 3095.8], b: [-6149.4, 3195.5], width: 7, curve: [-6151.9, 3134.9], lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [전쟁기념관] 기념관 북쪽 길 2
+  { a: [-6149.4, 3195.5], b: [-6151.8, 3289.4], width: 7, curve: [-6146.8, 3256.1], lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [전쟁기념관] 기념관 북쪽 길 2
+  { a: [-6151.8, 3289.4], b: [-6152.6, 3435.6], width: 7, curve: [-6156.9, 3322.6], lanes: 2, crosswalkA: false, signalA: false, signalB: false }, // [전쟁기념관] 기념관 북쪽 길 2
+  { a: [-6692.1, 2923.1], b: [-6685.8, 3056.8], width: 8, curve: [-6687.4, 3017.7], sidewalk: 1.5, lanes: 2, signalA: false, crosswalkB: false, signalB: false }, // [전쟁기념관] 기념관 서쪽 길
+  { a: [-6685.8, 3056.8], b: [-6680, 3112.5], width: 8, curve: [-6684.3, 3095.9], sidewalk: 1.5, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [전쟁기념관] 기념관 서쪽 길
+  { a: [-6680, 3112.5], b: [-6653.5, 3146.9], width: 8, curve: [-6675.7, 3129.1], sidewalk: 1.5, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [전쟁기념관] 기념관 서쪽 길
+  { a: [-6653.5, 3146.9], b: [-6630.1, 3181.1], width: 8, curve: [-6631.3, 3164.7], sidewalk: 1.5, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [전쟁기념관] 기념관 서쪽 길
+  { a: [-6630.1, 3181.1], b: [-6627, 3230.8], width: 8, curve: [-6628.9, 3197.6], sidewalk: 1.5, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [전쟁기념관] 기념관 서쪽 길
+  { a: [-6627, 3230.8], b: [-6620.6, 3272.8], width: 8, curve: [-6625, 3264], sidewalk: 1.5, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [전쟁기념관] 기념관 서쪽 길
+  { a: [-6620.6, 3272.8], b: [-6595.6, 3300.2], width: 8, curve: [-6616.1, 3281.6], sidewalk: 1.5, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [전쟁기념관] 기념관 서쪽 길
+  { a: [-6595.6, 3300.2], b: [-6572, 3346.2], width: 8, curve: [-6575.2, 3318.8], sidewalk: 1.5, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [전쟁기념관] 기념관 서쪽 길
+  { a: [-6572, 3346.2], b: [-6581, 3451], width: 8, curve: [-6568.9, 3373.5], sidewalk: 1.5, lanes: 2, crosswalkA: false, signalA: false, signalB: false }, // [전쟁기념관] 기념관 서쪽 길
+  { a: [-6929.5, 3259.4], b: [-7007.4, 3370.9], width: 8, curve: [-6964.6, 3311.8], sidewalk: 1.7, lanes: 2, signalA: false, signalB: false }, // [전쟁기념관] 한강대로57길 1
+  { a: [-7007.4, 3370.9], b: [-7056, 3435.6], width: 8, curve: [-7042.4, 3417.4], sidewalk: 1.7, lanes: 2, signalA: false, crosswalkB: false, signalB: false }, // [전쟁기념관] 한강대로57길 2
+  { a: [-7056, 3435.6], b: [-7102.8, 3498.8], width: 8, curve: [-7069.7, 3453.8], sidewalk: 1.7, lanes: 2, crosswalkA: false, signalA: false, signalB: false }, // [전쟁기념관] 한강대로57길 2
+  { a: [-7007.4, 3370.9], b: [-6949, 3446], width: 9, curve: [-6980.1, 3391.2], sidewalk: 1.7, lanes: 2, signalA: false, signalB: false }, // [전쟁기념관] 한강대로57길 나가기
+  { a: [-7031.5, 3550.4], b: [-7102.8, 3498.8], width: 13, curve: [-7069.7, 3521.5], sidewalk: 3, lanes: 2, signalA: false, signalB: false }, // [전쟁기념관] 한강대로53길
+  { a: [-7102.8, 3498.8], b: [-7172.9, 3454.4], width: 10, curve: [-7151.5, 3466.7], sidewalk: 2.4, lanes: 2, signalA: false, crosswalkB: false, signalB: false }, // [전쟁기념관] 한강대로53길 2
+  { a: [-7172.9, 3454.4], b: [-7237.9, 3417.5], width: 10, curve: [-7194.3, 3442.1], sidewalk: 2.4, lanes: 2, crosswalkA: false, signalA: false, signalB: false }, // [전쟁기념관] 한강대로53길 2
+  { a: [-7170.2, 3160.9], b: [-7191.6, 3217.2], width: 8, curve: [-7187.3, 3193.8], sidewalk: 1.7, lanes: 2, signalA: false, crosswalkB: false, signalB: false }, // [전쟁기념관] 백범로99가길
+  { a: [-7191.6, 3217.2], b: [-7199.8, 3266.1], width: 8, curve: [-7195.9, 3240.7], sidewalk: 1.7, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [전쟁기념관] 백범로99가길
+  { a: [-7199.8, 3266.1], b: [-7210.7, 3322.8], width: 8, curve: [-7203.7, 3291.6], sidewalk: 1.7, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [전쟁기념관] 백범로99가길
+  { a: [-7210.7, 3322.8], b: [-7237.9, 3417.5], width: 8, curve: [-7217.7, 3354.1], sidewalk: 1.7, lanes: 2, crosswalkA: false, signalA: false, signalB: false }, // [전쟁기념관] 백범로99가길
+  { a: [-6867.2, 3378.3], b: [-6868, 3425.2], width: 9, sidewalk: 2.1, lanes: 2, signalA: false, signalB: false }, // [전쟁기념관] 한강대로62길 1
+  { a: [-6868, 3425.2], b: [-6872.6, 3523], width: 8.4, sidewalk: 2, lanes: 2, signalA: false, signalB: false }, // [전쟁기념관] 한강대로62길 2
+  { a: [-6872.6, 3523], b: [-6883.5, 3637.6], width: 8.4, curve: [-6877.3, 3588.7], sidewalk: 2, lanes: 2, signalA: false, signalB: false }, // [전쟁기념관] 한강대로62길 3
+  { a: [-6883.5, 3637.6], b: [-6897.5, 3770.5], width: 8.4, curve: [-6890.5, 3706], sidewalk: 2, lanes: 2, signalA: false, signalB: false }, // [전쟁기념관] 한강대로62길 4
+  { a: [-6868, 3425.2], b: [-6762, 3429.8], width: 6, curve: [-6793.2, 3428.3], sidewalk: 1.3, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [전쟁기념관] 한강대로62가길
+  { a: [-6762, 3429.8], b: [-6688.8, 3427.5], width: 6, curve: [-6730.9, 3431.4], sidewalk: 1.3, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [전쟁기념관] 한강대로62가길
+  { a: [-6676.4, 3402.9], b: [-6688.8, 3427.5], width: 8, sidewalk: 1.4, lanes: 2, signalA: false, signalB: false }, // [전쟁기념관] 이태원로2길 1
+  { a: [-6688.8, 3427.5], b: [-6684.2, 3460.4], width: 7.4, sidewalk: 1.4, lanes: 2, signalA: false, signalB: false }, // [전쟁기념관] 이태원로2길 2
+  { a: [-6684.2, 3460.4], b: [-6643.8, 3511.2], width: 8, curve: [-6660, 3494], sidewalk: 1.6, lanes: 2, signalA: false, crosswalkB: false, signalB: false }, // [전쟁기념관] 이태원로2길 3
+  { a: [-6643.8, 3511.2], b: [-6603.9, 3539.7], width: 8, curve: [-6627.7, 3528.4], sidewalk: 1.6, lanes: 2, crosswalkA: false, signalA: false, signalB: false }, // [전쟁기념관] 이태원로2길 3
+  { a: [-6872.6, 3523], b: [-6804.8, 3503], width: 6.4, curve: [-6828.2, 3510.5], sidewalk: 1.3, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [전쟁기념관] 한강대로62나길
+  { a: [-6804.8, 3503], b: [-6754.2, 3485], width: 6.4, curve: [-6781.5, 3495.6], sidewalk: 1.3, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [전쟁기념관] 한강대로62나길
+  { a: [-6754.2, 3485], b: [-6684.2, 3460.4], width: 6.4, curve: [-6727, 3474.5], sidewalk: 1.3, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [전쟁기념관] 한강대로62나길
+  { a: [-6581, 3451], b: [-6603.9, 3539.7], width: 11, curve: [-6593, 3486.9], sidewalk: 3.4, lanes: 2, signalA: false, signalB: false }, // [전쟁기념관] 이태원로4길 1
+  { a: [-6603.9, 3539.7], b: [-6621, 3632.4], width: 11, sidewalk: 3.4, lanes: 2, signalA: false, signalB: false }, // [전쟁기념관] 이태원로4길 2
+  { a: [-6621, 3632.4], b: [-6638.9, 3776.3], width: 11, curve: [-6628.8, 3698.1], sidewalk: 3.4, lanes: 2, signalA: false, signalB: false }, // [전쟁기념관] 이태원로4길 3
+  { a: [-6621, 3632.4], b: [-6668.2, 3615], width: 5.4, curve: [-6652.2, 3621.1], sidewalk: 1.2, lanes: 1, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [전쟁기념관] 언덕길
+  { a: [-6668.2, 3615], b: [-6709.4, 3614.4], width: 5.4, curve: [-6684.1, 3609], sidewalk: 1.2, lanes: 1, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [전쟁기념관] 언덕길
+  { a: [-6709.4, 3614.4], b: [-6783, 3630.9], width: 5.4, curve: [-6734.7, 3619.9], sidewalk: 1.2, lanes: 1, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [전쟁기념관] 언덕길
+  { a: [-6883.5, 3637.6], b: [-6841.4, 3678], width: 6.6, curve: [-6858.6, 3653.2], sidewalk: 1.4, lanes: 1, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [전쟁기념관] 한강대로62다길
+  { a: [-6841.4, 3678], b: [-6808.7, 3725.2], width: 6.6, curve: [-6824.3, 3702.9], sidewalk: 1.4, lanes: 1, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [전쟁기념관] 한강대로62다길
+  { a: [-6808.7, 3725.2], b: [-6765.9, 3788.9], width: 6.6, curve: [-6793.1, 3747.4], sidewalk: 1.4, lanes: 1, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [전쟁기념관] 한강대로62다길
+  { a: [-6765.9, 3788.9], b: [-6725, 3818.6], width: 7, curve: [-6742.5, 3822.5], sidewalk: 1.4, lanes: 2, signalA: false, crosswalkB: false, signalB: false }, // [전쟁기념관] 한강대로62다길 2
+  { a: [-6725, 3818.6], b: [-6689.9, 3804.1], width: 7, curve: [-6707.4, 3814.7], sidewalk: 1.4, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [전쟁기념관] 한강대로62다길 2
+  { a: [-6689.9, 3804.1], b: [-6638.9, 3776.3], width: 7, curve: [-6672.4, 3793.5], sidewalk: 1.4, lanes: 2, crosswalkA: false, signalA: false, signalB: false }, // [전쟁기념관] 한강대로62다길 2
   { a: [397.6, 1121.4], b: [408.7, 1146.7], width: 14, townGate: true }, // [힐스테이트] 정문(독서당로)
   { a: [142.4, 1380.8], b: [156.6, 1390.6], width: 13, townGate: true }, // [힐스테이트] 시계탑 쪽 입구
   { a: [191.8, 1226.6], b: [206.3, 1229.9], width: 10, townGate: true }, // [힐스테이트] 북쪽 골목
@@ -15488,7 +15636,6 @@ export const CROSSWALKS = [
   { x: -619.9, z: -717.2 },
   { x: -619.8, z: -681.7 },
   { x: -1155, z: -861.3 },
-  { x: -975.6, z: -871.1 },
   { x: -1229.1, z: -1068.9 },
   { x: -1264.5, z: -988.5 },
   { x: -919, z: -1222.8 },
@@ -17592,6 +17739,29 @@ export const FILL_ZONES = [
   { name: "응봉산", style: "empty", pts: [[310, 1560], [360, 1540], [440, 1503], [532.6, 1457.4], [575.9, 1438.7], [620.8, 1422.9], [669.3, 1413.3], [723.4, 1411.5], [764.7, 1388.3], [804.5, 1361.7], [1001.8, 1222.9], [1043, 1196.6], [1125.9, 1147.5], [1164.7, 1121.5], [1201, 1091.8], [1224.5, 1049.5], [1222.3, 1049.1], [1196, 1068], [1150, 1072], [1100.1, 1042], [1048, 1019], [1000, 1020], [957.9, 1008], [905, 1000], [853, 1004], [846, 960.1], [837.7, 928.9], [825.4, 895.8], [820, 892.4], [647.3, 984.1], [576.7, 1026.6], [485.7, 1091.1], [445.9, 1117.8], [452.3, 1127.5], [458.3, 1146.4], [475.8, 1151.9], [500.9, 1163.5], [513.3, 1190.2], [517.3, 1218.4], [513.5, 1242.8], [494.1, 1261.2], [476.3, 1287.6], [461.4, 1328.1], [454.1, 1370.5], [437.8, 1406.9], [405.8, 1435.1], [373.7, 1469.3], [331, 1529.7], [290.4, 1579.8], [289.8, 1585.2], [299.9, 1581.9]] }, // [힐스테이트]
   { name: "금호로 서쪽 주택가", style: "empty", pts: [[-18, 1162.7], [-7.8, 1183.9], [4.7, 1201.8], [57.4, 1261.7], [130.6, 1349.1], [171.2, 1224], [179.4, 1193.4], [188.1, 1153], [131.4, 1155.4], [52.1, 1162.4]] }, // [힐스테이트]
   { name: "뚝섬로·용비교 자리", style: "empty", pts: [[-148.4, 1836], [-179.6, 1865.5], [-183.2, 1870.4], [-184.7, 1876.6], [-183.7, 1883], [-180.3, 1888.4], [-175.2, 1892.2], [-167.1, 1893.6], [-158.4, 1890.4], [-125.9, 1859.9], [-121.9, 1859.7], [-118.6, 1858], [-13.2, 1768], [25.5, 1739.4], [55.2, 1740.7], [87.7, 1726.5], [95.3, 1708.2], [135.6, 1686.7], [326.3, 1620.2], [377.1, 1598.6], [490.9, 1546.9], [575.9, 1505.9], [607.8, 1493.8], [640.8, 1485.2], [681.5, 1479.5], [720.4, 1478.4], [754.7, 1481.7], [793, 1489.6], [828.4, 1500], [866.9, 1514], [1056.7, 1591], [1088.1, 1600.9], [1140.7, 1614.7], [1143.9, 1612.8], [1154.4, 1569.3], [1152.5, 1567.2], [1101.5, 1553.8], [1069.5, 1543.6], [881.1, 1466.9], [840.4, 1452.4], [805, 1442.1], [758.7, 1432.7], [718.5, 1429.3], [673.7, 1431], [631.1, 1437.2], [596.3, 1446], [560.2, 1459.3], [524, 1475.9], [467.9, 1504.2], [357.5, 1554.7], [304.9, 1577], [256.6, 1594.4], [172.4, 1618.1], [114.2, 1637.9], [92.1, 1631], [44.5, 1633.4], [27.5, 1658.3], [13.4, 1684.4], [-27.2, 1711.6], [-68.6, 1747], [-98.1, 1776.2], [-128.8, 1809.5], [-146.7, 1829.7]] }, // [힐스테이트]
+  { name: "신당동 삼성아파트", style: "empty", pts: [[-1031.3, -654.7], [-1015.5, -638.9], [-1010.2, -614.4], [-994.5, -589.8], [-961.1, -558.2], [-968.1, -537.1], [-971.5, -512.4], [-950.5, -491.5], [-915.5, -489.7], [-887.4, -451.2], [-859.3, -431.8], [-825.8, -417.8], [-785.6, -430.1], [-750.5, -456.4], [-725.9, -463.4], [-685.4, -472.4], [-678.7, -489.1], [-703.1, -532.3], [-717.1, -538.9], [-747, -544.2], [-776.8, -567], [-778.5, -589.8], [-764.5, -616.1], [-747, -628.4], [-740.8, -630.8], [-755.9, -666.3], [-760.6, -684.2], [-763.6, -702.5], [-766.7, -741.3], [-770.5, -852.6], [-772.6, -870.4], [-775.4, -880.8], [-779.1, -888.1], [-785.1, -894.6], [-792.3, -899.5], [-818.9, -908.8], [-856.5, -917.3], [-875.5, -919.4], [-891.5, -917.6], [-903.7, -911.7], [-929.2, -881.6], [-967.4, -852.8], [-985.2, -801.1], [-1002.7, -756.9], [-1027.9, -701.6], [-1048.2, -663]] }, // [신당삼성]
+  { name: "전쟁기념관 1", style: "empty", pts: [[-7044.4, 2971.8], [-7047.5, 2992.3], [-7052.1, 3002.7], [-7059, 3010.8], [-7059.4, 3017.1], [-7055.9, 3023.5], [-7042.9, 3036.7], [-7010.8, 3058.6], [-6989.2, 3068.3], [-6973.7, 3072], [-6962.4, 3072.7], [-6940.6, 3071.5], [-6915.7, 3067.5], [-6904.3, 3063.5], [-6896.2, 3056.7], [-6894.1, 3044.5], [-6896, 3025.5], [-6902.6, 3002], [-6910.9, 2981.2], [-6922.8, 2968.1], [-6942.3, 2955.6], [-6949.2, 2952.1], [-6961.4, 2953.7]] }, // [전쟁기념관]
+  { name: "전쟁기념관 2", style: "empty", pts: [[-7119.7, 2987], [-7134.8, 2993.7], [-7150.3, 3004.6], [-7159.6, 3015.1], [-7164.4, 3024.5], [-7168.5, 3043.7], [-7169.4, 3113.1], [-7115.9, 3129.3], [-6967.2, 3186.4], [-6920.6, 3201.1], [-6902.7, 3200.8], [-6893.6, 3198.3], [-6881, 3192.1], [-6860.2, 3175.4], [-6846.4, 3159.1], [-6833, 3129.1], [-6835.4, 3110.2], [-6842.6, 3101.2], [-6846.2, 3091.6], [-6877.1, 2948.7], [-6928, 2950.7], [-6911.7, 2962.7], [-6901, 2975.9], [-6887.6, 3012.5], [-6884.4, 3026.8], [-6882.9, 3044.4], [-6884.7, 3058.7], [-6891.7, 3068.5], [-6908.2, 3077], [-6929.2, 3081.3], [-6962.6, 3083.9], [-6988.1, 3080.4], [-7016.2, 3068.4], [-7034.7, 3057], [-7053.4, 3042.3], [-7066.8, 3027.3], [-7071.2, 3014.8], [-7068.6, 3005], [-7061.6, 2996.7], [-7058.2, 2989.3], [-7056, 2971.4], [-7095.8, 2980.1]] }, // [전쟁기념관]
+  { name: "전쟁기념관 3", style: "empty", pts: [[-7213.8, 3310.5], [-7198.2, 3213.4], [-7182.1, 3128.7], [-7185.2, 3121], [-7182.1, 3114.2], [-7181.4, 3047.7], [-7179, 3028.8], [-7174.5, 3016], [-7161.7, 2998], [-7140.7, 2982.6], [-7124.1, 2975.2], [-7106.9, 2970], [-7097, 2963], [-7052.7, 2955.1], [-7100, 2900], [-7286, 2900.2], [-7332, 3250], [-7369.8, 3399.9], [-7240.9, 3407.9], [-7223, 3348.3]] }, // [전쟁기념관]
+  { name: "전쟁기념관 4", style: "empty", pts: [[-6957.3, 3211], [-7106, 3153.1], [-7151.9, 3137.6], [-7169.5, 3133.3], [-7166.2, 3156.7], [-7132.9, 3171.7], [-7025.4, 3213], [-7022.5, 3199.3]] }, // [전쟁기념관]
+  { name: "전쟁기념관 5", style: "empty", pts: [[-6830.3, 3184.9], [-6830.2, 3169.4], [-6846.8, 3188.8], [-6863.2, 3202.9], [-6879.3, 3212.8], [-6899, 3219.8], [-6847.2, 3238.5], [-6836.4, 3210.7]] }, // [전쟁기념관]
+  { name: "전쟁기념관 6", style: "empty", pts: [[-6916.8, 3262.6], [-6906.2, 3282.6], [-6900.9, 3299], [-6899.9, 3315], [-6901.8, 3331.8], [-6870.4, 3279.4]] }, // [전쟁기념관]
+  { name: "전쟁기념관 7", style: "empty", pts: [[-7103.8, 3489.3], [-7010.6, 3365.5], [-6938.1, 3261.6], [-6996.9, 3236.2], [-7019.5, 3227.3], [-7027.2, 3225.9], [-7027.3, 3224.3], [-7130.2, 3184.9], [-7167.7, 3168.7], [-7177.8, 3190.9], [-7184.1, 3209.8], [-7205.1, 3324], [-7230.5, 3412.9], [-7155.3, 3456.3]] }, // [전쟁기념관]
+  { name: "전쟁기념관 8", style: "empty", pts: [[-6915.9, 3314.5], [-6918.2, 3295.9], [-6930.7, 3271.8], [-6999.1, 3369.2], [-6982.3, 3386.2], [-6962.3, 3412.7], [-6931.8, 3372.4], [-6918.8, 3332.9]] }, // [전쟁기념관]
+  { name: "전쟁기념관 9", style: "empty", pts: [[-6972.5, 3419.7], [-6991.7, 3394.3], [-7006.9, 3379.7], [-7092.3, 3494.4], [-7053.5, 3521.9]] }, // [전쟁기념관]
+  { name: "전쟁기념관 10", style: "empty", pts: [[-6768, 3794.4], [-6848.4, 3676.4], [-6861.9, 3660.7], [-6877.8, 3647.2], [-6891.4, 3771.8], [-6893.6, 3775.3], [-6897.5, 3776.7], [-6901.5, 3775.3], [-6903.5, 3772.2], [-6880.5, 3545.8], [-6874.3, 3427.2], [-6874.6, 3396.1], [-6914.2, 3449.4], [-6916.4, 3458.7], [-6921.5, 3467.6], [-6971.2, 3530.8], [-7075.3, 3661.4], [-7082.9, 3668.4], [-7089.4, 3672], [-7144, 3730.1], [-7174.4, 3776.3], [-7085.2, 3789], [-6931.4, 3788.9], [-6897.5, 3787.3], [-6785.4, 3788.9]] }, // [전쟁기념관]
+  { name: "전쟁기념관 11", style: "empty", pts: [[-6281.1, 2902.1], [-6222.6, 2901.1], [-6191.8, 2902.4], [-6179, 2905.4], [-6172.9, 2908.7], [-6167.7, 2913.5], [-6164.8, 2919.5], [-6151.9, 2986.6], [-6147.4, 3031], [-6147.5, 3135.8], [-6145.1, 3245], [-6150.4, 3313.6], [-6151, 3363.9], [-6149.8, 3414.1], [-6142, 3414], [-6139.1, 3252.2], [-6139.1, 2916], [-6162.4, 2894.5], [-6228.7, 2895.6], [-6689.4, 2916.2], [-6685.9, 2919.3]] }, // [전쟁기념관]
+  { name: "전쟁기념관 12", style: "empty", pts: [[-6667.9, 3124.6], [-6660.4, 3133.4], [-6638.9, 3152.8], [-6628.8, 3166.7], [-6624.6, 3180.4], [-6620.3, 3246.5], [-6616.2, 3269], [-6609.1, 3279.2], [-6581.5, 3307.6], [-6575.7, 3316.4], [-6569.8, 3330.1], [-6566.5, 3345.8], [-6565.9, 3364.9], [-6572, 3428.8], [-6560.2, 3429.6], [-6440.1, 3426], [-6157, 3414.7], [-6157.8, 3324], [-6153.1, 3268.9], [-6152, 3236], [-6154.5, 3135.8], [-6154.4, 3031.3], [-6158.9, 2987.7], [-6171.5, 2921.5], [-6174.8, 2916.1], [-6179, 2913.1], [-6197.5, 2908.9], [-6258.7, 2908.4], [-6685.6, 2926.3], [-6678.9, 3081.8], [-6675.4, 3108.1]] }, // [전쟁기념관]
+  { name: "전쟁기념관 13", style: "empty", pts: [[-6759.3, 3170.4], [-6734.1, 3274.9], [-6722.9, 3305.2], [-6710.6, 3329.5], [-6690, 3363.7], [-6668.2, 3380.4], [-6626.7, 3406.5], [-6603, 3418.5], [-6583, 3425.6], [-6576.9, 3364.7], [-6577.5, 3346.8], [-6580.3, 3333.6], [-6590.2, 3314.3], [-6617.4, 3286.4], [-6626.6, 3272.8], [-6631.2, 3247.6], [-6635.6, 3181.6], [-6638.6, 3171.5], [-6647, 3160.3], [-6674.3, 3134.3], [-6682.8, 3121], [-6686.1, 3110.6], [-6690.3, 3076.8], [-6697.5, 2930.5], [-6763.7, 2934.1], [-6807.4, 2939.2], [-6782.6, 3054.4], [-6759.6, 3043.8], [-6736.9, 3036.1], [-6711.3, 3029.7], [-6708.1, 3030.6], [-6706.4, 3033.5], [-6709, 3038.1], [-6745.8, 3048.1], [-6766, 3056], [-6780.5, 3064], [-6777, 3083.6], [-6778.3, 3093.8], [-6782, 3102.3], [-6779.7, 3119.9], [-6768.8, 3143]] }, // [전쟁기념관]
+  { name: "전쟁기념관 14", style: "empty", pts: [[-6762, 3247.4], [-6776, 3186], [-6782.8, 3220.2], [-6799.9, 3265.8], [-6737.7, 3321], [-6751.4, 3286.1]] }, // [전쟁기념관]
+  { name: "전쟁기념관 15", style: "empty", pts: [[-6764.2, 3360.8], [-6821.8, 3307.8], [-6856.9, 3367.1], [-6823.7, 3360.3], [-6801.6, 3357.7], [-6785.5, 3357.7]] }, // [전쟁기념관]
+  { name: "전쟁기념관 16", style: "empty", pts: [[-6691.8, 3421.4], [-6732.5, 3388.7], [-6768.1, 3376.1], [-6782, 3373.8], [-6805.3, 3373.9], [-6838.8, 3379.2], [-6860.7, 3385], [-6860.9, 3421.2], [-6744.2, 3426], [-6696.7, 3423.9], [-6692.9, 3423.5]] }, // [전쟁기념관]
+  { name: "전쟁기념관 17", style: "empty", pts: [[-6797.6, 3495.9], [-6690, 3457.6], [-6693.3, 3432.5], [-6750.4, 3434.5], [-6861.8, 3429.8], [-6866.1, 3515.9]] }, // [전쟁기념관]
+  { name: "전쟁기념관 18", style: "empty", pts: [[-6633.9, 3513.1], [-6611, 3529.5], [-6596.8, 3471.8], [-6621.7, 3462.7], [-6640.5, 3453.7], [-6683, 3428], [-6679.4, 3457.5], [-6655.8, 3488.7]] }, // [전쟁기념관]
+  { name: "전쟁기념관 19", style: "empty", pts: [[-6730.8, 3813.9], [-6723, 3813.1], [-6704.7, 3806.5], [-6647.7, 3775.2], [-6630.1, 3633.6], [-6672.3, 3617.7], [-6688.3, 3615.7], [-6708.6, 3618.2], [-6782.5, 3634.8], [-6786.4, 3632.8], [-6786.8, 3629.9], [-6783.9, 3627.1], [-6710.2, 3610.6], [-6692.4, 3608.1], [-6670.2, 3610.2], [-6628.7, 3625.1], [-6613.3, 3541.3], [-6630.8, 3530.2], [-6644.8, 3518.2], [-6664.5, 3495.7], [-6687.1, 3466.2], [-6794.8, 3504.5], [-6866.6, 3526.2], [-6877, 3636.1], [-6859.2, 3650.3], [-6840.9, 3670.7], [-6753.8, 3796.7], [-6742.8, 3807.9]] }, // [전쟁기념관]
+  { name: "전쟁기념관 20", style: "empty", pts: [[-6643.7, 3784.3], [-6700.5, 3815.3], [-6723.9, 3823.4], [-6732.3, 3823.6], [-6740.4, 3821], [-6756.7, 3809.3], [-6742.2, 3830.3], [-6705.5, 3821.7], [-6670.4, 3802.1]] }, // [전쟁기념관]
+  { name: "용리단길", style: "town", shops: true, floors: [3, 5], pts: [[-7089.1, 3796], [-7091.1, 3792.2], [-7175.9, 3780.1], [-7178.1, 3777.9], [-7178.1, 3774.4], [-7168.3, 3759.6], [-7182.7, 3773.4], [-7307.1, 3913.4], [-7174.7, 3964.2], [-6649, 3964], [-6641.2, 3813.5], [-6678.5, 3811.2], [-6704.2, 3825.5], [-6742.5, 3834.2], [-6745.7, 3832.7], [-6764.1, 3805.9], [-6863.2, 3799.8], [-7065.7, 3799.9]] }, // [전쟁기념관]
+  { name: "한강로 서쪽", style: "town", shops: true, floors: [4, 7], pts: [[-7361.7, 3448], [-7462.9, 3604.5], [-7466.8, 3831.3], [-7307.1, 3792.1], [-7304.1, 3790.2], [-7231.3, 3723.1], [-7159.9, 3651.9], [-7140.5, 3630.3], [-7133.2, 3615.3], [-7071.3, 3537.7], [-7112.5, 3510.5], [-7198.2, 3459.7], [-7252.7, 3436.3]] }, // [전쟁기념관]
 ];
 
 // ── 바닥 구역: 이 다각형 안은 바닥 재질이 바뀐다 ──────────────────────

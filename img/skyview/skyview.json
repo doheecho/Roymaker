@@ -4025,7 +4025,7 @@
  },
  "models/place_삼성본관일대.glb": {
   "file": "img/skyview/place_삼성본관일대.webp",
-  "hash": "71344c41a6",
+  "hash": "2641b50fdb",
   "minX": -268.482,
   "minZ": -202.955,
   "width": 440.304,
@@ -4033,7 +4033,7 @@
  },
  "models/place_삼성본관일대_골목.glb": {
   "file": "img/skyview/place_삼성본관일대_골목.webp",
-  "hash": "723d0397c7",
+  "hash": "f4ea1e32b1",
   "minX": -265.54,
   "minZ": -196.327,
   "width": 429.798,
@@ -4041,7 +4041,7 @@
  },
  "models/place_삼성본관일대_공사장.glb": {
   "file": "img/skyview/place_삼성본관일대_공사장.webp",
-  "hash": "388a68a2d6",
+  "hash": "fe78896c09",
   "minX": -265.54,
   "minZ": -196.327,
   "width": 429.798,
@@ -4049,7 +4049,7 @@
  },
  "models/place_삼성본관일대_본관태평로빌딩.glb": {
   "file": "img/skyview/place_삼성본관일대_본관태평로빌딩.webp",
-  "hash": "6aa5c836ca",
+  "hash": "d21b942373",
   "minX": -265.54,
   "minZ": -196.327,
   "width": 429.798,
@@ -4057,7 +4057,7 @@
  },
  "models/place_삼성본관일대_부영태평빌딩.glb": {
   "file": "img/skyview/place_삼성본관일대_부영태평빌딩.webp",
-  "hash": "dd1dc537c6",
+  "hash": "29d96ef905",
   "minX": -265.54,
   "minZ": -196.327,
   "width": 429.798,
@@ -4065,7 +4065,7 @@
  },
  "models/place_삼성본관일대_상공회의소.glb": {
   "file": "img/skyview/place_삼성본관일대_상공회의소.webp",
-  "hash": "ff1429fa23",
+  "hash": "005d48fa12",
   "minX": -265.54,
   "minZ": -196.327,
   "width": 429.798,
@@ -4073,7 +4073,7 @@
  },
  "models/place_삼성본관일대_서소문로.glb": {
   "file": "img/skyview/place_삼성본관일대_서소문로.webp",
-  "hash": "553a4d64de",
+  "hash": "3a0134b262",
   "minX": -265.54,
   "minZ": -196.327,
   "width": 429.798,
@@ -4081,7 +4081,7 @@
  },
  "models/place_삼성본관일대_서쪽.glb": {
   "file": "img/skyview/place_삼성본관일대_서쪽.webp",
-  "hash": "a014bd017f",
+  "hash": "9f5e21174f",
   "minX": -265.54,
   "minZ": -196.327,
   "width": 429.798,
@@ -4089,7 +4089,7 @@
  },
  "models/place_삼성본관일대_신한은행부영.glb": {
   "file": "img/skyview/place_삼성본관일대_신한은행부영.webp",
-  "hash": "b6e5ec6df1",
+  "hash": "b68b56b108",
   "minX": -265.54,
   "minZ": -196.327,
   "width": 429.798,
@@ -4097,10 +4097,10 @@
  },
  "models/place_삼성본관일대간판.glb": {
   "file": "img/skyview/place_삼성본관일대간판.webp",
-  "hash": "ff6272dc23",
-  "minX": -260.307,
+  "hash": "ca8e4ae799",
+  "minX": -251.354,
   "minZ": -186.831,
-  "width": 419.582,
+  "width": 410.643,
   "depth": 429.08
  },
  "models/place_삼화페인트.glb": {
@@ -5407,6 +5407,158 @@
   "width": 162.79,
   "depth": 184.127
  },
+ "models/place_신당삼성아파트101동.glb": {
+  "file": "img/skyview/place_신당삼성아파트101동.webp",
+  "hash": "5c57c3566c",
+  "minX": -22.438,
+  "minZ": -20.696,
+  "width": 45.083,
+  "depth": 40.583
+ },
+ "models/place_신당삼성아파트102동.glb": {
+  "file": "img/skyview/place_신당삼성아파트102동.webp",
+  "hash": "ce67730cda",
+  "minX": -12.143,
+  "minZ": -15.197,
+  "width": 24.25,
+  "depth": 30.417
+ },
+ "models/place_신당삼성아파트103동.glb": {
+  "file": "img/skyview/place_신당삼성아파트103동.webp",
+  "hash": "1fe7e30d95",
+  "minX": -13.584,
+  "minZ": -14.429,
+  "width": 29.333,
+  "depth": 27.167
+ },
+ "models/place_신당삼성아파트104동.glb": {
+  "file": "img/skyview/place_신당삼성아파트104동.webp",
+  "hash": "0887ff2ae3",
+  "minX": -25.688,
+  "minZ": -15.75,
+  "width": 51.667,
+  "depth": 31.167
+ },
+ "models/place_신당삼성아파트105동.glb": {
+  "file": "img/skyview/place_신당삼성아파트105동.webp",
+  "hash": "f398bef333",
+  "minX": -12.301,
+  "minZ": -15.32,
+  "width": 24.667,
+  "depth": 30.667
+ },
+ "models/place_신당삼성아파트106동.glb": {
+  "file": "img/skyview/place_신당삼성아파트106동.webp",
+  "hash": "2ce1e9919c",
+  "minX": -15.134,
+  "minZ": -15.855,
+  "width": 27.667,
+  "depth": 28.583
+ },
+ "models/place_신당삼성아파트107동.glb": {
+  "file": "img/skyview/place_신당삼성아파트107동.webp",
+  "hash": "9c29f484c0",
+  "minX": -23.533,
+  "minZ": -18.728,
+  "width": 47,
+  "depth": 38.083
+ },
+ "models/place_신당삼성아파트108동.glb": {
+  "file": "img/skyview/place_신당삼성아파트108동.webp",
+  "hash": "22f9b9010b",
+  "minX": -10.274,
+  "minZ": -12.462,
+  "width": 20.583,
+  "depth": 25
+ },
+ "models/place_신당삼성아파트109동.glb": {
+  "file": "img/skyview/place_신당삼성아파트109동.webp",
+  "hash": "9daca3e6a3",
+  "minX": -14.952,
+  "minZ": -15.811,
+  "width": 27.917,
+  "depth": 29.417
+ },
+ "models/place_신당삼성아파트110동.glb": {
+  "file": "img/skyview/place_신당삼성아파트110동.webp",
+  "hash": "884b9268e9",
+  "minX": -21.927,
+  "minZ": -15.713,
+  "width": 43.833,
+  "depth": 31.5
+ },
+ "models/place_신당삼성아파트111동.glb": {
+  "file": "img/skyview/place_신당삼성아파트111동.webp",
+  "hash": "ddedc62a92",
+  "minX": -21.181,
+  "minZ": -16.554,
+  "width": 42.333,
+  "depth": 33.167
+ },
+ "models/place_신당삼성아파트112동.glb": {
+  "file": "img/skyview/place_신당삼성아파트112동.webp",
+  "hash": "d737b4851c",
+  "minX": -15.242,
+  "minZ": -16.562,
+  "width": 27.75,
+  "depth": 29.5
+ },
+ "models/place_신당삼성아파트113동.glb": {
+  "file": "img/skyview/place_신당삼성아파트113동.webp",
+  "hash": "0f46013a3b",
+  "minX": -24.984,
+  "minZ": -17.445,
+  "width": 50.333,
+  "depth": 34.917
+ },
+ "models/place_신당삼성아파트114동.glb": {
+  "file": "img/skyview/place_신당삼성아파트114동.webp",
+  "hash": "bf9c508a6e",
+  "minX": -23.637,
+  "minZ": -18.537,
+  "width": 47.333,
+  "depth": 36.75
+ },
+ "models/place_신당삼성아파트115동.glb": {
+  "file": "img/skyview/place_신당삼성아파트115동.webp",
+  "hash": "0dfbe8d8f6",
+  "minX": -12.594,
+  "minZ": -17.613,
+  "width": 21.833,
+  "depth": 34.75
+ },
+ "models/place_신당삼성아파트116동.glb": {
+  "file": "img/skyview/place_신당삼성아파트116동.webp",
+  "hash": "977fb6e71a",
+  "minX": -18.934,
+  "minZ": -12.073,
+  "width": 37.75,
+  "depth": 24.25
+ },
+ "models/place_신당삼성아파트117동.glb": {
+  "file": "img/skyview/place_신당삼성아파트117동.webp",
+  "hash": "fa7a88156e",
+  "minX": -14.55,
+  "minZ": -17.699,
+  "width": 29.333,
+  "depth": 35.667
+ },
+ "models/place_신당삼성아파트간판.glb": {
+  "file": "img/skyview/place_신당삼성아파트간판.webp",
+  "hash": "7233a37fd1",
+  "minX": -96.143,
+  "minZ": -102.647,
+  "width": 191.031,
+  "depth": 289.373
+ },
+ "models/place_신당삼성아파트단지.glb": {
+  "file": "img/skyview/place_신당삼성아파트단지.webp",
+  "hash": "c6348cf634",
+  "minX": -108.716,
+  "minZ": -115.006,
+  "width": 244.496,
+  "depth": 321.529
+ },
  "models/place_신당역하나은행.glb": {
   "file": "img/skyview/place_신당역하나은행.webp",
   "hash": "53cc7cc633",
@@ -6446,6 +6598,102 @@
   "minZ": -54,
   "width": 104.128,
   "depth": 110
+ },
+ "models/place_전쟁기념관.glb": {
+  "file": "img/skyview/place_전쟁기념관.webp",
+  "hash": "3f6f99d5a0",
+  "minX": -621.975,
+  "minZ": -198.741,
+  "width": 789.5,
+  "depth": 600.349
+ },
+ "models/place_전쟁기념관_간판.glb": {
+  "file": "img/skyview/place_전쟁기념관_간판.webp",
+  "hash": "f706b7e4a0",
+  "minX": -526.657,
+  "minZ": -166.22,
+  "width": 647.157,
+  "depth": 537.612
+ },
+ "models/place_전쟁기념관_광장.glb": {
+  "file": "img/skyview/place_전쟁기념관_광장.webp",
+  "hash": "550dbbef00",
+  "minX": -621.975,
+  "minZ": -198.741,
+  "width": 789.5,
+  "depth": 600.349
+ },
+ "models/place_전쟁기념관_나무와길.glb": {
+  "file": "img/skyview/place_전쟁기념관_나무와길.webp",
+  "hash": "126c61991d",
+  "minX": -621.975,
+  "minZ": -198.741,
+  "width": 789.5,
+  "depth": 600.349
+ },
+ "models/place_전쟁기념관_본관.glb": {
+  "file": "img/skyview/place_전쟁기념관_본관.webp",
+  "hash": "8f3afba7c2",
+  "minX": -621.975,
+  "minZ": -198.741,
+  "width": 789.5,
+  "depth": 600.349
+ },
+ "models/place_전쟁기념관_삼각지동쪽.glb": {
+  "file": "img/skyview/place_전쟁기념관_삼각지동쪽.webp",
+  "hash": "0c006a3716",
+  "minX": -621.975,
+  "minZ": -198.741,
+  "width": 789.5,
+  "depth": 600.349
+ },
+ "models/place_전쟁기념관_서쪽.glb": {
+  "file": "img/skyview/place_전쟁기념관_서쪽.webp",
+  "hash": "85829c25af",
+  "minX": -621.975,
+  "minZ": -198.741,
+  "width": 789.5,
+  "depth": 600.349
+ },
+ "models/place_전쟁기념관_아파트.glb": {
+  "file": "img/skyview/place_전쟁기념관_아파트.webp",
+  "hash": "8ec9ccead7",
+  "minX": -621.975,
+  "minZ": -198.741,
+  "width": 789.5,
+  "depth": 600.349
+ },
+ "models/place_전쟁기념관_야외전시장.glb": {
+  "file": "img/skyview/place_전쟁기념관_야외전시장.webp",
+  "hash": "5e5654f2b1",
+  "minX": -621.975,
+  "minZ": -198.741,
+  "width": 789.5,
+  "depth": 600.349
+ },
+ "models/place_전쟁기념관_용산초.glb": {
+  "file": "img/skyview/place_전쟁기념관_용산초.webp",
+  "hash": "fa3723545d",
+  "minX": -621.975,
+  "minZ": -198.741,
+  "width": 789.5,
+  "depth": 600.349
+ },
+ "models/place_전쟁기념관_한강대로.glb": {
+  "file": "img/skyview/place_전쟁기념관_한강대로.webp",
+  "hash": "aea9c79a00",
+  "minX": -621.975,
+  "minZ": -198.741,
+  "width": 789.5,
+  "depth": 600.349
+ },
+ "models/place_전쟁기념관_회랑.glb": {
+  "file": "img/skyview/place_전쟁기념관_회랑.webp",
+  "hash": "5d0335e614",
+  "minX": -621.975,
+  "minZ": -198.741,
+  "width": 789.5,
+  "depth": 600.349
  },
  "models/place_정부서울청사본관별관.glb": {
   "file": "img/skyview/place_정부서울청사본관별관.webp",
