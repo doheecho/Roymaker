@@ -4,6 +4,7 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import * as SG from "./metro_signs.js?v=20270317a";
 
 // 승강장 치수
 export const DIM = {
@@ -28,7 +29,7 @@ export function platformFloorY(x, z) {
   return PY;
 }
 
-const FONT = '"Pretendard","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
+const FONT = '"SeoulNamsan","Pretendard","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
 let ANISO = 4;
 
 export function canvasTex(w, h, draw, { repeat = false, srgb = true } = {}) {
@@ -39,6 +40,7 @@ export function canvasTex(w, h, draw, { repeat = false, srgb = true } = {}) {
   if (srgb) t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = ANISO;
   if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  else SG.onSignFont(() => { const g = c.getContext("2d"); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h); draw(g, w, h); t.needsUpdate = true; }); // 안내판 글꼴이 늦게 오면 다시 그린다
   return t;
 }
 function rng(seed) {
@@ -450,6 +452,8 @@ export function buildStation(kit) {
   // ── 글자판(역마다 다시 그린다) ──
   const basic = (o = {}) => new THREE.MeshBasicMaterial({ color: 0xffffff, ...o });
   const setMap = (mat, tex) => { mat.map?.dispose(); mat.map = tex; mat.needsUpdate = true; };
+  const leafMat = [-1, 1].map((m) => basic({ map: canvasTex(384, 704, (g, w, h) => SG.paintLeaf(g, w, h, { m, frame: "rgba(0,0,0,0)", glass: "rgba(40,56,62,.16)" })), transparent: true, depthWrite: false })); // 문짝 유리에 붙은 주의 딱지
+  const pushMat = basic({ map: canvasTex(768, 72, SG.paintPush) }), mapMat = basic(), pillMat = basic({ transparent: true }), bandMat = { nL: basic(), nR: basic(), pL: basic(), pR: basic() };
   const signRoot = new THREE.Group(); scene.add(signRoot);
   const addSign = (mat, w, h, x, y, z, ry = 0, back = true, d = 0.12) => {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
@@ -483,8 +487,12 @@ export function buildStation(kit) {
     for (const [ry, dx, dz] of [[0, 0, 0.295], [Math.PI, 0, -0.295], [(s * Math.PI) / 2, s * 0.295, 0]]) pillarGeo.add(plane(0.42, 1.25), pillarMat, s * PILLAR_X + dx, PY + 2.05, z + dz + (s > 0 && ry === 0 ? 0.003 : 0), 0, ry, 0);
   }
   pillarGeo.build(signRoot);
-  const wallMat = basic(), wallGeo = new Batch();
-  for (const s of [-1, 1]) for (let z = -36; z <= 36; z += 12) wallGeo.add(plane(3.2, 0.62), wallMat, s * 8.99, PY + 2.25, z, 0, -s * Math.PI / 2, 0);
+  const wallGeo = new Batch();
+  for (const s of [-1, 1]) for (let z = -36; z <= 36; z += 12) {
+    const ry = -s * Math.PI / 2; wallGeo.add(box(0.05, 0.36, 7.4), kit.steelDark, s * 9.0, PY + 2.28, z);
+    for (const k of [-1, 1]) wallGeo.add(plane(2.6, 0.34), bandMat[s > 0 ? (k < 0 ? "nL" : "pR") : k > 0 ? "pL" : "nR"], s * 8.965, PY + 2.28, z + k * 2.4, 0, ry, 0);
+    wallGeo.add(box(0.04, 0.3, 1.9), kit.white, s * 8.97, PY + 2.28, z); wallGeo.add(plane(2.3, 0.72), pillMat, s * 8.94, PY + 2.28, z, 0, ry, 0);
+  }
   wallGeo.build(signRoot);
   rods.build(scene);
   // 시계
@@ -497,14 +505,6 @@ export function buildStation(kit) {
   const numMat = basic({ transparent: true }), markMat = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false });
   const lampRed = new THREE.MeshBasicMaterial({ color: 0x5a1712, toneMapped: false });
   const lampMat = { prev: lampRed, next: lampRed.clone() };
-  const stickerT = canvasTex(256, 128, (g, w, h) => {
-    g.fillStyle = "#ffd43b"; roundRect(g, 4, 4, w / 2 - 8, h - 8, 10); g.fill();
-    g.fillStyle = "#212529"; g.textAlign = "center"; g.textBaseline = "middle";
-    fitText(g, "손조심", w / 4, h / 2, 100, 32, 800);
-    g.fillStyle = "#1c7ed6"; roundRect(g, w / 2 + 4, 4, w / 2 - 8, h - 8, 10); g.fill();
-    g.fillStyle = "#fff"; fitText(g, "기대지", (w * 3) / 4, h / 2 - 20, 100, 28, 800); fitText(g, "마세요", (w * 3) / 4, h / 2 + 20, 100, 28, 800);
-  });
-  const stickerMat = basic({ map: stickerT, transparent: true });
   function buildPsd(side, doors) {
     const s = side === "prev" ? -1 : 1, X = s * PSD_X, face = -s * Math.PI / 2, inX = X - s * 0.075;
     if (psd[side]) { scene.remove(psd[side].root); psd[side].root.traverse((o) => o.geometry?.dispose()); }
@@ -526,7 +526,7 @@ export function buildStation(kit) {
         T.add(box(0.05, 0.2, OP - 0.01, 1), kit.steel, X, PY + 0.1, c);
         for (const o of [-1, 1]) T.add(box(0.05, LH, 0.055, 1), kit.steel, X, PY + LH / 2, c + o * (OP / 2 - 0.03));
         T.add(box(0.02, LH - 0.28, OP - 0.1), kit.glass, X, PY + LH / 2 + 0.05, c);
-        T.add(plane(0.3, 0.15), stickerMat, inX + s * 0.045, PY + 1.42, c, 0, face, 0);
+        T.add(plane(OP - 0.1, LH - 0.28), leafMat[e * s > 0 ? 1 : 0], X - s * 0.014, PY + LH / 2 + 0.05, c, 0, face, 0);
         T.add(box(0.055, 0.035, OP - 0.1), kit.line, X, PY + 1.12, c);
       }
       fix.add(box(0.14, 0.02, OP * 2 + 0.3, 1), kit.steel, X, PY + 0.008, d.z);
@@ -554,7 +554,8 @@ export function buildStation(kit) {
           fix.add(adPlane(w - 0.16, LH - 0.38, (i * 3 + k + (s > 0 ? 2 : 0)) % 8), kit.adLit, inX, PY + LH / 2 + 0.08, z, 0, face, 0);
         } else {
           fix.add(box(0.02, LH - 0.3, w - 0.08), kit.glass, X, PY + LH / 2 + 0.08, z);
-          fix.add(box(0.03, 0.035, w - 0.08), kit.line, X, PY + 1.12, z);
+          if (len > 2.6 && k === 0 && i % 4 === 1) { fix.add(box(0.03, 1.02, 1.02), kit.white, inX, PY + 1.36, z); fix.add(plane(0.98, 0.98), mapMat, inX - s * 0.018, PY + 1.36, z, 0, face, 0); }
+          else { fix.add(box(0.05, 0.1, w - 0.12), kit.steel, inX + s * 0.02, PY + 1.0, z); fix.add(plane(w - 0.14, 0.095), pushMat, inX - s * 0.008, PY + 1.0, z, 0, face, 0); } // 비상문 밀대
         }
       }
     });
@@ -597,29 +598,8 @@ export function buildStation(kit) {
   function headTexture({ color, cur, prev, next }) {
     // 실제 역처럼: 지나온 역은 옅은 회색, 지금 역은 크게, 다음 역은 진하게 + 화살표
     // 이 승강장은 두 방향 모두 열차가 보는 사람의 왼쪽으로 떠난다 → 다음 역이 왼쪽
-    return canvasTex(2048, 236, (g, w, h) => {
-      g.clearRect(0, 0, w, h);
-      g.textBaseline = "middle";
-      const cxm = w / 2, my = h / 2 + 4;
-      g.font = `800 118px ${FONT}`;
-      const tw = Math.min(620, g.measureText(cur.name).width), R = 74, tot = R * 2 + 26 + tw;
-      numBadge(g, cxm - tot / 2 + R, my, R, color, cur.num);
-      g.fillStyle = "#1a1d21"; g.textAlign = "left"; fitText(g, cur.name, cxm - tot / 2 + R * 2 + 26, my, 620, 118, 800);
-      if (next) {
-        g.font = `800 70px ${FONT}`;
-        const nw = Math.min(330, g.measureText(next.name).width), right = cxm - tot / 2 - 110;
-        g.fillStyle = "#1a1d21"; g.textAlign = "right"; fitText(g, next.name, right, my + 4, 330, 70, 800);
-        numBadge(g, right - nw - 58, my + 2, 38, color, next.num);
-        const ax = right - nw - 124; // ← 화살표
-        g.strokeStyle = "#1a1d21"; g.lineWidth = 13; g.lineCap = "round"; g.lineJoin = "round";
-        g.beginPath(); g.moveTo(ax, my + 2); g.lineTo(ax - 96, my + 2); g.moveTo(ax - 58, my - 34); g.lineTo(ax - 98, my + 2); g.lineTo(ax - 58, my + 38); g.stroke();
-      }
-      if (prev) {
-        const left = cxm + tot / 2 + 110;
-        numBadge(g, left + 34, my + 2, 34, "#8f979f", prev.num);
-        g.fillStyle = "#7c848c"; g.textAlign = "left"; fitText(g, prev.name, left + 84, my + 4, 360, 60, 600);
-      }
-    });
+    const S = (o) => o && { name: o.name, no: o.num, en: SG.EN_NAMES[o.name] || "" };
+    return canvasTex(2048, 236, (g, w, h) => { g.clearRect(0, 0, w, h); SG.paintStrip(g, w, h, { color, cur: S(cur), prev: S(prev), next: S(next), flip: true }); });
   }
   const arrowUp = (g, x, y, r) => {
     g.fillStyle = "#1a1d21"; g.beginPath(); g.moveTo(x, y - r); g.lineTo(x + r * 0.95, y + r * 0.1); g.lineTo(x + r * 0.36, y + r * 0.1); g.lineTo(x + r * 0.36, y + r); g.lineTo(x - r * 0.36, y + r); g.lineTo(x - r * 0.36, y + r * 0.1); g.lineTo(x - r * 0.95, y + r * 0.1); g.closePath(); g.fill();
@@ -629,10 +609,10 @@ export function buildStation(kit) {
       const t = transfers.slice(0, 4), half = t.length ? w * 0.5 : w;
       g.fillStyle = "#f7c600"; g.fillRect(0, 0, half, h);
       arrowUp(g, 78, h / 2, 46);
-      g.fillStyle = "#1a1d21"; g.textAlign = "left"; g.textBaseline = "middle"; fitText(g, "나가는 곳", 150, h / 2 + 4, half - 170, 84, 900);
+      g.fillStyle = "#1a1d21"; g.textAlign = "left"; g.textBaseline = "middle"; SG.ko(g, "나가는 곳", 142, h / 2 + 2, 78, { bold: 0.9, max: half - 270 }); SG.en(g, "Exit", half - 104, h / 2 - 22, 32); SG.en(g, "出口", half - 104, h / 2 + 24, 27, { weight: 500, cjk: true }); g.strokeStyle = "#17181a"; g.lineWidth = 14; g.strokeRect(0, 0, w, h);
       if (t.length) {
-        g.fillStyle = "#23272e"; g.fillRect(half, 0, w - half, h);
-        g.fillStyle = "#fff"; fitText(g, "갈아타는 곳", half + 26, h / 2 + 3, 205, 46, 800);
+        g.fillStyle = "#f4f5f2"; g.fillRect(half, 0, w - half, h);
+        SG.ko(g, "갈아타는 곳", half + 24, h / 2 - 18, 48, { bold: 0.8, max: 215 }); SG.en(g, "Transfer", half + 24, h / 2 + 34, 24);
         const r = t.length > 3 ? 30 : 38;
         t.forEach((x, i) => numBadge(g, half + 280 + i * (r * 2 + 8), h / 2, r, x.color, x.short));
       }
@@ -662,13 +642,13 @@ export function buildStation(kit) {
       g.fillStyle = "#1a1d21"; g.textAlign = "center"; g.textBaseline = "middle"; g.font = `800 ${Math.min(112, st * 0.9)}px ${FONT}`;
       ch.forEach((c, i) => g.fillText(c, w / 2, 230 + (500 - st * ch.length) / 2 + st * (i + 0.5)));
     }));
-    setMap(wallMat, canvasTex(1024, 198, (g, w, h) => {
-      g.fillStyle = "#fbfbf8"; g.fillRect(0, 0, w, h); g.fillStyle = info.color; g.fillRect(0, h - 26, w, 26);
-      g.font = `900 112px ${FONT}`;
-      const tw = Math.min(700, g.measureText(info.cur.name).width);
-      numBadge(g, w / 2 - tw / 2 - 50, 84, 58, info.color, info.cur.num);
-      g.fillStyle = "#1a1d21"; g.textAlign = "left"; g.textBaseline = "middle"; fitText(g, info.cur.name, w / 2 - tw / 2 + 28, 90, 700, 112, 900);
-    }));
+    const S = (o) => o && { name: o.name, no: o.num, en: SG.EN_NAMES[o.name] || "" };
+    setMap(pillMat, canvasTex(1024, 320, (g, w, h) => SG.paintPill(g, w, h, { color: info.color, cur: S(info.cur) })));
+    for (const [k, nb, left] of [["nL", info.next, true], ["pR", info.prev, false], ["pL", info.prev, true], ["nR", info.next, false]]) setMap(bandMat[k], canvasTex(1024, 134, (g, w, h) => SG.paintBand(g, w, h, { color: info.color, nb: S(nb), left })));
+    const ln = /^([1-9])호선/.exec(info.lineName || "")?.[1];
+    setMap(mapMat, canvasTex(1024, 1024, (g, w, h) => { if (["2", "4", "7"].includes(ln)) return SG.paintMap(g, w, h, { color: info.color, lineNo: +ln, cur: info.cur.name });
+      g.fillStyle = "#f7f8f6"; g.fillRect(0, 0, w, h); g.fillStyle = info.color; g.fillRect(0, 0, w, 120); SG.ko(g, `${info.lineName || ""} 이용 안내`, w / 2, 62, 62, { align: "center", color: "#fff", bold: 0.8 });
+      [["①", "내리는 사람이 먼저 내린 뒤에 타요"], ["②", "문이 닫힐 때는 뛰어들지 않아요"], ["③", "안전문에 기대지 않아요"], ["④", "어르신께 자리를 양보해요"], ["⑤", "비상문은 정말 급할 때만 밀어요"]].forEach(([a, b], i) => { SG.numDot(g, 110, 240 + i * 148, 44, i + 1, info.color); void a; SG.ko(g, b, 185, 240 + i * 148, 50, { bold: 0.5, max: w - 220 }); }); }));
     setMap(markMat, canvasTex(384, 240, (g, w, h) => {
       // 양옆은 타는 줄(노선색 화살표), 가운데는 내리는 길
       g.clearRect(0, 0, w, h); g.lineJoin = "round";

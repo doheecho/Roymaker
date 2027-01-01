@@ -8,7 +8,7 @@
 // - 역 승강장 도착 시 플랫폼 방향 출입문이 슬라이딩으로 열리고, 승강장 안내 팝업·탑승/하차·
 //   차량 지붕 위 탑승(루프 라이딩)·출발 시 다음 역 안내방송 연동을 제공한다.
 
-import { RAIL_TOP, railSide, railTrackSpan, filterActiveSimpleStations, railServes, metroLineOf } from "./railway.js?v=20270302a";
+import { RAIL_TOP, railSide, railTrackSpan, filterActiveSimpleStations, railServes, metroLineOf } from "./railway.js?v=20270317a";
 
 // ── 열차 모델: trains/*.glb (원본 → tools/make_trains.mjs로 줄인 것. models/에 두면 자동 최적화가 칸을 합쳐 버리므로 따로 둔다) ──
 //   Car_i(칸) · Car_i_Bogie_Front/Rear(대차) · Coupler_k_Rib_r(연결부 주름막) · Far_i(멀리서 쓰는 가벼운 칸) · extras.layout(편성 치수, m)
@@ -23,8 +23,26 @@ const COARSE = typeof matchMedia === "function" && matchMedia("(pointer: coarse)
 const NEAR_R = COARSE ? 95 : 150; // 이보다 가까운 칸만 자세한 모델(raw m)
 const PALETTE_N = 64, PALETTE_WINDOW = 51; // 색상표 그림에서 객실 유리 칸 번호 — 밤에 창문만 켠다
 
-const TRAIN_ACCEL = 8.4; // raw m/s² (기본 2배속 기준)
-const TRAIN_DECEL = 9.6; // raw m/s² (기본 2배속 기준)
+// ── 실제 열차처럼 달리기 ── 힘은 천천히 들어가고 천천히 빠진다(가가속도 제한), 빨라질수록 덜 밀리고, 설 때는 끝에서 살며시 멎는다
+const TRAIN_ACCEL = 6.2; // raw m/s² 출발할 때 미는 힘
+const TRAIN_DECEL = 6.4; // raw m/s² 역에 설 때 제동
+const TRAIN_JERK = 5.5; // raw m/s³ 힘이 바뀌는 빠르기
+const CURVE_ACCEL = 4.6; // raw m/s² 굽은 길에서 견디는 옆힘 → 급한 굽이일수록 천천히
+const ARRIVE_HOLD = 0.7, DEPART_HOLD = 0.9; // 멎고 나서 문이 열릴 때까지, 문이 닫히고 나서 움직일 때까지(초)
+// 역까지 dist 남았을 때 낼 수 있는 속도: 마지막 6raw는 멈춤 충격이 없게 더 부드럽게
+const stopSpeed = (dist, b = TRAIN_DECEL * 0.92) => { const d = Math.max(0, dist), d0 = 6; return d > d0 ? Math.sqrt(2 * b * (d - d0 * 0.25)) : Math.sqrt(1.5 * b * d0) * Math.pow(d / d0, 2 / 3); };
+// 선로의 굽이(부호 있는 곡률)와 그에 맞춘 제한 속도를 10raw마다 미리 재어 둔다
+function curveProfile(cor) {
+  if (cor.curve) return cor.curve;
+  const ds = 10, n = Math.max(2, Math.ceil(cor.total / ds) + 1), k = new Float32Array(n), v = new Float32Array(n);
+  for (let i = 0; i < n; i++) { const s = Math.min(cor.total - 15, Math.max(15, i * ds)), a = corridorTangentAt(cor, s - 13, 1), b = corridorTangentAt(cor, s + 13, 1); k[i] = Math.asin(Math.max(-1, Math.min(1, a.x * b.z - a.z * b.x))) / 26; }
+  const sm = k.map((_, i) => (k[Math.max(0, i - 1)] + 2 * k[i] + k[Math.min(n - 1, i + 1)]) / 4);
+  for (let i = 0; i < n; i++) { let m = 0; for (let j = Math.max(0, i - 7); j <= Math.min(n - 1, i + 7); j++) m = Math.max(m, Math.abs(sm[j])); v[i] = Math.max(17, Math.sqrt(CURVE_ACCEL / Math.max(1e-5, m))); } // 편성 앞뒤(±70)까지 굽이를 벗어나야 다시 빨라진다
+  const f = v.slice(), r = v.slice(), b2 = 2 * TRAIN_DECEL * 0.6 * ds;
+  for (let i = n - 2; i >= 0; i--) f[i] = Math.min(f[i], Math.sqrt(f[i + 1] * f[i + 1] + b2)); for (let i = 1; i < n; i++) r[i] = Math.min(r[i], Math.sqrt(r[i - 1] * r[i - 1] + b2));
+  return (cor.curve = { ds, n, k: sm, f, r });
+}
+const curveAt = (cor, s, key) => { const c = curveProfile(cor), t = Math.max(0, Math.min(c.n - 1.001, s / c.ds)), i = t | 0; return c[key][i] + (c[key][i + 1] - c[key][i]) * (t - i); };
 const DOOR_SPEED = 1.15; // 문 열림/닫힘 속도 (0→1 약 0.87초)
 
 // 역별 구내 선로(routeIdx)의 기본 승강장 방향 (역 모델 route의 남→북 기본 진행방향 기준)
@@ -778,10 +796,24 @@ export function createTrainSystem({
     }).catch((err) => console.warn(`열차 모델을 못 불러왔어요(${p.label})`, err));
     return m;
   }
-  function setNight(v) { nightAmt = Math.max(0, Math.min(1, v || 0)); Object.values(models).forEach(applyNight); }
+  function setNight(v) { const was = nightAmt > 0.12; nightAmt = Math.max(0, Math.min(1, v || 0)); Object.values(models).forEach(applyNight); for (const h of [true, false]) glowMaterial(h).opacity = Math.max(0, nightAmt - 0.1) * 0.95; if (was !== nightAmt > 0.12) trains.forEach(syncLampDirection); }
 
   // ── 열차 출입문 슬라이딩 오버레이(정차 시 플랫폼 방향 문이 좌우로 열리며 밝은 객실 내부가 보인다) ──
   const doorSharedCache = {};
+  // 열린 문 사이로 보이는 객실 안: 건너편 문·창, 의자, 봉, 손잡이, 천장 등
+  const cabinPics = {};
+  function cabinPicture(stripe) {
+    if (cabinPics[stripe]) return cabinPics[stripe];
+    const c = document.createElement("canvas"); c.width = 384; c.height = 560; const g = c.getContext("2d"), w = 384, h = 560, hex = `#${stripe.toString(16).padStart(6, "0")}`;
+    const wall = g.createLinearGradient(0, 0, 0, h); wall.addColorStop(0, "#e9eceb"); wall.addColorStop(0.6, "#c9cfd0"); wall.addColorStop(1, "#9aa1a4"); g.fillStyle = wall; g.fillRect(0, 0, w, h);
+    g.fillStyle = "#f7f9f8"; g.fillRect(0, 0, w, 62); g.fillStyle = "#fff"; g.fillRect(20, 22, w - 40, 14); g.fillStyle = "#b9c0c2"; g.fillRect(0, 62, w, 6);
+    g.fillStyle = "#15191d"; g.fillRect(118, 78, 148, 40); g.fillStyle = hex; g.fillRect(118, 78, 148, 5); g.fillStyle = "#ffe14a"; g.fillRect(150, 94, 84, 10); // 문 위 화면
+    for (const x of [112, 194]) { g.fillStyle = "#b3babd"; g.fillRect(x, 124, 78, 330); g.fillStyle = "#41525c"; g.fillRect(x + 12, 142, 54, 158); const r = g.createLinearGradient(x, 142, x + 66, 300); r.addColorStop(0, "rgba(255,255,255,.35)"); r.addColorStop(0.5, "rgba(255,255,255,0)"); g.fillStyle = r; g.fillRect(x + 12, 142, 54, 158); } g.fillStyle = "#2a3034"; g.fillRect(190, 124, 4, 330);
+    for (const [x, s] of [[0, 1], [300, -1]]) { g.fillStyle = "#4c5f6a"; g.fillRect(x, 142, 84, 150); g.fillStyle = "#2f6f9e"; g.fillRect(x, 318, 84, 76); g.fillStyle = "#3b82b4"; g.fillRect(x, 388, 84, 30); g.fillStyle = "#6b747b"; g.fillRect(x, 418, 84, 40); g.fillStyle = "#d6dade"; g.fillRect(s > 0 ? 84 : 294, 100, 6, 360); }
+    for (let i = 0; i < 7; i++) { const x = 26 + i * 55; g.fillStyle = "#e7e9ea"; g.fillRect(x - 2, 66, 5, 46); g.strokeStyle = "#fff"; g.lineWidth = 5; g.beginPath(); g.arc(x, 124, 12, 0, 7); g.stroke(); }
+    const fl = g.createLinearGradient(0, 456, 0, h); fl.addColorStop(0, "#7e868b"); fl.addColorStop(1, "#a9b0b3"); g.fillStyle = fl; g.fillRect(0, 456, w, h - 456); g.fillStyle = "#e0b637"; g.fillRect(0, h - 26, w, 26); g.fillStyle = "#a8832a"; for (let x = 8; x < w; x += 16) g.fillRect(x, h - 20, 6, 14);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return (cabinPics[stripe] = t);
+  }
   function getDoorResources(preset) {
     if (doorSharedCache[preset.key]) return doorSharedCache[preset.key];
     const { doorW, doorH, doorColor, doorStripe } = preset;
@@ -792,7 +824,7 @@ export function createTrainSystem({
       leafGeo: new THREE.PlaneGeometry(leafW, doorH),
       winGeo: new THREE.PlaneGeometry(leafW * 0.58, doorH * 0.44),
       stripeGeo: new THREE.PlaneGeometry(leafW, doorH * 0.14),
-      innerMat: new THREE.MeshBasicMaterial({ color: 0xfff0cc, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }),
+      innerMat: new THREE.MeshBasicMaterial({ map: cabinPicture(doorStripe), color: 0xf2f0ea, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }),
       frameMat: new THREE.MeshBasicMaterial({ color: 0x1e2530, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
       leafMat: new THREE.MeshStandardMaterial({ color: doorColor, roughness: 0.35, metalness: 0.45, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }),
       winMat: new THREE.MeshBasicMaterial({ color: 0x263242, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5 }),
@@ -896,11 +928,29 @@ export function createTrainSystem({
   function syncLamps(tr, obj, i) {
     if (i !== 0 && i !== tr.preset.cars - 1) return;
     const lead = (i === 0) === tr.dir > 0, M = models[tr.preset.key].mats;
+    if (!obj.userData.glow) addLampGlow(obj, M);
+    for (const g of obj.userData.glow || []) g.visible = nightAmt > 0.12 && g.userData.head === lead;
     obj.traverse((o) => {
       const n = o.isMesh ? o.material.name : "";
       if (n.startsWith("Lamp_Head")) o.material = M[lead ? "Lamp_Head_On" : "Lamp_Head_Off"];
       else if (n.startsWith("Lamp_Tail")) o.material = M[lead ? "Lamp_Tail_Off" : "Lamp_Tail_On"];
     });
+  }
+  // 밤에는 전조등·후미등 둘레가 번져 빛난다
+  const glowMat = {};
+  function glowMaterial(head) {
+    if (glowMat[head]) return glowMat[head];
+    const c = document.createElement("canvas"); c.width = c.height = 128; const g = c.getContext("2d"), r = g.createRadialGradient(64, 64, 2, 64, 64, 64); r.addColorStop(0, "rgba(255,255,255,1)"); r.addColorStop(0.16, head ? "rgba(255,244,214,.75)" : "rgba(255,90,70,.8)"); r.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = r; g.fillRect(0, 0, 128, 128);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+    return (glowMat[head] = new THREE.SpriteMaterial({ map: t, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0, fog: false }));
+  }
+  function addLampGlow(obj) {
+    const list = [], box = new THREE.Box3(), v = new THREE.Vector3(), inv = new THREE.Matrix4();
+    obj.updateMatrixWorld(true); inv.copy(obj.matrixWorld).invert();
+    const seen = {};
+    obj.traverse((o) => { const n = o.isMesh ? o.material.name : ""; if (!/^Lamp_(Head|Tail)/.test(n)) return; o.geometry.computeBoundingBox(); box.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld).applyMatrix4(inv); const k = n.slice(5, 9); (seen[k] ||= new THREE.Box3()).union(box); });
+    for (const [k, b] of Object.entries(seen)) for (const sd of [-1, 1]) { const head = k === "Head", sp = new THREE.Sprite(glowMaterial(head)); b.getCenter(v); const zf = Math.abs(b.max.z) > Math.abs(b.min.z) ? b.max.z + 0.12 : b.min.z - 0.12; sp.position.set(v.x + sd * (b.max.x - b.min.x) * 0.42, v.y, zf); sp.scale.setScalar(head ? 2.6 : 1.3); sp.userData = { head, noCollide: true }; sp.raycast = () => {}; obj.add(sp); list.push(sp); }
+    obj.userData.glow = list;
   }
   function syncLampDirection(tr) { tr.slots.forEach((c, i) => { if (c.near) syncLamps(tr, c.near, i); if (c.far) syncLamps(tr, c.far, i); }); }
 
@@ -946,6 +996,7 @@ export function createTrainSystem({
       s: startS, // 편성 전체 가운데 위치
       cruise: CRUISE[preset.key], speed: CRUISE[preset.key] * 0.7, dwell: 0, lastStopIdx: -1,
       stoppedStop: null,
+      acc: 0, still: 0, ready: 0, // 지금 걸린 힘, 멎은 지·문 닫힌 지 몇 초
       doorOpen: 0,
       doorSide: "left",
       awaitingBoard: false,
@@ -1254,10 +1305,10 @@ export function createTrainSystem({
         const wait = yieldToExpress(tr) || (tr.mode === "branch" && tr.stoppedStop?.terminal && tr.dwell < 1.6 && !mayEnter(tr, cor.mate));
         tr.dwell = Math.max(wait ? 1.5 : 0, tr.dwell - stepDt);
       }
-      tr.speed = 0;
+      tr.speed = 0; tr.acc = 0; tr.still += stepDt;
 
       // 역 정차 중엔 문 열기, 출발 1.3초 전부터 문 닫기
-      const wantOpen = tr.stoppedStop && !tr.stoppedStop.virtual && (held || tr.dwell > 1.3);
+      const wantOpen = tr.stoppedStop && !tr.stoppedStop.virtual && tr.still > ARRIVE_HOLD && (held || tr.dwell > 1.3);
       const doorTarget = wantOpen ? 1 : 0;
       const doorStep = DOOR_SPEED * stepDt;
       if (tr.doorOpen < doorTarget) tr.doorOpen = Math.min(doorTarget, tr.doorOpen + doorStep);
@@ -1267,10 +1318,12 @@ export function createTrainSystem({
       if (!held && tr.dwell <= 0 && tr.doorOpen > 0.01) {
         tr.dwell = 0.02;
       }
+      // 문이 다 닫히면 잠깐 확인하고(차장·기관사 신호) 움직인다
+      if (!held && tr.dwell <= 0 && tr.doorOpen <= 0.01 && tr.stoppedStop && tr.ready < DEPART_HOLD) { tr.ready += stepDt; tr.dwell = 0.001; return; }
       // 정차 완료 → 출발 콜백!
       if (!held && tr.dwell <= 0 && tr.doorOpen <= 0.01) {
         const departedStop = tr.stoppedStop;
-        tr.stoppedStop = null;
+        tr.stoppedStop = null; tr.still = tr.ready = 0;
         tr.boardDeclinedStop = null;
         if (departedStop) {
           if (tr.mode === "branch" && departedStop.terminal) { const p = departedStop.s; swapToMate(tr, undefined); void p; tr.committed = true; }
@@ -1290,7 +1343,7 @@ export function createTrainSystem({
     if (tr.doorOpen > 0) tr.doorOpen = Math.max(0, tr.doorOpen - DOOR_SPEED * stepDt);
 
     // 다음 정차역(또는 회차 끝점)까지 거리를 계산해 부드럽게 감속한다
-    let targetSpeed = tr.cruise;
+    let targetSpeed = Math.min(tr.cruise, curveAt(cor, tr.s, tr.dir > 0 ? "f" : "r")), exact = false; // 굽은 길은 천천히
     let stopTriggerIdx = -1;
     let turnTrigger = false;
 
@@ -1300,10 +1353,10 @@ export function createTrainSystem({
       const st = cor.stops[si];
       if (!stopsAt(preset.key, st)) continue;
       const dist = (st.s - tr.s) * tr.dir;
-      if (dist > -2.5 && dist < 360) {
-        if (dist <= 2.6) {
+      if (dist > -2.5 && dist < 620) {
+        if (dist <= Math.max(0.12, tr.speed * stepDt * 0.6)) {
           tr.s = st.s;
-          tr.speed = 0;
+          tr.speed = tr.acc = tr.still = tr.ready = 0;
           tr.dwell = st.dwell || 7.5;
           tr.lastStopIdx = si;
           tr.stoppedStop = st;
@@ -1312,8 +1365,8 @@ export function createTrainSystem({
           onTrainStopArrive?.(tr, st, tr.doorSide);
           break;
         }
-        const vStop = Math.sqrt(2 * TRAIN_DECEL * Math.max(0.5, dist));
-        targetSpeed = Math.min(targetSpeed, vStop);
+        if (dist < 14) exact = true;
+        targetSpeed = Math.min(targetSpeed, stopSpeed(dist < 14 ? dist : Math.max(14, dist - tr.speed * 0.45)));
       }
     }
 
@@ -1329,7 +1382,7 @@ export function createTrainSystem({
       const deep = cor.metroTerm && tr.dir !== cor.metroTerm; // 터널 속으로 완전히 들어갔다가 돌아 나온다
       const endS = deep ? (tr.dir > 0 ? cor.total + margin + 260 : -margin - 260) : tr.dir > 0 ? Math.max(margin, cor.total - margin) : Math.min(cor.total - margin, margin);
       const distEnd = (endS - tr.s) * tr.dir;
-      if (distEnd <= 3.0) {
+      if (distEnd <= Math.max(0.12, tr.speed * stepDt * 0.6)) {
         tr.s = endS;
         tr.speed = 0;
         tr.dir = -tr.dir;
@@ -1338,15 +1391,21 @@ export function createTrainSystem({
         tr.stoppedStop = null;
         syncLampDirection(tr);
         turnTrigger = true;
-      } else if (distEnd < 340) {
-        targetSpeed = Math.min(targetSpeed, Math.sqrt(2 * TRAIN_DECEL * Math.max(0.5, distEnd)));
+      } else if (distEnd < 620) {
+        if (distEnd < 14) exact = true;
+        targetSpeed = Math.min(targetSpeed, stopSpeed(distEnd < 14 ? distEnd : Math.max(14, distEnd - tr.speed * 0.45)));
       }
     }
 
     if (stopTriggerIdx < 0 && !turnTrigger) {
-      const dv = targetSpeed - tr.speed;
-      const maxDv = (dv >= 0 ? TRAIN_ACCEL : TRAIN_DECEL) * stepDt;
-      tr.speed = Math.max(0, tr.speed + Math.max(-maxDv, Math.min(maxDv, dv)));
+      // 미는 힘은 빨라질수록 약해지고(전동기 특성), 힘은 갑자기 바뀌지 않는다
+      const dv = targetSpeed - tr.speed, push = TRAIN_ACCEL * Math.min(1, (0.42 * tr.cruise) / Math.max(1, tr.speed)) * (1 - 0.25 * (tr.speed / tr.cruise));
+      const want = Math.max(-TRAIN_DECEL * 1.5, Math.min(push, dv > 0 ? dv * 0.9 : dv * 2.2)), j = TRAIN_JERK * (want < tr.acc && dv < -1 ? 2.2 : 1) * stepDt;
+      tr.acc += Math.max(-j, Math.min(j, want - tr.acc));
+      let v = Math.max(0, tr.speed + tr.acc * stepDt);
+      if (v > targetSpeed + 2.5) { v = Math.max(targetSpeed + 2.5, tr.speed - TRAIN_DECEL * 2 * stepDt); } // 급하면 비상 제동
+      if (exact && (v > targetSpeed || tr.acc < 0)) { tr.acc = Math.max(-TRAIN_DECEL * 1.6, (targetSpeed - tr.speed) / stepDt); v = targetSpeed; } // 마지막 몇 걸음은 정해진 자리에 정확히
+      tr.speed = v;
       tr.s += tr.dir * tr.speed * stepDt;
 
       // 지나친 역 기억 해제 (멀어지면 다음 순환 때 다시 정차)
@@ -1459,6 +1518,11 @@ export function createTrainSystem({
         c.wx = x * W; c.wy = y * W; c.wz = z * W;
         c.yaw = yaw; c.pitch = pitch;
         c.fx = Math.sin(yaw); c.fz = Math.cos(yaw);
+        // 차체 흔들림: 굽이에서는 안쪽으로 기울고, 달리는 동안 칸마다 조금씩 출렁이며, 출발·제동 때 앞뒤로 끄덕인다
+        const vr = Math.min(1, tr.speed / 44), cs = Math.max(0, Math.min(cor.total, carS));
+        c.roll = Math.max(-0.05, Math.min(0.05, curveAt(cor, cs, "k") * 16)) * Math.min(1, tr.speed / 9) + vr * (0.0042 * Math.sin(carS * 0.083 + i * 1.7) + 0.0026 * Math.sin(carS * 0.21 + i));
+        c.nod = -(tr.acc || 0) * 0.00055 * tr.dir + vr * 0.0011 * Math.sin(carS * 0.12 + i * 2.3);
+        c.bob = vr * 0.028 * Math.sin(carS * 0.17 + i * 0.9);
 
         // 1인칭 탑승 시점(운전자뷰·좌·우측뷰)에서는 타고 있는 선두 칸 외형만 잠시 숨겨 시야를 가리지 않는다
         if (tr.ridden && tr.hideLeadCar && i === leadIdx) {
@@ -1475,9 +1539,10 @@ export function createTrainSystem({
         }
         const o = c[kind];
         if (c.shown !== o) { if (c.shown) rootGroup.remove(c.shown); rootGroup.add(o); c.shown = o; }
-        o.position.set(c.wx, c.wy, c.wz);
+        o.position.set(c.wx, c.wy + c.bob * W, c.wz);
         o.rotation.y = yaw;
-        o.rotation.x = pitch;
+        o.rotation.x = pitch + c.nod;
+        o.rotation.z = c.roll;
         o.updateMatrix();
         if (c.isNear) {
           c.bogies ||= ["Front", "Rear"].map((n) => o.getObjectByName(`Car_${i}_Bogie_${n}`));
@@ -1861,9 +1926,23 @@ export function createTrainSystem({
     };
   }
 
+  // 지상 지하철역(metro_station.js)의 스크린도어·행선 안내가 묻는 것: (x, z)(raw)를 지나는 선로의 정차 자리
+  function metroStopAt(name, x, z) {
+    let best = null; const p = { x: 0, y: 0, z: 0 };
+    for (const cor of corridors) { if (!cor.metro) continue; for (const st of cor.stops) { if (st.name !== name) continue; sampleCorridor(cor, st.s, p); const d = Math.hypot(p.x - x, p.z - z); if (d < 4 && (!best || d < best.d)) best = { cor, st, d }; } }
+    return best;
+  }
+  function metroStopState({ cor, st }) { // 문이 열린 정도 + 오는 열차들(가까운 순)
+    let open = 0; const next = [];
+    for (const tr of trains) { if (tr.cor !== cor) continue; if (tr.stoppedStop === st) { open = tr.doorOpen || 0; next.push({ tr, d: 0, stops: 0 }); continue; } const d = (st.s - tr.s) * tr.dir; if (d > 0) next.push({ tr, d, stops: cor.stops.filter((q) => q !== st && (q.s - tr.s) * tr.dir > -1 && (q.s - tr.s) * tr.dir < d).length }); }
+    return { open, next: next.sort((a, b) => a.d - b.d) };
+  }
+
   return {
     corridors,
     trains,
+    metroStopAt,
+    metroStopState,
     stopsAt,
     update,
     setNight,

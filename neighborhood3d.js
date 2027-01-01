@@ -26,8 +26,9 @@ import { PALACE_GARDEN } from "./palace_garden.js?v=20270119a"; // 경복궁 경
 import { createWalkCollision } from "./walk_collision.js?v=20270105b";
 import { createGlbSurface } from "./glb_surface.js?v=20270105b";
 import { buildAptComplexes, getLowAptKit } from "./apt_complexes.js?v=20270119a";
-import * as RAIL from "./railway.js?v=20270302a";
-import { createTrainSystem, TRAIN_MODEL_SCALE, metroBeyond } from "./trains.js?v=20270303a";
+import * as RAIL from "./railway.js?v=20270317a";
+import { createTrainSystem, TRAIN_MODEL_SCALE, metroBeyond } from "./trains.js?v=20270317a";
+import { buildMetroStation, buildMetroViaduct, metroConcrete, metroTunnelDepth, metroPortalSign, setMetroStationNight } from "./metro_station.js?v=20270317a";
 import { createMonorail } from "./monorail3d.js?v=20270135a"; // 🚝 대현산배수지공원 모노레일
 import { createRailCrossingSystem } from "./rail_crossings.js?v=20270308d";
 import { placeWalks } from "./glb_walks.js?v=20270308b";
@@ -965,7 +966,7 @@ async function buildStaticScene() {
     onTrainDepart: handleTrainDepart,
     onRiddenTrainEnterTunnel: handleTrainEnterTunnel,
   });
-  timeListeners.push((_h, night) => trainSystem?.setNight(night));
+  timeListeners.push((_h, night) => { trainSystem?.setNight(night); setMetroStationNight(night); });
   monorail = createMonorail({ THREE, scene, gltfLoader, W: WORLD_SCALE, version: ASSET_VERSION + "b", bodyR: 0.18 * WORLD_SCALE });
   // 모노레일 옆 계단·승강장 난간: 점프로만 넘는다. y1·y2 = 그 자리 바닥 높이(위아래로 다른 길에서는 막지 않는다)
   for (const [ax, az, bx, bz, h1, h2] of monorail.walls || []) FENCE_COLLIDERS.push({ x1: ax * WORLD_SCALE, z1: az * WORLD_SCALE, x2: bx * WORLD_SCALE, z2: bz * WORLD_SCALE, r: 0.62 * WORLD_SCALE, fortress: false, y1: Math.min(h1, h2) * WORLD_SCALE, y2: Math.max(h1, h2) * WORLD_SCALE, ha: h1 * WORLD_SCALE, hb: h2 * WORLD_SCALE });
@@ -2063,14 +2064,74 @@ let simpleRailPlatforms = [];
 function updateStationRoofs() {
   if (!character) return;
   const px = character.position.x / WORLD_SCALE, pz = character.position.z / WORLD_SCALE, py = character.position.y / WORLD_SCALE, cy = camera.position.y / WORLD_SCALE;
+  const hide = new Set(); let built = false;
   for (const pl of simpleRailPlatforms) {
     if (!pl.roof) continue;
-    let on = false;
-    if (cy > pl.roofY - 5.5 && py < pl.roofY && py > pl.roofY - 20 && Math.hypot(px - pl.cx, pz - pl.cz) < pl.radius) {
-      on = pl.segs.some((s) => Math.abs((px - s.mx) * s.ux + (pz - s.mz) * s.uz) < s.halfL + 1 && Math.abs((px - s.mx) * -s.uz + (pz - s.mz) * s.ux) < s.halfW + 0.6)
-        || pl.ramps.some((r) => { const d = (px - r.sx) * r.ox + (pz - r.sz) * r.oz; return d > -4 && d < r.len + 1 && Math.abs((px - r.sx) * r.ux + (pz - r.sz) * r.uz) < r.halfW + 0.5; });
+    const far = Math.min(Math.hypot(px - pl.cx, pz - pl.cz), Math.hypot(camera.position.x / WORLD_SCALE - pl.cx, camera.position.z / WORLD_SCALE - pl.cz));
+    if (!built && far < 620 && !pl.isMade()) { pl.ensure(); built = true; } // 역 속(스크린도어·안내판·의자)은 가까이 가면 한 역씩 만든다
+    pl.inner.visible = far < 900;
+    if (pl.isMade() && far < 620) updateMetroPlatform(pl, far);
+    if (pl.metro && cy < pl.roofY + 5) { // 카메라도 지붕 밑에 들어와 있으면 지붕을 그대로 보여 준다(진짜 역 안처럼)
+      const m = pl.at(0, 0, 0), D = pl.dirs(0), cx = camera.position.x / WORLD_SCALE, cz = camera.position.z / WORLD_SCALE, cs = (cx - m[0]) * D.u[0] + (cz - m[2]) * D.u[2], e = pl.dirs(cs), c0 = pl.at(Math.max(pl.sA, Math.min(pl.sB, cs)), 0, 0), cq = (cx - c0[0]) * e.n[0] + (cz - c0[2]) * e.n[2];
+      if (cs > pl.sA - 6 && cs < pl.sB + 6 && Math.abs(cq) < pl.q1 - 0.3 && cy - c0[1] < pl.rh(Math.abs(cq)) - 1.0) continue;
     }
-    if (pl.roof.visible === on) pl.roof.visible = !on;
+    if (cy > pl.roofY - 5.5 && py < pl.roofY && py > pl.roofY - 20 && far < pl.radius) {
+      if (pl.segs.some((s) => Math.abs((px - s.mx) * s.ux + (pz - s.mz) * s.uz) < s.halfL + 1 && Math.abs((px - s.mx) * -s.uz + (pz - s.mz) * s.ux) < s.halfW + 0.6)
+        || pl.ramps.some((r) => { const d = (px - r.sx) * r.ox + (pz - r.sz) * r.oz; return d > -4 && d < r.len + 1 && Math.abs((px - r.sx) * r.ux + (pz - r.sz) * r.uz) < r.halfW + 0.5; })) hide.add(pl.name);
+    }
+  }
+  for (const pl of simpleRailPlatforms) if (pl.roof && pl.roof.visible === hide.has(pl.name)) pl.roof.visible = !hide.has(pl.name);
+}
+// 지상 지하철역의 스크린도어는 열차 문과 함께 여닫고, 행선 안내 화면은 정말로 오고 있는 열차를 보여 준다
+function updateMetroPlatform(pl, far) {
+  if (!trainSystem?.metroStopAt) return;
+  if (pl.stopRef === undefined) pl.stopRef = trainSystem.metroStopAt(pl.name, pl.track[0], pl.track[1]);
+  if (!pl.stopRef) return;
+  const S = trainSystem.metroStopState(pl.stopRef); pl.psdSet?.(S.open);
+  const now = performance.now(); if (far > 150 || now < (pl.lcdAt || 0)) return; pl.lcdAt = now + 1000;
+  const mn = Math.floor((((worldHour % 24) + 24) % 24) * 60), clock = `${String(Math.floor(mn / 60)).padStart(2, "0")}:${String(mn % 60).padStart(2, "0")}`, to = pl.toward.split(" · ")[0];
+  const say = (o) => !o ? ["—", false] : o.d === 0 ? ["도착", true] : o.d < 190 ? ["당역 진입", true] : o.stops ? [o.stops > 1 ? `${o.stops}번째 전역` : "전역 출발 전", false] : o.d < 700 ? ["곧 도착", true] : ["전역 출발", false];
+  const rows = [["이번 열차", ...say(S.next[0])], ["다음 열차", ...say(S.next[1])]], key = `${clock}|${to}|${rows.join()}`;
+  if (key !== pl.lcdKey) { pl.lcdKey = key; pl.lcd?.({ rows, clock }); }
+}
+// ── 지상 지하철역 승객 ── 이로이가 있는 승강장에서 줄 서서 기다리다가, 문이 열리면 내릴 사람이 먼저 내리고 차례로 탄다
+const MP_FILES = ["char_woman1_newjeans.glb", "char_man1.glb", "char_woman5_glasses.glb", "char_man2_gentleman.glb", "char_woman2_50s.glb", "char_man.glb", "char_woman3_dongtan.glb", "char_teacherman.glb"];
+const mp = { list: [], loading: false, pl: null };
+function mpFree(pl) { // 비어 있는 줄: 문마다 양옆 두 줄, 줄마다 둘
+  const used = new Set(mp.list.map((n) => n.slot)), out = [];
+  pl.doorS.forEach((c, i) => { for (const k of [-1, 1]) for (let j = 0; j < 2; j++) { const key = `${i}|${k}|${j}`; if (!used.has(key) && (j === 0 || used.has(`${i}|${k}|0`))) out.push({ key, s: c + k * 1.95, q: pl.q0 + 2.75 + j * 1.35, door: c }); } });
+  const me = (character.position.x / WORLD_SCALE - pl.cx) * pl.dirs(0).u[0] + (character.position.z / WORLD_SCALE - pl.cz) * pl.dirs(0).u[2];
+  return out.filter((o) => Math.abs(o.s - me) < 46).sort(() => Math.random() - 0.5);
+}
+function mpTake(pl, n) { const f = mpFree(pl)[0]; n.slot = f?.key || null; n.door = f?.door; return f; }
+function mpPut(pl, n, s, q) { n.s = s; n.q = q; n.path = []; n.state = "wait"; }
+function updateMetroPeople(dt) {
+  let pl = null, bd = 125;
+  if (character && !flyMode) { const px = character.position.x / WORLD_SCALE, pz = character.position.z / WORLD_SCALE, py = character.position.y / WORLD_SCALE;
+    for (const e of simpleRailPlatforms) { if (!e.metro || e.psdOnly || !e.isMade() || !e.doorS) continue; const d = Math.hypot(px - e.cx, pz - e.cz); if (d > bd || Math.abs(py - e.segs[0].topY) > 7) continue; const m = e.at(0, (e.q0 + e.q1) / 2, 0), side = Math.hypot(px - m[0], pz - m[2]); if (!pl || side < pl.d) pl = { e, d: side }; } pl = pl?.e || null; }
+  if (!pl) { if (mp.pl) { mp.pl = null; mp.list.forEach((n) => dtShow(n, false)); } return; }
+  if (!mp.loading) { mp.loading = true; (async () => { for (const f of MP_FILES) { const n = await dtMakeNpc(f).catch(() => null); if (!n) continue; n.idle = ["Idle", "Idle_02", "Phone_Conversation", "Idle_6"][mp.list.length % 4]; n.pace = 1.9 + (mp.list.length % 4) * 0.16; mp.list.push(n); n.fresh = true; } })(); }
+  const S = pl.stopRef ? trainSystem.metroStopState(pl.stopRef) : { open: 0 }, moved = mp.pl !== pl; mp.pl = pl;
+  if (moved) { mp.list.forEach((n) => { n.slot = null; n.fresh = true; }); mp.was = 0; }
+  const opened = S.open > 0.85 && (mp.was || 0) <= 0.85; mp.was = S.open;
+  const exitS = pl.gapS ?? pl.sA + 4, aisle = pl.q0 + 4.6; let left = 0;
+  for (const [i, n] of mp.list.entries()) {
+    if (n.fresh) { n.fresh = false; const f = i < 6 ? mpTake(pl, n) : null; if (f) { mpPut(pl, n, f.s, f.q); dtShow(n, true); } else { n.state = "gone"; n.t = 3 + i; dtShow(n, false); } }
+    if (opened) {
+      if (n.state === "wait" && n.door != null) { n.state = "board"; n.t = 1.6 + Math.random() * 1.2 + (n.slot?.endsWith("1") ? 1.1 : 0); } // 내리는 사람 먼저
+      else if (n.state === "gone" && left < 2) { const d = pl.doorS[Math.floor(pl.doorS.length * (0.25 + Math.random() * 0.5))]; n.s = d + (left ? 0.5 : -0.4); n.q = pl.q0 - 0.3; n.state = "leave"; n.t = 0.15 + left * 0.6; n.path = [[d, pl.q0 + 2.2], [d + (exitS - d) * 0.3, aisle], [exitS, aisle], [exitS, pl.q1 + 0.8]]; dtShow(n, true); left++; }
+    }
+    if (n.state === "gone") { n.t -= dt; if (n.t <= 0 && S.open < 0.05) { const f = mpTake(pl, n); if (f) { n.s = exitS; n.q = pl.q1 + 0.6; n.path = [[exitS, aisle], [f.s, aisle], [f.s, f.q]]; n.state = "come"; dtShow(n, true); } else n.t = 4; } continue; }
+    if (n.state === "board") { if (S.open < 0.6) { n.state = "wait"; n.path = []; } else if ((n.t -= dt) <= 0 && !n.path.length) { n.path = [[n.door + Math.sign(n.s - n.door) * 0.45, pl.q0 + 1.6], [n.door + Math.sign(n.s - n.door) * 0.4, pl.q0 - 0.9]]; n.slot = null; n.state = "enter"; } }
+    let walk = false, face = null;
+    if (n.t > 0 && n.state === "leave") n.t -= dt;
+    else if (n.path?.length) { const [ts, tq] = n.path[0], ds = ts - n.s, dq = tq - n.q, d = Math.hypot(ds, dq), st = n.pace * dt; walk = true; face = [ds, dq];
+      if (d <= st) { n.s = ts; n.q = tq; n.path.shift(); if (!n.path.length) { if (n.state === "come") n.state = "wait"; else if (n.state === "enter" || n.state === "leave") { n.state = "gone"; n.t = 5 + Math.random() * 9; n.slot = null; dtShow(n, false); continue; } } }
+      else { n.s += (ds / d) * st; n.q += (dq / d) * st; } }
+    const P = pl.at(n.s, n.q, 0), D = pl.dirs(n.s), r = n.c.root, f = face || [0, -1]; r.position.set(P[0] * WORLD_SCALE, P[1] * WORLD_SCALE, P[2] * WORLD_SCALE);
+    const want = Math.atan2(D.u[0] * f[0] + D.n[0] * f[1], D.u[2] * f[0] + D.n[2] * f[1]); let dy = want - r.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); r.rotation.y += dy * Math.min(1, dt * 7);
+    const clip = walk ? "Walking" : n.c.actions[n.idle] ? n.idle : "Idle"; playEventCharClip(n.c, clip); n.c.mixer.update(dt);
+    const cd = Math.hypot(camera.position.x - r.position.x, camera.position.z - r.position.z) / WORLD_SCALE; r.visible = n.visible && cd > (r.visible ? 3.6 : 4.2); // 카메라 바로 앞을 가리면 잠깐 숨긴다
   }
 }
 function simpleRailPlatformSurfaceAt(wx, wz, baseY) {
@@ -2123,19 +2184,22 @@ function onRailwayAt(x, z) {
 }
 function buildRailways() {
   const groundRaw = (x, z) => getTerrainY(x * WORLD_SCALE, z * WORLD_SCALE) / WORLD_SCALE;
+  const inMetroStation = (x, z) => (MAP_DATA.SIMPLE_RAIL_STATIONS || []).some((st) => Math.hypot(st.x - x, st.z - z) < 96.5);
+  railPlans.forEach(({ plan, crossing }) => { if (plan.metro) buildMetroViaduct(plan, { worldScale: WORLD_SCALE, addMesh: (m) => scene.add(m), groundRaw, railSide: RAIL.railSide, inStation: inMetroStation, deckD: RAIL.DECK_D }); });
   railPlans.forEach(({ plan, crossing }) => RAIL.buildRailway(plan, crossing, {
+    metroConcrete: metroConcrete(),
     THREE, worldScale: WORLD_SCALE, addMesh: (m) => scene.add(m),
     groundRaw,
     onRoad: (x, z) => pointOnRoad(x * WORLD_SCALE, z * WORLD_SCALE, null, 0.1),
     pierSpot: metroPierSpot,
     inStation: (x, z) => (MAP_DATA.SIMPLE_RAIL_STATIONS || []).some((st) => Math.hypot(st.x - x, st.z - z) < 99),
   }));
-  RAIL.buildRailPortals(RAIL.railPortalEnds(railPlans, MAP_DATA.SIMPLE_RAIL_STATIONS || []), { THREE, worldScale: WORLD_SCALE, addMesh: (m) => scene.add(m), groundRaw });
+  RAIL.buildRailPortals(RAIL.railPortalEnds(railPlans, MAP_DATA.SIMPLE_RAIL_STATIONS || []), { THREE, worldScale: WORLD_SCALE, addMesh: (m) => scene.add(m), groundRaw, concrete: metroConcrete(), depthMat: metroTunnelDepth(), signMat: metroPortalSign() });
   simpleRailPlatforms = RAIL.buildSimpleStationPlatforms(
     railPlans,
     MAP_DATA.SIMPLE_RAIL_STATIONS || [],
     PLACES,
-    { THREE, worldScale: WORLD_SCALE, addMesh: (m) => scene.add(m), groundRaw, onRoad: (x, z) => pointOnRoad(x * WORLD_SCALE, z * WORLD_SCALE, null, 0.1) }
+    { THREE, worldScale: WORLD_SCALE, addMesh: (m) => scene.add(m), groundRaw, onRoad: (x, z) => pointOnRoad(x * WORLD_SCALE, z * WORLD_SCALE, null, 0.1), buildMetroStation }
   );
 }
 // 지하철 고가 기둥 자리(raw): true = 찻길이 아니다, "median" = 나란한 도로의 한가운데(중앙분리대), false = 못 세운다
@@ -13385,7 +13449,7 @@ function updatePlatformInfoPopup() {
 }
 const PLATFORM_DOOR_SEC = 12; // 승강장에 이로이가 있을 때 / 타고 가다 선 역에서 문이 열려 있는 시간
 const RIDE_STOP_SEC = 9.5;
-const PLATFORM_EDGE = 2.95; // 선로 가운데에서 이만큼(raw)까지만 다가갈 수 있다
+const PLATFORM_EDGE = 2.95, PLATFORM_EDGE_METRO = 3.5; // 선로 가운데에서 이만큼(raw)까지만 다가갈 수 있다
 let platformWait = null; // 승강장으로 옮겨졌는데 역 모형이 아직 없을 때 { x, z, railY, left(초) }
 let royBoarding = null; // 문으로 걸어 들어가는 중 { tr, t, x0, z0, x1, z1, y }
 let errandTrainToastAt = 0;
@@ -13413,7 +13477,8 @@ function platformStep(curX, curZ, nx, nz, dirX, dirZ) {
         if (performance.now() > errandTrainToastAt) { errandTrainToastAt = performance.now() + 6000; showToast("🧺 심부름을 하는 동안에는 열차를 탈 수 없어요", 2200); }
       }
     }
-    if (l1 >= PLATFORM_EDGE) continue;
+    const EDGE = tk.cor?.metro ? PLATFORM_EDGE_METRO : PLATFORM_EDGE; // 고가역은 스크린도어 앞까지
+    if (l1 >= EDGE) continue;
     if (jumping) { // 열차가 있고 발이 지붕 높이까지 올라왔으면 지붕으로 넘어가게 둔다(가장자리가 아니라 열차 안쪽 자리를 본다)
       const m = (l1 - Math.min(l1, 1.8)) * sg * W;
       if (walkSurfaceAt(nx - vx * m, nz - vz * m, character.position.y).roofVeh) {
@@ -13426,7 +13491,7 @@ function platformStep(curX, curZ, nx, nz, dirX, dirZ) {
       }
     }
     if (l1 >= d0) continue;
-    const back = (Math.min(PLATFORM_EDGE, d0) - l1) * sg * W;
+    const back = (Math.min(EDGE, d0) - l1) * sg * W;
     nx += vx * back; nz += vz * back;
   }
   return [nx, nz];
@@ -18079,6 +18144,17 @@ function wireDpad() {
   });
 }
 
+let metroCamK = 0;
+function metroCamPlatform(onTrain) {
+  const pl = mp.pl; if (!pl || onTrain || jumping && !currentPlatformInfo) return null;
+  const px = character.position.x / WORLD_SCALE, pz = character.position.z / WORLD_SCALE, py = character.position.y / WORLD_SCALE;
+  return pl.segs.some((s) => Math.abs(py - s.topY) < 4 && Math.abs((px - s.mx) * s.ux + (pz - s.mz) * s.uz) < s.halfL + 0.5 && Math.abs((px - s.mx) * -s.uz + (pz - s.mz) * s.ux) < s.halfW + 0.4) ? pl : null;
+}
+function metroCamClamp(pl, h) { // 카메라가 승강장 폭 안에 머물게 하는 비율
+  const m = pl.at(0, 0, 0), D0 = pl.dirs(0), px = character.position.x / WORLD_SCALE, pz = character.position.z / WORLD_SCALE, s = Math.max(pl.sA, Math.min(pl.sB, (px - m[0]) * D0.u[0] + (pz - m[2]) * D0.u[2])), D = pl.dirs(s), c = pl.at(s, 0, 0);
+  const q = (px - c[0]) * D.n[0] + (pz - c[2]) * D.n[2], dq = ((Math.sin(camYaw) * D.n[0] + Math.cos(camYaw) * D.n[2]) * h) / WORLD_SCALE, lim = dq > 0 ? pl.q1 - 0.7 - q : q - pl.q0 - 0.9;
+  return Math.abs(dq) < 1e-3 || lim <= 0 && pl.gapS == null ? 1 : Math.max(0.34, Math.min(1, lim / Math.abs(dq)));
+}
 function updateCamera() {
   if (!character) return;
   // 🚆 열차 탑승 중 1인칭 시점(운전자뷰·좌측뷰·우측뷰)
@@ -18145,10 +18221,14 @@ function updateCamera() {
   // 카메라가 땅에 닿는 각도 — 그보다 더 아래로 끌면(올려다보기) 카메라는 땅 위 그 자리에 두고
   // 시선만 하늘 쪽으로 더 든다(끌어내린 만큼, 거의 머리 위까지). 위·아래·옆 어디든 볼 수 있다.
   const groundPitch = Math.asin(Math.max(-1, Math.min(1, (floorY - lookY) / camDistance)));
-  const posPitch = Math.max(camPitch, groundPitch);
-  const h = camDistance * Math.cos(posPitch);
+  // 🚉 지상 지하철역 승강장에서는 지붕 밑으로 내려와 가까이서 따라간다(지붕·안내판이 보이게). 벽·스크린도어에 닿으면 앞으로 당긴다
+  const mpl = metroCamPlatform(onTrain); metroCamK += ((mpl ? 1 : 0) - metroCamK) * 0.07; if (metroCamK < 0.002) metroCamK = 0;
+  const camD = camDistance * (1 - 0.4 * metroCamK), pitchNow = camPitch > 0 ? camPitch * (1 - 0.48 * metroCamK) : camPitch;
+  const posPitch = Math.max(pitchNow, groundPitch);
+  let h = camD * Math.cos(posPitch);
+  if (mpl && metroCamK > 0.4) h *= metroCamClamp(mpl, h);
   const x = character.position.x + h * Math.sin(camYaw);
-  const y = Math.max(floorY, lookY + camDistance * Math.sin(posPitch));
+  const y = Math.max(floorY, lookY + camD * Math.sin(posPitch));
   const z = character.position.z + h * Math.cos(camYaw);
   camera.position.set(x, y, z);
   if (camPitch < groundPitch) {
@@ -18207,6 +18287,7 @@ function animate() {
   updateTrainRide(rideDt);
   updateMonorail(dt, rideDt);
   updateStationRoofs();
+  updateMetroPeople(rideDt);
   applyRoofRideCarry(); // 🏄 움직이는 자동차·버스·열차 지붕 위에 서 있으면 차량과 같이 이동한다
   syncRoofSpeedBar(); // 지붕 위에 올라타 있는 동안에도 X1~X4 배속 바를 띄운다
   updateCamera();

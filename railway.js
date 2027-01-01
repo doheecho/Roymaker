@@ -483,7 +483,7 @@ export function railRunSize(plan, run) {
   const c = plan.L.secs[(run.i0 + run.i1) >> 1];
   return { total: plan.L.line[run.i1].s - plan.L.line[run.i0].s, half: (c.r - c.l) / 2 };
 }
-const DECK_D = 1.7; // 상판 두께
+export const DECK_D = 1.7; // 상판 두께
 // 땅 위 구간의 땅을 선로 높이로 다듬는 구역(TERRAIN_SHAPES와 같은 모양). 곧고 고른 곳은 길게, 굽은 곳은 짧게 자른다
 export function railTerrainShapes(plan, crossing = null) {
   const { L, y, deck, n } = plan, out = [], pad = FENCE_OUT + 0.9;
@@ -596,7 +596,7 @@ function railMaterials(THREE) {
 }
 
 // 3D 모양 만들기. addMesh(mesh)로 장면에 넣는다(움직이지 않는 물체로 다뤄진다)
-export function buildRailway(plan, crossing, { THREE, worldScale: W, addMesh, groundRaw, onRoad = () => false, pierSpot = null, inStation = () => false }) {
+export function buildRailway(plan, crossing, { THREE, worldScale: W, addMesh, groundRaw, onRoad = () => false, pierSpot = null, inStation = () => false, metroConcrete = null }) {
   const { r, L, y, deck, n } = plan, mats = railMaterials(THREE), CH = 60, metro = !!plan.metro && !!pierSpot, doubleDeck = /복층/.test(r.name || ""); // 표본 60개(약 240m)마다 메시를 나눈다
   const nT = L.secs[0]?.off?.length || railVal(r, "tracks"), wires = [], runs = railDeckRuns(plan);
   // 트러스교 안에서는 전차선이 트러스에 매달리므로 전철주를 세우지 않는다
@@ -606,6 +606,10 @@ export function buildRailway(plan, crossing, { THREE, worldScale: W, addMesh, gr
     const store = (k) => (st[k] ||= { p: [], n: [], u: [], i: [] });
     // 네 점(a b c d, 바깥에서 보아 반시계)과 무늬 좌표
     const quad = (k, a, b, c, d, uv) => {
+      if (k === "deck" && metro && metroConcrete) { // 지하철 고가: 얼룩·거푸집 자국이 있는 콘크리트(무늬 한 장 8.8raw)
+        mats.deckM = metroConcrete; k = "deckM"; const d0 = (p, q) => Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]) / 8.8, w = d0(a, b), h = d0(a, d), f = ((Math.abs(a[0]) + Math.abs(a[2])) / 8.8) % 1, e = (a[1] / 8.8) % 1;
+        uv = Math.abs(a[1] - b[1]) > Math.abs(a[1] - d[1]) ? [[f, e], [f, e + w], [f + h, e + w], [f + h, e]] : [[f, e], [f + w, e], [f + w, e + h], [f, e + h]];
+      }
       const s = store(k), o = s.p.length / 3, e1 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], e2 = [d[0] - a[0], d[1] - a[1], d[2] - a[2]];
       let nx = e1[1] * e2[2] - e1[2] * e2[1], ny = e1[2] * e2[0] - e1[0] * e2[2], nz = e1[0] * e2[1] - e1[1] * e2[0]; const l = Math.hypot(nx, ny, nz) || 1;
       [a, b, c, d].forEach((q, i) => { s.p.push(q[0] * W, q[1] * W, q[2] * W); s.n.push(nx / l, ny / l, nz / l); s.u.push(...(uv ? uv[i] : [0, 0])); });
@@ -749,7 +753,7 @@ export function buildRailway(plan, crossing, { THREE, worldScale: W, addMesh, gr
       const g = new THREE.BufferGeometry();
       g.setAttribute("position", new THREE.Float32BufferAttribute(s.p, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(s.n, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(s.u, 2)); g.setIndex(s.i);
       const m = new THREE.Mesh(g, mats[k]);
-      m.name = `선로_${k}`; m.receiveShadow = true; m.castShadow = k === "deck" || k === "steel";
+      m.name = `선로_${k}`; m.receiveShadow = true; m.castShadow = k === "deck" || k === "deckM" || k === "steel";
       if (k === "railTop" || k === "railSide") m.userData.noCollide = true; // 레일에 발이 걸리지 않게
       addMesh(m);
     });
@@ -775,7 +779,7 @@ export function filterActiveSimpleStations(simpleStations, places) {
   return (simpleStations || []).filter((st) => !glbNames.has(st.name) && !glbNames.has(st.station));
 }
 
-export function buildSimpleStationPlatforms(railPlans, simpleStations, places, { THREE, worldScale: W, addMesh, groundRaw, onRoad = () => false }) {
+export function buildSimpleStationPlatforms(railPlans, simpleStations, places, { THREE, worldScale: W, addMesh, groundRaw, onRoad = () => false, buildMetroStation = null }) {
   const active = filterActiveSimpleStations(simpleStations, places);
   const walkPlatforms = [];
   if (!active.length || !railPlans?.length) return walkPlatforms;
@@ -835,91 +839,8 @@ export function buildSimpleStationPlatforms(railPlans, simpleStations, places, {
   const YELLOW_W = 0.34;
 
   const topBag = makeBag(), sideBag = makeBag(), yelBag = makeBag();
-  const wallBag = makeBag(), glassBag = makeBag(), postBag = makeBag(), stepBag = makeBag();
-  const roofMat = new THREE.MeshStandardMaterial({ color: 0x7f929c, roughness: 0.7, metalness: 0.35 });
-  // ── 지하철 고가역: 상대식 승강장 + 바깥벽(판·유리창) + 지붕 + 기둥 + 바깥 계단 + 큰 역 이름판 ──
-  function elevatedStation(st, plan, ic, i0, i1) {
-    const { L, y } = plan, PW = st.width || 4.8, H = PLAT_H, WALL = 1.5, GLASS = 3.3, EAVE = 4.7;
-    const P = (k, d, h) => { const q = railSide(L.line[k], d); return [q[0], y[k] + h, q[1]]; };
-    const both = (b, A, B, C, D) => { addQuad(b, A, B, C, D, 0, 1, 0); addQuad(b, D, C, B, A, 0, -1, 0); };
-    const slab = (b, k, j, d0, d1, h0, h1) => { // 표본 k~j, 옆 거리 d0~d1, 높이 h0(아래)~h1(위)
-      const [a, c] = d0 < d1 ? [d0, d1] : [d1, d0];
-      addQuad(b, P(k, a, h1), P(k, c, h1), P(j, c, h1), P(j, a, h1), 0, 1, 0); addQuad(b, P(k, a, h0), P(j, a, h0), P(j, c, h0), P(k, c, h0), 0, -1, 0);
-      addQuad(b, P(k, a, h0), P(k, a, h1), P(j, a, h1), P(j, a, h0), 0, 0, 0); addQuad(b, P(k, c, h1), P(k, c, h0), P(j, c, h0), P(j, c, h1), 0, 0, 0);
-    };
-    const bar = (b, A, B, w) => { // 네모 막대
-      const d = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], l = Math.hypot(...d) || 1, u = d.map((v) => v / l); let e = [-u[2], 0, u[0]]; const el = Math.hypot(e[0], e[2]); e = el < 1e-3 ? [1, 0, 0] : e.map((v) => v / el);
-      const v = [u[1] * e[2] - u[2] * e[1], u[2] * e[0] - u[0] * e[2], u[0] * e[1] - u[1] * e[0]], q = (p, a, c) => [0, 1, 2].map((i) => p[i] + (e[i] * a + v[i] * c) * w / 2), c = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
-      for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; both(b, q(A, ...c[i]), q(A, ...c[j]), q(B, ...c[j]), q(B, ...c[i])); }
-    };
-    const half = (L.secs[ic].r - L.secs[ic].l) / 2, only = st.side === "left" ? [-1] : st.side === "right" ? [1] : [-1, 1];
-    for (const sg of only) {
-      const inn = sg * (Math.max(...L.secs[ic].off.map((v) => v * sg)) + TRACK_CLEAR), out = inn + sg * PW, step = L.line[1].s;
-      const roofBag = makeBag(); // 지붕은 승강장마다 따로 — 이로이가 그 밑에 있으면 게임이 잠깐 숨긴다
-      const open = st.open === (sg < 0 ? "left" : "right"), shut = (k) => !open || L.line[k].s - L.line[ic].s > 100; // open = 바깥쪽에도 열차가 서는 쪽(성수역 북쪽: 성수지선) — 벽을 트고 계단은 늘인 끝에 둔다
-      // 계단 자리: 승강장 바깥 벽을 튼 곳에서 나가 선로와 나란히 내려간다 — 찻길·물을 피할 수 있는 가장 가까운 곳
-      let best = null;
-      const span = Math.round((open ? 155 : 70) / step);
-      for (let dk = 0; dk <= span; dk += open ? 1 : 3) for (const s1 of dk ? [1, -1] : [1]) for (const dir of [1, -1]) {
-        const k = ic + dk * s1, p = L.line[k]; if (!p || k - 2 < i0 || k + 2 > i1 || (open && p.s - L.line[ic].s < 110)) continue;
-        for (let lat = Math.abs(out) + 1.9; lat < 33; lat += 1.5) {
-          const base = railSide(p, sg * lat), ux = p.ux * dir, uz = p.uz * dir, top = y[k] + H; let g = groundRaw(base[0] + ux * 26, base[1] + uz * 26);
-          for (let t = 0; t < 2; t++) g = groundRaw(base[0] + ux * (2 + (top - g) / 0.56), base[1] + uz * (2 + (top - g) / 0.56));
-          const len = (top - g) / 0.56; if (!(len > 3) || len > 60) continue;
-          let bad = 0; for (let i = 0; i <= 6; i++) for (const e of [-1.9, 1.9]) { const m = -2 + ((len + 6) * i) / 6; if (onRoad(base[0] + ux * m - p.uz * e, base[1] + uz * m + p.ux * e)) bad++; }
-          const score = bad * 40 + (lat - Math.abs(out)) + dk * 0.25; if (!best || score < best.score) best = { score, k, dir, lat, len, g, base, ux, uz, top, bad };
-          if (!bad) break;
-        }
-      }
-      const gapK = best && !best.bad ? best.k : -99, segs = [], ramps = [];
-      for (let k = i0; k < i1; k++) {
-        const j = k + 1, nearGap = Math.abs(k + 0.5 - gapK) < 2.4 / step + 0.5;
-        slab(sideBag, k, j, inn, out - sg * 0.1, H - 1.1, H - 0.08); slab(topBag, k, j, inn, out - sg * 0.02, H - 0.06, H);
-        const yl = [inn + sg * 0.5, inn + sg * 1.05].sort((a, b) => a - b); addQuad(yelBag, P(k, yl[0], H + 0.03), P(k, yl[1], H + 0.03), P(j, yl[1], H + 0.03), P(j, yl[0], H + 0.03), 0, 1, 0);
-        if (open && !shut(k)) { const o2 = [out - sg * 0.5, out - sg * 1.05].sort((a, b) => a - b); addQuad(yelBag, P(k, o2[0], H + 0.03), P(k, o2[1], H + 0.03), P(j, o2[1], H + 0.03), P(j, o2[0], H + 0.03), 0, 1, 0); }
-        if (!nearGap && shut(k)) { slab(wallBag, k, j, out - sg * 0.18, out, H - 1.4, H + WALL); both(glassBag, P(k, out - sg * 0.09, H + WALL), P(j, out - sg * 0.09, H + WALL), P(j, out - sg * 0.09, H + GLASS), P(k, out - sg * 0.09, H + GLASS)); }
-        slab(wallBag, k, j, out - sg * 0.22, out + sg * 0.04, H + GLASS, H + GLASS + 0.35);
-        slab(roofBag, k, j, out + sg * 0.9, inn - sg * 0.4, H + EAVE, H + EAVE + 0.22); // 지붕
-        slab(roofBag, k, j, inn - sg * 0.4, inn - sg * 0.55, H + EAVE - 0.35, H + EAVE + 0.3);
-        if ((k - i0) % 3 === 0 && !nearGap) { bar(postBag, P(k, out - sg * 0.3, H - 0.2), P(k, out - sg * 0.3, H + EAVE), 0.3); bar(postBag, P(k, out - sg * 0.3, H + EAVE - 0.25), P(k, inn, H + EAVE - 0.25), 0.22); }
-        if ((k - i0) % 6 === 3) { // 승강장 밑 받침대와 바깥 기둥
-          bar(sideBag, P(k, sg * half * 0.6, -DECK_D - 0.6), P(k, out - sg * 0.5, H - 1.7), 0.9);
-          const c = railSide(L.line[k], out - sg * 0.9), g = groundRaw(c[0], c[1]); if (!onRoad(c[0], c[1]) && y[k] - g > 3 && Math.abs(k - gapK) * step > 8) bar(sideBag, [c[0], g - 1, c[1]], [c[0], y[k] + H - 1, c[1]], 1.1);
-        }
-        const a = P(k, (inn + out) / 2, H), b = P(j, (inn + out) / 2, H), l = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1;
-        segs.push({ mx: (a[0] + b[0]) / 2, mz: (a[2] + b[2]) / 2, ux: (b[0] - a[0]) / l, uz: (b[2] - a[2]) / l, halfL: l * 0.54, halfW: PW * 0.52, topY: (a[1] + b[1]) / 2 });
-      }
-      for (const k of [i0, i1]) { both(wallBag, P(k, inn, H), P(k, out, H), P(k, out, H + WALL + 0.4), P(k, inn, H + WALL + 0.4)); } // 승강장 끝 난간
-      if (gapK > 0) {
-        const { base, ux, uz, top, len, lat, dir } = best, p = L.line[gapK], nx = -p.uz * sg, nz = p.ux * sg, HW = 1.7, at = (a, o, h) => [base[0] + ux * a + nx * o, h, base[1] + uz * a + nz * o];
-        // 다리(승강장 벽 → 계단참)
-        const reach = lat - Math.abs(out), q4 = (b, a0, a1, o0, o1, h) => both(b, at(a0, o0, h), at(a1, o0, h), at(a1, o1, h), at(a0, o1, h));
-        q4(topBag, -HW - 0.2, HW + 0.2, -reach - 0.3, HW, top); q4(sideBag, -HW - 0.2, HW + 0.2, -reach - 0.3, HW, top - 0.7);
-        for (const a of [-HW - 0.2, HW + 0.2]) { if (a > 0 && reach < HW + 0.4) continue; const o1 = a > 0 ? -HW : HW; both(wallBag, at(a, -reach, top - 0.7), at(a, o1, top - 0.7), at(a, o1, top + WALL), at(a, -reach, top + WALL)); both(glassBag, at(a, -reach, top + WALL), at(a, o1, top + WALL), at(a, o1, top + GLASS), at(a, -reach, top + GLASS)); }
-        both(wallBag, at(-HW - 0.2, HW, top - 0.7), at(HW, HW, top - 0.7), at(HW, HW, top + GLASS), at(-HW - 0.2, HW, top + GLASS));
-        // 계단
-        const n = Math.max(6, Math.round((top - best.g) / 0.36)), r = (top - best.g) / n, t = len / n;
-        for (let i = 0; i < n; i++) { const a = HW + i * t, h = top - (i + 1) * r; both(stepBag, at(a, -HW, h + r), at(a, HW, h + r), at(a, HW, h), at(a, -HW, h)); both(stepBag, at(a, -HW, h), at(a, HW, h), at(a + t, HW, h), at(a + t, -HW, h)); }
-        const A = HW, B = HW + len, y0 = top, y1 = best.g;
-        both(sideBag, at(A, -HW, y0 - 1), at(A, HW, y0 - 1), at(B, HW, y1 - 1), at(B, -HW, y1 - 1));
-        for (const o of [-HW, HW]) { both(wallBag, at(A, o, y0 - 1), at(B, o, y1 - 1), at(B, o, y1 + 1.5), at(A, o, y0 + 1.5)); both(glassBag, at(A, o, y0 + 1.5), at(B, o, y1 + 1.5), at(B, o, y1 + 3.4), at(A, o, y0 + 3.4)); for (const f of [0, 0.33, 0.66, 1]) bar(postBag, at(A + len * f, o, y0 + (y1 - y0) * f - 0.5), at(A + len * f, o, y0 + (y1 - y0) * f + 4.4), 0.2); }
-        both(roofBag, at(A - 2 * HW - 0.6, -HW - 0.5, y0 + 4.7), at(A, -HW - 0.5, y0 + 4.7), at(A, HW + 0.5, y0 + 4.7), at(A - 2 * HW - 0.6, HW + 0.5, y0 + 4.7)); both(roofBag, at(A, -HW - 0.5, y0 + 4.7), at(B + 1, -HW - 0.5, y1 + 4.3), at(B + 1, HW + 0.5, y1 + 4.3), at(A, HW + 0.5, y0 + 4.7));
-        for (const f of [0.02, 0.5]) { const c = at(A + len * f, 0, 0), g = groundRaw(c[0], c[2]), yy = y0 + (y1 - y0) * f - 1; if (yy - g > 2.5) bar(sideBag, [c[0], g - 1, c[2]], [c[0], yy, c[2]], 1); }
-        segs.push({ mx: at(0, (HW - reach) / 2 - 0.2, 0)[0], mz: at(0, (HW - reach) / 2 - 0.2, 0)[2], ux: nx, uz: nz, halfL: (reach + HW) / 2 + 0.7, halfW: HW + 0.3, topY: top });
-        ramps.push({ sx: at(A, 0, 0)[0], sz: at(A, 0, 0)[2], ox: ux, oz: uz, ux: nx, uz: nz, len, halfW: HW + 0.1, y0, y1 });
-        // 출입구 위 이름판
-        const tex = makeSignTexture(st); if (tex) { const m = new THREE.Mesh(new THREE.BoxGeometry(3.6 * W, 1.35 * W, 0.2 * W), new THREE.MeshBasicMaterial({ map: tex })), c = at(B + 1, 0, y1 + 3.9); m.position.set(c[0] * W, c[1] * W, c[2] * W); m.rotation.y = Math.atan2(ux, uz); m.name = `고가역_입구_${st.name}`; m.userData.noCollide = true; addMesh(m); }
-      }
-      // 바깥벽 큰 역 이름판 + 승강장 안 이름판
-      const tex = makeSignTexture(st);
-      if (tex) for (const [f, d, h, w, hh] of [[0.25, out + sg * 0.2, H + 0.75, 9, 2.6], [0.75, out + sg * 0.2, H + 0.75, 9, 2.6], [0.3, out - sg * 0.5, H + 2.5, 3.4, 1.25], [0.5, out - sg * 0.5, H + 2.5, 3.4, 1.25], [0.7, out - sg * 0.5, H + 2.5, 3.4, 1.25]]) {
-        const k = Math.round(i0 + (i1 - i0) * f), c = P(k, d, h), p = L.line[k]; if (Math.abs(k - gapK) * step < 7 && d * sg < out * sg) continue; if (open && d * sg > out * sg) continue;
-        const m = new THREE.Mesh(new THREE.BoxGeometry(0.16 * W, hh * W, w * W), [0, 1].map(() => new THREE.MeshBasicMaterial({ map: tex })).concat([0, 1, 2, 3].map(() => poleMat)));
-        m.position.set(c[0] * W, c[1] * W, c[2] * W); m.rotation.y = Math.atan2(p.ux, p.uz); m.name = `고가역_이름판_${st.name}`; m.userData.noCollide = true; addMesh(m);
-      }
-      const c = L.line[ic]; walkPlatforms.push({ name: st.name, cx: c.x, cz: c.z, radius: 200, segs, ramps, roof: flushBag(roofBag, roofMat, "고가역_지붕", true), roofY: y[ic] + H + EAVE });
-    }
-  }
+  // 지하철 고가역(상대식 승강장·지붕·대합실·스크린도어·안내판)은 metro_station.js가 만든다
+  const elevatedStation = (st, plan, ic, i0, i1) => buildMetroStation && walkPlatforms.push(...buildMetroStation(st, plan, ic, i0, i1, { worldScale: W, addMesh, groundRaw, onRoad, railSide, H: PLAT_H, deckD: DECK_D }));
 
   for (const st of active) {
     // 가장 가까운 railPlan 및 표본 위치 찾기
@@ -1080,9 +1001,6 @@ export function buildSimpleStationPlatforms(railPlans, simpleStations, places, {
   flushBag(topBag, stoneTopMat, "간이역_승강장바닥");
   flushBag(sideBag, stoneSideMat, "간이역_승강장옆면");
   flushBag(yelBag, yellowMat, "간이역_안전선");
-  const SM = (o) => new THREE.MeshStandardMaterial({ roughness: 0.7, metalness: 0.15, ...o }), quiet = (b, mat, name) => flushBag(b, mat, name, true);
-  quiet(wallBag, SM({ color: 0xd9dee0 }), "고가역_벽"); quiet(postBag, SM({ color: 0x59646c, metalness: 0.45 }), "고가역_기둥"); quiet(stepBag, SM({ color: 0xa9a59c, roughness: 0.92 }), "고가역_계단");
-  quiet(glassBag, new THREE.MeshStandardMaterial({ color: 0x9fc3cf, transparent: true, opacity: 0.32, roughness: 0.15, metalness: 0.2, depthWrite: false }), "고가역_유리");
 
   return walkPlatforms;
 }
@@ -1100,11 +1018,13 @@ export function railPortalEnds(railPlans, stations = []) {
     return !stations.some((s) => railServes([nm], s) && Math.hypot(s.x - p.x, s.z - p.z) < 150);
   });
 }
-export function buildRailPortals(ends, { THREE, worldScale: W, addMesh, groundRaw }) {
+export function buildRailPortals(ends, { THREE, worldScale: W, addMesh, groundRaw, concrete = null, depthMat = null, signMat = null }) {
   if (!ends.length) return;
   const M = (o) => new THREE.MeshStandardMaterial({ roughness: 0.92, side: THREE.DoubleSide, ...o });
   const mats = { con: M({ color: 0xb9b5aa }), rim: M({ color: 0x8d8a82 }), dark: new THREE.MeshBasicMaterial({ color: 0x07080a, side: THREE.DoubleSide }), wall: M({ color: 0x3b3b39 }), grass: M({ color: 0x6d8a4f }) }, st = {};
-  const quad = (k, a, b, c, d) => { const s = (st[k] ||= { p: [], n: [], i: [] }), o = s.p.length / 3, e = [0, 1, 2].map((i) => b[i] - a[i]), f = [0, 1, 2].map((i) => d[i] - a[i]), m = [e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0]], l = Math.hypot(...m) || 1; for (const q of [a, b, c, d]) { s.p.push(q[0] * W, q[1] * W, q[2] * W); s.n.push(m[0] / l, m[1] / l, m[2] / l); } s.i.push(o, o + 1, o + 2, o, o + 2, o + 3); };
+  if (concrete) mats.con = mats.rim = concrete; if (depthMat) mats.dark = depthMat; if (signMat) mats.sign = signMat;
+  const len3 = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / 8.8;
+  const quad = (k, a, b, c, d, uv) => { const s = (st[k] ||= { p: [], n: [], u: [], i: [] }), o = s.p.length / 3, e = [0, 1, 2].map((i) => b[i] - a[i]), f = [0, 1, 2].map((i) => d[i] - a[i]), m = [e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0]], l = Math.hypot(...m) || 1; for (const q of [a, b, c, d]) { s.p.push(q[0] * W, q[1] * W, q[2] * W); s.n.push(m[0] / l, m[1] / l, m[2] / l); } const q = uv || [[0, a[1] / 8.8], [len3(a, b), b[1] / 8.8], [len3(a, b), b[1] / 8.8 + len3(b, c)], [0, a[1] / 8.8 + len3(a, d)]]; for (const v of q) s.u.push(v[0], v[1]); s.i.push(o, o + 1, o + 2, o, o + 2, o + 3); };
   for (const { plan, i } of ends) {
     const { L, y } = plan, p = L.line[i], sec = L.secs[i], sg = i ? 1 : -1, f = [p.ux * sg, p.uz * sg], c = (sec.off[0] + sec.off[sec.off.length - 1]) / 2, o = railSide(p, c), y0 = y[i], base = y0 - 1.4;
     const w = (sec.off[sec.off.length - 1] - sec.off[0]) / 2 + 3.5, H = 9.3, T = 1.5, D = 26; // w 안쪽 반폭, H 안쪽 높이
@@ -1118,7 +1038,9 @@ export function buildRailPortals(ends, { THREE, worldScale: W, addMesh, groundRa
     for (const s of [-1, 1]) quad("rim", at(-1.6, s * (ow + 0.4), oh), at(1, s * (ow + 0.4), oh), at(1, s * (ow + 0.4), oh + 0.7), at(-1.6, s * (ow + 0.4), oh + 0.7));
     // 안쪽: 조금 들어간 자리에서 새까맣게 막는다(열차는 그 뒤로 사라진다)
     for (let k = 0; k < 5; k++) quad("wall", at(0.6, ...inn[k]), at(0.6, ...inn[k + 1]), at(4.5, ...inn[k + 1]), at(4.5, ...inn[k]));
-    quad("dark", at(4.5, -w, base), at(4.5, w, base), at(4.5, w, y0 + H), at(4.5, -w, y0 + H));
+    // 안쪽 그림(멀어지는 터널·벽등)은 앞쪽에 바짝 세운다 — 산비탈 흙벽이 입구 안으로 비어져 나와도 가려진다
+    const dk = -0.95; quad("dark", at(dk, -w, base), at(dk, w, base), at(dk, w, y0 + H), at(dk, -w, y0 + H), [[0, 0], [1, 0], [1, 1], [0, 1]]);
+    if (mats.sign) for (const s of [-1, 1]) { const x = s * (w + T * 0.5 + 0.1), h = y0 + 3.4; quad("sign", at(-1.26, x - 0.95, h), at(-1.26, x + 0.95, h), at(-1.26, x + 0.95, h + 1.9), at(-1.26, x - 0.95, h + 1.9), [[0, 0], [1, 0], [1, 1], [0, 1]]); }
     // 뒤쪽 덮개: 옆은 콘크리트 벽, 위는 흙·풀. 땅이 더 높으면 땅속에 묻혀 안 보인다
     const back = Math.max(D, Math.min(46, (oh - G(D, 0)) * 3.2)), top = (d) => { const t = Math.max(0, (d - 6) / (back - 6)); return oh - 0.3 + (Math.min(oh - 0.3, G(back, 0) - 0.4) - (oh - 0.3)) * (t * t * (3 - 2 * t)); };
     for (let k = 0; k < 6; k++) {
@@ -1135,5 +1057,5 @@ export function buildRailPortals(ends, { THREE, worldScale: W, addMesh, groundRa
       if (k === 3) quad("con", at(d1, e, base), at(d1, e2, base), at(d1, e2, yy[1]), at(d1, e, yy[1]));
     }
   }
-  Object.entries(st).forEach(([k, s]) => { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(s.p, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(s.n, 3)); g.setIndex(s.i); const m = new THREE.Mesh(g, mats[k]); m.name = `터널입구_${k}`; m.receiveShadow = true; m.castShadow = k === "con"; m.userData.noCollide = true; addMesh(m); });
+  Object.entries(st).forEach(([k, s]) => { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(s.p, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(s.n, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(s.u, 2)); g.setIndex(s.i); const m = new THREE.Mesh(g, mats[k]); m.name = `터널입구_${k}`; m.receiveShadow = true; m.castShadow = k === "con"; m.userData.noCollide = true; addMesh(m); });
 }

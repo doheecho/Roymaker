@@ -3,10 +3,11 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
-import { canvasTex } from "./subway_world.js?v=20270302a";
+import { canvasTex } from "./subway_world.js?v=20270317a";
+import * as SG from "./metro_signs.js?v=20270317a";
 
 export const CABIN = { HW: 1.4, H: 2.26, DOOR: 0.65, SEAT_X: 1.16, AISLE: 0.6 };
-const FONT = '"Pretendard","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
+const FONT = '"SeoulNamsan","Pretendard","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
 
 // 조명을 따로 켜지 않고(장면 셰이더를 다시 만들지 않게) 면 방향·높이에 따른 밝기를 꼭짓점 색에 구워 둔다
 function shade(geo, color, k = 1) {
@@ -48,6 +49,12 @@ export function buildCabin({ doors, half }) {
   const glass = new THREE.MeshStandardMaterial({ color: 0x9fb6bf, transparent: true, opacity: 0.13, roughness: 0.05, metalness: 0.3, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 1.4 });
   const ads = adTextures();
   let adI = 0;
+  // 실제 객실에 붙어 있는 안내 딱지
+  const tag = (w, h, f) => new THREE.MeshBasicMaterial({ map: canvasTex(w, h, f), transparent: true });
+  const pinkT = tag(512, 220, (g, w, h) => { g.fillStyle = "#f0568f"; SG.rr(g, 0, 0, w, h, 26); g.fill(); g.fillStyle = "#fff"; g.beginPath(); g.arc(80, 74, 24, 0, 7); g.fill(); g.beginPath(); g.ellipse(84, 146, 34, 46, 0, 0, 7); g.fill(); g.fillStyle = "#f0568f"; g.beginPath(); g.arc(98, 146, 13, 0, 7); g.fill(); SG.ko(g, "임산부 배려석", 148, 84, 54, { color: "#fff", bold: 0.9 }); SG.ko(g, "내일의 주인공을 맞이하는 자리", 148, 148, 24, { color: "#fff", bold: 0.3, max: 340 }); });
+  const careT = tag(640, 200, (g, w, h) => { g.fillStyle = "#ffd33c"; SG.rr(g, 0, 0, w, h, 20); g.fill(); SG.ko(g, "교통약자석", w / 2, 78, 70, { align: "center", bold: 1 }); SG.ko(g, "어르신 · 장애인 · 임산부 · 어린이 동반", w / 2, 146, 28, { align: "center", bold: 0.3, max: w - 40 }); });
+  const doorT = tag(256, 256, (g, w) => { g.fillStyle = "#fff"; g.beginPath(); g.arc(w / 2, 88, 80, 0, 7); g.fill(); g.strokeStyle = "#e0332b"; g.lineWidth = 15; g.beginPath(); g.arc(w / 2, 88, 72, 0, 7); g.stroke(); g.fillStyle = "#22272b"; g.beginPath(); g.arc(112, 52, 13, 0, 7); g.fill(); g.fillRect(100, 68, 24, 62); g.fillRect(124, 76, 36, 12); g.fillRect(166, 34, 8, 104); g.beginPath(); g.moveTo(78, 36); g.lineTo(178, 140); g.stroke(); g.fillStyle = "#e0332b"; SG.rr(g, 22, 182, 212, 60, 12); g.fill(); SG.ko(g, "기대지 마세요", w / 2, 213, 32, { align: "center", color: "#fff", bold: 0.7 }); });
+  const callT = tag(256, 320, (g, w, h) => { g.fillStyle = "#f6c52c"; g.fillRect(0, 0, w, h); SG.ko(g, "비상통화장치", w / 2, 38, 36, { align: "center", bold: 1 }); SG.en(g, "Emergency Intercom", w / 2, 76, 21, { align: "center" }); g.fillStyle = "#22272b"; g.fillRect(40, 104, w - 80, 76); g.fillStyle = "#565f66"; for (let i = 0; i < 6; i++) g.fillRect(52, 114 + i * 10, w - 104, 4); g.fillStyle = "#d92a22"; g.beginPath(); g.arc(w / 2, 232, 34, 0, 7); g.fill(); SG.ko(g, "누르고 말하기", w / 2, 292, 25, { align: "center", bold: 0.5 }); });
   for (const [a, b] of bays) for (const s of [-1, 1]) {
     const m = (a + b) / 2, L = b - a, x = s * (HW + 0.03);
     box("solid", x, Y0 / 2, m, 0.06, Y0, L, WALL2); box("solid", x, (Y1 + 2.02) / 2, m, 0.06, 2.02 - Y1, L, WALL);
@@ -64,7 +71,7 @@ export function buildCabin({ doors, half }) {
     for (let i = 0; i < n; i++) {
       const z = base + (i - (n - 1) / 2) * w, pink = full && i === n - 1 && s > 0, col = pink ? 0xf07fa8 : special ? 0xe0703a : i % 2 ? 0x2f6f9e : 0x37799f;
       rbox("seat", s * 1.15, 0.41, z, 0.46, 0.09, w - 0.02, 0.035, col); rbox("seat", s * 1.345, 0.72, z, 0.075, 0.52, w - 0.02, 0.03, col, -s * 0.1);
-      if (pink) box("solid", s * (HW - 0.012), 1.1, z, 0.012, 0.13, 0.3, 0xf9a8c6);
+      if (pink) { plane(pinkT, s * (HW - 0.012), 1.04, z, 0.36, 0.155, -s * Math.PI / 2); const q = plane(pinkT, s * 0.74, 0.012, z, 0.4, 0.17, 0); q.rotation.set(-Math.PI / 2, 0, -s * Math.PI / 2); }
     }
     box("solid", s * 1.24, 0.2, base, 0.3, 0.32, n * w, 0x6b747b); box("steel", s * 1.085, 0.2, base, 0.012, 0.2, Math.max(0.1, n * w - 0.1), 0x3d454b);
     for (const e of [-1, 1]) { // 의자 끝 칸막이와 봉
@@ -75,6 +82,7 @@ export function buildCabin({ doors, half }) {
     // 선반
     const rl = n * w; for (const [rx, ry] of [[1.36, 1.86], [1.24, 1.865], [1.12, 1.87], [1.02, 1.89]]) tube("steel", [s * rx, ry, base - rl / 2], [s * rx, ry, base + rl / 2], 0.011, 0xc9ced2);
     for (let i = 0; i <= 3; i++) tube("steel", [s * 1.39, 1.84, base - rl / 2 + (rl * i) / 3], [s * 1.02, 1.89, base - rl / 2 + (rl * i) / 3], 0.013, 0xc9ced2);
+    if (special && L > 1.2) plane(careT, s * (HW - 0.012), 1.0, base, 0.5, 0.156, -s * Math.PI / 2);
     // 광고(천장 옆 비스듬한 판)
     for (let i = 0; i < (full ? 3 : 1); i++) { const q = plane(ads[adI++ % ads.length], s * 1.1, 2.115, m + (full ? (i - 1) * 1.12 : 0), 0.98, 0.3, -s * Math.PI / 2, 0.72); q.name = "광고"; }
   }
@@ -106,7 +114,7 @@ export function buildCabin({ doors, half }) {
       const L = new THREE.Group(), g = [];
       const P = (y, h, zz, d) => g.push(shade(new THREE.BoxGeometry(0.035, h, d).translate(0, y, zz), 0xa4acb1));
       P(0.42, 0.84, 0, 0.64); P(1.81, 0.16, 0, 0.64); P(1.29, 0.9, -0.265, 0.11); P(1.29, 0.9, 0.265, 0.11);
-      L.add(new THREE.Mesh(mergeGeometries(g), vc)); const gl = new THREE.Mesh(new THREE.PlaneGeometry(0.44, 0.9), glass); gl.rotation.y = -s * Math.PI / 2; gl.position.y = 1.29; L.add(gl);
+      L.add(new THREE.Mesh(mergeGeometries(g), vc)); const gl = new THREE.Mesh(new THREE.PlaneGeometry(0.44, 0.9), glass); gl.rotation.y = -s * Math.PI / 2; gl.position.y = 1.29; L.add(gl); const st = new THREE.Mesh(new THREE.PlaneGeometry(0.19, 0.19), doorT); st.rotation.y = -s * Math.PI / 2; st.position.set(-s * 0.02, 1.12, 0); L.add(st);
       const rub = new THREE.Mesh(new THREE.BoxGeometry(0.04, 1.88, 0.018), new THREE.MeshBasicMaterial({ color: 0x23282c })); rub.position.set(0, 0.95, -e * 0.318); L.add(rub);
       L.position.set(s * (HW + 0.045), 0, z + e * 0.325); group.add(L);
       if (s > 0) leafs.push([L, z + e * 0.325, e]);
@@ -124,7 +132,7 @@ export function buildCabin({ doors, half }) {
     const d = new THREE.Mesh(new THREE.PlaneGeometry(0.84, 1.94), new THREE.MeshBasicMaterial({ map: endT })); d.position.set(0, 0.98, z + e * 0.02); d.rotation.y = e > 0 ? Math.PI : 0; group.add(d);
     for (const s of [-1, 1]) box("steel", s * 0.43, 0.98, z - e * 0.01, 0.05, 1.96, 0.05, 0xb9c0c5); box("steel", 0, 1.96, z - e * 0.01, 0.9, 0.05, 0.05, 0xb9c0c5); box("steel", 0.3, 1.0, z - e * 0.02, 0.03, 0.28, 0.03, 0xdfe3e6);
     box("solid", -0.95, 0.62, z - e * 0.09, 0.26, 0.6, 0.14, 0xc8262c); box("solid", -0.95, 0.72, z - e * 0.165, 0.14, 0.24, 0.01, 0xffffff);
-    box("solid", 0.95, 1.4, z - e * 0.05, 0.22, 0.32, 0.06, 0xf2c230); box("solid", 0.95, 1.4, z - e * 0.085, 0.12, 0.16, 0.02, 0x22282d);
+    box("solid", 0.95, 1.4, z - e * 0.05, 0.22, 0.32, 0.06, 0xf2c230); { const q = new THREE.Mesh(new THREE.PlaneGeometry(0.21, 0.28), callT); q.position.set(0.95, 1.4, z - e * 0.083); q.rotation.y = e > 0 ? Math.PI : 0; group.add(q); }
   }
 
   // 재질별로 합치기
@@ -141,8 +149,8 @@ export function buildCabin({ doors, half }) {
   return {
     group, seats, stands, half, doors: zs,
     setOpen(v) { for (const [L, z, e] of leafs) L.position.z = z + e * 0.61 * v; },
-    // 손잡이가 흔들린다
-    update(t, sway) { strapN.forEach(([x, z], i) => { E.set(Math.sin(t * 2.3 + z) * 0.05 * sway, 0, Math.sin(t * 1.7 + z * 0.4 + x) * 0.07 * sway); M.compose(V.set(x, 1.975, z), Q.setFromEuler(E), O); straps[0].setMatrixAt(i, M); straps[1].setMatrixAt(i, M); }); straps.forEach((m) => { m.instanceMatrix.needsUpdate = true; }); },
+    // 손잡이가 흔들린다: lean[0] = 출발·제동 때 앞뒤로 쏠리는 각도, lean[1] = 굽이에서 옆으로 쏠리는 각도
+    update(t, sway, lean = [0, 0]) { strapN.forEach(([x, z], i) => { E.set(lean[0] * (0.9 + 0.2 * Math.sin(i * 1.3)) + Math.sin(t * 2.3 + z) * 0.05 * sway, 0, lean[1] * (0.9 + 0.2 * Math.sin(i * 2.1)) + Math.sin(t * 1.7 + z * 0.4 + x) * 0.07 * sway); M.compose(V.set(x, 1.975, z), Q.setFromEuler(E), O); straps[0].setMatrixAt(i, M); straps[1].setMatrixAt(i, M); }); straps.forEach((m) => { m.instanceMatrix.needsUpdate = true; }); },
     setLcd({ color, label, now, num, toward, list }) {
       const k = [color, label, now, toward, list.map((q) => q?.name).join()].join("|"); if (k === key) return; key = k;
       const g = lc.getContext("2d"), fit = (s, x, y, w, size, weight = 800) => { let f = size; do { g.font = `${weight} ${f}px ${FONT}`; f -= 2; } while (g.measureText(s).width > w && f > 12); g.fillText(s, x, y); };
