@@ -2565,6 +2565,28 @@ export const PLACES = [
   { id: 4440, name: "서울숲푸르지오 210동", floors: 15, type: "아파트", x: -28, z: 1554.6, y: 0.62, model: "models/place_서울숲푸르지오210동.glb", rotationDeg: 0, scaleRatio: 1.35, terrain: "baked", ver: "20270322a" }, // [서숲푸]
   { id: 4441, name: "서울숲푸르지오 211동", floors: 13, type: "아파트", x: -27.3, z: 1607.3, y: 0.62, model: "models/place_서울숲푸르지오211동.glb", rotationDeg: 0, scaleRatio: 1.35, terrain: "baked", ver: "20270322a" }, // [서숲푸]
   { id: 4442, name: "서울숲푸르지오 212동", floors: 12, type: "아파트", x: 4.1, z: 1302.6, y: 0.62, model: "models/place_서울숲푸르지오212동.glb", rotationDeg: 0, scaleRatio: 1.35, terrain: "baked", ver: "20270322a" }, // [서숲푸]
+  { id: 4700, name: "신당동 삼성아파트 단지", floors: 1, type: "기타", x: -890, z: -740, y: 19.32, noLabel: true, model: "models/place_신당삼성아파트단지.glb", ver: "a1", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [신당삼성]
+  { id: 4701, name: "신당삼성 101동", floors: 19, type: "아파트", x: -973, z: -597.3, y: 1.92, model: "models/place_신당삼성아파트101동.glb", ver: "a1", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", texShare: "ssapt" }, // [신당삼성]
+  { id: 4702, name: "신당삼성 102동", floors: 20, type: "아파트", x: -940.7, z: -524.7, y: 1.92, model: "models/place_신당삼성아파트102동.glb", ver: "a1", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", texShare: "ssapt" }, // [신당삼성]
+  { id: 4703, name: "신당삼성 103동", floors: 20, type: "아파트", x: -894.5, z: -557.4, y: 1.92, model: "models/place_신당삼성아파트103동.glb", ver: "a1", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", texShare: "ssapt" }, // [신당삼성]
+  { id: 4704, name: "신당삼성 104동", floors: 19, type: "아파트", x: -858.9, z: -458.8, y: 1.92, model: "models/place_신당삼성아파트104동.glb", ver: "a1", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", texShare: "ssapt" }, // [신당삼성]
+  { id: 4705, name: "신당삼성 105동", floors: 20, type: "아파트", x: -791, z: -472.7, y: 1.92, model: "models/place_신당삼성아파트105동.glb", ver: "a1", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", texShare: "ssapt" }, // [신당삼성]
+  { id: 4706, name: "신당삼성 106동", floors: 18, type: "아파트", x: -741.5, z: -495.2, y: 1.92, model: "models/place_신당삼성아파트106동.glb", ver: "a1", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", texShare: "ssapt" }, // [신당삼성]
+  { id: 4707, name: "신당삼성 107동", floors: 20, type: "아파트", x: -807.5, z: -544.2, y: 1.92, model: "models/place_신당삼성아파트107동.glb", ver: "a1", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", texShare: "ssapt" }, // [신당삼성]
+  { id: 4708, name: "신당삼성 108동", floors: 16, type: "아파트", x: -802.7, z: -613.3, y: 1.92, model: "models/place_신당삼성아파트108동.glb", ver: "a1", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", texShare: "ssapt" }, // [신당삼성]
+  { id: 4709, name: "신당삼성 109동", floors: 20, type: "아파트", x: -802.8, z: -693.2, y: 1.92, model: "models/place_신당삼성아파트109동.glb", ver: "a1", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", texShare: "ssapt" }, // [신당삼성]
+  { id: 4710, name: "신당삼성 110동", floors: 18, type: "아파트", x: -866.7, z: -655.8, y: 1.92, model: "models/place_신당삼성아파트110동.glb", ver: "a1", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", texShare: "ssapt" }, // [신당삼성]
+  { id: 4711, name: "신당삼성 111동", floors: 20, type: "아파트", x: -958.8, z: -692.4, y: 1.92, model: "models/place_신당삼성아파트111동.glb", ver: "a1", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", texShare: "ssapt" }, // [신당삼성]
+  { id: 4712, name: "신당삼성 112동", floors: 23, type: "아파트", x: -977.2, z: -754.5, y: 1.92, model: "models/place_신당삼성아파트112동.glb", ver: "a1", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", texShare: "ssapt" }, // [신당삼성]
+  { id: 4713, name: "신당삼성 113동", floors: 21, type: "아파트", x: -827.2, z: -753.5, y: 1.92, model: "models/place_신당삼성아파트113동.glb", ver: "a1", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", texShare: "ssapt" }, // [신당삼성]
+  { id: 4714, name: "신당삼성 114동", floors: 22, type: "아파트", x: -911.1, z: -769.7, y: 1.92, model: "models/place_신당삼성아파트114동.glb", ver: "a1", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", texShare: "ssapt" }, // [신당삼성]
+  { id: 4715, name: "신당삼성 115동", floors: 14, type: "아파트", x: -795.1, z: -856.1, y: 1.93, model: "models/place_신당삼성아파트115동.glb", ver: "a1", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", texShare: "ssapt" }, // [신당삼성]
+  { id: 4716, name: "신당삼성 116동", floors: 14, type: "아파트", x: -846.8, z: -886.7, y: 1.92, model: "models/place_신당삼성아파트116동.glb", ver: "a1", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", texShare: "ssapt" }, // [신당삼성]
+  { id: 4717, name: "신당삼성 117동", floors: 15, type: "아파트", x: -908.3, z: -873.5, y: 1.92, model: "models/place_신당삼성아파트117동.glb", ver: "a1", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", texShare: "ssapt" }, // [신당삼성]
+  { id: 4718, name: "신당동 삼성아파트 간판", floors: 1, type: "기타", x: -890, z: -740, y: 19.32, noLabel: true, model: "models/place_신당삼성아파트간판.glb", ver: "a1", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [신당삼성]
+  { id: 4719, name: "신당동 삼성아파트 상가", floors: 1, type: "상가", x: -1021.9, z: -701.9 }, // [신당삼성] 이름표만
+  { id: 4720, name: "GS25 신당삼성점", floors: 1, type: "편의점", x: -775.4, z: -756.9 }, // [신당삼성] 이름표만
+  { id: 4721, name: "신당동 삼성아파트 관리사무소", floors: 1, type: "기타", x: -853.7, z: -819.9 }, // [신당삼성] 이름표만
 ];
 
 // 2026-11-21 갱신: 금호파크힐스 단지 주변(위 네 상수로 폭을 정하던 구간 중 old raw 기준
@@ -14266,7 +14288,7 @@ export const ROAD_SEGMENTS = [
   { a: [1840.9, -1701.3], b: [1855, -1745.2], width: 7, curve: [1847.8, -1720.5], sidewalk: 1.5, lanes: 2, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false },
   { a: [1668.9, -1770.8], b: [1672.2, -1800], width: 25, sidewalk: 15, lanes: 6 },
   { a: [1672.2, -1800], b: [1695.2, -2007.1], width: 25, sidewalk: 15, lanes: 6 },
-  { a: [-942.4, -896], b: [-919.5, -923.5], width: 22, curve: [-928.6, -913.6], sidewalk: 8.5, lanes: 4, crosswalkB: false, signalB: false },
+  { a: [-942.4, -896], b: [-919.5, -923.5], width: 22, curve: [-928.6, -913.6], sidewalk: 8.5, lanes: 4, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false },
   { a: [-919.5, -923.5], b: [-894.2, -937.1], width: 22, curve: [-910.4, -933.3], sidewalk: 8.5, lanes: 4, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false },
   { a: [-894.2, -937.1], b: [-856.3, -937.1], width: 22, curve: [-878, -940.8], sidewalk: 8.5, lanes: 4, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false },
   { a: [-856.3, -937.1], b: [-816.4, -928.4], width: 22, curve: [-834.6, -933.3], sidewalk: 8.5, lanes: 4, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false },
@@ -14275,7 +14297,6 @@ export const ROAD_SEGMENTS = [
   { a: [-766.7, -903.9], b: [-754.4, -878.8], width: 22, curve: [-758, -894.2], sidewalk: 8.5, lanes: 4, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false },
   { a: [-754.4, -878.8], b: [-750.7, -845.7], width: 22, curve: [-750.9, -863.4], sidewalk: 8.5, lanes: 4, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false },
   { a: [-750.7, -845.7], b: [-749.7, -810.1], width: 22, curve: [-750.5, -827.9], sidewalk: 8.5, lanes: 4, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false },
-  { a: [-749.7, -810.1], b: [-748.3, -772.6], width: 22, curve: [-748.9, -792.3], sidewalk: 8.5, lanes: 4, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false },
   { a: [-748.3, -772.6], b: [-746.7, -733.1], width: 22, curve: [-747.7, -752.8], sidewalk: 8.5, lanes: 4, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false },
   { a: [-746.7, -733.1], b: [-743.2, -697.6], width: 22, curve: [-745.7, -713.4], sidewalk: 8.5, lanes: 4, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false },
   { a: [-743.2, -697.6], b: [-736.7, -670.3], width: 22, curve: [-740.6, -681.8], sidewalk: 8.5, lanes: 4, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false },
@@ -14306,8 +14327,8 @@ export const ROAD_SEGMENTS = [
   { a: [-1093, -842.1], b: [-1059.6, -840.1], width: 22, curve: [-1076.3, -839.3], sidewalk: 8.5, lanes: 4, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false },
   { a: [-1059.6, -840.1], b: [-1026.2, -846], width: 22, curve: [-1042.9, -841], sidewalk: 8.5, lanes: 4, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false },
   { a: [-1026.2, -846], b: [-997.7, -857.1], width: 22, curve: [-1009.4, -851], sidewalk: 8.5, lanes: 4, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false },
-  { a: [-997.7, -857.1], b: [-974.9, -871.6], width: 22, curve: [-986, -863.2], sidewalk: 8.5, lanes: 4, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false },
-  { a: [-974.9, -871.6], b: [-942.4, -896], width: 22, curve: [-963.8, -879.9], sidewalk: 8.5, lanes: 4, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false },
+  { a: [-997.7, -857.1], b: [-974.9, -871.6], width: 22, curve: [-986, -863.2], sidewalk: 8.5, lanes: 4, crosswalkA: false, signalA: false },
+  { a: [-974.9, -871.6], b: [-942.4, -896], width: 22, curve: [-963.8, -879.9], sidewalk: 8.5, lanes: 4, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false },
   { a: [-1292.4, -926.2], b: [-1256.7, -1006.7], width: 10, curve: [-1267.9, -980.2], sidewalk: 3, lanes: 1, crosswalkB: false, signalB: false },
   { a: [-1256.7, -1006.7], b: [-1235.3, -1055.4], width: 10, curve: [-1245.6, -1033.1], sidewalk: 3, lanes: 1, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false },
   { a: [-1235.3, -1055.4], b: [-1206.6, -1117.8], width: 10, curve: [-1225, -1077.7], sidewalk: 3, lanes: 1, crosswalkA: false, signalA: false, signalB: false },
@@ -14851,7 +14872,6 @@ export const ROAD_SEGMENTS = [
   { a: [-2470.1, -770.3], b: [-2493, -777.1], width: 40, sidewalk: 8, lanes: 8 },
   { a: [-2396.3, -849], b: [-2384, -952.6], width: 6, curve: [-2489.3, -934.9], sidewalk: 5 },
   { a: [-1191.8, -436.6], b: [-1050.8, -683.7], width: 15, sidewalk: 5 },
-  { a: [-1050.8, -683.7], b: [-942.4, -896], width: 15, sidewalk: 5 },
   { a: [-1318, -490.6], b: [-1148.6, -858.7], width: 10, sidewalk: 5 },
   { a: [-1148.6, -858.7], b: [-1127.5, -851], width: 22, sidewalk: 8.5, lanes: 4, crosswalkB: false, signalB: false },
   { a: [-1457, -550.1], b: [-1482.4, -494.5], width: 6, sidewalk: 5 },
@@ -15413,6 +15433,13 @@ export const ROAD_SEGMENTS = [
   { a: [-134.3, 1725.7], b: [-135.1, 1756.2], width: 8, curve: [-135, 1745.3], sidewalk: 1.4, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [서숲푸] 서울숲푸르지오 후문길
   { a: [-135.1, 1756.2], b: [-127.8, 1775.7], width: 8, curve: [-135.1, 1767.1], sidewalk: 1.4, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [서숲푸] 서울숲푸르지오 후문길
   { a: [-127.8, 1775.7], b: [-108.8, 1800.7], width: 8, curve: [-120.6, 1784.3], sidewalk: 1.4, lanes: 2, crosswalkA: false, signalA: false, signalB: false }, // [서숲푸] 서울숲푸르지오 후문길
+  { a: [-974.9, -871.6], b: [-1004.5, -785.6], width: 15, curve: [-987.6, -828.5], sidewalk: 5, lanes: 2, crosswalkB: false, signalB: false }, // [신당삼성] 청구로1길 어귀
+  { a: [-1004.5, -785.6], b: [-1050.8, -683.7], width: 15, curve: [-1025, -734], sidewalk: 5, lanes: 2, crosswalkA: false, signalA: false }, // [신당삼성] 청구로1길 어귀
+  { a: [-1050.8, -683.7], b: [-1040.8, -675.7], width: 19, sidewalk: 0, townGate: true }, // [신당삼성] 정문
+  { a: [-736.7, -670.3], b: [-755.4, -664.5], width: 20, sidewalk: 0, townGate: true }, // [신당삼성] 후문
+  { a: [-749, -791.4], b: [-768.7, -791.6], width: 15, sidewalk: 0, townGate: true }, // [신당삼성] 북동쪽 입구
+  { a: [-749.7, -810.1], b: [-749, -791.4], width: 22, sidewalk: 8.5, lanes: 4, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [신당삼성] 청구로(북동쪽 입구에서 나눔)
+  { a: [-749, -791.4], b: [-748.3, -772.6], width: 22, sidewalk: 8.5, lanes: 4, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [신당삼성] 청구로(북동쪽 입구에서 나눔)
 ];
 
 // ── 가로수(TREES) ──
@@ -15488,7 +15515,6 @@ export const CROSSWALKS = [
   { x: -619.9, z: -717.2 },
   { x: -619.8, z: -681.7 },
   { x: -1155, z: -861.3 },
-  { x: -975.6, z: -871.1 },
   { x: -1229.1, z: -1068.9 },
   { x: -1264.5, z: -988.5 },
   { x: -919, z: -1222.8 },
@@ -17592,6 +17618,7 @@ export const FILL_ZONES = [
   { name: "서울숲푸르지오", style: "empty", pts: [[-324.9, 1657.8], [-357.1, 1713.8], [-350.9, 1728.1], [-329.5, 1741.1], [-233.8, 1782.6], [-205.6, 1788], [-194.5, 1803.5], [-182.6, 1829.3], [-174, 1859.1], [-171.8, 1860], [-146.8, 1836.4], [-145.4, 1830.7], [-117, 1798.7], [-134.2, 1776.2], [-138.7, 1767.4], [-140.5, 1758], [-140, 1730.5], [-166.7, 1725.8], [-175, 1721.8], [-180.9, 1717.1], [-188, 1707.3], [-192.9, 1695.7], [-195.8, 1681.6], [-197.2, 1660.6], [-200.8, 1651.4], [-204.5, 1647.3], [-209.5, 1644.7], [-233.2, 1640.9], [-235.3, 1638.9], [-236, 1636.1], [-234.6, 1633], [-231.7, 1631.4], [-214.6, 1633.1], [-202.2, 1637], [-194.2, 1643.4], [-190.2, 1649.9], [-187.7, 1657.3], [-185.9, 1680.3], [-182.8, 1694.3], [-177.1, 1706.1], [-170.8, 1712.6], [-162.1, 1716.7], [-148, 1719.5], [-136.1, 1720.6], [-116.7, 1719.3], [-109.7, 1706.9], [-110.9, 1702], [-118.6, 1683.9], [-137, 1663.1], [-147, 1645.8], [-151.2, 1630], [-153.2, 1597], [-187.9, 1590.9], [-211.5, 1590], [-255.9, 1592.2], [-267.6, 1594.9], [-272.8, 1598.2], [-276.3, 1605.2], [-278.1, 1617.2], [-277.4, 1685], [-276.2, 1693.1], [-274, 1698.6], [-264.4, 1705.7], [-256.9, 1714], [-257.3, 1718.7], [-261.3, 1721], [-264.5, 1720], [-271.9, 1712.5], [-280.5, 1706.4], [-283.6, 1702], [-286, 1695.2], [-287.9, 1676.9], [-288.2, 1618.6], [-287, 1607], [-283.6, 1596.4], [-278, 1589.4], [-270.9, 1585.5], [-257.3, 1582.3], [-201, 1580], [-183.1, 1581.5], [-148, 1587.6], [-127.8, 1585], [-123, 1583.1], [-121.5, 1580.3], [-114.7, 1554.9], [-128.4, 1564], [-155.2, 1575.5], [-238.3, 1579.3], [-269.9, 1576.7], [-291.6, 1551.5], [-297.4, 1523.6], [-325.7, 1521.9], [-329.5, 1577.6], [-325.3, 1625]] }, // [서숲푸]
   { name: "서울숲푸르지오", style: "empty", pts: [[-64.9, 1341.4], [-74.6, 1378.2], [-73.7, 1384], [-70.4, 1396.2], [-61, 1420.6], [-57.6, 1441.4], [-56.4, 1470.2], [-59.7, 1522], [-54.9, 1558.2], [-52.3, 1599.8], [-48.9, 1612.2], [-36.1, 1633.7], [6.9, 1637.9], [49.7, 1643.7], [82.9, 1566.2], [137.8, 1450], [150.2, 1415.3], [133.5, 1397.7], [90.8, 1346.9], [24.9, 1278.4], [9.3, 1259.7], [-0.1, 1245.1], [-10.1, 1266.4], [-16.9, 1277.8], [-46.1, 1310.2], [-57.1, 1325.2]] }, // [서숲푸]
   { name: "달맞이근린공원", style: "empty", pts: [[-354.7, 1648.9], [-398.4, 1606.8], [-439.6, 1596.4], [-479.1, 1641.6], [-499.5, 1714.2], [-493.9, 1756.7], [-526.8, 1923.5], [-518, 1987.3], [-476.3, 2016.1], [-438.6, 2068.4], [-320.3, 1993.6], [-278.8, 1962.3], [-278.4, 1955.7], [-274.4, 1948.4], [-179.9, 1864.9], [-200.7, 1800.3], [-275.2, 1774.8], [-312.9, 1748.7], [-329.7, 1741.4], [-351.2, 1728.4], [-357.5, 1713.7], [-339.1, 1680.6]] }, // [서숲푸]
+  { name: "신당동 삼성아파트", style: "empty", pts: [[-1031.3, -654.7], [-1015.5, -638.9], [-1010.2, -614.4], [-994.5, -589.8], [-961.1, -558.2], [-968.1, -537.1], [-971.5, -512.4], [-950.5, -491.5], [-915.5, -489.7], [-887.4, -451.2], [-859.3, -431.8], [-825.8, -417.8], [-785.6, -430.1], [-750.5, -456.4], [-725.9, -463.4], [-685.4, -472.4], [-678.7, -489.1], [-703.1, -532.3], [-717.1, -538.9], [-747, -544.2], [-776.8, -567], [-778.5, -589.8], [-764.5, -616.1], [-747, -628.4], [-740.8, -630.8], [-755.9, -666.3], [-760.6, -684.2], [-763.6, -702.5], [-766.7, -741.3], [-770.5, -852.6], [-772.6, -870.4], [-775.4, -880.8], [-779.1, -888.1], [-785.1, -894.6], [-792.3, -899.5], [-818.9, -908.8], [-856.5, -917.3], [-875.5, -919.4], [-891.5, -917.6], [-903.7, -911.7], [-929.2, -881.6], [-967.4, -852.8], [-985.2, -801.1], [-1002.7, -756.9], [-1027.9, -701.6], [-1048.2, -663]] }, // [신당삼성]
 ];
 
 // ── 바닥 구역: 이 다각형 안은 바닥 재질이 바뀐다 ──────────────────────
