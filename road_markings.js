@@ -72,6 +72,9 @@ const MID_SNAP_EXTRA = 3; // 길 중간 횡단보도: 도로 가장자리에서 
 // ramp: true = 진출입로(램프). nodeA·nodeB: [x, z] — 그 끝이 차량 교통망에서 붙는 본선 위 점(본선 구간이 끝나는 자리).
 //         램프는 본선 가장자리 바깥에서 갈라지고 합쳐지므로 실제 끝점은 노드에서 떨어져 있다. 우측 통행이라 차는
 //         램프가 진행 방향 오른쪽에 있을 때만 빠지고 들어간다. (interchange.js가 유형별로 만들어 준다)
+// bore: "남산1호터널" — 산을 뚫는 터널(이름). 입구에서 입구까지 그은 길 — 땅은 그대로 두고 그 밑으로 지나간다(road_tunnels.js).
+//         boreStyle: "concrete"(기본) | "stone" | "relief" | "arch" = 입구 벽 모양
+// swL·swR: 보도 폭을 쪽마다 따로(숫자 또는 [a 끝, b 끝]) — 지하차도 옆길처럼 한쪽에만 보도가 있는 길
 // noWall: "L" | "R" | "LR" — 그쪽(a→b 진행 기준 왼쪽/오른쪽) 가장자리 방호벽을 뺀다(램프가 본선에 붙어 갈라지는 구간).
 // busway: true — 중앙버스전용차로(왕복 6차로 이상). 가장 안쪽 차로는 버스만, 그 옆 차로는 중앙차로 정류장이 놓이는 자리(비워 둔다),
 //         나머지 바깥 차로로 다른 차가 다닌다. 안쪽 두 차로 사이에 파란 실선을 긋는다.
@@ -97,7 +100,7 @@ export function roadOneway(seg) {
   return o === 1 || o === -1 ? o : 0;
 }
 export function isElevatedRoad(seg) {
-  return !!seg.bridge || !!seg.noPier || Number(seg.elevA) > 0 || Number(seg.elevB) > 0; // noPier: 땅이 꺼진 곳(지하 통로)을 양 끝 높이로 평평하게 건너는 상판
+  return !!seg.bridge || !!seg.bore || !!seg.noPier || Number(seg.elevA) > 0 || Number(seg.elevB) > 0; // noPier: 땅이 꺼진 곳(지하 통로)을 양 끝 높이로 평평하게 건너는 상판
 }
 export function autoLaneCount(width) {
   if (width < 6) return 1;
@@ -216,7 +219,7 @@ function nearBox(r, x, z, pad) {
 function nearestOf(info, x, z, extra) {
   let best = null;
   info.forEach((r, i) => {
-    if (r.L < 1e-3 || !nearBox(r, x, z, r.half + extra)) return;
+    if (r.seg.bore || r.L < 1e-3 || !nearBox(r, x, z, r.half + extra)) return;
     const near = nearestOnPolyline(r.pts, r.cum, [x, z]);
     if (near.dist > r.half + extra) return;
     const score = near.dist - r.half;
@@ -479,6 +482,7 @@ function computeRoadMarkingsCore(segs, midList = [], zones = []) {
       const k = bucket[bi];
       if (k === e.i || groupSegs.has(k)) continue;
       const rk = info[k];
+      if (rk.seg.bore || ri.seg.bore) continue; // 산속 터널 위를 지나는 길과는 만나지 않는다
       if (rk.L < 1e-3 || !nearBox(rk, e.x, e.z, rk.half + 3)) continue;
       const near = nearestOnPolyline(rk.pts, rk.cum, [e.x, e.z]);
       if (near.dist > rk.half + 3) continue;

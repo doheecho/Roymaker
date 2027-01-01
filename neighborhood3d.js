@@ -13,8 +13,9 @@ import { TOWN_LANES } from "./town_lanes.js?v=20270320a"; // 아파트 단지·�
 import * as MAP_DATA from "./map_data.js?v=20270324a";
 import { RIVERS, RIVER_BANK_ABOVE, RIVER_BED_BELOW } from "./river_data.js?v=20270119a";
 import { CG_PIECES, CG_PATHS } from "./cheonggye_data.js?v=20270303d"; // 청계천 산책로·축대 위 보도·화단·길가 땅
-import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D, isElevatedRoad, roadOneway, hasBusway, BIG_ROAD_WIDTH } from "./road_markings.js?v=20270324a";
+import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D, isElevatedRoad, roadOneway, hasBusway, BIG_ROAD_WIDTH } from "./road_markings.js?v=20270324b";
 import { applyAsphaltShader, roadStations, roadDecalTexture, buildDecalGeometry, goreQuads, insetPolygon, hatchQuads } from "./road_details.js?v=20270324a"; // 아스팔트 질감·노면 화살표·갈림목·교통섬
+import * as BORES from "./road_tunnels.js?v=20270324a"; // ⛰ 산을 뚫는 터널(금호·남산1~3호)
 import { FENCE_TYPES, DEFAULT_FENCE_TYPE } from "./fence_types.js?v=20270119a";
 import { TERRAIN_ALIGN, TERRAIN_GLB_FILE, TERRAIN_EXTRA_GLB_FILES } from "./terrain_align.js?v=20270119a";
 import * as TS from "./terrain_shapes.js?v=20270308c";
@@ -31,7 +32,7 @@ import * as RAIL from "./railway.js?v=20270317a";
 import { createTrainSystem, TRAIN_MODEL_SCALE, metroBeyond } from "./trains.js?v=20270317a";
 import { buildMetroStation, buildMetroViaduct, metroConcrete, metroTunnelDepth, metroPortalSign, setMetroStationNight } from "./metro_station.js?v=20270317a";
 import { createMonorail } from "./monorail3d.js?v=20270135a"; // 🚝 대현산배수지공원 모노레일
-import { createRailCrossingSystem } from "./rail_crossings.js?v=20270324a";
+import { createRailCrossingSystem } from "./rail_crossings.js?v=20270324b";
 import { placeWalks } from "./glb_walks.js?v=20270314u";
 import { TOWN_HOLES, TOWN_BOXES, HANJIN_EDGE, hanjinWeight, hanjinGroundY, hanjinOuterY, hanjinInside, hanjinOutline, townEdgeHit, townFloorY, geumbukRegion } from "./hanjin_ground.js?v=20270322a"; // 행당한진타운·행당대림아파트 둘레 땅 높이
 
@@ -953,6 +954,7 @@ async function buildStaticScene() {
   buildParks();
   buildParkHillsGreenGround(); // 금호파크힐스 단지·주변 녹지 빈 땅에 구글 위성사진 대신 공원 수풀/잔디 텍스처 적용
   buildRoads();
+  BORES.buildBoreMeshes({ THREE, W: WORLD_SCALE, groundRaw: (x, z) => getTerrainY(x * WORLD_SCALE, z * WORLD_SCALE) / WORLD_SCALE, add: (m) => scene.add(m) });
   buildRoadsideProps();
   await setLoadProgress("도로를 지형에 맞추는 중…");
   setAsideFarStatics(scene.children.filter((o) => !before.has(o)), true); // 먼 동네 도로·보도는 게임을 시작한 뒤에 맞춘다
@@ -1014,7 +1016,7 @@ async function buildStaticScene() {
   buildTrees();
   buildRiverside({
     scene, worldScale: WORLD_SCALE, getTerrainY, waterLevelAt, data: RIVERSIDE, timeListeners, rivers: RIVERS, bankAbove: RIVER_BANK_ABOVE,
-    roads: ROAD_SEGMENTS.filter((sg) => roadLook(sg).kind !== "bike").map((sg) => ({ pts: roadPolyline(sg), h: sg.width / 2 + (sg.sidewalk || 0) })),
+    roads: ROAD_SEGMENTS.filter((sg) => roadLook(sg).kind !== "bike" && !sg.bore).map((sg) => ({ pts: roadPolyline(sg), h: sg.width / 2 + (sg.sidewalk || 0) })),
   });
   // 아래 셋은 정적 메시 합치기(mergeStaticSceneMeshes)가 끝난 뒤에 만든다 — 특히 먼 도시는
   // 카메라를 따라다녀야 해서 다른 메시와 합쳐지면 안 된다.
@@ -1027,7 +1029,7 @@ async function buildStaticScene() {
     worldScale: WORLD_SCALE,
     timeListeners,
     bgHousesData: BG_HOUSES,
-    roads: ROAD_SEGMENTS,
+    roads: ROAD_SEGMENTS.filter((sg) => !sg.bore),
     places: PLACES,
     parks: PARKS,
     terrainShapes: TERRAIN_SHAPES,
@@ -1060,7 +1062,7 @@ async function buildStaticScene() {
       bike: seg.bikeLane || null,
       gaps: roadMarkings.gaps[i] || [],
       lightSide: hashSeed(seg.a[0], seg.a[1], seg.b[0], seg.b[1], "light") % 2 === 0 ? 1 : -1,
-    })),
+    })).filter((_, i) => !ROAD_SEGMENTS[i].bore),
     places: PLACES,
     parks: PARKS,
     intersectionZones: INTERSECTION_ZONES,
@@ -1657,7 +1659,7 @@ function getTerrainY(x, z) {
   return rawTerrainY(x, z);
 }
 // 실제 지형(GameMap.glb)만의 높이 — 구역을 무시한다
-function rawTerrainY(x, z) { return ph2ApronY(x, z, rawTerrainBaseY(x, z)); }
+function rawTerrainY(x, z) { return BORES.boreGroundRaw(x / WORLD_SCALE, z / WORLD_SCALE, ph2ApronY(x, z, rawTerrainBaseY(x, z)) / WORLD_SCALE) * WORLD_SCALE; }
 function rawTerrainBaseY(x, z) {
   const idx = terrainTriIndex;
   if (!idx) return 0;
@@ -2470,9 +2472,10 @@ function makeTerrainRefiner(opts = {}) {
   }
   if (ph2Apron) boxes.push(ph2Apron.box);
   // 지하차도·지하주차장 어귀: 땅 메시를 뚫어 굴 안이 보이게 한다(덮개·벽은 GLB가 그린다)
-  const holes = TOWN_HOLES.map((p) => { const q = p.map(([x, z]) => [x * W, z * W]), xs = q.map((v) => v[0]), zs = q.map((v) => v[1]); return { q, box: [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)] }; });
+  const holes = [...TOWN_HOLES, ...BORES.boreHoles()].map((p) => { const q = p.map(([x, z]) => [x * W, z * W]), xs = q.map((v) => v[0]), zs = q.map((v) => v[1]); return { q, box: [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)] }; });
   const inHole = (x, z) => holes.some(({ q, box }) => x >= box[0] && x <= box[2] && z >= box[1] && z <= box[3] && pointInPolygon(x, z, q));
   holes.forEach((h) => { boxes.push(h.box); fineBoxes.push(h.box); });
+  BORES.boreFineBoxes().forEach((b) => { const q = b.map((v) => v * W); boxes.push(q); fineBoxes.push(q); }); // 터널 입구 둘레와 흙 덮개
   boxes.push(...townBoxesW);
   const pad = 2 * W;
   boxes.forEach((b, i) => putBox(boxGrid, b, i));
@@ -2525,6 +2528,7 @@ function makeTerrainRefiner(opts = {}) {
     const h = shapeHitAt(P[0], P[2], -1, true);
     if (!h) {
       const rx = P[0] / W, rz = P[2] / W;
+      if (BORES.boreCovered(rx, rz)) return -7; // 터널 입구 뒤 흙 덮개
       if (hanjinWeight(rx, rz) > 0.01) return hanjinInside(rx, rz) ? -6 : -5; // 한진타운 안팎(옹벽 자리)은 경계를 잘게 나눈다
       return ph2ApronWeight(P[0], P[2]) > 0.01 ? -5 : -1;
     }
@@ -2901,8 +2905,8 @@ async function prepareTerrainSig() {
     const texts = await Promise.all(uniq.map(([, u]) => fetch(u, { cache: "force-cache" }).then((r) => { if (!r.ok) throw new Error(r.status); return r.text(); })));
     G.val(uniq.map(([n], i) => [n, texts[i].replace(/\?v=\w+/g, "")]));
   } catch (err) { G.val(ASSET_VERSION); }
-  G.val([parkHillsTerrainMask, parkHillsEastPortal, parkHillsBackGate, parkHillsFrontGate, [...parkHillsWalkIndices.values()].map((i) => [i.tris, i.minX, i.maxX, i.minZ, i.maxZ, i.cellSize]), ph2Apron, TOWN_BOXES]);
-  const boxes = [...townBoxesW, ...[ph2Apron, parkHillsEastPortal, parkHillsBackGate, parkHillsFrontGate].filter((q) => q?.box).map((q) => q.box),
+  G.val([parkHillsTerrainMask, parkHillsEastPortal, parkHillsBackGate, parkHillsFrontGate, [...parkHillsWalkIndices.values()].map((i) => [i.tris, i.minX, i.maxX, i.minZ, i.maxZ, i.cellSize]), ph2Apron, TOWN_BOXES, BORES.boreSignature()]);
+  const boxes = [...townBoxesW, ...BORES.boreFineBoxes().map((b) => b.map((v) => v * WORLD_SCALE)), ...[ph2Apron, parkHillsEastPortal, parkHillsBackGate, parkHillsFrontGate].filter((q) => q?.box).map((q) => q.box),
     ...[parkHillsTerrainMask, ...parkHillsWalkIndices.values()].filter(Boolean).map((i) => [i.minX, i.minZ, i.maxX, i.maxZ])];
   const shapes = terrainShapes.map((S) => { const H = makeValueHasher(); H.val({ ...S, src: 0 }); return H.hex(); });
   terrainSigState = { algo: A.hex(), ground: G.hex(), boxes, shapes, src: terrainShapes };
@@ -4293,6 +4297,7 @@ function buildGlbTerrain(scene) {
     for (let i = 0; i < terrainTriIndex.wy.length; i++) terrainTriIndex.wy[i] -= originY;
     // 평지·경사 구역을 준비한다(메시 세분화·금파힐 바닥 눌림 처리는 buildStaticScene에서 통합 GLB 로드 직후 실행)
     prepareTerrainShapes();
+    BORES.prepareBores(ROAD_SEGMENTS, (x, z) => getTerrainY(x * WORLD_SCALE, z * WORLD_SCALE) / WORLD_SCALE, roadPolyline); // 터널: 양 끝 땅 높이를 재서 굴 높이를 정한다
     autoBridgeRiverCrossings();
     markBridgeApproaches();
     prepareBridgeSpans();
@@ -7084,6 +7089,7 @@ function buildRoadFootprints() {
     return false;
   };
   roadFootprintsCache.forEach((f) => {
+    if (ROAD_SEGMENTS[f.index].bore) return; // 산속 터널은 땅 위 보도·건물과 겹치지 않는다
     const m = f.half + 0.05;
     for (let ix = Math.floor((f.minx - m) / ROAD_GRID_CELL); ix <= Math.floor((f.maxx + m) / ROAD_GRID_CELL); ix++) {
       for (let iz = Math.floor((f.minz - m) / ROAD_GRID_CELL); iz <= Math.floor((f.maxz + m) / ROAD_GRID_CELL); iz++) {
@@ -8426,7 +8432,7 @@ function buildRoadIslands() {
     const geo = storeToGeometry(s);
     let mat;
     if (key === "asphalt") { geo.deleteAttribute("uv"); addRoadAttr(geo); mat = roadSurfaceMaterial("asphalt"); }
-    else mat = new THREE.MeshStandardMaterial(key === "green" ? { color: 0x5d7f3a, roughness: 1, side: THREE.DoubleSide } : { map: getSidewalkTexture("gray"), roughness: 1, side: THREE.DoubleSide });
+    else mat = new THREE.MeshStandardMaterial(key === "green" ? { color: 0x4b6c33, roughness: 1, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -30 } : { map: getSidewalkTexture("gray"), roughness: 1, side: THREE.DoubleSide });
     const mesh = new THREE.Mesh(geo, mat);
     if (key === "asphalt") mesh.position.y = ROAD_LAYER_BASE_Y;
     mesh.receiveShadow = true;
@@ -9751,7 +9757,7 @@ function prepareBridgeSpans() {
     bridgeSpans.push({
       x0: Math.min(...bx) - bw, x1: Math.max(...bx) + bw, z0: Math.min(...bz) - bw, z1: Math.max(...bz) + bw, // 멀리 있는 다리는 바로 건너뛴다
       pts, roadW: (seg.width + 2 * sw) * WORLD_SCALE, halfRoad: (seg.width / 2) * WORLD_SCALE, fn: bridgeDeckYFn(seg, total), dists, total,
-      elevated: !seg.bridge && !seg.bridgeApproach, walk: sw > 0,
+      elevated: !seg.bridge && !seg.bridgeApproach, walk: sw > 0, cut: !!seg.bore, // 터널: 입구 밖으로 둥글게 늘이지 않는다(바깥 길과 턱이 진다)
       high: !!seg.bridge && Number.isFinite(seg.deckA), // 땅 위로 높이 지나가는 다리(동호대교) — 밑에 길·역이 있다
     });
   });
@@ -9786,6 +9792,10 @@ function spanHeightAt(b, x, z, withCurb = false) {
   }
   const halfW = b.roadW / 2;
   if (bestD2 > halfW * halfW) return null;
+  if (b.cut && (bestT <= 0 || bestT >= 1)) {
+    const n = b.pts.length, e = bestT <= 0 ? b.pts[0] : b.pts[n - 1], q = bestT <= 0 ? b.pts[1] : b.pts[n - 2], l = Math.hypot(e[0] - q[0], e[1] - q[1]) || 1;
+    if (((x - e[0]) * (e[0] - q[0]) + (z - e[1]) * (e[1] - q[1])) / l > 0.6 * WORLD_SCALE) return null;
+  }
   const h = b.fn(bestT * b.total);
   return withCurb && bestD2 > b.halfRoad * b.halfRoad ? h + DECK_CURB_RAW * WORLD_SCALE : h;
 }
@@ -18349,6 +18359,11 @@ function metroCamClamp(pl, h) { // 카메라가 승강장 폭 안에 머물게 �
   const q = (px - c[0]) * D.n[0] + (pz - c[2]) * D.n[2], dq = ((Math.sin(camYaw) * D.n[0] + Math.cos(camYaw) * D.n[2]) * h) / WORLD_SCALE, lim = dq > 0 ? pl.q1 - 0.7 - q : q - pl.q0 - 0.9;
   return Math.abs(dq) < 1e-3 || lim <= 0 && pl.gapS == null ? 1 : Math.max(0.34, Math.min(1, lim / Math.abs(dq)));
 }
+let boreFog = null; // 터널 안 안개: 들어갈 때 바깥 색을 기억했다가 나오면 되돌린다
+function setBoreFog(on) {
+  if (on) { boreFog ||= scene.fog.color.clone(); scene.fog.color.setHex(0x5a5346); }
+  else if (boreFog) { scene.fog.color.copy(boreFog); boreFog = null; applyTimeOfDay(); }
+}
 function updateCamera() {
   if (!character) return;
   // 🚆 열차 탑승 중 1인칭 시점(운전자뷰·좌측뷰·우측뷰)
@@ -18421,9 +18436,16 @@ function updateCamera() {
   const posPitch = Math.max(pitchNow, groundPitch);
   let h = camD * Math.cos(posPitch);
   if (mpl && metroCamK > 0.4) h *= metroCamClamp(mpl, h);
-  const x = character.position.x + h * Math.sin(camYaw);
-  const y = Math.max(floorY, lookY + camD * Math.sin(posPitch));
-  const z = character.position.z + h * Math.cos(camYaw);
+  let x = character.position.x + h * Math.sin(camYaw);
+  let y = Math.max(floorY, lookY + camD * Math.sin(posPitch));
+  let z = character.position.z + h * Math.cos(camYaw);
+  // ⛰ 터널 안: 카메라도 굴 안에 머문다(벽·천장을 뚫고 산속으로 나가지 않게). 하늘색 안개 대신 어두운 안개
+  const bore = flyMode ? null : BORES.boreAt(character.position.x / WORLD_SCALE, character.position.z / WORLD_SCALE, ty / WORLD_SCALE);
+  if (bore) {
+    const k = Math.min(1, (16 * WORLD_SCALE) / Math.max(1e-6, h)); // 너무 멀면 굴 모양에 잘려 답답하다 — 16m까지만
+    [x, y, z] = BORES.clampToBore(bore, (character.position.x + (x - character.position.x) * k) / WORLD_SCALE, y / WORLD_SCALE, (character.position.z + (z - character.position.z) * k) / WORLD_SCALE).map((v) => v * WORLD_SCALE);
+  }
+  setBoreFog(!!bore);
   camera.position.set(x, y, z);
   if (camPitch < groundPitch) {
     const base = Math.atan2(lookY - y, Math.max(1e-3, h)); // 땅에 닿았을 때 캐릭터를 보던 각도
@@ -19966,7 +19988,7 @@ function buildBusStops() {
     let best = null;
     for (let ri = 0; ri < carRoads.length; ri++) {
       const r = carRoads[ri];
-      if (!r.drivable || r.town) continue;
+      if (!r.drivable || r.town || ROAD_SEGMENTS[r.i]?.bore) continue;
       const pad = BUS_STOP_ATTACH_RAW + r.w * 0.5;
       if (place.x < r.x0 - pad || place.x > r.x1 + pad || place.z < r.z0 - pad || place.z > r.z1 + pad) continue;
       const q = nearestOnRawPolyline(r.pts, r.cum, place.x, place.z);
@@ -20019,7 +20041,7 @@ let shuttleResolve = null;
 function makeShuttleStop(rawX, rawZ, name) {
   let best = null;
   carRoads.forEach((r) => {
-    if (!r.drivable || r.town || r.L - r.gapA - r.gapB < 8) return;
+    if (!r.drivable || r.town || ROAD_SEGMENTS[r.i]?.bore || r.L - r.gapA - r.gapB < 8) return;
     const q = nearestOnRawPolyline(r.pts, r.cum, rawX, rawZ);
     const d = q.dist - r.w / 2;
     if (d < 80 && (!best || d < best.d)) best = { r, q, d };

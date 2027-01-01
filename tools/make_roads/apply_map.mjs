@@ -67,9 +67,79 @@ NE.alley[1] = [{ a: [1471.4, -1377.6], at: 0, keep: true, w: 10, ex: "sidewalk: 
 NE.alley[-1] = [{ a: [1644.4, -1318.6], at: 0, keep: true, w: 8, curve: [1631.2, -1320], ex: "sidewalk: 0.9, lanes: 2, crosswalkA: false, signalA: false, signalB: false", name: "고산자로14길 쪽" }];
 const islands = [...fork(SW), ...fork(NE)];
 
+// ── 산을 뚫는 터널과 입구까지의 길 ── 입구 자리는 카카오 스카이뷰에서 읽어 브이월드 기준(geo.mjs)으로 바꾼 값
+// 터널 줄에는 bore(이름)와 boreStyle(입구 벽)만 적는다 — 높이·입구·굴 안은 road_tunnels.js가 만든다
+function spline(pts, w, ex, name, o = {}) { // 점들을 지나는 매끈한 길
+  const tan = pts.map((p, i) => unit(sub(pts[Math.min(pts.length - 1, i + 1)], pts[Math.max(0, i - 1)])));
+  for (let i = 0; i + 1 < pts.length; i++) {
+    const a = pts[i], b = pts[i + 1], d = sub(b, a), u = tan[i], v = tan[i + 1], det = u[0] * v[1] - u[1] * v[0];
+    let c = null;
+    if (Math.abs(det) > 0.02) { const k = (d[0] * v[1] - d[1] * v[0]) / det, m = (u[0] * d[1] - u[1] * d[0]) / det; if (k > 0 && m > 0 && k < Math.hypot(...d) * 1.5) c = add(a, u, k); }
+    const fl = [i > 0 ? "crosswalkA: false, signalA: false" : o.a || "", i < pts.length - 2 ? "crosswalkB: false, signalB: false" : o.b || ""].filter(Boolean).join(", ");
+    seg(a, b, w, { curve: c, ex: [ex, fl].filter(Boolean).join(", "), name });
+  }
+}
+const bore = (a, b, w, lanes, oneway, name, style, curve) => seg(a, b, w, { curve, ex: `sidewalk: 1.2, ${oneway ? "oneway: 1, " : ""}lanes: ${lanes}, bore: "${name}"${style === "concrete" ? "" : `, boreStyle: "${style}"`}`, name });
+// 쌍굴 앞: 큰길 끝 K에서 두 일방통행으로 갈라져 각 입구로. h = K에서 터널 쪽을 보는 방향, inP = 들어가는 굴(오른쪽), outP = 나오는 굴(왼쪽), ax = 굴 안쪽 방향
+function twin(K, h, inP, outP, ax, off, str, name) {
+  const n = right(h), W1 = 10, edges = [];
+  for (const [P0, sd] of [[inP, 1], [outP, -1]]) {
+    const A = add(K, n, sd * off), Q = add(P0, ax, -str), L = Math.hypot(...sub(Q, A)) * 0.8;
+    const f = (t) => { const a = 2 * t ** 3 - 3 * t * t + 1, b = t ** 3 - 2 * t * t + t, c = -2 * t ** 3 + 3 * t * t, d = t ** 3 - t * t; return [0, 1].map((i) => a * A[i] + b * h[i] * L + c * Q[i] + d * ax[i] * L); };
+    const ex = `sidewalk: 1.2, oneway: 1, lanes: 2, ${NOSIG}`, ps = pieces(f, 2);
+    if (sd > 0) { ps.forEach(([a, b, c], i) => seg(a, b, W1, { curve: c, ex: ex + (i ? "" : `, nodeA: ${P(K)}`), name: `${name} 들어가는 길` })); seg(Q, P0, W1, { ex, name: `${name} 들어가는 길` }); }
+    else { seg(P0, Q, W1, { ex, name: `${name} 나오는 길` }); [...ps].reverse().forEach(([a, b, c], i) => seg(b, a, W1, { curve: c, ex: ex + (i === 1 ? `, nodeB: ${P(K)}` : ""), name: `${name} 나오는 길` })); }
+    const e = []; for (let k = 0; k <= 16; k++) { const t = k / 16, h2 = 1e-3, u = unit(sub(f(Math.min(1, t + h2)), f(Math.max(0, t - h2)))); e.push(add(f(t), right(u), -sd * (W1 / 2 + 1.3))); }
+    e.push(add(add(P0, ax, -4), right(ax), -sd * (W1 / 2 + 2.4))); edges.push(e);
+  }
+  // 두 길 사이 화단(3m 넘게 벌어진 뒤부터)
+  const gap = (k) => (edges[0][k][0] - edges[1][k][0]) * n[0] + (edges[0][k][1] - edges[1][k][1]) * n[1], k0 = edges[0].findIndex((_, k) => gap(k) > 3);
+  return k0 < 0 ? [] : [{ name: `${name} 사이 화단`, style: "green", pts: [...edges[0].slice(k0), ...edges[1].slice(k0).reverse()] }];
+}
+// 금호터널(동호로): 예전에는 산등성이를 곧장 넘어가던 폭 50 길이었다
+{
+  const Nw = [-1539.8, 498.2], Ne = [-1516.7, 483.2], Sw = [-1255, 921.3], Se = [-1226.4, 904.4], A = [-1679, 257.4], J = [-1212.5, 969.7], u = unit(sub([-1511.2, 514.7], A)), v = unit(sub(J, [-1511.2, 514.7]));
+  drop.add(key(A, [-1511.2, 514.7])); drop.add(key(J, [-1511.2, 514.7]));
+  const K = add(A, u, 180).map(r1), K2 = add(J, v, -16).map(r1);
+  seg(A, K, 30, { ex: "sidewalk: 10, lanes: 8", name: "동호로(약수 쪽)" });
+  seg(K2, J, 34, { ex: "sidewalk: 8, lanes: 8, crosswalkA: false, signalA: false", name: "동호로(금호 쪽)" });
+  islands.push(...twin(K, u, Nw, Ne, unit(sub(Sw, Nw)), 9.5, 30, "금호터널 북쪽"), ...twin(K2, [-v[0], -v[1]], Se, Sw, unit(sub(Ne, Se)), 12, 8, "금호터널 남쪽"));
+  bore(Nw, Sw, 10, 2, 1, "금호터널", "concrete"); bore(Se, Ne, 10, 2, 1, "금호터널", "concrete");
+}
+// 남산1호터널(삼일대로): 퇴계로2가 ~ 한남동
+{
+  const Nw = [-4280.6, -80.6], Ne = [-4239.5, -99.4], Sw = [-3192.1, 2066.4], Se = [-3162.2, 2045.7], K = [-4345, -302], K2 = [-3112, 2136], J = [-3046.7, 2147.9];
+  spline([[-4799.1, -1170.2], [-4798.4, -1040.4], [-4747.3, -971.9], [-4670.6, -924], [-4585.4, -869.2], [-4508.7, -800.8], [-4457.6, -723.7], [-4423.5, -629.6], [-4389.5, -492.7], [-4377.5, -407.1], K], 26, "sidewalk: 5, lanes: 6", "삼일대로", { b: "crosswalkB: false, signalB: false" });
+  islands.push(...twin(K, unit(sub(K, [-4377.5, -407.1])), Nw, Ne, unit(sub(Sw, Nw)), 8, 40, "남산1호터널 북쪽"), ...twin(K2, unit(sub(K2, J)), Se, Sw, unit(sub(Ne, Se)), 7, 34, "남산1호터널 남쪽"));
+  seg(K2, J, 24, { ex: "sidewalk: 5, lanes: 6, crosswalkA: false, signalA: false", name: "삼일대로(한남동 쪽)" });
+  bore(Nw, Sw, 10, 2, 1, "남산1호터널", "relief"); bore(Se, Ne, 10, 2, 1, "남산1호터널", "relief");
+}
+// 남산2호터널: 장충단로(국립극장 앞) ~ 이태원. 굴 하나로 왕복 2차로
+// 남산3호터널(소공로~녹사평대로): 회현동 ~ 이태원
+{
+  const N2 = [-3011.4, -115.1], S2 = [-4702.4, 1725.4], J23 = [-4938.3, 1973];
+  // 동쪽 끝은 산속에서 휘어 장충단로 쪽을 본다
+  bore(S2, [-3893, 676], 9, 2, 0, "남산2호터널", "arch"); bore([-3893, 676], [-3330, 44], 9, 2, 0, "남산2호터널", "arch"); bore([-3330, 44], N2, 9, 2, 0, "남산2호터널", "arch", [-3225.6, -73.5]);
+  spline([N2, [-2960, -125]], 9, "sidewalk: 3, lanes: 2", "남산2호터널 앞길", { a: "crosswalkA: false, signalA: false", b: "crosswalkB: false, signalB: false" });
+  spline([[-2960, -125], [-2903.7, -137.9], [-2861.1, -148.6], [-2803.9, -158.8]], 14, "sidewalk: 4, lanes: 4", "남산2호터널 앞길", { a: "crosswalkA: false, signalA: false" });
+  spline([S2, [-4742, 1768]], 9, "sidewalk: 3, lanes: 2", "녹사평대로58길", { a: "crosswalkA: false, signalA: false", b: "crosswalkB: false, signalB: false" });
+  spline([[-4742, 1768], [-4805.4, 1832], [-4875, 1905], J23], 14, "sidewalk: 4, lanes: 4", "녹사평대로58길", { a: "crosswalkA: false, signalA: false" });
+  const Nw = [-5681.2, -182.6], Ne = [-5641.3, -234], Sw = [-4972.2, 1699.7], Se = [-4944.1, 1682.8], K = [-5674, -440], K3 = [-4934, 1862];
+  spline([[-5720, -737.4], [-5694, -590], K], 32, "sidewalk: 5, lanes: 8", "소공로", { a: "crosswalkA: false, signalA: false", b: "crosswalkB: false, signalB: false" });
+  islands.push(...twin(K, unit(sub(K, [-5694, -590])), Nw, Ne, unit(sub(Sw, Nw)), 10.5, 44, "남산3호터널 북쪽"), ...twin(K3, unit(sub(K3, J23)), Se, Sw, unit(sub(Ne, Se)), 10.5, 44, "남산3호터널 남쪽"));
+  seg(K3, J23, 32, { ex: "sidewalk: 5, lanes: 8, crosswalkA: false, signalA: false", name: "녹사평대로" });
+  drop.add(key([-5190, 2400], [-5220, 2900]));
+  spline([J23, [-4984.3, 2152.7], [-5043.9, 2358.1], [-5086.5, 2529.2], [-5146.2, 2768.8], [-5220, 2900]], 32, "sidewalk: 5, lanes: 8", "녹사평대로");
+  bore(Nw, Sw, 10, 2, 1, "남산3호터널", "stone"); bore(Se, Ne, 10, 2, 1, "남산3호터널", "stone");
+}
+
 const i0 = src.indexOf("export const ROAD_SEGMENTS = ["), i1 = src.indexOf("\n];", i0);
 const lines = src.slice(i0, i1).split("\n"), n0 = lines.length;
 const num = "(-?[\\d.]+)", re = new RegExp(`^\\s*\\{ a: \\[${num}, ${num}\\], b: \\[${num}, ${num}\\]`);
+if (!lines.some((l) => l.includes(TAG)) && src.includes("export const ROAD_ISLANDS = [")) {
+  console.error("맵 에디터로 저장해 표시(// [갈림목])가 지워졌다. 이대로 돌리면 길이 두 겹이 된다 — 그냥 에디터로 고치거나, 에디터 저장 전 map_data.js의 ROAD_SEGMENTS에서 시작할 것");
+  process.exit(1);
+}
 const keep = lines.filter((l) => { if (l.includes(TAG)) return false; const m = l.match(re); return !(m && drop.has(key([+m[1], +m[2]], [+m[3], +m[4]]))); });
 // 지하차도 들머리(가운데 차로)에는 가로등을 세우지 않는다 — 옆길과 사이라 길 한복판이 된다
 const MOUTH = new Set([key([1413.7, -1006.5], [1427.3, -1021.1]), key([1595.5, -1302], [1602.4, -1322.9])]);
