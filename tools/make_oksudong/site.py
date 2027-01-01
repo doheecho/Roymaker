@@ -27,7 +27,7 @@ def surfaces():
         # 둘레: 옆 구역보다 높으면 벽, 많이 높으면 난간
         for ri, R_ in enumerate([g.exterior] + list(g.interiors)):
             ccw = R_.is_ccw if ri == 0 else not R_.is_ccw; C_ = np.array(R_.coords)[:, :2]; L_ = LineString(C_); n_ = max(3, int(L_.length / 2.6)); ds = np.unique(np.r_[np.linspace(0, L_.length, n_), [L_.project(Point(p)) for p in C_[1:-1]]]); P = np.array([L_.interpolate(d).coords[0] for d in ds]); D_ = np.diff(P, axis=0); l = np.hypot(*D_.T); k = l > .02; Q0, Q1, D_, l = P[:-1][k], P[1:][k], D_[k], l[k]; o = np.column_stack([D_[:, 1], -D_[:, 0]]) / l[:, None] * (1 if ccw else -1); mid = (Q0 + Q1) / 2 + o * .16
-            out = region(mid[:, 0], mid[:, 1]); ins = np.zeros(len(mid), bool); ho = gha(mid[:, 0], mid[:, 1]) / S; q0, q1 = Q0 + o * .16, Q1 + o * .16; h0, h1 = h(Q0[:, 0], Q0[:, 1]) / S, h(Q1[:, 0], Q1[:, 1]) / S; n0, n1 = gha(q0[:, 0], q0[:, 1]) / S, gha(q1[:, 0], q1[:, 1]) / S; run = 0.; dr = np.maximum(h0 - n0, h1 - n1)
+            out = region(mid[:, 0], mid[:, 1]); ins = np.zeros(len(mid), bool); ho = gha(mid[:, 0], mid[:, 1]) / S; q0, q1 = Q0 + o * .16, Q1 + o * .16; h0, h1 = h(Q0[:, 0], Q0[:, 1]) / S, h(Q1[:, 0], Q1[:, 1]) / S; n0, n1 = gha(q0[:, 0], q0[:, 1]) / S, gha(q1[:, 0], q1[:, 1]) / S; _o = (out < 0) & (shapely.distance(SE, shapely.points(mid[:, 0], mid[:, 1])) < 1.2); n0, n1 = np.where(_o, np.minimum(n0, (SEH - 1) / S), n0), np.where(_o, np.minimum(n1, (SEH - 1) / S), n1); run = 0.; dr = np.maximum(h0 - n0, h1 - n1)
             rr = region(mid[:, 0], mid[:, 1])
             for i in range(len(l)):
                 if dr[i] < .035: continue
@@ -138,7 +138,13 @@ def props():
             p, p2 = np.array(r_.line.interpolate(d).coords[0]), np.array(r_.line.interpolate(d + .5).coords[0]); u = (p2 - p) / np.hypot(*(p2 - p)); n = np.array((-u[1], u[0])) * s_; o.append(p + n * (r_.hw + r_.sw + .5))
         for p, q in zip(o, o[1:]):
             if SITE.contains(Point(p)) and SITE.contains(Point(q)): y0, y1 = gha([p[0], q[0]], [p[1], q[1]]) / S; F = Frame(tl(*p), (p[0], 0, p[1]), (q[0] - p[0], q[1] - p[1])); l = hypot(*(q - p)); [F.quad(m, *P, uv=[(0, 1), (l / TEX[m][1][0], 1), (l / TEX[m][1][0], 0), (0, 0)]) for P in (((0, y0 - .2, 0), (l, y1 - .2, 0), (l, y1 + h_, 0), (0, y0 + h_, 0)), ((l, y1 - .2, -.06), (0, y0 - .2, -.06), (0, y0 + h_, -.06), (l, y1 + h_, -.06))) ][:1 if m != 'woodf' else 2]
-def build_site(): surfaces(); hems(); markings(); props(); return TILE
+def sewall():                                            # 두무개길 옹벽 뒤판: 구역이 바뀌는 자리의 틈을 막는다
+    t2 = TEX['rwall'][1]
+    for d in np.arange(0, SE.length - .1, 3.):
+        a, b = np.array(SE.interpolate(d).coords[0]), np.array(SE.interpolate(min(SE.length, d + 3)).coords[0]); u = (b - a) / max(1e-6, np.hypot(*(b - a))); n = np.array((-u[1], u[0])); n = n if SITE.contains(Point((a + b) / 2 + n)) else -n
+        if np.array((-u[1], u[0])) @ n > 0: a, b = b, a
+        a, b = a + n * .2, b + n * .2; l = np.hypot(*(b - a)); ya, yb = [float(min(seh(*p)[0], g1(p + n * .4))) / S - .12 for p in (a, b)]; z0 = (SEH - 1) / S; tl(*a).add('rwall', [(a[0], z0, a[1]), (b[0], z0, b[1]), (b[0], yb, b[1]), (a[0], ya, a[1])], [(0, -z0 / t2[1]), (l / t2[0], -z0 / t2[1]), (l / t2[0], -yb / t2[1]), (0, -ya / t2[1])], W1, [(0, 1, 2), (0, 2, 3)])
+def build_site(): surfaces(); hems(); sewall(); markings(); props(); return TILE
 if __name__ == '__main__':
     import time; t = time.time(); build_site(); print(round(time.time() - t), '초')
     for k, M in TILE.items(): print(k, M.tris(), M.save(f'/home/claude/w/o/s_{k[0]}{k[1]}.glb'), tuple(M.o))

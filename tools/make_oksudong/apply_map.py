@@ -16,6 +16,7 @@ lx, lz = np.meshgrid(T0 + Q_ * np.arange(C2), S0 + Q_ * np.arange(R2)); BF = sha
 FL = np.zeros(lx.shape); m = shapely.contains_xy(SITE.buffer(5), lx, lz); FL[m] = gha(lx[m], lz[m]); OT = np.full(lx.shape, -99.); OT[BF] = outer(lx[BF], lz[BF]) + .45
 BM = shapely.contains_xy(SITE.buffer(-2.2), lx, lz) | (BF & (OT > FL - .6)); rim = BF & ~shapely.contains_xy(SITE.buffer(-.9), lx, lz); BM &= ~(rim & (OT - .45 < FL - .1))
 LO = minimum_filter(np.where(BF, FL, 999), 5) - .7; LO = np.where(LO > 900, FL - .7, LO)
+_se = BF & (shapely.distance(SE, shapely.points(lx, lz)) < 6.6); BM |= _se; LO[_se] = np.minimum(LO[_se], SEH - 1.3)      # 옹벽 안쪽 땅이 벽을 뚫고 나오지 않게
 C_ = 2.; b = PUBB.buffer(FD + 3).bounds; gx, gz = floor(b[0] * S + OX), floor(b[1] * S + OZ); nc, nr = int((b[2] * S + OX - gx) / C_) + 3, int((b[3] * S + OZ - gz) / C_) + 3; ox_, oz_ = np.meshgrid(gx + C_ * np.arange(nc), gz + C_ * np.arange(nr))
 O, W = [a.reshape(nr, nc) for a in road_ow((ox_.ravel() - OX) / S, (oz_.ravel() - OZ) / S)]; O = np.where(minimum_filter(-W, 5) < -.001, O, 0)
 def ground_at(x, z):                                     # raw → 게임이 답할 땅 높이
@@ -130,12 +131,16 @@ edit('FILL_ZONES', lambda l: None if tag in l else l, [f'  {{ name: "옥수동",
 RSITE = unary_union([Polygon([raw_(p) for p in g.exterior.coords]) for g in geoms(SITE)]); RPUB = shapely.affinity.affine_transform(PUBB, [S, 0, 0, S, OX, OZ]); nq = []
 def tf(l):
     if tag in l: return None
-    if '"옥수역 두무개길 비탈"' in l: return None
+    if '"옥수역 두무개길 비탈"' in l and RSITE.contains(Polygon([(float(a), float(b_)) for a, b_ in re.findall(r'\[(-?[\d.]+), (-?[\d.]+)', l)]).centroid): return None      # 부지 안 네 토막만
     if 'name: "옥수역 서쪽 비탈"' in l: return f'  {{ name: "옥수역 서쪽 비탈", walls: false, pts: [[-1168, 2838.8, -45.2], [-1204.8, 2812.1], [-1312, 2950], [-1275, 2984.3, -43.1]] }}, // 북쪽 절반은 옥수동 부지'
     if 'name: "옥수역 사거리 터(평지)"' in l and 'walls' not in l:
         g = Polygon([(float(a), float(b_)) for a, b_ in re.findall(r'\[(-?[\d.]+), (-?[\d.]+)\]', l)]).difference(unary_union([RSITE, RPUB]).buffer(.3)).buffer(-.5).buffer(.5); g = max(geoms(g, 20), key=lambda q: q.area).simplify(.3); nq.append(g.area); return f'  {{ name: "옥수역 사거리 터(평지)", walls: false, h: -47, pts: [' + ', '.join(pr(p) for p in list(g.exterior.coords)[:-1]) + '] }, // 서쪽 끝은 옥수동 부지'
     return l
-edit('TERRAIN_SHAPES', tf, []); print('사거리 터', nq)
+_l = np.array([raw_(SE.interpolate(d).coords[0]) for d in np.linspace(0, SE.length, int(SE.length * S / 24) + 2)]); _t = np.gradient(_l, axis=0); _t /= np.hypot(*_t.T)[:, None]; _n = np.c_[-_t[:, 1], _t[:, 0]]; _n *= 1 if RSITE.contains(Point(_l[len(_l) // 2] + _n[len(_l) // 2] * 8)) else -1; _h = -47 + 3.9 * np.clip((_l[:, 1] - 2719.7) / (2984.3 - 2719.7), 0, 1)
+_p3 = lambda p, h_: f'[{r1(p[0])}, {r1(p[1])}, {round(float(h_), 1):g}]'; STRIP = []      # 옥수역 도형과 부지 사이 틈. 앞에 두어 옥수역 도형이 이긴다. 토막끼리 조금 겹친다(딱 맞닿으면 이음매로 땅이 솟는다)
+for i in range(len(_l) - 1):
+    e0, e1 = (6 if i == 0 else 2.5), (6 if i == len(_l) - 2 else 2.5); v = _l[i + 1] - _l[i]; v /= np.hypot(*v); a_, b_ = _l[i] - v * e0, _l[i + 1] + v * e1; STRIP.append('  { name: "옥수동 옹벽 밑", walls: false, pts: [' + ', '.join((_p3(a_ + _n[i] * 9, _h[i]), _p3(b_ + _n[i + 1] * 9, _h[i + 1]), _p3(b_ - _n[i + 1] * 20, _h[i + 1]), _p3(a_ - _n[i] * 20, _h[i]))) + f'] }}, {tag}')
+edit('TERRAIN_SHAPES', tf, []); _i = s.index('export const TERRAIN_SHAPES = ['); _i = s.index(nl, _i) + len(nl); s = s[:_i] + nl.join(STRIP) + nl + s[_i:]; print('사거리 터', nq)
 m_ = re.search(r'export const TREES = (\[.*?\]\]);', s, re.S); T9 = json.loads(m_[1]); no = unary_union([RSITE.buffer(1.5), RPUB.buffer(.5)]); shapely.prepare(no); T2_ = [q for q in T9 if not no.contains(Point(q[:2]))]; print('나무', len(T9), len(T2_)); s = s[:m_.start(1)] + (json.dumps(T2_) if len(T9) != len(T2_) else m_[1]) + s[m_.end(1):]
 open(ROOT + 'map_data.js', 'w', encoding='utf8', newline='').write(s)
 # ── 단지 안 차 길 ── 만나는 점에서 끊어 잇는다

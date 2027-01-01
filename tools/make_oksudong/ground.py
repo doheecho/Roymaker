@@ -17,12 +17,15 @@ for r in RD: REG0.append(('road', r.name, r.buf(), r.at, {'yellow': 'asph', 'bro
 for r in RD:
     if r.sw: REG0.append(('walk', r.name, r.buf(r.sw), (lambda r: lambda x, z: r.at(x, z) + .2)(r), 'pave'))
 for n, g, h, m in PD: REG0.append(('pad', n, g, padh(h), m))
+# 두무개길(남동쪽) 가장자리: 비탈 대신 옹벽. 길 높이 -46.7에서 곧게 올라간다
+_ex = Polygon(OUTER.exterior).exterior; _a, _b9 = _ex.project(Point(R2L(-1172, 2836))), _ex.project(Point(R2L(-968, 2480))); from shapely.ops import substring as _ss
+_c1 = _ss(_ex, min(_a, _b9), max(_a, _b9)); _c2 = LineString(list(_ss(_ex, max(_a, _b9), _ex.length).coords) + list(_ss(_ex, 0, min(_a, _b9)).coords)[1:]); SE = _c1 if _c1.length < _c2.length else _c2; SEH = -46.7; SEW = 4.5
 def _smooth():
-    f = os.path.join('/tmp', 'oksu_H.pkl'); key = repr([(r.name, r.hw, [tuple(np.round(p, 3)) for p in r.node], list(r.h)) for r in RD + PUB + [DOKR]]) + repr([(n, g.wkt, h) for n, g, h, m in PD]) + repr(GATEH)
+    f = os.path.join('/tmp', 'oksu_H.pkl'); key = repr([(r.name, r.hw, [tuple(np.round(p, 3)) for p in r.node], list(r.h)) for r in RD + PUB + [DOKR]]) + repr([(n, g.wkt, h) for n, g, h, m in PD]) + repr(GATEH) + 'SE3'
     if os.path.exists(f):
         k, H = pickle.load(open(f, 'rb'))
         if k == key: return H
-    N = nat(_gx.ravel(), _gz.ravel()).reshape(NZ, NX); H = N.copy(); ins = shapely.contains(OUTER, _P); fix = ~ins
+    N = nat(_gx.ravel(), _gz.ravel()).reshape(NZ, NX); ins = shapely.contains(OUTER, _P); _k = ~ins & shapely.contains(SE.buffer(6, cap_style=2), _P); N[_k] = SEH; H = N.copy(); fix = ~ins
     k = shapely.contains(PUBB.buffer(.8), _P); H[k] = pubh(_gx[k], _gz[k]) + LIFT; fix |= k
     for t, n, g, h, m in REG0: k = shapely.contains(g.buffer(.5), _P) & ~fix; H[k] = h(_gx[k], _gz[k]); fix |= k
     lam = .0016; free = ~fix; ids = -np.ones((NZ, NX), int); fj, fi = np.nonzero(free); n0 = len(fj); ids[fj, fi] = range(n0); Ar, Ac, Av = [], [], []; b = lam * N[fj, fi]; dg = np.full(n0, lam)
@@ -30,6 +33,10 @@ def _smooth():
     A = sp.csr_matrix((np.concatenate(Av + [dg]), (np.concatenate(Ar + [np.arange(n0)]), np.concatenate(Ac + [np.arange(n0)]))), shape=(n0, n0)); H[fj, fi] = sla.spsolve(A, b); pickle.dump((key, H), open(f, 'wb')); return H
 H = _smooth()
 def baseh(x, z): return map_coordinates(H, [(A1(z) - GZ) / C, (A1(x) - GX) / C], order=1, mode='nearest')
+_sd = np.arange(0, SE.length + 2, 2.); _sp = np.array([SE.interpolate(d).coords[0] for d in _sd]); _st = np.gradient(_sp, axis=0); _st /= np.hypot(*_st.T)[:, None]; _sn = np.c_[-_st[:, 1], _st[:, 0]]; _sn *= -1 if not SITE.buffer(2).contains(Point(_sp[len(_sp) // 2] + _sn[len(_sp) // 2] * 8)) else 1
+_sh = baseh(*(_sp + _sn * (SEW + 2.5)).T); _sh = np.convolve(np.pad(_sh, 4, 'edge'), np.ones(9) / 9, 'valid')
+def seh(x, z): return np.interp(shapely.line_locate_point(SE, shapely.points(A1(x), A1(z))), _sd, _sh)
+REG0.append(('pad', 'se_wall', SITE.intersection(SE.buffer(SEW, cap_style=2)), seh, 'lawn'))
 from shapely.ops import unary_union as _uu
 TOWNU = _uu(TOWN); REG0.append(('base', 'town', TOWNU, baseh, 'deck')); REG0.append(('base', 'base', SITE, baseh, 'ground'))
 REG = []; _used = Polygon()
