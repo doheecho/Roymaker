@@ -2694,28 +2694,46 @@ async function refineTerrainCellsInBackground() {
   terrainCells.length = 0;
   console.info(`[지형] 먼 칸까지 모두 다듬음 — 새로 계산 ${n}칸 (${((performance.now() - t0) / 1000).toFixed(1)}초)`);
 }
-// 뒤에서 하는 일: 한 번에 쓰는 시간(ms). 평소엔 프레임의 1/4쯤만 쓰고, 보이는 거리 안이 아직 덜 됐으면 서두른다
-let bgFrameMs = 16, bgIdleUntil = 0, bgRush = false;
+// 뒤에서 하는 일: 한 번에 쓰는 시간(ms). 느려질수록 예산을 더 키우던 악순환을 막고,
+// 시야 안쪽은 최대 7ms, 안개 너머 먼 칸은 최대 2.5ms로 엄격히 제한해 프레임 끊김을 방지한다.
+let bgFrameMs = 16, bgIdleUntil = 0, bgRush = false, bgLastWorkFrame = -1;
 function backgroundBudget(dist) {
   if (bgRush) return 200;
-  if (dist < (scene.fog?.far || 90) * 1.2) return Math.max(18, bgFrameMs);
-  return Math.max(4, Math.min(40, bgFrameMs * 0.25), bgIdleUntil - performance.now()); // 브라우저가 한가하다고 알려 준 만큼은 다 쓴다
+  if (dist < (scene.fog?.far || 90) * 1.15) return 7;
+  const rem = bgIdleUntil - performance.now();
+  return Math.max(1.5, Math.min(2.5, Number.isFinite(rem) && rem > 0 ? rem : 2));
 }
-const backgroundTurn = () => new Promise((res) => {
+const backgroundTurn = (dist = Infinity) => new Promise((res) => {
   if (bgRush) return setTimeout(res, 0);
+  const farAway = dist >= (scene.fog?.far || 90) * 1.25;
   let done = false;
-  const t0 = performance.now(), go = (idle) => {
+  const finish = (idle) => {
     if (done) return;
+    // 같은 렌더 프레임에 지형·도로 두 백그라운드 작업이 겹치거나 GLB 장착 직후면 다음 프레임으로 양보
+    if (farAway && (window.__pause3DRender || modelReadyQueue.length > 0 || bgLastWorkFrame === animFrameNo)) {
+      setTimeout(() => {
+        if (done) return;
+        done = true;
+        bgLastWorkFrame = animFrameNo;
+        bgIdleUntil = 0;
+        res();
+      }, 60);
+      return;
+    }
     done = true;
+    bgLastWorkFrame = animFrameNo;
     const now = performance.now();
-    bgFrameMs = bgFrameMs * 0.8 + Math.min(200, now - t0) * 0.2;
-    bgIdleUntil = idle?.timeRemaining ? now + Math.min(30, idle.timeRemaining() - 1) : 0;
+    bgIdleUntil = idle?.timeRemaining ? now + Math.min(4, Math.max(0, idle.timeRemaining() - 2)) : 0;
     res();
   };
-  // 화면이 멈춰 있어도(다른 탭) 이어지게 시간으로도 넘긴다
-  if (typeof requestIdleCallback === "function") requestIdleCallback(go, { timeout: 120 });
-  else requestAnimationFrame(() => setTimeout(go, 0));
-  setTimeout(go, 300);
+  // 안개 너머 먼 칸은 프레임에 여유를 두어 GC·입력 지연을 줄이고, 가까운 칸은 빠르게 처리
+  if (farAway) {
+    if (typeof requestIdleCallback === "function") requestIdleCallback(finish, { timeout: 140 });
+    else setTimeout(finish, 48);
+  } else {
+    requestAnimationFrame(() => setTimeout(finish, 0));
+  }
+  setTimeout(finish, 260);
 });
 const TERRAIN_DRAW_CELL = 1300; // raw m
 // ── 다듬은 지형 저장(브라우저 IndexedDB) ──
@@ -8472,11 +8490,14 @@ function entryVisibleRange(entry) {
 // 그림자 카메라는 로이 둘레 SHADOW_HALF만 덮는데 캐스터가 3,155개라, 그림자 패스가 매 프레임
 // 그 전부를 컬링 검사했다. 범위 밖 정적 메시는 캐스터에서 빼 둔다(측정: 렌더 28.3 → 23.1ms).
 const _shadowPos = new THREE.Vector3();
-const shadowCands = []; // { m, x, z } — 정적 메시는 안 움직이니 자리를 한 번만 적어 둔다
+const _shadowSphere = new THREE.Sphere();
+const shadowCands = []; // { m, x, z, r } — 정적 메시와 청크 인스턴스는 월드 경계구로 그림자 범위 판정
 let shadowCandIdx = 0;
 let shadowCandsDirty = true; // 건물이 새로 붙거나 치워지면 다시 모은다
 let shadowDirtyTimer = 0;
-const SHADOW_SLICE = 400; // 한 프레임에 이만큼만 확인한다(한꺼번에 훑으면 뚝 끊긴다)
+let shadowForceFullPass = true;
+let shadowLastCx = NaN, shadowLastCz = NaN;
+const SHADOW_SLICE = 600; // 한 프레임에 이만큼만 확인한다(한꺼번에 훑으면 뚝 끊긴다)
 function markShadowCandidatesDirty() { shadowCandsDirty = true; }
 function refreshShadowCandidates() {
   shadowCands.length = 0;
@@ -8485,30 +8506,56 @@ function refreshShadowCandidates() {
     // 원래 캐스터였는지 한 번 적어 둔다 — 캐스터가 아니던 것을 켜 버리면 안 된다
     if (o.userData.nbCast0 === undefined) o.userData.nbCast0 = !!o.castShadow;
     if (!o.userData.nbCast0) return;
-    // 사람은 늘 그림자를 지고, 인스턴스 묶음은 묶음 원점이 멀어도 조각은 가까울 수 있어 건드리지 않는다
-    if (o.isSkinnedMesh || o.isInstancedMesh) { o.castShadow = true; return; }
+    // 스키닝 캐릭터는 늘 그림자를 진다
+    if (o.isSkinnedMesh) { o.castShadow = true; return; }
+    if (o.isInstancedMesh) {
+      // 계속 움직이는 동적 인스턴스(차량·행인·자전거 등)는 유지하고, 정적 청크 인스턴스는 경계구 기준으로 거리 컷!
+      if (o.frustumCulled === false || o.userData.dynamicInst) { o.castShadow = true; return; }
+      if (!o.boundingSphere) o.computeBoundingSphere();
+      if (o.boundingSphere && Number.isFinite(o.boundingSphere.radius) && o.boundingSphere.radius < 220) {
+        _shadowSphere.copy(o.boundingSphere).applyMatrix4(o.matrixWorld);
+        shadowCands.push({ m: o, x: _shadowSphere.center.x, z: _shadowSphere.center.z, r: _shadowSphere.radius });
+        return;
+      }
+      o.castShadow = true;
+      return;
+    }
+    if (o.geometry) {
+      if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+      if (o.geometry.boundingSphere && Number.isFinite(o.geometry.boundingSphere.radius)) {
+        _shadowSphere.copy(o.geometry.boundingSphere).applyMatrix4(o.matrixWorld);
+        shadowCands.push({ m: o, x: _shadowSphere.center.x, z: _shadowSphere.center.z, r: _shadowSphere.radius });
+        return;
+      }
+    }
     o.getWorldPosition(_shadowPos);
-    shadowCands.push({ m: o, x: _shadowPos.x, z: _shadowPos.z });
+    shadowCands.push({ m: o, x: _shadowPos.x, z: _shadowPos.z, r: 0 });
   });
   shadowCandIdx = 0;
+  shadowForceFullPass = true;
 }
 function updateShadowCasterRange(dt) {
   if (!character || !scene) return;
   shadowDirtyTimer += dt;
-  if (shadowCandsDirty && shadowDirtyTimer >= 1) { // 몰아서 한 번만 다시 모은다
+  if (shadowCandsDirty && (shadowDirtyTimer >= 0.8 || !shadowCands.length)) { // 몰아서 한 번만 다시 모은다 (초기 1회는 즉시 실행)
     shadowDirtyTimer = 0;
     shadowCandsDirty = false;
     refreshShadowCandidates();
   }
   if (!shadowCands.length) return;
   const cx = character.position.x, cz = character.position.z;
+  const jumped = !Number.isFinite(shadowLastCx) || Math.hypot(cx - shadowLastCx, cz - shadowLastCz) > 25;
+  shadowLastCx = cx;
+  shadowLastCz = cz;
   const R = SHADOW_HALF * 1.5; // 그림자 카메라 범위보다 조금 넉넉하게
-  const n = Math.min(SHADOW_SLICE, shadowCands.length);
+  const n = (shadowForceFullPass || jumped) ? shadowCands.length : Math.min(SHADOW_SLICE, shadowCands.length);
+  shadowForceFullPass = false;
   for (let i = 0; i < n; i++) {
     const c = shadowCands[shadowCandIdx];
     shadowCandIdx = (shadowCandIdx + 1) % shadowCands.length;
     if (!c.m.parent) continue; // 치워진 모델
-    const want = Math.abs(c.x - cx) < R && Math.abs(c.z - cz) < R;
+    const lim = R + (c.r || 0);
+    const want = Math.abs(c.x - cx) < lim && Math.abs(c.z - cz) < lim;
     if (c.m.castShadow !== want) c.m.castShadow = want;
   }
 }
@@ -10260,7 +10307,9 @@ function installStaticCellCulling() {
   staticCullingOn = true;
   let hidden = [];
   scene.onBeforeRender = (_r, _s, cam) => {
-    const cx = cam.matrixWorld.elements[12], cz = cam.matrixWorld.elements[14], far = cam.far ?? Infinity;
+    const cx = cam.matrixWorld.elements[12], cz = cam.matrixWorld.elements[14];
+    const fogLim = scene.fog?.far ? scene.fog.far * 1.05 : Infinity;
+    const far = Math.min(cam.far ?? Infinity, fogLim);
     for (const c of staticCells.values()) if (c.group.visible && Math.hypot(c.x - cx, c.z - cz) - c.r > far) { c.group.visible = false; hidden.push(c.group); }
   };
   scene.onAfterRender = () => { for (const g of hidden) g.visible = true; hidden = []; };
@@ -10343,7 +10392,8 @@ async function buildFarStaticsInBackground() {
     mergeStaticSceneMeshes(list, new Set(waterMeshes));
     freezeStaticObjects([...list, ...scene.children.filter((o) => !had.has(o))]);
     staticCells.get(key)?.group.children.forEach((o) => { o.matrixAutoUpdate = false; });
-    await backgroundTurn();
+    markShadowCandidatesDirty();
+    await backgroundTurn(best);
   }
   console.info(`[도로] 먼 동네 ${n}칸 마저 만듦 (${((performance.now() - t0) / 1000).toFixed(1)}초)`);
 }
@@ -18886,7 +18936,8 @@ function loadBusModelPath(path, onFail) {
     `${path}?v=${ASSET_VERSION}`,
     (gltf) => {
       const model = gltf.scene;
-      model.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+      // 버스도 차 밑 원형 그림자(shadow 인스턴스)가 이미 있으므로 100개+ 고폴리곤 서브메시의 그림자 패스 중복 렌더를 생략한다
+      model.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = true; } });
       model.userData.busClips = gltf.animations || []; // Doors_Open(정차 때 문)·Wheels_Roll(바퀴) — 버스마다 복제해 쓴다
       busModelCache[path] = model;
     },
@@ -19120,7 +19171,7 @@ function loadCarModels() {
       `${path}?v=${CAR_MODEL_VERSION}`,
       (gltf) => {
         const model = gltf.scene;
-        model.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+        model.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = true; } });
         carModelCache[key] = model;
       },
       undefined,
@@ -20947,13 +20998,23 @@ function updateCars(totalDt) {
     if (c.modelHi) c.modelHi.visible = false;
     if (c.modelLo) c.modelLo.visible = false;
   });
+  const refP = character?.position || camera?.position;
+  const vehDrawR = flyMode ? Math.max(viewDistanceWorld() * 1.4, 95) : Math.max(viewDistanceWorld() * 1.15, 52);
+  const vehDrawR2 = vehDrawR * vehDrawR;
+  const isNearVeh = (car) => {
+    if (!refP) return true;
+    const dx = car.x - refP.x, dz = car.z - refP.z;
+    return dx * dx + dz * dz <= vehDrawR2;
+  };
   cars.forEach((car) => {
-    if (!car.active) return;
+    if (!car.active || !isNearVeh(car)) return;
     if (car.type === "truck" || (car.type === "car" && (!car.model || !car.modelHi || (carProxyKey(car.carKey) && !car.modelLo)))) ensureCarVisual(car); // 모델이 다 생길 때까지만
   });
   updateCarLod();
   cars.forEach((car) => {
     if (!car.active) return;
+    const isRidingThis = car.type === "bus" && busFlowState?.phase === "riding" && busFlowState.car === car;
+    if (!isRidingThis && !isNearVeh(car)) return;
     if (car.type === "truck") { /* 위에서 준비했다 */ }
     else if (car.type === "bus") ensureBusVisual(car);
     // 실제 지형: 차 앞뒤 끝의 높이로 앞뒤 기울기, 가운데 높이로 위치
@@ -20988,7 +21049,6 @@ function updateCars(totalDt) {
     if (car.type === "bus") {
       car.groundY = y0 + (hF + hB) / 2;
       car.pitch = Math.atan2(hF - hB, car.len);
-      const isRidingThis = busFlowState?.phase === "riding" && busFlowState.car === car;
       hideVehicleLamps = isRidingThis && busViewMode !== "sky";
       if (car.model) {
         // 1인칭 시점(운전자뷰·좌측뷰·우측뷰)에선 버스 외형이 카메라 시야를 가리지 않게 잠시 숨긴다
@@ -26368,6 +26428,7 @@ async function initNeighborhood3D() {
   loading = true;
   try {
     renderer = new THREE.WebGLRenderer({ canvas: canvasEl, antialias: true, stencil: true }); // stencil: 가려진 이로이 윤곽선(royXray)
+    renderer.debug.checkShaderErrors = false; // 새 GLB 셰이더 컴파일 시 동기 GPU 파이프라인 멈춤(getProgramInfoLog) 제거
     initKtx2Loader(renderer);
     // 화면 밀도가 큰 폰·폴드는 픽셀 수가 많아서 GPU가 힘들다 — 1.5배까지만 그리고 나머지는 늘려서 보여준다
     // (눈으로 보기엔 거의 차이가 없고, 픽셀 수는 크게 줄어든다)

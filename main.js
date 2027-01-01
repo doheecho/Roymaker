@@ -8622,6 +8622,105 @@ function wireSettings() {
     bodyEl.appendChild(grid);
   };
 
+  // PC·휴대폰에서 한 번 받은 3D 모델(GLB) 캐시가 임의로 삭제되지 않도록 영구 저장소 권한 요청
+  try { navigator.storage?.persist?.().catch(() => {}); } catch (_) {}
+
+  const GLB_CACHE_NAME = "roymaker-glb-v1";
+  const formatBytesMB = (bytes) => {
+    if (!Number.isFinite(bytes) || bytes <= 0) return "0 MB";
+    if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  };
+  const readGlbCacheStats = async () => {
+    let count = 0;
+    let totalBytes = 0;
+    let missingLen = 0;
+    let persisted = false;
+    let estUsage = null;
+    try {
+      if (navigator.storage?.persisted) persisted = await navigator.storage.persisted();
+      if (navigator.storage?.estimate) {
+        const est = await navigator.storage.estimate();
+        if (Number.isFinite(est?.usage)) estUsage = est.usage;
+      }
+      if ("caches" in window) {
+        const cache = await caches.open(GLB_CACHE_NAME);
+        const keys = await cache.keys();
+        count = keys.length;
+        // Content-Length 헤더로 빠르게 합산(블롭을 메모리에 올리지 않아 700MB여도 즉시 계산)
+        for (const req of keys) {
+          const res = await cache.match(req);
+          const cl = Number(res?.headers?.get("content-length") || 0);
+          if (cl > 0) totalBytes += cl;
+          else missingLen++;
+        }
+      }
+    } catch (_) {}
+    return { count, totalBytes, missingLen, persisted, estUsage, supported: "caches" in window };
+  };
+
+  const renderGlbCacheSettings = async (notice = "") => {
+    if (titleEl) titleEl.textContent = "📦 3D 모델 캐시";
+    if (backBtn) backBtn.hidden = false;
+    bodyEl.innerHTML = `<p class="settings-desc">한 번 내려받은 건물·열차·캐릭터 3D 모델(.glb)은 기기에 저장되어 다음 방문부터 다운로드 없이 바로 열려요.</p><p class="settings-desc">저장 상태를 확인하는 중…</p>`;
+    const st = await readGlbCacheStats();
+    bodyEl.innerHTML = "";
+    const desc = document.createElement("p");
+    desc.className = "settings-desc";
+    desc.textContent = "한 번 내려받은 건물·열차·캐릭터 3D 모델(.glb)을 기기 전용 캐시에 보관해 다음 접속·재방문 시 다시 다운로드하지 않아요. (데이터·코드 파일은 항상 최신으로 불러와요)";
+    bodyEl.appendChild(desc);
+
+    const box = document.createElement("div");
+    box.className = "settings-volume-row";
+    const sizeTxt = st.totalBytes > 0
+      ? formatBytesMB(st.totalBytes) + (st.missingLen > 0 ? "+" : "")
+      : (st.estUsage != null && st.count > 0 ? `약 ${formatBytesMB(st.estUsage)}` : "0 MB");
+    const persistTxt = st.persisted
+      ? "🔒 영구 보관 켜짐 (브라우저가 임의로 지우지 않음)"
+      : "📦 자동 보관 중 (아이폰은 '홈 화면에 추가' 시 오래 유지)";
+    box.innerHTML = st.supported
+      ? `<div class="settings-volume-head"><span>저장된 3D 모델</span><span class="settings-volume-val">${st.count}개 · ${sizeTxt}</span></div><p class="settings-desc" style="margin:6px 0 0">${persistTxt}</p>`
+      : `<p class="settings-desc" style="margin:0">이 브라우저는 전용 캐시 저장소를 지원하지 않아요.</p>`;
+    bodyEl.appendChild(box);
+
+    if (notice) {
+      const note = document.createElement("p");
+      note.className = "settings-desc";
+      note.style.color = "#ffe08a";
+      note.textContent = notice;
+      bodyEl.appendChild(note);
+    }
+
+    if (st.supported) {
+      if (!st.persisted && navigator.storage?.persist) {
+        const persistBtn = document.createElement("button");
+        persistBtn.type = "button";
+        persistBtn.className = "settings-item";
+        persistBtn.style.marginTop = "8px";
+        persistBtn.innerHTML = `<span>🔒 영구 보관 권한 다시 요청</span><span class="settings-menu-state">요청</span>`;
+        persistBtn.addEventListener("click", async () => {
+          let ok = false;
+          try { ok = await navigator.storage.persist(); } catch (_) {}
+          renderGlbCacheSettings(ok ? "✅ 영구 보관 권한이 활성화되었어요!" : "ℹ️ 브라우저 정책상 자동 관리 모드예요. (PWA로 홈 화면에 추가하면 오래 유지돼요)");
+        });
+        bodyEl.appendChild(persistBtn);
+      }
+
+      const clearBtn = document.createElement("button");
+      clearBtn.type = "button";
+      clearBtn.className = "settings-save-btn";
+      clearBtn.style.marginTop = "10px";
+      clearBtn.style.background = "#9b3b3b";
+      clearBtn.disabled = st.count === 0;
+      clearBtn.textContent = st.count > 0 ? `🗑️ 저장된 GLB 캐시 비우기 (${st.count}개)` : "🗑️ 비울 캐시가 없어요";
+      clearBtn.addEventListener("click", async () => {
+        try { await caches.delete(GLB_CACHE_NAME); } catch (_) {}
+        renderGlbCacheSettings("✅ 저장된 3D 모델 캐시를 모두 비웠어요. 필요할 때 다시 내려받습니다.");
+      });
+      bodyEl.appendChild(clearBtn);
+    }
+  };
+
   const renderMainMenu = () => {
     if (titleEl) titleEl.textContent = "⚙️ 설정";
     if (backBtn) backBtn.hidden = true;
@@ -8664,11 +8763,19 @@ function wireSettings() {
     pedBtn.addEventListener("click", renderPedCountSettings);
     list.appendChild(pedBtn);
 
+    const cacheBtn = document.createElement("button");
+    cacheBtn.type = "button";
+    cacheBtn.className = "settings-item";
+    cacheBtn.innerHTML = `<span>📦 3D 모델 캐시</span><span class="settings-menu-state">영구 보관 ›</span>`;
+    cacheBtn.addEventListener("click", () => renderGlbCacheSettings());
+    list.appendChild(cacheBtn);
+
     bodyEl.appendChild(list);
   };
 
   document.getElementById("settings-btn")?.addEventListener("click", () => {
     renderMainMenu();
+    ensureInFullscreenHost(modal);
     modal.hidden = false;
     document.getElementById("settings-close")?.focus();
   });

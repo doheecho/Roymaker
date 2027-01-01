@@ -912,7 +912,7 @@ async function subwayRunFastTravel(fromGroup, virtual, prePicked = null) {
 let subwaySceneModPromise = null;
 function loadSubwaySceneModule() {
   if (!subwaySceneModPromise) {
-    subwaySceneModPromise = import("./subway_scene.js?v=20270302a").catch((err) => {
+    subwaySceneModPromise = import("./subway_scene.js?v=20270303a").catch((err) => {
       subwaySceneModPromise = null;
       throw err;
     });
