@@ -63,16 +63,84 @@ def tower(bg, fg, deco, t, sub):                        # 세로 현수막 탑
     w, h = 320, 860; im = Image.new('RGB', (w, h), bg); d = ImageDraw.Draw(im); 
     for i in range(9): y = h * .84 + i * 14; d.arc((-80 - i * 10, y - 120, w + 80 + i * 10, y + 200), 190, 350, fill=deco, width=7)
     f = ImageFont.truetype(MJ, 118, index=1); [d.text((w / 2, 110 + i * 126), c, font=f, fill=fg, anchor='mm') for i, c in enumerate(t)]; d.text((w / 2, h - 36), sub, font=ImageFont.truetype(FONT, 26, index=1), fill=fg, anchor='mm'); return im
+# ── 사진을 보고 다시 그린 무늬(큰 그림) ──
+FD = __import__('os').path.join(__import__('os').path.dirname(__import__('os').path.abspath(__file__)), 'fonts/')
+def stain(im, seed, amt=14, bl=(5, 38)):                # 콘크리트 물때: 세로로 길게 번진 얼룩
+    a = np.asarray(im, float); h, w = a.shape[:2]; r = np.random.RandomState(seed); z = Image.fromarray(np.uint8(r.rand(h // bl[1] + 2, w // bl[0]) * 255)).resize((w, h), 3); z = np.asarray(z, float) / 255 - .5; y = Image.fromarray(np.uint8(r.rand(5, 5) * 255)).resize((w, h), 3); y = np.asarray(y, float) / 255 - .5; return Image.fromarray(np.uint8(np.clip(a + (z * amt + y * amt * .8)[..., None], 0, 255)))
+def rib(c=(214, 207, 193), n=20, sz=512, seed=31, gap=44):      # 처마·난간벽의 잔골 콘크리트
+    im = noise(sz, c, 6, seed); a = np.asarray(im, float); x = np.arange(sz) / (sz / n) % 1; k = np.where(x < .16, -gap, np.where(x < .28, -gap * .35, np.where(x < .42, 14, np.where(x > .9, -gap * .3, 0)))); r = np.random.RandomState(seed); j = np.repeat(r.randint(-9, 9, n), sz // n + 1)[:sz]; a += (k + j)[None, :, None]; return stain(Image.fromarray(np.uint8(np.clip(a, 0, 255))), seed)
+def colc(c=(214, 208, 196)):                            # 기둥: 높이 2.7m마다 이음매, 옅은 세로 결
+    im = stain(noise(512, c, 6, 33), 33, 20, (9, 90)); d = ImageDraw.Draw(im); [(d.rectangle((0, y, 512, y + 3), fill=(146, 138, 126)), d.line((0, y + 4, 512, y + 4), fill=(232, 226, 214))) for y in (0, 256)]; return im
+def towerc():                                           # 무대탑: 길이가 제각각인 세로 널 자국
+    im = stain(noise(512, (182, 179, 172), 6, 35), 35, 20); d = ImageDraw.Draw(im); r = random.Random(3)
+    for i in range(0, 512, 32):
+        d.rectangle((i, 0, i + 2, 512), fill=(142, 138, 131)); d.line((i + 3, 0, i + 3, 512), fill=(202, 199, 191)); y = r.randint(0, 90)
+        while y < 512: d.rectangle((i, y, i + 31, y + 2), fill=(146, 142, 134)); y += r.randint(90, 170)
+    return im
+def redbr():                                            # 붉은 타일 벽
+    im = Image.new('RGB', (512, 512), (112, 62, 56)); d = ImageDraw.Draw(im); r = random.Random(6)
+    for j in range(0, 512, 16):
+        for i in range(-64, 512, 64): t = r.randint(-16, 14); o = (j // 16 % 2) * 32; d.rectangle((i + o + 1, j + 1, i + o + 62, j + 14), fill=(160 + t, 70 + t // 2, 62 + t // 2))
+    return im
+def granp():                                            # 1층 돌기둥: 화강석 판
+    im = noise(512, (202, 188, 170), 12, 41); d = ImageDraw.Draw(im); [d.rectangle((0, y, 512, y + 3), fill=(104, 92, 80)) for y in (0, 170, 341)]; [d.rectangle((x, 0, x + 2, 512), fill=(110, 97, 85)) for x in (0, 256)]; return im
+def metalp():                                           # 은색 금속판(1.35m 칸)
+    im = noise(512, (214, 221, 229), 2, 42); d = ImageDraw.Draw(im); [d.rectangle((x, 0, x + 2, 512), fill=(138, 146, 156)) for x in (0, 256)]; [d.rectangle((0, y, 512, y + 2), fill=(146, 154, 164)) for y in (0, 256)]; return im
+def gblock():                                           # 유리블록
+    im = Image.new('RGB', (512, 512), (150, 166, 172)); d = ImageDraw.Draw(im); r = random.Random(8)
+    for j in range(0, 512, 64):
+        for i in range(0, 512, 64): t = r.randint(-14, 14); d.rounded_rectangle((i + 4, j + 4, i + 59, j + 59), 7, fill=(112 + t, 134 + t, 146 + t)); d.rounded_rectangle((i + 12, j + 12, i + 51, j + 51), 6, fill=(140 + t, 162 + t, 172 + t)); d.polygon([(i + 14, j + 46), (i + 46, j + 14), (i + 50, j + 14), (i + 50, j + 50), (i + 14, j + 50)], fill=(122 + t, 144 + t, 156 + t))
+    return im
+def lattice():                                          # 누런 마름모 격자
+    im = Image.new('RGB', (512, 512), (196, 178, 132)); d = ImageDraw.Draw(im)
+    for k in range(-512, 1024, 64): d.line((k, 0, k + 512, 512), fill=(150, 130, 88), width=7); d.line((k, 512, k + 512, 0), fill=(150, 130, 88), width=7); d.line((k + 5, 0, k + 517, 512), fill=(222, 206, 164), width=3)
+    return im
+def seam():                                             # 거멀접기 금속 지붕
+    im = noise(512, (196, 205, 216), 3, 44); d = ImageDraw.Draw(im); [(d.rectangle((x, 0, x + 6, 512), fill=(124, 133, 145)), d.rectangle((x + 7, 0, x + 10, 512), fill=(190, 199, 210))) for x in range(0, 512, 128)]; return im
+def cream():                                            # 박물관 처마의 크림색 줄눈 벽
+    im = stain(noise(512, (226, 218, 184), 4, 45), 45, 12); d = ImageDraw.Draw(im); [d.line((0, y, 512, y), fill=(206, 197, 162), width=2) for y in range(0, 512, 64)]; d.rectangle((0, 0, 3, 512), fill=(186, 176, 142)); return im
+def woodw():                                            # 로비 안쪽 나무 벽
+    im = noise(512, (176, 124, 76), 7, 46); d = ImageDraw.Draw(im); [d.rectangle((x, 0, x + 2, 512), fill=(118, 78, 46)) for x in range(0, 512, 32)]; return stain(im, 46, 22)
+def lobby():                                            # 유리 안쪽: 조명 켠 로비
+    im = noise(512, (92, 96, 98), 5, 47); d = ImageDraw.Draw(im); [d.rectangle((0, y, 512, y + 9), fill=(236, 230, 210)) for y in (60, 316)]; [d.rectangle((0, y + 10, 512, y + 30), fill=(58, 60, 62)) for y in (60, 316)]; [d.rectangle((x, 0, x + 26, 512), fill=(122, 116, 106)) for x in (90, 346)]; return im.filter(ImageFilter.GaussianBlur(1.2))
+def mural():                                            # 잘게 붙인 타일 벽(밑그림 없이 색만)
+    r = np.random.RandomState(9); H, W = 40, 120; y = np.linspace(0, 1, H)[:, None]; a = np.stack([np.broadcast_to(b0 + (b1 - b0) * y, (H, W)) for b0, b1 in ((120, 112), (182, 104), (196, 168))], -1) + r.randn(H, W, 1) * 16; im = Image.fromarray(np.uint8(np.clip(a, 0, 255))).resize((960, 320), 0); d = ImageDraw.Draw(im); [d.line((x, 0, x, 320), fill=(92, 110, 120)) for x in range(0, 960, 8)]; [d.line((0, y_, 960, y_), fill=(92, 110, 120)) for y_ in range(0, 320, 8)]; return im
+SA = {}                                                 # 글자 그림의 가로/세로 비
+def word(k, s, fg, font, px=240, sq=1., sp=0, sub=None, subf=None):      # 글자만 꽉 차게 자른 투명 그림
+    def f():
+        F = ImageFont.truetype(FD + font, px); xs = [0]; [xs.append(xs[-1] + F.getlength(c) + sp) for c in s]; im = Image.new('L', (int(xs[-1]) + px, px * 2), 0); d = ImageDraw.Draw(im); [d.text((x + px // 4, px // 3), c, font=F, fill=255) for x, c in zip(xs, s)]; im = im.crop(im.getbbox())
+        if sub: F2 = ImageFont.truetype(FD + subf, int(px * .62)); i2 = Image.new('L', (int(F2.getlength(sub)) + 40, px), 0); ImageDraw.Draw(i2).text((10, 10), sub, font=F2, fill=255); i2 = i2.crop(i2.getbbox()); w = im.width + px // 5 + i2.width; q = Image.new('L', (w, im.height), 0); q.paste(im, (0, 0)); q.paste(i2, (im.width + px // 5, im.height - i2.height - int(px * .06))); im = q
+        if sq != 1: im = im.resize((int(im.width * sq), im.height), 3)
+        p = 8; o = Image.new('L', (im.width + 2 * p, im.height + 2 * p), 0); o.paste(im, (p, p)); r = Image.new('RGBA', o.size, fg + (0,)); r.putalpha(o); return r
+    SA[k] = (lambda q: q.width / q.height)(f()); return (f, 0, '#ffffff', .6, 0, 1, 'MASK')
+def logo(): return Image.new('RGBA', (512, 384), (255, 255, 255, 0))      # 로고 자리: 비워 둔다. 간판 편집기에서 그림을 넣는다
+SA['s_logo'] = 512 / 384
+def infopost():                                         # 계단길 들머리의 검은 보행 안내판
+    im = Image.new('RGB', (512, 1290), (38, 36, 35)); d = ImageDraw.Draw(im); F = lambda n: ImageFont.truetype(FD + 'nanum-gothic.ttf', n); W = (226, 222, 214); d.text((256, 110), '국립극장 방문', font=F(54), fill=W, anchor='mm'); d.text((256, 176), '보행자 안내', font=F(54), fill=W, anchor='mm'); d.line((60, 226, 452, 226), fill=W, width=3); d.text((110, 300), '공연장 가는 길', font=F(44), fill=W, anchor='lm')
+    for i, t in enumerate(('해오름극장', '달오름극장', '하늘극장', '별오름극장', '공연예술박물관')): d.text((140, 384 + i * 70), t, font=F(42), fill=W, anchor='lm'); d.rectangle((116, 366 + i * 70, 120, 402 + i * 70), fill=W)
+    d.line((120, 850, 380, 850), fill=(206, 150, 74), width=8); d.line((310, 780, 380, 850, 310, 920), fill=(206, 150, 74), width=8); d.text((256, 1010), '200m', font=F(64), fill=W, anchor='mm'); return im
+def guide():                                            # 남색 안내판
+    im = Image.new('RGB', (900, 560), (74, 78, 100)); d = ImageDraw.Draw(im); F = ImageFont.truetype(FD + 'sunflower.ttf', 62)
+    for i, (t, x, y) in enumerate((('해오름극장', 150, 120), ('달오름극장', 150, 270), ('하늘극장', 150, 420), ('별오름극장', 580, 120), ('공연예술박물관', 560, 270))): d.text((x, y), t, font=F if len(t) < 7 else ImageFont.truetype(FD + 'sunflower.ttf', 46), fill=(236, 236, 240), anchor='lm'); q = x - 50; d.line((q, y + 34, q, y - 34, q - 22, y - 10), fill=(236, 236, 240), width=7); d.line((q, y - 34, q + 22, y - 10), fill=(236, 236, 240), width=7)
+    return im
+def skyband():
+    im = Image.new('RGB', (1800, 200), (22, 21, 22)); d = ImageDraw.Draw(im); d.text((70, 104), '하늘극장', font=ImageFont.truetype(FD + 'gothic-a1.ttf', 142), fill=(206, 200, 192), anchor='lm', stroke_width=2, stroke_fill=(206, 200, 192)); d.text((700, 122), 'Haneul Round Theater', font=ImageFont.truetype('/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc', 92), fill=(176, 170, 160), anchor='lm'); return im
+WARM = (232, 230, 224)
+def banner():                                           # 박물관 기둥 사이 세로 현수막
+    im = Image.new('RGB', (176, 1050), (34, 112, 196)); d = ImageDraw.Draw(im); [d.line((0, y, 176, y - 90), fill=(66, 148, 224), width=10) for y in range(640, 1180, 36)]; F = ImageFont.truetype(FD + 'nanum-gothic.ttf', 84); [d.text((88, 90 + i * 98), c, font=F, fill=(244, 248, 252), anchor='mm') for i, c in enumerate('공연예술')]; return im
 W_ = (232, 226, 214)
 MAT = {  # 이름: (그림, 그림 한 장이 덮는 m, 색, 거칠기, 금속, 양면, 빛남)
     'plz': (lambda: tiles(512, 64, 64, [W_, (224, 217, 203), (238, 233, 223)], [6, 3, 2], 2, (206, 199, 186)), 9.6, '#ffffff', .85, 0, 0), 'gran': (lambda: noise(128, (203, 199, 190), 6, 5), 3, '#ffffff', .85, 0, 1), 'conc': (conc, 8, '#ffffff', .85, 0, 1),
     'asph': (lambda: noise(128, (92, 92, 94), 5, 9), 5, '#ffffff', .95, 0, 0), 'brickr': (lambda: bricks((158, 104, 84), (120, 86, 74), 2), 3.2, '#ffffff', .95, 0, 0), 'brick': (lambda: bricks((178, 112, 74), (150, 130, 112), 5), 2.2, '#ffffff', .95, 0, 1), 'redp': (lambda: noise(128, (168, 88, 70), 6, 6), 4, '#ffffff', .95, 0, 0), 'stonep': (flag, 6, '#ffffff', .9, 0, 0),
     'turf': (lambda: noise(128, (70, 130, 62), 7, 11), 3, '#ffffff', 1, 0, 0), 'wood': (lambda: tiles(128, 128, 16, [(150, 118, 84), (138, 108, 78)], [1, 1], 4, (96, 74, 54)), 3, '#ffffff', .9, 0, 0), 'court': (lambda: noise(128, (70, 128, 184), 3, 12), 4, '#ffffff', .9, 0, 0), 'grass': (lambda: noise(256, (104, 126, 64), 11, 6, 1), 9, '#ffffff', 1, 0, 0), 'dry': (lambda: noise(256, (134, 126, 74), 13, 16, 1), 9, '#ffffff', 1, 0, 0), 'floor': (lambda: noise(256, (50, 62, 36), 10, 8, 1), 10, '#ffffff', 1, 0, 0),
     'gwall': (lambda: blocks(64, 32, (190, 180, 162), (128, 120, 106), 4, 9), 6.4, '#ffffff', .95, 0, 1), 'rock': (stone, 5, '#ffffff', .95, 0, 1), 'curt': (curtain, 6, '#ffffff', .22, .25, 1), 'board': (board, 5, '#ffffff', .9, 0, 1), 'solar': (solar, 2.6, '#ffffff', .3, .2, 1), 'band': (winband, 4.3, '#ffffff', .8, 0, 1), 'mesh': (mesh_f, 1.2, '#ffffff', .9, 0, 1, 'BLEND'),
+    'rib': (rib, 2.4, '#ffffff', .95, 0, 1), 'colc': (colc, 5.4, '#ffffff', .92, 0, 1), 'towerc': (towerc, 8, '#ffffff', .95, 0, 1), 'redbr': (redbr, 2.4, '#ffffff', .85, 0, 1), 'granp': (granp, 2.7, '#ffffff', .8, 0, 1), 'metalp': (metalp, 2.7, '#ffffff', .38, .3, 1), 'gblock': (gblock, 1.6, '#ffffff', .3, .1, 1), 'lattice': (lattice, 1.8, '#ffffff', .9, 0, 1), 'seam': (seam, 2.4, '#ffffff', .42, .35, 1), 'cream': (cream, 2.6, '#ffffff', .9, 0, 1), 'woodw': (woodw, 3, '#ffffff', .8, 0, 1), 'lobby': (lobby, 9.4, '#ffffff', .8, 0, 1),
+    'glasst': (None, 1, '#74aecb', .06, .3, 1, .46), 'glassg': (None, 1, '#8fc0bd', .08, .1, 1, .5), 'glassd': (None, 1, '#39484f', .1, .2, 1, .62),
     'paint': (None, 1, '#ffffff', .75, 0, 1), 'metal': (None, 1, '#aeb6c0', .45, .35, 1), 'glassc': (None, 1, '#a9d6cf', .1, .1, 1, .36), 'leaf': (None, 1, '#ffffff', 1, 0, 0), 'steel': (None, 1, '#c9ccce', .35, .6, 1)}
 SIGN = {
-    's_roof': (lambda: letters('국립극장', 900, 220, (246, 246, 242), 200), 0, '#ffffff', .6, 0, 1, 'MASK'), 's_wall': (lambda: letters('국립극장', 900, 240, (250, 250, 248), 215), 0, '#ffffff', .6, 0, 1, 'MASK'), 's_sky': (lambda: letters('하늘극장', 700, 170, (246, 246, 242), 150), 0, '#ffffff', .6, 0, 1, 'MASK'), 's_dal': (lambda: letters('달오름극장', 860, 170, (246, 246, 242), 150), 0, '#ffffff', .6, 0, 1, 'MASK'), 's_hae': (lambda: letters('해오름극장', 860, 170, (246, 246, 242), 150), 0, '#ffffff', .6, 0, 1, 'MASK'),
-    's_mus': (lambda: letters('공연예술박물관', 1100, 170, (70, 62, 52), 140), 0, '#ffffff', .6, 0, 1, 'MASK'), 's_byeol': (lambda: letters('별별실감극장', 900, 170, (70, 62, 52), 130), 0, '#ffffff', .6, 0, 1, 'MASK'), 's_ten': (lambda: text('장충테니스장', 640, 150, (38, 74, 128), (250, 250, 246), 92), 0, '#ffffff', .7, 0, 1), 's_mon': (lambda: text('3·1독립운동기념탑', 1100, 150, (150, 152, 150), (34, 34, 32), 104), 0, '#ffffff', .8, 0, 1),
+    's_roof': word('s_roof', '국립극장', WARM, 'ibm-plex-sans-kr.ttf', 300, 1, 16), 's_wall': word('s_wall', '국립극장', (250, 250, 248), 'ibm-plex-sans-kr.ttf', 300, 1, 30), 's_hae': word('s_hae', '해오름극장', (240, 242, 244), 'sunflower.ttf', 200), 's_yun': word('s_yun', '센트럴 윤잇', (240, 242, 244), 'nanum-gothic.ttf', 160), 's_dal': word('s_dal', '달오름극장', (244, 243, 238), 'sunflower.ttf', 220), 's_mus': word('s_mus', '공연예술박물관', (150, 148, 142), 'nanum-gothic.ttf', 220, .86), 's_byeol': word('s_byeol', '별오름극장', (128, 116, 92), 'sunflower.ttf', 200), 's_hae2': word('s_hae2', '해오름극장', (226, 220, 208), 'sunflower.ttf', 160),
+    's_b4': (banner, 0, '#ffffff', .8, 0, 1), 's_logo': (logo, 0, '#ffffff', .6, 0, 1, 'MASK'), 's_sky': (skyband, 0, '#ffffff', .6, 0, 1), 's_info': (infopost, 0, '#ffffff', .6, 0, 1), 's_guide': (guide, 0, '#ffffff', .6, 0, 1), 's_mural': (mural, 0, '#ffffff', .7, 0, 1), 's_b1': (lambda: poster('정오의 음악회', '국립극장 레퍼토리시즌', (196, 206, 222), (38, 40, 58), (150, 166, 196), 480, 640, 6), 0, '#ffffff', .8, 0, 1), 's_b2': (lambda: poster('국립극장', '레퍼토리시즌', (232, 226, 234), (110, 40, 84), (196, 150, 180), 400, 720, 7), 0, '#ffffff', .8, 0, 1), 's_b3': (lambda: poster('문화광장', '국립극장 야외 공연', (74, 158, 196), (26, 34, 44), (246, 206, 84), 860, 640, 8), 0, '#ffffff', .8, 0, 1),
+    's_ten': (lambda: text('장충테니스장', 640, 150, (38, 74, 128), (250, 250, 246), 92), 0, '#ffffff', .7, 0, 1), 's_mon': (lambda: text('3·1독립운동기념탑', 1100, 150, (150, 152, 150), (34, 34, 32), 104), 0, '#ffffff', .8, 0, 1),
     's_t1': (lambda: tower((240, 232, 212), (48, 44, 70), (196, 96, 70), '국립극장', '해오름 · 달오름 · 하늘'), 0, '#ffffff', .8, 0, 1), 's_t2': (lambda: tower((52, 46, 92), (244, 238, 222), (226, 178, 84), '국립창극단', '레퍼토리시즌'), 0, '#ffffff', .8, 0, 1), 's_t3': (lambda: tower((44, 44, 48), (240, 238, 232), (150, 160, 176), '국립무용단', '레퍼토리시즌'), 0, '#ffffff', .8, 0, 1),
     's_p1': (lambda: poster('국립창극단', '국립극장 레퍼토리시즌', (184, 42, 50), (252, 246, 236), (226, 120, 104)), 0, '#ffffff', .6, 0, 1), 's_p2': (lambda: poster('국립무용단', '국립극장 레퍼토리시즌', (214, 72, 150), (255, 250, 252), (250, 176, 214), seed=2), 0, '#ffffff', .6, 0, 1), 's_p3': (lambda: poster('국립국악관현악단', '국립극장 레퍼토리시즌', (126, 168, 62), (250, 252, 240), (186, 212, 132), seed=3), 0, '#ffffff', .6, 0, 1), 's_p4': (lambda: poster('국립극장', '해오름 · 달오름 · 하늘', (244, 243, 240), (34, 34, 38), (200, 196, 188), seed=4), 0, '#ffffff', .6, 0, 1), 's_p5': (lambda: poster('완창판소리', '국립극장 하늘', (122, 174, 204), (26, 38, 62), (196, 224, 238), seed=5), 0, '#ffffff', .6, 0, 1)}
 MAT.update(SIGN)
@@ -120,6 +188,7 @@ class Mesh:
             P, N, U, C = (np.concatenate([l[i] for l in L]) for i in range(4)); K = np.round(np.hstack([P * 400, N * 50, U * 400, C * 100])).astype(np.int64); _, ix, inv = np.unique(K, axis=0, return_index=True, return_inverse=True); n += len(P) // 3
             t = MAT[m]; q = dict(name=m, pbrMetallicRoughness=dict(baseColorFactor=lin(hexc(t[2])) + [t[6] if len(t) > 6 and not isinstance(t[6], str) else 1], roughnessFactor=t[3], metallicFactor=t[4]), doubleSided=bool(t[5]))
             if len(t) > 6: q['alphaMode'] = t[6] if isinstance(t[6], str) else 'BLEND'
+            if len(t) > 6 and t[6] == 'MASK': q['alphaCutoff'] = .35
             if t[0]: im.append(dict(bufferView=view(png(t[0]())), mimeType='image/png')); tx.append(dict(source=len(im) - 1, sampler=0)); q['pbrMetallicRoughness']['baseColorTexture'] = dict(index=len(tx) - 1)
             if m.startswith('s_') and t[0]: q.update(emissiveTexture=dict(index=len(tx) - 1), emissiveFactor=[.38] * 3)
             ms.append(q); at = dict(POSITION=acc(P[ix].astype('<f4'), 'VEC3', 5126, True), NORMAL=acc(N[ix].astype('<f4'), 'VEC3', 5126)); 
