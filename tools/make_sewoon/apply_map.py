@@ -1,6 +1,6 @@
 # 세운상가군을 게임에 넣는다(다시 돌려도 된다): python3 apply_map.py [버전]
 import sys; from layout import *
-VER = sys.argv[1] if len(sys.argv) > 1 else '20270314s'; tag = '// [세운상가]'; r1 = lambda v: f'{round(float(v), 1):g}'; pr = lambda p: f'[{r1(p[0])}, {r1(p[1])}]'; rd_ = lambda f: open(ROOT + f, encoding='utf8', newline='').read()
+VER = sys.argv[1] if len(sys.argv) > 1 else '20270314u'; tag = '// [세운상가]'; r1 = lambda v: f'{round(float(v), 1):g}'; pr = lambda p: f'[{r1(p[0])}, {r1(p[1])}]'; rd_ = lambda f: open(ROOT + f, encoding='utf8', newline='').read()
 def wr(f, t): open(ROOT + f, 'w', encoding='utf8', newline='').write(t)
 s = rd_('map_data.js'); nl = '\r\n' if '\r\n' in s else '\n'
 def edit(name, fn, add):
