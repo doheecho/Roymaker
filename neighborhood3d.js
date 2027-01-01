@@ -10,7 +10,7 @@ import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
 import { TOWN_LANES } from "./town_lanes.js?v=20270326a"; // 아파트 단지·호텔·공원·남산 안 차 길
-import * as MAP_DATA from "./map_data.js?v=20270326a";
+import * as MAP_DATA from "./map_data.js?v=20270327a";
 import { RIVERS, RIVER_BANK_ABOVE, RIVER_BED_BELOW } from "./river_data.js?v=20270119a";
 import { CG_PIECES, CG_PATHS } from "./cheonggye_data.js?v=20270303d"; // 청계천 산책로·축대 위 보도·화단·길가 땅
 import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D, isElevatedRoad, roadOneway, hasBusway } from "./road_markings.js?v=20270308d";
@@ -32,7 +32,7 @@ import { buildMetroStation, buildMetroViaduct, metroConcrete, metroTunnelDepth, 
 import { createMonorail } from "./monorail3d.js?v=20270135a"; // 🚝 대현산배수지공원 모노레일
 import { createRailCrossingSystem } from "./rail_crossings.js?v=20270308d";
 import { placeWalks } from "./glb_walks.js?v=20270326a";
-import { TOWN_HOLES, TOWN_BOXES, HANJIN_EDGE, hanjinWeight, hanjinGroundY, hanjinOuterY, hanjinInside, hanjinOutline, townEdgeHit, townFloorY, geumbukRegion } from "./hanjin_ground.js?v=20270326a"; // 행당한진타운·행당대림아파트 둘레 땅 높이
+import { TOWN_HOLES, TOWN_BOXES, HANJIN_EDGE, hanjinWeight, hanjinGroundY, hanjinOuterY, hanjinInside, hanjinOutline, townEdgeHit, townFloorY, underHill, geumbukRegion } from "./hanjin_ground.js?v=20270327a"; // 행당한진타운·행당대림아파트 둘레 땅 높이
 
 let bgHouseSystem = null;
 let cityFill = null; // 캐릭터 주변을 실제 성동구처럼 자동으로 채우는 시스템(city_fill.js)
@@ -8410,7 +8410,7 @@ function placeRoadsideProps(seg, segIndex) {
     const px = -dirZ, pz = dirX;
     const offset = roadW / 2 + STREETLIGHT_OFFSET_GAP;
     if (Math.hypot((x + px * offset * lightSide) / WORLD_SCALE + 69, (z + pz * offset * lightSide) / WORLD_SCALE + 323) < 10) continue; // 금북초 교문 진입로 입구 한가운데는 비운다
-    if (onRailwayAt(x + px * offset * lightSide, z + pz * offset * lightSide)) continue; // 건널목 위에는 세우지 않는다
+    if (onRailwayAt(x + px * offset * lightSide, z + pz * offset * lightSide) || underHill((x + px * offset * lightSide) / WORLD_SCALE, (z + pz * offset * lightSide) / WORLD_SCALE)) continue; // 건널목 위에는 세우지 않는다
     streetlightTransforms.push({ x: x + px * offset * lightSide, z: z + pz * offset * lightSide, yaw: Math.atan2(dirX, dirZ) });
   }
 }
@@ -21192,6 +21192,8 @@ function updateCars(totalDt) {
       // 단지 안 좁은 길: 길 바로 옆 옹벽·화단 높이가 섞이지 않게 길 가운데선에서 잰다
       const ds = (hl / WORLD_SCALE) * car.dir, at = (sv) => { const q = polyPointAt(onRoad.pts, onRoad.cum, Math.max(0, Math.min(onRoad.L, sv))); return vehicleSurfaceY(q.x * WORLD_SCALE, q.z * WORLD_SCALE); };
       hF = at(car.s + ds); hB = at(car.s - ds);
+    } else if (onRoad && underHill(car.x / WORLD_SCALE, car.z / WORLD_SCALE)) {
+      hF = outerTerrainY(car.x + car.fx * hl, car.z + car.fz * hl); hB = outerTerrainY(car.x - car.fx * hl, car.z - car.fz * hl); // 금호터널 자리: 산 밑으로 지나간다
     } else if (car.mode === "turn" && car.turn && carRoads[car.seg] && carRoads[car.turn.next.seg] && (carRoads[car.seg].town || carRoads[car.seg].tunnel) && (carRoads[car.turn.next.seg].town || carRoads[car.turn.next.seg].tunnel)) {
       // 단지 안 갈림길을 돌 때: 모퉁이 화단·담 높이에 걸려 덜컹이지 않게 들어온 길과 나갈 길의 높이를 이어 준다
       const T = car.turn, yAt = (i, sv) => { const r = carRoads[i]; if (r.deck) return r.deck(sv); const q = polyPointAt(r.pts, r.cum, Math.max(0, Math.min(r.L, sv))); return vehicleSurfaceY(q.x * WORLD_SCALE, q.z * WORLD_SCALE); };
