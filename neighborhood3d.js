@@ -10,7 +10,7 @@ import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
 import { TOWN_LANES } from "./town_lanes.js?v=20270330a"; // 아파트 단지·호텔·공원·남산 안 차 길
-import * as MAP_DATA from "./map_data.js?v=20270330a";
+import * as MAP_DATA from "./map_data.js?v=20270331a";
 import { RIVERS, RIVER_BANK_ABOVE, RIVER_BED_BELOW } from "./river_data.js?v=20270119a";
 import { CG_PIECES, CG_PATHS } from "./cheonggye_data.js?v=20270303d"; // 청계천 산책로·축대 위 보도·화단·길가 땅
 import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D, isElevatedRoad, roadOneway, hasBusway } from "./road_markings.js?v=20270308d";
@@ -32,7 +32,7 @@ import { buildMetroStation, buildMetroViaduct, metroConcrete, metroTunnelDepth, 
 import { createMonorail } from "./monorail3d.js?v=20270135a"; // 🚝 대현산배수지공원 모노레일
 import { createRailCrossingSystem } from "./rail_crossings.js?v=20270308d";
 import { placeWalks } from "./glb_walks.js?v=20270326a";
-import { TOWN_HOLES, TOWN_BOXES, HANJIN_EDGE, hanjinWeight, hanjinGroundY, hanjinOuterY, hanjinInside, hanjinOutline, townEdgeHit, townFloorY, underHill, geumbukRegion } from "./hanjin_ground.js?v=20270330a"; // 행당한진타운·행당대림아파트 둘레 땅 높이
+import { TOWN_HOLES, TOWN_BOXES, HANJIN_EDGE, hanjinWeight, hanjinGroundY, hanjinOuterY, hanjinInside, hanjinOutline, townEdgeHit, townFloorY, underHill, geumbukRegion } from "./hanjin_ground.js?v=20270331a"; // 행당한진타운·행당대림아파트 둘레 땅 높이
 
 let bgHouseSystem = null;
 let cityFill = null; // 캐릭터 주변을 실제 성동구처럼 자동으로 채우는 시스템(city_fill.js)
@@ -22708,6 +22708,7 @@ function buildBikePaths() {
 
   // 3) 공원(PARKS) 안쪽 둘레길 순환 루프
   for (const park of PARKS) {
+    if (park.noBike) continue; // 산비탈·건물이 많아 둥근 둘레길을 그을 수 없는 공원(불암산 힐링타운)
     if (park.pts && park.pts.length >= 3) {
       let cx = 0, cz = 0;
       park.pts.forEach(([x, z]) => { cx += x; cz += z; });
