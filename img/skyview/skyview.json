@@ -4705,59 +4705,59 @@
  },
  "models/place_세운_간판.glb": {
   "file": "img/skyview/place_세운_간판.webp",
-  "hash": "8d87642d0f",
-  "minX": -89.86,
-  "minZ": -478.462,
-  "width": 180.359,
-  "depth": 961.913
+  "hash": "49f7e303be",
+  "minX": -65.405,
+  "minZ": -477.18,
+  "width": 153.078,
+  "depth": 971.605
  },
  "models/place_세운_골목남.glb": {
   "file": "img/skyview/place_세운_골목남.webp",
-  "hash": "b06a435cb5",
-  "minX": -79.22,
+  "hash": "e5bc627a6c",
+  "minX": -80.333,
   "minZ": -262.86,
-  "width": 166.73,
-  "depth": 521.202
+  "width": 167.859,
+  "depth": 528.343
  },
  "models/place_세운_골목북.glb": {
   "file": "img/skyview/place_세운_골목북.webp",
-  "hash": "69bfc6fdcd",
-  "minX": -121.186,
+  "hash": "419bf1cffb",
+  "minX": -121.202,
   "minZ": -147.015,
-  "width": 300.68,
-  "depth": 439.852
+  "width": 301.229,
+  "depth": 439.817
  },
  "models/place_세운_삼풍PJ.glb": {
   "file": "img/skyview/place_세운_삼풍PJ.webp",
-  "hash": "785c67be9c",
-  "minX": -31.71,
-  "minZ": -147.919,
-  "width": 66.24,
-  "depth": 290.701
+  "hash": "417fada89a",
+  "minX": -31.74,
+  "minZ": -147.966,
+  "width": 66.666,
+  "depth": 290.907
  },
  "models/place_세운_인현진양상가.glb": {
   "file": "img/skyview/place_세운_인현진양상가.webp",
-  "hash": "a96ca78859",
-  "minX": -29.517,
-  "minZ": -129.961,
-  "width": 64.042,
-  "depth": 249.665
+  "hash": "1605b525e0",
+  "minX": -29.614,
+  "minZ": -129.968,
+  "width": 64.097,
+  "depth": 255.061
  },
  "models/place_세운_청계대림상가.glb": {
   "file": "img/skyview/place_세운_청계대림상가.webp",
-  "hash": "36a0cbf591",
-  "minX": -35.348,
-  "minZ": -148.545,
-  "width": 68.502,
-  "depth": 241.327
+  "hash": "f68486fa5d",
+  "minX": -39.073,
+  "minZ": -159.298,
+  "width": 72.14,
+  "depth": 252.982
  },
  "models/place_세운상가.glb": {
   "file": "img/skyview/place_세운상가.webp",
-  "hash": "f6ceab2d55",
-  "minX": -31.813,
+  "hash": "8c5c3e6acb",
+  "minX": -32.046,
   "minZ": -122.648,
-  "width": 60.286,
-  "depth": 185.942
+  "width": 60.607,
+  "depth": 186.186
  },
  "models/place_세종대왕동상.glb": {
   "file": "img/skyview/place_세종대왕동상.webp",
