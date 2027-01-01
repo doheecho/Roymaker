@@ -21,7 +21,7 @@ function monorailEnsureUI() {
         <div class="monorail-boardwrap"><div class="monorail-board">
           <img class="monorail-sign" src="img/monorail_board.webp" alt="대현산배수지공원 모노레일 시설 안내판">
           ${MONORAIL_STOPS.map((s, i) => `<button type="button" class="monorail-stop" data-i="${i}" style="left:${s.x}%;top:${s.y}%" aria-label="${s.name}"></button>`).join("")}
-          <div class="monorail-face"><img src="img/character-face.png" alt="이로이"></div>
+          <div class="monorail-face"><img src="img/character-face.webp" alt="이로이"></div>
         </div></div>
         <div class="subway-info monorail-info"></div>
       </div>

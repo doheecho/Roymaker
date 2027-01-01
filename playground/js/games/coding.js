@@ -1046,21 +1046,21 @@ var BURGER_VISUAL = {
 // 실제 재료 사진(투명 배경 PNG, images/hamburger 폴더에 있음)
 var HAMBURGER_IMG_BASE = 'images/hamburger/';
 var HAMBURGER_IMG = {
-    bunBottom: HAMBURGER_IMG_BASE + '햄버거재료_아래빵.png',
-    bunTop: HAMBURGER_IMG_BASE + '햄버거재료_윗빵.png',
-    pattyRaw: HAMBURGER_IMG_BASE + '햄버거재료_생패티.png',
-    pattyCooked: HAMBURGER_IMG_BASE + '햄버거재료_구운패티.png',
-    baconRaw: HAMBURGER_IMG_BASE + '햄버거재료_생베이컨.png',
-    baconCooked: HAMBURGER_IMG_BASE + '햄버거재료_구운베이컨.png',
-    grillPan: HAMBURGER_IMG_BASE + '햄버거재료_굽기.png',
-    wrapPaper: HAMBURGER_IMG_BASE + '햄버거재료_포장지.png',
-    '🧀': HAMBURGER_IMG_BASE + '햄버거재료_치즈.png',
-    '🥬': HAMBURGER_IMG_BASE + '햄버거재료_상추.png',
-    '🍅': HAMBURGER_IMG_BASE + '햄버거재료_토마토.png',
-    '🧅': HAMBURGER_IMG_BASE + '햄버거재료_양파.png',
-    '🍯': HAMBURGER_IMG_BASE + '햄버거재료_시럽.png',
-    '🥑': HAMBURGER_IMG_BASE + '햄버거재료_아보카도.png',
-    '🥒': HAMBURGER_IMG_BASE + '햄버거재료_오이.png'
+    bunBottom: HAMBURGER_IMG_BASE + '햄버거재료_아래빵.webp',
+    bunTop: HAMBURGER_IMG_BASE + '햄버거재료_윗빵.webp',
+    pattyRaw: HAMBURGER_IMG_BASE + '햄버거재료_생패티.webp',
+    pattyCooked: HAMBURGER_IMG_BASE + '햄버거재료_구운패티.webp',
+    baconRaw: HAMBURGER_IMG_BASE + '햄버거재료_생베이컨.webp',
+    baconCooked: HAMBURGER_IMG_BASE + '햄버거재료_구운베이컨.webp',
+    grillPan: HAMBURGER_IMG_BASE + '햄버거재료_굽기.webp',
+    wrapPaper: HAMBURGER_IMG_BASE + '햄버거재료_포장지.webp',
+    '🧀': HAMBURGER_IMG_BASE + '햄버거재료_치즈.webp',
+    '🥬': HAMBURGER_IMG_BASE + '햄버거재료_상추.webp',
+    '🍅': HAMBURGER_IMG_BASE + '햄버거재료_토마토.webp',
+    '🧅': HAMBURGER_IMG_BASE + '햄버거재료_양파.webp',
+    '🍯': HAMBURGER_IMG_BASE + '햄버거재료_시럽.webp',
+    '🥑': HAMBURGER_IMG_BASE + '햄버거재료_아보카도.webp',
+    '🥒': HAMBURGER_IMG_BASE + '햄버거재료_오이.webp'
 };
 function hamburgerRawImg(item) { return item === '🥩' ? HAMBURGER_IMG.pattyRaw : HAMBURGER_IMG.baconRaw; }
 function hamburgerCookedImg(item) { return item === '🥩' ? HAMBURGER_IMG.pattyCooked : HAMBURGER_IMG.baconCooked; }

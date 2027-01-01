@@ -1,8 +1,8 @@
-// 대화창 초상화 — 이로이는 얼굴 그림(img/character-face.png), 다른 사람은 코드로 그린 32×32 도트 얼굴.
+// 대화창 초상화 — 이로이는 얼굴 그림(img/character-face.webp), 다른 사람은 코드로 그린 32×32 도트 얼굴.
 // main.js보다 먼저 로드되지만, main.js의 함수(addOutline 등)는 실제로 그릴 때만 부른다.
 
 const PORTRAIT_SPECS = {
-  iroi: { name: "이로이", image: "img/character-face.png", bg: "#3d7be0" },
+  iroi: { name: "이로이", image: "img/character-face.webp", bg: "#3d7be0" },
   mom: { name: "엄마", skin: "#f6d2b5", hair: "#4a2c22", style: "long", mouth: "smile", cheeks: true, lashes: true, earrings: true, shirt: "#f29bb5", bg: "#ffd9e6" },
   dad: { name: "아빠", skin: "#efc39e", hair: "#1f1a1c", style: "short", glasses: "square", mouth: "smile", shirt: "#3d5a8a", tie: "#c94b4b", bg: "#d9e6fb" },
   friend_1: { name: "같은 반 친구", skin: "#f7d1b0", hair: "#6b4325", style: "spiky", mouth: "grin", cheeks: true, shirt: "#ffd257", bg: "#fff1bf" },
@@ -289,9 +289,9 @@ function portraitElement(id) {
 }
 
 // ── 직접 넣은 캐릭터 이미지 (img/characters/) ──
-// 파일 이름을 캐릭터 이름(예: 엄마.png, 이로이.jpg) 또는 id(예: mom.png)로 넣으면 그 그림으로 바뀐다.
+// 파일 이름을 캐릭터 이름(예: 엄마.png, 이로이.jpg) 또는 id(예: mom.webp)로 넣으면 그 그림으로 바뀐다.
 const CHARACTER_DIR = "img/characters/";
-const CHARACTER_EXTS = ["png", "jpg", "jpeg", "webp"];
+const CHARACTER_EXTS = ["webp", "png", "jpg", "jpeg"];
 const LISTING_CACHE_KEY = "roymaker-character-listing";
 const LISTING_CACHE_MS = 10 * 60 * 1000;
 const CHARACTER_REPO = "doheecho/Roymaker";

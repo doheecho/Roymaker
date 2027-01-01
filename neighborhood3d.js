@@ -1091,7 +1091,7 @@ async function buildStaticScene() {
   buildRiverBikeLanes(); // 한강변 자전거도로 노면 표시
 }
 
-// ── 지도 바닥: img/base_naver_map.png(3288×2134)를 실제 위치에 맞춰 깐다 ──
+// ── 지도 바닥: img/base_naver_map.webp(3288×2134)를 실제 위치에 맞춰 깐다 ──
 // 이미지 우하단의 50m 축척자(149px)로 구한 실측 축척(약 0.336m/px)은 PLACES/ROAD_SEGMENTS가 쓰는
 // raw 좌표계와는 맞지 않는다 — 그 좌표들도 결국 다른(예전) 지도 스크린샷을 "눈대중"으로 환산한 값이라
 // 실제 축척과는 어긋나 있기 때문. 그래서 raw 좌표를 이미 알고 있는 두 지점(113동=우리집 raw(0,0),
@@ -1100,7 +1100,7 @@ async function buildStaticScene() {
 // 이렇게 구한 축척으로 금호고등학교 위치를 역산해 봤더니 이미지 속 실제 학교 자리와 정확히 들어맞아
 // 검증됐다. 이미지 파일을 바꾸면 anchorPx(113동이 찍힌 픽셀 좌표)와 scale도 다시 구해야 한다.
 const MAP_IMAGE = {
-  file: "img/base_naver_map.png",
+  file: "img/base_naver_map.webp",
   width: 3288,
   height: 2134,
   scale: 0.728, // raw 단위 / 이미지 px
@@ -13877,7 +13877,7 @@ function monoHudShow(from, to) {
   const st = monorail.stations, a = Math.min(from, to), b = Math.max(from, to);
   const all = monorail.minutesBetween(from, to);
   const dots = st.slice(a, b + 1).map((_, k) => { const f = monorail.minutesBetween(from, to > from ? from + k : from - k) / all; return `<i style="left:${f * 100}%"></i>`; }).join("");
-  monoHud.innerHTML = `🚝 <b>${st[from].name}</b> → <b>${st[to].name}</b><div class="nb-mono-line">${dots}<img src="img/character-face.png" alt=""></div>`;
+  monoHud.innerHTML = `🚝 <b>${st[from].name}</b> → <b>${st[to].name}</b><div class="nb-mono-line">${dots}<img src="img/character-face.webp" alt=""></div>`;
   monoHud.hidden = false;
 }
 // 내린 역 번호를 돌려준다. 하루가 끝나는 등으로 끊기면 null

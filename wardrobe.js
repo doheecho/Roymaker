@@ -1,6 +1,6 @@
 // ── 옷장 · 아바타 (2026-11 추가) ──
-// 이로이 기본 사진: img/roy/roy_n_09.png(안경 미착용, 9살), roy_g_09.png(안경 착용, 9살) … 나이별로 두 자리 숫자.
-// 옷·아이템 그림: img/item/top_01_09.png(상의, 9살용), bot_01_09.png(하의), etc_01_09.png(기타) … — 끝의 _09는 몇 살 몸에 맞춘 그림인지
+// 이로이 기본 사진: img/roy/roy_n_09.webp(안경 미착용, 9살), roy_g_09.webp(안경 착용, 9살) … 나이별로 두 자리 숫자.
+// 옷·아이템 그림: img/item/top_01_09.webp(상의, 9살용), bot_01_09.webp(하의), etc_01_09.png(기타) … — 끝의 _09는 몇 살 몸에 맞춘 그림인지
 //   ※ 옷 그림은 이로이 기본 사진과 "같은 크기의 투명 PNG"로, 입혀질 자리에 그려 둔다 — 그대로 위에 겹쳐서 입힌다.
 // 아이템 정보: 루트의 item.csv (id · 이름 · 설명 · 가격 · 효과) — 제목줄 이름으로 칸을 찾으므로 칸 순서는 바뀌어도 된다
 // (선택) 낱개 옷을 다시 쓸 때 '우선도' 칸을 넣으면 1이 가장 위에 그려진다. 없으면 상의 1 · 하의 2 · 신발 3 · 기타 1
@@ -10,9 +10,10 @@ const ROY_IMAGE_DIR = "img/roy/";
 // 코디 세트: img/outfit/roy_{n|g}_{나이}_{번호}.png — 옷 입은 이로이 전신 사진(배경 투명)을 몸 사진 대신 통째로 보여준다
 const OUTFIT_IMAGE_DIR = "img/outfit/";
 const ITEM_IMAGE_DIR = "img/item/";
-const ITEM_IMAGE_EXTS = ["png", "webp", "jpg"];
+const ROY_IMAGE_EXTS = ["webp", "png"]; // 새로 올린 PNG도 그대로 쓸 수 있게 둘 다 찾는다
+const ITEM_IMAGE_EXTS = ["webp", "png", "jpg"];
 const ROY_BASE_AGE = 9; // 게임 시작일(2026-03-01)의 나이 — 매년 3월 1일에 한 살씩 먹는다
-const ROY_LEGACY_IMAGES = { n: "img/characters/roy_n_9_stand.png", g: "img/characters/roy_g_9_stand.png" };
+const ROY_LEGACY_IMAGES = { n: "img/characters/roy_n_9_stand.webp", g: "img/characters/roy_g_9_stand.webp" };
 const WARDROBE_SLOTS = [
   { id: "set", label: "🧥 코디", prefix: "set", priority: 1 },
   { id: "top", label: "👕 상의", prefix: "top", priority: 1 },
@@ -193,8 +194,8 @@ async function resolveRoyBaseImage(glasses, age) {
   const candidates = [];
   ages.forEach((a) => {
     const aa = String(a).padStart(2, "0");
-    candidates.push(`${ROY_IMAGE_DIR}roy_${g}_${aa}.png`);
-    if (a === age) candidates.push(`${ROY_IMAGE_DIR}roy_${other}_${aa}.png`);
+    candidates.push(...ROY_IMAGE_EXTS.map((ext) => `${ROY_IMAGE_DIR}roy_${g}_${aa}.${ext}`));
+    if (a === age) candidates.push(...ROY_IMAGE_EXTS.map((ext) => `${ROY_IMAGE_DIR}roy_${other}_${aa}.${ext}`));
   });
   return (await firstExisting(candidates)) ?? ROY_LEGACY_IMAGES[g];
 }
@@ -207,7 +208,7 @@ async function resolveOutfitImage(id, glasses, age = royAgeForDay(state.day ?? 1
   const urls = [];
   for (let d = 0; d <= 12; d++) {
     const ages = d === 0 ? [age] : [age - d, age + d].filter((a) => a >= 1);
-    ages.forEach((a) => order.forEach((g) => urls.push(`${OUTFIT_IMAGE_DIR}roy_${g}_${String(a).padStart(2, "0")}_${num}.png`)));
+    ages.forEach((a) => order.forEach((g) => urls.push(...ROY_IMAGE_EXTS.map((ext) => `${OUTFIT_IMAGE_DIR}roy_${g}_${String(a).padStart(2, "0")}_${num}.${ext}`))));
   }
   return firstExisting(urls);
 }

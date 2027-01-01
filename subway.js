@@ -696,8 +696,8 @@ function subwayMakeRider(svg) {
   svgEl("circle", { class: "sw-rider-ring", cx: 0, cy: 0, r: 18 }, g);
   svgEl("circle", { cx: 0, cy: 0, r: 15, fill: "#fff" }, g);
   const img = svgEl("image", { x: -15, y: -15, width: 30, height: 30, "clip-path": "url(#sw-face-clip)", preserveAspectRatio: "xMidYMid slice" }, g);
-  img.setAttributeNS("http://www.w3.org/1999/xlink", "href", "img/character-face.png");
-  img.setAttribute("href", "img/character-face.png");
+  img.setAttributeNS("http://www.w3.org/1999/xlink", "href", "img/character-face.webp");
+  img.setAttribute("href", "img/character-face.webp");
   const t = svgEl("text", { class: "sw-rider-train", x: 13, y: 20 }, g);
   t.textContent = "🚇";
   return g;

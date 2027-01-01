@@ -2665,7 +2665,7 @@ function renderStatusView() {
   const hasDelta = Object.keys(delta).length > 0;
 
   profile.innerHTML = `
-    <img class="status-avatar" src="${PORTRAIT_SPECS?.iroi?.image ?? "img/character-face.png"}" alt="${character.name}">
+    <img class="status-avatar" src="${PORTRAIT_SPECS?.iroi?.image ?? "img/character-face.webp"}" alt="${character.name}">
     <div class="status-info">
       <p class="status-name">${character.name} <span class="muted">초등학교 ${character.grade}학년</span></p>
       <p class="muted">${formatGameDate(gameDateForDay(state.day))} · Day ${state.day} · 💰 ${character.wallet}원</p>
@@ -3171,22 +3171,22 @@ function showTravelConfirm(dest) {
 }
 
 const TRAVEL_BG_FILENAMES = {
-  austria: "travel_austria.png",
-  danang: "travel_danang.png",
-  germany: "travel_germany.png",
-  guam: "travel_guam.png",
-  iceland: "travel_icelands.png",
-  india: "travel_india.png",
-  italy: "travel_italy.png",
-  jeju: "travel_jeju.png",
-  madagascar: "travel_madagaskar.png",
-  osaka: "travel_osaka.png",
-  sapporo: "travel_sapporo.png",
-  shanghai: "travel_shanghai.png",
-  spain: "travel_spain.png",
-  greatbritain: "travel_uk.png",
-  usa: "travel_usa.png",
-  yangyang: "travel_yangyang.png",
+  austria: "travel_austria.webp",
+  danang: "travel_danang.webp",
+  germany: "travel_germany.webp",
+  guam: "travel_guam.webp",
+  iceland: "travel_icelands.webp",
+  india: "travel_india.webp",
+  italy: "travel_italy.webp",
+  jeju: "travel_jeju.webp",
+  madagascar: "travel_madagaskar.webp",
+  osaka: "travel_osaka.webp",
+  sapporo: "travel_sapporo.webp",
+  shanghai: "travel_shanghai.webp",
+  spain: "travel_spain.webp",
+  greatbritain: "travel_uk.webp",
+  usa: "travel_usa.webp",
+  yangyang: "travel_yangyang.webp",
 };
 
 function showTravelBackdrop(destination) {
@@ -3203,7 +3203,7 @@ function showTravelBackdrop(destination) {
     img.onerror = () => {
       img.hidden = true;
     };
-    const file = TRAVEL_BG_FILENAMES[destination.id] ?? `travel_${destination.id}.png`;
+    const file = TRAVEL_BG_FILENAMES[destination.id] ?? `travel_${destination.id}.webp`;
     img.src = `img/travel/${file}`;
   }
   el.hidden = false;
@@ -7394,7 +7394,7 @@ function showView(name) {
 }
 
 // 메인 화면(내 방) — 들어올 때마다 안경 쓴/안 쓴 이로이 중 하나를 무작위로 보여준다
-const ROOM_CHAR_IMAGES = ["img/characters/roy_n_9_stand.png", "img/characters/roy_g_9_stand.png"];
+const ROOM_CHAR_IMAGES = ["img/characters/roy_n_9_stand.webp", "img/characters/roy_g_9_stand.webp"];
 function randomizeRoomCharacter() {
   // 옷장(wardrobe.js)이 있으면 나이별 사진 + 입은 옷까지 그린다
   if (typeof refreshRoomAvatar === "function") {

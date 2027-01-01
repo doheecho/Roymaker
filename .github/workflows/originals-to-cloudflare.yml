@@ -1,0 +1,58 @@
+# 원본 GLB → Cloudflare Pages (roymaker-original)
+# - models/·trains/에 .glb를 올리면 자동으로 돈다. Actions 탭 → "원본 GLB를 Cloudflare로" → Run workflow로 직접 돌려도 된다.
+# - 깃허브에는 최적화본이 남고, 최적화 전 원본은 수정 기록에서 찾아 같은 경로로 Cloudflare에 올린다(tools/originals/collect.py).
+# - 저장소 Settings → Secrets and variables → Actions에 CLOUDFLARE_API_TOKEN(권한: Account · Cloudflare Pages · Edit)이 있어야 한다.
+#   없으면 아무것도 하지 않고 끝난다.
+name: 원본 GLB를 Cloudflare로
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "models/**.glb"
+      - "trains/*.glb"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: originals-to-cloudflare
+  cancel-in-progress: true
+
+env:
+  PROJECT: roymaker-original
+  CLOUDFLARE_ACCOUNT_ID: 347e06608209a46375c2978d58484689
+  CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: 토큰 확인
+        id: token
+        run: |
+          if [ -n "$CLOUDFLARE_API_TOKEN" ]; then echo "ok=true" >> "$GITHUB_OUTPUT"
+          else echo "::warning::CLOUDFLARE_API_TOKEN이 없어서 올리지 않았어요."; fi
+
+      - uses: actions/checkout@v4
+        if: steps.token.outputs.ok
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        if: steps.token.outputs.ok
+        with:
+          node-version: 22
+
+      - name: 원본 모으기
+        if: steps.token.outputs.ok
+        run: python3 tools/originals/collect.py "$RUNNER_TEMP/originals" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Cloudflare Pages에 올리기
+        if: steps.token.outputs.ok
+        working-directory: ${{ runner.temp }}
+        run: |
+          npx --yes wrangler@4 pages project create "$PROJECT" --production-branch main || echo "이미 있는 프로젝트를 씁니다."
+          npx --yes wrangler@4 pages deploy originals --project-name "$PROJECT" --branch main --commit-message originals --commit-dirty=true
