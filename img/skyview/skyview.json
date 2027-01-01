@@ -3233,11 +3233,11 @@
  },
  "models/place_달맞이근린공원.glb": {
   "file": "img/skyview/place_달맞이근린공원.webp",
-  "hash": "7d655437ab",
-  "minX": -36.975,
+  "hash": "0430ca8d25",
+  "minX": -35.677,
   "minZ": -134.198,
-  "width": 187.72,
-  "depth": 220.779
+  "width": 187.045,
+  "depth": 220.323
  },
  "models/place_대림독서실.glb": {
   "file": "img/skyview/place_대림독서실.webp",
@@ -4233,7 +4233,7 @@
  },
  "models/place_서울숲푸르지오101동.glb": {
   "file": "img/skyview/place_서울숲푸르지오101동.webp",
-  "hash": "f3cfd14030",
+  "hash": "d9d2dd9720",
   "minX": -23.937,
   "minZ": -19.928,
   "width": 42,
@@ -4241,7 +4241,7 @@
  },
  "models/place_서울숲푸르지오102동.glb": {
   "file": "img/skyview/place_서울숲푸르지오102동.webp",
-  "hash": "6d4eb487a2",
+  "hash": "0b030f94e8",
   "minX": -23.298,
   "minZ": -20.65,
   "width": 41.417,
@@ -4249,7 +4249,7 @@
  },
  "models/place_서울숲푸르지오103동.glb": {
   "file": "img/skyview/place_서울숲푸르지오103동.webp",
-  "hash": "63cdb71fd8",
+  "hash": "417c7e675e",
   "minX": -22.907,
   "minZ": -20.585,
   "width": 40.917,
@@ -4257,7 +4257,7 @@
  },
  "models/place_서울숲푸르지오104동.glb": {
   "file": "img/skyview/place_서울숲푸르지오104동.webp",
-  "hash": "de22d7f654",
+  "hash": "90b13d3478",
   "minX": -13.357,
   "minZ": -14.84,
   "width": 26,
@@ -4265,7 +4265,7 @@
  },
  "models/place_서울숲푸르지오105동.glb": {
   "file": "img/skyview/place_서울숲푸르지오105동.webp",
-  "hash": "3b5d444d64",
+  "hash": "61e5d37114",
   "minX": -13.139,
   "minZ": -14.781,
   "width": 26,
@@ -4273,7 +4273,7 @@
  },
  "models/place_서울숲푸르지오106동.glb": {
   "file": "img/skyview/place_서울숲푸르지오106동.webp",
-  "hash": "a5be2b11ff",
+  "hash": "79fe6b70c2",
   "minX": -13.614,
   "minZ": -14.569,
   "width": 26.25,
@@ -4281,7 +4281,7 @@
  },
  "models/place_서울숲푸르지오107동.glb": {
   "file": "img/skyview/place_서울숲푸르지오107동.webp",
-  "hash": "2d991e8966",
+  "hash": "84618a9156",
   "minX": -13.39,
   "minZ": -14.562,
   "width": 26,
@@ -4289,7 +4289,7 @@
  },
  "models/place_서울숲푸르지오108동.glb": {
   "file": "img/skyview/place_서울숲푸르지오108동.webp",
-  "hash": "cdf9e13369",
+  "hash": "a99f45f7e6",
   "minX": -9.768,
   "minZ": -20.509,
   "width": 18.083,
@@ -4297,7 +4297,7 @@
  },
  "models/place_서울숲푸르지오109동.glb": {
   "file": "img/skyview/place_서울숲푸르지오109동.webp",
-  "hash": "4d2c29a26f",
+  "hash": "638b2bbd40",
   "minX": -27.281,
   "minZ": -16.401,
   "width": 48.833,
@@ -4305,7 +4305,7 @@
  },
  "models/place_서울숲푸르지오110동.glb": {
   "file": "img/skyview/place_서울숲푸르지오110동.webp",
-  "hash": "89baa771be",
+  "hash": "295cf4208c",
   "minX": -13.224,
   "minZ": -14.413,
   "width": 26.083,
@@ -4313,7 +4313,7 @@
  },
  "models/place_서울숲푸르지오111동.glb": {
   "file": "img/skyview/place_서울숲푸르지오111동.webp",
-  "hash": "15d7af6955",
+  "hash": "73f09c55ab",
   "minX": -8.753,
   "minZ": -23.242,
   "width": 16.167,
@@ -4321,7 +4321,7 @@
  },
  "models/place_서울숲푸르지오112동.glb": {
   "file": "img/skyview/place_서울숲푸르지오112동.webp",
-  "hash": "f523819a86",
+  "hash": "e78d78fe15",
   "minX": -11.474,
   "minZ": -9.486,
   "width": 22.917,
@@ -4329,7 +4329,7 @@
  },
  "models/place_서울숲푸르지오113동.glb": {
   "file": "img/skyview/place_서울숲푸르지오113동.webp",
-  "hash": "58f518151b",
+  "hash": "55801cbe51",
   "minX": -9.267,
   "minZ": -18.151,
   "width": 17.083,
@@ -4337,7 +4337,7 @@
  },
  "models/place_서울숲푸르지오114동.glb": {
   "file": "img/skyview/place_서울숲푸르지오114동.webp",
-  "hash": "7e2271c2b3",
+  "hash": "82b89203e6",
   "minX": -9.295,
   "minZ": -18.453,
   "width": 17.083,
@@ -4345,7 +4345,7 @@
  },
  "models/place_서울숲푸르지오115동.glb": {
   "file": "img/skyview/place_서울숲푸르지오115동.webp",
-  "hash": "582a8242a7",
+  "hash": "0cf5b5e176",
   "minX": -9.04,
   "minZ": -18.95,
   "width": 16.583,
@@ -4353,7 +4353,7 @@
  },
  "models/place_서울숲푸르지오116동.glb": {
   "file": "img/skyview/place_서울숲푸르지오116동.webp",
-  "hash": "64f19c7269",
+  "hash": "fcdd456148",
   "minX": -9.469,
   "minZ": -20.443,
   "width": 17.5,
@@ -4361,7 +4361,7 @@
  },
  "models/place_서울숲푸르지오117동.glb": {
   "file": "img/skyview/place_서울숲푸르지오117동.webp",
-  "hash": "1fdf1a6468",
+  "hash": "1811d8626e",
   "minX": -12.939,
   "minZ": -14.508,
   "width": 25.25,
@@ -4369,7 +4369,7 @@
  },
  "models/place_서울숲푸르지오118동.glb": {
   "file": "img/skyview/place_서울숲푸르지오118동.webp",
-  "hash": "38b07bff59",
+  "hash": "1041501da6",
   "minX": -17.894,
   "minZ": -15.232,
   "width": 35.25,
@@ -4377,7 +4377,7 @@
  },
  "models/place_서울숲푸르지오119동.glb": {
   "file": "img/skyview/place_서울숲푸르지오119동.webp",
-  "hash": "92fe0ddc7d",
+  "hash": "ec7b1cc4fd",
   "minX": -13.424,
   "minZ": -14.514,
   "width": 26.25,
@@ -4385,15 +4385,23 @@
  },
  "models/place_서울숲푸르지오1차단지.glb": {
   "file": "img/skyview/place_서울숲푸르지오1차단지.webp",
-  "hash": "29e2ab7171",
+  "hash": "10e2e7847e",
   "minX": -151.402,
   "minZ": -264.071,
   "width": 283.578,
   "depth": 377.94
  },
+ "models/place_서울숲푸르지오1차정문.glb": {
+  "file": "img/skyview/place_서울숲푸르지오1차정문.webp",
+  "hash": "d0d6636cee",
+  "minX": -12.85,
+  "minZ": -8.75,
+  "width": 24.917,
+  "depth": 11.417
+ },
  "models/place_서울숲푸르지오201동.glb": {
   "file": "img/skyview/place_서울숲푸르지오201동.webp",
-  "hash": "f72909a497",
+  "hash": "89dd1f9ee7",
   "minX": -17.116,
   "minZ": -15.684,
   "width": 34.917,
@@ -4401,7 +4409,7 @@
  },
  "models/place_서울숲푸르지오202동.glb": {
   "file": "img/skyview/place_서울숲푸르지오202동.webp",
-  "hash": "f8b2d6ee05",
+  "hash": "650821966e",
   "minX": -16.918,
   "minZ": -15.446,
   "width": 34.583,
@@ -4409,7 +4417,7 @@
  },
  "models/place_서울숲푸르지오203동.glb": {
   "file": "img/skyview/place_서울숲푸르지오203동.webp",
-  "hash": "b3af51fec2",
+  "hash": "ff98f38c8c",
   "minX": -19.121,
   "minZ": -18.619,
   "width": 38.583,
@@ -4417,7 +4425,7 @@
  },
  "models/place_서울숲푸르지오204동.glb": {
   "file": "img/skyview/place_서울숲푸르지오204동.webp",
-  "hash": "184abc3b70",
+  "hash": "6c1f9bb69a",
   "minX": -27.101,
   "minZ": -15.514,
   "width": 55,
@@ -4425,7 +4433,7 @@
  },
  "models/place_서울숲푸르지오205동.glb": {
   "file": "img/skyview/place_서울숲푸르지오205동.webp",
-  "hash": "fa6051ebdc",
+  "hash": "84206fb2d7",
   "minX": -15.328,
   "minZ": -11.908,
   "width": 31.667,
@@ -4433,7 +4441,7 @@
  },
  "models/place_서울숲푸르지오206동.glb": {
   "file": "img/skyview/place_서울숲푸르지오206동.webp",
-  "hash": "22c95de5c5",
+  "hash": "969c9f93c1",
   "minX": -15.384,
   "minZ": -14.461,
   "width": 30.833,
@@ -4441,7 +4449,7 @@
  },
  "models/place_서울숲푸르지오207동.glb": {
   "file": "img/skyview/place_서울숲푸르지오207동.webp",
-  "hash": "817af11007",
+  "hash": "cd39e3c187",
   "minX": -24.01,
   "minZ": -11.865,
   "width": 50.917,
@@ -4449,7 +4457,7 @@
  },
  "models/place_서울숲푸르지오208동.glb": {
   "file": "img/skyview/place_서울숲푸르지오208동.webp",
-  "hash": "1bea29c478",
+  "hash": "2451a75853",
   "minX": -18.036,
   "minZ": -17.549,
   "width": 36.083,
@@ -4457,7 +4465,7 @@
  },
  "models/place_서울숲푸르지오209동.glb": {
   "file": "img/skyview/place_서울숲푸르지오209동.webp",
-  "hash": "01e1e3f51f",
+  "hash": "5bc9a54600",
   "minX": -18.363,
   "minZ": -18.181,
   "width": 37.083,
@@ -4465,7 +4473,7 @@
  },
  "models/place_서울숲푸르지오210동.glb": {
   "file": "img/skyview/place_서울숲푸르지오210동.webp",
-  "hash": "b748ad4122",
+  "hash": "cbf59b5d87",
   "minX": -18.362,
   "minZ": -18.127,
   "width": 36.917,
@@ -4473,7 +4481,7 @@
  },
  "models/place_서울숲푸르지오211동.glb": {
   "file": "img/skyview/place_서울숲푸르지오211동.webp",
-  "hash": "a1cbdf4582",
+  "hash": "6ea514eee0",
   "minX": -15.026,
   "minZ": -17.21,
   "width": 30.833,
@@ -4481,7 +4489,7 @@
  },
  "models/place_서울숲푸르지오212동.glb": {
   "file": "img/skyview/place_서울숲푸르지오212동.webp",
-  "hash": "b99a2bec12",
+  "hash": "c9cc101a55",
   "minX": -17.17,
   "minZ": -27.05,
   "width": 31.167,
@@ -4489,18 +4497,26 @@
  },
  "models/place_서울숲푸르지오2차단지.glb": {
   "file": "img/skyview/place_서울숲푸르지오2차단지.webp",
-  "hash": "18d4298a4f",
+  "hash": "d03065828a",
   "minX": -69.497,
   "minZ": -176.591,
   "width": 149.843,
   "depth": 265.772
  },
+ "models/place_서울숲푸르지오2차정문.glb": {
+  "file": "img/skyview/place_서울숲푸르지오2차정문.webp",
+  "hash": "2340c16573",
+  "minX": -9.903,
+  "minZ": -19.85,
+  "width": 21.417,
+  "depth": 21.917
+ },
  "models/place_서울숲푸르지오간판.glb": {
   "file": "img/skyview/place_서울숲푸르지오간판.webp",
-  "hash": "829e370d59",
-  "minX": -161.031,
+  "hash": "074c2bd4ab",
+  "minX": -161.025,
   "minZ": -181.935,
-  "width": 288.498,
+  "width": 289.771,
   "depth": 325.833
  },
  "models/place_서울스퀘어.glb": {
