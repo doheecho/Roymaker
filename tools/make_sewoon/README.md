@@ -4,10 +4,14 @@
     NODE_DIR=노드폴더 ./run.sh 출력폴더 [버전] [signs]      # 간판에 로고를 넣은 뒤에는 signs를 빼고 돌린다(덮어쓰면 로고가 사라진다)
     NODE_MODULES=노드폴더/node_modules python3 make_editor.py 출력폴더      # sewoon_sign_editor.html
 
-- `layout.py` 상가 축·층수·길·블록 → `btex.py` 무늬·간판 → `build.py` 모델 → `apply_map.py` 길·장소·빈 구역·데크 행인 길. 여러 번 돌려도 된다
+- `layout.py` 상가 축·층수·길·블록 → `btex.py` 벽·창호·가게 안 그림 → `signs.py` 간판 글자·색·글꼴 → `kit.py`·`base.py`·`fac.py` 도구(뚫린 창, 입체 글자, 실외기, 데크, 계단) → `build.py`가 `p1`(세운) `p2`(청계·대림) `p3`(삼풍·PJ·철골 보행로) `p4`(인현·진양) `p4b`(골목) `p5`(간판 모으기)를 차례로 → `apply_map.py` 길·장소·빈 구역·데크 행인 길. 여러 번 돌려도 된다
 - 좌표: `P(u, z)` = 상가 가운데 축에서 옆으로 u(raw, + = 동쪽). 데크 높이 `DK(z)` = 땅 위 7.5m
 - 장소 4000~4006. 세운상가 8층(옥상 안내), 신성아파트 10층(현장 간판) 말고는 층수가 눈대중이다: 청계 8, 대림 12, 삼풍 14, PJ 10, 진양 17 (`BL`)
 - 골목 건물은 스카이뷰 지붕색을 따 온 자동 배치다(`roofs.json`). 스카이뷰 파일이 없으면 이 값을 쓴다
 - 도로 꼬리표 `// [세운상가]`. 종로·을지로·퇴계로·창경궁로는 만나는 자리에서 토막만 나눴고 마른내로·충무로는 새로 놓았다. `make_cheonggyecheon/roads.py`를 다시 돌리면 종로가 겹치니 이어서 `apply_map.py`를 돌린다
 - GLB 기준점(`CP`)은 청계천 물길 위에 두지 않는다(땅 높이가 강바닥으로 잡혀 모델이 꺼진다)
 - `natural.json`은 만들기 전 지형이라 지우지 않는다. 땅 높이는 바꾸지 않았다
+- `photos.md` 거리뷰 사진을 한 장씩 읽어 적은 것(벽·창·간판 순서·색). 고칠 때는 여기부터 본다
+- 간판 글꼴은 구글 폰트(OFL) 파일을 `SEWOON_FONTS` 폴더(기본 `/home/claude/fonts`)에서 읽는다. 회사 로고 도안은 넣지 않고 글자만 넣었다 — `sewoon_sign_editor.html`에서 그림을 올려 덮는다
+- 일부만 빨리: `python3 build.py 출력폴더 south` (north·mid·sam·south·alleyN·alleyS). 이때는 자리표·걷는 길 파일을 덮어쓰지 않는다
+- 간판 그림은 2048. 무늬는 `tools/ktx2_textures.mjs`에서 `place_세운*`만 화질 245로 압축한다(글자·창틀이 뭉개지지 않게)

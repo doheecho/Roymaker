@@ -1,6 +1,6 @@
 # 세운상가군을 게임에 넣는다(다시 돌려도 된다): python3 apply_map.py [버전]
 import sys; from layout import *
-VER = sys.argv[1] if len(sys.argv) > 1 else '20270308b'; tag = '// [세운상가]'; r1 = lambda v: f'{round(float(v), 1):g}'; pr = lambda p: f'[{r1(p[0])}, {r1(p[1])}]'; rd_ = lambda f: open(ROOT + f, encoding='utf8', newline='').read()
+VER = sys.argv[1] if len(sys.argv) > 1 else '20270314s'; tag = '// [세운상가]'; r1 = lambda v: f'{round(float(v), 1):g}'; pr = lambda p: f'[{r1(p[0])}, {r1(p[1])}]'; rd_ = lambda f: open(ROOT + f, encoding='utf8', newline='').read()
 def wr(f, t): open(ROOT + f, 'w', encoding='utf8', newline='').write(t)
 s = rd_('map_data.js'); nl = '\r\n' if '\r\n' in s else '\n'
 def edit(name, fn, add):
@@ -26,7 +26,7 @@ def rf(l):
 edit('ROAD_SEGMENTS', rf, rows); print('지운 도로', len(hit), '/', len(OLD))
 C = json.load(open(HERE + '/centers.json')); ID = 4000
 NM = [('north', '세운상가', 'place_세운상가', '상가', 8, 0), ('mid', '청계·대림상가', 'place_세운_청계대림상가', '상가', 12, 0), ('sam', '삼풍상가·호텔PJ', 'place_세운_삼풍PJ', '상가', 14, 0), ('south', '인현·진양상가', 'place_세운_인현진양상가', '상가', 17, 0), ('alleyN', '세운상가 골목 북쪽', 'place_세운_골목북', '기타', 3, 1), ('alleyS', '세운상가 골목 남쪽', 'place_세운_골목남', '기타', 3, 1), ('signs', '세운상가 간판', 'place_세운_간판', '기타', 1, 1)]
-pl = [f'  {{ id: {ID + i}, name: "{n}", floors: {f}, type: "{t}", x: {C[k][0]}, z: {C[k][1]}, y: {round(-nat(*C[k]), 2):g}, ' + ('noLabel: true, ' if h else '') + f'model: "models/{g}.glb", rotationDeg: 0, scaleRatio: {S:g}, terrain: "baked" }}, {tag}' for i, (k, n, g, t, f, h) in enumerate(NM)]
+pl = [f'  {{ id: {ID + i}, name: "{n}", floors: {f}, type: "{t}", x: {C[k][0]}, z: {C[k][1]}, y: {round(-nat(*C[k]), 2):g}, ' + ('noLabel: true, ' if h else '') + f'model: "models/{g}.glb", ver: "{VER[-5:]}", rotationDeg: 0, scaleRatio: {S:g}, terrain: "baked" }}, {tag}' for i, (k, n, g, t, f, h) in enumerate(NM)]
 def pf(l):
     q = re.match(r'\s*\{ id: (\d+), .*?model: "([^"]*)"', l)
     if q and 'place_세운' in q[2]: return None
