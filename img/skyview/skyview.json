@@ -4505,15 +4505,15 @@
  },
  "models/place_서울역앞_간판.glb": {
   "file": "img/skyview/place_서울역앞_간판.webp",
-  "hash": "c84ec7323d",
-  "minX": -54.326,
-  "minZ": -513.372,
-  "width": 424.473,
-  "depth": 765.247
+  "hash": "f1844f18ea",
+  "minX": -54.332,
+  "minZ": -514.125,
+  "width": 421.899,
+  "depth": 766.998
  },
  "models/place_서울역앞_메트로타워남산.glb": {
   "file": "img/skyview/place_서울역앞_메트로타워남산.webp",
-  "hash": "331699a454",
+  "hash": "0e4ac17df5",
   "minX": -183.873,
   "minZ": -139.631,
   "width": 300.897,
@@ -4521,7 +4521,7 @@
  },
  "models/place_서울역앞_세브란스그랜드센트럴.glb": {
   "file": "img/skyview/place_서울역앞_세브란스그랜드센트럴.webp",
-  "hash": "9dd01f7fc4",
+  "hash": "59274a5f1d",
   "minX": -114.128,
   "minZ": -113.26,
   "width": 322.138,
@@ -4529,23 +4529,31 @@
  },
  "models/place_서울역앞_세종대로서쪽.glb": {
   "file": "img/skyview/place_서울역앞_세종대로서쪽.webp",
-  "hash": "c313b7f657",
+  "hash": "77adb3ed5b",
   "minX": -109.221,
   "minZ": -123.269,
-  "width": 286.756,
-  "depth": 267.341
+  "width": 286.749,
+  "depth": 267.334
+ },
+ "models/place_서울역앞_숭례문.glb": {
+  "file": "img/skyview/place_서울역앞_숭례문.webp",
+  "hash": "8f65668243",
+  "minX": -80.464,
+  "minZ": -46.79,
+  "width": 130.049,
+  "depth": 158.536
  },
  "models/place_서울역앞_숭례문남쪽.glb": {
   "file": "img/skyview/place_서울역앞_숭례문남쪽.webp",
-  "hash": "5fb7a5c8d5",
+  "hash": "bb64478e52",
   "minX": -142.196,
-  "minZ": -159.932,
-  "width": 293.519,
-  "depth": 303.804
+  "minZ": -153.369,
+  "width": 293.371,
+  "depth": 297.241
  },
  "models/place_서울역앞_환승센터.glb": {
   "file": "img/skyview/place_서울역앞_환승센터.webp",
-  "hash": "b585f14184",
+  "hash": "4843f0cec0",
   "minX": -64.527,
   "minZ": -200.111,
   "width": 202.764,
@@ -4553,7 +4561,7 @@
  },
  "models/place_서울역앞_후암로.glb": {
   "file": "img/skyview/place_서울역앞_후암로.webp",
-  "hash": "db5d285848",
+  "hash": "5e14b84775",
   "minX": -171.301,
   "minZ": -141.57,
   "width": 299.334,
@@ -8078,6 +8086,14 @@
   "minZ": -19.936,
   "width": 35.583,
   "depth": 39.917
+ },
+ "models/place_흥인지문_정밀.glb": {
+  "file": "img/skyview/place_흥인지문_정밀.webp",
+  "hash": "bd86928b6d",
+  "minX": -11.453,
+  "minZ": -25.73,
+  "width": 48.5,
+  "depth": 54.417
  },
  "models/place_흥인지문공원.glb": {
   "file": "img/skyview/place_흥인지문공원.webp",
