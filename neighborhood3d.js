@@ -27770,13 +27770,16 @@ function updateLandmarkSilhouettes() {
 // (예: Gate_center_LeftPivot → Gate_center_LeftLeaf). 로이가 다가가면 로이가 가는 쪽(=로이 반대편)으로
 // 밀려 열리고, 지나가서 멀어지면 다시 닫힌다. 앞에서 오면 안쪽으로, 뒤에서 오면 바깥쪽으로 열린다.
 const DOOR_PIVOT_RE = /(?:Pivot|Hinge)$/i;
+// 아파트 동 전체를 돌려 앉힌 노드(TowerPivot·Main_Pivot 등)도 이름이 Pivot으로 끝난다 — 문 이름이 들어간 것만 문으로 본다
+const DOOR_NAME_RE = /door|gate|passage|(?:left|right)_?(?:pivot|hinge)$/i;
+const DOOR_NOT_RE = /tower|building|roof|arch_?pivot/i;
 const DOOR_OPEN_ANGLE = THREE.MathUtils.degToRad(84);
 const DOOR_NEAR_Z = 5.5;   // 문 면에서 앞뒤로 이 거리(모델 단위 ≈ m) 안에 들어오면 연다
 const DOOR_SIDE_PAD = 1.4; // 문짝 폭 바깥으로 이만큼 여유
 function tagPlaceDoorPivots(model) {
   const pivots = [];
   model.traverse((o) => {
-    if (o.isMesh || !DOOR_PIVOT_RE.test(o.name || "")) return;
+    if (o.isMesh || !DOOR_PIVOT_RE.test(o.name || "") || !DOOR_NAME_RE.test(o.name) || DOOR_NOT_RE.test(o.name)) return;
     let hasMesh = false;
     o.traverse((m) => { if (m.isMesh) hasMesh = true; });
     if (!hasMesh) return;
