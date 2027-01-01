@@ -51,18 +51,21 @@ def curbtrees(names, step=17, off=2.6, kinds=('round',), s=.95, sides=(1, -1), h
             for d in np.arange(h0, l.length - h0, step * S):
                 p = l.interpolate(d)
                 if (area or SITE).contains(p) and SITE.buffer(-1).contains(p) and not any(B[k].distance(p) < 4.5 for k in B) and not SQG.contains(p): tree(p.x, p.y, R0.choice(kinds), s)
+exec(open(os.path.join(HERE, 'relief.py'), encoding='utf8').read())
 _tree0 = tree; TREES_AT = []
 def tree(px, py, kind=None, s=1):                         # 나무 규칙: 나무끼리 실제 9m
     if any(hypot(px - a, py - b) < 9 * S for a, b in TREES_AT): return
     TREES_AT.append((px, py)); _tree0(px, py, kind, s)
 exec(open(os.path.join(HERE, 'front.py'), encoding='utf8').read())
+exec(open(os.path.join(HERE, 'detail.py'), encoding='utf8').read())
+exec(open(os.path.join(HERE, 'sungnye.py'), encoding='utf8').read())
 # ── 세종대로 동쪽: 그랜드센트럴 · 세브란스빌딩 · 에너지플러스 · 호텔마누 · 한화생명 ──
 def draw_sev():
-    draw_severance()
+    draw_severance(); sev_detail()
     # 에너지플러스: 돌 틀 + 큰 유리, 3~4층 뚫린 마당, 서울로와 이어지는 다리
     y = Y(BY['gs']); H = 52; P = B['gs']; top = y + H
     for w in walls(P): w.face('stn', 0, w.L, 0, y - 4, y + 9.2); w.face('f_gs', 0, w.L, 0, y + 9.2, top - 2); w.box('paint', 0, w.L, -.3, .5, top - 2, top + .8, '#3a3634', 'ftbk')
-    poly('paint', P, top, True, '#a9abac'); mech_(P, top); w = long_('gs', .4, .9); w.box('paint', w.L * .06, w.L * .44, 0, .2, y + .2, y + 4, '#2a3236', 'frlt'); w.box('paint', w.L * .56, w.L * .92, 0, .15, y - .2, y + 4.2, '#1f2427', 'frlt'); w.box('paint', w.L * .34, w.L * .62, 0, .25, y + 10, y + 23, '#20262a', 'frltb'); w.box('wood', w.L * .5, w.L * .62, .2, 1.4, y + 14, y + 17, None, 'frltb')
+    poly('paint', P, top, True, '#a9abac'); mech_(P, top); w = long_('gs', .4, .9);
     mid(w, 'eplus', top - 1.9, 2.4, .6); mid(w, 'eplus2', y + 4.6, .8, .2, .25); mid(w, 'eplus3', y + 4.6, .8, .2, .76); w.sg('eplus3', w.L * .36, w.L * .6, .3, y + 18, y + 19.6)
     # 호텔마누: 베이지 타일 + 비스듬히 튀어나온 창
     P = B['manu']; y = Y(BY['manu']); top = y + 60; r = random.Random(4)
@@ -104,10 +107,10 @@ def draw_sev():
     trees([(640 + i * 9, -18 + i * 11) for i in range(6)] + [(652 + i * 9, -14 + i * 11) for i in range(5)] + [(700 + i * 12, 62 - i * 1.2) for i in range(6)] + [(706 + i * 12, 54) for i in range(4)] + [(765, 30), (772, 42), (782, 20), (790, 34)], ('ginkgo',), 1.1); curbtrees(['세종대로 3', '세종대로 4', '퇴계로 서행 3', '퇴계로 서행 1'], sides=(1, -1), kinds=('round', 'ginkgo'), area=PART['sev']); curbtrees(['세종대로2길'], 22, 2, ('round', 'pine'), .7, area=PART['sev']); [bush(*D(905 + i * 5, -40 + i * 2.6), .8) for i in range(6)]
 # ── 숭례문 마당과 세종대로4길 안쪽 ──
 def draw_north():
-    smalls(PART['north']); trees([(862 + i * 11, -400 + (i % 3) * 16 - i * 8) for i in range(8)] + [(930 + i * 10, -372 + (i % 2) * 14) for i in range(6)] + [(965, -470), (975, -440), (950, -450), (1010, -410), (1030, -380)], ('pine', 'round', 'pine'), .95); p = D(1000, -440); f = Fr(p[0], p[1], .3); y = YG(*p); box3('stn', f, -2, 2, -.3, .3, y - .3, y + 1.3); a, b = f(-1.8, .33, 0), f(1.8, .33, 0); sign('sl', (a[0], a[2]), (b[0], b[2]), y + .1, y + 1.2, 0)
+    smalls(PART['north']); trees([(862 + i * 11, -400 + (i % 3) * 16 - i * 8) for i in range(8)] + [(930 + i * 10, -372 + (i % 2) * 14) for i in range(6)], ('pine', 'round', 'pine'), .95);
     curbtrees(['세종대로 1', '세종대로 1-2', '세종대로 2', '소월로 1', '소월로 2'], kinds=('ginkgo', 'round'), area=PART['north']); signpost((1002, -372), 3.3, 'toegye', 4.2, 1.5)
 def draw_west():
-    smalls(PART['west']); draw_sejong_west(); draw_roadfence(); curbtrees(['세종대로 1', '세종대로 1-2', '세종대로 2', '세종대로 3', '세종대로 4', '통일로 1', '통일로 1-2', '통일로 1-3'], 19, kinds=('ginkgo', 'round'), area=PART['west'])
+    smalls(PART['west']); draw_sejong_west(); west_detail(); draw_roadfence(); curbtrees(['세종대로 1', '세종대로 1-2', '세종대로 2', '세종대로 3', '세종대로 4', '통일로 1', '통일로 1-2', '통일로 1-3'], 19, kinds=('ginkgo', 'round'), area=PART['west'])
 # ── 퇴계로 남쪽: 메트로타워 · 서울로플라자 · 시티타워 · SK남산그린 · 남대문교회 · 힐튼 공사장 ──
 def draw_toe():
     y, top = tower('mt', 80, 'f_mt', lob='stn', lobh=6, crown='#d9d3c8', par=3)
@@ -165,11 +168,12 @@ def rest():
     trees([(985, -22), (1022, -41), (1040, -50)], ('round',), .8)
 # ── 묶음 ──
 PART = dict(north=G_((780, -322), (838, -410), (919, -501), (980, -680), (1250, -680), (1200, -100), (1030, -100), (1000, -122), (950, -140), (905, -190), (868, -216), (770, -266), (700, -300)), west=G_((380, -560), (919, -540), (919, -501), (838, -410), (780, -322), (765, -262), (678, -147), (606, -80), (600, -60), (440, -60)), toe=G_((690, 138), (800, 88), (1000, -12), (1200, -110), (1200, 400), (1095, 404), (1003, 404), (1003, 480), (900, 480), (862, 345), (800, 330), (795, 215), (660, 215), (652, 180)), huam=G_((655, 455), (786, 360), (862, 345), (900, 480), (1003, 480), (1003, 404), (1200, 404), (1200, 700), (700, 700)))
+PART['gate'] = G_((940, -470), (900, -350), (930, -340), (1030, -330), (1110, -340), (1100, -560), (1140, -680), (950, -680))
 PART['cen'] = G_((380, -62), (600, -62), (640, 90), (720, 110), (655, 178), (655, 455), (700, 560), (770, 640), (780, 700), (600, 780), (400, 780)).union(G_((600, 560), (790, 560), (790, 700), (600, 700)))
-_done = PART['north'].union(PART['west']); PART['toe'] = PART['toe'].difference(_done); _done = _done.union(PART['toe']); PART['cen'] = PART['cen'].difference(_done); _done = _done.union(PART['cen']); PART['huam'] = PART['huam'].difference(_done); _done = _done.union(PART['huam']); PART['sev'] = SITE.buffer(20).difference(_done)
+PART['north'] = PART['north'].difference(PART['gate']); PART['west'] = PART['west'].difference(PART['gate']); _done = PART['north'].union(PART['west']).union(PART['gate']); PART['toe'] = PART['toe'].difference(_done); _done = _done.union(PART['toe']); PART['cen'] = PART['cen'].difference(_done); _done = _done.union(PART['cen']); PART['huam'] = PART['huam'].difference(_done); _done = _done.union(PART['huam']); PART['sev'] = SITE.buffer(20).difference(_done)
 for k in B:                                               # 건물은 한 묶음에만
     if k in NAMED: o = max(PART, key=lambda p: PART[p].intersection(B[k]).area); [PART.__setitem__(p, PART[p].union(B[k].buffer(.02)) if p == o else PART[p].difference(B[k].buffer(.02))) for p in PART]
-AT = dict(north=(930, -330), west=(600, -290), sev=(800, -60), toe=(950, 170), huam=(930, 500), cen=(570, 260)); GF = dict(north=draw_north, west=draw_west, sev=draw_sev, toe=draw_toe, huam=draw_huam, cen=draw_cen); SNAME = dict(north='숭례문 남쪽', west='세종대로 서쪽', sev='세브란스빌딩~한화생명', toe='메트로타워~SK', huam='후암로', cen='환승센터')
+AT = dict(gate=(1029, -511), north=(930, -330), west=(600, -290), sev=(800, -60), toe=(950, 170), huam=(930, 500), cen=(570, 260)); GF = dict(gate=draw_gate, north=draw_north, west=draw_west, sev=draw_sev, toe=draw_toe, huam=draw_huam, cen=draw_cen); SNAME = dict(gate='숭례문', north='숭례문 남쪽', west='세종대로 서쪽', sev='세브란스빌딩~한화생명', toe='메트로타워~SK', huam='후암로', cen='환승센터')
 ALLREG = REG
 def shift(c): ox, oz = X(c[0]), Z(c[1]); [s.__setitem__(slice(0, 5), ([(p[0] - ox, p[1], p[2] - oz) for p in s[0]], s[1], s[2], s[3], s[4])) for s in G.values()]
 SLOT = {}; CEN = {}; ALLSQ = []; _only = sys.argv[2].split(',') if len(sys.argv) > 2 else list(AT)

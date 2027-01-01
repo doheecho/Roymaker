@@ -2,9 +2,10 @@
 import numpy as np, io, json, struct
 from math import *
 from layout import *
-import btex
+import btex, signs
+btex.SG = signs.SG
 from shapely.geometry.polygon import orient
-TX = btex.tex(); PAGES, CELL = btex.atlas(); G = {}
+TX = btex.tex(); PAGES, CELL = signs.atlas(); G = {}
 lin = lambda c: tuple((v / 12.92 if v <= .04045 else ((v + .055) / 1.055) ** 2.4) for v in (int(c[i:i + 2], 16) / 255 for i in (1, 3, 5)))
 def tri(m, a, b, c, uv=None, col=None):
     n = np.cross(np.subtract(b, a), np.subtract(c, a)); l = np.linalg.norm(n)
@@ -78,7 +79,7 @@ def sign(k, w, c, y0, o=.1, W_=None, H_=None):           # 벽 w의 c(m)를 가�
     bw, bh = W_ or btex.SG[k][3], H_ or btex.SG[k][4]; q = w.P(c, o, y0); SQ.setdefault(k, []).append((q[0], y0, q[2], bw, bh, float(w.n[0]), float(w.n[1])))
     if btex.SG[k][2]: w.box('paint', c - bw / 2, c + bw / 2, 0, o - .012, y0, y0 + bh, '#6d6a67', 'frltb')
 def _tx(im, kind):
-    b = io.BytesIO(); im.save(b, 'PNG', optimize=True) if kind else im.convert('RGB').save(b, 'JPEG', quality=86); return b.getvalue(), 'image/png' if kind else 'image/jpeg'
+    b = io.BytesIO(); im.save(b, 'PNG', optimize=True) if kind else im.convert('RGB').save(b, 'JPEG', quality=93); return b.getvalue(), 'image/png' if kind else 'image/jpeg'
 def save(path, root, M=None, imgs=None):
     M = M if M is not None else G; J = dict(asset=dict(version='2.0', generator='make_sewoon'), scene=0, scenes=[dict(nodes=[0])], nodes=[dict(name=root, children=[])], meshes=[], materials=[], textures=[], images=[], samplers=[dict(magFilter=9729, minFilter=9987, wrapS=10497, wrapT=10497)], accessors=[], bufferViews=[]); B = bytearray()
     def bv(d, tg=None):
@@ -89,10 +90,13 @@ def save(path, root, M=None, imgs=None):
     for m in sorted(M):
         P, N_, U, C = [np.array(v, np.float64) for v in M[m]]; mt = dict(name=m, pbrMetallicRoughness=dict(metallicFactor=0, roughnessFactor=.88)); im = (imgs or {}).get(m) or (TX[m][0::2] if m in TX else None)
         if im: d, mi = _tx(*im); J['images'].append(dict(name=m, mimeType=mi, bufferView=bv(d))); J['textures'].append(dict(sampler=0, source=len(J['images']) - 1)); mt['pbrMetallicRoughness']['baseColorTexture'] = dict(index=len(J['textures']) - 1); im[1] == 1 and mt.update(alphaMode='MASK', alphaCutoff=.5); im[1] == 2 and mt.update(alphaMode='BLEND')
-        if m in ('pjg', 'lobby', 'elev'): mt['pbrMetallicRoughness']['roughnessFactor'] = .35
+        if m in ('win', 'glass'): mt['pbrMetallicRoughness']['roughnessFactor'] = .22
+        if m in ('alu', 'aluD', 'hotW'): mt['pbrMetallicRoughness']['roughnessFactor'] = .5
+        if m == 'shop' and im: mt.update(emissiveFactor=[.42, .42, .42], emissiveTexture=dict(index=len(J['textures']) - 1))
+        if m == 'led': mt.update(emissiveFactor=[.95, .95, .9])
         at = dict(POSITION=acc(P, 'VEC3'), NORMAL=acc(N_, 'VEC3'))
         if im: at['TEXCOORD_0'] = acc(U, 'VEC2')
-        if m in ('paint', 'leaf') : at['COLOR_0'] = acc(C, 'VEC3')
+        if m in ('paint', 'leaf') or np.abs(C - 1).max() > .01: at['COLOR_0'] = acc(C, 'VEC3')
         J['materials'].append(mt); J['meshes'].append(dict(name=m, primitives=[dict(attributes=at, material=len(J['materials']) - 1)])); J['nodes'].append(dict(name=m, mesh=len(J['meshes']) - 1)); J['nodes'][0]['children'].append(len(J['nodes']) - 1); n += len(P) // 3
     while len(B) % 4: B.append(0)
     J['buffers'] = [dict(byteLength=len(B))]; j = json.dumps(J, ensure_ascii=False).encode(); j += b' ' * (-len(j) % 4); open(path, 'wb').write(struct.pack('<III', 0x46546C67, 2, 28 + len(j) + len(B)) + struct.pack('<II', len(j), 0x4E4F534A) + j + struct.pack('<II', len(B), 0x4E4942) + bytes(B)); print(os.path.basename(path), '삼각형', n, round((28 + len(j) + len(B)) / 1e6, 2), 'MB')

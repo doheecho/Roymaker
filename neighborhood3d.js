@@ -9,8 +9,8 @@ import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
-import { TOWN_LANES } from "./town_lanes.js?v=20270312c"; // 아파트 단지·호텔·공원·남산 안 차 길
-import * as MAP_DATA from "./map_data.js?v=20270312c";
+import { TOWN_LANES } from "./town_lanes.js?v=20270313b"; // 아파트 단지·호텔·공원·남산 안 차 길
+import * as MAP_DATA from "./map_data.js?v=20270316a";
 import { RIVERS, RIVER_BANK_ABOVE, RIVER_BED_BELOW } from "./river_data.js?v=20270119a";
 import { CG_PIECES, CG_PATHS } from "./cheonggye_data.js?v=20270303d"; // 청계천 산책로·축대 위 보도·화단·길가 땅
 import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D, isElevatedRoad, roadOneway, hasBusway } from "./road_markings.js?v=20270308d";
@@ -31,8 +31,8 @@ import { createTrainSystem, TRAIN_MODEL_SCALE, metroBeyond } from "./trains.js?v
 import { buildMetroStation, buildMetroViaduct, metroConcrete, metroTunnelDepth, metroPortalSign, setMetroStationNight } from "./metro_station.js?v=20270317a";
 import { createMonorail } from "./monorail3d.js?v=20270135a"; // 🚝 대현산배수지공원 모노레일
 import { createRailCrossingSystem } from "./rail_crossings.js?v=20270308d";
-import { placeWalks } from "./glb_walks.js?v=20270308b";
-import { TOWN_HOLES, TOWN_BOXES, HANJIN_EDGE, hanjinWeight, hanjinGroundY, hanjinOuterY, hanjinInside, hanjinOutline, townEdgeHit, townFloorY, geumbukRegion } from "./hanjin_ground.js?v=20270312c"; // 행당한진타운·행당대림아파트 둘레 땅 높이
+import { placeWalks } from "./glb_walks.js?v=20270314u";
+import { TOWN_HOLES, TOWN_BOXES, HANJIN_EDGE, hanjinWeight, hanjinGroundY, hanjinOuterY, hanjinInside, hanjinOutline, townEdgeHit, townFloorY, geumbukRegion } from "./hanjin_ground.js?v=20270316a"; // 행당한진타운·행당대림아파트 둘레 땅 높이
 
 let bgHouseSystem = null;
 let cityFill = null; // 캐릭터 주변을 실제 성동구처럼 자동으로 채우는 시스템(city_fill.js)
@@ -5772,16 +5772,16 @@ const GROUND_ZONE_Y = 0.012;     // 지형 바로 위 — 도로(0.03)보다 낮
 const GROUND_ZONE_EDGE_RAW = 6;  // 삼각형 한 변이 이보다 길면 쪼갠다(지형 굴곡을 따라가게)
 // 삼각형을 변 길이가 짧아질 때까지 반씩 쪼갠다 — 공용 conformToTerrain에 맡기면 궁궐 마당처럼
 // 큰 사각형 하나가 수만 개로 불어나 첫 로딩이 멈춘다. 여기서 필요한 만큼만 나누고 높이도 직접 굽는다.
-function splitTriRaw(a, b, c, maxEdge, out) {
+function splitTriRaw(a, b, c, maxEdge, out, cap = 20000) { // cap: 삼각형 수 한도 — 넘으면 남은 조각은 크게 둔다
   const ab = Math.hypot(a[0] - b[0], a[1] - b[1]);
   const bc = Math.hypot(b[0] - c[0], b[1] - c[1]);
   const ca = Math.hypot(c[0] - a[0], c[1] - a[1]);
   const longest = Math.max(ab, bc, ca);
-  if (longest <= maxEdge || out.length > 20000) { out.push([a, b, c]); return; }
+  if (longest <= maxEdge || out.length > cap) { out.push([a, b, c]); return; }
   const mid = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
-  if (longest === ab) { const m = mid(a, b); splitTriRaw(a, m, c, maxEdge, out); splitTriRaw(m, b, c, maxEdge, out); }
-  else if (longest === bc) { const m = mid(b, c); splitTriRaw(a, m, c, maxEdge, out); splitTriRaw(a, b, m, maxEdge, out); }
-  else { const m = mid(c, a); splitTriRaw(a, b, m, maxEdge, out); splitTriRaw(m, b, c, maxEdge, out); }
+  if (longest === ab) { const m = mid(a, b); splitTriRaw(a, m, c, maxEdge, out, cap); splitTriRaw(m, b, c, maxEdge, out, cap); }
+  else if (longest === bc) { const m = mid(b, c); splitTriRaw(a, m, c, maxEdge, out, cap); splitTriRaw(a, b, m, maxEdge, out, cap); }
+  else { const m = mid(c, a); splitTriRaw(a, b, m, maxEdge, out, cap); splitTriRaw(m, b, c, maxEdge, out, cap); }
 }
 function buildGroundZones() {
   GROUND_ZONES.forEach((zone) => {
@@ -5891,9 +5891,9 @@ function buildParks() {
       const positions = [], uvs = [];
       // fine: 비탈진 공원 — 잘게 쪼개 지형 높이를 직접 굽는다(크게 두면 볼록한 땅이 잔디를 뚫고 나온다)
       let fine = null;
-      if (park.fine) { fine = []; tris.forEach(([ia, ib, ic]) => splitTriRaw(raw[ia], raw[ic], raw[ib], 2.2, fine)); }
+      if (park.fine) { fine = []; tris.forEach(([ia, ib, ic]) => splitTriRaw(raw[ia], raw[ic], raw[ib], park.fine === true ? 2.2 : park.fine, fine, 60000)); }
       if (fine) fine.forEach((t) => t.forEach(([x, z]) => {
-        positions.push(x * WORLD_SCALE, getTerrainY(x * WORLD_SCALE, z * WORLD_SCALE) + 0.05, z * WORLD_SCALE);
+        positions.push(x * WORLD_SCALE, getTerrainY(x * WORLD_SCALE, z * WORLD_SCALE) + (park.fine === true ? 0.05 : 0.03), z * WORLD_SCALE);
         uvs.push(x / TILE_RAW, z / TILE_RAW);
       }));
       else tris.forEach(([ia, ib, ic]) => {
@@ -17113,6 +17113,8 @@ const FENCE_COLLIDERS = FENCES.filter((f) => f.a && f.b).map((f) => {
     fortress,
   };
 });
+// 섬진강민물장어(377)는 유리 안쪽이 실제로 비어 있다 — 화단 나무를 딛고 창을 지나 들어가지 않게 창 안쪽과 현관 둘레에 선을 긋는다(tools/make_seomjingang)
+for (const [x1, z1, x2, z2] of [[-7063.07,-9275.71,-7073.47,-9259.87],[-7073.47,-9259.87,-7072.11,-9258.97],[-7072.11,-9258.97,-7073.67,-9256.59],[-7073.67,-9256.59,-7075.04,-9257.49],[-7075.04,-9257.49,-7080.2,-9249.64]]) FENCE_COLLIDERS.push({ x1: x1 * WORLD_SCALE, z1: z1 * WORLD_SCALE, x2: x2 * WORLD_SCALE, z2: z2 * WORLD_SCALE, r: FENCE_COLLIDE_R, fortress: false });
 // 높이가 적힌 난간(모노레일 계단)은 발이 그 바닥 언저리에 있을 때만 막는다
 function fenceOffLevel(f) {
   if (f.y1 === undefined || !character) return false;

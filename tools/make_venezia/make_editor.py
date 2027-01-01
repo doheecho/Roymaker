@@ -7,7 +7,7 @@ def rep(s, L):
     for a, b in L:
         assert a in s, a[:60]; s = s.replace(a, b)
     return s
-P = [['ctx/%s.glb' % k, 0, 0, 0] for k in ("land", "mall", "towers")]
+P = [['ctx/%s.glb' % k, 0, 0, 0] for k in ("land", "mall", "t101", "t102", "t103", "t104", "t105", "t106")]
 js = rep(rd(E + '/editor.js'), [('"cheonggye-shop-signs"', '"venezia-shop-signs"'), ('place_청계벽산상가.glb', 'place_베네치아간판.glb'),
     ('const shopView = (n) => {', 'const shopView = (n) => { { const l = Object.values(SLOTS).filter((s) => s.shop === n && !s.name.startsWith("빈 자리")).flatMap((s) => s.at.map((a) => [s.w, a])).sort((a, b) => b[0] - a[0])[0]; return look(l[1], Math.max(16, l[0] * 2.4)); }'),
     ('const s = SLOTS[k], st = state[k], a = s.at[i] || s.at[0];', 'const s = SLOTS[k], st = state[k], a = s.at[i] || s.at[0]; $("#sizev").textContent = Math.round((st?.size || 1) * 100) + "%";'),

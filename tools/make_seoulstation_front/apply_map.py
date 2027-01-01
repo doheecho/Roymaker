@@ -3,7 +3,7 @@ import gzip
 from ground import *
 from shapely.ops import unary_union
 from scipy.ndimage import minimum_filter
-ID0 = 3960; TAG = '// [서울역앞]'; VER = '20270308d'
+ID0 = 3960; TAG = '// [서울역앞]'; VER = '20270316a'
 def cm(A): D_ = np.round(A * 100).astype(np.int32); D_ = np.hstack([D_[:, :1], np.diff(D_, axis=1)]); return base64.b64encode(gzip.compress(D_.astype('<i2').tobytes(), 9, mtime=0)).decode()
 bits = lambda B: base64.b64encode(gzip.compress(np.packbits(B.astype(np.uint8).ravel()).tobytes(), 9, mtime=0)).decode()
 bx = SITE.bounds; Q_ = 1.4; T0, S0, Tn, Sn = floor(X(bx[0])) - 2, floor(Z(bx[1])) - 2, ceil(X(bx[2])) + 2, ceil(Z(bx[3])) + 2; C2, R2 = int((Tn - T0) / Q_) + 1, int((Sn - S0) / Q_) + 1
@@ -20,7 +20,7 @@ p, n, r = curb('세종대로 3', .5, 1); STOPS[1416] = (p + n * r.w / r.lanes * 
 STOPS[1492] = (np.array(D(657.5, 330)), -90, None, 'flat')
 for i, q, rot in ((1412, (556.9, 309), 90), (1413, (611.2, 256), -90), (1414, (585.4, 252), -90), (1415, (586.4, 309), -90)): STOPS[i] = (np.array(D(*q)), rot, MID, 'isl')
 WALLS = [[(1180 + px / 2.129, 1230 + py / 2.129) for px, py in ((292, 366), (300, 428), (338, 478), (420, 525), (500, 560), (600, 602), (680, 657), (760, 720), (830, 770), (900, 774), (1025, 742))]]      # 위성 캡처(폭 1736) 좌표
-WR = [[(.7490626 * x + .0194041 * y - 7520.68, -.018757 * x + .7482645 * y - 1180.01) for x, y in W] for W in WALLS] + [D_((1062, -460), (1068, -438), (1076, -414))]
+WR = [[(.7490626 * x + .0194041 * y - 7520.68, -.018757 * x + .7482645 * y - 1180.01) for x, y in W] for W in WALLS]
 # 블록 둘레 빈 땅: 게임의 자동 낮은 건물로 채운다
 FILL = [('동자동', 3, 7, [(800, 662), (940, 674), (1090, 690), (1130, 760), (1000, 790), (780, 790), (775, 682)]), ('회현동', 3, 6, [(1135, -20), (1220, -88), (1290, -60), (1330, 135), (1195, 160), (1152, 60)]), ('남대문시장', 3, 7, [(1050, -560), (1230, -560), (1225, -150), (1135, -110), (1102, -200), (1062, -340)]), ('후암동', 3, 5, [(1140, 400), (1200, 378), (1330, 480), (1330, 640), (1145, 640)])]
 if __name__ == '__main__':
@@ -59,7 +59,7 @@ if __name__ == '__main__':
         return l
     edit('ROAD_SEGMENTS', old, rd); print('지운 예전 길', hit[0], '/', len(OK_))
     C_ = json.load(open(os.path.join(HERE, 'centers.json'))); N = 'noLabel: true, '
-    pl = lambda i, name, g, ty, x, z, ex='', y=None: f'  {{ id: {i}, name: "{name}", floors: 1, type: "{ty}", x: {x:g}, z: {z:g}, y: {round(0 - lowat(x, z), 2) if y is None else y:g}, {ex}model: "models/place_서울역앞_{g}.glb", rotationDeg: 0, scaleRatio: {S}, terrain: "baked" }}, {TAG}'
+    pl = lambda i, name, g, ty, x, z, ex='', y=None: f'  {{ id: {i}, name: "{name}", floors: 1, type: "{ty}", x: {x:g}, z: {z:g}, y: {round(0 - lowat(x, z), 2) if y is None else y:g}, {ex}model: "models/place_서울역앞_{g}.glb", rotationDeg: 0, scaleRatio: {S}, terrain: "baked", ver: "d1" }}, {TAG}'
     add = [pl(ID0, '서울역버스환승센터', '환승센터', '기타', *C_['cen'], N), f'  {{ id: {ID0 + 1}, name: "서울로7017", floors: 1, type: "기타", x: -7010, z: -328, noBox: true }}, {TAG}', pl(ID0 + 2, '세브란스빌딩 블록', '세브란스그랜드센트럴', '사무실', *C_['sev'], N), pl(ID0 + 3, '숭례문 남쪽 블록', '숭례문남쪽', '상가', *C_['north'], N), pl(ID0 + 4, '세종대로 서쪽 상가', '세종대로서쪽', '상가', *C_['west'], N), pl(ID0 + 5, '메트로타워 블록', '메트로타워남산', '사무실', *C_['toe'], N), pl(ID0 + 6, '후암로 블록', '후암로', '사무실', *C_['huam'], N), pl(ID0 + 7, '서울역 앞 간판', '간판', '기타', *C_['cen'], N)]
     LB = dict(sev='세브란스빌딩', shn='신한라이프', mrz='메리츠 강북타워', sjm='서중물류', hjt='한진택배', gs='에너지플러스 서울로', manu='호텔마누', gcp='그랜드센트럴', hw='한화생명빌딩', mt='메트로타워', ct='서울시티타워', sk='SK남산그린빌딩', ch='남대문교회', fi='한국재정정보원', lg='LG서울역빌딩', tt='T타워', tp='남산트라팰리스', cj='CJ그룹')
     for j, (k, nm) in enumerate(LB.items()): c = B[k].representative_point(); add.append(f'  {{ id: {ID0 + 10 + j}, name: "{nm}", floors: 1, type: "{"숙박" if k == "manu" else "교회" if k == "ch" else "사무실"}", x: {r1(c.x)}, z: {r1(c.y)}, noBox: true }}, {TAG}')
@@ -73,7 +73,7 @@ if __name__ == '__main__':
             raise SystemExit('번호 겹침 ' + l[:90])
         if i == 767:                                     # 서울스퀘어·남대문경찰서(주인 GLB): 실제 자리·크기로
             x, z = SQXZ; l = l.replace('"새 건물"', '"서울스퀘어"').replace('type: "아파트"', 'type: "사무실"'); [l := setk(l, k, v) for k, v in (('x', x), ('z', z), ('scaleRatio', 1.5), ('y', round(SQY - lowat(x, z), 2)))]; return l if 'terrain:' in l else re.sub(r' *\},', ', rotationDeg: 0, terrain: "baked" },', l, count=1)
-        if i == 538: x, z = [float(v) for v in re.search(r' x: ([-\d.]+), z: ([-\d.]+)', l).groups()]; l = setk(l, 'y', round(float(OUT(x, z)[0]) - lowat(x, z), 2)); return l
+        if i == 538: x, z = C_['gate']; return f'  {{ id: 538, name: "숭례문", floors: 15, type: "기타", x: {x:g}, z: {z:g}, y: {round(0 - lowat(x, z), 2):g}, model: "models/place_서울역앞_숭례문.glb", rotationDeg: 0, scaleRatio: {S}, terrain: "baked", ver: "d1" }},'      # 새로 만든 숭례문(예전 것은 models/place_숭례문.glb)
         if i in STOPS:
             (x, z), rot, mdl, kind = STOPS[i]; l = setk(setk(setk(l, 'x', r1(x)), 'z', r1(z)), 'rotationDeg', rot)
             if mdl: l = re.sub(r'model: "[^"]+"', f'model: "{mdl}"', l)
