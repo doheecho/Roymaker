@@ -3897,7 +3897,7 @@
  },
  "models/place_베네치아간판.glb": {
   "file": "img/skyview/place_베네치아간판.webp",
-  "hash": "1e214ebbad",
+  "hash": "c7d59525bb",
   "minX": -154.241,
   "minZ": -79.732,
   "width": 318.457,
@@ -3905,7 +3905,7 @@
  },
  "models/place_베네치아땅.glb": {
   "file": "img/skyview/place_베네치아땅.webp",
-  "hash": "508691c189",
+  "hash": "fc1fcdfcd9",
   "minX": -177.222,
   "minZ": -90.2,
   "width": 346.81,
@@ -3913,7 +3913,7 @@
  },
  "models/place_베네치아메가몰.glb": {
   "file": "img/skyview/place_베네치아메가몰.webp",
-  "hash": "d7689f598b",
+  "hash": "de5e798d0c",
   "minX": -146.364,
   "minZ": -23.561,
   "width": 318.477,
@@ -8017,7 +8017,7 @@
  },
  "models/place_황학롯데캐슬101.glb": {
   "file": "img/skyview/place_황학롯데캐슬101.webp",
-  "hash": "5949e4fe99",
+  "hash": "67fc3b6a09",
   "minX": -33.673,
   "minZ": -35.249,
   "width": 60.841,
@@ -8025,7 +8025,7 @@
  },
  "models/place_황학롯데캐슬102.glb": {
   "file": "img/skyview/place_황학롯데캐슬102.webp",
-  "hash": "bac960f306",
+  "hash": "9febcf486f",
   "minX": -32.353,
   "minZ": -34.056,
   "width": 55.583,
@@ -8033,7 +8033,7 @@
  },
  "models/place_황학롯데캐슬103.glb": {
   "file": "img/skyview/place_황학롯데캐슬103.webp",
-  "hash": "917c94b7eb",
+  "hash": "76a8c344c2",
   "minX": -28.892,
   "minZ": -30.894,
   "width": 57.75,
@@ -8041,7 +8041,7 @@
  },
  "models/place_황학롯데캐슬104.glb": {
   "file": "img/skyview/place_황학롯데캐슬104.webp",
-  "hash": "85192bf40e",
+  "hash": "83c20a4ed6",
   "minX": -28.897,
   "minZ": -30.903,
   "width": 57.75,
@@ -8049,7 +8049,7 @@
  },
  "models/place_황학롯데캐슬105.glb": {
   "file": "img/skyview/place_황학롯데캐슬105.webp",
-  "hash": "e59b9c557f",
+  "hash": "ea97dbbedd",
   "minX": -28.893,
   "minZ": -30.899,
   "width": 57.75,
@@ -8057,7 +8057,7 @@
  },
  "models/place_황학롯데캐슬106.glb": {
   "file": "img/skyview/place_황학롯데캐슬106.webp",
-  "hash": "738932f6a8",
+  "hash": "0ccaca00ba",
   "minX": -19.494,
   "minZ": -14.795,
   "width": 39.083,
