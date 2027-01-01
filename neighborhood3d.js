@@ -2101,7 +2101,7 @@ function mpFree(pl) { // 비어 있는 줄: 문마다 양옆 두 줄, 줄마다 
   const used = new Set(mp.list.map((n) => n.slot)), out = [];
   pl.doorS.forEach((c, i) => { for (const k of [-1, 1]) for (let j = 0; j < 2; j++) { const key = `${i}|${k}|${j}`; if (!used.has(key) && (j === 0 || used.has(`${i}|${k}|0`))) out.push({ key, s: c + k * 1.95, q: pl.q0 + 2.75 + j * 1.35, door: c }); } });
   const me = (character.position.x / WORLD_SCALE - pl.cx) * pl.dirs(0).u[0] + (character.position.z / WORLD_SCALE - pl.cz) * pl.dirs(0).u[2];
-  return out.filter((o) => Math.abs(o.s - me) < 46).sort(() => Math.random() - 0.5);
+  return out.filter((o) => Math.abs(o.s - me) < 46 && Math.abs(o.s - me) > 3.2).sort(() => Math.random() - 0.5);
 }
 function mpTake(pl, n) { const f = mpFree(pl)[0]; n.slot = f?.key || null; n.door = f?.door; return f; }
 function mpPut(pl, n, s, q) { n.s = s; n.q = q; n.path = []; n.state = "wait"; }
