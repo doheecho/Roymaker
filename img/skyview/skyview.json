@@ -1319,6 +1319,70 @@
   "width": 59.833,
   "depth": 59.667
  },
+ "models/place_강동역앞_1번출구.glb": {
+  "file": "img/skyview/place_강동역앞_1번출구.webp",
+  "hash": "7a03ab8345",
+  "minX": -6.798,
+  "minZ": -9.309,
+  "width": 31.667,
+  "depth": 22.25
+ },
+ "models/place_강동역앞_길가.glb": {
+  "file": "img/skyview/place_강동역앞_길가.webp",
+  "hash": "10302896f3",
+  "minX": -71.967,
+  "minZ": -78.584,
+  "width": 137.202,
+  "depth": 195.494
+ },
+ "models/place_강동역앞_땅.glb": {
+  "file": "img/skyview/place_강동역앞_땅.webp",
+  "hash": "fbeacd3046",
+  "minX": -111.125,
+  "minZ": -120.267,
+  "width": 200.866,
+  "depth": 234.803
+ },
+ "models/place_강동역앞_숲.glb": {
+  "file": "img/skyview/place_강동역앞_숲.webp",
+  "hash": "f607fa42a0",
+  "minX": -107.252,
+  "minZ": -117.43,
+  "width": 195.497,
+  "depth": 182.769
+ },
+ "models/place_강동역앞_이스트센트럴타워.glb": {
+  "file": "img/skyview/place_강동역앞_이스트센트럴타워.webp",
+  "hash": "1389bd390d",
+  "minX": -19.371,
+  "minZ": 37.759,
+  "width": 67.136,
+  "depth": 65.39
+ },
+ "models/place_강동팰리스101동.glb": {
+  "file": "img/skyview/place_강동팰리스101동.webp",
+  "hash": "bc4cb5136f",
+  "minX": -79.872,
+  "minZ": -36.372,
+  "width": 52.75,
+  "depth": 52.75
+ },
+ "models/place_강동팰리스102동.glb": {
+  "file": "img/skyview/place_강동팰리스102동.webp",
+  "hash": "9e00086067",
+  "minX": -54.205,
+  "minZ": -101.872,
+  "width": 52.75,
+  "depth": 52.75
+ },
+ "models/place_강동팰리스103동.glb": {
+  "file": "img/skyview/place_강동팰리스103동.webp",
+  "hash": "a83ff90a37",
+  "minX": 22.461,
+  "minZ": -41.039,
+  "width": 52.75,
+  "depth": 52.75
+ },
  "models/place_경복궁_강녕전.glb": {
   "file": "img/skyview/place_경복궁_강녕전.webp",
   "hash": "701007c179",
@@ -9302,6 +9366,14 @@
   "minZ": -11.934,
   "width": 29,
   "depth": 24.833
+ },
+ "models/place_힐탑프라자.glb": {
+  "file": "img/skyview/place_힐탑프라자.webp",
+  "hash": "fd1da02595",
+  "minX": -87.498,
+  "minZ": 50.697,
+  "width": 54.5,
+  "depth": 33
  },
  "models/plcae_경복궁_사정문.glb": {
   "file": "img/skyview/plcae_경복궁_사정문.webp",
