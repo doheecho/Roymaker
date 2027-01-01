@@ -1,0 +1,16 @@
+# 서울숲푸르지오 1·2차 + 달맞이근린공원 (동 31개·단지 땅 2개·단지 상가·공원·간판)
+
+- `px.py` 카카오 지도 px → raw, `layout.py` 길·블록·동 자리(DONG)·공원 산책로, `natural.json` = 만들기 전 지형
+- `ground.py` 단지 안 높이(1차 T1 상가 쪽에서 113동까지 약 20m 오름, 2차 동쪽 덱 PE·서쪽 덱 T2·공원 쪽 T3)와 옹벽·계단
+- `tower.py` 동 GLB, `build.py` 단지 땅·상가·공원·간판 GLB(`shop_slots.json` = 간판 자리), `btex.py` 무늬와 간판 글자
+- `apply_map.py` 땅 높이 자료와 도로·장소·공원·나무를 게임에 넣는다(다시 돌려도 된다)
+
+```
+export NODE_DIR=node_modules가 있는 폴더
+python3 tower.py /tmp/out; python3 build.py /tmp/out
+./pack_all.sh /tmp/out signs     # 간판에 로고를 넣은 뒤에는 signs를 빼고 돌린다
+python3 apply_map.py 20270305a
+NODE_MODULES=$NODE_DIR/node_modules python3 make_editor.py /tmp/out   # sforest_sign_editor.html
+```
+장소 3800~3803·3811~3829·3831~3842, 공원 15·3805, 도로 꼬리표 `// [서숲푸]`.
+층수·옹벽 높이·가게 순서는 지도·항공사진·장소 사진으로 어림한 값이 섞여 있다(113~116·111·112동 4층, 212동 12층은 그림자로 본 값).
