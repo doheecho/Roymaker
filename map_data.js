@@ -2392,6 +2392,10 @@ export const PLACES = [
   { id: 3788, name: "대현산체육관", floors: 2, type: "체육관", x: 829.8, z: 53.7, y: -42.25, model: "models/place_대현산체육관.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [대현산]
   { id: 3789, name: "대현산 공영주차장", floors: 3, type: "주차장", x: 891, z: 182.6, y: -40.27, model: "models/place_대현산공영주차장.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [대현산]
   { id: 3790, name: "대현산 숲속책쉼터", floors: 1, type: "도서관", x: 661.2, z: 264.8, y: -38.78, model: "models/place_대현산숲속책쉼터.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [대현산]
+  { id: 3800, name: "베네치아메가몰 땅", floors: 1, type: "기타", x: -400, z: -2810, y: 41.1, noLabel: true, model: "models/place_베네치아땅.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [베네치아]
+  { id: 3801, name: "베네치아메가몰", floors: 5, type: "상가", x: -412.3, z: -2880.8, y: 41.1, model: "models/place_베네치아메가몰.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [베네치아]
+  { id: 3802, name: "롯데캐슬 베네치아", floors: 33, type: "아파트", x: -294.7, z: -2838.3, y: 41.1, model: "models/place_황학롯데캐슬베네치아.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [베네치아]
+  { id: 3803, name: "베네치아메가몰 간판", floors: 1, type: "기타", x: -400, z: -2810, y: 41.1, noLabel: true, model: "models/place_베네치아간판.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [베네치아]
 ];
 
 // 2026-11-21 갱신: 금호파크힐스 단지 주변(위 네 상수로 폭을 정하던 구간 중 old raw 기준
@@ -4394,7 +4398,6 @@ export const ROAD_SEGMENTS = [
   { a: [-514.3, -2928.7], b: [-415.9, -2955.9], width: 14, curve: [-465.5, -2947.1], sidewalk: 5.6, oneway: 1, lanes: 3, bikeLane: "L" },
   { a: [-415.9, -2955.9], b: [-316.2, -2963.3], width: 14, curve: [-365.9, -2963.7], sidewalk: 5.6, oneway: 1, lanes: 3, bikeLane: "L" },
   { a: [-316.2, -2963.3], b: [-215.5, -2951.2], width: 14, curve: [-266.1, -2961.3], sidewalk: 5.6, oneway: 1, lanes: 3, bikeLane: "L" },
-  { a: [-215.5, -2951.2], b: [-118.7, -2923.7], width: 14, curve: [-167.1, -2942.5], sidewalk: 5.6, oneway: 1, lanes: 3, bikeLane: "L" },
   { a: [-118.7, -2923.7], b: [-17.3, -2882.5], width: 14, curve: [-67.2, -2902.2], sidewalk: 5.6, oneway: 1, lanes: 3, bikeLane: "L" },
   { a: [-17.3, -2882.5], b: [91.9, -2839.3], width: 14, curve: [36, -2859], sidewalk: 5.6, oneway: 1, lanes: 3, bikeLane: "L" },
   { a: [91.9, -2839.3], b: [198.4, -2801.2], width: 14, curve: [144.7, -2821.4], sidewalk: 5.6, oneway: 1, lanes: 3, bikeLane: "L" },
@@ -13578,7 +13581,6 @@ export const ROAD_SEGMENTS = [
   { a: [-637.6, -2400.4], b: [-805, -2388.1], width: 25, curve: [-730.5, -2397.3], sidewalk: 5, lanes: 6 },
   { a: [-878.1, -2376.7], b: [-1137.9, -2337.9], width: 25, sidewalk: 5, lanes: 6 },
   { a: [-82.7, -1846.1], b: [220.6, -1828.5], width: 25, sidewalk: 15, lanes: 6 },
-  { a: [-98.4, -2318], b: [-117.4, -2884.8], width: 25, sidewalk: 10, lanes: 6 },
   { a: [1408.9, -1809], b: [1388, -1658.6], width: 10, sidewalk: 5 },
   { a: [1388, -1658.6], b: [1373.1, -1551.9], width: 10, sidewalk: 5 },
   { a: [1408.9, -1809], b: [1558.4, -1787], width: 15, sidewalk: 5 },
@@ -14897,6 +14899,58 @@ export const ROAD_SEGMENTS = [
   { a: [280.2, 706], b: [305.7, 719.3], width: 9, curve: [289.4, 714.3], sidewalk: 1.8, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [래미안] 독서당로51길 북쪽
   { a: [305.7, 719.3], b: [333, 724.8], width: 9, curve: [317.5, 722.9], sidewalk: 1.8, lanes: 2, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [래미안] 독서당로51길 북쪽
   { a: [630.5, 993.5], b: [599.5, 941.5], width: 7, curve: [614.7, 954.2], sidewalk: 1.6, lanes: 1, oneway: 1, swStyle: "twotone", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [래미안] 55길 고가 밑 차로
+  { a: [-695.7, -2825.8], b: [-676.3, -2798.8], width: 18, curve: [-683.2, -2810.3], sidewalk: 4.5, lanes: 4, crosswalkB: false, signalB: false }, // [베네치아] 마장로9길
+  { a: [-676.3, -2798.8], b: [-649.2, -2750.4], width: 18, curve: [-669.4, -2787.2], sidewalk: 4.5, lanes: 4, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [베네치아] 마장로9길
+  { a: [-649.2, -2750.4], b: [-642.8, -2727.8], width: 18, sidewalk: 4.5, lanes: 4, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [베네치아] 마장로9길
+  { a: [-642.8, -2727.8], b: [-637.8, -2687.9], width: 18, curve: [-639.1, -2702.5], sidewalk: 4.5, lanes: 4, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [베네치아] 마장로9길
+  { a: [-637.8, -2687.9], b: [-634.3, -2641.3], width: 18, curve: [-636.4, -2673.3], sidewalk: 4.5, lanes: 4, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [베네치아] 마장로9길
+  { a: [-649.2, -2750.4], b: [-618.7, -2755.4], width: 9, curve: [-630, -2753.9], sidewalk: 1.6, lanes: 2, noLamp: true, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [베네치아] 롯데캐슬 윗길
+  { a: [-618.7, -2755.4], b: [-595.3, -2746.9], width: 9, curve: [-607.4, -2756.8], sidewalk: 1.6, lanes: 2, noLamp: true, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [베네치아] 롯데캐슬 윗길
+  { a: [-595.3, -2746.9], b: [-570.7, -2742.9], width: 9, curve: [-583.2, -2737.1], sidewalk: 1.6, lanes: 2, noLamp: true, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [베네치아] 롯데캐슬 윗길
+  { a: [-570.7, -2742.9], b: [-545.2, -2758.2], width: 9, curve: [-558.2, -2748.8], sidewalk: 1.6, lanes: 2, noLamp: true, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [베네치아] 롯데캐슬 윗길
+  { a: [-545.2, -2758.2], b: [-525.2, -2771.2], width: 9, curve: [-532.1, -2767.5], sidewalk: 1.6, lanes: 2, noLamp: true, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [베네치아] 롯데캐슬 윗길
+  { a: [-525.2, -2771.2], b: [-504.9, -2772.8], width: 9, curve: [-518.2, -2774.9], sidewalk: 1.6, lanes: 2, noLamp: true, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [베네치아] 롯데캐슬 윗길
+  { a: [-504.9, -2772.8], b: [-477.6, -2766.9], width: 9, curve: [-491.6, -2770.7], sidewalk: 1.6, lanes: 2, noLamp: true, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [베네치아] 롯데캐슬 윗길
+  { a: [-477.6, -2766.9], b: [-451, -2761.9], width: 9, curve: [-463.7, -2763.2], sidewalk: 1.6, lanes: 2, noLamp: true, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [베네치아] 롯데캐슬 윗길
+  { a: [-451, -2761.9], b: [-423.8, -2754.3], width: 9, curve: [-438.4, -2760.6], sidewalk: 1.6, lanes: 2, noLamp: true, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [베네치아] 롯데캐슬 윗길
+  { a: [-423.8, -2754.3], b: [-395.8, -2742.1], width: 9, curve: [-409.1, -2748], sidewalk: 1.6, lanes: 2, noLamp: true, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [베네치아] 롯데캐슬 윗길
+  { a: [-395.8, -2742.1], b: [-370.6, -2730.2], width: 9, curve: [-382.5, -2736.1], sidewalk: 1.6, lanes: 2, noLamp: true, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [베네치아] 롯데캐슬 윗길
+  { a: [-370.6, -2730.2], b: [-348, -2722.8], width: 9, curve: [-358.6, -2724.4], sidewalk: 1.6, lanes: 2, noLamp: true, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [베네치아] 롯데캐슬 윗길
+  { a: [-348, -2722.8], b: [-328, -2732.9], width: 9, curve: [-337.3, -2721.2], sidewalk: 1.6, lanes: 2, noLamp: true, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [베네치아] 롯데캐슬 윗길
+  { a: [-328, -2732.9], b: [-302.7, -2760.6], width: 9, curve: [-318.7, -2744.6], sidewalk: 1.6, lanes: 2, noLamp: true, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [베네치아] 롯데캐슬 윗길
+  { a: [-302.7, -2760.6], b: [-260.1, -2764.9], width: 9, curve: [-289.4, -2764.3], sidewalk: 1.6, lanes: 2, noLamp: true, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [베네치아] 롯데캐슬 윗길
+  { a: [-260.1, -2764.9], b: [-204.2, -2766.1], width: 9, curve: [-230.8, -2765.6], sidewalk: 1.6, lanes: 2, noLamp: true, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [베네치아] 롯데캐슬 윗길
+  { a: [-204.2, -2766.1], b: [-162.9, -2767.1], width: 9, curve: [-177.6, -2766.7], sidewalk: 1.6, lanes: 2, noLamp: true, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [베네치아] 롯데캐슬 윗길
+  { a: [-162.9, -2767.1], b: [-113.5, -2769.5], width: 9, curve: [-148.3, -2767.5], sidewalk: 1.6, lanes: 2, noLamp: true, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [베네치아] 롯데캐슬 윗길
+  { a: [-302.7, -2760.6], b: [-297.9, -2746.2], width: 9, sidewalk: 2, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [베네치아] 난계로23길
+  { a: [-297.9, -2746.2], b: [-224.2, -2747.7], width: 9, curve: [-257.5, -2747.8], sidewalk: 2, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [베네치아] 난계로23길
+  { a: [-224.2, -2747.7], b: [-168.3, -2746.8], width: 9, curve: [-190.9, -2747.5], sidewalk: 2, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [베네치아] 난계로23길
+  { a: [-168.3, -2746.8], b: [-112.6, -2741.6], width: 9, curve: [-145.7, -2746.2], sidewalk: 2, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [베네치아] 난계로23길
+  { a: [-642.8, -2727.8], b: [-612.7, -2734.2], width: 8, curve: [-622, -2733.4], sidewalk: 1.5, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [베네치아] 난계로21길
+  { a: [-612.7, -2734.2], b: [-594.1, -2725.7], width: 8, curve: [-603.4, -2735], sidewalk: 1.5, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [베네치아] 난계로21길
+  { a: [-594.1, -2725.7], b: [-573.3, -2718.8], width: 8, curve: [-584.8, -2716.4], sidewalk: 1.5, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [베네치아] 난계로21길
+  { a: [-573.3, -2718.8], b: [-553.1, -2727.8], width: 8, curve: [-561.9, -2721.2], sidewalk: 1.5, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [베네치아] 난계로21길
+  { a: [-553.1, -2727.8], b: [-529.1, -2747], width: 8, curve: [-544.3, -2734.5], sidewalk: 1.5, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [베네치아] 난계로21길
+  { a: [-529.1, -2747], b: [-502, -2752.6], width: 8, curve: [-514, -2759.5], sidewalk: 1.5, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [베네치아] 난계로21길
+  { a: [-502, -2752.6], b: [-475.1, -2736.3], width: 8, curve: [-490, -2745.7], sidewalk: 1.5, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [베네치아] 난계로21길
+  { a: [-475.1, -2736.3], b: [-453.3, -2738.4], width: 8, curve: [-460.2, -2727], sidewalk: 1.5, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [베네치아] 난계로21길
+  { a: [-453.3, -2738.4], b: [-430.4, -2741.4], width: 8, curve: [-446.4, -2749.9], sidewalk: 1.5, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [베네치아] 난계로21길
+  { a: [-430.4, -2741.4], b: [-397.2, -2723.9], width: 8, curve: [-414.5, -2732.9], sidewalk: 1.5, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [베네치아] 난계로21길
+  { a: [-397.2, -2723.9], b: [-363.9, -2709.2], width: 8, curve: [-379.9, -2714.8], sidewalk: 1.5, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [베네치아] 난계로21길
+  { a: [-363.9, -2709.2], b: [-337, -2700.4], width: 8, curve: [-347.9, -2703.6], sidewalk: 1.5, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [베네치아] 난계로21길
+  { a: [-337, -2700.4], b: [-318.4, -2714.8], width: 8, curve: [-326.1, -2697.2], sidewalk: 1.5, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [베네치아] 난계로21길
+  { a: [-318.4, -2714.8], b: [-297.9, -2746.2], width: 8, curve: [-310.7, -2732.3], sidewalk: 1.5, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [베네치아] 난계로21길
+  { a: [-171, -2941.1], b: [-154.4, -2921], width: 6.5, curve: [-161.1, -2928.2], sidewalk: 1.5, lanes: 1, oneway: 1, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [베네치아] 청계천로 오른쪽 길
+  { a: [-154.4, -2921], b: [-142.8, -2905.3], width: 6.5, curve: [-147.8, -2913.8], sidewalk: 1.5, lanes: 1, oneway: 1, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [베네치아] 청계천로 오른쪽 길
+  { a: [-142.8, -2905.3], b: [-133.7, -2882.2], width: 6.5, curve: [-137.7, -2896.8], sidewalk: 1.5, lanes: 1, oneway: 1, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [베네치아] 청계천로 오른쪽 길
+  { a: [-133.7, -2882.2], b: [-126.2, -2854.2], width: 6.5, curve: [-129.7, -2867.5], sidewalk: 1.5, lanes: 1, oneway: 1, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [베네치아] 청계천로 오른쪽 길
+  { a: [-126.2, -2854.2], b: [-115.4, -2826], width: 6.5, curve: [-122.8, -2840.9], sidewalk: 1.5, lanes: 1, oneway: 1, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [베네치아] 청계천로 오른쪽 길
+  { a: [-115.4, -2826], b: [-117.4, -2884.8], width: 25, sidewalk: 10, lanes: 6, crosswalkA: false, signalA: false }, // [베네치아] 난계로
+  { a: [-113.5, -2769.5], b: [-115.4, -2826], width: 25, sidewalk: 10, lanes: 6, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [베네치아] 난계로
+  { a: [-112.6, -2741.6], b: [-113.5, -2769.5], width: 25, sidewalk: 10, lanes: 6, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [베네치아] 난계로
+  { a: [-98.4, -2318], b: [-112.6, -2741.6], width: 25, sidewalk: 10, lanes: 6, crosswalkB: false, signalB: false }, // [베네치아] 난계로
+  { a: [-215.5, -2951.2], b: [-171, -2941.1], width: 14, curve: [-193.2, -2947.2], sidewalk: 5.6, oneway: 1, lanes: 3, bikeLane: "L", crosswalkB: false, signalB: false }, // [베네치아] 청계천로
+  { a: [-171, -2941.1], b: [-118.7, -2923.7], width: 14, curve: [-144.8, -2933.9], sidewalk: 5.6, oneway: 1, lanes: 3, bikeLane: "L", crosswalkA: false, signalA: false }, // [베네치아] 청계천로
 ];
 
 // ── 가로수(TREES) ──
@@ -16855,6 +16909,9 @@ export const FILL_ZONES = [
   { name: "무학봉 공원", style: "empty", pts: [[25.3, -1434.6], [11, -1449.8], [2.6, -1450.6], [9, -1418.8], [23.4, -1369.5], [73, -1369], [73.1, -1322.3], [95.6, -1316.9], [109.6, -1326.6], [123.6, -1333.3], [139.1, -1337.9], [161.7, -1342.3], [181.5, -1350.2], [197.2, -1353.9], [241.3, -1357.1], [343.2, -1357.7], [363.5, -1359.6], [387.1, -1363.8], [407.3, -1431], [411.5, -1456.9], [410.6, -1457.8], [310.6, -1469.8], [227.1, -1482], [209.6, -1495.4], [198.8, -1509.1], [188.4, -1510.4], [128.1, -1476.4], [95.2, -1460.1], [65.4, -1457.3], [44.7, -1439.3]] }, // [무학봉]
   { name: "무학봉 공원", style: "empty", pts: [[143, -1088], [141.8, -1086.6], [149.3, -1078.4], [169.1, -1063.4], [190, -1052.1], [234.5, -1032.1], [250.9, -1026.4], [252.8, -1029], [246.7, -1034.2], [247, -1040.4], [251.7, -1043.5], [259.3, -1041.9], [252.4, -1048.5], [252.2, -1059.4], [247, -1060], [245, -1068.3], [251.3, -1087.5], [251, -1113.9], [178.2, -1113.2], [175.7, -1077], [166.2, -1079.6], [163.4, -1078], [158, -1082]] }, // [무학봉]
   { name: "대현산 공원", style: "empty", pts: [[421.6, 5.3], [420.8, 6.5], [426, 18.5], [428.6, 31.9], [428.2, 47.4], [422.7, 56.3], [426.3, 76.3], [436.2, 113.8], [442, 128], [449.9, 142.8], [464.6, 161.9], [494.3, 187.5], [504.4, 198.7], [550.5, 283], [569.7, 312.3], [595.4, 320.8], [618.4, 325.1], [644.4, 327.9], [676.8, 294.2], [724.2, 256.5], [731.6, 233.5], [713.6, 133.2], [730.5, 111.3], [770.5, 122.7], [787.8, 137.3], [830.9, 183.3], [831.5, 193.8], [899.2, 209.9], [906.1, 213.2], [920.1, 144.3], [928.2, 122.5], [939.6, 104.9], [951.8, 92.2], [952.6, 88.1], [958.2, 87], [981.6, 72.7], [946.5, 34.7], [940.4, -6.1], [952.4, -66.4], [965.3, -94.4], [944.6, -95], [929.5, -98.4], [917.7, -103.9], [890.6, -120.5], [879.1, -124.8], [871.6, -124.1], [858.5, -120.3], [735.8, -74.2], [719.9, -71.7], [686.1, -76.4], [674, -75.8], [493.2, -10.1], [459.3, -1.4]] }, // [대현산]
+  { name: "베네치아메가몰", style: "empty", pts: [[-567.8, -2751.2], [-524.7, -2778], [-514.4, -2779.7], [-501.8, -2778.5], [-432.8, -2764.2], [-362.8, -2733.4], [-345, -2728.7], [-340.9, -2729.7], [-336.4, -2732.8], [-307.4, -2765.1], [-304.1, -2766.9], [-269, -2770.7], [-136.5, -2774.4], [-139.9, -2886.3], [-148.4, -2905.3], [-165.3, -2926.3], [-192.9, -2933.7], [-249.3, -2944.3], [-301.2, -2949.9], [-341.9, -2950.4], [-393.3, -2946.3], [-429, -2940.5], [-464.5, -2931.8], [-499.8, -2920.6], [-534.1, -2907], [-562.6, -2893.5], [-590.3, -2878.2], [-676.5, -2823.4], [-664.7, -2805.7], [-638.2, -2758.6], [-619.2, -2761.5], [-610.4, -2761.2], [-599.9, -2757.4], [-585.5, -2748], [-578.9, -2746.9]] }, // [베네치아]
+  { name: "베네치아메가몰", style: "empty", pts: [[-633.7, -2746.9], [-631.1, -2736.5], [-614.8, -2739.5], [-605.9, -2739.1], [-596.9, -2735.1], [-584.3, -2725.3], [-575.8, -2724], [-566.9, -2726.4], [-558.9, -2730.5], [-524.8, -2756.6], [-514.9, -2760.2], [-507, -2760.2], [-499.5, -2757.5], [-470.3, -2739.8], [-464.2, -2737.7], [-460.2, -2738.6], [-454.6, -2745.6], [-448.9, -2749.3], [-443.2, -2750.5], [-435.6, -2749.5], [-376.8, -2720.2], [-333.7, -2705.4], [-330.7, -2706.5], [-326.7, -2710.8], [-316.4, -2730.6], [-304.9, -2746.7], [-306, -2748.5], [-330.3, -2722], [-337.7, -2717.9], [-344.8, -2716.5], [-354.3, -2717.8], [-365.6, -2721.4], [-436.6, -2752.6], [-509.4, -2767.2], [-516.8, -2767.3], [-522.4, -2765.8], [-557.9, -2742.7], [-568.4, -2737.3], [-575.7, -2735], [-582.6, -2734.8], [-589.9, -2736.6], [-605.6, -2746.6], [-612.7, -2749.2]] }, // [베네치아]
+  { name: "베네치아메가몰", style: "empty", pts: [[-293.9, -2756.3], [-293, -2752.9], [-209.3, -2754.1], [-135.4, -2751.4], [-136.2, -2762.1], [-268.5, -2758.5]] }, // [베네치아]
 ];
 
 // ── 바닥 구역: 이 다각형 안은 바닥 재질이 바뀐다 ──────────────────────
