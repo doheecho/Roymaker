@@ -174,7 +174,7 @@ export const PLACES = [
   { id: 364, name: "", floors: 1, type: "버스정류장", x: -830, z: -945.6, model: "models/asset_버스정류장.glb", rotationDeg: -12.8, stopId: "02213" },
   { id: 365, name: "", floors: 1, type: "버스정류장", x: -811.5, z: -913, model: "models/asset_버스정류장.glb", rotationDeg: 163.1, stopId: "02214" },
   { id: 367, name: "행현초등학교", floors: 5, type: "학교", x: 691.6, z: -565.1, y: -5, model: "models/place_행현초등학교.glb", rotationDeg: 2.2, scaleRatio: 1.3 },
-  { id: 377, name: "섬진강민물장어", floors: 3, type: "식당", x: -7071.7, z: -9263, model: "models/place_섬진강민물장어.glb", ver: "s2", rotationDeg: -123.3, y: 1.1, scaleRatio: 1.56, terrain: "baked" },
+  { id: 377, name: "섬진강민물장어", floors: 3, type: "식당", x: -7071.7, z: -9263, model: "models/place_섬진강민물장어.glb", ver: "s3", rotationDeg: -123.3, y: 1.1, scaleRatio: 1.56, terrain: "baked" },
   { id: 380, name: "강동이스트센트럴타워", floors: 36, type: "아파트", x: 14893.1, z: 3101.2, model: "models/place_강동ect.glb", scaleRatio: 2 },
   { id: 381, name: "왕십리역", floors: 15, type: "대형마트", x: 1943.9, z: -1220.7, model: "models/place_왕십리역_비트플렉스.glb", rotationDeg: 0.1, scaleRatio: 1.5, terrain: "baked" },
   { id: 383, name: "", floors: 1, type: "지하철역", x: 1632.8, z: -1179.9, model: "models/place_왕십리역3.glb", rotationDeg: -3.4, scaleRatio: 1.5, station: "왕십리" },
@@ -2396,8 +2396,16 @@ export const PLACES = [
   { id: 3801, name: "베네치아메가몰", floors: 5, type: "상가", x: -412.3, z: -2880.8, y: 41.1, model: "models/place_베네치아메가몰.glb", ver: "t1", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [베네치아]
   { id: 3802, name: "롯데캐슬 베네치아", floors: 33, type: "아파트", x: -294.7, z: -2838.3, y: 41.1, model: "models/place_황학롯데캐슬베네치아.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [베네치아]
   { id: 3803, name: "베네치아메가몰 간판", floors: 1, type: "기타", x: -400, z: -2810, y: 41.1, noLabel: true, model: "models/place_베네치아간판.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [베네치아]
-  { id: 3900, name: "삼성본관 일대", floors: 1, type: "기타", x: -6760, z: -1290, model: "models/place_삼성본관일대.glb", ver: "t1", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", noBox: true, noLabel: true }, // [삼성본관]
-  { id: 3901, name: "삼성본관 일대 간판", floors: 1, type: "기타", x: -6760, z: -1290, model: "models/place_삼성본관일대간판.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", noBox: true, noLabel: true }, // [삼성본관]
+  { id: 3900, name: "삼성본관 일대", floors: 1, type: "기타", x: -6760, z: -1290, model: "models/place_삼성본관일대.glb", ver: "b2", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", noBox: true, noLabel: true }, // [삼성본관]
+  { id: 3901, name: "삼성본관 일대 간판", floors: 1, type: "기타", x: -6760, z: -1290, model: "models/place_삼성본관일대간판.glb", ver: "b2", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", noBox: true, noLabel: true }, // [삼성본관]
+  { id: 3912, name: "대한상공회의소 건물", floors: 1, type: "기타", x: -6760, z: -1290, model: "models/place_삼성본관일대_상공회의소.glb", ver: "b2", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", noBox: true, noLabel: true }, // [삼성본관]
+  { id: 3913, name: "신한은행·부영 건물", floors: 1, type: "기타", x: -6760, z: -1290, model: "models/place_삼성본관일대_신한은행부영.glb", ver: "b2", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", noBox: true, noLabel: true }, // [삼성본관]
+  { id: 3914, name: "삼성본관·태평로빌딩 건물", floors: 1, type: "기타", x: -6760, z: -1290, model: "models/place_삼성본관일대_본관태평로빌딩.glb", ver: "b2", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", noBox: true, noLabel: true }, // [삼성본관]
+  { id: 3915, name: "부영태평빌딩 건물", floors: 1, type: "기타", x: -6760, z: -1290, model: "models/place_삼성본관일대_부영태평빌딩.glb", ver: "b2", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", noBox: true, noLabel: true }, // [삼성본관]
+  { id: 3916, name: "서소문로 건물", floors: 1, type: "기타", x: -6760, z: -1290, model: "models/place_삼성본관일대_서소문로.glb", ver: "b2", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", noBox: true, noLabel: true }, // [삼성본관]
+  { id: 3917, name: "세종대로7길 서쪽 건물", floors: 1, type: "기타", x: -6760, z: -1290, model: "models/place_삼성본관일대_서쪽.glb", ver: "b2", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", noBox: true, noLabel: true }, // [삼성본관]
+  { id: 3918, name: "서소문동 골목 건물", floors: 1, type: "기타", x: -6760, z: -1290, model: "models/place_삼성본관일대_골목.glb", ver: "b2", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", noBox: true, noLabel: true }, // [삼성본관]
+  { id: 3919, name: "서소문구역 공사장", floors: 1, type: "기타", x: -6760, z: -1290, model: "models/place_삼성본관일대_공사장.glb", ver: "b2", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", noBox: true, noLabel: true }, // [삼성본관]
   { id: 3902, name: "삼성본관빌딩", floors: 5, type: "상가", x: -6636.2, z: -1337.6, noBox: true }, // [삼성본관]
   { id: 3903, name: "부영태평빌딩", floors: 5, type: "상가", x: -6732.4, z: -1207.9, noBox: true }, // [삼성본관]
   { id: 3904, name: "태평로빌딩", floors: 5, type: "상가", x: -6589.7, z: -1438.4, noBox: true }, // [삼성본관]

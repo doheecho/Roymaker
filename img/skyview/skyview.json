@@ -4001,19 +4001,83 @@
  },
  "models/place_삼성본관일대.glb": {
   "file": "img/skyview/place_삼성본관일대.webp",
-  "hash": "c983771389",
+  "hash": "d3d59f646f",
   "minX": -268.639,
   "minZ": -203.749,
   "width": 440.485,
   "depth": 461.518
  },
+ "models/place_삼성본관일대_골목.glb": {
+  "file": "img/skyview/place_삼성본관일대_골목.webp",
+  "hash": "ee844fe4f3",
+  "minX": -265.716,
+  "minZ": -196.563,
+  "width": 430.149,
+  "depth": 451.304
+ },
+ "models/place_삼성본관일대_공사장.glb": {
+  "file": "img/skyview/place_삼성본관일대_공사장.webp",
+  "hash": "569736d702",
+  "minX": -265.716,
+  "minZ": -196.563,
+  "width": 430.149,
+  "depth": 451.304
+ },
+ "models/place_삼성본관일대_본관태평로빌딩.glb": {
+  "file": "img/skyview/place_삼성본관일대_본관태평로빌딩.webp",
+  "hash": "9782373351",
+  "minX": -265.716,
+  "minZ": -196.563,
+  "width": 430.149,
+  "depth": 451.304
+ },
+ "models/place_삼성본관일대_부영태평빌딩.glb": {
+  "file": "img/skyview/place_삼성본관일대_부영태평빌딩.webp",
+  "hash": "c2d47a3626",
+  "minX": -265.716,
+  "minZ": -196.563,
+  "width": 430.149,
+  "depth": 451.304
+ },
+ "models/place_삼성본관일대_상공회의소.glb": {
+  "file": "img/skyview/place_삼성본관일대_상공회의소.webp",
+  "hash": "bc6b247dac",
+  "minX": -265.716,
+  "minZ": -196.563,
+  "width": 430.149,
+  "depth": 451.304
+ },
+ "models/place_삼성본관일대_서소문로.glb": {
+  "file": "img/skyview/place_삼성본관일대_서소문로.webp",
+  "hash": "8ee95fff32",
+  "minX": -265.716,
+  "minZ": -196.563,
+  "width": 430.149,
+  "depth": 451.304
+ },
+ "models/place_삼성본관일대_서쪽.glb": {
+  "file": "img/skyview/place_삼성본관일대_서쪽.webp",
+  "hash": "f3e7556574",
+  "minX": -265.716,
+  "minZ": -196.563,
+  "width": 430.149,
+  "depth": 451.304
+ },
+ "models/place_삼성본관일대_신한은행부영.glb": {
+  "file": "img/skyview/place_삼성본관일대_신한은행부영.webp",
+  "hash": "ebe7ea1b26",
+  "minX": -265.716,
+  "minZ": -196.563,
+  "width": 430.149,
+  "depth": 451.304
+ },
  "models/place_삼성본관일대간판.glb": {
   "file": "img/skyview/place_삼성본관일대간판.webp",
-  "hash": "06eb2c5553",
+  "hash": "da93ea1a88",
   "minX": -260.416,
-  "minZ": -188.047,
-  "width": 419.819,
-  "depth": 428.181
+  "minZ": -187.613,
+  "width": 419.787,
+  "depth": 429.862
  },
  "models/place_삼화페인트.glb": {
   "file": "img/skyview/place_삼화페인트.webp",
@@ -4513,11 +4577,11 @@
  },
  "models/place_섬진강민물장어.glb": {
   "file": "img/skyview/place_섬진강민물장어.webp",
-  "hash": "4a61bc80d4",
-  "minX": -42.861,
+  "hash": "dfb621aed6",
+  "minX": -42.73,
   "minZ": -9.002,
-  "width": 76.258,
-  "depth": 25.916
+  "width": 76.12,
+  "depth": 25.968
  },
  "models/place_성동고등학교.glb": {
   "file": "img/skyview/place_성동고등학교.webp",

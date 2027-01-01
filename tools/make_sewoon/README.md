@@ -14,4 +14,4 @@
 - `photos.md` 거리뷰 사진을 한 장씩 읽어 적은 것(벽·창·간판 순서·색). 고칠 때는 여기부터 본다
 - 간판 글꼴은 구글 폰트(OFL) 파일을 `SEWOON_FONTS` 폴더(기본 `/home/claude/fonts`)에서 읽는다. 회사 로고 도안은 넣지 않고 글자만 넣었다 — `sewoon_sign_editor.html`에서 그림을 올려 덮는다
 - 일부만 빨리: `python3 build.py 출력폴더 south` (north·mid·sam·south·alleyN·alleyS). 이때는 자리표·걷는 길 파일을 덮어쓰지 않는다
-- 간판 그림은 2048. 무늬는 `tools/ktx2_textures.mjs`에서 `place_세운*`만 화질 245로 압축한다(글자·창틀이 뭉개지지 않게)
+- 간판 그림은 2048. 무늬는 `tools/ktx2_textures.mjs`에서 `place_세운*`만 화질 255로 압축한다(글자·창틀이 뭉개지지 않게)

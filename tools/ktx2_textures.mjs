@@ -22,8 +22,7 @@ import sharp from "sharp";
 // 넓은 범위에 그림 한 장을 펼친 지형(위성사진)은 뭉개지면 티가 많이 나서 품질을 높인다
 const QUALITY_OVERRIDE = { "GameMap_ngii.glb": 220, "GameMap_ngii_west.glb": 220 };
 const DEFAULT_QUALITY = 128;
-// 세운상가군은 간판 글자·창틀이 가늘어서 거의 원본 화질로 남긴다
-const qualityOf = (name) => QUALITY_OVERRIDE[name] ?? (name.normalize("NFC").startsWith("place_세운") ? 245 : DEFAULT_QUALITY);
+const HIGH_QUALITY = /서울역앞_|흥인지문_정밀|삼성본관일대|place_세운/; // 화질을 낮추지 않는 모델(저장소 주인 요청 2027-01-01)
 
 function hasBasisu(file) {
   const fd = fs.openSync(file, "r");
@@ -70,7 +69,7 @@ for (const file of process.argv.slice(2)) {
     // 2) KTX2로 압축 — 밉맵도 같이 만든다. 노멀맵은 ETC1S로 누르면 얼룩져서 고화질(UASTC)로,
     //    나머지(색·거칠기 등)는 ETC1S로
     await doc.transform(toktx({ encoder: sharp, mode: Mode.UASTC, slots: /normalTexture/, level: 2, zstd: 18 }));
-    await doc.transform(toktx({ encoder: sharp, mode: Mode.ETC1S, slots: /^(?!normalTexture).*/, quality: qualityOf(name), compression: 2 }));
+    await doc.transform(toktx({ encoder: sharp, mode: Mode.ETC1S, slots: /^(?!normalTexture).*/, quality: QUALITY_OVERRIDE[name] ?? (HIGH_QUALITY.test(name.normalize("NFC")) ? 255 : DEFAULT_QUALITY), compression: 2 }));
     // 확장자로 형식을 정하는 io.write 대신 GLB 바이트를 직접 받아 쓴다(임시 이름이면 .gltf+.bin으로 쪼개 썼다)
     const tmp = file + ".ktx2tmp";
     fs.writeFileSync(tmp, await io.writeBinary(doc));

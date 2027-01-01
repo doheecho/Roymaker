@@ -56,6 +56,8 @@ LOW = [('그릭팩토리', 3, 'brick', Pg(b_, (170, 1076), (213, 1066), (215, 11
 _cut = RB.buffer(.25)
 for k in B: B[k] = max(geoms(B[k].difference(_cut), 0), key=lambda g: g.area)
 LOW = [(n, f, m, max(geoms(p.difference(_cut), 0), key=lambda g: g.area)) for n, f, m, p in LOW if geoms(p.difference(_cut), 0)]
+_used = unary_union([g.buffer(.35) for g in B.values()])      # 지도 윤곽이 서로 겹친 집은 벽 사이를 띄운다
+for _i, (_n, _f, _m, _p) in enumerate(LOW): _p = max(geoms(_p.difference(_used), 0) or [_p], key=lambda g: g.area).simplify(.3); LOW[_i] = (_n, _f, _m, _p); _used = _used.union(_p.buffer(.35))
 # ══ 구역(길로 둘러싸인 땅) ══
 OUT = Polygon([J1, D(1232, -388), JMN, JMS, D(1000, 335), J2, D(778, 718), J3, D(470, 890), J7S, D(122, 945), c_(1115, 1285), c_(1040, 1150), c_(925, 965), c_(890, 895), c_(800, 740), c_(762, 680), c_(700, 560), D(-180, 290), J7A, D(-243, 50), J7, D(-60, -200), JW, D(340, -312), J12N, D(660, -460), J14N, D(1210, -722)]).buffer(0)
 SITE = [Polygon(g.exterior).simplify(.1) for g in geoms(OUT.difference(RB).buffer(-.3).buffer(.3), 50)]
