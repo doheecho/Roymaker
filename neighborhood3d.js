@@ -9,14 +9,14 @@ import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
-import { TOWN_LANES } from "./town_lanes.js?v=20270303d"; // 아파트 단지·호텔·공원·남산 안 차 길
-import * as MAP_DATA from "./map_data.js?v=20270308b";
+import { TOWN_LANES } from "./town_lanes.js?v=20270308c"; // 아파트 단지·호텔·공원·남산 안 차 길
+import * as MAP_DATA from "./map_data.js?v=20270308d";
 import { RIVERS, RIVER_BANK_ABOVE, RIVER_BED_BELOW } from "./river_data.js?v=20270119a";
 import { CG_PIECES, CG_PATHS } from "./cheonggye_data.js?v=20270303d"; // 청계천 산책로·축대 위 보도·화단·길가 땅
-import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D, isElevatedRoad, roadOneway, hasBusway } from "./road_markings.js?v=20270308b";
+import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D, isElevatedRoad, roadOneway, hasBusway } from "./road_markings.js?v=20270308d";
 import { FENCE_TYPES, DEFAULT_FENCE_TYPE } from "./fence_types.js?v=20270119a";
 import { TERRAIN_ALIGN, TERRAIN_GLB_FILE, TERRAIN_EXTRA_GLB_FILES } from "./terrain_align.js?v=20270119a";
-import * as TS from "./terrain_shapes.js?v=20261228a";
+import * as TS from "./terrain_shapes.js?v=20270308c";
 import { BG_HOUSES, BG_HOUSE_TINTS } from "./bg_houses_data.js?v=20261207a";
 import { buildBgHouses, bakeGlbGeometry } from "./bg_houses.js?v=20261212b";
 import { createCityFill } from "./city_fill.js?v=20270119a";
@@ -29,9 +29,9 @@ import { buildAptComplexes, getLowAptKit } from "./apt_complexes.js?v=20270119a"
 import * as RAIL from "./railway.js?v=20270302a";
 import { createTrainSystem, TRAIN_MODEL_SCALE, metroBeyond } from "./trains.js?v=20270303a";
 import { createMonorail } from "./monorail3d.js?v=20270135a"; // 🚝 대현산배수지공원 모노레일
-import { createRailCrossingSystem } from "./rail_crossings.js?v=20270308b";
-import { placeWalks } from "./glb_walks.js?v=20270303d";
-import { TOWN_HOLES, TOWN_BOXES, HANJIN_EDGE, hanjinWeight, hanjinGroundY, hanjinOuterY, hanjinInside, hanjinOutline, townEdgeHit, townFloorY, geumbukRegion } from "./hanjin_ground.js?v=20270308b"; // 행당한진타운·행당대림아파트 둘레 땅 높이
+import { createRailCrossingSystem } from "./rail_crossings.js?v=20270308d";
+import { placeWalks } from "./glb_walks.js?v=20270308b";
+import { TOWN_HOLES, TOWN_BOXES, HANJIN_EDGE, hanjinWeight, hanjinGroundY, hanjinOuterY, hanjinInside, hanjinOutline, townEdgeHit, townFloorY, geumbukRegion } from "./hanjin_ground.js?v=20270308d"; // 행당한진타운·행당대림아파트 둘레 땅 높이
 
 let bgHouseSystem = null;
 let cityFill = null; // 캐릭터 주변을 실제 성동구처럼 자동으로 채우는 시스템(city_fill.js)
@@ -2034,11 +2034,11 @@ function prepareRailways() {
   // 땅 위 도로(보도 포함)와 만나는 곳 = 건널목
   const flatRoads = ROAD_SEGMENTS.filter((sg) => !isElevatedRoad(sg)).map((sg) => {
     const pts = roadPolyline(sg), h = sg.width / 2 + (sg.sidewalk || 0) + 0.6, xs = pts.map((q) => q[0]), zs = pts.map((q) => q[1]);
-    return { pts, h, x0: Math.min(...xs) - h, x1: Math.max(...xs) + h, z0: Math.min(...zs) - h, z1: Math.max(...zs) + h };
+    return { pts, h, noCross: !!sg.noCrossing, x0: Math.min(...xs) - h, x1: Math.max(...xs) + h, z0: Math.min(...zs) - h, z1: Math.max(...zs) + h };
   });
   const FRC = 60, frGrid = new Map(); // 도로 수천 개를 점마다 다 훑지 않게 60m 칸에 담아 둔다
   flatRoads.forEach((R) => { for (let i = Math.floor(R.x0 / FRC); i <= Math.floor(R.x1 / FRC); i++) for (let j = Math.floor(R.z0 / FRC); j <= Math.floor(R.z1 / FRC); j++) { const k = i * 100003 + j, l = frGrid.get(k); if (l) l.push(R); else frGrid.set(k, [R]); } });
-  const onFlatRoad = (x, z) => (frGrid.get(Math.floor(x / FRC) * 100003 + Math.floor(z / FRC)) || []).some((R) => x > R.x0 && x < R.x1 && z > R.z0 && z < R.z1 && R.pts.some((q, i) => i && distToSegment(x, z, R.pts[i - 1][0], R.pts[i - 1][1], q[0], q[1]) < R.h));
+  const onFlatRoad = (x, z, crossOnly = false) => (frGrid.get(Math.floor(x / FRC) * 100003 + Math.floor(z / FRC)) || []).some((R) => !(crossOnly && R.noCross) && x > R.x0 && x < R.x1 && z > R.z0 && z < R.z1 && R.pts.some((q, i) => i && distToSegment(x, z, R.pts[i - 1][0], R.pts[i - 1][1], q[0], q[1]) < R.h));
   const shapes = [];
   RAILWAYS.forEach((r) => {
     const plan = RAIL.planRailway(r, RAIL_ANCHORS, { groundRaw, wetAt: (x, z) => inRiverArea(x, z), anchorBaseY });
@@ -2046,7 +2046,7 @@ function prepareRailways() {
     const { L } = plan;
     const hit = L.line.map((p, i) => {
       if (plan.deck[i] || plan.metro) return false; // 지하철에는 건널목이 없다
-      for (let k = 0; k <= 6; k++) { const q = RAIL.railSide(p, L.secs[i].l + ((L.secs[i].r - L.secs[i].l) * k) / 6); if (onFlatRoad(q[0], q[1])) return true; }
+      for (let k = 0; k <= 6; k++) { const q = RAIL.railSide(p, L.secs[i].l + ((L.secs[i].r - L.secs[i].l) * k) / 6); if (onFlatRoad(q[0], q[1], true)) return true; } // noCrossing 길(선로 옆 옹벽길)은 건널목을 만들지 않는다 — 울타리만 비운다
       return false;
     });
     const crossing = hit.map((v, i) => v || !!hit[i - 1] || !!hit[i + 1]);
@@ -2166,7 +2166,8 @@ function shapeHeightAt(x, z, skip) {
   return inFixedShape(x, z, skip) ? h : ph2ApronY(x, z, h);
 }
 // 금호파크힐스 둘레 맞춤(ph2ApronY)이 당겨 내리지 않는 구역 — 벽산아파트 후문길은 난계로보다 한 층 높은 실제 높이를 그대로 쓴다
-const FIXED_SHAPE_RE = /^논골 후문길/;
+// 뚝섬로·금호로 삼거리(램프·옹벽길)도 적어 둔 높이를 그대로 쓴다 — 힐스테이트 둘레 땅과 섞이면 높은 길이 낮은 램프 쪽으로 처진다
+const FIXED_SHAPE_RE = /^(논골 후문길|(뚝섬로|금호로|용비교|옥수동) )/;
 let fixedShapes = { src: null, list: [], box: null };
 function inFixedShape(x, z, skip) {
   if (fixedShapes.src !== terrainShapes) {
@@ -2337,7 +2338,7 @@ function makeTerrainRefiner(opts = {}) {
   // 바깥 지형 조각은 40m로 크게 나누는데, 손으로 그린 작은 평지(지하 통로·출구 마당 등)는 삼각형이 통째로 건너뛰어 땅이
   // 통로를 막는다 → 그런 구역 근처만 촘촘하게 나눈다
   const FINE = { big: 4 * W0, small: 0.6 * W0 }, TOWN_FINE = { big: 8 * W0, small: 1.5 * W0 };
-  const fineBoxes = (opts.bigRaw ?? 6) > 10 ? terrainShapes.filter((S) => S.name.includes("지하차도") || /^경복궁 (연못|금천|물길)/.test(S.name) || (!isCoarse(S) && S.flat && !S.meta && Math.max(S.box[2] - S.box[0], S.box[3] - S.box[1]) < 160 * W0)).map((S) => S.box) : [];
+  const fineBoxes = (opts.bigRaw ?? 6) > 10 ? terrainShapes.filter((S) => S.name.includes("지하차도") || (S.walls && /^(뚝섬로|금호로|용비교|옥수동) /.test(S.name)) || /^경복궁 (연못|금천|물길)/.test(S.name) || (!isCoarse(S) && S.flat && !S.meta && Math.max(S.box[2] - S.box[0], S.box[3] - S.box[1]) < 160 * W0)).map((S) => S.box) : [];
   // 넓은 구역은 안쪽을 big 크기로만, 경계는 small 크기까지 나눈다(raw m). 자동 하천은 우리집에서 멀수록 거칠게 —
   // 화면엔 2km 안쪽만 그려지니 먼 곳은 불러오는 시간만 잡아먹는다(지도 전체 하천 경계가 수백 km다).
   const coarseLod = (S) => {
@@ -2428,7 +2429,7 @@ function makeTerrainRefiner(opts = {}) {
       parkHillsFrontGateApproachHeightAt(P[0], P[2]) !== null
     ) return -4;
     const gbR = geumbukRegion(P[0] / W, P[2] / W); // 금북초 블록
-    if (gbR !== null) return gbR;
+    if (gbR !== null && !inFixedShape(P[0], P[2], -1)) return gbR;
     const h = shapeHitAt(P[0], P[2], -1, true);
     if (!h) {
       const rx = P[0] / W, rz = P[2] / W;
@@ -3697,7 +3698,7 @@ function buildTerrainShapeWalls() {
     const slope = !S.walls && (S.name.startsWith("경복궁") && S.name.endsWith("비탈") || /^(서빙고역 (?!지하차도)|보광언덕 )/.test(S.name) || S.name === "선로 건널목 터"); // 터 둘레 흙 비탈: 옹벽은 없지만 비탈끼리 어긋난 틈은 흙 치마로 막는다
     if (!S.walls && !slope) return;
     const isRiver = !!S.meta?.river;
-    const sealGap = !!S.meta?.rail || S.name.startsWith("왕십리역") || S.name.startsWith("서울역") || S.name.startsWith("응봉역") || S.name.startsWith("한남역") || S.name.startsWith("용산역") || S.name.startsWith("경복궁") || S.name.startsWith("서빙고역") || slope; // 선로 터·왕십리역 둘레는 땅 이음매 틈을 땅 색 띠로 막는다
+    const sealGap = !!S.meta?.rail || S.name.startsWith("왕십리역") || S.name.startsWith("서울역") || S.name.startsWith("응봉역") || S.name.startsWith("한남역") || S.name.startsWith("용산역") || S.name.startsWith("경복궁") || S.name.startsWith("서빙고역") || /^(뚝섬로|금호로|용비교|옥수동) /.test(S.name) || slope; // 선로 터·왕십리역 둘레는 땅 이음매 틈을 땅 색 띠로 막는다
     // 경복궁 마당: 터끼리 1m 안팎으로 어긋나는 턱은 돌 옹벽 대신 흙 비탈로 보이게 마사토 색 치마만 두른다(연못·물길은 돌벽 그대로)
     const soil = S.name.startsWith("경복궁") && !/연못|금천|물길|계단/.test(S.name);
     const skirtOf = soil ? soilSkirt : skirt, minWall = slope ? Infinity : soil ? 1.7 * W : MIN;
@@ -3748,7 +3749,8 @@ function buildTerrainShapeWalls() {
         }
         // 인접한 두 TERRAIN_SHAPES 공유 경계는 앞선 구역 한쪽만 옹벽을 세운다(중복 옹벽·깜빡임 방지)
         const midOut = shapeHitAt((A.x + B.x) / 2 + nx * EPS, (A.z + B.z) / 2 + nz * EPS, si);
-        if (midOut && terrainShapes[midOut.si].walls && midOut.si < si
+        // 뚝섬로·금호로 램프: 나중 구역이 이기므로 겹친 자리의 턱은 늘 이 변에 생긴다 — 앞 구역에 미루지 않는다
+        if (midOut && terrainShapes[midOut.si].walls && midOut.si < si && !/^(뚝섬로|금호로|용비교|옥수동) /.test(S.name)
           && !(/^옥수역|지하차도/.test(S.name) && (terrainShapes[midOut.si].meta?.river || !TS.nearPolyEdge((A.x + B.x) / 2, (A.z + B.z) / 2, terrainShapes[midOut.si].poly, 1.2 * WORLD_SCALE)))) continue; // 겹친 구역이 이 변을 나눠 갖지 않으면 벽을 세운다(옥수역 둔치)
         // 금파힐 커뮤니티 데크·동측 주차장 진입로는 바깥 언덕/보도가 더 높은 절개지(hout > hin) 외곽 경계에만 다크 화강석 옹벽을 세운다.
         if (isParkHillsDeck) {
