@@ -3071,6 +3071,14 @@
   "width": 189.254,
   "depth": 267.038
  },
+ "models/place_금호터널입구막음.glb": {
+  "file": "img/skyview/place_금호터널입구막음.webp",
+  "hash": "392395eb03",
+  "minX": -241.94,
+  "minZ": 57.546,
+  "width": 222.425,
+  "depth": 303.271
+ },
  "models/place_금호파출소블록.glb": {
   "file": "img/skyview/place_금호파출소블록.webp",
   "hash": "456ad0a85d",
@@ -6519,6 +6527,14 @@
   "width": 15.167,
   "depth": 15
  },
+ "models/place_응봉근린공원.glb": {
+  "file": "img/skyview/place_응봉근린공원.webp",
+  "hash": "28aee13825",
+  "minX": -285.734,
+  "minZ": -370.977,
+  "width": 530.133,
+  "depth": 736.243
+ },
  "models/place_응봉산.glb": {
   "file": "img/skyview/place_응봉산.webp",
   "hash": "7220c6a5ac",
@@ -8766,21 +8782,5 @@
   "minZ": -54.97,
   "width": 135.869,
   "depth": 112.871
- },
- "models/place_금호터널입구막음.glb": {
-  "file": "img/skyview/place_금호터널입구막음.webp",
-  "hash": "6778d762a4",
-  "minX": -241.94,
-  "minZ": 57.546,
-  "width": 222.425,
-  "depth": 303.271
- },
- "models/place_응봉근린공원.glb": {
-  "file": "img/skyview/place_응봉근린공원.webp",
-  "hash": "d1a20e009f",
-  "minX": -285.734,
-  "minZ": -370.977,
-  "width": 530.133,
-  "depth": 736.243
  }
 }
