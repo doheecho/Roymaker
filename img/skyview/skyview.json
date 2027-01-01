@@ -3889,15 +3889,15 @@
  },
  "models/place_베네치아간판.glb": {
   "file": "img/skyview/place_베네치아간판.webp",
-  "hash": "90883bcd7b",
-  "minX": -150.596,
-  "minZ": -68.185,
-  "width": 313.538,
-  "depth": 106.962
+  "hash": "9d3388ec6a",
+  "minX": -154.241,
+  "minZ": -79.732,
+  "width": 318.457,
+  "depth": 114.031
  },
  "models/place_베네치아땅.glb": {
   "file": "img/skyview/place_베네치아땅.webp",
-  "hash": "c7dd0cd57e",
+  "hash": "508691c189",
   "minX": -177.222,
   "minZ": -90.2,
   "width": 346.81,
@@ -3905,11 +3905,11 @@
  },
  "models/place_베네치아메가몰.glb": {
   "file": "img/skyview/place_베네치아메가몰.webp",
-  "hash": "1c0587fa14",
-  "minX": -148.084,
-  "minZ": -23.504,
-  "width": 319.046,
-  "depth": 103.856
+  "hash": "2dc77fc68e",
+  "minX": -146.364,
+  "minZ": -23.561,
+  "width": 318.477,
+  "depth": 100.768
  },
  "models/place_베스킨라빈스.glb": {
   "file": "img/skyview/place_베스킨라빈스.webp",
@@ -7671,13 +7671,53 @@
   "width": 13,
   "depth": 22.25
  },
- "models/place_황학롯데캐슬베네치아.glb": {
-  "file": "img/skyview/place_황학롯데캐슬베네치아.webp",
-  "hash": "eccc19a9d7",
-  "minX": -211.954,
-  "minZ": -42.177,
-  "width": 301.237,
-  "depth": 101.981
+ "models/place_황학롯데캐슬101.glb": {
+  "file": "img/skyview/place_황학롯데캐슬101.webp",
+  "hash": "86add356c2",
+  "minX": -33.714,
+  "minZ": -35.225,
+  "width": 60.841,
+  "depth": 64.272
+ },
+ "models/place_황학롯데캐슬102.glb": {
+  "file": "img/skyview/place_황학롯데캐슬102.webp",
+  "hash": "41ba6942e4",
+  "minX": -32.373,
+  "minZ": -34.073,
+  "width": 55.583,
+  "depth": 62.833
+ },
+ "models/place_황학롯데캐슬103.glb": {
+  "file": "img/skyview/place_황학롯데캐슬103.webp",
+  "hash": "bf26368311",
+  "minX": -28.892,
+  "minZ": -30.894,
+  "width": 57.75,
+  "depth": 55.917
+ },
+ "models/place_황학롯데캐슬104.glb": {
+  "file": "img/skyview/place_황학롯데캐슬104.webp",
+  "hash": "6118feef13",
+  "minX": -28.897,
+  "minZ": -30.903,
+  "width": 57.75,
+  "depth": 55.917
+ },
+ "models/place_황학롯데캐슬105.glb": {
+  "file": "img/skyview/place_황학롯데캐슬105.webp",
+  "hash": "d5b13cbde7",
+  "minX": -28.893,
+  "minZ": -30.899,
+  "width": 57.75,
+  "depth": 55.917
+ },
+ "models/place_황학롯데캐슬106.glb": {
+  "file": "img/skyview/place_황학롯데캐슬106.webp",
+  "hash": "c56e9bbb3b",
+  "minX": -19.494,
+  "minZ": -14.795,
+  "width": 39.083,
+  "depth": 34.333
  },
  "models/place_황학아크로타워.glb": {
   "file": "img/skyview/place_황학아크로타워.webp",

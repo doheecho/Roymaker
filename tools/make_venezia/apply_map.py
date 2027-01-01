@@ -4,7 +4,7 @@ import gzip, base64, sys
 from ground import *
 import layout as LY, ground as GR
 from scipy.ndimage import minimum_filter
-VER = sys.argv[1] if len(sys.argv) > 1 else '20270305a'
+VER = sys.argv[1] if len(sys.argv) > 1 else '20270314a'; MV = 'v' + VER[4:]      # MV = 모델 파일 버전(바뀌어야 휴대폰에 새로 내려간다)
 def cm(A): D_ = np.round(A * 100).astype(np.int32); D_ = np.hstack([D_[:, :1], np.diff(D_, axis=1)]); return base64.b64encode(gzip.compress(D_.astype('<i2').tobytes(), 9, mtime=0)).decode()
 bits = lambda B: base64.b64encode(gzip.compress(np.packbits(B.astype(np.uint8).ravel()).tobytes(), 9, mtime=0)).decode()
 bx = SITE.bounds; Q_ = .75; T0, S0, Tn, Sn = floor(X(bx[0])) - 2, floor(Z(bx[1])) - 2, ceil(X(bx[2])) + 2, ceil(Z(bx[3])) + 2; C2, R2 = int((Tn - T0) / Q_) + 1, int((Sn - S0) / Q_) + 1
@@ -63,9 +63,9 @@ const vzRegion = (x, z) => (vzW(x, z) <= 0.02 || INNER.some((t) => t.inside(x, z
     edit('ROAD_SEGMENTS', rf, rd + nvr + cgr); print('지운 도로', len(hit))
     # ── 장소 ──
     CEN = json.load(open(os.path.join(HERE, 'centers.json')))
-    def pl(i, name, g, c, ty, ex='', fl_=1): return f'  {{ id: {i}, name: "{name}", floors: {fl_}, type: "{ty}", x: {r1(c[0])}, z: {r1(c[1])}, y: {round(-ground_at(round(c[0], 1), round(c[1], 1)), 2):g}, {ex}model: "models/{g}.glb", rotationDeg: 0, scaleRatio: {S:g}, terrain: "baked" }}, {tag}'
-    nl_ = 'noLabel: true, '; IDS = {*range(3800, 3804)}
-    add_ = [pl(3800, '베네치아메가몰 땅', 'place_베네치아땅', CEN['land'], '기타', nl_), pl(3801, '베네치아메가몰', 'place_베네치아메가몰', CEN['mall'], '상가', '', 5), pl(3802, '롯데캐슬 베네치아', 'place_황학롯데캐슬베네치아', CEN['towers'], '아파트', '', 33), pl(3803, '베네치아메가몰 간판', 'place_베네치아간판', (OX, OZ), '기타', nl_)]
+    def pl(i, name, g, c, ty, ex='', fl_=1): return f'  {{ id: {i}, name: "{name}", floors: {fl_}, type: "{ty}", x: {r1(c[0])}, z: {r1(c[1])}, y: {round(-ground_at(round(c[0], 1), round(c[1], 1)), 2):g}, {ex}model: "models/{g}.glb", ver: "{MV}", rotationDeg: 0, scaleRatio: {S:g}, terrain: "baked" }}, {tag}'
+    nl_ = 'noLabel: true, '; TID = dict(zip(('101', '102', '103', '104', '105', '106'), (3802, 3804, 3806, 3807, 3808, 3809))); IDS = {3800, 3801, 3803, *TID.values()}
+    add_ = [pl(3800, '베네치아메가몰 땅', 'place_베네치아땅', CEN['land'], '기타', nl_), pl(3801, '베네치아메가몰', 'place_베네치아메가몰', CEN['mall'], '상가', '', 5), *[pl(i, f'롯데캐슬 베네치아 {k}동', f'place_황학롯데캐슬{k}', CEN['t' + k], '아파트', '', 33) for k, i in TID.items()], pl(3803, '베네치아메가몰 간판', 'place_베네치아간판', (OX, OZ), '기타', nl_)]
     def pf(l):
         q = re.match(r'\s*\{ id: (\d+), name: "([^"]*)"', l)
         if q and int(q[1]) in IDS:
