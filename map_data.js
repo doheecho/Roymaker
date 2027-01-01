@@ -263,7 +263,7 @@ export const PLACES = [
   { id: 518, name: "새 건물", floors: 15, type: "아파트", x: -338.4, z: -1996.6, model: "models/place_황학아크로타워.glb", rotationDeg: 11.2, scaleRatio: 1.5 },
   { id: 521, name: "무학봉체육관", floors: 15, type: "아파트", x: 48.2, z: -1334.9, model: "models/place_무학동체육관.glb", rotationDeg: 0.4, scaleRatio: 1.5 },
   { id: 527, name: "충무아트센터", floors: 15, type: "아파트", x: -1307.9, z: -1969.8, model: "models/place_충무아트센터.glb", scaleRatio: 1.5 },
-  { id: 538, name: "숭례문", floors: 15, type: "기타", x: -6643.7, z: -921.2, y: 0.81, model: "models/place_숭례문.glb", rotationDeg: -93.6, scaleRatio: 1.5 },
+  { id: 538, name: "숭례문", floors: 15, type: "기타", x: -6666.6, z: -922.3, y: 23.69, model: "models/place_서울역앞_숭례문.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", ver: "d1" },
   { id: 541, name: "금남시장", floors: 15, type: "상가", x: -255.4, z: 1034.5, model: "models/place_금남시장.glb", rotationDeg: -2.6 },
   { id: 542, name: "신라호텔·장충체육관", floors: 20, type: "기타", x: -2478, z: -425, y: -21.7, model: "models/place_신라호텔_장충체육관.glb", rotationDeg: 0, scaleRatio: 1.585, terrain: "baked" },
   { id: 543, name: "대한민국역사박물관", floors: 15, type: "박물관", x: -6395, z: -3331.9, model: "models/place_대한민국역사박물관.glb", rotationDeg: 1, scaleRatio: 1.7 },
@@ -2349,7 +2349,7 @@ export const PLACES = [
   { id: 3648, name: "굿모닝시티", floors: 1, type: "상가", x: -2316.9, z: -2109.9, y: 0.8, model: "models/place_동대문_굿모닝시티.glb", rotationDeg: 0, scaleRatio: 1.44, terrain: "baked" },
   { id: 3649, name: "헬로apm", floors: 1, type: "상가", x: -2229.5, z: -2213.7, y: 0.8, model: "models/place_동대문_헬로apm.glb", rotationDeg: 0, scaleRatio: 1.44, terrain: "baked" },
   { id: 545, name: "동대문종합시장", floors: 9, type: "상가", x: -2258, z: -2757, y: 0.7, model: "models/place_동대문종합시장.glb", rotationDeg: 3.2, scaleRatio: 1.2 },
-  { id: 526, name: "흥인지문(동대문)", floors: 2, type: "기타", x: -2028, z: -2878, y: 0.2, model: "models/place_흥인지문.glb", rotationDeg: 9, scaleRatio: 1.95 },
+  { id: 526, name: "흥인지문(동대문)", floors: 2, type: "기타", x: -2028, z: -2878, y: 0.2, model: "models/place_흥인지문_정밀.glb", rotationDeg: 0, scaleRatio: 1.56, ver: "h1" },
   { id: 3720, name: "종합시장 블록", floors: 1, type: "기타", x: -2080, z: -2780, y: 39.8, noLabel: true, model: "models/place_동대문종합시장블록.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" },
   { id: 3721, name: "JW 메리어트 동대문", floors: 9, type: "상가", x: -2147.4, z: -2757.2 },
   { id: 3722, name: "동대문관광호텔", floors: 9, type: "상가", x: -1918.5, z: -2832 },
@@ -2419,32 +2419,6 @@ export const PLACES = [
   { id: 3824, name: "장충단 기억의 공간", floors: 1, type: "기타", x: -2789.2, z: -677.8 }, // [장충단] 이름표만
   { id: 3825, name: "하우스 커피 앤 디저트", floors: 1, type: "기타", x: -2782.8, z: -412.9 }, // [장충단] 이름표만
   { id: 3826, name: "게이트볼장", floors: 1, type: "공원", x: -2845.1, z: -535 }, // [장충단] 이름표만
-  { id: 3960, name: "서울역버스환승센터", floors: 1, type: "기타", x: -7113, z: -170.5, y: 32.22, noLabel: true, model: "models/place_서울역앞_환승센터.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [서울역앞]
-  { id: 3961, name: "서울로7017", floors: 1, type: "기타", x: -7010, z: -328, noBox: true }, // [서울역앞]
-  { id: 3962, name: "세브란스빌딩 블록", floors: 1, type: "사무실", x: -6889.2, z: -482.5, y: 30.19, noLabel: true, model: "models/place_서울역앞_세브란스그랜드센트럴.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [서울역앞]
-  { id: 3963, name: "숭례문 남쪽 블록", floors: 1, type: "상가", x: -6762.9, z: -745.8, y: 25.4, noLabel: true, model: "models/place_서울역앞_숭례문남쪽.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [서울역앞]
-  { id: 3964, name: "세종대로 서쪽 상가", floors: 1, type: "상가", x: -7084.5, z: -707, y: 28.58, noLabel: true, model: "models/place_서울역앞_세종대로서쪽.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [서울역앞]
-  { id: 3965, name: "메트로타워 블록", floors: 1, type: "사무실", x: -6742.7, z: -258.1, y: 23.89, noLabel: true, model: "models/place_서울역앞_메트로타워남산.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [서울역앞]
-  { id: 3966, name: "후암로 블록", floors: 1, type: "사무실", x: -6761.7, z: 63.8, y: 10.02, noLabel: true, model: "models/place_서울역앞_후암로.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [서울역앞]
-  { id: 3967, name: "서울역 앞 간판", floors: 1, type: "기타", x: -7113, z: -170.5, y: 32.22, noLabel: true, model: "models/place_서울역앞_간판.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [서울역앞]
-  { id: 3970, name: "세브란스빌딩", floors: 1, type: "사무실", x: -6979.9, z: -429.9, noBox: true }, // [서울역앞]
-  { id: 3971, name: "신한라이프", floors: 1, type: "사무실", x: -7000.7, z: -701.5, noBox: true }, // [서울역앞]
-  { id: 3972, name: "메리츠 강북타워", floors: 1, type: "사무실", x: -7185.6, z: -808.5, noBox: true }, // [서울역앞]
-  { id: 3973, name: "서중물류", floors: 1, type: "사무실", x: -6989.7, z: -841.5, noBox: true }, // [서울역앞]
-  { id: 3974, name: "한진택배", floors: 1, type: "사무실", x: -7179.2, z: -607, noBox: true }, // [서울역앞]
-  { id: 3975, name: "에너지플러스 서울로", floors: 1, type: "사무실", x: -6849.8, z: -421.5, noBox: true }, // [서울역앞]
-  { id: 3976, name: "호텔마누", floors: 1, type: "숙박", x: -6816.3, z: -425.4, noBox: true }, // [서울역앞]
-  { id: 3977, name: "그랜드센트럴", floors: 1, type: "사무실", x: -6860.8, z: -558.6, noBox: true }, // [서울역앞]
-  { id: 3978, name: "한화생명빌딩", floors: 1, type: "사무실", x: -6706.4, z: -500.9, noBox: true }, // [서울역앞]
-  { id: 3979, name: "메트로타워", floors: 1, type: "사무실", x: -6880.3, z: -283.5, noBox: true }, // [서울역앞]
-  { id: 3980, name: "서울시티타워", floors: 1, type: "사무실", x: -6767.3, z: -335.6, noBox: true }, // [서울역앞]
-  { id: 3981, name: "SK남산그린빌딩", floors: 1, type: "사무실", x: -6652.2, z: -327.8, noBox: true }, // [서울역앞]
-  { id: 3982, name: "남대문교회", floors: 1, type: "교회", x: -6848.9, z: -236.2, noBox: true }, // [서울역앞]
-  { id: 3983, name: "한국재정정보원", floors: 1, type: "사무실", x: -6917.4, z: 62.2, noBox: true }, // [서울역앞]
-  { id: 3984, name: "LG서울역빌딩", floors: 1, type: "사무실", x: -6813, z: 119.8, noBox: true }, // [서울역앞]
-  { id: 3985, name: "T타워", floors: 1, type: "사무실", x: -6703.6, z: 108.2, noBox: true }, // [서울역앞]
-  { id: 3986, name: "남산트라팰리스", floors: 1, type: "사무실", x: -6656.8, z: 153.6, noBox: true }, // [서울역앞]
-  { id: 3987, name: "CJ그룹", floors: 1, type: "사무실", x: -6654.8, z: 5.4, noBox: true }, // [서울역앞]
   { id: 4600, name: "국립극장 단지", floors: 1, type: "기타", x: -3270, z: 320, y: -38.5, noLabel: true, model: "models/place_국립극장단지.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [국립극장]
   { id: 4601, name: "국립극장 건물", floors: 1, type: "기타", x: -3270, z: 320, y: -38.5, noLabel: true, model: "models/place_국립극장.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [국립극장]
   { id: 4602, name: "국립극장 숲", floors: 1, type: "기타", x: -3270, z: 320, y: -38.5, noLabel: true, model: "models/place_국립극장숲.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [국립극장]
@@ -2536,6 +2510,32 @@ export const PLACES = [
   { id: 3808, name: "롯데캐슬 베네치아 105동", floors: 33, type: "아파트", x: -200.2, z: -2810.3, y: 41.1, model: "models/place_황학롯데캐슬105.glb", ver: "v0315a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [베네치아]
   { id: 3809, name: "롯데캐슬 베네치아 106동", floors: 33, type: "아파트", x: -406.5, z: -2884.8, y: 41.1, model: "models/place_황학롯데캐슬106.glb", ver: "v0315a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [베네치아]
   { id: 3803, name: "베네치아메가몰 간판", floors: 1, type: "기타", x: -400, z: -2810, y: 41.1, noLabel: true, model: "models/place_베네치아간판.glb", ver: "v0315a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [베네치아]
+  { id: 3960, name: "서울역버스환승센터", floors: 1, type: "기타", x: -7113, z: -170.5, y: 32.22, noLabel: true, model: "models/place_서울역앞_환승센터.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", ver: "d1" }, // [서울역앞]
+  { id: 3961, name: "서울로7017", floors: 1, type: "기타", x: -7010, z: -328, noBox: true }, // [서울역앞]
+  { id: 3962, name: "세브란스빌딩 블록", floors: 1, type: "사무실", x: -6889.2, z: -482.5, y: 30.19, noLabel: true, model: "models/place_서울역앞_세브란스그랜드센트럴.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", ver: "d1" }, // [서울역앞]
+  { id: 3963, name: "숭례문 남쪽 블록", floors: 1, type: "상가", x: -6762.9, z: -745.8, y: 25.4, noLabel: true, model: "models/place_서울역앞_숭례문남쪽.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", ver: "d1" }, // [서울역앞]
+  { id: 3964, name: "세종대로 서쪽 상가", floors: 1, type: "상가", x: -7084.5, z: -707, y: 28.58, noLabel: true, model: "models/place_서울역앞_세종대로서쪽.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", ver: "d1" }, // [서울역앞]
+  { id: 3965, name: "메트로타워 블록", floors: 1, type: "사무실", x: -6742.7, z: -258.1, y: 23.89, noLabel: true, model: "models/place_서울역앞_메트로타워남산.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", ver: "d1" }, // [서울역앞]
+  { id: 3966, name: "후암로 블록", floors: 1, type: "사무실", x: -6761.7, z: 63.8, y: 10.02, noLabel: true, model: "models/place_서울역앞_후암로.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", ver: "d1" }, // [서울역앞]
+  { id: 3967, name: "서울역 앞 간판", floors: 1, type: "기타", x: -7113, z: -170.5, y: 32.22, noLabel: true, model: "models/place_서울역앞_간판.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", ver: "d1" }, // [서울역앞]
+  { id: 3970, name: "세브란스빌딩", floors: 1, type: "사무실", x: -6979.9, z: -429.9, noBox: true }, // [서울역앞]
+  { id: 3971, name: "신한라이프", floors: 1, type: "사무실", x: -7000.7, z: -701.5, noBox: true }, // [서울역앞]
+  { id: 3972, name: "메리츠 강북타워", floors: 1, type: "사무실", x: -7185.6, z: -808.5, noBox: true }, // [서울역앞]
+  { id: 3973, name: "서중물류", floors: 1, type: "사무실", x: -6989.7, z: -841.5, noBox: true }, // [서울역앞]
+  { id: 3974, name: "한진택배", floors: 1, type: "사무실", x: -7179.2, z: -607, noBox: true }, // [서울역앞]
+  { id: 3975, name: "에너지플러스 서울로", floors: 1, type: "사무실", x: -6849.8, z: -421.5, noBox: true }, // [서울역앞]
+  { id: 3976, name: "호텔마누", floors: 1, type: "숙박", x: -6816.3, z: -425.4, noBox: true }, // [서울역앞]
+  { id: 3977, name: "그랜드센트럴", floors: 1, type: "사무실", x: -6860.8, z: -558.6, noBox: true }, // [서울역앞]
+  { id: 3978, name: "한화생명빌딩", floors: 1, type: "사무실", x: -6706.4, z: -500.9, noBox: true }, // [서울역앞]
+  { id: 3979, name: "메트로타워", floors: 1, type: "사무실", x: -6880.3, z: -283.5, noBox: true }, // [서울역앞]
+  { id: 3980, name: "서울시티타워", floors: 1, type: "사무실", x: -6767.3, z: -335.6, noBox: true }, // [서울역앞]
+  { id: 3981, name: "SK남산그린빌딩", floors: 1, type: "사무실", x: -6652.2, z: -327.8, noBox: true }, // [서울역앞]
+  { id: 3982, name: "남대문교회", floors: 1, type: "교회", x: -6848.9, z: -236.2, noBox: true }, // [서울역앞]
+  { id: 3983, name: "한국재정정보원", floors: 1, type: "사무실", x: -6917.4, z: 62.2, noBox: true }, // [서울역앞]
+  { id: 3984, name: "LG서울역빌딩", floors: 1, type: "사무실", x: -6813, z: 119.8, noBox: true }, // [서울역앞]
+  { id: 3985, name: "T타워", floors: 1, type: "사무실", x: -6703.6, z: 108.2, noBox: true }, // [서울역앞]
+  { id: 3986, name: "남산트라팰리스", floors: 1, type: "사무실", x: -6656.8, z: 153.6, noBox: true }, // [서울역앞]
+  { id: 3987, name: "CJ그룹", floors: 1, type: "사무실", x: -6654.8, z: 5.4, noBox: true }, // [서울역앞]
 ];
 
 // 2026-11-21 갱신: 금호파크힐스 단지 주변(위 네 상수로 폭을 정하던 구간 중 old raw 기준
@@ -14986,111 +14986,6 @@ export const ROAD_SEGMENTS = [
   { a: [-2859.3, -373.3], b: [-2899.5, -377.1], width: 13, sidewalk: 4, lanes: 2 }, // [장충단] 동국대 들어가는 길
   { a: [-2899.5, -377.1], b: [-2948.5, -382.7], width: 13, sidewalk: 4, lanes: 2 }, // [장충단] 동국대 들어가는 길
   { a: [-2948.5, -382.7], b: [-3010.1, -391.6], width: 13, sidewalk: 4, lanes: 2 }, // [장충단] 동국대 들어가는 길
-  { a: [-6773.4, -912.2], b: [-6852.7, -823.9], width: 46, curve: [-6811.8, -874.6], sidewalk: 8, lanes: 8 }, // [서울역앞] 세종대로 1
-  { a: [-6852.7, -823.9], b: [-6909.1, -738.1], width: 50, sidewalk: 8, lanes: 8 }, // [서울역앞] 세종대로 1-2
-  { a: [-6909.1, -738.1], b: [-6923.6, -679.6], width: 50, sidewalk: 8, lanes: 8 }, // [서울역앞] 세종대로 2
-  { a: [-6923.6, -679.6], b: [-7008.3, -567.4], width: 50, curve: [-6982.1, -628.9], sidewalk: 8, busway: true, lanes: 8 }, // [서울역앞] 세종대로 3
-  { a: [-7008.3, -567.4], b: [-7078.4, -502.1], width: 50, curve: [-7045.3, -546], sidewalk: 8, lanes: 8 }, // [서울역앞] 세종대로 4
-  { a: [-7078.4, -502.1], b: [-7095.8, -402.6], width: 50, lanes: 8, signalA: false, signalB: false }, // [서울역앞] 세종대로 5
-  { a: [-7289.8, -880.4], b: [-7256.1, -673.9], width: 50, sidewalk: 6, lanes: 8 }, // [서울역앞] 통일로 1
-  { a: [-7256.1, -673.9], b: [-7243.3, -625.1], width: 50, sidewalk: 6, lanes: 8 }, // [서울역앞] 통일로 1-2
-  { a: [-7243.3, -625.1], b: [-7233.4, -539.3], width: 50, sidewalk: 6, lanes: 8 }, // [서울역앞] 통일로 1-3
-  { a: [-7008.3, -567.4], b: [-7064.9, -608.9], width: 9.5, curve: [-7045.4, -593.8], sidewalk: 2.2, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [서울역앞] 세종대로1길
-  { a: [-7064.9, -608.9], b: [-7103.9, -630.8], width: 9.5, curve: [-7084.4, -624], sidewalk: 2.2, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [서울역앞] 세종대로1길
-  { a: [-7103.9, -630.8], b: [-7147.8, -635.3], width: 9.5, curve: [-7123.4, -637.7], sidewalk: 2.2, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [서울역앞] 세종대로1길
-  { a: [-7147.8, -635.3], b: [-7243.3, -625.1], width: 9.5, curve: [-7172.2, -632.9], sidewalk: 2.2, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [서울역앞] 세종대로1길
-  { a: [-6852.7, -823.9], b: [-6940.9, -812.7], width: 9.5, curve: [-6899.5, -839.5], sidewalk: 2.2, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [서울역앞] 세종대로5길
-  { a: [-6940.9, -812.7], b: [-7021.2, -757.6], width: 9.5, curve: [-6982.3, -785.9], sidewalk: 2.2, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [서울역앞] 세종대로5길
-  { a: [-7021.2, -757.6], b: [-7089.4, -709.9], width: 9.5, curve: [-7060.2, -729.4], sidewalk: 2.2, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [서울역앞] 세종대로5길
-  { a: [-7089.4, -709.9], b: [-7143, -685.6], width: 9.5, curve: [-7118.6, -690.4], sidewalk: 2.2, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [서울역앞] 세종대로5길
-  { a: [-7143, -685.6], b: [-7256.1, -673.9], width: 9.5, curve: [-7167.4, -680.7], sidewalk: 2.2, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [서울역앞] 세종대로5길
-  { a: [-7233.4, -539.3], b: [-7137.7, -383.1], width: 50, curve: [-7206, -468], lanes: 8, signalA: false, signalB: false }, // [서울역앞] 통일로 2
-  { a: [-7233.4, -539.3], b: [-7159.8, -499.2], width: 13, curve: [-7181.7, -506.1], oneway: 1, lanes: 2, signalA: false, crosswalkB: false, signalB: false }, // [서울역앞] 통일로 우회전
-  { a: [-7159.8, -499.2], b: [-7078.4, -502.1], width: 13, curve: [-7137.8, -492.4], oneway: 1, lanes: 2, crosswalkA: false, signalA: false, signalB: false }, // [서울역앞] 통일로 우회전
-  { a: [-7137.7, -383.1], b: [-7095.8, -402.6], width: 44, lanes: 8, signalA: false, signalB: false }, // [서울역앞] 서울역교차로 1
-  { a: [-7095.8, -402.6], b: [-7089.8, -314.8], width: 50, lanes: 8, signalA: false, signalB: false }, // [서울역앞] 서울역교차로 2
-  { a: [-7137.7, -383.1], b: [-7155.6, -272.9], width: 26, curve: [-7152.2, -316.8], oneway: 1, lanes: 4, signalA: false, crosswalkB: false, signalB: false }, // [서울역앞] 한강대로 남행
-  { a: [-7155.6, -272.9], b: [-7156.8, -165.6], width: 26, curve: [-7158.9, -229], oneway: 1, lanes: 4, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [서울역앞] 한강대로 남행
-  { a: [-7156.8, -165.6], b: [-7153.2, -48.6], width: 26, curve: [-7154.8, -102.2], oneway: 1, lanes: 4, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [서울역앞] 한강대로 남행
-  { a: [-7153.2, -48.6], b: [-7142.8, 63.6], width: 26, curve: [-7151.7, 5.1], oneway: 1, lanes: 4, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [서울역앞] 한강대로 남행
-  { a: [-7142.8, 63.6], b: [-7106.6, 214.8], width: 26, curve: [-7134, 122.1], oneway: 1, lanes: 4, crosswalkA: false, signalA: false, signalB: false }, // [서울역앞] 한강대로 남행
-  { a: [-7089.8, -314.8], b: [-7111.6, -216.8], width: 19, curve: [-7111.2, -263.2], lanes: 4, signalA: false, crosswalkB: false, signalB: false }, // [서울역앞] 환승센터 버스길
-  { a: [-7111.6, -216.8], b: [-7111, -112], width: 19, curve: [-7112, -170.5], lanes: 4, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [서울역앞] 환승센터 버스길
-  { a: [-7111, -112], b: [-7093.2, 16.8], width: 19, curve: [-7109.9, -53.4], lanes: 4, crosswalkA: false, signalA: false, signalB: false }, // [서울역앞] 환승센터 버스길
-  { a: [-7093.2, 16.8], b: [-7081.2, -72.9], width: 13, curve: [-7080.6, -33.9], oneway: 1, lanes: 2, signalA: false, crosswalkB: false, signalB: false }, // [서울역앞] 환승센터 북행
-  { a: [-7081.2, -72.9], b: [-7083.2, -155.8], width: 13, curve: [-7081.7, -111.9], oneway: 1, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [서울역앞] 환승센터 북행
-  { a: [-7083.2, -155.8], b: [-7087.2, -231.4], width: 13, curve: [-7084.8, -199.7], oneway: 1, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [서울역앞] 환승센터 북행
-  { a: [-7087.2, -231.4], b: [-7089.8, -314.8], width: 13, curve: [-7089.7, -263.1], oneway: 1, lanes: 2, crosswalkA: false, signalA: false, signalB: false }, // [서울역앞] 환승센터 북행
-  { a: [-7093.2, 16.8], b: [-7066.8, 91], width: 36, lanes: 6, signalA: false, signalB: false }, // [서울역앞] 환승센터 남쪽
-  { a: [-7066.8, 91], b: [-7044.4, 38.3], width: 32, curve: [-7052.2, 63.6], oneway: 1, lanes: 5, signalA: false, signalB: false }, // [서울역앞] 한강대로 북행
-  { a: [-7044.4, 38.3], b: [-7047, -77.8], width: 32, curve: [-7046.5, -33.9], oneway: 1, lanes: 5, signalA: false, crosswalkB: false, signalB: false }, // [서울역앞] 한강대로 북행 2
-  { a: [-7047, -77.8], b: [-7048.7, -193.9], width: 32, curve: [-7047.6, -121.7], oneway: 1, lanes: 5, crosswalkA: false, signalA: false, signalB: false }, // [서울역앞] 한강대로 북행 2
-  { a: [-7048.7, -193.9], b: [-7089.8, -314.8], width: 24, curve: [-7059.5, -258.2], oneway: 1, lanes: 4, signalA: false, signalB: false }, // [서울역앞] 한강대로 북행 3
-  { a: [-7048.7, -193.9], b: [-7020.5, -267], width: 16, curve: [-7035.1, -252.4], oneway: 1, lanes: 3, signalA: false, crosswalkB: false, signalB: false }, // [서울역앞] 퇴계로 진입
-  { a: [-7020.5, -267], b: [-6970.9, -299.2], width: 16, curve: [-7005.9, -281.6], oneway: 1, lanes: 3, crosswalkA: false, signalA: false, signalB: false }, // [서울역앞] 퇴계로 진입
-  { a: [-7089.8, -314.8], b: [-7027.8, -297.2], width: 13, curve: [-7044.9, -299.2], oneway: 1, lanes: 2, signalA: false, crosswalkB: false, signalB: false }, // [서울역앞] 퇴계로 진입 2
-  { a: [-7027.8, -297.2], b: [-6970.9, -299.2], width: 13, curve: [-7010.8, -295.3], oneway: 1, lanes: 2, crosswalkA: false, signalA: false, signalB: false }, // [서울역앞] 퇴계로 진입 2
-  { a: [-7066.8, 91], b: [-7106.6, 214.8], width: 40, curve: [-7087.2, 151.4], lanes: 6, signalA: false, signalB: false }, // [서울역앞] 한강대로 1
-  { a: [-7106.6, 214.8], b: [-7126.8, 351.4], width: 56, curve: [-7120.1, 297.7], sidewalk: 8, lanes: 8, crosswalkB: false, signalB: false }, // [서울역앞] 한강대로 2
-  { a: [-7126.8, 351.4], b: [-7147.2, 478.2], width: 56, curve: [-7133.6, 405], sidewalk: 8, lanes: 8, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [서울역앞] 한강대로 2
-  { a: [-7147.2, 478.2], b: [-7175.2, 605], width: 56, curve: [-7160.7, 551.3], sidewalk: 8, lanes: 8, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [서울역앞] 한강대로 2
-  { a: [-7175.2, 605], b: [-7207.4, 715.4], width: 56, curve: [-7189.8, 658.6], sidewalk: 8, lanes: 8, crosswalkA: false, signalA: false }, // [서울역앞] 한강대로 2
-  { a: [-7066.8, 91], b: [-6962.4, 146.6], width: 36, curve: [-7024.8, 118.3], lanes: 6, signalA: false, signalB: false }, // [서울역앞] 후암로 1
-  { a: [-6962.4, 146.6], b: [-6900, 167.1], width: 34, sidewalk: 6, lanes: 6 }, // [서울역앞] 후암로 2
-  { a: [-6900, 167.1], b: [-6746.9, 194.5], width: 28, curve: [-6829.8, 182.8], sidewalk: 6, lanes: 6 }, // [서울역앞] 후암로 3
-  { a: [-6746.9, 194.5], b: [-6592.8, 213.1], width: 24, curve: [-6673.8, 208.2], sidewalk: 6, lanes: 4 }, // [서울역앞] 후암로 4
-  { a: [-6592.8, 213.1], b: [-6559.6, 259.5], width: 20, sidewalk: 5, lanes: 4 }, // [서울역앞] 후암로 5
-  { a: [-6962.4, 146.6], b: [-7022.8, 169], width: 11, curve: [-7001.4, 157.3], oneway: 1, lanes: 2, signalA: false, crosswalkB: false, signalB: false }, // [서울역앞] 후암로 우회전
-  { a: [-7022.8, 169], b: [-7057.8, 195.4], width: 11, curve: [-7044.2, 180.7], oneway: 1, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [서울역앞] 후암로 우회전
-  { a: [-7057.8, 195.4], b: [-7106.6, 214.8], width: 11, curve: [-7071.5, 210], oneway: 1, lanes: 2, crosswalkA: false, signalA: false, signalB: false }, // [서울역앞] 후암로 우회전
-  { a: [-6467.5, -562.1], b: [-6587.1, -509.6], width: 18, curve: [-6538.4, -531.1], sidewalk: 4.5, oneway: 1, lanes: 3, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [서울역앞] 퇴계로 서행 1
-  { a: [-6587.1, -509.6], b: [-6721.5, -448.3], width: 18, curve: [-6635.8, -488.2], sidewalk: 4.5, oneway: 1, lanes: 3, crosswalkA: false, signalA: false }, // [서울역앞] 퇴계로 서행 1
-  { a: [-6721.5, -448.3], b: [-6742.9, -437.6], width: 18, sidewalk: 4.5, oneway: 1, lanes: 3 }, // [서울역앞] 퇴계로 서행 2
-  { a: [-6742.9, -437.6], b: [-6889.1, -368.4], width: 18, curve: [-6820.9, -399.6], sidewalk: 4.5, oneway: 1, lanes: 3 }, // [서울역앞] 퇴계로 서행 3
-  { a: [-6889.1, -368.4], b: [-6964.6, -345], width: 18, curve: [-6942.7, -347.9], oneway: 1, lanes: 3, signalA: false, crosswalkB: false, signalB: false }, // [서울역앞] 퇴계로 서행 4
-  { a: [-6964.6, -345], b: [-7008.4, -345], width: 18, curve: [-6986.5, -342.1], oneway: 1, lanes: 3, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [서울역앞] 퇴계로 서행 4
-  { a: [-7008.4, -345], b: [-7095.8, -402.6], width: 18, curve: [-7030.4, -348], oneway: 1, lanes: 3, crosswalkA: false, signalA: false, signalB: false }, // [서울역앞] 퇴계로 서행 4
-  { a: [-6970.9, -299.2], b: [-6889, -337.2], width: 20, curve: [-6923.1, -320.6], sidewalk: 4.5, oneway: 1, lanes: 3 }, // [서울역앞] 퇴계로 동행 1
-  { a: [-6889, -337.2], b: [-6725.4, -418], width: 20, curve: [-6811.1, -374.2], sidewalk: 4.5, oneway: 1, lanes: 3 }, // [서울역앞] 퇴계로 동행 2
-  { a: [-6725.4, -418], b: [-6587, -484.3], width: 20, curve: [-6635.7, -462.9], sidewalk: 4.5, oneway: 1, lanes: 3, crosswalkB: false, signalB: false }, // [서울역앞] 퇴계로 동행 3
-  { a: [-6587, -484.3], b: [-6467.5, -562.1], width: 20, curve: [-6538.3, -505.7], sidewalk: 4.5, oneway: 1, lanes: 3, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [서울역앞] 퇴계로 동행 3
-  { a: [-6635.7, -1029.8], b: [-6555.2, -1005.2], width: 32, curve: [-6596.5, -990.6], sidewalk: 9, lanes: 6 }, // [서울역앞] 남대문로 1
-  { a: [-6555.2, -1005.2], b: [-6470.8, -1088.3], width: 32, curve: [-6514, -1019.8], sidewalk: 9, lanes: 6 }, // [서울역앞] 남대문로 2
-  { a: [-6555.2, -1005.2], b: [-6581.8, -857.9], width: 32, curve: [-6564.3, -901.8], sidewalk: 6, lanes: 6, crosswalkB: false, signalB: false }, // [서울역앞] 소월로 1
-  { a: [-6581.8, -857.9], b: [-6673.2, -765.3], width: 32, curve: [-6599.2, -814], sidewalk: 6, lanes: 6, crosswalkA: false, signalA: false }, // [서울역앞] 소월로 1
-  { a: [-6673.2, -765.3], b: [-6626.2, -628.7], width: 30, curve: [-6660.5, -716.5], sidewalk: 5, lanes: 4 }, // [서울역앞] 소월로 2
-  { a: [-6626.2, -628.7], b: [-6601.6, -497], width: 27, curve: [-6598.8, -540.9], sidewalk: 4, bridge: true, deckA: -19.5, deckB: -10, lanes: 4, crosswalkB: false, signalB: false }, // [서울역앞] 남산육교
-  { a: [-6601.6, -497], b: [-6588.8, -384.8], width: 27, curve: [-6604.5, -453.1], sidewalk: 4, bridge: true, deckA: -10, deckB: -17.4, lanes: 4, crosswalkA: false, signalA: false }, // [서울역앞] 남산육교
-  { a: [-6588.8, -384.8], b: [-6539.9, -238.5], width: 28, curve: [-6562.4, -301.9], sidewalk: 5, lanes: 4 }, // [서울역앞] 소월로 3
-  { a: [-6539.9, -238.5], b: [-6576.7, -115.6], width: 30, curve: [-6554.4, -179.9], sidewalk: 5, lanes: 4 }, // [서울역앞] 소월로 4
-  { a: [-6576.7, -115.6], b: [-6590.3, -21.9], width: 30, sidewalk: 5, lanes: 4 }, // [서울역앞] 소월로 4-2
-  { a: [-6576.7, -115.6], b: [-6459.7, -50.2], width: 22, curve: [-6508.5, -84.3], sidewalk: 4, lanes: 4, crosswalkB: false, signalB: false }, // [서울역앞] 소월로 남산길
-  { a: [-6459.7, -50.2], b: [-6364.5, 17.2], width: 22, curve: [-6410.9, -16], sidewalk: 4, lanes: 4, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [서울역앞] 소월로 남산길
-  { a: [-6364.5, 17.2], b: [-6235.2, 108], width: 22, curve: [-6318.2, 50.4], sidewalk: 4, lanes: 4, crosswalkA: false, signalA: false }, // [서울역앞] 소월로 남산길
-  { a: [-6539.9, -238.5], b: [-6411.2, -254], width: 24, curve: [-6460, -248.2], sidewalk: 4, lanes: 4, crosswalkB: false, signalB: false }, // [서울역앞] 소파로
-  { a: [-6411.2, -254], b: [-6313.8, -265.2], width: 24, curve: [-6362.5, -259.8], sidewalk: 4, lanes: 4, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [서울역앞] 소파로
-  { a: [-6313.8, -265.2], b: [-6206.5, -242.2], width: 24, curve: [-6265, -270.5], sidewalk: 4, lanes: 4, crosswalkA: false, signalA: false }, // [서울역앞] 소파로
-  { a: [-6559.6, 259.5], b: [-6543.1, 303.8], width: 20, sidewalk: 5, lanes: 4 }, // [서울역앞] 후암로 6
-  { a: [-6590.3, -21.9], b: [-6588.2, 60], width: 30, sidewalk: 5, lanes: 4 }, // [서울역앞] 소월로 5
-  { a: [-6588.2, 60], b: [-6592.8, 213.1], width: 28, curve: [-6591, 141.9], sidewalk: 5, lanes: 4 }, // [서울역앞] 소월로 6
-  { a: [-7044.4, 38.3], b: [-6993.8, 30.5], width: 15, sidewalk: 3, lanes: 2 }, // [서울역앞] 후암로60길 1
-  { a: [-6993.8, 30.5], b: [-6910, -4.6], width: 11, curve: [-6949, 11], sidewalk: 2.5, lanes: 2, signalA: false, signalB: false }, // [서울역앞] 후암로60길 2
-  { a: [-6910, -4.6], b: [-6857.2, 59.9], width: 10, curve: [-6882.6, 24.7], sidewalk: 2.5, lanes: 2, signalA: false, signalB: false }, // [서울역앞] 후암로58길 1
-  { a: [-6857.2, 59.9], b: [-6741.2, 58], width: 10, curve: [-6791, 56], sidewalk: 2.5, lanes: 2, signalA: false, signalB: false }, // [서울역앞] 후암로58길 2
-  { a: [-6741.2, 58], b: [-6588.2, 60], width: 30, sidewalk: 5, lanes: 4 }, // [서울역앞] 후암로58길 3
-  { a: [-6857.2, 59.9], b: [-6900, 167.1], width: 11, curve: [-6876.7, 93], sidewalk: 2.5, lanes: 2, signalA: false, signalB: false }, // [서울역앞] 후암로56길
-  { a: [-6741.2, 58], b: [-6746.9, 194.5], width: 14, curve: [-6743.1, 122.3], sidewalk: 3, lanes: 2 }, // [서울역앞] 후암로50길
-  { a: [-6725.4, -418], b: [-6704.4, -350.7], width: 11, curve: [-6711.7, -375.1], sidewalk: 3, lanes: 2, signalA: false, crosswalkB: false, signalB: false }, // [서울역앞] 퇴계로2길
-  { a: [-6704.4, -350.7], b: [-6689.1, -285.4], width: 11, curve: [-6697, -326.3], sidewalk: 3, lanes: 2, crosswalkA: false, signalA: false, signalB: false }, // [서울역앞] 퇴계로2길
-  { a: [-6742.9, -437.6], b: [-6860, -483.5], width: 9.5, curve: [-6830.7, -470.8], sidewalk: 2.5, oneway: 1, lanes: 1, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [서울역앞] 세종대로2길
-  { a: [-6860, -483.5], b: [-6923.4, -514.8], width: 9.5, curve: [-6889.3, -496.2], sidewalk: 2.5, oneway: 1, lanes: 1, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [서울역앞] 세종대로2길
-  { a: [-6923.4, -514.8], b: [-7008.3, -567.4], width: 9.5, curve: [-6957.5, -533.3], sidewalk: 2.5, oneway: 1, lanes: 1, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [서울역앞] 세종대로2길
-  { a: [-6721.5, -448.3], b: [-6752.8, -531.2], width: 10, curve: [-6738.2, -501.9], sidewalk: 2.5, lanes: 2, signalA: false, crosswalkB: false, signalB: false }, // [서울역앞] 세종대로4길 1
-  { a: [-6752.8, -531.2], b: [-6791.9, -603.4], width: 10, curve: [-6767.5, -560.5], sidewalk: 2.5, lanes: 2, crosswalkA: false, signalA: false, signalB: false }, // [서울역앞] 세종대로4길 1
-  { a: [-6791.9, -603.4], b: [-6823.2, -626.8], width: 10, sidewalk: 2.5, lanes: 2, signalA: false, signalB: false }, // [서울역앞] 세종대로4길 2
-  { a: [-6823.2, -626.8], b: [-6923.6, -679.6], width: 10, curve: [-6870, -656.1], sidewalk: 2.5, lanes: 2, signalA: false, signalB: false }, // [서울역앞] 세종대로4길 3
-  { a: [-6823.2, -626.8], b: [-6785.8, -712.6], width: 9, curve: [-6803.7, -677.5], sidewalk: 2, oneway: 1, lanes: 1, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [서울역앞] 세종대로2나길
-  { a: [-6785.8, -712.6], b: [-6673.2, -765.3], width: 9, curve: [-6767.8, -747.8], sidewalk: 2, oneway: 1, lanes: 1, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [서울역앞] 세종대로2나길
   { a: [-6497.2, -2504.2], b: [-6500, -2156], width: 44, sidewalk: 16, lanes: 8, signalB: false, crosswalkB: false }, // [시청] 세종대로
   { a: [-6500, -2156], b: [-6497, -1990], width: 43, sidewalk: 16, lanes: 8 }, // [시청] 세종대로
   { a: [-6497, -1990], b: [-6492, -1943], width: 48, sidewalk: 16, lanes: 10, curve: [-6496.4, -1966] }, // [시청] 세종대로(서울광장 앞)
@@ -15367,6 +15262,111 @@ export const ROAD_SEGMENTS = [
   { a: [-98.4, -2318], b: [-112.6, -2741.6], width: 25, sidewalk: 10, lanes: 6, crosswalkB: false, signalB: false }, // [베네치아] 난계로
   { a: [-215.5, -2951.2], b: [-171, -2941.1], width: 14, curve: [-193.2, -2947.2], sidewalk: 5.6, oneway: 1, lanes: 3, bikeLane: "L", crosswalkB: false, signalB: false }, // [베네치아] 청계천로
   { a: [-171, -2941.1], b: [-118.7, -2923.7], width: 14, curve: [-144.8, -2933.9], sidewalk: 5.6, oneway: 1, lanes: 3, bikeLane: "L", crosswalkA: false, signalA: false }, // [베네치아] 청계천로
+  { a: [-6773.4, -912.2], b: [-6852.7, -823.9], width: 46, curve: [-6811.8, -874.6], sidewalk: 8, lanes: 8 }, // [서울역앞] 세종대로 1
+  { a: [-6852.7, -823.9], b: [-6909.1, -738.1], width: 50, sidewalk: 8, lanes: 8 }, // [서울역앞] 세종대로 1-2
+  { a: [-6909.1, -738.1], b: [-6923.6, -679.6], width: 50, sidewalk: 8, lanes: 8 }, // [서울역앞] 세종대로 2
+  { a: [-6923.6, -679.6], b: [-7008.3, -567.4], width: 50, curve: [-6982.1, -628.9], sidewalk: 8, busway: true, lanes: 8 }, // [서울역앞] 세종대로 3
+  { a: [-7008.3, -567.4], b: [-7078.4, -502.1], width: 50, curve: [-7045.3, -546], sidewalk: 8, lanes: 8 }, // [서울역앞] 세종대로 4
+  { a: [-7078.4, -502.1], b: [-7095.8, -402.6], width: 50, lanes: 8, signalA: false, signalB: false }, // [서울역앞] 세종대로 5
+  { a: [-7289.8, -880.4], b: [-7256.1, -673.9], width: 50, sidewalk: 6, lanes: 8 }, // [서울역앞] 통일로 1
+  { a: [-7256.1, -673.9], b: [-7243.3, -625.1], width: 50, sidewalk: 6, lanes: 8 }, // [서울역앞] 통일로 1-2
+  { a: [-7243.3, -625.1], b: [-7233.4, -539.3], width: 50, sidewalk: 6, lanes: 8 }, // [서울역앞] 통일로 1-3
+  { a: [-7008.3, -567.4], b: [-7064.9, -608.9], width: 9.5, curve: [-7045.4, -593.8], sidewalk: 2.2, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [서울역앞] 세종대로1길
+  { a: [-7064.9, -608.9], b: [-7103.9, -630.8], width: 9.5, curve: [-7084.4, -624], sidewalk: 2.2, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [서울역앞] 세종대로1길
+  { a: [-7103.9, -630.8], b: [-7147.8, -635.3], width: 9.5, curve: [-7123.4, -637.7], sidewalk: 2.2, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [서울역앞] 세종대로1길
+  { a: [-7147.8, -635.3], b: [-7243.3, -625.1], width: 9.5, curve: [-7172.2, -632.9], sidewalk: 2.2, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [서울역앞] 세종대로1길
+  { a: [-6852.7, -823.9], b: [-6940.9, -812.7], width: 9.5, curve: [-6899.5, -839.5], sidewalk: 2.2, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [서울역앞] 세종대로5길
+  { a: [-6940.9, -812.7], b: [-7021.2, -757.6], width: 9.5, curve: [-6982.3, -785.9], sidewalk: 2.2, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [서울역앞] 세종대로5길
+  { a: [-7021.2, -757.6], b: [-7089.4, -709.9], width: 9.5, curve: [-7060.2, -729.4], sidewalk: 2.2, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [서울역앞] 세종대로5길
+  { a: [-7089.4, -709.9], b: [-7143, -685.6], width: 9.5, curve: [-7118.6, -690.4], sidewalk: 2.2, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [서울역앞] 세종대로5길
+  { a: [-7143, -685.6], b: [-7256.1, -673.9], width: 9.5, curve: [-7167.4, -680.7], sidewalk: 2.2, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [서울역앞] 세종대로5길
+  { a: [-7233.4, -539.3], b: [-7137.7, -383.1], width: 50, curve: [-7206, -468], lanes: 8, signalA: false, signalB: false }, // [서울역앞] 통일로 2
+  { a: [-7233.4, -539.3], b: [-7159.8, -499.2], width: 13, curve: [-7181.7, -506.1], oneway: 1, lanes: 2, signalA: false, crosswalkB: false, signalB: false }, // [서울역앞] 통일로 우회전
+  { a: [-7159.8, -499.2], b: [-7078.4, -502.1], width: 13, curve: [-7137.8, -492.4], oneway: 1, lanes: 2, crosswalkA: false, signalA: false, signalB: false }, // [서울역앞] 통일로 우회전
+  { a: [-7137.7, -383.1], b: [-7095.8, -402.6], width: 44, lanes: 8, signalA: false, signalB: false }, // [서울역앞] 서울역교차로 1
+  { a: [-7095.8, -402.6], b: [-7089.8, -314.8], width: 50, lanes: 8, signalA: false, signalB: false }, // [서울역앞] 서울역교차로 2
+  { a: [-7137.7, -383.1], b: [-7155.6, -272.9], width: 26, curve: [-7152.2, -316.8], oneway: 1, lanes: 4, signalA: false, crosswalkB: false, signalB: false }, // [서울역앞] 한강대로 남행
+  { a: [-7155.6, -272.9], b: [-7156.8, -165.6], width: 26, curve: [-7158.9, -229], oneway: 1, lanes: 4, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [서울역앞] 한강대로 남행
+  { a: [-7156.8, -165.6], b: [-7153.2, -48.6], width: 26, curve: [-7154.8, -102.2], oneway: 1, lanes: 4, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [서울역앞] 한강대로 남행
+  { a: [-7153.2, -48.6], b: [-7142.8, 63.6], width: 26, curve: [-7151.7, 5.1], oneway: 1, lanes: 4, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [서울역앞] 한강대로 남행
+  { a: [-7142.8, 63.6], b: [-7106.6, 214.8], width: 26, curve: [-7134, 122.1], oneway: 1, lanes: 4, crosswalkA: false, signalA: false, signalB: false }, // [서울역앞] 한강대로 남행
+  { a: [-7089.8, -314.8], b: [-7111.6, -216.8], width: 19, curve: [-7111.2, -263.2], lanes: 4, signalA: false, crosswalkB: false, signalB: false }, // [서울역앞] 환승센터 버스길
+  { a: [-7111.6, -216.8], b: [-7111, -112], width: 19, curve: [-7112, -170.5], lanes: 4, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [서울역앞] 환승센터 버스길
+  { a: [-7111, -112], b: [-7093.2, 16.8], width: 19, curve: [-7109.9, -53.4], lanes: 4, crosswalkA: false, signalA: false, signalB: false }, // [서울역앞] 환승센터 버스길
+  { a: [-7093.2, 16.8], b: [-7081.2, -72.9], width: 13, curve: [-7080.6, -33.9], oneway: 1, lanes: 2, signalA: false, crosswalkB: false, signalB: false }, // [서울역앞] 환승센터 북행
+  { a: [-7081.2, -72.9], b: [-7083.2, -155.8], width: 13, curve: [-7081.7, -111.9], oneway: 1, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [서울역앞] 환승센터 북행
+  { a: [-7083.2, -155.8], b: [-7087.2, -231.4], width: 13, curve: [-7084.8, -199.7], oneway: 1, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [서울역앞] 환승센터 북행
+  { a: [-7087.2, -231.4], b: [-7089.8, -314.8], width: 13, curve: [-7089.7, -263.1], oneway: 1, lanes: 2, crosswalkA: false, signalA: false, signalB: false }, // [서울역앞] 환승센터 북행
+  { a: [-7093.2, 16.8], b: [-7066.8, 91], width: 36, lanes: 6, signalA: false, signalB: false }, // [서울역앞] 환승센터 남쪽
+  { a: [-7066.8, 91], b: [-7044.4, 38.3], width: 32, curve: [-7052.2, 63.6], oneway: 1, lanes: 5, signalA: false, signalB: false }, // [서울역앞] 한강대로 북행
+  { a: [-7044.4, 38.3], b: [-7047, -77.8], width: 32, curve: [-7046.5, -33.9], oneway: 1, lanes: 5, signalA: false, crosswalkB: false, signalB: false }, // [서울역앞] 한강대로 북행 2
+  { a: [-7047, -77.8], b: [-7048.7, -193.9], width: 32, curve: [-7047.6, -121.7], oneway: 1, lanes: 5, crosswalkA: false, signalA: false, signalB: false }, // [서울역앞] 한강대로 북행 2
+  { a: [-7048.7, -193.9], b: [-7089.8, -314.8], width: 24, curve: [-7059.5, -258.2], oneway: 1, lanes: 4, signalA: false, signalB: false }, // [서울역앞] 한강대로 북행 3
+  { a: [-7048.7, -193.9], b: [-7020.5, -267], width: 16, curve: [-7035.1, -252.4], oneway: 1, lanes: 3, signalA: false, crosswalkB: false, signalB: false }, // [서울역앞] 퇴계로 진입
+  { a: [-7020.5, -267], b: [-6970.9, -299.2], width: 16, curve: [-7005.9, -281.6], oneway: 1, lanes: 3, crosswalkA: false, signalA: false, signalB: false }, // [서울역앞] 퇴계로 진입
+  { a: [-7089.8, -314.8], b: [-7027.8, -297.2], width: 13, curve: [-7044.9, -299.2], oneway: 1, lanes: 2, signalA: false, crosswalkB: false, signalB: false }, // [서울역앞] 퇴계로 진입 2
+  { a: [-7027.8, -297.2], b: [-6970.9, -299.2], width: 13, curve: [-7010.8, -295.3], oneway: 1, lanes: 2, crosswalkA: false, signalA: false, signalB: false }, // [서울역앞] 퇴계로 진입 2
+  { a: [-7066.8, 91], b: [-7106.6, 214.8], width: 40, curve: [-7087.2, 151.4], lanes: 6, signalA: false, signalB: false }, // [서울역앞] 한강대로 1
+  { a: [-7106.6, 214.8], b: [-7126.8, 351.4], width: 56, curve: [-7120.1, 297.7], sidewalk: 8, lanes: 8, crosswalkB: false, signalB: false }, // [서울역앞] 한강대로 2
+  { a: [-7126.8, 351.4], b: [-7147.2, 478.2], width: 56, curve: [-7133.6, 405], sidewalk: 8, lanes: 8, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [서울역앞] 한강대로 2
+  { a: [-7147.2, 478.2], b: [-7175.2, 605], width: 56, curve: [-7160.7, 551.3], sidewalk: 8, lanes: 8, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [서울역앞] 한강대로 2
+  { a: [-7175.2, 605], b: [-7207.4, 715.4], width: 56, curve: [-7189.8, 658.6], sidewalk: 8, lanes: 8, crosswalkA: false, signalA: false }, // [서울역앞] 한강대로 2
+  { a: [-7066.8, 91], b: [-6962.4, 146.6], width: 36, curve: [-7024.8, 118.3], lanes: 6, signalA: false, signalB: false }, // [서울역앞] 후암로 1
+  { a: [-6962.4, 146.6], b: [-6900, 167.1], width: 34, sidewalk: 6, lanes: 6 }, // [서울역앞] 후암로 2
+  { a: [-6900, 167.1], b: [-6746.9, 194.5], width: 28, curve: [-6829.8, 182.8], sidewalk: 6, lanes: 6 }, // [서울역앞] 후암로 3
+  { a: [-6746.9, 194.5], b: [-6592.8, 213.1], width: 24, curve: [-6673.8, 208.2], sidewalk: 6, lanes: 4 }, // [서울역앞] 후암로 4
+  { a: [-6592.8, 213.1], b: [-6559.6, 259.5], width: 20, sidewalk: 5, lanes: 4 }, // [서울역앞] 후암로 5
+  { a: [-6962.4, 146.6], b: [-7022.8, 169], width: 11, curve: [-7001.4, 157.3], oneway: 1, lanes: 2, signalA: false, crosswalkB: false, signalB: false }, // [서울역앞] 후암로 우회전
+  { a: [-7022.8, 169], b: [-7057.8, 195.4], width: 11, curve: [-7044.2, 180.7], oneway: 1, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [서울역앞] 후암로 우회전
+  { a: [-7057.8, 195.4], b: [-7106.6, 214.8], width: 11, curve: [-7071.5, 210], oneway: 1, lanes: 2, crosswalkA: false, signalA: false, signalB: false }, // [서울역앞] 후암로 우회전
+  { a: [-6467.5, -562.1], b: [-6587.1, -509.6], width: 18, curve: [-6538.4, -531.1], sidewalk: 4.5, oneway: 1, lanes: 3, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [서울역앞] 퇴계로 서행 1
+  { a: [-6587.1, -509.6], b: [-6721.5, -448.3], width: 18, curve: [-6635.8, -488.2], sidewalk: 4.5, oneway: 1, lanes: 3, crosswalkA: false, signalA: false }, // [서울역앞] 퇴계로 서행 1
+  { a: [-6721.5, -448.3], b: [-6742.9, -437.6], width: 18, sidewalk: 4.5, oneway: 1, lanes: 3 }, // [서울역앞] 퇴계로 서행 2
+  { a: [-6742.9, -437.6], b: [-6889.1, -368.4], width: 18, curve: [-6820.9, -399.6], sidewalk: 4.5, oneway: 1, lanes: 3 }, // [서울역앞] 퇴계로 서행 3
+  { a: [-6889.1, -368.4], b: [-6964.6, -345], width: 18, curve: [-6942.7, -347.9], oneway: 1, lanes: 3, signalA: false, crosswalkB: false, signalB: false }, // [서울역앞] 퇴계로 서행 4
+  { a: [-6964.6, -345], b: [-7008.4, -345], width: 18, curve: [-6986.5, -342.1], oneway: 1, lanes: 3, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [서울역앞] 퇴계로 서행 4
+  { a: [-7008.4, -345], b: [-7095.8, -402.6], width: 18, curve: [-7030.4, -348], oneway: 1, lanes: 3, crosswalkA: false, signalA: false, signalB: false }, // [서울역앞] 퇴계로 서행 4
+  { a: [-6970.9, -299.2], b: [-6889, -337.2], width: 20, curve: [-6923.1, -320.6], sidewalk: 4.5, oneway: 1, lanes: 3 }, // [서울역앞] 퇴계로 동행 1
+  { a: [-6889, -337.2], b: [-6725.4, -418], width: 20, curve: [-6811.1, -374.2], sidewalk: 4.5, oneway: 1, lanes: 3 }, // [서울역앞] 퇴계로 동행 2
+  { a: [-6725.4, -418], b: [-6587, -484.3], width: 20, curve: [-6635.7, -462.9], sidewalk: 4.5, oneway: 1, lanes: 3, crosswalkB: false, signalB: false }, // [서울역앞] 퇴계로 동행 3
+  { a: [-6587, -484.3], b: [-6467.5, -562.1], width: 20, curve: [-6538.3, -505.7], sidewalk: 4.5, oneway: 1, lanes: 3, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [서울역앞] 퇴계로 동행 3
+  { a: [-6635.7, -1029.8], b: [-6555.2, -1005.2], width: 32, curve: [-6596.5, -990.6], sidewalk: 9, lanes: 6 }, // [서울역앞] 남대문로 1
+  { a: [-6555.2, -1005.2], b: [-6470.8, -1088.3], width: 32, curve: [-6514, -1019.8], sidewalk: 9, lanes: 6 }, // [서울역앞] 남대문로 2
+  { a: [-6555.2, -1005.2], b: [-6587.6, -867.6], width: 32, curve: [-6576, -921.3], sidewalk: 6, lanes: 6, crosswalkB: false, signalB: false }, // [서울역앞] 소월로 1
+  { a: [-6587.6, -867.6], b: [-6673.2, -765.3], width: 32, curve: [-6599.2, -814], sidewalk: 6, lanes: 6, crosswalkA: false, signalA: false }, // [서울역앞] 소월로 1
+  { a: [-6673.2, -765.3], b: [-6626.2, -628.7], width: 30, curve: [-6660.5, -716.5], sidewalk: 5, lanes: 4 }, // [서울역앞] 소월로 2
+  { a: [-6626.2, -628.7], b: [-6601.6, -497], width: 27, curve: [-6598.8, -540.9], sidewalk: 4, bridge: true, deckA: -19.5, deckB: -10, lanes: 4, crosswalkB: false, signalB: false }, // [서울역앞] 남산육교
+  { a: [-6601.6, -497], b: [-6588.8, -384.8], width: 27, curve: [-6604.5, -453.1], sidewalk: 4, bridge: true, deckA: -10, deckB: -17.4, lanes: 4, crosswalkA: false, signalA: false }, // [서울역앞] 남산육교
+  { a: [-6588.8, -384.8], b: [-6539.9, -238.5], width: 28, curve: [-6562.4, -301.9], sidewalk: 5, lanes: 4 }, // [서울역앞] 소월로 3
+  { a: [-6539.9, -238.5], b: [-6576.7, -115.6], width: 30, curve: [-6554.4, -179.9], sidewalk: 5, lanes: 4 }, // [서울역앞] 소월로 4
+  { a: [-6576.7, -115.6], b: [-6590.3, -21.9], width: 30, sidewalk: 5, lanes: 4 }, // [서울역앞] 소월로 4-2
+  { a: [-6576.7, -115.6], b: [-6459.7, -50.2], width: 22, curve: [-6508.5, -84.3], sidewalk: 4, lanes: 4, crosswalkB: false, signalB: false }, // [서울역앞] 소월로 남산길
+  { a: [-6459.7, -50.2], b: [-6364.5, 17.2], width: 22, curve: [-6410.9, -16], sidewalk: 4, lanes: 4, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [서울역앞] 소월로 남산길
+  { a: [-6364.5, 17.2], b: [-6235.2, 108], width: 22, curve: [-6318.2, 50.4], sidewalk: 4, lanes: 4, crosswalkA: false, signalA: false }, // [서울역앞] 소월로 남산길
+  { a: [-6539.9, -238.5], b: [-6411.2, -254], width: 24, curve: [-6460, -248.2], sidewalk: 4, lanes: 4, crosswalkB: false, signalB: false }, // [서울역앞] 소파로
+  { a: [-6411.2, -254], b: [-6313.8, -265.2], width: 24, curve: [-6362.5, -259.8], sidewalk: 4, lanes: 4, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [서울역앞] 소파로
+  { a: [-6313.8, -265.2], b: [-6206.5, -242.2], width: 24, curve: [-6265, -270.5], sidewalk: 4, lanes: 4, crosswalkA: false, signalA: false }, // [서울역앞] 소파로
+  { a: [-6559.6, 259.5], b: [-6543.1, 303.8], width: 20, sidewalk: 5, lanes: 4 }, // [서울역앞] 후암로 6
+  { a: [-6590.3, -21.9], b: [-6588.2, 60], width: 30, sidewalk: 5, lanes: 4 }, // [서울역앞] 소월로 5
+  { a: [-6588.2, 60], b: [-6592.8, 213.1], width: 28, curve: [-6591, 141.9], sidewalk: 5, lanes: 4 }, // [서울역앞] 소월로 6
+  { a: [-7044.4, 38.3], b: [-6993.8, 30.5], width: 15, sidewalk: 3, lanes: 2 }, // [서울역앞] 후암로60길 1
+  { a: [-6993.8, 30.5], b: [-6910, -4.6], width: 11, curve: [-6949, 11], sidewalk: 2.5, lanes: 2, signalA: false, signalB: false }, // [서울역앞] 후암로60길 2
+  { a: [-6910, -4.6], b: [-6857.2, 59.9], width: 10, curve: [-6882.6, 24.7], sidewalk: 2.5, lanes: 2, signalA: false, signalB: false }, // [서울역앞] 후암로58길 1
+  { a: [-6857.2, 59.9], b: [-6741.2, 58], width: 10, curve: [-6791, 56], sidewalk: 2.5, lanes: 2, signalA: false, signalB: false }, // [서울역앞] 후암로58길 2
+  { a: [-6741.2, 58], b: [-6588.2, 60], width: 30, sidewalk: 5, lanes: 4 }, // [서울역앞] 후암로58길 3
+  { a: [-6857.2, 59.9], b: [-6900, 167.1], width: 11, curve: [-6876.7, 93], sidewalk: 2.5, lanes: 2, signalA: false, signalB: false }, // [서울역앞] 후암로56길
+  { a: [-6741.2, 58], b: [-6746.9, 194.5], width: 14, curve: [-6743.1, 122.3], sidewalk: 3, lanes: 2 }, // [서울역앞] 후암로50길
+  { a: [-6725.4, -418], b: [-6704.4, -350.7], width: 11, curve: [-6711.7, -375.1], sidewalk: 3, lanes: 2, signalA: false, crosswalkB: false, signalB: false }, // [서울역앞] 퇴계로2길
+  { a: [-6704.4, -350.7], b: [-6689.1, -285.4], width: 11, curve: [-6697, -326.3], sidewalk: 3, lanes: 2, crosswalkA: false, signalA: false, signalB: false }, // [서울역앞] 퇴계로2길
+  { a: [-6742.9, -437.6], b: [-6860, -483.5], width: 9.5, curve: [-6830.7, -470.8], sidewalk: 2.5, oneway: 1, lanes: 1, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [서울역앞] 세종대로2길
+  { a: [-6860, -483.5], b: [-6923.4, -514.8], width: 9.5, curve: [-6889.3, -496.2], sidewalk: 2.5, oneway: 1, lanes: 1, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [서울역앞] 세종대로2길
+  { a: [-6923.4, -514.8], b: [-7008.3, -567.4], width: 9.5, curve: [-6957.5, -533.3], sidewalk: 2.5, oneway: 1, lanes: 1, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [서울역앞] 세종대로2길
+  { a: [-6721.5, -448.3], b: [-6752.8, -531.2], width: 10, curve: [-6738.2, -501.9], sidewalk: 2.5, lanes: 2, signalA: false, crosswalkB: false, signalB: false }, // [서울역앞] 세종대로4길 1
+  { a: [-6752.8, -531.2], b: [-6791.9, -603.4], width: 10, curve: [-6767.5, -560.5], sidewalk: 2.5, lanes: 2, crosswalkA: false, signalA: false, signalB: false }, // [서울역앞] 세종대로4길 1
+  { a: [-6791.9, -603.4], b: [-6823.2, -626.8], width: 10, sidewalk: 2.5, lanes: 2, signalA: false, signalB: false }, // [서울역앞] 세종대로4길 2
+  { a: [-6823.2, -626.8], b: [-6923.6, -679.6], width: 10, curve: [-6870, -656.1], sidewalk: 2.5, lanes: 2, signalA: false, signalB: false }, // [서울역앞] 세종대로4길 3
+  { a: [-6823.2, -626.8], b: [-6785.8, -712.6], width: 9, curve: [-6803.7, -677.5], sidewalk: 2, oneway: 1, lanes: 1, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [서울역앞] 세종대로2나길
+  { a: [-6785.8, -712.6], b: [-6673.2, -765.3], width: 9, curve: [-6767.8, -747.8], sidewalk: 2, oneway: 1, lanes: 1, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [서울역앞] 세종대로2나길
 ];
 
 // ── 가로수(TREES) ──
@@ -15613,8 +15613,6 @@ export const FENCES = [
   { a: [-6339, -35.4], b: [-6313.9, -18.5], type: "hanyang_wall", innerSide: 1 }, // [서울역앞]
   { a: [-6313.9, -18.5], b: [-6289.2, -17.7], type: "hanyang_wall", innerSide: 1 }, // [서울역앞]
   { a: [-6289.2, -17.7], b: [-6245.5, -30], type: "hanyang_wall", innerSide: 1 }, // [서울역앞]
-  { a: [-6634.4, -872.5], b: [-6628.5, -851.1], type: "hanyang_wall", innerSide: 1 }, // [서울역앞]
-  { a: [-6628.5, -851.1], b: [-6620.7, -827.7], type: "hanyang_wall", innerSide: 1 }, // [서울역앞]
 ];
 
 // 지형 높이(단차) — 바깥 도로보다 높은 단지(지금은 금호파크힐스)를 표현한다. map_editor.html의 "⛰ 지형 높이"로 다룬다.
@@ -17543,34 +17541,6 @@ export const FILL_ZONES = [
   { name: "섬진강민물장어(자동 채움 비움)", style: "empty", pts: [[-7049.3,-9334.1],[-7119.5,-9227.2],[-7073.8,-9197.2],[-7003.6,-9304.1]] }, // [섬진강]
   { name: "장충단공원", style: "empty", pts: [[-2897.1, -450.9], [-2913.5, -413.5], [-2918.1, -389.9], [-2858.6, -383.8], [-2718.2, -379], [-2670.3, -487.4], [-2600.4, -660.6], [-2588.4, -708.4], [-2580.1, -757.5], [-2655.6, -755], [-2759.4, -746.7], [-2795.1, -746.6], [-2832, -748.6], [-2840.6, -719.4], [-2838.8, -691.6], [-2818.2, -656.3], [-2818.2, -619], [-2828, -586.3], [-2836.4, -566.5], [-2867.5, -562.4], [-2893.6, -502.2]] }, // [장충단]
   { name: "장충단공원", style: "empty", pts: [[-2927.2, -354], [-2926.2, -352.8], [-2882.3, -352.8], [-2876.1, -315.4], [-2871.2, -222.4], [-2794.2, -222], [-2768.7, -269.4], [-2728.2, -357.2], [-2729.2, -358.2], [-2755.1, -359.6], [-2859.6, -362.8], [-2922.9, -369.2]] }, // [장충단]
-  { name: "서울역앞 1", style: "empty", pts: [[-7226.3, -683.6], [-7140.2, -693.3], [-7113.2, -703.8], [-7087.9, -719.3], [-6989.3, -788.7], [-6936.9, -823.2], [-6911.6, -833.4], [-6883.9, -836.6], [-6878.4, -844.6], [-6869.7, -852.2], [-6850.4, -875.6], [-6904.6, -867.9], [-6912.7, -868.3], [-6948.5, -859.4], [-6992.1, -856.7], [-7027.2, -859.2], [-7053, -863.1], [-7092.7, -871.9], [-7125.2, -881.6], [-7182.3, -876.2], [-7254.6, -859.6]] }, // [서울역앞]
-  { name: "서울역앞 2", style: "empty", pts: [[-7012.9, -628.3], [-6987.4, -662.3], [-6953.2, -697.4], [-6939, -752.1], [-6893.7, -822.3], [-6915.6, -817.6], [-6937.2, -806.8], [-7080.1, -707.8], [-7112.1, -688.9], [-7131.9, -681.2], [-7146.7, -677.9], [-7222.8, -669.4], [-7213.8, -635.4], [-7143.7, -642.6], [-7126.2, -642.5], [-7113.3, -640.6], [-7097.7, -635.9], [-7079.2, -627], [-7033, -593.8]] }, // [서울역앞]
-  { name: "서울역앞 3", style: "empty", pts: [[-7202.5, -536.8], [-7203.3, -532.1], [-7200.9, -526.9], [-7176.7, -513.5], [-7157.9, -505.4], [-7138.7, -502.9], [-7111.5, -504.3], [-7106.3, -519.7], [-7091.1, -539.1], [-7070, -561.5], [-7043.5, -583.9], [-7082.7, -612.9], [-7102.9, -623], [-7116.3, -627.1], [-7142.9, -628.7], [-7211.3, -621.6]] }, // [서울역앞]
-  { name: "서울역앞 4", style: "empty", pts: [[-7118.9, -416.2], [-7106.8, -485.1], [-7109.5, -491.2], [-7138.9, -489.9], [-7156.6, -491.7], [-7171.2, -496.6], [-7189.9, -505.5], [-7161.2, -456.9], [-7128.5, -411.9]] }, // [서울역앞]
-  { name: "서울역앞 5", style: "empty", pts: [[-7037.7, -305.6], [-7016.7, -303.1], [-6984.6, -304.5], [-6978.1, -311.8], [-6886.6, -354.7], [-6895.5, -356.4], [-6935.5, -342.7], [-6958.9, -336.8], [-6980.1, -334.7], [-7001.1, -335.2], [-7014.7, -337.2], [-7027.9, -342.6], [-7068.1, -368.8], [-7064.9, -316.5], [-7071.3, -315.7]] }, // [서울역앞]
-  { name: "서울역앞 6", style: "empty", pts: [[-7055, -266], [-7045.3, -236.3], [-7038.1, -254.2], [-7029.7, -268.6], [-7019.7, -278.5], [-7004.2, -290], [-7032.3, -291.3], [-7069.1, -300.8]] }, // [서울역앞]
-  { name: "서울역앞 7", style: "empty", pts: [[-7160.5, 33.3], [-7165.9, -38.4], [-7170.5, -229.2], [-7166.9, -291.2], [-7153.9, -369.6], [-7157.3, -367.6], [-7181.5, -398.9], [-7213.4, -445], [-7203, -410.5], [-7209.8, -365.6], [-7209.3, -34], [-7186.8, 10.9]] }, // [서울역앞]
-  { name: "서울역앞 8", style: "empty", pts: [[-7091.7, -24.3], [-7087.7, -65.8], [-7089, -132], [-7095.9, -264.4], [-7099.2, -249.7], [-7101.9, -224.8], [-7101.5, -112.2], [-7098.7, -68.9]] }, // [서울역앞]
-  { name: "서울역앞 9", style: "empty", pts: [[-7064.2, 44.7], [-7060.5, 36], [-7064.7, -193.6], [-7060.9, -194.1], [-7070.7, -236.3], [-7082.2, -269.3], [-7076.7, -156], [-7074.7, -65.7], [-7078.1, -25.9], [-7084.9, 10.3], [-7084, 13.5], [-7076.2, 10.8]] }, // [서울역앞]
-  { name: "서울역앞 10", style: "empty", pts: [[-7137.4, -315.4], [-7142.6, -271.9], [-7144.6, -219.1], [-7138.2, -9.9], [-7132.9, 40.8], [-7126.2, 83.6], [-7109.3, 155.6], [-7087, 88.1], [-7110.2, 22.8], [-7099.4, 18.7], [-7102.5, 18.9], [-7108.1, -6.5], [-7114.6, -43.3], [-7119.6, -89.6], [-7121.2, -190.6], [-7120.2, -234.9], [-7114.1, -271.3], [-7100.5, -313.6], [-7114.7, -313.1], [-7118.7, -367.5], [-7128.7, -362.9]] }, // [서울역앞]
-  { name: "서울역앞 11", style: "empty", pts: [[-7064.1, 193.8], [-7050.3, 180.8], [-7033.3, 168.7], [-6996, 150.8], [-7055.2, 119.6], [-7078.6, 192], [-7073.6, 200]] }, // [서울역앞]
-  { name: "서울역앞 12", style: "empty", pts: [[-7136.4, 194.4], [-7128.4, 186], [-7137.6, 152.6]] }, // [서울역앞]
-  { name: "서울역앞 13", style: "empty", pts: [[-6535.2, -981.6], [-6546.1, -905.7], [-6554.5, -870.1], [-6561.2, -850.3], [-6566.3, -839.1], [-6578.2, -820.1], [-6593.7, -801.5], [-6615.6, -780.4], [-6577.8, -804.2], [-6533.1, -892], [-6527.3, -969.9]] }, // [서울역앞]
-  { name: "서울역앞 14", style: "empty", pts: [[-6695.4, -945.6], [-6745.3, -899.2], [-6749.5, -892.4], [-6792.9, -846.7], [-6821.5, -813.1], [-6878.4, -724.7], [-6891, -672.8], [-6826.1, -637.6], [-6794.9, -708.9], [-6787.4, -722.3], [-6781, -729.7], [-6765.8, -741.5], [-6746.1, -751.6], [-6721.1, -760.6], [-6695.2, -767.4], [-6692.7, -775.5], [-6688.9, -780.7], [-6641.4, -816.6], [-6625.4, -832], [-6613.3, -846.5], [-6602.2, -866.3], [-6594.2, -891.7], [-6586.9, -927.2], [-6580.2, -976], [-6608.5, -981.9], [-6634, -995.3]] }, // [서울역앞]
-  { name: "서울역앞 15", style: "empty", pts: [[-6649.4, -754.5], [-6638.2, -719.3], [-6627.3, -689.2], [-6645.3, -757.5]] }, // [서울역앞]
-  { name: "서울역앞 16", style: "empty", pts: [[-6671.8, -693.8], [-6690.1, -751.2], [-6692.3, -754.4], [-6717.2, -748.2], [-6740.8, -739.8], [-6759.1, -730.4], [-6776.6, -715], [-6793.1, -682.3], [-6814.9, -630.2], [-6785.4, -607.1], [-6743.3, -528.8], [-6718.6, -464.6], [-6584.7, -525.5], [-6585.2, -570.1], [-6604.2, -620.2], [-6596.9, -590.9], [-6631.3, -581.9], [-6640.6, -614.7], [-6644.9, -621.5]] }, // [서울역앞]
-  { name: "서울역앞 17", style: "empty", pts: [[-6746.1, -496.8], [-6765.1, -538.9], [-6797.6, -598.3], [-6835.7, -625.7], [-6897.3, -659.2], [-6920.4, -637.5], [-6944.2, -610.8], [-6963.3, -583.2], [-6977.2, -556], [-6926.2, -524.6], [-6878.8, -500.1], [-6836.9, -481.8], [-6751.5, -448.6], [-6732.5, -458.3]] }, // [서울역앞]
-  { name: "서울역앞 18", style: "empty", pts: [[-7032.5, -366], [-7014.4, -356.1], [-6999.7, -353.1], [-6965.8, -353.9], [-6940.7, -359.9], [-6901.8, -373.2], [-6894.7, -380.7], [-6769.8, -439.8], [-6850.1, -471.5], [-6885.1, -487], [-6933.3, -512], [-6985.4, -543.5], [-7019.1, -518.7], [-7035.6, -502.2], [-7057.5, -476.6], [-7070.6, -401.3], [-7070, -393.2]] }, // [서울역앞]
-  { name: "서울역앞 19", style: "empty", pts: [[-7039.9, -194], [-7032.7, -194.1], [-7028.6, 25.1], [-6990.7, 20.4], [-6909.9, -12.6], [-6903.8, -9.6], [-6853.4, 52.2], [-6759.7, 50], [-6752.1, 41.2], [-6742.9, 38.1], [-6608.9, 39.7], [-6610.2, -23.4], [-6596.5, -118.5], [-6573.9, -189.7], [-6560.3, -239.3], [-6606.9, -379], [-6614.8, -425.1], [-6579.7, -430.8], [-6576.1, -414.3], [-6583.7, -469.5], [-6633.5, -446.9], [-6713.1, -407.8], [-6693.5, -343.5], [-6680.8, -287], [-6697.4, -283.8], [-6709.9, -339], [-6729, -399.9], [-6916.7, -308], [-6966.3, -285.5], [-6971.9, -284.7], [-6978.1, -286.4], [-6998.6, -274.2], [-7014.7, -261.4], [-7021.4, -251.9], [-7033.5, -220.2], [-7038.2, -203.3], [-7036.9, -196.1], [-7039.9, -195.5]] }, // [서울역앞]
-  { name: "서울역앞 20", style: "empty", pts: [[-7044.7, 83.6], [-6967.9, 124.2], [-6957.4, 124.2], [-6900.4, 142.4], [-6883.1, 95.4], [-6866.5, 59.9], [-6911.5, 4.9], [-6984.3, 35.1], [-6990.2, 40.4], [-7030.2, 46.8]] }, // [서울역앞]
-  { name: "서울역앞 21", style: "empty", pts: [[-6570.3, -20.7], [-6568.2, 60.3], [-6573.8, 213.7], [-6569.6, 219.5], [-6564.8, 73.7], [-6565.9, -23.9], [-6564, -61.2]] }, // [서울역앞]
-  { name: "서울역앞 22", style: "empty", pts: [[-6751.8, 75], [-6760.2, 65], [-6852.1, 67.2], [-6868.3, 101.5], [-6885.6, 149.2], [-6843.5, 158.3], [-6756.3, 172.9]] }, // [서울역앞]
-  { name: "서울역앞 23", style: "empty", pts: [[-6676.6, 187.3], [-6611.5, 193.7], [-6608, 79.9], [-6731.7, 78.2], [-6736, 177.6]] }, // [서울역앞]
-  { name: "서울역앞 24", style: "empty", pts: [[-6742, 216], [-6634.7, 233.6], [-6605.8, 230.7], [-6681, 223], [-6741.5, 213.8], [-6749.8, 214.3], [-6823.2, 202.7], [-6893.2, 189.1], [-6905, 189.6], [-6971.7, 167.6], [-6977.4, 164], [-6982.4, 158.3], [-7007.6, 167.7], [-7023.9, 175.9], [-7040.5, 187], [-7060.1, 204.7], [-7070.7, 210.9], [-7077.3, 259.8], [-7067.5, 249], [-7034.4, 231.4], [-6922.4, 231.5], [-6895.1, 200.3]] }, // [서울역앞]
-  { name: "서울역앞 채움 동자동", style: "office", floors: [3, 7], pts: [[-6912.5, 241.3], [-6907.5, 346.6], [-6693.1, 346.7], [-6566.4, 317.5], [-6605.5, 249.2], [-6751.7, 233.5], [-6888.2, 221.8]] }, // [서울역앞]
-  { name: "서울역앞 채움 회현동", style: "office", floors: [3, 6], pts: [[-6372.3, -292], [-6411.6, -482.2], [-6479.8, -509.6], [-6562.6, -443.3], [-6545.9, -365.3], [-6504.4, -269], [-6482.6, -271.6]] }, // [서울역앞]
-  { name: "서울역앞 채움 남대문시장", style: "office", floors: [3, 7], pts: [[-6470.8, -970], [-6528.6, -970], [-6533.3, -933.2], [-6541, -890.8], [-6550.1, -857.4], [-6558.1, -837.5], [-6570.6, -816.9], [-6586.8, -797.1], [-6607.5, -777.1], [-6634.2, -755.9], [-6605.7, -656.1], [-6598.3, -636.5], [-6592.8, -612.8], [-6567.3, -543.5], [-6474.9, -584.9]] }, // [서울역앞]
-  { name: "서울역앞 채움 후암동", style: "office", floors: [3, 5], pts: [[-6557.1, -33.6], [-6551.9, 200.5], [-6371.6, 200.6], [-6371.8, 44.5], [-6438.9, -5], [-6508, -51.6]] }, // [서울역앞]
   { name: "서울시청 블록", style: "empty", pts: [[-6251.7, -2009.8], [-6261.5, -2003.2], [-6268, -1993.4], [-6300.1, -1911.2], [-6328.8, -1828.3], [-6448.4, -1829], [-6447.6, -1903.1], [-6449.8, -1930.3], [-6456, -1970.4], [-6457.6, -1995], [-6460.1, -2004.4], [-6462.6, -2143.8], [-6317.4, -2144.1], [-6238.6, -2136.5], [-6243.9, -2065.5]] }, // [시청]
   { name: "국립극장", style: "empty", pts: [[-3510, 434], [-3493.9, 470.1], [-3460, 501.9], [-3425, 520], [-3398.3, 553.3], [-3395.5, 551.9], [-3373.5, 529.2], [-3358.3, 518.6], [-3340.6, 511.8], [-3308.5, 506.2], [-3302.7, 500.2], [-3294.2, 497.5], [-3288.2, 498.6], [-3282.1, 503], [-3266.5, 533.5], [-3255.2, 547.3], [-3253.2, 547.5], [-3205.8, 500.2], [-3177.1, 479.1], [-3152, 463.8], [-3127.2, 442.1], [-3109.4, 422.7], [-3088.1, 396.4], [-3055, 348.6], [-3045.9, 330.6], [-3035.6, 306.2], [-3019.4, 259.7], [-3002.8, 206.2], [-2987.6, 149.3], [-2976.1, 115.9], [-2960.1, 77.7], [-2933.7, 26.6], [-2923.5, 3.7], [-2930.2, 2], [-3030, 8], [-3079.9, 8], [-3115, 25], [-3170, 42], [-3229.9, 34], [-3281.5, 32], [-3312, 70], [-3350, 74], [-3411.4, 95.9], [-3414, 166], [-3442, 194], [-3498, 242.1], [-3553.9, 299.9], [-3573.8, 349.5], [-3550, 400]] }, // [국립극장]
   { name: "힐스테이트 서울숲리버 블록", style: "empty", pts: [[120.1, 1583.5], [100.5, 1629.7], [96.3, 1633.8], [98.5, 1636.1], [114.1, 1641], [173.3, 1621], [257.7, 1597.2], [288.4, 1586.3], [290.7, 1580.9], [301, 1569.2], [307.1, 1558.2], [309.8, 1555.5], [342.9, 1534.8], [359.8, 1521.7], [371.5, 1508.8], [383.4, 1492.5], [399.4, 1474.9], [411.8, 1462.6], [445.1, 1438.1], [466.7, 1411.7], [473.1, 1398], [479.8, 1379.2], [500, 1342.8], [520.2, 1317.2], [539.4, 1297.2], [544.9, 1275.7], [543.1, 1251.8], [532.2, 1229.3], [507, 1220.9], [486.7, 1220.3], [480.8, 1200.6], [475.2, 1194.4], [417.5, 1227.9], [398.6, 1236.3], [379.5, 1242.4], [348.5, 1247.9], [319.3, 1250], [276.6, 1249.5], [247.8, 1246.2], [240.6, 1280.1], [231.9, 1312.6], [181, 1451], [184.4, 1448.9], [179.8, 1454.5], [161.8, 1495.9], [161.8, 1499.3], [160.7, 1497.2], [156.6, 1506.9], [153.9, 1507.8], [160, 1508.4], [155.5, 1509.7], [143.3, 1536.1], [138.6, 1536.4], [141, 1539.6], [141.1, 1541.6], [138.9, 1542.8], [142.1, 1546.9], [137.4, 1546.6], [136.5, 1550.4], [132.2, 1557.4], [132.7, 1559.8], [131.3, 1559.5], [129.6, 1562.9], [129.9, 1565.3], [128.8, 1565], [126.1, 1570.3], [126.1, 1573.2], [123.5, 1575.9], [123.6, 1578.2]] }, // [힐스테이트]
@@ -17598,6 +17568,34 @@ export const FILL_ZONES = [
   { name: "베네치아메가몰", style: "empty", pts: [[-567.8, -2751.2], [-524.7, -2778], [-514.4, -2779.7], [-501.8, -2778.5], [-432.8, -2764.2], [-362.8, -2733.4], [-345, -2728.7], [-340.9, -2729.7], [-336.4, -2732.8], [-307.4, -2765.1], [-304.1, -2766.9], [-269, -2770.7], [-136.5, -2774.4], [-139.9, -2886.3], [-148.4, -2905.3], [-165.3, -2926.3], [-192.9, -2933.7], [-249.3, -2944.3], [-301.2, -2949.9], [-341.9, -2950.4], [-393.3, -2946.3], [-429, -2940.5], [-464.5, -2931.8], [-499.8, -2920.6], [-534.1, -2907], [-562.6, -2893.5], [-590.3, -2878.2], [-676.5, -2823.4], [-664.7, -2805.7], [-638.2, -2758.6], [-619.2, -2761.5], [-610.4, -2761.2], [-599.9, -2757.4], [-585.5, -2748], [-578.9, -2746.9]] }, // [베네치아]
   { name: "베네치아메가몰", style: "empty", pts: [[-633.7, -2746.9], [-631.1, -2736.5], [-614.8, -2739.5], [-605.9, -2739.1], [-596.9, -2735.1], [-584.3, -2725.3], [-575.8, -2724], [-566.9, -2726.4], [-558.9, -2730.5], [-524.8, -2756.6], [-514.9, -2760.2], [-507, -2760.2], [-499.5, -2757.5], [-470.3, -2739.8], [-464.2, -2737.7], [-460.2, -2738.6], [-454.6, -2745.6], [-448.9, -2749.3], [-443.2, -2750.5], [-435.6, -2749.5], [-376.8, -2720.2], [-333.7, -2705.4], [-330.7, -2706.5], [-326.7, -2710.8], [-316.4, -2730.6], [-304.9, -2746.7], [-306, -2748.5], [-330.3, -2722], [-337.7, -2717.9], [-344.8, -2716.5], [-354.3, -2717.8], [-365.6, -2721.4], [-436.6, -2752.6], [-509.4, -2767.2], [-516.8, -2767.3], [-522.4, -2765.8], [-557.9, -2742.7], [-568.4, -2737.3], [-575.7, -2735], [-582.6, -2734.8], [-589.9, -2736.6], [-605.6, -2746.6], [-612.7, -2749.2]] }, // [베네치아]
   { name: "베네치아메가몰", style: "empty", pts: [[-293.9, -2756.3], [-293, -2752.9], [-209.3, -2754.1], [-135.4, -2751.4], [-136.2, -2762.1], [-268.5, -2758.5]] }, // [베네치아]
+  { name: "서울역앞 1", style: "empty", pts: [[-7226.3, -683.6], [-7140.2, -693.3], [-7113.2, -703.8], [-7087.9, -719.3], [-6989.3, -788.7], [-6936.9, -823.2], [-6911.6, -833.4], [-6883.9, -836.6], [-6878.4, -844.6], [-6869.7, -852.2], [-6850.4, -875.6], [-6904.6, -867.9], [-6912.7, -868.3], [-6948.5, -859.4], [-6992.1, -856.7], [-7027.2, -859.2], [-7053, -863.1], [-7092.7, -871.9], [-7125.2, -881.6], [-7182.3, -876.2], [-7254.6, -859.6]] }, // [서울역앞]
+  { name: "서울역앞 2", style: "empty", pts: [[-7012.9, -628.3], [-6987.4, -662.3], [-6953.2, -697.4], [-6939, -752.1], [-6893.7, -822.3], [-6915.6, -817.6], [-6937.2, -806.8], [-7080.1, -707.8], [-7112.1, -688.9], [-7131.9, -681.2], [-7146.7, -677.9], [-7222.8, -669.4], [-7213.8, -635.4], [-7143.7, -642.6], [-7126.2, -642.5], [-7113.3, -640.6], [-7097.7, -635.9], [-7079.2, -627], [-7033, -593.8]] }, // [서울역앞]
+  { name: "서울역앞 3", style: "empty", pts: [[-7202.5, -536.8], [-7203.3, -532.1], [-7200.9, -526.9], [-7176.7, -513.5], [-7157.9, -505.4], [-7138.7, -502.9], [-7111.5, -504.3], [-7106.3, -519.7], [-7091.1, -539.1], [-7070, -561.5], [-7043.5, -583.9], [-7082.7, -612.9], [-7102.9, -623], [-7116.3, -627.1], [-7142.9, -628.7], [-7211.3, -621.6]] }, // [서울역앞]
+  { name: "서울역앞 4", style: "empty", pts: [[-7118.9, -416.2], [-7106.8, -485.1], [-7109.5, -491.2], [-7138.9, -489.9], [-7156.6, -491.7], [-7171.2, -496.6], [-7189.9, -505.5], [-7161.2, -456.9], [-7128.5, -411.9]] }, // [서울역앞]
+  { name: "서울역앞 5", style: "empty", pts: [[-7037.7, -305.6], [-7016.7, -303.1], [-6984.6, -304.5], [-6978.1, -311.8], [-6886.6, -354.7], [-6895.5, -356.4], [-6935.5, -342.7], [-6958.9, -336.8], [-6980.1, -334.7], [-7001.1, -335.2], [-7014.7, -337.2], [-7027.9, -342.6], [-7068.1, -368.8], [-7064.9, -316.5], [-7071.3, -315.7]] }, // [서울역앞]
+  { name: "서울역앞 6", style: "empty", pts: [[-7055, -266], [-7045.3, -236.3], [-7038.1, -254.2], [-7029.7, -268.6], [-7019.7, -278.5], [-7004.2, -290], [-7032.3, -291.3], [-7069.1, -300.8]] }, // [서울역앞]
+  { name: "서울역앞 7", style: "empty", pts: [[-7160.5, 33.3], [-7165.9, -38.4], [-7170.5, -229.2], [-7166.9, -291.2], [-7153.9, -369.6], [-7157.3, -367.6], [-7181.5, -398.9], [-7213.4, -445], [-7203, -410.5], [-7209.8, -365.6], [-7209.3, -34], [-7186.8, 10.9]] }, // [서울역앞]
+  { name: "서울역앞 8", style: "empty", pts: [[-7091.7, -24.3], [-7087.7, -65.8], [-7089, -132], [-7095.9, -264.4], [-7099.2, -249.7], [-7101.9, -224.8], [-7101.5, -112.2], [-7098.7, -68.9]] }, // [서울역앞]
+  { name: "서울역앞 9", style: "empty", pts: [[-7064.2, 44.7], [-7060.5, 36], [-7064.7, -193.6], [-7060.9, -194.1], [-7070.7, -236.3], [-7082.2, -269.3], [-7076.7, -156], [-7074.7, -65.7], [-7078.1, -25.9], [-7084.9, 10.3], [-7084, 13.5], [-7076.2, 10.8]] }, // [서울역앞]
+  { name: "서울역앞 10", style: "empty", pts: [[-7137.4, -315.4], [-7142.6, -271.9], [-7144.6, -219.1], [-7138.2, -9.9], [-7132.9, 40.8], [-7126.2, 83.6], [-7109.3, 155.6], [-7087, 88.1], [-7110.2, 22.8], [-7099.4, 18.7], [-7102.5, 18.9], [-7108.1, -6.5], [-7114.6, -43.3], [-7119.6, -89.6], [-7121.2, -190.6], [-7120.2, -234.9], [-7114.1, -271.3], [-7100.5, -313.6], [-7114.7, -313.1], [-7118.7, -367.5], [-7128.7, -362.9]] }, // [서울역앞]
+  { name: "서울역앞 11", style: "empty", pts: [[-7064.1, 193.8], [-7050.3, 180.8], [-7033.3, 168.7], [-6996, 150.8], [-7055.2, 119.6], [-7078.6, 192], [-7073.6, 200]] }, // [서울역앞]
+  { name: "서울역앞 12", style: "empty", pts: [[-7136.4, 194.4], [-7128.4, 186], [-7137.6, 152.6]] }, // [서울역앞]
+  { name: "서울역앞 13", style: "empty", pts: [[-6533.1, -892], [-6527.3, -969.9], [-6537.4, -985.1], [-6566.4, -861.9], [-6573.3, -840.5], [-6579.7, -827.3], [-6593.2, -807], [-6621.6, -776.5], [-6577.8, -804.2]] }, // [서울역앞]
+  { name: "서울역앞 14", style: "empty", pts: [[-6695.4, -945.6], [-6745.3, -899.2], [-6749.5, -892.4], [-6792.9, -846.7], [-6821.5, -813.1], [-6878.4, -724.7], [-6891, -672.8], [-6826.1, -637.6], [-6794.9, -708.9], [-6787.4, -722.3], [-6781, -729.7], [-6765.8, -741.5], [-6746.1, -751.6], [-6721.1, -760.6], [-6695.2, -767.4], [-6692.7, -775.4], [-6689, -780.7], [-6652, -808.7], [-6635.2, -825.3], [-6622.7, -841.4], [-6611.2, -864.7], [-6585, -976.3], [-6608.6, -981.9], [-6634, -995.3]] }, // [서울역앞]
+  { name: "서울역앞 15", style: "empty", pts: [[-6649.5, -754.6], [-6638.2, -719.3], [-6627.3, -689.2], [-6645.4, -757.6]] }, // [서울역앞]
+  { name: "서울역앞 16", style: "empty", pts: [[-6671.8, -693.8], [-6690.1, -751.2], [-6692.3, -754.4], [-6717.2, -748.2], [-6740.8, -739.8], [-6759.1, -730.4], [-6776.6, -715], [-6793.1, -682.3], [-6814.9, -630.2], [-6785.4, -607.1], [-6743.3, -528.8], [-6718.6, -464.6], [-6584.7, -525.5], [-6585.2, -570.1], [-6604.2, -620.2], [-6596.9, -590.9], [-6631.3, -581.9], [-6640.6, -614.7], [-6644.9, -621.5]] }, // [서울역앞]
+  { name: "서울역앞 17", style: "empty", pts: [[-6746.1, -496.8], [-6765.1, -538.9], [-6797.6, -598.3], [-6835.7, -625.7], [-6897.3, -659.2], [-6920.4, -637.5], [-6944.2, -610.8], [-6963.3, -583.2], [-6977.2, -556], [-6926.2, -524.6], [-6878.8, -500.1], [-6836.9, -481.8], [-6751.5, -448.6], [-6732.5, -458.3]] }, // [서울역앞]
+  { name: "서울역앞 18", style: "empty", pts: [[-7032.5, -366], [-7014.4, -356.1], [-6999.7, -353.1], [-6965.8, -353.9], [-6940.7, -359.9], [-6901.8, -373.2], [-6894.7, -380.7], [-6769.8, -439.8], [-6850.1, -471.5], [-6885.1, -487], [-6933.3, -512], [-6985.4, -543.5], [-7019.1, -518.7], [-7035.6, -502.2], [-7057.5, -476.6], [-7070.6, -401.3], [-7070, -393.2]] }, // [서울역앞]
+  { name: "서울역앞 19", style: "empty", pts: [[-7039.9, -194], [-7032.7, -194.1], [-7028.6, 25.1], [-6990.7, 20.4], [-6909.9, -12.6], [-6903.8, -9.6], [-6853.4, 52.2], [-6759.7, 50], [-6752.1, 41.2], [-6742.9, 38.1], [-6608.9, 39.7], [-6610.2, -23.4], [-6596.5, -118.5], [-6573.9, -189.7], [-6560.3, -239.3], [-6606.9, -379], [-6614.8, -425.1], [-6579.7, -430.8], [-6576.1, -414.3], [-6583.7, -469.5], [-6633.5, -446.9], [-6713.1, -407.8], [-6693.5, -343.5], [-6680.8, -287], [-6697.4, -283.8], [-6709.9, -339], [-6729, -399.9], [-6916.7, -308], [-6966.3, -285.5], [-6971.9, -284.7], [-6978.1, -286.4], [-6998.6, -274.2], [-7014.7, -261.4], [-7021.4, -251.9], [-7033.5, -220.2], [-7038.2, -203.3], [-7036.9, -196.1], [-7039.9, -195.5]] }, // [서울역앞]
+  { name: "서울역앞 20", style: "empty", pts: [[-7044.7, 83.6], [-6967.9, 124.2], [-6957.4, 124.2], [-6900.4, 142.4], [-6883.1, 95.4], [-6866.5, 59.9], [-6911.5, 4.9], [-6984.3, 35.1], [-6990.2, 40.4], [-7030.2, 46.8]] }, // [서울역앞]
+  { name: "서울역앞 21", style: "empty", pts: [[-6570.3, -20.7], [-6568.2, 60.3], [-6573.8, 213.7], [-6569.6, 219.5], [-6564.8, 73.7], [-6565.9, -23.9], [-6564, -61.2]] }, // [서울역앞]
+  { name: "서울역앞 22", style: "empty", pts: [[-6751.8, 75], [-6760.2, 65], [-6852.1, 67.2], [-6868.3, 101.5], [-6885.6, 149.2], [-6843.5, 158.3], [-6756.3, 172.9]] }, // [서울역앞]
+  { name: "서울역앞 23", style: "empty", pts: [[-6676.6, 187.3], [-6611.5, 193.7], [-6608, 79.9], [-6731.7, 78.2], [-6736, 177.6]] }, // [서울역앞]
+  { name: "서울역앞 24", style: "empty", pts: [[-6742, 216], [-6634.7, 233.6], [-6605.8, 230.7], [-6681, 223], [-6741.5, 213.8], [-6749.8, 214.3], [-6823.2, 202.7], [-6893.2, 189.1], [-6905, 189.6], [-6971.7, 167.6], [-6977.4, 164], [-6982.4, 158.3], [-7007.6, 167.7], [-7023.9, 175.9], [-7040.5, 187], [-7060.1, 204.7], [-7070.7, 210.9], [-7077.3, 259.8], [-7067.5, 249], [-7034.4, 231.4], [-6922.4, 231.5], [-6895.1, 200.3]] }, // [서울역앞]
+  { name: "서울역앞 채움 동자동", style: "office", floors: [3, 7], pts: [[-6912.5, 241.3], [-6907.5, 346.6], [-6693.1, 346.7], [-6566.4, 317.5], [-6605.5, 249.2], [-6751.7, 233.5], [-6888.2, 221.8]] }, // [서울역앞]
+  { name: "서울역앞 채움 회현동", style: "office", floors: [3, 6], pts: [[-6372.3, -292], [-6411.6, -482.2], [-6479.8, -509.6], [-6562.6, -443.3], [-6545.9, -365.3], [-6504.4, -269], [-6482.6, -271.6]] }, // [서울역앞]
+  { name: "서울역앞 채움 남대문시장", style: "office", floors: [3, 7], pts: [[-6470.8, -970], [-6533, -970], [-6558.6, -859.8], [-6567, -835], [-6578.6, -813.7], [-6595.8, -791.3], [-6617.1, -770.2], [-6634.3, -756.2], [-6605.7, -656.1], [-6598.3, -636.5], [-6592.8, -612.8], [-6567.3, -543.5], [-6474.9, -584.9]] }, // [서울역앞]
+  { name: "서울역앞 채움 후암동", style: "office", floors: [3, 5], pts: [[-6557.1, -33.6], [-6551.9, 200.5], [-6371.6, 200.6], [-6371.8, 44.5], [-6438.9, -5], [-6508, -51.6]] }, // [서울역앞]
 ];
 
 // ── 바닥 구역: 이 다각형 안은 바닥 재질이 바뀐다 ──────────────────────
