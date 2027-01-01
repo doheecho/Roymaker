@@ -18,7 +18,7 @@ def _dongs(ks):                                         # 동 둘레 2 raw는 �
     return f
 # ── 1차 ── 정문(금호삼거리) -43 에서 서쪽 산비탈 115동 -20까지 약 23m를 오르는 단지. 점 = 동 바닥 + 단지 길
 K1, K2 = [k for k in DONG if k < 200], [k for k in DONG if k > 200]
-_p1 = [(DONG[k]['c'], DONG[k]['h']) for k in K1] + [(r.line.interpolate(d).coords[0], float(r.f(d)) + .45) for r in INR for d in np.arange(6, r.L - 4, 14)] + [((1.5, 1665), -44.0), (E1(660, 760), -42.0), (E1(600, 720), -41.0), (E1(350, 920), -41.2), (E1(300, 880), -39.6), (E1(-80, 780), -24.0), (E1(-40, 300), -13.6), (E1(560, 440), -33.0), (E1(586, 470), -35.6), (E1(-20, 850), -28.5), (E1(200, 880), -36.5)]
+_p1 = [(DONG[k]['c'], DONG[k]['h']) for k in K1] + [(r.line.interpolate(d).coords[0], float(r.f(d)) + .45) for r in INR for d in np.arange(6, r.L - 4, 14)] + [((14, 1670), -43.05), (E1(660, 760), -42.0), (E1(600, 720), -41.0), (E1(350, 920), -41.2), (E1(300, 880), -39.6), (E1(-80, 780), -24.0), (E1(-40, 300), -13.6), (E1(560, 440), -33.0), (E1(586, 470), -35.6), (E1(-20, 850), -28.5), (E1(200, 880), -36.5)]
 _r1, _d1 = _rbf([p for p, _ in _p1], [v for _, v in _p1]), _dongs(K1)
 def T1(x, z): x, z = np.atleast_1d(np.asarray(x, float)), np.atleast_1d(np.asarray(z, float)); return _d1(x, z, _r1(np.c_[x, z] / 40))
 # ── 2차 서쪽 윗단(207~211) ──
@@ -50,15 +50,15 @@ def stairs(f, a, b, w, h0, h1, m='conc', rise=.3, n='stair'):      # a(아래) �
     for i in range(k): p, q = a + (b - a) * i / k, a + (b - a) * (i + 1) / k; add(n, Polygon([p - v, q - v, q + v, p + v]).buffer(.02), h0 + (h1 - h0) * (i + 1) / k, m)
 STL = []
 # 정문(금호로1길 어귀): 단 밑 지하주차장으로 들어가는 길
-GY = float(outer(*D(817, 478))[0]) + .45; RAMP = Polygon([D(*p) for p in ((803, 425), (831, 425), (831, 520), (803, 520))]).intersection(SI2)
+GY = float(outer(*D(817, 478))[0]) + .45; RAMP = RAMP2.intersection(SI2)
 add('drive', RAMP, lambda x, z: np.minimum(OUT(x, z), GY), 'asphalt')
 add('apron', Polygon([D(*p) for p in ((780, 468), (803, 468), (803, 520), (760, 520))]).intersection(SI2), OUT, 'paver'); add('apron', Polygon([D(*p) for p in ((831, 482), (856, 482), (880, 520), (831, 520))]).intersection(SI2), OUT, 'paver')
 # 부출입구(금호로3길): 넓은 계단과 주차장 굴
 G3 = float(outer(*N(1080, 535))[0]) + .45; SUB = Polygon([N(*p) for p in ((1032, 540), (1052, 560), (1100, 522), (1080, 502))]); add('drive', SUB.intersection(SI2), lambda x, z: np.minimum(OUT(x, z), G3), 'asphalt')
 stairs(N, (1112, 548), (1068, 580), 22, G3, PE, 'gran'); add('apron', Polygon([N(*p) for p in ((1100, 522), (1130, 560), (1120, 600), (1090, 560))]).intersection(SI2).intersection(R_3.buf(9)), OUT, 'paver')
 # 금호로 상가 가운데 계단(PRUGIO 문)
-SX = R_KH.line.interpolate(R_KH.line.project(Point(D(1060, 108)))); _a, _b = [np.array(R_KH.line.interpolate(R_KH.line.project(SX) + e).coords[0]) for e in (-1, 1)]; KU = (_b - _a) / np.hypot(*(_b - _a)); KN = np.array((-KU[1], KU[0])) * (1 if (-KU[1]) < 0 else -1)      # KN: 금호로에서 단지 쪽(서쪽)
-_e0 = np.array(SX.coords[0]) + KN * 20.4; KY = float(outer(*_e0)[0]) + .45; _idf = lambda x, z: (x, z); stairs(_idf, tuple(_e0), tuple(_e0 + KN * 13), 6.4, KY, PE, 'gran')
+SX = R_KH.line.interpolate(SHS); _a, _b = [np.array(R_KH.line.interpolate(R_KH.line.project(SX) + e).coords[0]) for e in (-1, 1)]; KU = (_b - _a) / np.hypot(*(_b - _a)); KN = np.array((-KU[1], KU[0])) * (1 if (-KU[1]) < 0 else -1)      # KN: 금호로에서 단지 쪽(서쪽)
+_e0 = np.array(SX.coords[0]) + KN * 20.4; KY = float(outer(*_e0)[0]) + .45; _idf = lambda x, z: (x, z); stairs(_idf, tuple(_e0), tuple(_e0 + KN * 13), SHW, KY, PE, 'gran')
 # 윗단 ↔ 아랫단 계단
 for y, h in ((-60, -34.4), (118, -34.6), (300, -35.9)): stairs(D, (806 + 26, y), (806 - 2, y), 5, PE, h1(T2, D(800, y)), 'gran')
 stairs(N, (770, 452), (742, 494), 4, h1(T3, N(770, 452)), h1(T2, N(742, 494)), 'wood')
@@ -87,11 +87,11 @@ _gp = LAWN(T3, max(geoms(SITE2), key=lambda q: q.area), lambda x, z: np.full(np.
 add('pond', Polygon([E1(*p) for p in ((612, 716), (630, 708), (650, 716), (648, 734), (626, 742), (610, 732))]).buffer(1.2).buffer(-.4), h1(T1, E1(630, 724)) - .5, 'water')
 add('play', Point(E1(657, 764)).buffer(9.4), h1(T1, E1(657, 764)), 'rubber'); add('play', Point(E1(219, 884)).buffer(9.4), h1(T1, E1(219, 884)), 'rubber'); add('play', Polygon([E1(*p) for p in ((554, 424), (618, 424), (618, 492), (554, 492))]), h1(T1, E1(586, 470)), 'rubber')
 add('court', Polygon([E1(*p) for p in ((-34, 812), (20, 812), (20, 858), (-34, 858))]), h1(T1, E1(-6, 836)), 'clay')
-MY = -44.0; add('pad', MALL1.buffer(5.5, join_style=2), MY, 'gran')
+MY = -43.05; add('pad', unary_union([MALL1.buffer(5.5, join_style=2), Polygon([(-4, 1640), (60, 1640), (60, 1668), (34, 1676), (4, 1672)])]).intersection(SITE1), MY, 'pave2')
 def lot(*q): return Polygon([E1(*p) for p in q])
 for q in (((398, 440), (408, 440), (408, 400), (450, 440)),): pass
 LOTS = [lot((330, 792), (400, 792), (402, 880), (380, 980), (352, 980), (345, 880)), lot((196, 556), (286, 562), (284, 640), (236, 640), (232, 572), (196, 566)), lot((356, 440), (408, 440), (408, 520), (360, 516)), lot((80, 520), (128, 520), (128, 690), (88, 690))]
-add('lot', unary_union(LOTS).difference(ALLF.buffer(2.5)), T1, 'asphalt')
+add('drive', CANP.intersection(SITE1), h1(T1, CAN1), 'asphalt'); add('lot', unary_union(LOTS).difference(ALLF.buffer(2.5)), T1, 'asphalt')
 W1 = [walkline(E1, 4.2, (586, 424), (586, 380)), walkline(E1, 4.2, (586, 492), (580, 530)), walkline(E1, 4.2, (600, 700), (600, 756), (657, 764)), walkline(E1, 4.2, (690, 760), (690, 800), (600, 880)), walkline(E1, 4.2, (219, 884), (215, 872), (150, 850)), walkline(E1, 4.2, (219, 884), (300, 872)), walkline(E1, 4.2, (340, 970), (440, 900)), walkline(E1, 4, (100, 800), (140, 800)), walkline(E1, 4, (-30, 560), (-30, 700)), walkline(E1, 4, (530, -30), (530, 160), (600, 168))]
 _I1 = SITE1.buffer(-1.4); FT2 = unary_union([DONG[k]['ft'].buffer(3.4, join_style=2) for k in K1])
 add('walk', unary_union(W1 + [FT2]).intersection(_I1), T1, 'paver')

@@ -130,7 +130,18 @@ for k, d in DONG.items():
     c = d['ft'].centroid; d['c'] = (round(c.x, 1), round(c.y, 1))
 PARK = Polygon([M_(*p) for p in ((1238, 330), (1315, 345), (1400, 420), (1455, 520), (1480, 600), (1560, 650), (1700, 690), (1760, 850), (1620, 965), (1500, 1070), (1380, 1160), (1290, 1225), (1215, 1130), (1135, 1080), (1112, 960), (1155, 640), (1140, 560), (1170, 420))]).difference(unary_union([SITE.buffer(.4), _cut])); PARK = Polygon(max(geoms(PARK), key=lambda g: g.area).exterior).simplify(.5)
 ALLF = unary_union([d['ft'] for d in DONG.values()])
-MALL1 = Polygon([(x * .92 + 1.5, z * .92 + 1665.5) for x, z in ((-15, 1), (-12, -8.5), (0, -11), (14, -8.5), (14.5, 3), (8, 10), (-7, 11.5))])      # 1차 상가동(팔각에 가까운 3층)
+# 1차 상가동(6층): 북쪽(금호로1길) 곧은 벽에 다섯 가게, 동쪽은 둥근 유리 모서리. 모서리 점은 카카오 지도 건물 윤곽
+M1A, M1B, M1C, M1D = (1.5, 1665.5), (26.2, 1659.4), (30.4, 1672.3), (8.0, 1682.0); M1P = (M1A, M1B, M1C, M1D); M1O, M1R = (24.8, 1667.0), 7.72
+M1ARC = [(M1O[0] + M1R * cos(t), M1O[1] + M1R * sin(t)) for t in np.linspace(atan2(M1C[1] - M1O[1], M1C[0] - M1O[0]), atan2(M1B[1] - M1O[1], M1B[0] - M1O[0]), 10)]; MALL1 = Polygon([M1A, M1D, *M1ARC])
+SH0, SH1, SHS, SHW = 13.0, 105.0, 75.0, 4.6               # 2차 상가: 금호로(R_KH)를 따라 시작·끝, 단지로 오르는 현관 계단의 가운데·폭
+G1P, G1A, G1H, G1S = None, None, None, 1.5                # 1차·2차 정문 GLB(저장소 주인이 준 모델) 자리 — 아래에서 정한다
+def _gate():
+    l = RG.line; q = [np.array(l.interpolate(d).coords[0]) for d in (12, 16, 20)]; u = (q[2] - q[0]) / np.hypot(*(q[2] - q[0])); a = atan2(-u[0], -u[1]); r = np.array((cos(a), -sin(a))); return q[1] + r * 1.5, a, float(RG.h(*l.interpolate(23).coords[0])) + .05, u, q[1]
+G1P, G1A, G1H, G1U, G1C = _gate()
+_gf = lambda o, a, k, *B: unary_union([Polygon([(o[0] + k * (x * cos(a) + z * sin(a)), o[1] + k * (-x * sin(a) + z * cos(a))) for x, z in ((x0, z0), (x1, z0), (x1, z1), (x0, z1))]) for x0, z0, x1, z1 in B])
+CAN1, CANA, CANL = np.array((-66.9, 1677.2)), .8, 8; _cu = np.array((cos(CANA), sin(CANA))); _cv = np.array((-_cu[1], _cu[0])) * 5.0; CANP = Polygon([CAN1 - _cu * 3 - _cv, CAN1 - _cu * 3 + _cv, CAN1 + _cu * CANL * 1.5 + _cv, CAN1 + _cu * CANL * 1.5 - _cv])      # 정문 안 지하주차장 입구: 정문길 왼쪽 옆
+G2P, G2A, G2S = np.array((2.0, 1634.6)), .05, 1.4; RAMP2 = Polygon([(-4.5, 1601), (9.3, 1601), (9.3, 1620), (9.0, 1648), (-6.4, 1648), (-4.9, 1620)])      # 2차 정문과 그 안 지하주차장 길
+GATEF = unary_union([_gf(G1P, G1A, G1S, (-12.9, -1.3, -6, 2), (-7, -8.8, -5.8, 0), (5.7, -3.7, 12.1, 2.7)), _gf(G2P, G2A, G2S, (-9.9, -2, -5.6, 2), (4.7, -13.6, 11.5, 2))]).buffer(3)      # 문주 둘레에는 나무·관목을 심지 않는다
 if __name__ == '__main__':
     print('JS', JS, 'JB', JB, 'J46', J46); [print(r.name, round(r.L), [round(dist(a, b)) for a, b, _ in r.segs], [round(float(r.f(v)), 1) for v in np.linspace(0, r.L, 6)], [round(float(v), 1) for v in np.ravel([nat(*r.line.interpolate(t, normalized=True).coords[0]) for t in np.linspace(0, 1, 6)])]) for r in ROADS]
     print('블록', [round(g.area) for g in BLOCKS]); print('길·부지와 겹침', [(k, round(d['ft'].buffer(1).difference(SITE).area)) for k, d in DONG.items() if d['ft'].buffer(1).difference(SITE).area > .5])

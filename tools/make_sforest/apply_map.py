@@ -60,8 +60,9 @@ const sfRegion = (x, z) => (sfW(x, z) <= 0.02 || INNER.some((t) => t.inside(x, z
             rd.append(f'  {{ a: {pr(a)}, b: {pr(b_)}, width: {r.w:g}' + (f', curve: {pr(k)}' if k else '') + f', sidewalk: {r.sw:g}, lanes: {r.lanes}{r.ex}{f} }}, {tag} {r.name}')
     edit('ROAD_SEGMENTS', rf, rd); print('지운 도로', len(hit))
     # ── 장소 ──
-    def pl(i, name, g, c, ty, h_=0., fl=1, sc=S, ex=''): return f'  {{ id: {i}, name: "{name}", floors: {fl}, type: "{ty}", x: {r1(c[0])}, z: {r1(c[1])}, y: {round(h_ - ground_at(round(float(c[0]), 1), round(float(c[1]), 1)), 2):g}, {ex}model: "models/{g}.glb", rotationDeg: 0, scaleRatio: {sc:g}, terrain: "baked" }}, {tag}'
+    def pl(i, name, g, c, ty, h_=0., fl=1, sc=S, ex='', rot=0.): return f'  {{ id: {i}, name: "{name}", floors: {fl}, type: "{ty}", x: {r1(c[0])}, z: {r1(c[1])}, y: {round(h_ - ground_at(round(float(c[0]), 1), round(float(c[1]), 1)), 2):g}, {ex}model: "models/{g}.glb", rotationDeg: {round(degrees(rot), 1):g}, scaleRatio: {sc:g}, terrain: "baked", ver: "{VER}" }}, {tag}'
     nl_ = 'noLabel: true, '; add_ = [pl(4450, '서울숲푸르지오 1차', 'place_서울숲푸르지오1차단지', D1O, '기타', ex=nl_), pl(4451, '서울숲푸르지오 2차', 'place_서울숲푸르지오2차단지', D2O, '기타', ex=nl_), pl(4452, '달맞이근린공원', 'place_달맞이근린공원', PO, '기타', .28, ex=nl_), pl(4453, '서울숲푸르지오 간판', 'place_서울숲푸르지오간판', (OX, OZ), '기타', ex=nl_)]
+    add_ += [pl(4454, '서울숲푸르지오 1차 정문', 'place_서울숲푸르지오1차정문', G1P, '기타', G1H, sc=G1S, ex=nl_, rot=G1A), pl(4455, '서울숲푸르지오 2차 정문', 'place_서울숲푸르지오2차정문', G2P, '기타', GY + .1, sc=G2S, ex=nl_, rot=G2A)]      # 저장소 주인이 준 문주 GLB(앞면 +z)
     add_ += [pl((4300 if k < 200 else 4230) + k, f"서울숲푸르지오 {k}동", f'place_서울숲푸르지오{k}동', d['c'], '아파트', d['h'] + .02, d['F'], SB) for k, d in DONG.items()]; IDS = {int(re.search(r'id: (\d+)', l)[1]) for l in add_}
     STOP = {1788: (R_P, None, 6.6)}      # 옮긴 길의 정류장을 새 보도 위로
     def pf(l):

@@ -4,17 +4,25 @@ from PIL import Image, ImageDraw, ImageFilter
 H_ = os.path.dirname(os.path.abspath(__file__)); _s = importlib.util.spec_from_file_location('bs_btex', os.path.join(H_, '../make_byeoksan/btex.py')); b = importlib.util.module_from_spec(_s); _s.loader.exec_module(b)
 G, W, noise, blocks, hx, tile = b.G, b.W, b.noise, b.blocks, b.hx, b.tile
 BL = lambda c='#f2f1ec': c
+LG_ = lambda n, *q: ('i', os.path.join(H_, 'logos', n + '.png'), *(q or (0, 0, 1, 1)))      # 저장소 주인이 준 로고 그림
 b.SIGNS = {  # 이름: (폭, 높이, 바탕, 글자들, 도형들)
- 'gate1': (700, 120, None, [G('PRUGIO', '#57524b', .8, .8, 'mo5', sh='#e6e2da')], []), 'gate1b': (560, 200, '#3a3d3f', [G('서울숲', '#e9ebe6', .46, .32, 'g7', cy=.3), G('PRUGIO', '#9fc06a', .8, .34, 'mo6', cy=.7)], []),
- 'logo1': (520, 300, '#4e8a45', [G('PRUGIO', '#f6f7f2', .86, .42, 'mo6')], []), 'logo2': (520, 300, '#3f8f4e', [G('PRUGIO', '#f6f7f2', .86, .42, 'mo6')], []),
- 'gate2': (760, 120, None, [G('PRUGIO', '#f2f2ee', .8, .8, 'mo6', sh='#3a3836')], []), 'park2': (560, 130, None, [G('서울숲2차 푸르지오', '#f0efea', .92, .6, 'g7', sh='#3a3836')], []), 'canopy': (620, 120, None, [G('서 울 숲', '#f6f7f4', .8, .84, 'g9', sh='#2c4256')], []),
- 'jung': (900, 130, '#2b2320', [G('중앙해장', '#f3e7cf', .5, .66, cx=.36), G('포장 금호점', '#d9a24a', .26, .4, cx=.8)], []), 'eden': (1000, 120, '#eef0ee', [G('이든필라테스&자이로토닉', '#3e5a57', .92, .58, 'g7')], []),
- 'm1a': (560, 130, '#5a2d82', [G('CU', '#c5d92d', .3, .76, 'g9')], []), 'm1b': (1100, 120, '#f2c21f', [G('한성부동산', '#c4302b', .5, .74, 'g9')], []), 'm1c': (1000, 110, None, [G('자이로토닉 앤 필라테스', '#eef0ee', .94, .8, 'g8', sh='#1e3a50')], []), 'm1d': (700, 130, None, [G('발 레 클 래 식', '#f4f6f6', .94, .8, 'g8', sh='#1e3a50')], []), 'm1e': (130, 620, '#f2c21f', [b.TT('한성부동산', 'g9', '#c4302b', .5, .5, .7, .9, v=1)], []), 'mall1': (900, 130, None, [G('JES ISLAND', '#4b4640', .8, .8, 'mo6')], []),
- 'mateo': (820, 130, '#31402f', [G('마테오견문록', '#f0e6cf', .84, .62, 'mjb')], []), 'your': (620, 130, '#f2eee4', [G('유어사이드', '#3b3a36', .76, .56)], []), 'from': (900, 130, '#f4f3ef', [G('FROMHEARTS COFFEE', '#7b2f33', .88, .44, 'mo6')], []), 'salon': (700, 130, '#26272a', [G('살롱드봉', '#eae3d4', .7, .6, 'mjb')], []),
- 'sea': (560, 130, '#1f3f63', [G('해 양', '#f1f4f6', .62, .68, 'g9')], []), 'gs': (900, 130, '#f5f7f8', [G('GS25', '#2a4f9c', .34, .7)], [('r', '#2f8fc8', 0, 0, .06, 1), ('r', '#3fa06a', .94, 0, 1, 1)]), 's2a': (700, 130, '#e6e4de', [], []), 's2b': (700, 130, '#dcdfe0', [], []),
+ 'logo1': (520, 286, None, [], [LG_('prugio_box')]), 'logo2': (520, 286, None, [], [LG_('prugio_box')]), 'gate2': (760, 138, None, [], [LG_('prugio_gold_3d')]), 'canopy': (620, 120, None, [G('서 울 숲', '#f6f7f4', .8, .84, 'g9', sh='#2c4256')], []),
+ # 1차 상가: 북쪽(금호로1길) 왼쪽부터 한성·대우·거성·중앙해장·해피하우징, 남쪽 CU
+ 'hs': (460, 520, None, [G('한성', '#d3212c', .56, .28, cy=.16, ol='#7d1218', ow=.035), G('부동산', '#f6d92e', .56, .2, cy=.42, ol='#26221a', ow=.14), G('공인중개사사무소', '#e9e9e4', .5, .045, 'g7', cy=.6), G('2293-8945', '#26305c', .9, .19, cy=.78, ol='#ffffff', ow=.05)], [('r', '#2a2c2e', .2, .565, .8, .635), ('b', '#26305c', .01, .67, .99, .895, .01, .03)]),
+ 'dw': (760, 250, None, [G('대우부동산', '#eef1f4', .94, .46, 'g9', cy=.7, sh='#12303a'), G('공인중개사사무소', '#dfe6e8', .26, .08, 'g7', cx=.66, cy=.28)], [('l', '#f0cf3a', .035, [(.39, .44), (.39, .2), (.45, .06), (.51, .2), (.51, .44), (.39, .44)])]),
+ 'geo': (1000, 340, None, [G('거성부동산', '#26221e', .68, .42, 'g9', cx=.6, cy=.4, sh='#b9a877'), G('T.02) 2291-0017', '#3a342c', .25, .1, 'g7', cx=.15, cy=.86), G('공인중개사사무소', '#3a342c', .2, .07, 'g7', cx=.84, cy=.87)], [('l', '#e0752c', .04, [(.05, .4), (.16, .08), (.27, .3)]), ('l', '#e0752c', .04, [(.09, .34), (.09, .62)]), ('l', '#e0752c', .035, [(.2, .17), (.2, .08), (.24, .08), (.24, .24)])]),
+ 'jung': (760, 202, None, [], [LG_('jung')]), 'hp': (1000, 360, '#f2f2ef', [G('해피하우', '#23262b', .62, .34, 'g9', cx=.38, cy=.3), G('징', '#d3212c', .15, .34, 'g9', cx=.79, cy=.3), G('공인중개사사무소', '#3a3d42', .26, .085, 'g7', cx=.74, cy=.58), G('대) 2299-0100', '#d3212c', .68, .22, 'g8', cx=.44, cy=.8)], [('b', '#9fa2a4', .004, .01, .996, .99, .014, .02)]),
+ 'cu': (1000, 131, None, [], [LG_('cu')]), 'eden': (1000, 120, None, [G('이든필라테스&자이로토닉', '#23282c', .96, .8, 'g9', sh='#9fb4bd')], []),
+ 'm1c': (1000, 110, None, [G('자이로토닉  이든필라테스', '#a9cad8', .96, .86, 'g8')], []), 'm1d': (700, 130, None, [G('발 레 클 래 식', '#f4f6f6', .94, .8, 'g8', sh='#1e3a50')], []), 'mall1': (900, 130, None, [G('JES ISLAND', '#4b4640', .8, .8, 'mo6')], []),
+ # 2차 상가: 금호로에서 보아 왼쪽(남)부터
+ 'gs': (1000, 140, '#f5f7f8', [G('GS25', '#2a4f9c', .2, .66, 'mo6', cx=.3), G('서울숲푸르지오점', '#3a4046', .3, .36, 'g8', cx=.66)], [('r', '#2f8fc8', 0, 0, .05, 1), ('r', '#3fa06a', .95, 0, 1, 1)]), 'salon': (700, 130, '#26272a', [G('살롱드봉', '#eae3d4', .44, .56, 'mjb', cy=.42), G('HAIR SALON', '#b9a98a', .3, .14, 'mo5', cy=.84)], []),
+ 'sea': (620, 130, '#1b1d20', [G('해 양', '#f0e2b8', .36, .6, 'yeon', cx=.3), G('호프 · 요리주점', '#d9b36a', .34, .3, 'g8', cx=.72)], [('b', '#8a6a3a', .006, .03, .994, .97, .02, .04)]), 'haru': (700, 130, '#2a2422', [G('하루반상', '#f2e9da', .5, .66, 'yeon', cx=.4), G('금호점', '#d9a24a', .16, .32, 'g8', cx=.8)], []),
+ 'pru': (760, 230, None, [G('푸르지오', '#26221c', .6, .46, 'g9', cx=.36, cy=.4, ol='#fbf3dc', ow=.05), G('부동산', '#fbf6e6', .24, .24, 'g9', cx=.82, cy=.62, ol='#7a5a1a', ow=.06)], [('l', '#3a2a1a', .05, [(.68, .42), (.82, .12), (.96, .42)])]), 'sfr': (760, 130, '#2f86c0', [G('서울숲 부동산', '#f2f8fb', .6, .6, 'g9', cx=.38), G('공인중개사', '#f2f8fb', .22, .3, 'g8', cx=.84)], []) ,
+ 'from': (1000, 110, None, [G('FROM HEARTS COFFEE', '#f6f3ec', .98, .86, 'mo6', sh='#5d5a54')], []), 'gold': (760, 200, '#d98a2c', [G('성진', '#fbf3dc', .2, .4, 'g9', cx=.16, cy=.34), G('금나라부동산', '#b3231c', .6, .42, 'g9', cx=.64, cy=.34, ol='#fbf3dc', ow=.05), G('2281-3838 · 2297-7070', '#26221c', .8, .26, 'g8', cy=.78)], []),
+ 'mateo': (820, 210, '#14161a', [G("Matteo' Travelog", '#d9b76a', .7, .42, 'mjb', cy=.42), G('마테오견문록', '#d9b76a', .2, .14, 'mjb', cx=.72, cy=.8)], [('b', '#b8923f', .01, .04, .99, .96, .016, .06), ('b', '#8a6a2a', .025, .1, .975, .9, .008, .05)] + [('e', '#b8923f', x, y, .05) for x in (.05, .95) for y in (.18, .5, .82)]),
  'kid1': (900, 110, None, [G('서울숲미래연 어린이집', '#3f7f5a', .94, .8, 'jua', sh='#eef0ea')], []), 'kid2': (900, 110, None, [G('구립 서울숲어린이집', '#e07a3a', .94, .8, 'jua', sh='#f3eee6')], []), 'church': (700, 120, None, [G('새행복교회', '#3d4d6b', .9, .8, 'mjb', sh='#eef0f2')], []),
  'inout': (700, 90, '#1d2124', [G('OUT', '#9fd6ec', .16, .5, 'mo6', cx=.2), G('P', '#9fd6ec', .06, .6, 'mo6', cx=.5), G('IN', '#9fd6ec', .1, .5, 'mo6', cx=.8)], []), 'parking': (420, 90, None, [G('Parking', '#e9e7e2', .9, .9, 'mo5')], []), 'height': (700, 60, '#f3f3ee', [G('차고높이제한 2.3M', '#c8372c', .8, .74)], []), 'moon': (560, 150, '#4a3a26', [G('달맞이근린공원', '#f3e6c8', .86, .56, 'mjb')], []), 'parkn': (560, 150, '#5a3d26', [G('푸른어린이공원', '#f3e6c8', .86, .56, 'mjb')], [])}
-NAMES = {'logo1': '1차 동 벽 로고', 'logo2': '2차 동 벽 로고', 'gate1': '1차 정문 들보', 'gate1b': '1차 정문 기둥', 'gate2': '2차 상가 가운데 문', 'park2': '2차 정문 벽', 'canopy': '1차 주차장 덮개', 'mall1': '1차 상가 꼭대기', 's2a': '빈 간판 ①', 's2b': '빈 간판 ②'}
+NAMES = {'logo1': '1차 동 벽 로고', 'logo2': '2차 동 벽 로고', 'gate2': '2차 상가 PRUGIO 글자', 'canopy': '1차 주차장 덮개', 'mall1': '1차 상가 꼭대기', 'jung': '중앙해장', 'cu': 'CU', 'hs': '한성부동산', 'mateo': '마테오견문록', 'pru': '푸르지오부동산'}
 b.SIGN2 = {}; b.FIXED = {'moon', 'inout', 'parking', 'height', 'parkn'}; SHOPC = b.SHOPC; sname = lambda k: NAMES.get(k) or b.sname(k)
 import importlib.util as _iu
 _r = _iu.spec_from_file_location('fac', os.path.join(os.path.dirname(os.path.abspath(__file__)), '../make_real/fac.py')); FAC = _iu.module_from_spec(_r); _r.loader.exec_module(FAC)
@@ -40,7 +48,11 @@ def textures():
     T['bfence'] = b.t.rail(col=(44, 42, 41), n=26), [2.6, 1.2]; T['wfence'] = rail(), [3, 1.1]
     im = Image.new('RGBA', (512, 384), (150, 176, 178, 120)); d = ImageDraw.Draw(im); d.polygon([(0, 0), (260, 0), (100, 384), (0, 384)], fill=(196, 214, 214, 110)); [d.rectangle(v, fill=(112, 128, 122, 255)) for v in ((0, 0, 14, 384), (0, 0, 512, 10), (0, 186, 512, 194), (0, 374, 512, 384))]; T['signpanel'] = im, [3.2, 2.6]      # 뚝섬로 쪽 방음판
     im = Image.new('RGBA', (256, 256), (70, 130, 178, 205)); d = ImageDraw.Draw(im); [d.rectangle((x, 0, x + 9, 256), fill=(46, 62, 74, 255)) for x in (0, 128)]; d.rectangle((0, 0, 256, 8), fill=(46, 62, 74, 255)); T['signblue'] = im, [2.4, 2.4]      # 1차 주차장 파란 덮개
-    for i in range(4): T[f'shop{i}'] = shopf(i + 3), [1, 1]
+    q = random.Random(31); im = blocks(1024, 1024, 24, 12, '#8d8c88', ['#bdbbb5', '#b5b3ad', '#c4c2bc', '#b9b6ae'], 31, 1.6, 1); d = ImageDraw.Draw(im)      # 상가 앞 회색 보도블록 + 드문드문 짙은 블록
+    for j in range(24):
+        for i in range(12):
+            if (i * 2 + j % 2 + (j // 2) * 3) % 7 == 0 or q.random() < .05: x, y = (i + (j % 2) / 2) * 1024 / 12, j * 1024 / 24; c = hx(q.choice(['#63625f', '#6d6c69', '#5a5957'])); [d.rectangle((x + 3 + o_, y + 3, x + 1024 / 12 - 3 + o_, y + 1024 / 24 - 3), fill=c) for o_ in (-1024, 0)]
+    T['pave2'] = noise(im, 5, 9).resize((512, 512), Image.LANCZOS), [3.6, 3.6]
     H9 = FAC.hill(); [T.__setitem__(f'shop{i}', (H9[f'sf{i}'][0], [1, 1])) for i in range(4)]
     T['bwall'] = FAC.brick(4, 4, FAC.MIXB, '#a08a78', 9, bands=['#c8a27c', '#bf9872', '#d0ad88']), [4, 4]; T['gwall'] = FAC.stone(6, 4.8, 1.2, .6, ['#a69c93', '#a0968d', '#aca299', '#9a9087'], '#7b726a', 12, True, .008, 6), [6, 4.8]; T['gdark'] = FAC.stone(4.8, 3.6, 1.2, .45, ['#4b4f52', '#515558', '#464a4d'], '#2c2e30', 13, True, .01, 9), [4.8, 3.6]; T['gran'] = FAC.stone(4.8, 4.8, 1.2, 1.2, ['#c9c5bd', '#c4c0b8', '#cecac2'], '#a19d95', 14, False, .006, 9), [4.8, 4.8]; T['stone1'] = FAC.stone(4.2, 3.2, 1.05, .8, ['#c4c0b8', '#beb9b1', '#cac6be'], '#9a968f', 15, True, .008, 6), [4.2, 3.2]
     p = FAC.Pn(7.2, 6.6, '#2b3c4a', 21); [p.glass(i * .9 + .025, j * 1.1 + .025, i * .9 + .875, j * 1.1 + 1.075, p.q.choice(['#3a7aa2', '#336f97', '#4788ad']) if j % 3 else '#27546f', p.q.choice(['plain'] * 8 + ['dark', 'blind'])) for i in range(8) for j in range(6)]; T['bcurt'] = p.done(1, 1, 0), [7.2, 6.6]
@@ -50,7 +62,7 @@ def textures():
     for x in (0, 1.5, 3, 4.5): p.glass(x + .05, .1, x + 1.42, 3.1, '#8a8460', 'plain'); p.R(x + .15, .5, x + .68, 1.5, '#f3ead0'); p.R(x + .77, .7, x + 1.3, 1.7, '#c98a4a'); p.R(x, 0, x + .05, 3.2, '#54504a')
     T['yshop'] = p.done(0, 1, 0), [6, 3.2]
     for k, (im, s) in T.items(): u = io.BytesIO(); im.save(u, 'WEBP', quality=88, method=4, exact=True); o[k] = (u.getvalue(), s)
-    return o, cell
+    import stex; stex.add(o, cell, b); return o, cell
 # ── 아파트 벽 무늬: 가로 2칸 × 세로 4층 ──
 PW_, PH_ = 384, 256                                     # 한 칸 px(가로, 세로). 세로 한 층
 def _sh(d, x0, y0, x1, y1, c, q): d.rectangle((x0, y0, x1, y1), fill=c); d.polygon([(x0, y0), (x0 + (x1 - x0) * .55, y0), (x0 + (x1 - x0) * .2, y1), (x0, y1)], fill=tuple(min(255, int(v * 1.16) + 5) for v in c))
@@ -92,7 +104,7 @@ def tower_tex(k):                                        # k: 1차 'p'·'c', 2�
     return o
 def num_tex(no):                                         # 동 번호(벽 글자) · 현관 PRUGIO 글자
     im = Image.new('RGBA', (512, 256), (0, 0, 0, 0)); b.put(im, G(str(no), '#f4f4f0' if no < 200 else '#5a5c5d', .62, .6, 'g8', cx=.5, cy=.34)) if 0 else None
-    a = b.drawn((512, 168, None, [G(str(no), '#f4f4f0' if no < 200 else '#e9eae8', .58, .92, 'g8', sh='#8d877c' if no < 200 else '#5d5f61')], []), 1); e = b.drawn((512, 84, '#4b5450', [G('PRUGIO', '#f1f2ee', .6, .6, 'mo6')], []), 1); im.paste(a, (0, 0)); im.paste(e, (0, 170)); u = io.BytesIO(); im.save(u, 'WEBP', quality=92, exact=True); return u.getvalue()
+    a = b.drawn((512, 168, None, [G(str(no), '#f4f4f0' if no < 200 else '#e9eae8', .58, .92, 'g8', sh='#8d877c' if no < 200 else '#5d5f61')], []), 1); e = b.drawn((512, 84, '#ece9e1', [], [LG_('prugio_green', .2, .14, .8, .86)]), 1); im.paste(a, (0, 0)); im.paste(e, (0, 170)); u = io.BytesIO(); im.save(u, 'WEBP', quality=92, exact=True); return u.getvalue()
 if __name__ == '__main__':
     t, c = textures(); print(len(t), sum(len(v[0]) for v in t.values()) // 1024, 'KB', list(SHOPC)[:5]); im = Image.new('RGB', (2400, 1100), 'white'); x = 0
     for k in 'pd':
