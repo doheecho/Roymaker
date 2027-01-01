@@ -15,6 +15,6 @@ edit("ROAD_SEGMENTS", (l) => !drop.has(key(l)), NEW.map((l) => `  ${l}, ${TAG} �
 s = s.replace("{ a: [-6987.8, -9469.6], b: [-6316.1, -9829.6]", "{ a: [-6939.3, -9495.6], b: [-6316.1, -9829.6]");
 edit("TERRAIN_SHAPES", (l) => !l.includes('name: "섬진강민물장어'), pad().map((p, i) => `  { name: "섬진강민물장어 터 ${i + 1}", walls: false, pts: ${JSON.stringify(p)} }, ${TAG}`));
 edit("FILL_ZONES", (l) => !l.includes('name: "섬진강민물장어'), [`  { name: "섬진강민물장어(자동 채움 비움)", style: "empty", pts: ${JSON.stringify(emptyZone())} }, ${TAG}`]);
-s = s.replace(/(\{ id: 377, name: "섬진강민물장어", floors: 3, type: "식당", ).*/, (m, a) => `${a}x: ${ORIGIN[0]}, z: ${ORIGIN[1]}, model: "models/place_섬진강민물장어.glb", rotationDeg: ${ROT}, y: ${+(LIFT + SINK).toFixed(2)}, scaleRatio: ${SCALE}, terrain: "baked" },`);
+s = s.replace(/(\{ id: 377, name: "섬진강민물장어", floors: 3, type: "식당", ).*/, (m, a) => `${a}x: ${ORIGIN[0]}, z: ${ORIGIN[1]}, model: "models/place_섬진강민물장어.glb", ver: "s2", rotationDeg: ${ROT}, y: ${+(LIFT + SINK).toFixed(2)}, scaleRatio: ${SCALE}, terrain: "baked" },`);
 edit("PLACES", (l) => !l.includes('name: "섬진강민물장어 주차'), []);
 fs.writeFileSync(F, s);
