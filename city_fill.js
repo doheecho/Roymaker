@@ -986,6 +986,7 @@ export async function createCityFill(opts) {
       }
     }
   }
+  const SIGN_VIEW = [[-6710, -1505, 26]]; // 건물 이름을 가리는 자리에는 가로수를 세우지 않는다: 서소문2청사 [x, z, 반지름]
   function streetTreesForChunk(ci, cj, trees, segsInChunk) {
     const x0 = ci * CH, z0 = cj * CH;
     for (const r of segsInChunk) {
@@ -1002,6 +1003,7 @@ export async function createCityFill(opts) {
           const x = p.x - p.uz * off * side, z = p.z + p.ux * off * side;
           if (x < x0 || x >= x0 + CH || z < z0 || z >= z0 + CH) continue;
           if (busStops.some(([bx, bz]) => (bx - x) ** 2 + (bz - z) ** 2 < 64)) continue;
+          if (SIGN_VIEW.some(([vx, vz, vr]) => (vx - x) ** 2 + (vz - z) ** 2 < vr * vr)) continue;
           if (blockedByPolys(x, z) || (isForbidden && isForbidden(x * W, z * W))) continue;
           // 다른 도로의 차도 위면 안 된다
           roadGrid.query(x, z, 0, tmp);

@@ -10,7 +10,7 @@ import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
 import { TOWN_LANES } from "./town_lanes.js?v=20270320a"; // 아파트 단지·호텔·공원·남산 안 차 길
-import * as MAP_DATA from "./map_data.js?v=20270322a";
+import * as MAP_DATA from "./map_data.js?v=20270323a";
 import { RIVERS, RIVER_BANK_ABOVE, RIVER_BED_BELOW } from "./river_data.js?v=20270119a";
 import { CG_PIECES, CG_PATHS } from "./cheonggye_data.js?v=20270303d"; // 청계천 산책로·축대 위 보도·화단·길가 땅
 import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D, isElevatedRoad, roadOneway, hasBusway } from "./road_markings.js?v=20270308d";
@@ -19,7 +19,7 @@ import { TERRAIN_ALIGN, TERRAIN_GLB_FILE, TERRAIN_EXTRA_GLB_FILES } from "./terr
 import * as TS from "./terrain_shapes.js?v=20270308c";
 import { BG_HOUSES, BG_HOUSE_TINTS } from "./bg_houses_data.js?v=20261207a";
 import { buildBgHouses, bakeGlbGeometry } from "./bg_houses.js?v=20261212b";
-import { createCityFill } from "./city_fill.js?v=20270119a";
+import { createCityFill } from "./city_fill.js?v=20270323a";
 import { buildRiverside } from "./riverside.js?v=20270119a"; // 중랑천·한강 둔치 공원
 import * as RIVERSIDE from "./riverside_data.js?v=20270119a";
 import { PALACE_GARDEN } from "./palace_garden.js?v=20270119a"; // 경복궁 경내 나무·관목 자리
@@ -134,6 +134,33 @@ gltfLoader.setMeshoptDecoder(MeshoptDecoder);
 // 어떤 압축 형식으로 풀지는 기기마다 달라서, 렌더러를 만든 직후 detectSupport로 정한다(initKtx2Loader).
 const ktx2Loader = new KTX2Loader().setTranscoderPath("https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/basis/");
 gltfLoader.setKTX2Loader(ktx2Loader);
+// 부영태평빌딩 미디어보드(재질 이름 mediaboard): img/mediaboard의 그림 가운데 아무거나 골라 틀고 20초마다 다른 그림으로 바꾼다(tools/make_bongwan/media.py)
+const MEDIA_BOARD_COUNT = 6;
+gltfLoader.register((parser) => ({
+  name: "nb_mediaboard",
+  afterRoot(gltf) {
+    if (!(parser.json.materials || []).some((m) => m.name === "mediaboard")) return null;
+    const tex = new THREE.Texture();
+    tex.colorSpace = THREE.SRGBColorSpace; tex.flipY = false; tex.anisotropy = 4;
+    let now = 0;
+    const next = () => {
+      let n = 1 + Math.floor(Math.random() * (MEDIA_BOARD_COUNT - 1));
+      if (n >= now) n += 1; // 방금 나온 그림은 건너뛴다
+      const im = new Image();
+      im.onload = () => { now = n; tex.image = im; tex.needsUpdate = true; };
+      im.src = `img/mediaboard/${n}.webp`;
+    };
+    gltf.scene.traverse((o) => {
+      const m = o.isMesh ? o.material : null;
+      if (!m || m.name !== "mediaboard") return;
+      if (m.map) { tex.offset.copy(m.map.offset); tex.repeat.copy(m.map.repeat); tex.channel = m.map.channel; }
+      m.map = tex; m.emissiveMap = tex; m.needsUpdate = true;
+    });
+    next();
+    setInterval(() => { if (!document.hidden) next(); }, 20000);
+    return null;
+  },
+}));
 // 캐릭터(char_*.glb, 모두 합쳐 60MB 넘음)는 이로이가 지금 입은 옷과 기본 동작만 먼저 받고, 행인·이벤트 캐릭터·춤 동작은
 // 게임을 시작한 뒤에 하나씩 받는다 — 부르는 쪽은 그대로 두고 여기서 줄만 세운다(2026-12-28).
 let charQueue = []; // null이면 줄을 서지 않는다(게임이 시작된 뒤)
