@@ -7041,32 +7041,32 @@
  },
  "models/place_월드컵경기장_나무남.glb": {
   "file": "img/skyview/place_월드컵경기장_나무남.webp",
-  "hash": "94c54f21ec",
-  "minX": -316.28,
-  "minZ": 199.458,
-  "width": 470.908,
-  "depth": 657.559
+  "hash": "7d2321569e",
+  "minX": -316.183,
+  "minZ": 199.586,
+  "width": 472.582,
+  "depth": 657.506
  },
  "models/place_월드컵경기장_나무북.glb": {
   "file": "img/skyview/place_월드컵경기장_나무북.webp",
-  "hash": "484724cc7f",
-  "minX": -405.661,
-  "minZ": -514.435,
-  "width": 609.869,
-  "depth": 734.136
+  "hash": "124d9c9b00",
+  "minX": -404.851,
+  "minZ": -514.503,
+  "width": 609.416,
+  "depth": 735.7
  },
  "models/place_월드컵경기장_나무서.glb": {
   "file": "img/skyview/place_월드컵경기장_나무서.webp",
-  "hash": "72cbbd8064",
-  "minX": -657.851,
-  "minZ": 224.161,
-  "width": 347.015,
-  "depth": 661.309
+  "hash": "111d8c94df",
+  "minX": -657.837,
+  "minZ": 223.88,
+  "width": 346.301,
+  "depth": 661.59
  },
  "models/place_월드컵경기장_바닥.glb": {
   "file": "img/skyview/place_월드컵경기장_바닥.webp",
-  "hash": "63110876ca",
-  "minX": -665.841,
+  "hash": "8781bd7fb1",
+  "minX": -665.843,
   "minZ": -548.485,
   "width": 871.426,
   "depth": 1433.095
@@ -7089,7 +7089,7 @@
  },
  "models/place_월드컵경기장_평화의공원.glb": {
   "file": "img/skyview/place_월드컵경기장_평화의공원.webp",
-  "hash": "bae645b814",
+  "hash": "0962c25a13",
   "minX": -586.785,
   "minZ": 196.721,
   "width": 737.286,
