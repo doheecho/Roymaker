@@ -34,13 +34,17 @@ zone('water', POND.buffer(-1.6), lambda x, z: np.full(np.shape(x), gh(*D(497, 77
 zone('grass', TER.difference(KC.buffer(7)), lambda x, z: np.full(np.shape(x), TERH + LIFT)); zone('gran', TER, lambda x, z: np.full(np.shape(x), TERH + LIFT))
 GR = [Polygon(D_(*q)).buffer(0) for q in (((655, 505), (700, 530), (760, 545), (775, 420), (835, 300), (865, 330), (800, 520), (790, 560), (700, 556), (640, 520)), ((690, -118), (770, -140), (800, -120), (762, -30), (690, -36)), ((800, -247), (898, -318), (900, -262), (815, -252)), ((560, 300), (600, 262), (640, 262), (700, 300), (690, 318), (560, 284)), ((300, 800), (335, 790), (340, 845), (318, 850)), ((560, 745), (650, 660), (700, 625), (700, 640), (650, 690), (585, 752)), ((640, 606), (700, 600), (770, 612), (720, 622)))]
 for g in GR: zone('grass', g.difference(FP.buffer(5)).intersection(unary_union(SITE).buffer(-2)).buffer(-2).buffer(2))
-DR = [(c_, 6, ((1315, 250), (1330, 330), (1390, 395))), (d_, 7, ((190, 175), (232, 275), (262, 352), (300, 385), (400, 382), (470, 360), (512, 300))), (d_, 7, ((398, 382), (415, 470), (400, 520))), (d_, 8, ((888, 560), (893, 470), (860, 430))), (D, 6, ((1018, -560), (1012, -470), (1000, -395)))]
+DR = [(D, 3.6, ((262, 154), (308, 270), (320, 288), (342, 296), (395, 296), (437, 290), (466, 276), (484, 240))), (D, 3.6, ((408, 294), (420, 362), (416, 385))), (D, 3, ((462, 0), (472, 105), (622, 80))), (d_, 8, ((888, 560), (893, 470), (860, 430))), (D, 6, ((1018, -560), (1012, -470), (1000, -395)))]
 for f, w, q in DR: zone('asph', LineString([f(*p) for p in q]).buffer(w, join_style=1, cap_style=2).difference(FP))
 zone('dirt', CS.buffer(-3))
 for k, m, r in (('main0', 'gran', 14), ('bt0', 'plaza', 40), ('shin', 'gran', 16), ('tpr', 'gran', 14), ('city', 'plaza', 16), ('ena', 'gran', 8), ('pac', 'gran', 9), ('woo', 'plaza', 20)): zone(m, B[k].buffer(r))
 zone('plaza', Polygon(D_((300, 760), (700, 560), (720, 640), (560, 800), (330, 890), (290, 830))))
 for g in SITE: zone('paver' if g.area > 9000 else 'conc', g)
-SKIRT = unary_union([g.buffer(13) for g in SITE]).difference(CW.buffer(1.2)).difference(unary_union(SITE)).intersection(unary_union([OUT] + [g.buffer(3) for g in SITE])); zone('paver', SKIRT, lambda x, z: nat(x, z) + .24)      # 네거리 모퉁이에서 보도와 부지 사이 틈 메우기
+_ends = {}
+for _v in SEG:
+    for _p, _q in ((_v['line'].coords[0], _v['line'].coords[1]), (_v['line'].coords[-1], _v['line'].coords[-2])): _d = np.array(_q) - _p; _m = np.array([-_d[1], _d[0]]) / hypot(*_d) * (_v['w'] / 2 - .6); _ends.setdefault(r1(_p), []).extend([tuple(_p + _m), tuple(_p - _m)])
+CWJ = unary_union([v['line'].buffer(v['w'] / 2 + 1.2, cap_style=2) for v in SEG] + [shapely.MultiPoint(q).convex_hull for q in _ends.values()])      # 차도: 끝은 반듯하게, 네거리는 길 끝 모서리를 이은 모양(게임과 같게)
+SKIRT = unary_union([g.buffer(13) for g in SITE]).difference(CWJ).difference(unary_union(SITE)).intersection(unary_union([OUT] + [g.buffer(3) for g in SITE])); zone('paver', SKIRT, lambda x, z: nat(x, z) + .24)      # 네거리 모퉁이에서 보도와 부지 사이 틈 메우기
 def tiles(cell=7):
     up = Polygon(); O = unary_union(SITE + [SKIRT])
     for m, g, f in ZN:

@@ -10,7 +10,7 @@ import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
 import { TOWN_LANES } from "./town_lanes.js?v=20270313b"; // 아파트 단지·호텔·공원·남산 안 차 길
-import * as MAP_DATA from "./map_data.js?v=20270316a";
+import * as MAP_DATA from "./map_data.js?v=20270319a";
 import { RIVERS, RIVER_BANK_ABOVE, RIVER_BED_BELOW } from "./river_data.js?v=20270119a";
 import { CG_PIECES, CG_PATHS } from "./cheonggye_data.js?v=20270303d"; // 청계천 산책로·축대 위 보도·화단·길가 땅
 import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D, isElevatedRoad, roadOneway, hasBusway } from "./road_markings.js?v=20270308d";
@@ -5585,6 +5585,7 @@ function buildContactShadows() {
   const items = [];
   PLACES.forEach((place) => {
     if (place.type === "버스정류장") return;
+    if (place.terrain === "baked" && place.noBox && place.noLabel) return; // 블록 통째 모델: 원점에 건물이 없다(길 한가운데 검은 얼룩이 겹치던 것)
     const style = TYPE_STYLE[place.type] || TYPE_STYLE["기타"];
     const fo = BUILDING_FOOTPRINT_OVERRIDE[place.id];
     const w = (fo ? fo[0] : style.w) * WORLD_SCALE;

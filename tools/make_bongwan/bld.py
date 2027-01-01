@@ -151,7 +151,7 @@ def booyoung():
         else: punch(w, y + 4.4, 5, 3.75, 2, 2.1, 1.9, .95, .45, BR, (1.2, .94), ['#33393d', '#40484d'], '#3a3d40', 2)
         w.y0 = y0; w.f('v_st', 0, w.L, 0, y0, y + 4.4, '#8a5a48', (1.5, .8)); m = max(1, round(w.L / 6)); [shopfront(w, w.L * i / m + .5, w.L * (i + 1) / m - .5, y + .05, 3.0, i + 1, o=.02) for i in range(m)]; w.box('v_pl', -.05, w.L + .05, 0, .5, y + 4.2, y + 4.55, '#a8674f', 'frltb')
     parapet(g, H2, 1.1, BR); c = [g.exterior.interpolate(k, True) for k in np.linspace(.05, .95, 9)]; i = off(g, -1.6); [blob(X(p.x), H2 + .6, Z(p.y), 1.1, .8, 1.1, '#5f8a3c') for p in [i.exterior.interpolate(k, True) for k in np.linspace(.02, .98, 10)]]
-    stand('byT', D(412, 346), SE, 4.4, '부영', .3, col='#c3bbae'); p0 = D(428, 352)
+    stand('byT', D(436, 338), SE, 4.4, '부영', .3, col='#c3bbae'); p0 = D(438, 322)
     for i in range(3): p = (p0[0] + i * 5, p0[1] + i * 2); x, z, yy = X(p[0]), Z(p[1]), YG(*p); cyl('paint', x, z, yy - .2, yy + 11, .09, .05, 8, '#e2e4e5'); cyl('paint', x, z, yy + 11, yy + 11.2, .12, n=8, col='#d8b040'); T = ((x, yy + 9.3, z), (x - 1.5, yy + 8.7, z + .5), (x - 1.5, yy + 10.1, z + .5), (x, yy + 10.8, z)); [quad('paint', *T[::o], None, L3('#f2f3f4', .95 if o > 0 else .85)) for o in (1, -1)]
 # ══ 삼성본관빌딩 ══
 def samsung():
