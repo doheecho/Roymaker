@@ -6599,6 +6599,102 @@
   "width": 104.128,
   "depth": 110
  },
+ "models/place_전쟁기념관.glb": {
+  "file": "img/skyview/place_전쟁기념관.webp",
+  "hash": "3f6f99d5a0",
+  "minX": -621.975,
+  "minZ": -198.741,
+  "width": 789.5,
+  "depth": 600.349
+ },
+ "models/place_전쟁기념관_간판.glb": {
+  "file": "img/skyview/place_전쟁기념관_간판.webp",
+  "hash": "f706b7e4a0",
+  "minX": -526.657,
+  "minZ": -166.22,
+  "width": 647.157,
+  "depth": 537.612
+ },
+ "models/place_전쟁기념관_광장.glb": {
+  "file": "img/skyview/place_전쟁기념관_광장.webp",
+  "hash": "550dbbef00",
+  "minX": -621.975,
+  "minZ": -198.741,
+  "width": 789.5,
+  "depth": 600.349
+ },
+ "models/place_전쟁기념관_나무와길.glb": {
+  "file": "img/skyview/place_전쟁기념관_나무와길.webp",
+  "hash": "126c61991d",
+  "minX": -621.975,
+  "minZ": -198.741,
+  "width": 789.5,
+  "depth": 600.349
+ },
+ "models/place_전쟁기념관_본관.glb": {
+  "file": "img/skyview/place_전쟁기념관_본관.webp",
+  "hash": "8f3afba7c2",
+  "minX": -621.975,
+  "minZ": -198.741,
+  "width": 789.5,
+  "depth": 600.349
+ },
+ "models/place_전쟁기념관_삼각지동쪽.glb": {
+  "file": "img/skyview/place_전쟁기념관_삼각지동쪽.webp",
+  "hash": "0c006a3716",
+  "minX": -621.975,
+  "minZ": -198.741,
+  "width": 789.5,
+  "depth": 600.349
+ },
+ "models/place_전쟁기념관_서쪽.glb": {
+  "file": "img/skyview/place_전쟁기념관_서쪽.webp",
+  "hash": "85829c25af",
+  "minX": -621.975,
+  "minZ": -198.741,
+  "width": 789.5,
+  "depth": 600.349
+ },
+ "models/place_전쟁기념관_아파트.glb": {
+  "file": "img/skyview/place_전쟁기념관_아파트.webp",
+  "hash": "8ec9ccead7",
+  "minX": -621.975,
+  "minZ": -198.741,
+  "width": 789.5,
+  "depth": 600.349
+ },
+ "models/place_전쟁기념관_야외전시장.glb": {
+  "file": "img/skyview/place_전쟁기념관_야외전시장.webp",
+  "hash": "5e5654f2b1",
+  "minX": -621.975,
+  "minZ": -198.741,
+  "width": 789.5,
+  "depth": 600.349
+ },
+ "models/place_전쟁기념관_용산초.glb": {
+  "file": "img/skyview/place_전쟁기념관_용산초.webp",
+  "hash": "fa3723545d",
+  "minX": -621.975,
+  "minZ": -198.741,
+  "width": 789.5,
+  "depth": 600.349
+ },
+ "models/place_전쟁기념관_한강대로.glb": {
+  "file": "img/skyview/place_전쟁기념관_한강대로.webp",
+  "hash": "aea9c79a00",
+  "minX": -621.975,
+  "minZ": -198.741,
+  "width": 789.5,
+  "depth": 600.349
+ },
+ "models/place_전쟁기념관_회랑.glb": {
+  "file": "img/skyview/place_전쟁기념관_회랑.webp",
+  "hash": "5d0335e614",
+  "minX": -621.975,
+  "minZ": -198.741,
+  "width": 789.5,
+  "depth": 600.349
+ },
  "models/place_정부서울청사본관별관.glb": {
   "file": "img/skyview/place_정부서울청사본관별관.webp",
   "hash": "1d219edbdd",
