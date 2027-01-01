@@ -13,12 +13,16 @@ def cobra(p, d, h=8.4, r=2.6, col='#85888a'):           # 길 쪽으로 둥글�
     x, z, y = X(p[0]), Z(p[1]), YG(*p); d = np.array(d, float) / hypot(*d); cyl('paint', x, z, y - .2, y + .5, .2, n=10, col=col); cyl('paint', x, z, y + .5, y + h - 1.4, .11, .08, 10, col, False); P = [(x + d[0] * r * (1 - cos(a)), y + h - 1.4 + 1.5 * sin(a), z + d[1] * r * (1 - cos(a))) for a in np.linspace(0, pi / 2, 8)]; [bar('paint', a, b, .13, col) for a, b in zip(P, P[1:])]
     e = P[-1]; g = (e[0] + d[0] * .95, e[1] + .04, e[2] + d[1] * .95); bar('paint', e, g, .24, '#a9adaf'); bar('paint', (e[0] + d[0] * .25, e[1] - .11, e[2] + d[1] * .25), (g[0] - d[0] * .1, g[1] - .11, g[2] - d[1] * .1), .17, '#fff6dc')
 def bollard(p, col='#4d5052'): x, z, y = X(p[0]), Z(p[1]), YG(*p); cyl('paint', x, z, y - .1, y + .85, .075, n=10, col=col); cyl('paint', x, z, y + .66, y + .74, .08, n=10, col='#e6e8e8', cap=False)
+NEAR = unary_union([g.buffer(.1) for g in SITE])
 def along(name, sd, offm, step, h0=8):                  # 길 이름의 보도 쪽 점들과 길 안쪽 방향
     o = []
     for v in SEG:
         if v['name'] != name: continue
         l = v['line'].parallel_offset(v['w'] / 2 + offm * S, 'right' if sd > 0 else 'left'); l = max(getattr(l, 'geoms', [l]), key=lambda g: g.length)
-        for s in np.arange(h0, l.length - h0, step * S): p = l.interpolate(s); q = v['line'].interpolate(v['line'].project(p)); o.append(((p.x, p.y), (q.x - p.x, q.y - p.y)))
+        for s in np.arange(h0, l.length - h0, step * S):
+            p = l.interpolate(s)
+            if NEAR.distance(p) > 9: continue
+            q = v['line'].interpolate(v['line'].project(p)); o.append(((p.x, p.y), (q.x - p.x, q.y - p.y)))
     return o
 def bike(f, y, col='#f1f3f2'):                          # 초록 바퀴 대여 자전거
     for a in (-.52, .52):

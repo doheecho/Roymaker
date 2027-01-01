@@ -1,7 +1,7 @@
 # 퍼시픽타워·서소문로 쪽·서쪽 건물들과 골목의 작은 집
 from bld import *
 def pacific():
-    ST = '#e6e1d8'; GLS = ['#3f6688', '#4d7699', '#33566f', '#5b87aa', '#2b4558']; g = B['pac']; y = by_('pac'); y0 = low(g); yb = y + 15.4; t = off(g, -2.2); fh = 3.85; nf = 17; H = yb + nf * fh
+    ST = '#e8e5df'; GLS = ['#3f6688', '#4d7699', '#33566f', '#5b87aa', '#2b4558']; g = B['pac']; y = by_('pac'); y0 = low(g); yb = y + 15.4; t = off(g, -2.2); fh = 3.85; nf = 17; H = yb + nf * fh
     for w in Ws(t):
         n = round(w.L / 3.05); st = w.L / n; punch(w, yb, nf, fh, n, 1.75, 1.8, 1.0, .5, ST, (st / 2, fh / 4), GLS, '#42494e', 1, blind=.2, silc='#e9e3d8'); w.y0 = H; c = n // 2
         w.box('v_pl', -.1, w.L + .1, 0, .22, H, H + .5, ST, 'frltb')
@@ -114,7 +114,7 @@ def west():
         w.f('paint', 0, w.L, -2, H, H + 4.2, '#2c3336'); m = max(1, round(w.L / 5)); [w.box('v_pl', w.L * i / m - .2, w.L * i / m + .2, -.5, -.1, H, H + 4.2, '#8f9a9c', 'frlk') for i in range(m + 1)]
     flat('v_pl', g, H, '#7f8683'); band(g, H + 4.2, H + 5.2, .9, '#cfcac0', 'v_pl', inn=3); flat('v_pl', off(g, -3), H + 5, '#8d9190'); ground_(g, y, y0, 5.6, '#3a4043', 2); W = Ws(g); w = toward(W, (.84, -.5), 10); letters('s1E', w, .5, H - 2.3, 6, '에스원', o=.55, deep=3); put('s1L', w, .84, H - 2.5, W=2.4, o=.5, shop='에스원', deep=2)
     # HSBC: 회색 돌띠 + 거울 띠창
-    g = B['hsbc'].simplify(1.2); y = by_('hsbc'); y0 = low(g); ST = '#c0bcb6'; fh = 4.0; yb = y + 5.6; H = yb + 15 * fh; ribbon(g, yb, 15, fh, 1.85, .25, ST, (1.5, .925), ['#4f6a88', '#6583a2', '#7d9bb8', '#3f566f', '#93aec6'], 1.5, '#4f565c', inn=.3, tr=(.72,), gk=1.3); o = off(g, .25)
+    g = B['hsbc'].simplify(1.2); y = by_('hsbc'); y0 = low(g); ST = '#c6c5c2'; fh = 4.0; yb = y + 5.6; H = yb + 15 * fh; ribbon(g, yb, 15, fh, 1.85, .25, ST, (1.5, .925), ['#4f6a88', '#6583a2', '#7d9bb8', '#3f566f', '#93aec6'], 1.5, '#4f565c', inn=.3, tr=(.72,), gk=1.3); o = off(g, .25)
     for w in Ws(o): w.y0 = H; w.f('v_st', 0, w.L, 0, H, H + 1.2, ST, (1.5, 1)); w.box('v_lv', .6, w.L - .6, -.1, .02, H + 1.2, H + 3.6, '#8d9194', 'f'); w.f('v_st', 0, .6, 0, H + 1.2, H + 3.6, ST, (1.5, 1)); w.f('v_st', w.L - .6, w.L, 0, H + 1.2, H + 3.6, ST, (1.5, 1)); w.f('v_st', 0, w.L, 0, H + 3.6, H + 8.2, '#c6c2bb', (1.5, 1.15))
     flat('v_pl', o, H + 7, '#8f9a80'); flat('v_pl', o.difference(off(g, -.3)), H + 8.2, '#c6c2bb'); [quad('v_pl', (b[0], H + 7, b[1]), (a[0], H + 7, a[1]), (a[0], H + 8.2, a[1]), (b[0], H + 8.2, b[1]), None, L3(ST, .8)) for a, b in edges(off(g, -.3))]; roofkit(g, H + 7, 3, .36, 3, '#bdb9b2', 2, seed=14); ground_(g, y, y0, 5.6, '#8f8b84', 1); W = Ws(o)
     for d in ((.84, -.5), (.5, .84)): w = toward(W, d, 10); s, Wd, h = letters('hsR', w, .36, H + 4.5, 8.4, 'HSBC빌딩', o=.4, deep=4); put('hsL', w, (s + Wd / 2 + 2.1) / w.L, H + 4.6, W=2.7, o=.4, shop='HSBC빌딩', deep=3); put('hsK', w, (s + Wd / 2 + 6) / w.L, H + 4.6, W=4.2, o=.4, shop='HSBC빌딩', deep=4)

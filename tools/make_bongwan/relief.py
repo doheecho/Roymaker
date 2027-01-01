@@ -16,7 +16,7 @@ def L3(c, k=1):
     return LC[c, k]
 def vary(c, a=.07): k = rq.uniform(1 - a, 1 + a); return tuple(min(1, v * k) for v in L3(c))
 _MC = {}
-def pick(cs, a=.38, sat=.68, li=1.42):                   # 유리색: 판마다 조금만 다르게, 사진처럼 회색빛을 섞어 부드럽게
+def pick(cs, a=.38, sat=.64, li=1.7):                   # 유리색: 판마다 조금만 다르게, 사진처럼 회색빛을 섞어 부드럽게
     k = tuple(cs)
     if k not in _MC: _MC[k] = (np.mean([L3(c) for c in cs], 0), [np.array(L3(c)) for c in cs])
     m, L = _MC[k]; c = m * (1 - a) + rq.choice(L) * a; g = c.mean(); return tuple(float(min(1, (g + (v - g) * sat) * li)) for v in c)

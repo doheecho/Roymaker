@@ -41,7 +41,7 @@ def roofkit(g, y, n=4, hut_=.42, hh=4, col='#cfccc4', towers=2, ang=None, seed=1
 # ══ 대한상공회의소 ══
 MINT, VIS, DIM = ['#b4d2cb', '#bcd8d1', '#abcbc5', '#c2dad3'], ['#7096ab', '#7fa3b6', '#64899f', '#92b2c0', '#54768b', '#a3bfca'], ['#5f7f88', '#6d8d94']
 KROW = [(.55, MINT, 0), (.32, DIM, 0), (.5, MINT, 0), (2.1, VIS, 1), (.5, MINT, 0)]; PROW = [(.72, MINT, 0), (1.9, VIS, 1), (.5, VIS, 1)]; RAIL = '#59666a'
-GS, GS2 = '#c9c7c1', '#909295'
+GS, GS2 = '#cfd0cf', '#94979b'
 def kcci():
     yT = Y(TERH + LIFT); gA, gB, gC, gD = B['kcA'], B['kcB'], B['kcC'], B['kcD']; y0 = Y(-25.5); FH = 4.1; yA = yT + 5; HA = yA + 10 * FH; HT = HA + 9.7; A, Bw, Cw, Dw = Ws(gA), Ws(gB), Ws(gC), Ws(gD)
     cur = lambda w, y, nf, **k: curtain(w, y, nf, FH, 1.5, KROW, RAIL, rd=.14, md=.05, **k)
@@ -56,7 +56,7 @@ def kcci():
     w2 = max((w for w in A if w.n[1] > .8 and w.L > 20), key=lambda w: w.L); w3 = min((w for w in A if w.L > 3), key=lambda w: w.L); cur(w3, yA, 10); p0, p1 = w2.L * .27, w2.L * .95; pt = yA + 4.3 * FH; cur(w2, yA, 10, s0=0, s1=p0); cur(w2, yA, 10, s0=p1); cur(w2, pt, 1, s0=p0, s1=p1) if 0 else curtain(w2, pt, 1, .7 * FH, 1.5, KROW[2:], RAIL, rd=.14, md=.05, s0=p0, s1=p1); cur(w2, yA + 5 * FH, 5, s0=p0, s1=p1)
     gr = Y(gh(*D(300, 768))) - .8; O_ = 1.5
     for s0, s1, z0, z1, fc in ((p0, p0 + 1.9, gr, pt, 'frlt'), (p1 - 1.9, p1, gr, pt, 'frlt'), (p0 + 1.9, p1 - 1.9, pt - 2.1, pt, 'ftb')): w2.y0 = gr; w2.box('v_st', s0, s1, -2.4 if fc != 'ftb' else 0, O_, z0, z1, '#85878a', fc, (1.3, .55))
-    m0, m1 = p0 + 1.9, p1 - 1.9; py = pt - 2.1 - 2 * FH; pilasters(w2, py, 2, FH, 10, .62, .55, '#c3c0b8', PROW, None, '#77807f', '#9a9b98', m0, m1, 2, .5, .3, o=.1); w2.box('v_pl', m0, m1, -2.6, .75, py - .5, py - .1, '#a9aba8', 'fb')
+    m0, m1 = p0 + 1.9, p1 - 1.9; py = pt - 2.1 - 2 * FH; pilasters(w2, py, 2, FH, 10, .62, .55, '#d2d2cf', PROW, None, '#77807f', '#9a9b98', m0, m1, 2, .5, .3, o=.1); w2.box('v_pl', m0, m1, -2.6, .75, py - .5, py - .1, '#a9aba8', 'fb')
     gz = w2.sub(m0, m1, -1.6); lobby(gz, gr + .8, py - .4, 0, bay=1.9, ys=(py - 3.4, gr + 4.6), col='#7f9a98', tint='#a9bdb9', door=(.82,))
     for i in range(round(gz.L / 1.9) + 1): s = gz.L * i / round(gz.L / 1.9); gz.box('v_pl', s - .05, s + .05, .1, .55, gr + .8, py - .4, '#a9c4be', 'frl'); [gz.box('paint', s - .06, s + .06, .28, .4, gr + 1.4 + j * .62, gr + 1.66 + j * .62, '#46565a', 'rlf') for j in range(int((py - gr - 2.4) / .62))]      # 구멍 뚫린 유리벽 기둥
     ln = ((0, 0),) * 4; quad('v_st', w2.P(m0, 0, gr), w2.P(m0, -2.4, gr), w2.P(m0, -2.4, py), w2.P(m0, 0, py), ln, L3('#6e7073')) if 0 else None
@@ -110,7 +110,7 @@ def kcci():
     w0 = toward(Ws(i_), SE, 20); board('kcB', w0, .78, yT + 2.9, .8, '대한상공회의소'); stand('kcP', D(452, 470), (.84, .55), .9, '대한상공회의소', .2, 'paint', '#7fb0c6')
 # ══ 신한은행 본점 ══
 def shinhan():
-    ST = '#ebe4da'; GLS = ['#4f7ba6', '#5e8bb4', '#426a92', '#7099c0', '#87abcb']; g = B['shin']; y = by_('shin'); y0 = low(g); t = rnd(g, 4, 3); y1 = y + 4.6; fh = 4.05; H = y1 + 21 * fh; ribbon(t, y1, 21, fh, 2.05, .32, ST, (1.65, 1.02), GLS, 1.45, '#77869a')
+    ST = '#ece7df'; GLS = ['#4f7ba6', '#5e8bb4', '#426a92', '#7099c0', '#87abcb']; g = B['shin']; y = by_('shin'); y0 = low(g); t = rnd(g, 4, 3); y1 = y + 4.6; fh = 4.05; H = y1 + 21 * fh; ribbon(t, y1, 21, fh, 2.05, .32, ST, (1.65, 1.02), GLS, 1.45, '#77869a')
     W = Ws(off(t, .32)); HT = H + 9.2
     for w in W:                                                   # 꼭대기 돌벽: 글자 아래 가로로 뚫린 구멍
         w.y0 = H
@@ -155,7 +155,7 @@ def booyoung():
     for i in range(3): p = (p0[0] + i * 5, p0[1] + i * 2); x, z, yy = X(p[0]), Z(p[1]), YG(*p); cyl('paint', x, z, yy - .2, yy + 11, .09, .05, 8, '#e2e4e5'); cyl('paint', x, z, yy + 11, yy + 11.2, .12, n=8, col='#d8b040'); T = ((x, yy + 9.3, z), (x - 1.5, yy + 8.7, z + .5), (x - 1.5, yy + 10.1, z + .5), (x, yy + 10.8, z)); [quad('paint', *T[::o], None, L3('#f2f3f4', .95 if o > 0 else .85)) for o in (1, -1)]
 # ══ 삼성본관빌딩 ══
 def samsung():
-    ST = '#f3f0e9'; g = B['main']; y = by_('main0'); y0 = low(g); yb = y + 10.2; nf = 24; fh = 3.72; H = yb + nf * fh; W = Ws(g); GLS = ['#2c3a48', '#35485a', '#40576c', '#263340', '#4d6a82']
+    ST = '#f4f3f0'; g = B['main']; y = by_('main0'); y0 = low(g); yb = y + 10.2; nf = 24; fh = 3.72; H = yb + nf * fh; W = Ws(g); GLS = ['#2c3a48', '#35485a', '#40576c', '#263340', '#4d6a82']
     for w in W:
         n = round(w.L / 2.75); st = w.L / n; punch(w, yb, nf, fh, n, 1.72, 2.05, .85, .7, ST, (st / 2, fh / 2), GLS, '#3a4147', 1, blind=.3, silc='#f4efe4'); [w.box('v_pl', s - .2, s + .2, 0, .17, yb, H, ST, 'frl') for s in (st * i for i in range(n + 1))]
         [w.box('v_pl', 0, w.L, 0, .1, yb + j * fh - .12, yb + j * fh + .12, ST, 'ftb') for j in range(1, nf + 1)]
@@ -171,7 +171,7 @@ def samsung():
     letters('mnE', w, .24, yb - 1.55, 10, '삼성본관', o=.5, deep=4); letters('mnE', toward(W, S_, 20), .5, yb - 1.55, 10, '삼성본관', o=.5, deep=4); board('mnT', toward(Ws(i), E_, 20), .16, y + 3.3, .62, '삼성본관', o=.14); z = toward(Ws(i), S_, 20); board('mnS', z, .657, y + 3.25, .78, '삼성본관', o=.14); put('mnL', z, .5, y + 3.12, W=1.05, o=.3, shop='삼성본관', deep=2); board('mnH', toward(W, N_, 20), .5, yb - 1.45, .95, '삼성본관', o=.25); board('mnS', toward(Ws(i), W_D, 20), .57, y + 3.25, .78, '삼성본관', o=.14); stand('mnP', D(1052, 35), E_, 5, '삼성본관', col='#57524a')
 # ══ 태평로빌딩: 회색 화강석에 네모 창, 가운데 둥근 유리, 꼭대기 둥근 테 ══
 def taepyeong():
-    ST = '#c1bdb5'; DK = '#ada89f'; g = B['tpr']; y = by_('tpr'); y0 = low(g); yb = y + 17.5; fh = 3.85; nf = 23; t = off(g, -1.3); W = Ws(t); H = yb + nf * fh; GLS = ['#4d86a6', '#5c98b8', '#3f7391', '#6fa9c6']
+    ST = '#c6c5c1'; DK = '#b0ada7'; g = B['tpr']; y = by_('tpr'); y0 = low(g); yb = y + 17.5; fh = 3.85; nf = 23; t = off(g, -1.3); W = Ws(t); H = yb + nf * fh; GLS = ['#4d86a6', '#5c98b8', '#3f7391', '#6fa9c6']
     for w in Ws(g):                                               # 줄눈 깊은 아래 네 층
         m = round(w.L / 7.2); st = w.L / m; w.y0 = y0
         for j in range(int((yb - 1.6 - y0) / 1.05)): a = y0 + j * 1.05; [w.box('v_pl', s0, s1, -.2, .22, a + .06, a + 1.05, vary(DK, .05), 'frltb') for k in range(m + 1) for s0, s1 in [(max(0, k * st - 1.75), min(w.L, k * st + 1.75))]]

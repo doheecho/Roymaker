@@ -4001,10 +4001,10 @@
  },
  "models/place_삼성본관일대.glb": {
   "file": "img/skyview/place_삼성본관일대.webp",
-  "hash": "c983771389",
-  "minX": -268.639,
+  "hash": "",
+  "minX": -268.637,
   "minZ": -203.749,
-  "width": 440.485,
+  "width": 440.049,
   "depth": 461.518
  },
  "models/place_삼성본관일대간판.glb": {
@@ -8286,5 +8286,69 @@
   "minZ": -54.97,
   "width": 135.869,
   "depth": 112.871
+ },
+ "models/place_삼성본관일대_골목.glb": {
+  "file": "img/skyview/place_삼성본관일대_골목.webp",
+  "hash": "",
+  "minX": -265.727,
+  "minZ": -196.563,
+  "width": 429.675,
+  "depth": 451.304
+ },
+ "models/place_삼성본관일대_공사장.glb": {
+  "file": "img/skyview/place_삼성본관일대_공사장.webp",
+  "hash": "",
+  "minX": -265.727,
+  "minZ": -196.563,
+  "width": 429.675,
+  "depth": 451.304
+ },
+ "models/place_삼성본관일대_상공회의소.glb": {
+  "file": "img/skyview/place_삼성본관일대_상공회의소.webp",
+  "hash": "",
+  "minX": -265.727,
+  "minZ": -196.563,
+  "width": 429.675,
+  "depth": 451.304
+ },
+ "models/place_삼성본관일대_신한은행부영.glb": {
+  "file": "img/skyview/place_삼성본관일대_신한은행부영.webp",
+  "hash": "",
+  "minX": -265.727,
+  "minZ": -196.563,
+  "width": 429.675,
+  "depth": 451.304
+ },
+ "models/place_삼성본관일대_본관태평로빌딩.glb": {
+  "file": "img/skyview/place_삼성본관일대_본관태평로빌딩.webp",
+  "hash": "",
+  "minX": -265.727,
+  "minZ": -196.563,
+  "width": 429.675,
+  "depth": 451.304
+ },
+ "models/place_삼성본관일대_부영태평빌딩.glb": {
+  "file": "img/skyview/place_삼성본관일대_부영태평빌딩.webp",
+  "hash": "",
+  "minX": -265.727,
+  "minZ": -196.563,
+  "width": 429.675,
+  "depth": 451.304
+ },
+ "models/place_삼성본관일대_서소문로.glb": {
+  "file": "img/skyview/place_삼성본관일대_서소문로.webp",
+  "hash": "",
+  "minX": -265.727,
+  "minZ": -196.563,
+  "width": 429.675,
+  "depth": 451.304
+ },
+ "models/place_삼성본관일대_서쪽.glb": {
+  "file": "img/skyview/place_삼성본관일대_서쪽.webp",
+  "hash": "",
+  "minX": -265.727,
+  "minZ": -196.563,
+  "width": 429.675,
+  "depth": 451.304
  }
 }
