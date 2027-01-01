@@ -313,7 +313,7 @@ export const PLACES = [
   { id: 592, name: "신논현역", floors: 1, type: "지하철역", x: 66.9, z: 8800.8, model: "models/place_왕십리역3.glb", rotationDeg: 111.3, station: "신논현", line: "신분당선" },
   { id: 603, name: "동십자각", floors: 3, type: "", x: -6214.9, z: -3730.5, model: "models/place_경복궁_동십자각.glb", rotationDeg: 0.7, scaleRatio: 1.5 },
   { id: 605, name: "국립현대미술관", floors: 3, type: "", x: -6013.3, z: -4244.3, model: "models/place_국립현대미술관.glb", rotationDeg: -3.5, scaleRatio: 1.5 },
-  { id: 606, name: "서울시청", floors: 15, type: "기타", x: -6340.3, z: -2010, y: 0.45, model: "models/place_서울시청.glb", rotationDeg: 0, scaleRatio: 1.46, terrain: "baked" },
+  { id: 606, name: "서울시청", floors: 15, type: "기타", x: -6340.3, z: -2010, y: 0.45, model: "models/place_서울시청.glb", ver: "c1", rotationDeg: 0, scaleRatio: 1.46, terrain: "baked" },
   { id: 633, name: "신세계백화점 본점", floors: 15, type: "대형마트", x: -5987.8, z: -1036.3, model: "models/place_신세계백화점본점.glb", scaleRatio: 1.6 },
   { id: 634, name: "롯데백화점 본점", floors: 15, type: "대형마트", x: -5949.7, z: -1757.7, model: "models/place_롯데백화점본점_웨스틴조선.glb", rotationDeg: -1.2, scaleRatio: 1.5 },
   { id: 635, name: "서울역", floors: 15, type: "기타", x: -7235.9, z: -80.3, model: "models/place_서울역.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" },
@@ -14933,7 +14933,7 @@ export const ROAD_SEGMENTS = [
   { a: [-6635.7, -1029.8], b: [-6773.4, -912.2], width: 44, curve: [-6702.7, -982.7], sidewalk: 7, lanes: 8 }, // [삼성본관] 세종대로
   { a: [-6773.4, -912.2], b: [-6907.5, -889.7], width: 30, curve: [-6842.2, -898.2], sidewalk: 7, lanes: 6 }, // [삼성본관] 칠패로
   { a: [-6907.5, -889.7], b: [-7115.9, -897.1], width: 24, curve: [-6982.1, -856.3], sidewalk: 6, lanes: 4 }, // [삼성본관] 칠패로
-  { a: [-6457, -1633.8], b: [-6677, -1542.1], width: 36, curve: [-6454.3, -1659], sidewalk: 9, lanes: 8, signalB: false }, // [삼성본관] 서소문로
+  { a: [-6457, -1633.8], b: [-6677, -1542.1], width: 36, sidewalk: 9, lanes: 8, signalB: false }, // [삼성본관] 서소문로
   { a: [-6677, -1542.1], b: [-6837, -1468.9], width: 36, curve: [-6756.1, -1506], sidewalk: 9, lanes: 8, signalA: false }, // [삼성본관] 서소문로
   { a: [-6837, -1468.9], b: [-6966.7, -1416.8], width: 36, curve: [-6897.3, -1435.7], sidewalk: 9, lanes: 8 }, // [삼성본관] 서소문로
   { a: [-6966.7, -1416.8], b: [-7191.5, -1349.4], width: 36, curve: [-7077.8, -1394.7], sidewalk: 8, lanes: 8 }, // [삼성본관] 서소문로
