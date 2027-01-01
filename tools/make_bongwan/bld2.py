@@ -22,7 +22,7 @@ def pacific():
             w.f('v_st', s, p, 0, y0, y + 12.2, ST, (1.55, .8)); w.f('v_st', q, s + st, 0, y0, y + 12.2, ST, (1.55, .8)); w.reveal(p, q, -.8, 0, y0, y + 12.2, ST); z = w.sub(p, q, -.8); shopfront(z, 0, z.L, y + .05, 3.6, i, '#2b2d2f', .02); z.f('v_st', 0, z.L, 0, y0, y + .05, ST, (1.55, .8))
             for a in (y + 3.65, y + 7.9): z.f('v_st', 0, z.L, 0, a, a + 1.9, '#c6beb0', (1.55, .8)); z.gl(0, z.L, -.08, a + 1.9, a + 4.25, pick(GLS)); frame(z, 0, z.L, -.08, a + 1.9, a + 4.25, '#3a4044', .07, 2)
         w.box('v_pl', -.3, w.L + .3, -.3, .4, yb - 1.1, yb - .6, '#cfc7b9'); w.box('v_pl', -.7, w.L + .7, -2.4, .8, yb - .6, yb, '#dcd5c8', 'frltbk'); w.box('v_pl', -.05, w.L + .05, 0, .18, y - .2, y + .7, '#b9b2a6', 'frlt') if not main_ else 0
-    w = toward(Ws(g), (.51, .86), 30); c = w.L / 2; pts = [(x, 5.4 + 1.6 * (1 - (x / 8.5) ** 2) - (x / 8.5) ** 4 * .8) for x in np.linspace(-8.5, 8.5, 15)]      # 새 날개처럼 휜 현관 지붕
+    w = toward(Ws(g), (-.51, -.86), 30); c = w.L / 2; pts = [(x, 5.4 + 1.6 * (1 - (x / 8.5) ** 2) - (x / 8.5) ** 4 * .8) for x in np.linspace(-8.5, 8.5, 15)]      # 새 날개처럼 휜 현관 지붕
     for (x0, h0), (x1, h1) in zip(pts, pts[1:]):
         A_, B_, C_, D2 = w.P(c + x0, .1, y + h0 + .6), w.P(c + x1, .1, y + h1 + .6), w.P(c + x1, 6.4, y + h1), w.P(c + x0, 6.4, y + h0); quad('paint', D2, C_, B_, A_, None, L3('#4a4744')); dn = lambda p: (p[0], p[1] - .28, p[2]); quad('paint', dn(A_), dn(B_), dn(C_), dn(D2), None, L3('#6a5a48')); quad('paint', dn(D2), dn(C_), C_, D2, None, L3('#2f2d2b'))
     [w.box('paint', c + x - .14, c + x + .14, 4.9, 5.2, y + 5.1, y + 5.3, '#fff0c8', 'b') for x in (-3, -1, 1, 3)]; [cyl('paint', *w.P(c + s, 5.4, 0)[::2], y - .4, y + 5.6, .12, n=10, col='#4a4744') for s in (-6.4, 6.4)]

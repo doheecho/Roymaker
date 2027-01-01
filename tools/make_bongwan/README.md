@@ -14,3 +14,8 @@ python3 apply_places.py 모델판 [버전]               # 모델만 바꿨을 �
 NODE_MODULES=노드폴더/node_modules python3 make_editor.py 출력폴더   # bongwan_sign_editor.html
 ```
 `apply_map.py`(길·정류장·채움 구역까지)는 첫 판에 쓴 것이다. 그 뒤 서울시청·서울역앞 작업이 길을 고쳤으므로 다시 돌리지 않는다.
+
+## 길을 고칠 때 (스카이뷰 배치)
+- `layout.py`의 길·건물 점은 카카오 스카이뷰에 1px 안쪽으로 맞춘 것이다. 건물은 길의 보도 바깥선에서 잘리므로 모든 건물 앞에 보도가 남는다.
+- 길을 바꾸면 `apply_roads.py`(도로·바닥 구역 줄만, 서울시청·서울역앞 길은 그대로) → 게임 땅 높이를 `natural.json`으로 다시 뽑기 → `build.py` → `pack_all.sh` → `apply_places.py` 순서. 첫 판용 `apply_map.py`는 쓰지 않는다.
+- 서울시청 쪽 `make_cityhall/apply_map.py`는 이 블록의 예전 서소문로 첫 줄만 고치므로 다시 돌려도 지금 길에 영향이 없다.

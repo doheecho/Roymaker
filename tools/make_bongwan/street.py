@@ -8,7 +8,10 @@ def plant(pts, kinds, k=(.9, 1.1)):                     # 나무 규칙: 공용 
         if SITEU.buffer(-2).contains(q) and not BAD.contains(q) and all(dist(p, t) > 9 * S for t in TREES): TREES.append(tuple(p)); tree(*p, rq.choice(kinds), rq.uniform(*k))
 def hedge(P, w=1.1, h=.75, col='#6d9a3f'):              # 깎은 울타리: 20면 덩어리를 이어 놓는다
     l = LineString(P)
-    for s in np.arange(0, l.length + .1, 1.5 * S): p = l.interpolate(s).coords[0]; blob(X(p[0]), YG(*p) + h * .5, Z(p[1]), w * rq.uniform(.95, 1.15), h * .72, w * rq.uniform(.95, 1.15), rq.choice([col, '#7ba648', '#5f8b3a']))
+    for s in np.arange(0, l.length + .1, 1.5 * S):
+        p = l.interpolate(s).coords[0]
+        if not SITEU.buffer(-2).contains(Point(p)) or FP.buffer(1.5).contains(Point(p)): continue
+        blob(X(p[0]), YG(*p) + h * .5, Z(p[1]), w * rq.uniform(.95, 1.15), h * .72, w * rq.uniform(.95, 1.15), rq.choice([col, '#7ba648', '#5f8b3a']))
 def cobra(p, d, h=8.4, r=2.6, col='#85888a'):           # 길 쪽으로 둥글게 굽은 회색 가로등
     x, z, y = X(p[0]), Z(p[1]), YG(*p); d = np.array(d, float) / hypot(*d); cyl('paint', x, z, y - .2, y + .5, .2, n=10, col=col); cyl('paint', x, z, y + .5, y + h - 1.4, .11, .08, 10, col, False); P = [(x + d[0] * r * (1 - cos(a)), y + h - 1.4 + 1.5 * sin(a), z + d[1] * r * (1 - cos(a))) for a in np.linspace(0, pi / 2, 8)]; [bar('paint', a, b, .13, col) for a, b in zip(P, P[1:])]
     e = P[-1]; g = (e[0] + d[0] * .95, e[1] + .04, e[2] + d[1] * .95); bar('paint', e, g, .24, '#a9adaf'); bar('paint', (e[0] + d[0] * .25, e[1] - .11, e[2] + d[1] * .25), (g[0] - d[0] * .1, g[1] - .11, g[2] - d[1] * .1), .17, '#fff6dc')
@@ -21,6 +24,7 @@ def along(name, sd, offm, step, h0=8):                  # 길 이름의 보도 �
         l = v['line'].parallel_offset(v['w'] / 2 + offm * S, 'right' if sd > 0 else 'left'); l = max(getattr(l, 'geoms', [l]), key=lambda g: g.length)
         for s in np.arange(h0, l.length - h0, step * S):
             p = l.interpolate(s)
+            if CW.buffer(.2).contains(p): continue
             if NEAR.distance(p) > 9: continue
             q = v['line'].interpolate(v['line'].project(p)); o.append(((p.x, p.y), (q.x - p.x, q.y - p.y)))
     return o
@@ -93,20 +97,21 @@ def garden():
     for i_ in range(70): p = D(rq.uniform(20, 720), rq.uniform(440, 820)); q = Point(p); (TER.buffer(-3).contains(q) and not FPB.buffer(3).contains(q) and not stair.buffer(4).contains(q)) and bush(*p, rq.uniform(.6, 1.05))
     w = toward(Ws(B['shin'].simplify(.5)), S_, 30)
     for s0, s1 in ((2, w.L * .46), (w.L * .88, w.L - 1)): A, B_ = w.P(s0, 4.2, 0), w.P(s1, 4.2, 0); w.box('v_pl', s0 - .5, s1 + .5, 2.9, 5.5, by_('shin') - 1, by_('shin') + .3, '#c9c4ba', 'frlt'); [blob(*(lambda p: (p[0], by_('shin') + .75, p[2]))(w.P(s, 4.2, 0)), 1.1, .75, 1.1, rq.choice(['#7ba648', '#6d9a3f', '#8db352'])) for s in np.arange(s0 + .6, s1, 1.4)]
-    hedge(D_((640, 590), (690, 575), (742, 585))); hedge(D_((700, 540), (760, 556))); hedge(D_((424, 362), (440, 380), (470, 384)), 1.2, .9); hedge(D_((560, 866), (610, 826), (668, 782)), 1.0, .6)
+    hedge(D_((640, 590), (690, 575), (742, 585))); hedge(D_((700, 540), (760, 556))); hedge(D_((560, 866), (610, 826), (668, 782)), 1.0, .6)
 def roads():
     for n, sd, st in (('세종대로7길', -1, 44), ('세종대로9길', 1, 44), ('세종대로', 1, 60)):      # 게임 길의 가로등 사이에 로드뷰의 굽은 가로등을 드문드문
         for p, d in along(n, sd, .8, st, 30): (not FP.buffer(1.5).contains(Point(p)) and not CS.contains(Point(p))) and cobra(p, d, 9.6 if n == '세종대로' else 7.6, 3 if n == '세종대로' else 2.2)
     for n, sd in (('세종대로9길', 1), ('세종대로9길', -1), ('삼성본관 남쪽 길', -1)):
         for p, d in along(n, sd, .55, 5.5, 10): not FP.buffer(1).contains(Point(p)) and bollard(p)
-    for p, a in (((262, 350), .6), ((232, 290), 1.2), ((338, 388), 0), ((430, 378), -.2), ((893, 520), 1.5), ((1012, -460), 1.5), ((410, 440), 1.4)): car(*D(*p), a)
+    for p, a in (((262, 350), .6), ((232, 290), 1.2), ((338, 388), 0), ((430, 378), -.2), ((893, 520), 1.5), ((1012, -460), 1.5), ((410, 440), 1.4)): SITEU.buffer(-2.5).contains(Point(D(*p))) and not FP.buffer(2).contains(Point(D(*p))) and car(*D(*p), a)
     c = ['#e9ecee', '#2b2d30', '#b8302a', '#33507f', '#8f9496']
     for i in range(6): p = np.array(D(300, 340)) + np.array((.55, .83)) * i * 1.9; SITEU.contains(Point(p)) and not FPB.contains(Point(p)) and scooter(Fr(*p, -.3 + rq.uniform(-.1, .1)), YG(*p), c[i % 5])
-    for q, t in ((D(168, 640), '30'), (D(470, 455), '30')): f, y = panel(q, .8, .05, .1, 2.2, '#8f9496'); [(lambda T: [tri('paint', T[0], T[k], T[k + 1], ((0, 0),) * 3, c_) for k in range(1, 15)])([f(r * cos(a), o, y + 2.6 + r * sin(a)) for a in np.linspace(0, 2 * pi, 17)[:-1]]) for r, o, c_ in ((.36, .1, '#d8302f'), (.27, .11, '#f6f7f7'))]; [box3('paint', f, a, b, .115, .12, y + u, y + v, '#1f2123', 's') for a, b, u, v in ((-.17, -.04, 2.72, 2.76), (-.07, -.03, 2.46, 2.76), (-.16, -.04, 2.6, 2.63), (-.17, -.04, 2.46, 2.5), (.03, .07, 2.46, 2.76), (.13, .17, 2.46, 2.76), (.03, .17, 2.72, 2.76), (.03, .17, 2.46, 2.5))]
+    for q, t in ((D(168, 640), '30'), (D(470, 455), '30')): q = shapely.ops.nearest_points(SITEU.buffer(-.9), Point(q))[0].coords[0]; f, y = panel(q, .8, .05, .1, 2.2, '#8f9496'); [(lambda T: [tri('paint', T[0], T[k], T[k + 1], ((0, 0),) * 3, c_) for k in range(1, 15)])([f(r * cos(a), o, y + 2.6 + r * sin(a)) for a in np.linspace(0, 2 * pi, 17)[:-1]]) for r, o, c_ in ((.36, .1, '#d8302f'), (.27, .11, '#f6f7f7'))]; [box3('paint', f, a, b, .115, .12, y + u, y + v, '#1f2123', 's') for a, b, u, v in ((-.17, -.04, 2.72, 2.76), (-.07, -.03, 2.46, 2.76), (-.16, -.04, 2.6, 2.63), (-.17, -.04, 2.46, 2.5), (.03, .07, 2.46, 2.76), (.13, .17, 2.46, 2.76), (.03, .17, 2.72, 2.76), (.03, .17, 2.46, 2.5))]
     # 전봇대와 늘어진 전선(뒷골목)
     for q in (((-40, 300), (40, 205), (120, 128), (210, 60)), ((420, -8), (520, -4), (610, -18)), ((655, -150), (590, -182), (530, -250))):
         T_ = []
-        for p in D_(*q): x, z = pl(p); y = YG(*p); cyl('v_pl', x, z, y - .3, y + 9.5, .17, .11, 10, '#b5b2aa', False); bar('paint', (x - .9, y + 8.8, z), (x + .9, y + 8.8, z), .09, '#7d8183'); cyl('paint', x + .35, z, y + 7.2, y + 8.1, .24, n=10, col='#9a9fa1'); T_.append((x, y, z))
+        for p in D_(*q):
+            p = shapely.ops.nearest_points(SITEU.buffer(-.7).difference(FP.buffer(.6)), Point(p))[0].coords[0]; x, z = pl(p); y = YG(*p); cyl('v_pl', x, z, y - .3, y + 9.5, .17, .11, 10, '#b5b2aa', False); bar('paint', (x - .9, y + 8.8, z), (x + .9, y + 8.8, z), .09, '#7d8183'); cyl('paint', x + .35, z, y + 7.2, y + 8.1, .24, n=10, col='#9a9fa1'); T_.append((x, y, z))
         for a, b in zip(T_, T_[1:]):
             for o, h in ((-.8, 8.85), (0, 8.85), (.8, 8.85), (.1, 6.4)): P = [(a[0] + (b[0] - a[0]) * t + o, a[1] + (b[1] - a[1]) * t + h - 2.6 * t * (1 - t), a[2] + (b[2] - a[2]) * t) for t in np.linspace(0, 1, 7)]; [bar('paint', m, n, .03, '#26282a') for m, n in zip(P, P[1:])]
     w = max((w for w in Ws(B['bt0'].simplify(.5)) if w.n[0] > .8), key=lambda w: w.L)
