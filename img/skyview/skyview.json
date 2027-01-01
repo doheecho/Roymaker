@@ -3911,6 +3911,14 @@
   "width": 681.826,
   "depth": 474.352
  },
+ "models/place_백범김구기념관.glb": {
+  "file": "img/skyview/place_백범김구기념관.webp",
+  "hash": "77fb791533",
+  "minX": -176.143,
+  "minZ": 6.175,
+  "width": 316.38,
+  "depth": 138.416
+ },
  "models/place_베네치아간판.glb": {
   "file": "img/skyview/place_베네치아간판.webp",
   "hash": "c7d59525bb",
@@ -8566,6 +8574,38 @@
   "minZ": -49.79,
   "width": 110.076,
   "depth": 98.18
+ },
+ "models/place_효창공원.glb": {
+  "file": "img/skyview/place_효창공원.webp",
+  "hash": "b6ed801936",
+  "minX": -261.86,
+  "minZ": -222.793,
+  "width": 529.543,
+  "depth": 506.1
+ },
+ "models/place_효창공원나무.glb": {
+  "file": "img/skyview/place_효창공원나무.webp",
+  "hash": "32032efcce",
+  "minX": -257.988,
+  "minZ": -220.421,
+  "width": 515.061,
+  "depth": 492.929
+ },
+ "models/place_효창공원묘역.glb": {
+  "file": "img/skyview/place_효창공원묘역.webp",
+  "hash": "a0d433a986",
+  "minX": -119.274,
+  "minZ": -129.574,
+  "width": 332.697,
+  "depth": 210.102
+ },
+ "models/place_효창운동장.glb": {
+  "file": "img/skyview/place_효창운동장.webp",
+  "hash": "26f9737ce1",
+  "minX": -48.008,
+  "minZ": 35.55,
+  "width": 184.758,
+  "depth": 204.164
  },
  "models/place_흥인지문.glb": {
   "file": "img/skyview/place_흥인지문.webp",
