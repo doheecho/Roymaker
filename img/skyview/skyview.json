@@ -2225,7 +2225,7 @@
  },
  "models/place_국립중앙박물관.glb": {
   "file": "img/skyview/place_국립중앙박물관.webp",
-  "hash": "058e4a6f98",
+  "hash": "271c8185c5",
   "minX": -154.561,
   "minZ": -214.402,
   "width": 426.431,
@@ -2233,7 +2233,7 @@
  },
  "models/place_국립중앙박물관_간판.glb": {
   "file": "img/skyview/place_국립중앙박물관_간판.webp",
-  "hash": "5bb9b0b724",
+  "hash": "95b8756f73",
   "minX": -163.122,
   "minZ": -153.139,
   "width": 242.748,
@@ -2241,7 +2241,7 @@
  },
  "models/place_국립중앙박물관_땅.glb": {
   "file": "img/skyview/place_국립중앙박물관_땅.webp",
-  "hash": "7080bcd7ec",
+  "hash": "10ff658d86",
   "minX": -273.916,
   "minZ": -259.204,
   "width": 587.767,
@@ -2257,7 +2257,7 @@
  },
  "models/place_국립중앙박물관_야외.glb": {
   "file": "img/skyview/place_국립중앙박물관_야외.webp",
-  "hash": "fa7913cb9c",
+  "hash": "5e5478021c",
   "minX": -188.12,
   "minZ": -213.116,
   "width": 433.707,
@@ -2265,7 +2265,7 @@
  },
  "models/place_국립한글박물관.glb": {
   "file": "img/skyview/place_국립한글박물관.webp",
-  "hash": "15a91c3090",
+  "hash": "f8dc1f75c9",
   "minX": 72.042,
   "minZ": 148.268,
   "width": 67.321,
