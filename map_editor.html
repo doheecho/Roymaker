@@ -467,9 +467,37 @@
   }
   @media (max-width: 760px) { #toast { bottom: 110px; } }
   #toast.show { transform: translate(-50%, 0) scale(1); }
-  .modal-box, #viewPop { box-shadow: var(--hud-shadow); }
+  .modal-box, #viewPop, #shortcutPop { box-shadow: var(--hud-shadow); }
   .modal-box button.primary { box-shadow: 0 0 10px rgba(63,154,82,.4); }
   #panelHeader { transition: background .15s ease; }
+  #shortcutPop {
+    position: fixed; top: 54px; right: 14px; z-index: 95;
+    width: min(420px, calc(100vw - 24px)); max-height: calc(100vh - 130px); overflow-y: auto;
+    background: linear-gradient(180deg, #2b2f3a 0%, #222630 100%);
+    border: 1px solid #4a5162; border-radius: 10px; padding: 12px 14px; color: #e8eaf0; font-size: 12.5px;
+  }
+  #shortcutPop[hidden] { display: none; }
+  #shortcutPop .sc-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid #3c4252; }
+  #shortcutPop .sc-head b { font-size: 13.5px; color: #fff; }
+  #shortcutPop .sc-close { padding: 3px 8px; border-radius: 6px; border: 1px solid #4a4f5b; background: #363b47; color: #e8eaf0; cursor: pointer; font: inherit; font-size: 12px; }
+  #shortcutPop .sc-close:hover { background: #454b5a; }
+  #shortcutPop .sc-sec { margin: 9px 0 5px; font-size: 11.5px; font-weight: 700; color: #8ec5ff; letter-spacing: .02em; }
+  #shortcutPop .sc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
+  #shortcutPop .sc-item {
+    display: flex; align-items: center; gap: 7px; padding: 5px 7px; border-radius: 6px;
+    border: 1px solid #3a404e; background: rgba(255,255,255,.03); color: #e8eaf0;
+    font: inherit; font-size: 12px; text-align: left; cursor: pointer;
+  }
+  #shortcutPop .sc-item:hover { background: rgba(74,138,196,.22); border-color: #4a8ac4; }
+  #shortcutPop .sc-item.static { cursor: default; }
+  #shortcutPop .sc-item.static:hover { background: rgba(255,255,255,.03); border-color: #3a404e; }
+  .sc-kbd {
+    display: inline-flex; align-items: center; justify-content: center; min-width: 22px; padding: 1px 5px;
+    border-radius: 4px; background: #14171f; border: 1px solid #525969; border-bottom-width: 2px;
+    color: #ffd369; font: 700 11px ui-monospace, "SF Mono", Consolas, monospace; flex-shrink: 0;
+  }
+  .panel-sc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 8px; margin-top: 6px; }
+  .panel-sc-row { display: flex; align-items: center; gap: 5px; font-size: 11.5px; color: #d6dbe6; }
 </style>
 </head>
 <body>
@@ -484,6 +512,7 @@
     <button id="riverToggleBtn" type="button" title="자동으로 만든 하천(river_data.js) — 파랑 = 물, 연두 = 고수부지. 보기만 하는 그림이라 클릭·편집에 끼어들지 않고, 다른 보기 설정과 따로 켜고 끕니다. 다시 만들려면 python3 tools/make_rivers.py">🌊 하천</button>
     <button id="fillToggleBtn" type="button" title="위성사진(img/landuse_seoul.png)에서 저층 주택가로 보이는 곳(주황)과 숲(초록)을 지도에 겹쳐 보여 줍니다 — 🏘️ 자동 주택가 구역을 그릴 때 참고하세요. 게임은 이제 직접 그린 구역 안에만 주택가를 만들어요(숲 나무는 초록 자리에 그대로).">🛰️ 위성 주택가</button>
     <button id="viewPopBtn" type="button" title="배경 지도·라벨·스카이뷰·차선·지형 그림·레이어 보기 설정">👁 보기 ▾</button>
+    <button id="shortcutPopBtn" type="button" title="단축키 목록 보기/숨기기 (?)">⌨️ 단축키</button>
     <button id="undoBtn" title="되돌리기 (Ctrl+Z)" disabled>↶ 되돌리기</button>
     <button id="redoBtn" title="다시 실행 (Ctrl+Shift+Z 또는 Ctrl+Y)" disabled>↷ 다시</button>
     <span class="hint" id="statusText">neighborhood3d.js 불러오는 중…</span>
@@ -517,6 +546,44 @@
       <button type="button" data-filter="rail" title="선로만 표시·클릭합니다">🚆 선로만</button>
     </div></div>
 </div>
+<div id="shortcutPop" hidden>
+  <div class="sc-head">
+    <b>⌨️ 맵 에디터 단축키 (한글 자판도 동작)</b>
+    <button type="button" class="sc-close" id="shortcutPopClose">닫기</button>
+  </div>
+  <div class="sc-sec">빠른 도구 전환 (클릭해도 바로 실행)</div>
+  <div class="sc-grid">
+    <button type="button" class="sc-item" data-sc-key="KeyR"><span class="sc-kbd">R</span><span>🛣️ 도로 추가</span></button>
+    <button type="button" class="sc-item" data-sc-key="KeyC"><span class="sc-kbd">C</span><span>🏢 건물 추가</span></button>
+    <button type="button" class="sc-item" data-sc-key="KeyB"><span class="sc-kbd">B</span><span>🚏 버스정류장</span></button>
+    <button type="button" class="sc-item" data-sc-key="KeyS"><span class="sc-kbd">S</span><span>🚇 지하철역</span></button>
+    <button type="button" class="sc-item" data-sc-key="KeyJ"><span class="sc-kbd">J</span><span>🔗 교차로 추가</span></button>
+    <button type="button" class="sc-item" data-sc-key="KeyL"><span class="sc-kbd">L</span><span>🚦 신호등 추가</span></button>
+    <button type="button" class="sc-item" data-sc-key="KeyM"><span class="sc-kbd">M</span><span>🧲 도로 병합</span></button>
+    <button type="button" class="sc-item" data-sc-key="KeyH"><span class="sc-kbd">H</span><span>🏘️ 자동 주택가</span></button>
+    <button type="button" class="sc-item" data-sc-key="KeyA"><span class="sc-kbd">A</span><span>🏢 아파트 단지</span></button>
+    <button type="button" class="sc-item" data-sc-key="KeyG"><span class="sc-kbd">G</span><span>⛰ 평지·경사</span></button>
+    <button type="button" class="sc-item" data-sc-key="KeyP"><span class="sc-kbd">P</span><span>🌳 공원 구역</span></button>
+    <button type="button" class="sc-item" data-sc-key="KeyT"><span class="sc-kbd">T</span><span>🌲 나무 추가</span></button>
+    <button type="button" class="sc-item" data-sc-key="KeyF"><span class="sc-kbd">F</span><span>🧱 울타리 추가</span></button>
+    <button type="button" class="sc-item" data-sc-key="KeyW"><span class="sc-kbd">W</span><span>💧 강 추가</span></button>
+    <button type="button" class="sc-item" data-sc-key="KeyK"><span class="sc-kbd">K</span><span>🚆 선로 추가</span></button>
+    <button type="button" class="sc-item" data-sc-key="KeyE"><span class="sc-kbd">E</span><span>📍 위치+고도</span></button>
+    <button type="button" class="sc-item" data-sc-key="KeyX"><span class="sc-kbd">X</span><span>🗑 교차로·신호 삭제</span></button>
+  </div>
+  <div class="sc-sec">편집 · 조작</div>
+  <div class="sc-grid">
+    <div class="sc-item static"><span class="sc-kbd">Esc</span><span>도구 끄기 / 선택 해제</span></div>
+    <div class="sc-item static"><span class="sc-kbd">Enter</span><span>구역·선로·병합 완료</span></div>
+    <div class="sc-item static"><span class="sc-kbd">Del</span><span>선택 항목 삭제</span></div>
+    <div class="sc-item static"><span class="sc-kbd">Ctrl+Z</span><span>되돌리기 (Y 다시)</span></div>
+    <div class="sc-item static"><span class="sc-kbd">Ctrl+D</span><span>선택 건물 복사</span></div>
+    <div class="sc-item static"><span class="sc-kbd">F3</span><span>정류장·역 도로 맞춤</span></div>
+    <div class="sc-item static"><span class="sc-kbd">F4</span><span>누른 채 도로 서식복사</span></div>
+    <div class="sc-item static"><span class="sc-kbd">1~7</span><span>하단 분류 열기</span></div>
+    <div class="sc-item static"><span class="sc-kbd">?</span><span>이 단축키 창 열기/닫기</span></div>
+  </div>
+</div>
 <div id="main">
   <div id="stageWrap">
     <canvas id="mapCanvas"></canvas>
@@ -524,18 +591,18 @@
   </div>
   <div id="sidePanel">
     <div id="panelHeader"><span id="panelTitle">편집 패널</span><span class="chev" id="panelChev">▲ 펼치기</span></div>
-    <div id="panelBody"><p class="empty">건물(원)·도로(선)·공원(초록 네모)·나무(초록 점)·신호등(파란 점)·울타리(하늘색 선)·구역을 클릭해서 선택하세요.<br><br><b>조작</b><br>· 휠 = 확대/축소 · 빈 곳 끌기 또는 오른쪽(가운데) 버튼 끌기 = 지도 이동<br>· Delete = 선택한 항목 바로 삭제 · Ctrl+Z / Ctrl+Y = 되돌리기·다시 실행<br>· Esc = 도구 끄기 → 한 번 더 누르면 선택 해제<br>· 아래 도구 막대: 1 도로 · 2 지형 · 3 건물 · 4 자연 · 5 울타리<br><br><b>구역 높이</b><br>· 구역을 고르면 가운데 초록 ↕ 손잡이 — 위아래로 끌면 높이가 바뀌어요(Shift = 미세)<br>· 꼭짓점 위에서 휠 = 그 꼭짓점 높이 ±0.1m(Shift ±1m)</p></div>
+    <div id="panelBody"><p class="empty">건물(원)·도로(선)·공원(초록 네모)·나무(초록 점)·신호등(파란 점)·울타리(하늘색 선)·구역을 클릭해서 선택하세요.<br><br><b>빠른 단축키</b> (전체 보기: 상단 <b>⌨️ 단축키</b> 또는 <b>?</b>)<div class="panel-sc-grid"><span class="panel-sc-row"><span class="sc-kbd">R</span>도로 추가</span><span class="panel-sc-row"><span class="sc-kbd">C</span>건물 추가</span><span class="panel-sc-row"><span class="sc-kbd">B</span>버스정류장</span><span class="panel-sc-row"><span class="sc-kbd">S</span>지하철역</span><span class="panel-sc-row"><span class="sc-kbd">J</span>교차로</span><span class="panel-sc-row"><span class="sc-kbd">L</span>신호등</span><span class="panel-sc-row"><span class="sc-kbd">M</span>도로 병합</span><span class="panel-sc-row"><span class="sc-kbd">H</span>자동 주택가</span><span class="panel-sc-row"><span class="sc-kbd">A</span>아파트 단지</span><span class="panel-sc-row"><span class="sc-kbd">G</span>평지·경사</span><span class="panel-sc-row"><span class="sc-kbd">F</span>울타리</span><span class="panel-sc-row"><span class="sc-kbd">K</span>선로 추가</span></div><br><b>조작</b><br>· 휠 = 확대/축소 · 빈 곳 끌기 = 지도 이동<br>· <b>Delete</b> = 선택 삭제 · <b>Ctrl+Z / Y</b> = 되돌리기·다시 · <b>Ctrl+D</b> = 건물 복사<br>· <b>F3</b>(Shift+F3) = 정류장·역 도로 맞춤 · <b>F4+클릭</b> = 도로 서식 복사<br>· <b>Esc</b> = 도구 끄기 → 선택 해제 · <b>1~7</b> = 하단 분류</p></div>
   </div>
 </div>
 <div id="dock">
   <div id="dockSub" hidden>
-    <div class="dock-sub" data-cat="road"><button id="addRoadBtn">🛣️ 도로 추가</button> <button id="mergeRoadsBtn" title="여러 도로 구간을 차례로 클릭해 선택한 뒤 오른쪽 패널의 '병합 시행'을 누르면 하나의 도로로 합칩니다">🧲 도로 병합</button> <button id="copyRoadStyleBtn" title="엑셀 서식복사처럼 선택한 도로의 서식(폭·차선·종류·보도·주택·다리 등)을 클릭하는 다른 도로에 그대로 복사합니다 (도로 선택 상태에서 F4를 누른 채 클릭해도 바로 복사돼요)">🎨 도로 서식 복사</button> <button id="addRampBtn" title="차가 달리는 순서대로 눌러 진출입로(램프)를 그립니다 — 첫 점 = 빠져나올 길 위, 가운데 = 지나갈 자리(고리 모양도 OK), 끝 점 = 들어갈 길 위. 높이·경사·교차하는 길 넘기는 자동이에요.">↪️ 램프 그리기</button> <label id="rampOpts" title="램프 폭(m) — 1차로 8m, 2차로 11m쯤">램프 <select id="rampLanes"><option value="1">1차로</option><option value="2">2차로</option></select></label> <label id="roadHousesDefaultWrap" title="체크한 상태로 '도로 추가'로 새 도로를 그리면 그 도로 양옆에 한국형 주택이 자동 생성됩니다"><input id="roadHousesDefault" type="checkbox" /> 🏘️ 주택자동</label> <button id="addSignalBtn" title="도로 위를 누르면 그 자리에 횡단보도+신호등을 놓습니다(교차로 끝 근처를 누르면 그 끝의 횡단보도·신호등을 켭니다)">🚦 신호등 추가</button> <button id="addJunctionBtn" title="누른 뒤 지도에서 길끼리 닿거나 가로지르는 자리를 누르면 그 자리만 교차로로 이어 줍니다(이어지지 않은 곳은 주황 점선 원으로 보여요)">🔗 교차로 추가</button> <button id="addZoneBtn" title="누른 뒤 지도를 클릭하면 원형(8각형) 교차로 구역이 생깁니다 — 신금호역처럼 복잡한 다지 교차로 전체를 하나로 묶고 꼭짓점을 끌어 모양을 자유롭게 바꿀 수 있어요">⭕ 교차로 구역</button> <button id="deleteModeBtn" title="누른 뒤 지도에서 교차로(빨간 점선 원)나 신호등(빨간 원)을 누르면 지웁니다">🗑 교차로·신호등 삭제</button></div>
-    <div class="dock-sub" data-cat="terrain"><button id="addShapeBtn" title="실제 지형 위에 평지(운동장 등)·경사로(진입로 등) 구역을 그립니다 — 지도를 차례로 눌러 꼭짓점을 찍고, 첫 점을 다시 누르거나 Enter로 끝. 높이가 다른 구역 가장자리엔 게임이 옹벽을 세웁니다">⛰ 평지·경사 구역</button> <button id="pickElevationBtn" title="누른 뒤 지도를 누르면 그 자리의 raw 좌표(x,z)와 실제 지형 고도를 클립보드에 복사합니다 — 제미나이에 새 건물 3D 모델링을 요청할 때 붙여넣으면 됩니다">📍 위치+고도 뽑기</button> <button id="addTerrainBtn" title="(지금 꺼 둔 예전 기능) 금호파크힐스 단지 높이 점 — 노란 점선 = 높이가 있는 구역">⛰ 단지 높이(꺼둠)</button> <button id="addGroundZoneBtn" title="바닥 재질을 바꿀 구역을 그립니다 — 지도를 차례로 눌러 꼭짓점을 찍고 첫 점(큰 원)·Enter로 완료. 오른쪽 패널에서 흙마당(마사토) / 박석(돌바닥)을 고르세요. 가운데를 지나는 판석 길(어도)은 🛣️ 도로 추가로 그린 뒤 도로 종류를 🏯 궁궐 어도로 바꾸면 됩니다">🏯 바닥 구역(흙·박석)</button></div>
-    <div class="dock-sub" data-cat="place"><button id="addPlaceBtn">🏢 건물 추가</button> <button id="dupPlaceBtn" title="선택한 건물을 일정 거리 옆에 그대로 복사합니다 (Ctrl+D)" disabled>📋 건물 복사</button> <button id="addSubwayBtn" title="누른 뒤 도로를 클릭하면 누른 쪽 도로 가장자리에 지하철역 출입구가 놓입니다 — 가장 가까운 실제 역(data/subway_stations.tsv)의 역 이름·노선과 노선별 기본 모델이 자동으로 채워집니다. 같은 자리를 다시 누르면 반대편으로">🚇 지하철역 추가</button> <button id="addBusStopBtn" title="누른 뒤 도로를 클릭하면 같은 자리에서 우측 → 좌측 → 양쪽 순으로 버스정류장이 자동 배치됩니다 (도로 가장자리 2.5m · 1층 · asset_버스정류장.glb)">🚏 버스정류장 추가</button> <button id="addAptBtn" title="지도를 차례로 눌러 대형 구역을 그리세요(첫 점 클릭·Enter로 완료) — 15층 구축아파트 대단지, 5층 다세대 필로티 빌라 단지, 지상 주차·조경을 과부하 없는 InstancedMesh로 자동 생성합니다">🏢 아파트·빌라 단지</button> <button id="addFillZoneBtn" title="구역을 그리면 그 안에만 게임이 실제 성동구 주택가처럼 필로티 빌라(4·5층)·다가구·단독·연립·골목길·전봇대·주차 차를 자동으로 채웁니다. 오른쪽 패널에서 주택만 / 상가 섞기 / 5층 소규모 아파트 섞기 / 15층 구축 대단지 / 비우기를 고르세요. 지도를 차례로 눌러 꼭짓점을 찍고 첫 점·Enter로 완료. 위의 🛰️ 위성 주택가를 켜면 위성사진상 주택가(주황)가 보여요">🏘️ 자동 주택가 구역</button> <button id="addAreaZoneBtn" title="지도를 차례로 눌러(클릭-클릭-클릭) 구역을 그리고 이름(예: 금호파크힐스)을 붙이세요 — 집은 채우지 않고, 게임에서 이로이가 이 구역에 들어가면 '금호파크힐스에 도착했다' 메시지가 떠요. 첫 점·Enter로 완료">📛 구역 이름(도착 알림)</button> <button id="satDraftBtn" title="위성사진에서 저층 주택가로 보이는 곳(🛰️ 위성 주택가의 주황)을 큰길로 나눠 자동 주택가 구역 초안을 한꺼번에 만듭니다 — 초안은 구역 안에서도 위성상 주택가 칸만 채워요. 필요 없는 구역은 골라서 지우세요">🛰️ 위성 초안 만들기</button> <button id="satDraftClearBtn" title="위성 초안 구역(이름이 '위성 초안 N'인 것)을 모두 지웁니다 — 직접 그린 구역·이름을 바꾼 구역은 남아요">🧹 위성 초안 지우기</button></div>
-    <div class="dock-sub" data-cat="nature"><button id="addParkBtn">🌳 공원 추가</button> <button id="addParkPolyBtn" title="지도를 차례로 눌러 공원 구역 꼭짓점을 찍습니다 — 가로세로 네모가 아니라 원하는 모양대로 그릴 수 있어요. 첫 점(큰 원) 클릭·Enter로 완료">🌳 공원 구역(다각형)</button> <button id="addTreeBtn">🌲 나무 추가</button></div>
-    <div class="dock-sub" data-cat="fence"><button id="addFenceBtn" title="누른 뒤 지도를 차례로 누르면 그 점들을 따라 울타리가 이어집니다(Esc나 버튼을 다시 누르면 끝)">🧱 울타리 추가</button> <button id="addFortressBtn" title="한양도성 성곽을 그립니다 — 지도를 차례로 누르면 성벽+내부 산책로가 이어집니다. 그린 뒤 성벽을 클릭할 때마다 내부(산책로) / 외부가 전환됩니다">🏯 한양도성 성곽</button> <button id="addGyeongbokWallBtn" title="경복궁 성곽(궁장)을 그립니다 — 건춘문 실측 너비 6.0m · 높이 5.4m 체성 + 3D 맞배 기와지붕. 지도를 차례로 누르면 이어집니다">🏯 경복궁 성곽</button> <button id="fortressSideBtn" title="새로 그릴 한양도성 성곽의 내부(산책로) 방향을 미리 바꿉니다">🧭 내부(산책로): 왼쪽</button></div>
-    <div class="dock-sub" data-cat="rail"><button id="addRailBtn" title="지도를 차례로 눌러 선로가 지나갈 점을 찍습니다 — 점 사이는 부드러운 곡선으로 이어져요. 마지막 점을 한 번 더 누르거나 Enter·완료 버튼으로 끝">🚆 선로 추가</button> <label>선로 <select id="railNewTracks"></select></label> <label>울타리 <select id="railNewFence"></select></label></div>
-    <div class="dock-sub" data-cat="water"><button id="addWaterBtn" title="지도를 차례로 눌러 물가(강이 차지할 영역)를 빙 둘러 그립니다 — 고도 구역처럼 점을 이어서 그려요. 첫 점을 다시 누르거나 Enter로 완료. 깊이·고수부지 폭은 오른쪽 패널에서(꼭짓점마다 따로도 가능). 강을 건너는 다리는 그 도로를 고른 뒤 패널의 '🌉 다리'를 켜세요.">💧 강 추가</button></div>
+    <div class="dock-sub" data-cat="road"><button id="addRoadBtn" title="도로 추가 (단축키 R)">🛣️ 도로 추가 (R)</button> <button id="mergeRoadsBtn" title="여러 도로 구간을 차례로 클릭해 선택한 뒤 오른쪽 패널의 '병합 시행'을 누르면 하나의 도로로 합칩니다 (단축키 M)">🧲 도로 병합 (M)</button> <button id="copyRoadStyleBtn" title="엑셀 서식복사처럼 선택한 도로의 서식(폭·차선·종류·보도·주택·다리 등)을 클릭하는 다른 도로에 그대로 복사합니다 (도로 선택 상태에서 F4를 누른 채 클릭해도 바로 복사돼요)">🎨 도로 서식 복사</button> <button id="addRampBtn" title="차가 달리는 순서대로 눌러 진출입로(램프)를 그립니다 — 첫 점 = 빠져나올 길 위, 가운데 = 지나갈 자리(고리 모양도 OK), 끝 점 = 들어갈 길 위. 높이·경사·교차하는 길 넘기는 자동이에요.">↪️ 램프 그리기</button> <label id="rampOpts" title="램프 폭(m) — 1차로 8m, 2차로 11m쯤">램프 <select id="rampLanes"><option value="1">1차로</option><option value="2">2차로</option></select></label> <label id="roadHousesDefaultWrap" title="체크한 상태로 '도로 추가'로 새 도로를 그리면 그 도로 양옆에 한국형 주택이 자동 생성됩니다"><input id="roadHousesDefault" type="checkbox" /> 🏘️ 주택자동</label> <button id="addSignalBtn" title="도로 위를 누르면 그 자리에 횡단보도+신호등을 놓습니다 (단축키 L)">🚦 신호등 추가 (L)</button> <button id="addJunctionBtn" title="누른 뒤 지도에서 길끼리 닿거나 가로지르는 자리를 누르면 그 자리만 교차로로 이어 줍니다 (단축키 J)">🔗 교차로 추가 (J)</button> <button id="addZoneBtn" title="누른 뒤 지도를 클릭하면 원형(8각형) 교차로 구역이 생깁니다 — 신금호역처럼 복잡한 다지 교차로 전체를 하나로 묶고 꼭짓점을 끌어 모양을 자유롭게 바꿀 수 있어요">⭕ 교차로 구역</button> <button id="deleteModeBtn" title="누른 뒤 지도에서 교차로(빨간 점선 원)나 신호등(빨간 원)을 누르면 지웁니다 (단축키 X)">🗑 교차로·신호등 삭제 (X)</button></div>
+    <div class="dock-sub" data-cat="terrain"><button id="addShapeBtn" title="실제 지형 위에 평지(운동장 등)·경사로(진입로 등) 구역을 그립니다 (단축키 G)">⛰ 평지·경사 구역 (G)</button> <button id="pickElevationBtn" title="누른 뒤 지도를 누르면 그 자리의 raw 좌표(x,z)와 실제 지형 고도를 클립보드에 복사합니다 (단축키 E)">📍 위치+고도 뽑기 (E)</button> <button id="addTerrainBtn" title="(지금 꺼 둔 예전 기능) 금호파크힐스 단지 높이 점 — 노란 점선 = 높이가 있는 구역">⛰ 단지 높이(꺼둠)</button> <button id="addGroundZoneBtn" title="바닥 재질을 바꿀 구역을 그립니다 — 지도를 차례로 눌러 꼭짓점을 찍고 첫 점(큰 원)·Enter로 완료. 오른쪽 패널에서 흙마당(마사토) / 박석(돌바닥)을 고르세요. 가운데를 지나는 판석 길(어도)은 🛣️ 도로 추가로 그린 뒤 도로 종류를 🏯 궁궐 어도로 바꾸면 됩니다">🏯 바닥 구역(흙·박석)</button></div>
+    <div class="dock-sub" data-cat="place"><button id="addPlaceBtn" title="건물 추가 (단축키 C)">🏢 건물 추가 (C)</button> <button id="dupPlaceBtn" title="선택한 건물을 일정 거리 옆에 그대로 복사합니다 (Ctrl+D)" disabled>📋 건물 복사</button> <button id="addSubwayBtn" title="누른 뒤 도로를 클릭하면 누른 쪽 도로 가장자리에 지하철역 출입구가 놓입니다 (단축키 S)">🚇 지하철역 추가 (S)</button> <button id="addBusStopBtn" title="누른 뒤 도로를 클릭하면 같은 자리에서 우측 → 좌측 → 양쪽 순으로 버스정류장이 자동 배치됩니다 (단축키 B)">🚏 버스정류장 추가 (B)</button> <button id="addAptBtn" title="지도를 차례로 눌러 대형 구역을 그리세요 (단축키 A)">🏢 아파트·빌라 단지 (A)</button> <button id="addFillZoneBtn" title="구역을 그리면 그 안에만 게임이 실제 성동구 주택가처럼 빌라·골목길 등을 자동으로 채웁니다 (단축키 H)">🏘️ 자동 주택가 구역 (H)</button> <button id="addAreaZoneBtn" title="지도를 차례로 눌러(클릭-클릭-클릭) 구역을 그리고 이름(예: 금호파크힐스)을 붙이세요 — 집은 채우지 않고, 게임에서 이로이가 이 구역에 들어가면 '금호파크힐스에 도착했다' 메시지가 떠요. 첫 점·Enter로 완료">📛 구역 이름(도착 알림)</button> <button id="satDraftBtn" title="위성사진에서 저층 주택가로 보이는 곳(🛰️ 위성 주택가의 주황)을 큰길로 나눠 자동 주택가 구역 초안을 한꺼번에 만듭니다 — 초안은 구역 안에서도 위성상 주택가 칸만 채워요. 필요 없는 구역은 골라서 지우세요">🛰️ 위성 초안 만들기</button> <button id="satDraftClearBtn" title="위성 초안 구역(이름이 '위성 초안 N'인 것)을 모두 지웁니다 — 직접 그린 구역·이름을 바꾼 구역은 남아요">🧹 위성 초안 지우기</button></div>
+    <div class="dock-sub" data-cat="nature"><button id="addParkBtn">🌳 공원 추가</button> <button id="addParkPolyBtn" title="지도를 차례로 눌러 공원 구역 꼭짓점을 찍습니다 (단축키 P)">🌳 공원 구역 (P)</button> <button id="addTreeBtn" title="나무 추가 (단축키 T)">🌲 나무 추가 (T)</button></div>
+    <div class="dock-sub" data-cat="fence"><button id="addFenceBtn" title="누른 뒤 지도를 차례로 누르면 그 점들을 따라 울타리가 이어집니다 (단축키 F)">🧱 울타리 추가 (F)</button> <button id="addFortressBtn" title="한양도성 성곽을 그립니다 — 지도를 차례로 누르면 성벽+내부 산책로가 이어집니다. 그린 뒤 성벽을 클릭할 때마다 내부(산책로) / 외부가 전환됩니다">🏯 한양도성 성곽</button> <button id="addGyeongbokWallBtn" title="경복궁 성곽(궁장)을 그립니다 — 건춘문 실측 너비 6.0m · 높이 5.4m 체성 + 3D 맞배 기와지붕. 지도를 차례로 누르면 이어집니다">🏯 경복궁 성곽</button> <button id="fortressSideBtn" title="새로 그릴 한양도성 성곽의 내부(산책로) 방향을 미리 바꿉니다">🧭 내부(산책로): 왼쪽</button></div>
+    <div class="dock-sub" data-cat="rail"><button id="addRailBtn" title="지도를 차례로 눌러 선로가 지나갈 점을 찍습니다 (단축키 K)">🚆 선로 추가 (K)</button> <label>선로 <select id="railNewTracks"></select></label> <label>울타리 <select id="railNewFence"></select></label></div>
+    <div class="dock-sub" data-cat="water"><button id="addWaterBtn" title="지도를 차례로 눌러 물가(강이 차지할 영역)를 빙 둘러 그립니다 (단축키 W)">💧 강 추가 (W)</button></div>
   </div>
   <div id="dockMain">
     <button type="button" class="dock-cat" data-cat="select" title="선택·이동 (Esc)"><span class="ic">🖐</span><span>선택</span></button>
@@ -4860,7 +4927,7 @@
     panelTitle.textContent = !selected ? "편집 패널" : selected.kind === "place" ? `🏢 ${selected.ref.name}` : selected.kind === "road" ? "🛣️ 도로" : selected.kind === "park" ? "🌳 공원" : selected.kind === "parkpoly" ? "🌳 공원 구역(다각형)" : selected.kind === "crosswalk" ? "🚦 횡단보도·신호등" : selected.kind === "fence" ? "🧱 울타리" : selected.kind === "terrain" ? "⛰ 지형 높이" : selected.kind === "shape" ? "⛰ 평지·경사 구역" : selected.kind === "izone" ? "⭕ 교차로 구역" : selected.kind === "apt" ? "🅿️ 아파트 단지(지상)" : selected.kind === "fillzone" ? (selected.ref.zone.style === "area" ? "📛 구역 이름(도착 알림)" : "🏘️ 자동 주택가 구역") : selected.kind === "groundzone" ? "🏯 바닥 구역" : selected.kind === "water" ? "💧 강(물)" : selected.kind === "rail" ? "🚆 선로" : "🌲 나무";
     panelBody.innerHTML = "";
     if (!selected) {
-      panelBody.innerHTML = '<p class="empty">건물(원)·도로(선)·공원(초록 네모)·나무(초록 점)·신호등(파란 점)·울타리(하늘색 선)·구역을 클릭해서 선택하세요.<br><br><b>조작</b><br>· 휠 = 확대/축소 · 빈 곳 끌기 또는 오른쪽(가운데) 버튼 끌기 = 지도 이동<br>· Delete = 선택한 항목 바로 삭제 · Ctrl+Z / Ctrl+Y = 되돌리기·다시 실행<br>· 버스정류장·지하철역 선택 후 <b>F3</b> = 도로 위치 자동 맞춤 (<b>Shift+F3</b> = 반대편)<br>· 도로 선택 후 <b>F4 누른 채 다른 도로 클릭</b> = 도로 서식 복사<br>· Esc = 도구 끄기 → 한 번 더 누르면 선택 해제<br>· 아래 도구 막대: 1 도로 · 2 지형 · 3 건물 · 4 자연 · 5 울타리<br><br><b>구역 높이</b><br>· 구역을 고르면 가운데 초록 ↕ 손잡이 — 위아래로 끌면 높이가 바뀌어요(Shift = 미세)<br>· 꼭짓점 위에서 휠 = 그 꼭짓점 높이 ±0.1m(Shift ±1m)</p>';
+      panelBody.innerHTML = '<p class="empty">건물(원)·도로(선)·공원(초록 네모)·나무(초록 점)·신호등(파란 점)·울타리(하늘색 선)·구역을 클릭해서 선택하세요.<br><br><b>빠른 단축키</b> (전체 보기: 상단 <b>⌨️ 단축키</b> 또는 <b>?</b>)<div class="panel-sc-grid"><span class="panel-sc-row"><span class="sc-kbd">R</span>도로 추가</span><span class="panel-sc-row"><span class="sc-kbd">C</span>건물 추가</span><span class="panel-sc-row"><span class="sc-kbd">B</span>버스정류장</span><span class="panel-sc-row"><span class="sc-kbd">S</span>지하철역</span><span class="panel-sc-row"><span class="sc-kbd">J</span>교차로</span><span class="panel-sc-row"><span class="sc-kbd">L</span>신호등</span><span class="panel-sc-row"><span class="sc-kbd">M</span>도로 병합</span><span class="panel-sc-row"><span class="sc-kbd">H</span>자동 주택가</span><span class="panel-sc-row"><span class="sc-kbd">A</span>아파트 단지</span><span class="panel-sc-row"><span class="sc-kbd">G</span>평지·경사</span><span class="panel-sc-row"><span class="sc-kbd">F</span>울타리</span><span class="panel-sc-row"><span class="sc-kbd">K</span>선로 추가</span></div><br><b>조작</b><br>· 휠 = 확대/축소 · 빈 곳 끌기 = 지도 이동<br>· <b>Delete</b> = 선택 삭제 · <b>Ctrl+Z / Y</b> = 되돌리기·다시 · <b>Ctrl+D</b> = 건물 복사<br>· <b>F3</b>(Shift+F3) = 정류장·역 도로 맞춤 · <b>F4+클릭</b> = 도로 서식 복사<br>· <b>Esc</b> = 도구 끄기 → 선택 해제 · <b>1~7</b> = 하단 분류<br><br><b>구역 높이</b><br>· 구역을 고르면 가운데 초록 ↕ 손잡이 — 위아래로 끌면 높이가 바뀌어요(Shift = 미세)<br>· 꼭짓점 위에서 휠 = 그 꼭짓점 높이 ±0.1m(Shift ±1m)</p>';
       return;
     }
     if (selected.kind === "place") {
@@ -9127,9 +9194,69 @@
     viewPopBtn.classList.remove("active");
   });
 
-  // ── 단축키: Esc(도구 → 선택 해제), 1~7 = 아래 막대 분류 ──
+  // ── 단축키 목록 팝오버(#shortcutPop) + 확장 단축키 (한글 자판에서도 ev.code로 동작) ──
+  const shortcutPop = document.getElementById("shortcutPop");
+  const shortcutPopBtn = document.getElementById("shortcutPopBtn");
+  const shortcutPopClose = document.getElementById("shortcutPopClose");
+  function setShortcutPopOpen(open) {
+    if (!shortcutPop || !shortcutPopBtn) return;
+    shortcutPop.hidden = !open;
+    shortcutPopBtn.classList.toggle("active", open);
+    if (open && !viewPop.hidden) {
+      viewPop.hidden = true;
+      viewPopBtn.classList.remove("active");
+    }
+  }
+  shortcutPopBtn?.addEventListener("click", (ev) => {
+    ev.stopPropagation();
+    setShortcutPopOpen(shortcutPop.hidden);
+  });
+  shortcutPopClose?.addEventListener("click", () => setShortcutPopOpen(false));
+  document.addEventListener("pointerdown", (ev) => {
+    if (!shortcutPop || shortcutPop.hidden) return;
+    if (ev.target.closest && (ev.target.closest("#shortcutPop") || ev.target.closest("#shortcutPopBtn"))) return;
+    setShortcutPopOpen(false);
+  });
+
+  const QUICK_TOOL_SHORTCUTS = {
+    KeyR: { cat: "road", btnId: "addRoadBtn", label: "도로 추가" },
+    KeyC: { cat: "place", btnId: "addPlaceBtn", label: "건물 추가" },
+    KeyB: { cat: "place", btnId: "addBusStopBtn", label: "버스정류장 추가" },
+    KeyS: { cat: "place", btnId: "addSubwayBtn", label: "지하철역 추가" },
+    KeyJ: { cat: "road", btnId: "addJunctionBtn", label: "교차로 추가" },
+    KeyL: { cat: "road", btnId: "addSignalBtn", label: "신호등 추가" },
+    KeyM: { cat: "road", btnId: "mergeRoadsBtn", label: "도로 병합" },
+    KeyH: { cat: "place", btnId: "addFillZoneBtn", label: "자동 주택가 구역" },
+    KeyA: { cat: "place", btnId: "addAptBtn", label: "아파트·빌라 단지" },
+    KeyG: { cat: "terrain", btnId: "addShapeBtn", label: "평지·경사 구역" },
+    KeyP: { cat: "nature", btnId: "addParkPolyBtn", label: "공원 구역(다각형)" },
+    KeyT: { cat: "nature", btnId: "addTreeBtn", label: "나무 추가" },
+    KeyF: { cat: "fence", btnId: "addFenceBtn", label: "울타리 추가" },
+    KeyW: { cat: "water", btnId: "addWaterBtn", label: "강 추가" },
+    KeyK: { cat: "rail", btnId: "addRailBtn", label: "선로 추가" },
+    KeyE: { cat: "terrain", btnId: "pickElevationBtn", label: "위치+고도 뽑기" },
+    KeyX: { cat: "road", btnId: "deleteModeBtn", label: "교차로·신호등 삭제" },
+  };
+  function triggerQuickToolShortcut(code) {
+    const spec = QUICK_TOOL_SHORTCUTS[code];
+    if (!spec) return false;
+    const btn = document.getElementById(spec.btnId);
+    if (!btn) return false;
+    if (dockCat !== spec.cat) setDockCat(spec.cat);
+    btn.click();
+    return true;
+  }
+  shortcutPop?.querySelectorAll("[data-sc-key]").forEach((el) => {
+    el.addEventListener("click", () => {
+      const code = el.getAttribute("data-sc-key");
+      if (triggerQuickToolShortcut(code)) setShortcutPopOpen(false);
+    });
+  });
+
+  // ── 단축키: Esc(창·도구·선택 해제), 1~7(분류), R/C/B/S 등(바로 추가), ?(단축키 목록) ──
   window.addEventListener("keydown", (ev) => {
     if (ev.key === "Escape") {
+      if (shortcutPop && !shortcutPop.hidden) { setShortcutPopOpen(false); return; }
       if (!viewPop.hidden) { viewPop.hidden = true; viewPopBtn.classList.remove("active"); return; }
       if (mode !== "select") return; // 도구 해제는 기존 Esc 처리(위)가 한다
       if (selected) { clearSelectionVisual(); selected = null; renderPanel(); return; }
@@ -9137,10 +9264,22 @@
       return;
     }
     if (isTextEditingFocus() || isAnyModalOpen() || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    if (ev.key === "?" || (ev.code === "Slash" && ev.shiftKey)) {
+      ev.preventDefault();
+      setShortcutPopOpen(shortcutPop ? shortcutPop.hidden : false);
+      return;
+    }
+    if (ev.shiftKey) return;
     const cats = { 1: "road", 2: "terrain", 3: "place", 4: "nature", 5: "fence", 6: "water", 7: "rail" };
     if (cats[ev.key]) {
       const b = dockCats.find((q) => q.dataset.cat === cats[ev.key]);
       if (b) b.click();
+      return;
+    }
+    if (QUICK_TOOL_SHORTCUTS[ev.code]) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      triggerQuickToolShortcut(ev.code);
     }
   }, true);
 
