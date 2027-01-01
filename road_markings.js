@@ -63,6 +63,11 @@ const MID_SNAP_EXTRA = 3; // 길 중간 횡단보도: 도로 가장자리에서 
 //         램프는 본선 가장자리 바깥에서 갈라지고 합쳐지므로 실제 끝점은 노드에서 떨어져 있다. 우측 통행이라 차는
 //         램프가 진행 방향 오른쪽에 있을 때만 빠지고 들어간다. (interchange.js가 유형별로 만들어 준다)
 // noWall: "L" | "R" | "LR" — 그쪽(a→b 진행 기준 왼쪽/오른쪽) 가장자리 방호벽을 뺀다(램프가 본선에 붙어 갈라지는 구간).
+// busway: true — 중앙버스전용차로(왕복 6차로 이상). 가장 안쪽 차로는 버스만, 그 옆 차로는 중앙차로 정류장이 놓이는 자리(비워 둔다),
+//         나머지 바깥 차로로 다른 차가 다닌다. 안쪽 두 차로 사이에 파란 실선을 긋는다.
+export function hasBusway(seg) {
+  return !!seg.busway && roadKind(seg) !== "walk" && !roadOneway(seg) && roadLaneCount(seg) >= 6;
+}
 export const SIDEWALK_STYLES = ["gray", "red", "beige", "twotone"];
 export const EXPRESSWAY_LANE_W = 3.6;
 // 자전거도로 종류 — 하천변 자전거도로를 자동으로 만들지 않고 맵 에디터에서 직접 그린다(kind "bike").
