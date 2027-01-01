@@ -17048,6 +17048,8 @@ const FENCE_COLLIDERS = FENCES.filter((f) => f.a && f.b).map((f) => {
     fortress,
   };
 });
+// 섬진강민물장어(377)는 유리 안쪽이 실제로 비어 있다 — 화단 나무를 딛고 창을 지나 들어가지 않게 창 안쪽과 현관 둘레에 선을 긋는다(tools/make_seomjingang)
+for (const [x1, z1, x2, z2] of [[-7063.07,-9275.71,-7073.47,-9259.87],[-7073.47,-9259.87,-7072.11,-9258.97],[-7072.11,-9258.97,-7073.67,-9256.59],[-7073.67,-9256.59,-7075.04,-9257.49],[-7075.04,-9257.49,-7080.2,-9249.64]]) FENCE_COLLIDERS.push({ x1: x1 * WORLD_SCALE, z1: z1 * WORLD_SCALE, x2: x2 * WORLD_SCALE, z2: z2 * WORLD_SCALE, r: FENCE_COLLIDE_R, fortress: false });
 // 높이가 적힌 난간(모노레일 계단)은 발이 그 바닥 언저리에 있을 때만 막는다
 function fenceOffLevel(f) {
   if (f.y1 === undefined || !character) return false;

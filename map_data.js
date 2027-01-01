@@ -174,7 +174,7 @@ export const PLACES = [
   { id: 364, name: "", floors: 1, type: "버스정류장", x: -830, z: -945.6, model: "models/asset_버스정류장.glb", rotationDeg: -12.8, stopId: "02213" },
   { id: 365, name: "", floors: 1, type: "버스정류장", x: -811.5, z: -913, model: "models/asset_버스정류장.glb", rotationDeg: 163.1, stopId: "02214" },
   { id: 367, name: "행현초등학교", floors: 5, type: "학교", x: 691.6, z: -565.1, y: -5, model: "models/place_행현초등학교.glb", rotationDeg: 2.2, scaleRatio: 1.3 },
-  { id: 377, name: "섬진강민물장어", floors: 3, type: "식당", x: -7071.7, z: -9263, model: "models/place_섬진강민물장어.glb", ver: "s2", rotationDeg: -123.3, y: 1.1, scaleRatio: 1.56, terrain: "baked" },
+  { id: 377, name: "섬진강민물장어", floors: 3, type: "식당", x: -7071.7, z: -9263, model: "models/place_섬진강민물장어.glb", ver: "s3", rotationDeg: -123.3, y: 1.1, scaleRatio: 1.56, terrain: "baked" },
   { id: 380, name: "강동이스트센트럴타워", floors: 36, type: "아파트", x: 14893.1, z: 3101.2, model: "models/place_강동ect.glb", scaleRatio: 2 },
   { id: 381, name: "왕십리역", floors: 15, type: "대형마트", x: 1943.9, z: -1220.7, model: "models/place_왕십리역_비트플렉스.glb", rotationDeg: 0.1, scaleRatio: 1.5, terrain: "baked" },
   { id: 383, name: "", floors: 1, type: "지하철역", x: 1632.8, z: -1179.9, model: "models/place_왕십리역3.glb", rotationDeg: -3.4, scaleRatio: 1.5, station: "왕십리" },
