@@ -3895,6 +3895,22 @@
   "width": 27.5,
   "depth": 11.667
  },
+ "models/place_삼성본관일대.glb": {
+  "file": "img/skyview/place_삼성본관일대.webp",
+  "hash": "8ced046dc8",
+  "minX": -268.639,
+  "minZ": -203.749,
+  "width": 440.485,
+  "depth": 461.518
+ },
+ "models/place_삼성본관일대간판.glb": {
+  "file": "img/skyview/place_삼성본관일대간판.webp",
+  "hash": "06eb2c5553",
+  "minX": -260.416,
+  "minZ": -188.047,
+  "width": 419.819,
+  "depth": 428.181
+ },
  "models/place_삼화페인트.glb": {
   "file": "img/skyview/place_삼화페인트.webp",
   "hash": "8c37d32e73",
