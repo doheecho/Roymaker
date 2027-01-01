@@ -66,15 +66,38 @@ def draw_platforms(lines):
         len(E) > 2 and rails(E, col='#4c4e50', dy=.1, gaps=((.45, .5),))
     R_ = [tuple(p) for p in WEED.buffer(-1).exterior.coords]; rails(R_, col='#4c4e50'); p = D(558, 196); f = Fr(*p, .1); yy = YG(*p); box3('paint', f, -.8, .8, -.7, .7, yy, yy + 1.9, '#9aa3ad'); box3('paint', f, -.95, .95, -.85, .85, yy + 1.9, yy + 2.1, '#aab2ba')
 # ── 세종대로 서쪽 ──
+def arcs(ws, pitch):                                       # 이어진 벽들을 일정 간격으로 나눈 칸: [(벽, 시작, 길이) ...]
+    ws = sorted(ws, key=lambda w: w.P(0, 0, 0)[0]); T = sum(w.L for w in ws); n = max(1, round(T / pitch)); O_ = []; cum = np.cumsum([0] + [w.L for w in ws])
+    for i in range(n): a, b = T * i / n, T * (i + 1) / n; O_.append(([(w, max(a, c) - c, min(b, c + w.L) - c) for w, c in zip(ws, cum) if min(b, c + w.L) - max(a, c) > .05], a, b - a))
+    return O_
+def cwin(ws, a, L_, y0, h, m=.17):
+    d = 0
+    for w, s0, s1 in ws:
+        u0, u1 = max(s0, s0 + L_ * m - d), min(s1, s0 + L_ * (1 - m) - d); d += s1 - s0
+        if u1 - u0 < .05: continue
+        _gl(w, u0, u1, y0, y0 + h, .03, '#3f7cc0', 1.25); [w.box('paint', u0, u1, .02, .12, v, v + .07, '#d5dade', 'ftb') for v in (y0 - .03, y0 + h * .3, y0 + h - .03)]; [w.box('paint', v - .03, v + .03, .02, .12, y0, y0 + h, '#d5dade', 'frl') for v in (u0, u1)]
+def cshop(ws, a, L_, y, a0, i):
+    w, s0, s1 = max(ws, key=lambda q: q[2] - q[1]); [v.pic('shop%d' % ((i * 2 + 1) % 5), u0 + .05, u1 - .05, .06, y - .3, y + a0 - 1.15) for v, u0, u1 in ws if u1 - u0 > .8]; [v.box('paint', u0, u1, 0, .3, y + a0 - 1.15, y + a0 + .1, ['#2e2622', '#4a4a4c', '#2f9ad8', '#4fc0bc', '#f0c81e', '#3a3c40'][i % 6], 'frltb') for v, u0, u1 in ws]
 def draw_sejong_west():
     # 굽은 상가(2025년 3월 모습. 지금은 공사 가림천)
-    P = B['cur']; y = Y(BY['cur']); ws = walls(P); a0 = 4.0; fr = [w for w in ws if w.n[1] > .1 or (w.n[0] > .55 and w.n[1] > -.2)]
-    for w in ws: w.face('shop1' if w in fr else 'f_blk', 0, w.L, 0, y - 2.5, y + a0 - 1.1); w.face('f_cur', 0, w.L, 0, y + a0 + 3.5, y + a0 + 10.5); w.face('f_lob', 0, w.L, 0, y + a0 - 1.1, y + a0 + 2.5); w.face('paint', 0, w.L, 0, y + a0 + 2.5, y + a0 + 3.5, None, '#3a3c40'); w.face('f_blk', 0, w.L, .1, y + a0 + 10.5, y + a0 + 16); w.box('paint', 0, w.L, -.3, .15, y + a0 + 16, y + a0 + 16.5, '#d0d1cf', 'ftbk')
+    P = B['cur']; y = Y(BY['cur']); ws = walls(P); a0 = 4.0; fr = [w for w in ws if w.n[1] > .1 or (w.n[0] > .55 and w.n[1] > -.2)]; BIG = fr
+    for w in ws:
+        w.face('f_blk', 0, w.L, 0, y - 2.5, y + a0 - 1.1); w.face('f_lob', 0, w.L, 0, y + a0 - 1.1, y + a0 + 2.5); w.face('paint', 0, w.L, 0, y + a0 + 2.5, y + a0 + 3.5, None, '#3a3c40'); w.box('paint', 0, w.L, 0, .22, y + a0 + 3.4, y + a0 + 3.55, '#c9c8c4', 'ftb')
+        _face0(w, 'rv_pan', 0, w.L, 0, y + a0 + 3.5, y + a0 + 10.5, None, '#b4b2ae'); _face0(w, 'rv_stone', 0, w.L, .1, y + a0 + 10.5, y + a0 + 16, None, '#e9eae9'); w.box('paint', 0, w.L, -.3, .15, y + a0 + 16, y + a0 + 16.5, '#d0d1cf', 'ftbk')
+    for (wa, sa, L_) in arcs(fr, 5.6):                    # 굽은 벽을 따라 넓은 창
+        for f in (0, 1): cwin(wa, sa, L_, y + a0 + 4.35 + f * 3.5, 1.95)
+    for i, (wa, sa, L_) in enumerate(arcs(fr, 4.4)): cshop(wa, sa, L_, y, a0, i)
     poly('paint', P, y + a0 + 16, True, '#a9aaa6'); [cyl('paint', X(p[0]), Z(p[1]), y + a0 + 16, y + a0 + 20, .09, n=5, col='#c9ccce') for p in D_((520, -106), (524, -104), (530, -105), (542, -104))]
-    fr = sorted(fr, key=lambda w: -w.L); ks = (('smy', 'ysg'), ('hjb',), ('hjt2', 'dgj'), ('a24',), ('a16',), ('v3',)); order = sorted(fr, key=lambda w: -(w.P(w.L / 2, 0, 0)[0]))
-    for w, k in zip(order, (('hjt2', 'dgj'), ('smy',), ('hjb', 'ysg'), ('a23',))):
-        n = len(k); [w.sg(q, w.L * (j + .03) / n, w.L * (j + .97) / n, .2, y + a0 - 1.1, y + a0 + .1) for j, q in enumerate(k) if w.L > 4]
-    for w, k in zip(order, ('kkr', 'msj', 'kkr')): w.L > 5 and w.sg(k, .3, w.L - .3, .22, y + a0 + 2.45, y + a0 + 3.55)
+    def chord(a, b_):                                      # 굽은 벽 위의 두 자리(0~1)를 잇는 반듯한 간판 자리
+        W_ = sorted(fr, key=lambda w: w.P(0, 0, 0)[0]); T = sum(w.L for w in W_); O_ = []
+        for t in (a, b_):
+            d = t * T
+            for w in W_:
+                if d <= w.L + 1e-6: break
+                d -= w.L
+            q = w.P(min(d, w.L), 0, 0); O_.append((q[0] * S + OX, q[2] * S + OZ))
+        C_ = Wall(*O_); C_.sag = max(float((np.array(w.P(s, 0, 0))[[0, 2]] - C_.a) @ C_.n) for w in W_ for s in np.linspace(0, w.L, 5) if 0 <= (np.array(w.P(s, 0, 0))[[0, 2]] - C_.a) @ C_.u <= C_.L); return C_
+    for k, a, b_, yy, h in (('smy', .01, .3, 2.95, 1.1), ('ysg', .31, .41, 2.95, 1.1), ('hjb', .42, .57, 2.8, 1.3), ('hjt2', .58, .78, 2.95, 1.1), ('dgj', .8, .97, 2.95, 1.1), ('msj', .12, .4, 6.55, .95), ('kkr', .44, .82, 6.55, .95)): w = chord(a, b_); o = .42 + w.sag; w.box('paint', 0, w.L, -.4, o, y + yy - .05, y + yy + h + .05, '#35363a', 'frltb'); w.sg(k, .05, w.L - .05, o + .02, y + yy, y + yy + h)
     for k, t, n, keys, up in (('r1', 'f_wh4', 4, ('nrb', 'a28'), ()), ('r2', 'f_wh4', 4, ('sds', 'cgn'), ()), ('r3', 'f_wh5', 4, ('hol', 'mzz'), ())):
         y = Y(BY[k]); facade(B[k], y, 4 + 3.45 * (n - 1) + (1.4 if k == 'r1' else 0), t, lob=4, lobt='f_blk', cap='#c9c8c2', par=.6); w = front(k); fronts(w, y, list(keys), h=2.7, sh=1.15, bay=w.L / 2 - .1)
     y = Y(BY['se7']); facade(B['se7'], y, 24.5, 'f_se7', lob=4.4, lobt='f_blk', cap='#b5ab9e'); w = front('se7'); fronts(w, y, ['svn'], h=2.9, sh=1.3, bay=w.L * .7, s1=w.L * .74, col='#3a3c40'); w.pic('shop2', w.L * .77, w.L - .3, .07, y, y + 3); w.sg('ent', w.L * .1, w.L * .9, .12, y + 11.1, y + 12.3); w.sg('psy', w.L * .16, w.L * .95, .1, y + 18.2, y + 19.2); w.sg('snl', w.L * .3, w.L * .95, .1, y + 14.8, y + 15.7); [blade(w, .5, y + 6 + i * 4, 'v4', 2.8, .8) for i in range(3)]

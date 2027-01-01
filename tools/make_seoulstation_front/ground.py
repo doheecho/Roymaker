@@ -26,7 +26,7 @@ B = dict(
  cj=[(1011, 423), (1021, 423), (1022, 413), (1066, 414), (1066, 428), (1068, 428), (1068, 452), (1066, 452), (1066, 464), (1021, 464), (1021, 453), (1012, 453)], hd=[(798, 374), (849, 349), (855, 384), (802, 404)], pt=[(650, 638), (683, 614), (697, 613), (720, 621), (748, 644), (727, 666), (657, 659), (649, 651)])
 NAMED = list(B); B = {k: G_(*v).intersection(SITE.buffer(1.5)) for k, v in B.items()}; B = {k: Polygon(max(geoms(g), key=lambda q: q.area).exterior) for k, g in B.items()}
 SQG = box(-7029, -246, -6879, -10)                         # 서울스퀘어·남대문경찰서 GLB(주인 것) 자리
-_u = unary_union(list(B.values())).buffer(1); _gate = Point(-6643.7, -921.2).buffer(48)
+_u = unary_union(list(B.values())).buffer(1); _gate = G_((962, -560), (1060, -590), (1112, -480), (1100, -362), (1000, -345), (925, -378))
 _n0 = 0
 for q in sorted(FT['small'], key=lambda q: -Polygon(q).area):
     g = G_(*q)
@@ -36,11 +36,16 @@ for q in sorted(FT['small'], key=lambda q: -Polygon(q).area):
     g = Polygon(max(g, key=lambda q: q.area).simplify(.5).exterior); B[f's{_n0}'] = g; _u = _u.union(g.buffer(.25)); _n0 += 1
 def base(k):
     c = np.array(LineString(B[k].exterior).segmentize(6).coords); h = OUT(*c.T); d = np.min([shapely.distance(r.buf(), shapely.points(*c.T)) for r in ROADS], axis=0); return round(float(np.average(h, weights=1 / (d + 3) ** 2)), 2)
+# 굽은 상가: 꺾인 선을 매끈한 곡선으로
+_q = np.array(D_((508, -106), (518, -96), (532, -92), (548, -92), (564, -96), (576, -103), (584, -113))); from scipy.interpolate import CubicSpline; _cs = CubicSpline(np.linspace(0, 1, 7), _q); B['cur'] = Polygon([tuple(p) for p in _cs(np.linspace(0, 1, 15))] + D_((570, -131), (534, -120), (513, -118))).buffer(0)
 BY = {k: base(k) for k in B}
 for k in B: add('bld', B[k].buffer(-.3), BY[k] - .15, 'conc')
 # ── 숭례문 마당 · 서울로 쉼터 · 교통섬 ──
 SQ = BLK_GATE = max(geoms(SITE), key=lambda g: g.intersection(G_((980, -540), (1090, -540), (1080, -400), (900, -400))).area)
-add('plaza', SQ.intersection(G_((985, -620), (1120, -620), (1110, -440), (1085, -395), (1050, -400), (1030, -450), (985, -470))), OUT, 'dplaza'); add('path', LineString(D_((960, -480), (945, -430), (910, -390), (930, -362), (1000, -352), (1060, -395))).buffer(4), OUT, 'tpave'); add('lawn', SQ.intersection(G_((850, -600), (1130, -620), (1100, -400), (1020, -349), (935, -345), (895, -366), (845, -388))), OUT, 'lawn')
+KM_ = lambda *q: G_(*[(820 + x / 4 + 77, -720 + y / 4 + 5) for x, y in q])      # 지도에서 잰 숭례문 둘레(북서쪽 마당까지 실제 모양)
+for q in (((258, 872), (322, 808), (345, 884), (368, 946), (246, 1062), (234, 1000)), ((352, 806), (404, 800), (492, 888), (462, 905), (425, 948), (388, 930), (360, 872)), ((392, 1046), (470, 1062), (566, 1062), (596, 1255), (545, 1282), (540, 1318), (470, 1358), (292, 1294), (222, 1312), (268, 1160), (318, 1086)),
+          ((492, 664), (560, 636), (600, 655), (547, 722)), ((563, 738), (616, 674), (658, 740), (684, 850), (668, 930), (648, 860)), ((640, 560), (690, 640), (700, 655), (640, 640), (560, 620), (600, 590)), ((656, 960), (712, 800), (712, 1230), (640, 1212)), ((130, 1350), (222, 1322), (292, 1306), (470, 1372), (545, 1332), (712, 1250), (712, 1440), (500, 1500))): add('lawn', SQ.intersection(KM_(*q)), OUT, 'lawn')
+add('plaza', SQ.intersection(G_((900, -360), (960, -700), (1160, -700), (1112, -480), (1100, -340))), OUT, 'sn_soil')
 WEED = G_((552, 128), (566, 124), (561, 165), (560, 221), (552.5, 221)); add('isl', WEED.buffer(-.6), ISLH, 'weed'); add('isl', WEED, ISLH, 'paver2')
 for k, g in ISL.items(): add('isl', g, ISLH, 'paver2')
 GP = G_((940, -12), (880, -36), (925, -106), (945, -106), (968, -58), (973, -40)); add('path', LineString(D_((888, -38), (915, -60), (938, -52), (960, -46))).buffer(2.6), OUT, 'tpave'); add('lawn', GP.intersection(SITE.buffer(-4)), OUT, 'lawn')                # 그랜드센트럴 앞 공원
