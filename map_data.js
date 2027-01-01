@@ -2415,6 +2415,13 @@ export const PLACES = [
   { id: 3824, name: "장충단 기억의 공간", floors: 1, type: "기타", x: -2789.2, z: -677.8 }, // [장충단] 이름표만
   { id: 3825, name: "하우스 커피 앤 디저트", floors: 1, type: "기타", x: -2782.8, z: -412.9 }, // [장충단] 이름표만
   { id: 3826, name: "게이트볼장", floors: 1, type: "공원", x: -2845.1, z: -535 }, // [장충단] 이름표만
+  { id: 4000, name: "세운상가", floors: 8, type: "상가", x: -3980, z: -2560, y: 37.98, model: "models/place_세운상가.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [세운상가]
+  { id: 4001, name: "청계·대림상가", floors: 12, type: "상가", x: -3955, z: -2230, y: 37.14, model: "models/place_세운_청계대림상가.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [세운상가]
+  { id: 4002, name: "삼풍상가·호텔PJ", floors: 14, type: "상가", x: -3925, z: -1860, y: 35.57, model: "models/place_세운_삼풍PJ.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [세운상가]
+  { id: 4003, name: "인현·진양상가", floors: 17, type: "상가", x: -3895, z: -1440, y: 30.74, model: "models/place_세운_인현진양상가.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [세운상가]
+  { id: 4004, name: "세운상가 골목 북쪽", floors: 3, type: "기타", x: -3970, z: -2540, y: 38.27, noLabel: true, model: "models/place_세운_골목북.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [세운상가]
+  { id: 4005, name: "세운상가 골목 남쪽", floors: 3, type: "기타", x: -3900, z: -1640, y: 33.06, noLabel: true, model: "models/place_세운_골목남.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [세운상가]
+  { id: 4006, name: "세운상가 간판", floors: 1, type: "기타", x: -3940, z: -2000, y: 36.61, noLabel: true, model: "models/place_세운_간판.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [세운상가]
 ];
 
 // 2026-11-21 갱신: 금호파크힐스 단지 주변(위 네 상수로 폭을 정하던 구간 중 old raw 기준
@@ -2771,8 +2778,6 @@ export const ROAD_SEGMENTS = [
   { a: [-3313.5, -1388.1], b: [-3431, -1354], width: 30, sidewalk: 10 },
   { a: [-3431, -1354], b: [-3539.7, -1322.5], width: 30, sidewalk: 10 },
   { a: [-3539.7, -1322.5], b: [-3772.5, -1255.1], width: 30, sidewalk: 10 },
-  { a: [-3772.5, -1255.1], b: [-3864.3, -1228.5], width: 30, sidewalk: 10 },
-  { a: [-3864.3, -1228.5], b: [-4208.8, -1128.6], width: 30, sidewalk: 10 },
   { a: [-2983.3, -1483.8], b: [-2998.2, -1739.9], width: 20, sidewalk: 10 },
   { a: [-2998.2, -1739.9], b: [-3010.6, -1911.9], width: 20, sidewalk: 10 },
   { a: [-3010.6, -1911.9], b: [-3020, -2042.4], width: 20, sidewalk: 10 },
@@ -4446,10 +4451,6 @@ export const ROAD_SEGMENTS = [
   { a: [-5294.8, -2707.6], b: [-5044.7, -2709.6], width: 36, sidewalk: 8, lanes: 8 },
   { a: [-5044.7, -2709.6], b: [-5022.2, -2711.1], width: 36, sidewalk: 8, lanes: 8 },
   { a: [-5022.2, -2711.1], b: [-4413.4, -2751.8], width: 36, sidewalk: 8, lanes: 8 },
-  { a: [-4413.4, -2751.8], b: [-4039.9, -2776.8], width: 36, sidewalk: 8, lanes: 8 },
-  { a: [-4039.9, -2776.8], b: [-4014.6, -2778.5], width: 36, sidewalk: 8, lanes: 8 },
-  { a: [-4014.6, -2778.5], b: [-3935.3, -2784.5], width: 36, sidewalk: 8, lanes: 8 },
-  { a: [-3935.3, -2784.5], b: [-3643.4, -2806.7], width: 36, sidewalk: 8, lanes: 8 },
   { a: [-3643.4, -2806.7], b: [-3626.5, -2808], width: 36, sidewalk: 8, lanes: 8 },
   { a: [-3626.5, -2808], b: [-3082.4, -2849.4], width: 36, sidewalk: 8, lanes: 8 },
   { a: [-3082.4, -2849.4], b: [-3045.8, -2850.5], width: 36, sidewalk: 8, lanes: 8 },
@@ -4467,8 +4468,6 @@ export const ROAD_SEGMENTS = [
   { a: [-4507.2, -2033.4], b: [-4362.4, -2040.8], width: 24, sidewalk: 8, lanes: 6 },
   { a: [-4362.4, -2040.8], b: [-4347.4, -2041.7], width: 24, sidewalk: 8, lanes: 6 },
   { a: [-4347.4, -2041.7], b: [-4071.7, -2058.1], width: 24, sidewalk: 8, lanes: 6 },
-  { a: [-4071.7, -2058.1], b: [-3946.2, -2065.6], width: 24, sidewalk: 8, lanes: 6 },
-  { a: [-3946.2, -2065.6], b: [-3699.6, -2080.3], width: 24, sidewalk: 8, lanes: 6 },
   { a: [-3699.6, -2080.3], b: [-3600.2, -2086.2], width: 24, sidewalk: 8, lanes: 6 },
   { a: [-3600.2, -2086.2], b: [-3585.6, -2087.4], width: 24, sidewalk: 8, lanes: 6 },
   { a: [-3585.6, -2087.4], b: [-3440.7, -2098.9], width: 24, sidewalk: 8, lanes: 6 },
@@ -12309,7 +12308,6 @@ export const ROAD_SEGMENTS = [
   { a: [-3585.7, -2087.4], b: [-3574.3, -1911.1], width: 19, sidewalk: 5, oneway: 1, lanes: 4 },
   { a: [-3574.3, -1911.1], b: [-3565.3, -1773.7], width: 19, sidewalk: 5, oneway: 1, lanes: 4 },
   { a: [-3565.3, -1773.7], b: [-3562.1, -1725], width: 19, sidewalk: 5, oneway: 1, lanes: 4 },
-  { a: [-3562.1, -1725], b: [-3549.9, -1538.9], width: 19, sidewalk: 5, oneway: 1, lanes: 4 },
   { a: [-3549.9, -1538.9], b: [-3537.7, -1352.7], width: 19, sidewalk: 5, oneway: 1, lanes: 4 },
   { a: [9.7, -8215.2], b: [105, -8271.3], width: 19, sidewalk: 5, lanes: 4 },
   { a: [105, -8271.3], b: [158.7, -8321.2], width: 19, sidewalk: 5, lanes: 4 },
@@ -15003,6 +15001,41 @@ export const ROAD_SEGMENTS = [
   { a: [-2859.3, -373.3], b: [-2899.5, -377.1], width: 13, sidewalk: 4, lanes: 2 }, // [장충단] 동국대 들어가는 길
   { a: [-2899.5, -377.1], b: [-2948.5, -382.7], width: 13, sidewalk: 4, lanes: 2 }, // [장충단] 동국대 들어가는 길
   { a: [-2948.5, -382.7], b: [-3010.1, -391.6], width: 13, sidewalk: 4, lanes: 2 }, // [장충단] 동국대 들어가는 길
+  { a: [-4027, -2777.7], b: [-4011.7, -2608], width: 9, sidewalk: 2, oneway: 1, lanes: 1, noLamp: true, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [세운상가] 종로26길
+  { a: [-4011.7, -2608], b: [-3996.9, -2449.8], width: 9, sidewalk: 2, oneway: 1, lanes: 1, noLamp: true, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [세운상가] 종로26길
+  { a: [-3975, -2781.5], b: [-3959.8, -2612], width: 9, sidewalk: 2, oneway: -1, lanes: 1, noLamp: true, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [세운상가] 종로28길
+  { a: [-3959.8, -2612], b: [-3939.5, -2456.8], width: 9, sidewalk: 2, oneway: -1, lanes: 1, noLamp: true, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [세운상가] 종로28길
+  { a: [-3998.6, -2388.6], b: [-3978.8, -2228], width: 9, sidewalk: 2, oneway: 1, lanes: 1, noLamp: true, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [세운상가] 을지로19길
+  { a: [-3978.8, -2228], b: [-3963, -2064.6], width: 9, sidewalk: 2, oneway: 1, lanes: 1, noLamp: true, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [세운상가] 을지로19길
+  { a: [-3939.1, -2394.8], b: [-3926.9, -2232], width: 9, sidewalk: 2, oneway: -1, lanes: 1, noLamp: true, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [세운상가] 을지로 대림상가 동쪽길
+  { a: [-3926.9, -2232], b: [-3911, -2067.7], width: 9, sidewalk: 2, oneway: -1, lanes: 1, noLamp: true, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [세운상가] 을지로 대림상가 동쪽길
+  { a: [-3963, -2064.6], b: [-3948.8, -1868], width: 9, sidewalk: 2, oneway: 1, lanes: 1, noLamp: true, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [세운상가] 을지로20길
+  { a: [-3948.8, -1868], b: [-3934, -1667], width: 9, sidewalk: 2, oneway: 1, lanes: 1, noLamp: true, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [세운상가] 을지로20길
+  { a: [-3911, -2067.7], b: [-3897, -1872], width: 9, sidewalk: 2, oneway: -1, lanes: 1, noLamp: true, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [세운상가] 을지로 삼풍상가 동쪽길
+  { a: [-3897, -1872], b: [-3882, -1668], width: 9, sidewalk: 2, oneway: -1, lanes: 1, noLamp: true, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [세운상가] 을지로 삼풍상가 동쪽길
+  { a: [-3934, -1667], b: [-3917.9, -1438], width: 9, sidewalk: 2, oneway: 1, lanes: 1, noLamp: true, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [세운상가] 퇴계로41길
+  { a: [-3917.9, -1438], b: [-3905, -1216.7], width: 9, sidewalk: 2, oneway: 1, lanes: 1, noLamp: true, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [세운상가] 퇴계로41길
+  { a: [-3882, -1668], b: [-3865, -1442.1], width: 9, sidewalk: 2, oneway: -1, lanes: 1, noLamp: true, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [세운상가] 퇴계로 진양상가 동쪽길
+  { a: [-3865, -1442.1], b: [-3849, -1232.9], width: 9, sidewalk: 2, oneway: -1, lanes: 1, noLamp: true, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [세운상가] 퇴계로 진양상가 동쪽길
+  { a: [-4310.5, -1685], b: [-4120, -1677], width: 18, sidewalk: 6, lanes: 4 }, // [세운상가] 마른내로
+  { a: [-4120, -1677], b: [-3934, -1667], width: 18, sidewalk: 6, lanes: 4, crosswalkB: false, signalB: false }, // [세운상가] 마른내로
+  { a: [-3934, -1667], b: [-3882, -1668], width: 18, sidewalk: 6, lanes: 4, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [세운상가] 마른내로
+  { a: [-3882, -1668], b: [-3760, -1678], width: 18, sidewalk: 6, lanes: 4, crosswalkA: false, signalA: false }, // [세운상가] 마른내로
+  { a: [-3760, -1678], b: [-3559.9, -1692], width: 18, sidewalk: 6, lanes: 4 }, // [세운상가] 마른내로
+  { a: [-4347.4, -2041.7], b: [-4310.5, -1685], width: 18, sidewalk: 5, lanes: 4 }, // [세운상가] 충무로
+  { a: [-4310.5, -1685], b: [-4282.8, -1395], width: 18, sidewalk: 5, lanes: 4 }, // [세운상가] 충무로
+  { a: [-4282.8, -1395], b: [-4208.7, -1128.6], width: 18, sidewalk: 5, lanes: 4 }, // [세운상가] 충무로
+  { a: [-4413.4, -2751.8], b: [-4027, -2777.7], width: 36, sidewalk: 8, lanes: 8, crosswalkB: false, signalB: false }, // [세운상가] 종로
+  { a: [-4027, -2777.7], b: [-3975, -2781.5], width: 36, sidewalk: 8, lanes: 8, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [세운상가] 종로
+  { a: [-3975, -2781.5], b: [-3643.4, -2806.7], width: 36, sidewalk: 8, lanes: 8, crosswalkA: false, signalA: false }, // [세운상가] 종로
+  { a: [-4071.7, -2058.1], b: [-3963, -2064.6], width: 24, sidewalk: 8, lanes: 6, crosswalkB: false, signalB: false }, // [세운상가] 을지로
+  { a: [-3963, -2064.6], b: [-3911, -2067.7], width: 24, sidewalk: 8, lanes: 6, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [세운상가] 을지로
+  { a: [-3911, -2067.7], b: [-3699.6, -2080.3], width: 24, sidewalk: 8, lanes: 6, crosswalkA: false, signalA: false }, // [세운상가] 을지로
+  { a: [-4208.8, -1128.6], b: [-3905, -1216.7], width: 30, sidewalk: 10, lanes: 6, crosswalkB: false, signalB: false }, // [세운상가] 퇴계로
+  { a: [-3905, -1216.7], b: [-3849, -1232.9], width: 30, sidewalk: 10, lanes: 6, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [세운상가] 퇴계로
+  { a: [-3849, -1232.9], b: [-3772.5, -1255.1], width: 30, sidewalk: 10, lanes: 6, crosswalkA: false, signalA: false }, // [세운상가] 퇴계로
+  { a: [-3562.1, -1725], b: [-3559.9, -1692], width: 19, sidewalk: 5, oneway: 1, lanes: 4 }, // [세운상가] 창경궁로
+  { a: [-3559.9, -1692], b: [-3549.9, -1538.9], width: 19, sidewalk: 5, oneway: 1, lanes: 4 }, // [세운상가] 창경궁로
 ];
 
 // ── 가로수(TREES) ──
@@ -17036,6 +17069,19 @@ export const FILL_ZONES = [
   { name: "섬진강민물장어(자동 채움 비움)", style: "empty", pts: [[-7049.3,-9334.1],[-7119.5,-9227.2],[-7073.8,-9197.2],[-7003.6,-9304.1]] }, // [섬진강]
   { name: "장충단공원", style: "empty", pts: [[-2897.1, -450.9], [-2913.5, -413.5], [-2918.1, -389.9], [-2858.6, -383.8], [-2718.2, -379], [-2670.3, -487.4], [-2600.4, -660.6], [-2588.4, -708.4], [-2580.1, -757.5], [-2655.6, -755], [-2759.4, -746.7], [-2795.1, -746.6], [-2832, -748.6], [-2840.6, -719.4], [-2838.8, -691.6], [-2818.2, -656.3], [-2818.2, -619], [-2828, -586.3], [-2836.4, -566.5], [-2867.5, -562.4], [-2893.6, -502.2]] }, // [장충단]
   { name: "장충단공원", style: "empty", pts: [[-2927.2, -354], [-2926.2, -352.8], [-2882.3, -352.8], [-2876.1, -315.4], [-2871.2, -222.4], [-2794.2, -222], [-2768.7, -269.4], [-2728.2, -357.2], [-2729.2, -358.2], [-2755.1, -359.6], [-2859.6, -362.8], [-2922.9, -369.2]] }, // [장충단]
+  { name: "세운상가 블록", style: "empty", pts: [[-3967.2, -2611], [-3980, -2753.4], [-4017, -2750.5], [-3990.6, -2462.9], [-3948.5, -2467.8]] }, // [세운상가]
+  { name: "세운상가 블록", style: "empty", pts: [[-4093.5, -2744.5], [-4067.9, -2454.3], [-4005.5, -2461.1], [-4032, -2749.3]] }, // [세운상가]
+  { name: "세운상가 블록", style: "empty", pts: [[-3875.3, -2451.1], [-4066.3, -2429.3], [-4066.3, -2428.5], [-3874.8, -2443.5]] }, // [세운상가]
+  { name: "세운상가 블록", style: "empty", pts: [[-4045.8, -2194], [-4035.2, -2081.8], [-3972.6, -2085.6], [-3986.3, -2227.2], [-4003.9, -2374], [-4161, -2358.7], [-4161, -2194]] }, // [세운상가]
+  { name: "세운상가 블록", style: "empty", pts: [[-3945.4, -2379.1], [-3989.4, -2374.9], [-3971.4, -2228.9], [-3957.6, -2086.5], [-3920.6, -2088.7], [-3934.4, -2231.4]] }, // [세운상가]
+  { name: "세운상가 블록", style: "empty", pts: [[-4031.5, -2039], [-4005.7, -1686.4], [-3942.7, -1683], [-3968.9, -2042.7]] }, // [세운상가]
+  { name: "세운상가 블록", style: "empty", pts: [[-4002.9, -1646.5], [-3974.2, -1243.3], [-3973.2, -1224.5], [-3914, -1241.7], [-3925.4, -1437.5], [-3940.4, -1651.4]] }, // [세운상가]
+  { name: "세운상가 블록", style: "empty", pts: [[-3965.1, -2754.6], [-3952.3, -2612.8], [-3933.6, -2469.5], [-3876.3, -2475.7], [-3687.9, -2507.9], [-3698.4, -2772.1], [-3735.8, -2770.7], [-3902, -2757.6], [-3902.1, -2759.5]] }, // [세운상가]
+  { name: "세운상가 블록", style: "empty", pts: [[-3843.5, -2093.3], [-3871.2, -2386.1], [-3930.5, -2380.5], [-3919.4, -2232.6], [-3905.6, -2089.6]] }, // [세운상가]
+  { name: "세운상가 블록", style: "empty", pts: [[-3820.2, -1782.5], [-3839.8, -2050.4], [-3902, -2046.7], [-3875.7, -1684.6], [-3813.4, -1689.5], [-3813.8, -1694.6], [-3760, -1696], [-3766, -1784]] }, // [세운상가]
+  { name: "세운상가 블록", style: "empty", pts: [[-3954, -2043.6], [-3927.6, -1682.6], [-3890.7, -1683.5], [-3917, -2045.8]] }, // [세운상가]
+  { name: "세운상가 블록", style: "empty", pts: [[-3784.3, -1279.2], [-3811.2, -1658.3], [-3873.4, -1653.2], [-3843.7, -1262]] }, // [세운상가]
+  { name: "세운상가 블록", style: "empty", pts: [[-3910.4, -1438.4], [-3899.2, -1246], [-3858.4, -1257.8], [-3888.3, -1652.4], [-3925.4, -1651.7]] }, // [세운상가]
 ];
 
 // ── 바닥 구역: 이 다각형 안은 바닥 재질이 바뀐다 ──────────────────────
