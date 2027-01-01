@@ -1100,7 +1100,7 @@ export const PLACES = [
   { id: 1801, name: "", floors: 1, type: "버스정류장", x: 4217.4, z: 2480.1, model: "models/asset_버스정류장.glb", rotationDeg: -71, stopId: "04865" },
   { id: 1802, name: "", floors: 1, type: "버스정류장", x: 2888.2, z: 1848.8, model: "models/asset_버스정류장.glb", rotationDeg: -17.9, stopId: "04866" },
   { id: 1803, name: "", floors: 1, type: "버스정류장", x: 2801.6, z: 1604.7, model: "models/asset_버스정류장.glb", rotationDeg: -17.5, stopId: "04867" },
-  { id: 1804, name: "", floors: 1, type: "버스정류장", x: 2526.2, z: 1907.1, model: "models/asset_버스정류장.glb", rotationDeg: 71.8, stopId: "04868" },
+  { id: 1804, name: "", floors: 1, type: "버스정류장", x: 2526.3, z: 1907.1, model: "models/asset_버스정류장.glb", rotationDeg: 71.8, stopId: "04868" },
   { id: 1805, name: "", floors: 1, type: "버스정류장", x: 1842.4, z: 1892.2, model: "models/asset_버스정류장.glb", rotationDeg: -16.5, stopId: "04871" },
   { id: 1806, name: "", floors: 1, type: "버스정류장", x: -909.5, z: 2208.7, model: "models/asset_버스정류장.glb", rotationDeg: -73.7, stopId: "04872" },
   { id: 1807, name: "", floors: 1, type: "버스정류장", x: 1568.3, z: 1763.1, model: "models/asset_버스정류장.glb", rotationDeg: -27.4, stopId: "04873" },
@@ -2765,14 +2765,14 @@ export const PLACES = [
   { id: 4963, name: "힐탑프라자오피스텔", floors: 15, type: "기타", x: 14755.2, z: 3114.3 }, // [강동역] 이름표만(모델은 4950~4958)
   { id: 4964, name: "", floors: 1, type: "버스정류장", x: 14750.8, z: 3184.6, model: "models/asset_중앙차로정류장.glb", rotationDeg: 159.3 }, // [강동역] 강동역 중앙차로 정류장
   { id: 4965, name: "", floors: 1, type: "버스정류장", x: 14778.3, z: 3195, model: "models/asset_중앙차로정류장.glb", rotationDeg: 159.3 }, // [강동역] 강동역 중앙차로 정류장
-  { id: 6300, name: "서울월드컵경기장 경기장", floors: 1, type: "기타", x: -17488.9, z: -2386.5, y: 48.45, model: "models/place_월드컵경기장.glb", ver: "a1", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", noBox: true, noLabel: true }, // [월드컵경기장]
-  { id: 6301, name: "월드컵경기장 일대 바닥", floors: 1, type: "기타", x: -17488.9, z: -2386.5, y: 48.45, model: "models/place_월드컵경기장_바닥.glb", ver: "a1", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", noBox: true, noLabel: true }, // [월드컵경기장]
-  { id: 6302, name: "월드컵경기장 일대 광장과 다리", floors: 1, type: "기타", x: -17488.9, z: -2386.5, y: 48.45, model: "models/place_월드컵경기장_북쪽과다리.glb", ver: "a1", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", noBox: true, noLabel: true }, // [월드컵경기장]
-  { id: 6303, name: "평화의공원 시설", floors: 1, type: "기타", x: -17488.9, z: -2386.5, y: 48.45, model: "models/place_월드컵경기장_평화의공원.glb", ver: "a1", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", noBox: true, noLabel: true }, // [월드컵경기장]
-  { id: 6304, name: "월드컵경기장 일대 나무", floors: 1, type: "기타", x: -17488.9, z: -2386.5, y: 48.45, model: "models/place_월드컵경기장_나무북.glb", ver: "a1", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", noBox: true, noLabel: true }, // [월드컵경기장]
-  { id: 6305, name: "평화의공원 서쪽 나무", floors: 1, type: "기타", x: -17488.9, z: -2386.5, y: 48.45, model: "models/place_월드컵경기장_나무서.glb", ver: "a1", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", noBox: true, noLabel: true }, // [월드컵경기장]
-  { id: 6306, name: "평화의공원 남쪽 나무", floors: 1, type: "기타", x: -17488.9, z: -2386.5, y: 48.45, model: "models/place_월드컵경기장_나무남.glb", ver: "a1", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", noBox: true, noLabel: true }, // [월드컵경기장]
-  { id: 6307, name: "월드컵경기장 일대 이름판", floors: 1, type: "기타", x: -17488.9, z: -2386.5, y: 48.45, model: "models/place_월드컵경기장_이름판.glb", ver: "a1", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", noBox: true, noLabel: true }, // [월드컵경기장]
+  { id: 6300, name: "서울월드컵경기장 경기장", floors: 1, type: "기타", x: -17488.9, z: -2386.5, y: 48.45, model: "models/place_월드컵경기장.glb", ver: "a2", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", noBox: true, noLabel: true }, // [월드컵경기장]
+  { id: 6301, name: "월드컵경기장 일대 바닥", floors: 1, type: "기타", x: -17488.9, z: -2386.5, y: 48.45, model: "models/place_월드컵경기장_바닥.glb", ver: "a2", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", noBox: true, noLabel: true }, // [월드컵경기장]
+  { id: 6302, name: "월드컵경기장 일대 광장과 다리", floors: 1, type: "기타", x: -17488.9, z: -2386.5, y: 48.45, model: "models/place_월드컵경기장_북쪽과다리.glb", ver: "a2", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", noBox: true, noLabel: true }, // [월드컵경기장]
+  { id: 6303, name: "평화의공원 시설", floors: 1, type: "기타", x: -17488.9, z: -2386.5, y: 48.45, model: "models/place_월드컵경기장_평화의공원.glb", ver: "a2", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", noBox: true, noLabel: true }, // [월드컵경기장]
+  { id: 6304, name: "월드컵경기장 일대 나무", floors: 1, type: "기타", x: -17488.9, z: -2386.5, y: 48.45, model: "models/place_월드컵경기장_나무북.glb", ver: "a2", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", noBox: true, noLabel: true }, // [월드컵경기장]
+  { id: 6305, name: "평화의공원 서쪽 나무", floors: 1, type: "기타", x: -17488.9, z: -2386.5, y: 48.45, model: "models/place_월드컵경기장_나무서.glb", ver: "a2", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", noBox: true, noLabel: true }, // [월드컵경기장]
+  { id: 6306, name: "평화의공원 남쪽 나무", floors: 1, type: "기타", x: -17488.9, z: -2386.5, y: 48.45, model: "models/place_월드컵경기장_나무남.glb", ver: "a2", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", noBox: true, noLabel: true }, // [월드컵경기장]
+  { id: 6307, name: "월드컵경기장 일대 이름판", floors: 1, type: "기타", x: -17488.9, z: -2386.5, y: 48.45, model: "models/place_월드컵경기장_이름판.glb", ver: "a2", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", noBox: true, noLabel: true }, // [월드컵경기장]
   { id: 6320, name: "서울월드컵경기장", floors: 1, type: "공원", x: -17488.9, z: -2386.5, noBox: true }, // [월드컵경기장]
   { id: 6321, name: "월드컵경기장 북쪽광장", floors: 1, type: "공원", x: -17398.8, z: -2714.2, noBox: true }, // [월드컵경기장]
   { id: 6322, name: "월드컵경기장 보조경기장", floors: 1, type: "공원", x: -17321.2, z: -2942.7, noBox: true }, // [월드컵경기장]
@@ -2781,12 +2781,15 @@ export const PLACES = [
   { id: 6325, name: "난지연못", floors: 1, type: "공원", x: -17750.8, z: -1566.2, noBox: true }, // [월드컵경기장]
   { id: 6326, name: "유니세프광장", floors: 1, type: "공원", x: -17676.1, z: -1691.4, noBox: true }, // [월드컵경기장]
   { id: 6327, name: "별자리광장", floors: 1, type: "공원", x: -18058.3, z: -1609.6, noBox: true }, // [월드컵경기장]
-  { id: 6328, name: "평화의공원 피크닉장", floors: 1, type: "공원", x: -18373.8, z: -1283.8, noBox: true }, // [월드컵경기장]
-  { id: 6329, name: "평화광장", floors: 1, type: "공원", x: -17626.4, z: -1827.1, noBox: true }, // [월드컵경기장]
-  { id: 6330, name: "서울에너지드림센터", floors: 1, type: "기타", x: -18282.6, z: -1494.6, noBox: true }, // [월드컵경기장]
-  { id: 6331, name: "마포농수산물시장", floors: 1, type: "기타", x: -17314.8, z: -1854.6, noBox: true }, // [월드컵경기장]
-  { id: 6332, name: "평화의공원 테니스장", floors: 1, type: "공원", x: -17542.8, z: -1343.1, noBox: true }, // [월드컵경기장]
-  { id: 6333, name: "평화의공원 주차장", floors: 1, type: "기타", x: -17834.3, z: -1931.2, noBox: true }, // [월드컵경기장]
+  { id: 6328, name: "평화의공원 피크닉장", floors: 1, type: "공원", x: -17902.1, z: -1215.4, noBox: true }, // [월드컵경기장]
+  { id: 6329, name: "월드컵공원 장미원", floors: 1, type: "공원", x: -18272, z: -1294.3, noBox: true }, // [월드컵경기장]
+  { id: 6330, name: "메트로폴리스길", floors: 1, type: "공원", x: -18187, z: -1423.8, noBox: true }, // [월드컵경기장]
+  { id: 6331, name: "난빛정원", floors: 1, type: "공원", x: -18141.3, z: -1507.3, noBox: true }, // [월드컵경기장]
+  { id: 6332, name: "평화광장", floors: 1, type: "공원", x: -17626.4, z: -1827.1, noBox: true }, // [월드컵경기장]
+  { id: 6333, name: "서울에너지드림센터", floors: 1, type: "기타", x: -18282.6, z: -1494.6, noBox: true }, // [월드컵경기장]
+  { id: 6334, name: "마포농수산물시장", floors: 1, type: "기타", x: -17314.8, z: -1854.6, noBox: true }, // [월드컵경기장]
+  { id: 6335, name: "평화의공원 테니스장", floors: 1, type: "공원", x: -17542.8, z: -1343.1, noBox: true }, // [월드컵경기장]
+  { id: 6336, name: "평화의공원 주차장", floors: 1, type: "기타", x: -17834.3, z: -1931.2, noBox: true }, // [월드컵경기장]
   { id: 5600, name: "SK주유소", floors: 1, type: "기타", x: 2760, z: 1226, y: 0.35, noLabel: true, noBox: true, model: "models/place_SK주유소.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", ver: "0339a" }, // [서울숲]
   { id: 5601, name: "강변북로지하차도", floors: 1, type: "기타", x: 2162, z: 2650, y: -2.65, noLabel: true, noBox: true, model: "models/place_강변북로지하차도.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", ver: "0339a" }, // [서울숲]
   { id: 5602, name: "갤러리아포레101동", floors: 1, type: "기타", x: 2576, z: 1560, y: 0.35, noLabel: true, noBox: true, model: "models/place_갤러리아포레101동.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", ver: "0339a" }, // [서울숲]
@@ -16518,7 +16521,8 @@ export const ROAD_SEGMENTS = [
   { a: [2825.6, 1455.2], b: [2843.7, 1635.9], width: 38, curve: [2834.6, 1541], sidewalk: 6, lanes: 8, crosswalkA: false, signalA: false }, // [서울숲] 왕십리로
   { a: [2843.7, 1635.9], b: [2846.6, 1732.8], width: 36, curve: [2847.6, 1702.5], sidewalk: 6, lanes: 8, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [서울숲] 왕십리로
   { a: [2846.6, 1732.8], b: [2842.1, 1793.4], width: 36, curve: [2845.6, 1763.1], sidewalk: 6, lanes: 8, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [서울숲] 왕십리로
-  { a: [2842.1, 1793.4], b: [2827.5, 1884.2], width: 36, curve: [2838.5, 1823.6], sidewalk: 6, lanes: 8, crosswalkA: false, signalA: false }, // [서울숲] 왕십리로
+  { a: [2842.1, 1793.4], b: [2836.3, 1833.6], width: 36, curve: [2840.2, 1809.3], sidewalk: 6, lanes: 8, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [서울숲] 왕십리로
+  { a: [2836.3, 1833.6], b: [2827.5, 1884.2], width: 36, curve: [2832.7, 1855.5], sidewalk: 6, lanes: 8, crosswalkA: false, signalA: false }, // [서울숲] 왕십리로
   { a: [2827.5, 1884.2], b: [2793.7, 2043.1], width: 36, curve: [2805.3, 1990.2], sidewalk: 6, lanes: 8, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [서울숲] 왕십리로
   { a: [2793.7, 2043.1], b: [2757, 2201.1], width: 36, curve: [2782.2, 2096.1], sidewalk: 6, lanes: 8, crosswalkA: false, signalA: false }, // [서울숲] 왕십리로
   { a: [2757, 2201.1], b: [2731.3, 2313.1], width: 32, curve: [2738.9, 2277.8], sidewalk: 6, lanes: 6, crosswalkB: false, signalB: false }, // [서울숲] 왕십리로
