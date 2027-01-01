@@ -156,7 +156,7 @@ ground(); rims(SITE2, lambda p: ('wfence', 1.1) if R_KH.line.distance(Point(p)) 
 _w = LineString([D(806, -120), D(806, 420)]); rail([(x - .5, z) for x, z in _w.coords], None, 'bfence', 1.1, [(c, r) for c, r in STG])
 portal(D(803, 426), D(831, 426), GR.GY, PE); portal(N(1034, 541), N(1052, 559), GR.G3, PE) if nrm(unit(N(1034, 541), N(1052, 559))) @ (np.array(N(1090, 510)) - N(1043, 550)) > 0 else portal(N(1052, 559), N(1034, 541), GR.G3, PE)
 c = np.array(D(817, 470)); [gatebar(c + (s * 5.2, 0), (-s, 0), h1(outer, c) + .45, 4.6) for s in (1, -1)]
-signa('park2', (29.0, 1637.9), (47.0, 1637.4), Y(-45.3) + 1.7, 1.1, .12)      # 정문 오른쪽 옹벽 글자
+_e2 = LineString(max(geoms(SITE2), key=lambda g: g.area).exterior.coords); _wp = [np.array(_e2.interpolate(_e2.project(Point(v))).coords[0]) for v in ((31, 1641.2), (47, 1643.3))]; signa('park2', *_wp, Y(-43.5) + .9, .95, .22)      # 정문 오른쪽 옹벽 글자
 # 금호로 상가: 단(아파트 마당)이 금호로 쪽으로 드러난 한 층
 KL_ = R_KH.line; at = lambda s: np.array(KL_.interpolate(s).coords[0]) + KN_(s) * 20.42
 def KN_(s): a, b = [np.array(KL_.interpolate(np.clip(s + e, 0, KL_.length)).coords[0]) for e in (-1, 1)]; v = nrm(unit(a, b)); return v if v[0] < 0 else -v
