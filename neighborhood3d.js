@@ -10,7 +10,7 @@ import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
 import { TOWN_LANES } from "./town_lanes.js?v=20270330a"; // 아파트 단지·호텔·공원·남산 안 차 길
-import * as MAP_DATA from "./map_data.js?v=20270332a";
+import * as MAP_DATA from "./map_data.js?v=20270333a";
 import { RIVERS, RIVER_BANK_ABOVE, RIVER_BED_BELOW } from "./river_data.js?v=20270119a";
 import { CG_PIECES, CG_PATHS } from "./cheonggye_data.js?v=20270303d"; // 청계천 산책로·축대 위 보도·화단·길가 땅
 import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D, isElevatedRoad, roadOneway, hasBusway } from "./road_markings.js?v=20270308d";
@@ -32,7 +32,7 @@ import { buildMetroStation, buildMetroViaduct, metroConcrete, metroTunnelDepth, 
 import { createMonorail } from "./monorail3d.js?v=20270135a"; // 🚝 대현산배수지공원 모노레일
 import { createRailCrossingSystem } from "./rail_crossings.js?v=20270308d";
 import { placeWalks } from "./glb_walks.js?v=20270326a";
-import { TOWN_HOLES, TOWN_BOXES, HANJIN_EDGE, hanjinWeight, hanjinGroundY, hanjinOuterY, hanjinInside, hanjinOutline, townEdgeHit, townFloorY, underHill, geumbukRegion } from "./hanjin_ground.js?v=20270332a"; // 행당한진타운·행당대림아파트 둘레 땅 높이
+import { TOWN_HOLES, TOWN_BOXES, HANJIN_EDGE, hanjinWeight, hanjinGroundY, hanjinOuterY, hanjinInside, hanjinOutline, townEdgeHit, townFloorY, underHill, geumbukRegion } from "./hanjin_ground.js?v=20270333a"; // 행당한진타운·행당대림아파트 둘레 땅 높이
 
 let bgHouseSystem = null;
 let cityFill = null; // 캐릭터 주변을 실제 성동구처럼 자동으로 채우는 시스템(city_fill.js)
@@ -5612,6 +5612,7 @@ function buildContactShadows() {
   const items = [];
   PLACES.forEach((place) => {
     if (place.type === "버스정류장") return;
+    if (!place.model && place.noBox) return; // 이름표만 있는 가게·동(건물은 블록 GLB가 그린다)
     if (place.terrain === "baked" && place.noBox && place.noLabel) return; // 블록 통째 모델: 원점에 건물이 없다(길 한가운데 검은 얼룩이 겹치던 것)
     const style = TYPE_STYLE[place.type] || TYPE_STYLE["기타"];
     const fo = BUILDING_FOOTPRINT_OVERRIDE[place.id];
@@ -14152,7 +14153,7 @@ function onPlaceModelReady(entry, gltf) {
       } else if (isCommBase) {
         conformParkHillsCommunityModel(entry, model);
       } else {
-        if (!isParkHillsBldg && !/place_(옥수역|용산역|용산선|청량리역|반얀트리|그랜드하얏트|신라호텔|국립극장|효창공원|효창운동장|백범김구기념관|신당파인힐|신라파인힐|신당KCC|난계로415번지|벽산평창|평창힐스|평창7교|평창문화로|크래스빌|형우럭스빌|종로써밋39|경복궁|광화문광장블록)/.test(entry.place.model)) { // 옥수역·반얀트리·하얏트는 층마다 높이가 이미 맞춰져 있다
+        if (!isParkHillsBldg && !/place_(옥수역|용산역|용산선|청량리역|반얀트리|그랜드하얏트|신라호텔|국립극장|효창공원|효창운동장|백범김구기념관|신당파인힐|신라파인힐|신당KCC|난계로415번지|벽산평창|평창힐스|평창7교|평창문화로|서울숲(?!푸)|갤러리아포레|트리마제|아크로서울|디타워서울|언더스탠드|성수|성동구민|국민은행서울숲|뚝|무지개터널|응봉교교차로|강변북로|SK주유소|크래스빌|형우럭스빌|종로써밋39|경복궁|광화문광장블록)/.test(entry.place.model)) { // 옥수역·반얀트리·하얏트는 층마다 높이가 이미 맞춰져 있다
           conformModelToSlopedShapes(model, entry.group.position.y + model.position.y, entry.groundY);
         }
         if (entry.place.id === 201) {
