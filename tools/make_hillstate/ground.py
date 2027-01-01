@@ -1,10 +1,10 @@
 # 바닥 구역과 높이: 힐스테이트 단지(단차·옹벽·경사로)·공공시설·응봉산(산길·정상 마당)
-import layout
+import layout, json, os
 from layout import *
 import scipy.sparse as sp, scipy.sparse.linalg as sla, mapbox_earcut as ec
 from scipy.interpolate import RBFInterpolator
 from scipy.ndimage import distance_transform_edt as edt
-from shapely import prepared
+from shapely import prepared; import shapely.ops
 P_ = lambda *q: Polygon(q).buffer(0)
 c_ = lambda v: (lambda x, z: np.full(np.shape(x), float(v)))
 OUT = lambda x, z: outer(x, z) + .45                    # 둘레 보도 윗면
@@ -13,23 +13,27 @@ def along_f(line, f): return lambda x, z: f(shapely.line_locate_point(line, shap
 reg = []; add = lambda n, g, f, m: reg.append((n, g, f, m))      # f = 높이 함수 또는 None(매끈한 땅). 먼저 적은 것이 이긴다
 PADS = []; LINES = []                                   # 높이를 못 박는 자리: (다각형, 높이), (선, 폭, 높이 함수)
 # ── 길 ──
-GR = LineString(np.vstack([bez(*g)[(0 if i == 0 else 1):] for i, g in enumerate(chain([(404, 1142), (411, 1165), (416, 1190), (415, 1215), (407, 1236), (394, 1248), (380, 1250), (366, 1244)]))])); _g0 = float(OUT(404, 1142)[0]); GRF = pw([(0, _g0), (14, _g0 + .7), (98, GH - .5), (114, GH), (GR.length, GH)])      # 정문길
+GR = LineString(np.vstack([bez(*g)[(0 if i == 0 else 1):] for i, g in enumerate(chain([(404, 1142), (411, 1165), (416, 1190), (415, 1215), (407, 1236), (394, 1248), (380, 1250), (366, 1244)]))])); _g0 = float(OUT(404, 1142)[0]); GD = 42.0; LG = _g0 + 1.0; GRF = pw([(0, _g0), (GD - 15, LG), (GD + 15, LG), (112, GH - .25), (122, GH), (GR.length, GH)])      # 정문길
 GRMP = LineString([(366, 1244), (346, 1236.5), (322, 1231)]); GRMF = lambda d: GH - 5.8 * np.clip(d / (GRMP.length - 2), 0, 1)                          # 103동 옆 지하주차장 내려가는 길
 NR = LineString(np.vstack([bez(*g)[(0 if i == 0 else 1):] for i, g in enumerate(chain([(181, 1224), (204, 1231), (240, 1231), (270, 1224), (305, 1214), (344, 1211)]))])); _n0 = float(OUT(181, 1224)[0]); NRF = pw([(0, _n0), (30, _n0 + .3), (80, _n0 + .9), (130, _n0 + 1.6), (NR.length, _n0 + 2.2)])      # 북쪽 골목(금호로 옆)
 SR = LineString(np.vstack([bez(*g)[(0 if i == 0 else 1):] for i, g in enumerate(chain([(137, 1381), (152, 1397), (172, 1420), (186, 1438), (203, 1447), (212, 1448)]))])); _s0 = float(OUT(137, 1381)[0]); SRF = pw([(0, _s0), (30, _s0 + .3), (70, _s0 + .8), (SR.length, _s0 + 1.1)])      # 남쪽 정문길(시계탑 앞)
-IN1 = LineString(np.vstack([bez(*g)[(0 if i == 0 else 1):] for i, g in enumerate(chain([(400, 1243), (404, 1262), (398, 1286), (376, 1303), (356, 1316), (345, 1340), (336, 1362), (322, 1392), (302, 1410), (284, 1430), (284, 1452), (262, 1466), (246, 1480), (240, 1500), (232, 1512)]))]))      # 단지 안 큰길
-IN2 = LineString(np.vstack([bez(*g)[(0 if i == 0 else 1):] for i, g in enumerate(chain([(356, 1316), (330, 1318), (300, 1310), (270, 1305), (246, 1304)]))])); IN3 = LineString([(284, 1430), (268, 1422), (240, 1420), (232, 1428)]); IN4 = LineString([(345, 1340), (362, 1350), (366, 1356)]); IN5 = LineString([(302, 1410), (322, 1424), (330, 1438)])
+BZ = lambda *q: LineString(np.vstack([bez(*g)[(0 if i == 0 else 1):] for i, g in enumerate(chain(list(q)))])) if len(q) > 2 else LineString(q)
+# 단지 안 길(스카이뷰에서 딴 자리): 큰길, 104동 앞 갈림길, 102동 앞길, 103동 뒤 마당길, 105동 마당길, 남쪽길
+IN1 = BZ((398, 1247), (398, 1264), (393, 1282), (378, 1297), (366, 1312), (363, 1332), (363, 1348), (356, 1366), (343, 1382), (322, 1392), (306, 1398), (303, 1416), (294, 1434), (280, 1447), (262, 1454), (240, 1456)); IN2 = BZ((366, 1312), (350, 1323), (334, 1315), (318, 1306), (304, 1303), (294, 1312), (288, 1322), (272, 1317), (258, 1309), (246, 1300))
+IN3 = BZ((246, 1300), (232, 1302), (220, 1310), (213, 1322), (212, 1342)); IN4 = BZ((318, 1306), (310, 1294), (300, 1284), (288, 1271), (281, 1267)); IN5 = BZ((306, 1398), (292, 1388), (276, 1374), (262, 1366)); IN6 = BZ((250, 1411), (253, 1400), (246, 1393), (232, 1390), (218, 1384)); IN7 = BZ((258, 1455), (258, 1472), (256, 1490)); IN8 = BZ((288, 1322), (292, 1336), (291, 1346))
 # ── 건물 터 ──
 for k, g in AF.items(): add('base', g, c_(TH[k]), 'conc'); PADS.append((g.buffer(2.2, join_style=2), TH[k]))
 PH_ = dict(academy=-44.3, sports=-43.9, sportsw=-43.9, sportss=-43.9, pump=-43.2, pumpg=-43.2, pumps=-43.1)
 for k, g in PUB.items(): add('base', g.intersection(HS), c_(PH_[k]), 'conc'); PADS.append((g.buffer(1.5, join_style=2), PH_[k]))
 for k, g in NB.items(): add('base', g.intersection(HS), c_(NH[k]), 'conc'); PADS.append((g.buffer(.8, join_style=2), NH[k]))
 # ── 상가 데크(서쪽 단): 금호로·북쪽 골목·남쪽 정문길을 따라 선 벽 위 ──
-POD = P_((213.5, 1245), (234, 1240.5), (237, 1247), (252, 1246.5), (262, 1238), (300, 1228), (318, 1226.5), (322, 1238.5), (346, 1244), (364, 1251.5), (372, 1258), (386, 1262), (392, 1276), (378, 1295), (360, 1308), (350, 1318), (341, 1340), (331, 1362), (316, 1390), (298, 1406), (280, 1428), (279, 1450), (262, 1461), (252, 1480), (262, 1496), (284, 1502), (291, 1514), (286, 1536), (262, 1539), (240, 1534), (226, 1516), (206, 1510), (200.5, 1488), (205, 1466), (218.5, 1457), (222, 1450), (213.5, 1443.5), (207, 1432), (194, 1424), (181, 1409), (168, 1397), (157, 1389), (153, 1380), (156, 1368), (163, 1350), (172, 1325), (182, 1297), (193, 1268), (204, 1247))
-EST = P_((392, 1276), (404, 1270), (424, 1281), (444, 1276), (452, 1290), (443, 1322), (436, 1362), (420, 1392), (392, 1412), (362, 1424), (340, 1440), (334, 1462), (334, 1490), (322, 1506), (300, 1506), (284, 1500), (262, 1496), (252, 1480), (262, 1461), (279, 1450), (280, 1428), (298, 1406), (316, 1390), (331, 1362), (341, 1340), (350, 1318), (360, 1308), (378, 1295))
+POD = P_((213.5, 1245), (234, 1240.5), (237, 1247), (252, 1246.5), (262, 1238), (300, 1228), (318, 1226.5), (322, 1238.5), (346, 1244), (364, 1251.5), (372, 1258), (386, 1262), (392, 1276), (383, 1291), (371, 1303), (365, 1314), (363, 1332), (363, 1348), (356, 1366), (343, 1382), (322, 1392), (306, 1398), (303, 1416), (294, 1434), (280, 1447), (262, 1457), (256, 1476), (262, 1496), (284, 1502), (291, 1514), (286, 1536), (262, 1539), (240, 1534), (226, 1516), (206, 1510), (200.5, 1488), (205, 1466), (218.5, 1457), (222, 1450), (213.5, 1443.5), (207, 1432), (194, 1424), (181, 1409), (168, 1397), (157, 1389), (153, 1380), (156, 1368), (163, 1350), (172, 1325), (182, 1297), (193, 1268), (204, 1247))
+EST = P_((392, 1276), (404, 1270), (424, 1281), (444, 1276), (452, 1290), (443, 1322), (436, 1362), (420, 1392), (392, 1412), (362, 1424), (340, 1440), (334, 1462), (334, 1490), (322, 1506), (300, 1506), (284, 1500), (262, 1496), (256, 1476), (262, 1457), (280, 1447), (294, 1434), (303, 1416), (306, 1398), (322, 1392), (343, 1382), (356, 1366), (363, 1348), (363, 1332), (365, 1314), (371, 1303), (383, 1291))
 NCT = P_((386, 1262), (372, 1258), (376, 1252), (396, 1256), (412, 1244), (424, 1216), (424, 1186), (420, 1160), (436, 1161), (452, 1158), (474, 1162), (492, 1172), (502, 1194), (503, 1222), (494, 1244), (478, 1262), (458, 1282), (444, 1276), (424, 1281), (404, 1270), (392, 1276))      # 112·113동 마당
 # 지하주차장 입구(북쪽 골목·시계탑 앞)는 상가 벽 안으로 들어간다
 add('ramp', GRMP.buffer(5.6, cap_style=2), along_f(GRMP, GRMF), 'rampf')
+_ga, _gb = [np.array(layout.F([p[0]], [p[1]]), float).ravel() for p in (GR.interpolate(GD - 8).coords[0], GR.interpolate(GD + 8).coords[0])]; GU = (_gb - _ga) / np.hypot(*(_gb - _ga)); GL = np.array((GU[1], -GU[0])); GC = (_ga + _gb) / 2 + GL * 1.33 * layout.S      # 받은 문주 GLB의 원점(새 좌표)과 방향(+z = 안쪽, +x = 들어가며 왼쪽)
+GPADN = Polygon([tuple(GC + (GL * a + GU * b) * layout.S) for a, b in ((-12.1, -8), (12.1, -8), (12.1, 9), (-12.1, 9))]); GPAD = Polygon([tuple(float(v[0]) for v in Fi([p[0]], [p[1]])) for p in list(shapely.segmentize(GPADN, 4).exterior.coords)[:-1]]); add('gpad', GPAD, c_(LG - .22), 'asphalt')
 add('gate', GR.buffer(7.2, cap_style=2), along_f(GR, GRF), 'asphalt'); add('gatew', GR.buffer(10.2, cap_style=2).intersection(HS).difference(unary_union([NB['church'], NB['churchb'], NB['vet']]).buffer(.5)), lambda x, z: along_f(GR, GRF)(x, z) + .22, 'paver')
 SQF = lambda x, z: along_f(SR, SRF)(x, z)
 SPL = P_((140, 1374), (157, 1390), (168, 1398), (181, 1410), (194, 1425), (207, 1433), (213, 1444), (221, 1450), (218, 1456), (206, 1463), (197, 1462), (176, 1450), (172, 1440), (137, 1422), (131, 1407), (128, 1395))      # 남쪽 정문 앞마당
@@ -42,15 +46,31 @@ add('shopw', _fr.intersection(HS), lambda x, z: OUT(*_proj(x, z)) + .0, 'walkg')
 _Wl = LineString(np.c_[Fi(*np.array([max((layout._frame(KNL, d, o) for o in (-20.55, 20.55)), key=lambda p: p[0]) for d in np.arange(20, KNL.length - 60, 5)]).T)])
 def _proj(x, z): d = shapely.line_locate_point(_Wl, shapely.points(x, z)); p = shapely.line_interpolate_point(_Wl, d); return shapely.get_x(p), shapely.get_y(p)
 # ── 단지 안: 길·놀이터·연못·산책로·잔디 ──
-DRV = unary_union([IN1.buffer(3.7), IN2.buffer(3.2), IN3.buffer(3), IN4.buffer(3), IN5.buffer(3)]).intersection(POD.union(EST).union(NCT))
-WLK = unary_union([LineString(q).buffer(1.7) for q in ([(246, 1304), (236, 1314), (222, 1312), (214, 1326), (206, 1340), (204, 1362), (196, 1378)], [(285, 1306), (276, 1290), (262, 1282), (246, 1284)], [(206, 1340), (222, 1346), (238, 1362), (262, 1370), (282, 1368)], [(238, 1362), (232, 1380), (250, 1394), (252, 1412)], [(222, 1268), (236, 1258), (262, 1256), (280, 1262), (288, 1284)], [(330, 1318), (334, 1340), (330, 1356)], [(232, 1428), (226, 1444), (232, 1462), (240, 1478)], [(240, 1478), (212, 1474)], [(364, 1368), (350, 1372), (346, 1388)], [(366, 1356), (368, 1330), (372, 1322)], [(330, 1438), (326, 1456), (330, 1480), (318, 1500)], [(398, 1286), (408, 1290), (404, 1310)])]).intersection(POD.union(EST))
-add('drive', DRV, None, 'paver'); PLAY = {'a': (268, 1277, 9), 'b': (226, 1372, 9), 'c': (497, 1216, 9)}
-for k, (x, z, r) in PLAY.items(): add('play', affinity.scale(Point(x, z).buffer(r, 20), 1.15, .9), None, 'rubberb' if k != 'b' else 'rubber')
-CRT = rect(262, 1262, 22, 13, -28); add('court', CRT, None, 'court')
-POND = unary_union([affinity.rotate(affinity.scale(Point(234, 1352).buffer(1), 11, 4.5), 25), affinity.scale(Point(246, 1360).buffer(1), 6, 4.5)]); add('pond', POND, lambda x, z: np.full(np.shape(x), DA - .25), 'water'); add('pondr', POND.buffer(1.3), None, 'nstone')
-PLZ = [P_((222, 1448), (238, 1446), (242, 1460), (232, 1470), (221, 1464)), P_((236, 1300), (252, 1294), (262, 1306), (250, 1316), (238, 1313)), P_((392, 1254), (410, 1262), (404, 1272), (390, 1266)), P_((200, 1376), (214, 1374), (228, 1384), (216, 1390))]
-for g in PLZ: add('plaza', g.intersection(POD.union(NCT)), None, 'walkg')
-add('walk', WLK, None, 'rbrickp')
+YARD = _yard = POD.union(EST).union(NCT)
+ENT = json.load(open(os.path.join(HERE, 'doors.json'))) if os.path.exists(os.path.join(HERE, 'doors.json')) else []      # 공동 현관 자리(옛 좌표 x, z, 밖을 보는 방향) — tower.py가 적는다
+DRV = unary_union([IN1.buffer(3.6), IN2.buffer(3.1), IN3.buffer(2.8), IN4.buffer(3.0), IN5.buffer(2.6), IN6.buffer(3.0), IN7.buffer(2.2), IN8.buffer(3.4), P_((382, 1262), (396, 1258), (404, 1262), (400, 1280), (388, 1288), (374, 1280), (366, 1274), (368, 1268)), P_((334, 1314), (352, 1322), (366, 1312), (364, 1346), (356, 1344), (350, 1330)), P_((296, 1390), (330, 1390), (310, 1404), (308, 1414), (299, 1414), (303, 1402))]).buffer(1.2).buffer(-1.2)
+# 동과 동 사이가 좁아진 자리에서는 옮긴 뒤 길이 눌려 사라진다: 새 좌표에서 최소 폭(raw 4.4)으로 다시 그려 옛 좌표로 되돌려 더한다
+_nb = unary_union([layout.FP(g) for g in AF.values()]).buffer(.9); DRV = unary_union([DRV] + [layout.FQ(shapely.segmentize(LineString([layout.F1(L_.interpolate(d).coords[0]) for d in np.arange(0, L_.length, 1.)]).simplify(.3).buffer(2.2).difference(_nb), 1)).buffer(0) for L_ in (IN1, IN2, IN3, IN4, IN5, IN6, IN7, IN8)]).buffer(.9).buffer(-.9)
+_NW = [[(424, 1192), (434, 1201), (439, 1216), (434, 1234), (426, 1246), (412, 1252)], [(434, 1201), (446, 1200), (455, 1204)], [(434, 1222), (444, 1228), (452, 1232)]]
+PRM = BZ((408, 1292), (420, 1288), (447, 1290), (445, 1310), (434, 1340), (420, 1362), (408, 1380), (398, 1394), (384, 1409), (364, 1420), (350, 1425.5), (336, 1426.5), (322, 1425.5), (310, 1428), (299, 1434.5))      # 산 쪽 산책로: 108동과 109동 사이로 들어와 안길에 붙는다(108동 바깥쪽은 옹벽과 맞닿아 자리가 없다)
+WLK = unary_union([PRM.buffer(1.5)] + [BZ(*q).buffer(1.7) for q in _NW + [[(232, 1456), (231, 1444), (226, 1432), (212, 1424), (196, 1412)], [(222, 1466), (222, 1474)], [(363, 1348), (374, 1350), (382, 1358)], [(324, 1391), (338, 1393), (346, 1396)], [(212, 1342), (222, 1350), (238, 1364), (262, 1366)], [(212, 1342), (206, 1356), (204, 1372), (210, 1382)], [(262, 1282), (252, 1284), (246, 1300)], [(252, 1284), (250, 1270), (244, 1256), (222, 1256), (210, 1262)], [(284, 1290), (284, 1302), (296, 1306)], [(428, 1182), (440, 1162), (458, 1156), (480, 1158), (496, 1170), (502, 1192), (500, 1214), (486, 1236), (474, 1250), (456, 1270), (446, 1288)]]])
+WLK = unary_union([WLK] + [LineString([(x, z), (x + nx * 9, z + nz * 9)]).buffer(1.9, cap_style=2) for x, z, nx, nz in ENT])
+# 가운데 둥근 뜰: 고리 길, 바위 언덕, 마사토 마당, 나무 데크
+RG = Point(336, 1351); RGO = affinity.scale(RG.buffer(1, 24), 19, 21); ring_ = RGO.difference(affinity.scale(RGO, .86, .86)).difference(AF['104'].buffer(2)); DEC = rect(336.5, 1333, 9, 7.5, 20); SND = P_((322, 1342), (332, 1338), (342, 1342), (342, 1350), (334, 1354), (325, 1352))
+_rimin = unary_union([POD.buffer(-1.6), EST.buffer(-1.6), POD.union(EST).buffer(-1.6), NCT.buffer(-1), POD.union(EST).union(NCT).buffer(-1.6)]); DRV, WLK = DRV.intersection(_yard), WLK.union(ring_).intersection(_rimin.union(HS.difference(POD.union(EST)).intersection(PRM.buffer(2)))).difference(unary_union(list(AF.values())).buffer(.3))
+add('drive', DRV, None, 'pavt'); PLAY = {'a': (270, 1286, 9.5), 'b': (224, 1371, 8), 'c': (499, 1221, 9)}
+for k, (x, z, r) in PLAY.items(): add('play', affinity.scale(Point(x, z).buffer(r, 20), 1.15, .95), None, 'rubberb' if k != 'b' else 'rubber')
+CRT = rect(265, 1257.5, 27, 15, -58); add('court', CRT, None, 'court'); add('wdk', DEC, None, 'wood'); add('sand', SND, None, 'sand')
+# 102동 앞 무늬 포장 뜰과 화단 섬
+PTG = P_((221, 1343), (227, 1338), (238, 1345), (250, 1353), (258, 1359.5), (252, 1366), (238, 1364), (226, 1359)); ISL = [P_((224, 1344), (229, 1342), (233, 1350), (231, 1354), (226, 1351)), P_((235, 1353), (242, 1353), (247, 1357), (244, 1360), (236, 1358)), P_((233, 1344), (238, 1347.5), (236, 1350), (232, 1347))]; ISL = [g.buffer(-.4).buffer(.4) for g in ISL]
+for g in ISL: add('bed', g, c_(DA + .7), 'mulch')
+POND = affinity.rotate(affinity.scale(Point(330, 1362).buffer(1), 6, 3.2), -25); add('pond', POND, lambda x, z: np.full(np.shape(x), DA - .25), 'water'); add('pondr', POND.buffer(1.1), None, 'nstone')
+PLZ = [PTG, P_((214, 1462), (221, 1447), (232, 1447), (240, 1452), (238, 1460), (226, 1470), (218, 1472)), P_((222, 1297), (238, 1291), (250, 1292), (262, 1302), (256, 1312), (244, 1306), (228, 1308)), P_((190, 1339), (196, 1333), (210, 1337), (210, 1347), (200, 1349)), P_((198, 1378), (214, 1375), (226, 1380), (222, 1390), (206, 1388)), P_((362, 1343), (372, 1346), (372, 1354), (360, 1354)), P_((322, 1386), (342, 1385), (346, 1394), (330, 1396)), P_((292, 1411), (314, 1410), (318, 1417), (300, 1420)), P_((366, 1266), (384, 1272), (396, 1266), (396, 1260), (384, 1262)), P_((296, 1299), (322, 1301), (322, 1309), (300, 1309)), P_((424, 1190), (432, 1194), (444, 1198), (444, 1206), (434, 1208), (426, 1200))]
+PLZ = [g.intersection(_rimin) for g in PLZ]
+for g in PLZ: add('plaza', g.intersection(_yard).difference(unary_union(list(AF.values())).buffer(.3)), None, 'sandp')
+add('walk', WLK, None, 'pavw')
+APR = unary_union(list(AF.values())).buffer(1.6, join_style=2).intersection(_yard); add('apron', APR, None, 'gravel')
+HARD = unary_union([DRV, WLK, *PLZ, *[affinity.scale(Point(x, z).buffer(r, 20), 1.15, .95) for x, z, r in PLAY.values()], CRT, DEC, SND]); BED = HARD.buffer(5.2).difference(HARD).intersection(_yard.buffer(-1)).difference(APR); BED = unary_union([g for g in geoms(BED.buffer(-.4).buffer(.4), 6)]); add('bed', BED, None, 'mulch')      # 길섶 화단
 add('deckA', POD, None, 'grass'); add('deckC', EST, None, 'grass'); add('deckN', NCT.intersection(HS), None, 'grass')
 # ── 공공시설 마당·주차장 ──
 LOT = P_((118, 1476), (140, 1484), (158, 1490), (174, 1443), (197, 1463), (190, 1478), (184, 1502), (178, 1522), (128, 1506), (106, 1496), (108, 1478)); add('lot', LOT, None, 'asphalt')
@@ -106,7 +126,7 @@ for L, w, f in LINES: k = dist_to(L) < w; h = np.zeros(H.shape); h[k] = f(shapel
 for n, g, f, m in REG:
     if f is not None and n not in ('base',): k = shapely.contains(g, PT); h = np.zeros(H.shape); k.any() and h.__setitem__(k, f(gx_[k], gz_[k])); setk(k, h)
 # 두 단의 평평한 바탕: 서쪽 데크와 동쪽 단. 사이 길은 비탈, 길 밖은 옹벽
-DK_ = DRV.union(WLK); setk(shapely.contains(POD, PT) & ~shapely.contains(DK_.buffer(1), PT), DA); setk(shapely.contains(EST.buffer(-1), PT) & ~shapely.contains(DK_.buffer(1), PT) & (gx_ < 446), DC)
+DK_ = DRV.union(WLK.difference(shapely.ops.substring(PRM, 0, PRM.length - 48).buffer(1.7))); setk(shapely.contains(POD, PT) & ~shapely.contains(DK_.buffer(1), PT), DA); setk(shapely.contains(EST.buffer(-1), PT) & ~shapely.contains(DK_.buffer(1), PT) & (gx_ < 446), DC)
 WALLS = unary_union([POD.exterior.difference(EST.buffer(1)), POD.exterior.intersection(EST.buffer(1)).difference(DK_.buffer(1.5))])      # 이 선을 사이에 두고는 높이를 섞지 않는다
 def lap(H, fix, inside, wt, tgt, cutm):
     free = inside & ~fix; ids = -np.ones(H.shape, int); fj, fi = np.nonzero(free); ids[fj, fi] = range(len(fj)); n0 = len(fj); r_, c, v = [], [], []; b = wt * tgt[fj, fi]; dg = np.full(n0, wt)
@@ -119,7 +139,7 @@ zs = zone.copy(); zs[zone == 3] = 3
 def solve():
     global H, fix
     k3 = (zone == 3) & inside & ~fix; z1 = np.where(shapely.contains(POD, PT), DA, DC).astype(float); DD1, DD2 = shapely.distance(POD, PT), shapely.distance(EST, PT); dP = shapely.distance(POD.exterior, PT); t = np.clip(.5 + np.where(DD1 < .01, -dP, dP) / 34, 0, 1); t = t * t * (3 - 2 * t); nearE = shapely.distance(EST, PT) < 20; ramp_ = np.where(nearE, DA + (DC - DA) * t, DA)
-    nc = shapely.distance(NCT, PT); u = np.clip(nc / 26, 0, 1); ramp_ = np.where(nc < 26, GH + .8 + (ramp_ - GH - .8) * u, ramp_); H[k3] = ramp_[k3]; fix |= k3
+    nc = shapely.distance(NCT, PT); u = np.clip(nc / 26, 0, 1); ramp_ = np.where(nc < 26, GH + .8 + (ramp_ - GH - .8) * u, ramp_); kp = shapely.contains(unary_union([q.buffer(.1) for q, _ in PADS] + [GR.buffer(7.2), GRMP.buffer(5.6), GPAD]), PT) & fix; H[k3] = ramp_[k3]; kn = k3 & (nc < 9); H[kn] = (GH + .55 + (ramp_ - GH - .8))[kn]; kp |= kn; H = np.where(k3, lap(H, fix | ~k3 | kn, inside, .02, ramp_, np.where(k3 | kp, 1, 0)), H); fix |= k3      # 길 높이는 건물 터와 부드럽게 잇는다
     cm = np.where(zone == 0, 0, 1); R_ = np.where(fix, H - BASE, 0); tgt = np.zeros(H.shape); hs = inside & ~inEB
     Hh = lap(H, fix, inside & ~inEB, 1e-5, BASE, cm)                       # 단지 쪽: 바로 잇기
     Q = lap(H - BASE, fix | ~inEB & inside, inEB, 2e-3, tgt, np.zeros(H.shape, int)) if 0 else None
