@@ -3,7 +3,7 @@
 import gzip, base64, sys, random
 from ground import *
 from scipy.ndimage import minimum_filter
-VER = sys.argv[1] if len(sys.argv) > 1 else '20270305a'
+VER = sys.argv[1] if len(sys.argv) > 1 else '20270306a'
 def cm(A): D_ = np.round(A * 100).astype(np.int32); D_ = np.hstack([D_[:, :1], np.diff(D_, axis=1)]); return base64.b64encode(gzip.compress(D_.astype('<i2').tobytes(), 9, mtime=0)).decode()
 bits = lambda B: base64.b64encode(gzip.compress(np.packbits(B.astype(np.uint8).ravel()).tobytes(), 9, mtime=0)).decode()
 bx = SITE.bounds; Q_ = .75; T0, S0, Tn, Sn = floor(X(bx[0])) - 2, floor(Z(bx[1])) - 2, ceil(X(bx[2])) + 2, ceil(Z(bx[3])) + 2; C2, R2 = int((Tn - T0) / Q_) + 1, int((Sn - S0) / Q_) + 1
@@ -62,7 +62,7 @@ const sfRegion = (x, z) => (sfW(x, z) <= 0.02 || INNER.some((t) => t.inside(x, z
     edit('ROAD_SEGMENTS', rf, rd); print('지운 도로', len(hit))
     # ── 장소 ──
     def pl(i, name, g, c, ty, h_=0., fl=1, sc=S, ex=''): return f'  {{ id: {i}, name: "{name}", floors: {fl}, type: "{ty}", x: {r1(c[0])}, z: {r1(c[1])}, y: {round(h_ - ground_at(round(float(c[0]), 1), round(float(c[1]), 1)), 2):g}, {ex}model: "models/{g}.glb", rotationDeg: 0, scaleRatio: {sc:g}, terrain: "baked" }}, {tag}'
-    nl_ = 'noLabel: true, '; add_ = [pl(3800, '서울숲푸르지오 1차', 'place_서울숲푸르지오1차단지', D1O, '기타', ex=nl_), pl(3801, '서울숲푸르지오 2차', 'place_서울숲푸르지오2차단지', D2O, '기타', ex=nl_), pl(3802, '달맞이근린공원', 'place_달맞이근린공원', PO, '기타', .28, ex=nl_), pl(3803, '서울숲푸르지오 간판', 'place_서울숲푸르지오간판', (OX, OZ), '기타', ex=nl_)]
+    nl_ = 'noLabel: true, '; add_ = [pl(3850, '서울숲푸르지오 1차', 'place_서울숲푸르지오1차단지', D1O, '기타', ex=nl_), pl(3851, '서울숲푸르지오 2차', 'place_서울숲푸르지오2차단지', D2O, '기타', ex=nl_), pl(3852, '달맞이근린공원', 'place_달맞이근린공원', PO, '기타', .28, ex=nl_), pl(3853, '서울숲푸르지오 간판', 'place_서울숲푸르지오간판', (OX, OZ), '기타', ex=nl_)]
     add_ += [pl((3710 if k < 200 else 3630) + k, f"서울숲푸르지오 {k}동", f'place_서울숲푸르지오{k}동', d['c'], '아파트', d['h'] + .02, d['F'], SB) for k, d in DONG.items()]; IDS = {int(re.search(r'id: (\d+)', l)[1]) for l in add_}
     STOP = {1739: (R_KH, None, 15.2), 1711: (R_KH, None, 15.2), 1788: (R_P, None, 6.6)}      # 옮긴 길의 정류장을 새 보도 위로
     def pf(l):

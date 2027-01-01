@@ -9,8 +9,8 @@
 export NODE_DIR=node_modules가 있는 폴더
 python3 tower.py /tmp/out; python3 build.py /tmp/out
 ./pack_all.sh /tmp/out signs     # 간판에 로고를 넣은 뒤에는 signs를 빼고 돌린다
-python3 apply_map.py 20270305a
+python3 apply_map.py 20270306a
 NODE_MODULES=$NODE_DIR/node_modules python3 make_editor.py /tmp/out   # sforest_sign_editor.html
 ```
-장소 3800~3803·3811~3829·3831~3842, 공원 15·3805, 도로 꼬리표 `// [서숲푸]`.
+장소 3850~3853·3811~3829·3831~3842, 공원 15·3805, 도로 꼬리표 `// [서숲푸]`.
 층수·옹벽 높이·가게 순서는 지도·항공사진·장소 사진으로 어림한 값이 섞여 있다(113~116·111·112동 4층, 212동 12층은 그림자로 본 값).
