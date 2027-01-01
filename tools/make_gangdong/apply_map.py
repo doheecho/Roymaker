@@ -36,7 +36,7 @@ const gnRegion = (x, z) => (gnW(x, z) <= 0.02 || INNER.some((t) => t.inside(x, z
 
 ''')
     ins('if (!geumbukInside(x, z)) return ', 'gnRegion(x, z) ?? ', True); ins('].filter(Boolean); // 단지별', ', GN_BOX'); ins('const xw = Math.max(', 'gnW(x, z), ', True)
-    ins('export function hanjinOuterY(x, z, base) {\n', '  const gn = gnWo(x, z);\n  if (gn > 0) return gnY(x, z, base, gn);\n', True); ins('export function hanjinGroundY(x, z, base) {\n', '  const gn = gnW(x, z);\n  if (gn > 0) return gnY(x, z, base, gn) - (INNER.some((q) => q.outline(x, z)) ? 0.1 : 0);\n', True)
+    ins('function hanjinOuterY1(x, z, base) {\n', '  const gn = gnWo(x, z);\n  if (gn > 0) return gnY(x, z, base, gn);\n', True); ins('function hanjinGroundY1(x, z, base) {\n', '  const gn = gnW(x, z);\n  if (gn > 0) return gnY(x, z, base, gn) - (INNER.some((q) => q.outline(x, z)) ? 0.1 : 0);\n', True)
 h = re.sub(r'(gangdong_ground_data\.js\?v=)\w+', r'\g<1>' + VER, h); open(ROOT + 'hanjin_ground.js', 'w', encoding='utf8', newline='').write(h)
 # ── map_data.js ──
 s = open(ROOT + 'map_data.js', encoding='utf8', newline='').read(); nl = '\r\n' if '\r\n' in s else '\n'; r1 = lambda v: f'{round(float(v), 1):g}'; pr = lambda p: f'[{r1(p[0])}, {r1(p[1])}]'; raw = lambda p: (p[0] * S + OX, p[1] * S + OZ); rp = lambda *p: raw(c2(p))
@@ -69,17 +69,17 @@ def rf(l):
 edit('ROAD_SEGMENTS', rf, rd); print('지운 옛 길', len(hit), '/', len(KS))
 yy = round(OY - ground_at(OX, OZ), 2); end = f'rotationDeg: 0, scaleRatio: {S:g}, terrain: "baked" }}, {tag}'
 mdl = lambda i, n, f, x=OX, z=OZ, y=yy, ex='': f'  {{ id: {i}, name: "{n}", floors: 1, type: "기타", x: {x:g}, z: {z:g}, y: {y:g}, noLabel: true, noBox: true, model: "models/place_{f}.glb", ver: "{VER[-4:]}", {ex}{end}'
-lab = lambda i, n, p, ty, fl: f'  {{ id: {i}, name: "{n}", floors: {fl}, type: "{ty}", x: {r1(raw(p)[0])}, z: {r1(raw(p)[1])} }}, {tag} 이름표만(모델은 4700~4708)'
+lab = lambda i, n, p, ty, fl: f'  {{ id: {i}, name: "{n}", floors: {fl}, type: "{ty}", x: {r1(raw(p)[0])}, z: {r1(raw(p)[1])} }}, {tag} 이름표만(모델은 4950~4958)'
 X1, Z1 = raw(ec(33, 11)); X1, Z1 = round(X1, 1), round(Z1, 1)
-add_ = [mdl(4700 + i, n + ' 모델', n) for i, n in enumerate(['강동역앞_이스트센트럴타워', '강동팰리스101동', '강동팰리스102동', '강동팰리스103동', '힐탑프라자', '강동역앞_땅', '강동역앞_길가', '강동역앞_숲'])]
-add_.append(f'  {{ id: 4708, name: "강동역", floors: 1, type: "지하철역", x: {X1:g}, z: {Z1:g}, y: {round(OY - ground_at(X1, Z1), 2):g}, model: "models/place_강동역앞_1번출구.glb", ver: "{VER[-4:]}", station: "강동", line: "5호선", exitNo: 1, {end} 1번 출구(이스트센트럴타워 앞)')
-add_ += [lab(380, '이스트센트럴타워', ECT.centroid.coords[0], '회사', 36), lab(4710, '래미안강동팰리스 101동', c2(TWC['t101']), '아파트', 45), lab(4711, '래미안강동팰리스 102동', c2(TWC['t102']), '아파트', 45), lab(4712, '래미안강동팰리스 103동', c2(TWC['t103']), '아파트', 45), lab(4713, '힐탑프라자오피스텔', HILL.centroid.coords[0], '기타', 15)]
+add_ = [mdl(4950 + i, n + ' 모델', n) for i, n in enumerate(['강동역앞_이스트센트럴타워', '강동팰리스101동', '강동팰리스102동', '강동팰리스103동', '힐탑프라자', '강동역앞_땅', '강동역앞_길가', '강동역앞_숲'])]
+add_.append(f'  {{ id: 4958, name: "강동역", floors: 1, type: "지하철역", x: {X1:g}, z: {Z1:g}, y: {round(OY - ground_at(X1, Z1), 2):g}, model: "models/place_강동역앞_1번출구.glb", ver: "{VER[-4:]}", station: "강동", line: "5호선", exitNo: 1, {end} 1번 출구(이스트센트럴타워 앞)')
+add_ += [lab(380, '이스트센트럴타워', ECT.centroid.coords[0], '회사', 36), lab(4960, '래미안강동팰리스 101동', c2(TWC['t101']), '아파트', 45), lab(4961, '래미안강동팰리스 102동', c2(TWC['t102']), '아파트', 45), lab(4962, '래미안강동팰리스 103동', c2(TWC['t103']), '아파트', 45), lab(4963, '힐탑프라자오피스텔', HILL.centroid.coords[0], '기타', 15)]
 # 중앙차로 정류장(남쪽 동행 차로, 횡단보도 서쪽 — 항공사진의 50m 승강장 자리에 모델 둘을 잇는다). 게임 버스 노선은 여기까지 안 온다
 CL = ROADS['cheonho']['L']
-for i, q in ((4714, (915, 1457)), (4715, (1020, 1499))):
+for i, q in ((4964, (915, 1457)), (4965, (1020, 1499))):
     d = CL.project(Point(c2(q))); (ax, ay), (bx_, by_), (cx, cy) = [CL.interpolate(v).coords[0] for v in (d - 1, d + 1, d)]; L_ = hypot(bx_ - ax, by_ - ay); n_ = (-(by_ - ay) / L_, (bx_ - ax) / L_); x, z = raw((cx, cy)); k = CH['width'] / CH['lanes'] * 1.5
     add_.append(f'  {{ id: {i}, name: "", floors: 1, type: "버스정류장", x: {r1(x + n_[0] * k)}, z: {r1(z + n_[1] * k)}, model: "models/asset_중앙차로정류장.glb", rotationDeg: {round(degrees(atan2(-n_[0], -n_[1])), 1):g} }}, {tag} 강동역 중앙차로 정류장')
-IDS = {380, *range(4700, 4716)}
+IDS = {380, *range(4950, 4966)}
 def pf(l):
     q = re.match(r'\s*\{ id: (\d+), name: "([^"]*)"', l)
     if tag in l and 'id: ' in l: return None
@@ -105,5 +105,5 @@ if '|강동역앞' not in f: a = '종로써밋39|'; assert f.count(a) == 1; f = 
 F['neighborhood3d.js'] = f; g = F['optimize_glb.py']
 if '강동역앞' not in g: g = g.replace('"place_섬진강민물장어.glb": 2048, ', '"place_섬진강민물장어.glb": 2048, ' + ''.join(f'"place_{n}.glb": 2048, ' for n in ('강동역앞_이스트센트럴타워', '강동역앞_길가', '강동역앞_1번출구', '강동역앞_땅', '강동팰리스101동', '강동팰리스102동', '강동팰리스103동', '힐탑프라자')), 1)
 F['optimize_glb.py'] = g; k = F['tools/ktx2_textures.mjs']
-if '강동역앞_' not in k: assert k.count('/서울역앞_|') == 1; k = k.replace('/서울역앞_|', '/서울역앞_|강동역앞_|강동팰리스|힐탑프라자|')
+if '강동역앞_' not in k: assert k.count('|서울역앞_|') == 1; k = k.replace('|서울역앞_|', '|서울역앞_|강동역앞_|강동팰리스|힐탑프라자|')
 F['tools/ktx2_textures.mjs'] = k; [open(ROOT + n, 'w', encoding='utf8', newline='').write(v) for n, v in F.items()]; print('모델 y', yy)

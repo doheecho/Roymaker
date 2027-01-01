@@ -60,7 +60,7 @@ def split(a, b_, c, D_, w, sw, lanes, nm, ca, cb):
     for i, (p, q, k) in enumerate(Q): seg(p, q, w, sw, lanes, k, 'swStyle: "twotone", ', flags(i, len(Q), ca, cb), nm)
     return [q[1] for q in Q[:-1]]
 _d = lambda a, b_, c, p: LineString(bez(a, b_, c, 40)).project(Point(p))
-kA, kB = ((231, 1222.4), (206.8, 1322.3), (220, 1289)), ((206.8, 1322.3), (156.8, 1457.8), (193.5, 1355.6)); pN, pS, pG = F1(NR.interpolate(2).coords[0]), F1(SR.interpolate(2).coords[0]), F1(GR.interpolate(2).coords[0])
+kA, kB = KN1.segs; pN, pS, pG = F1(NR.interpolate(2).coords[0]), F1(SR.interpolate(2).coords[0]), F1(GR.interpolate(2).coords[0])
 JN, = split(*kA, [_d(*kA, pN)], 25, 8, 6, '금호로 남쪽', True, False); JMs, = split(*kB, [_d(*kB, pS)], 25, 8, 6, '금호로 남쪽', False, False)
 gs_ = [g for g in DNR.segs]; gi = min(range(len(gs_)), key=lambda i: LineString(bez(*gs_[i])).distance(Point(pG))); JG, = split(*gs_[gi], [_d(*gs_[gi], pG)], 30, 6, 8, '독서당로', False, False)
 RH.segs[0] = (JMs, *RH.segs[0][1:]); q = cut(RH.line, [0, RH.d(N1N), RH.line.length]); q[0] = (JMs, *q[0][1:]); q[-1] = (q[-1][0], JWN, *q[-1][2:]); [seg(a, b_, RH.w, RH.sw, 2, k, '', flags(i, len(q), True, False), RH.name) for i, (a, b_, k, _, _) in enumerate(q)]
@@ -86,7 +86,7 @@ NMS = '|'.join(('금호로 삼거리 바닥', '뚝섬로 → 금호로', '금호
 edit('TERRAIN_SHAPES', lambda l: None if tag in l or re.search(rf'name: "(?:{NMS})', l) else l, ['  { name: "%s", %spts: [%s] }, %s' % (n, f'edgeWalls: "{e}", ' if e else 'walls: false, ', ', '.join(f'[{r1(p[0])}, {r1(p[1])}, {p[2]:g}]' for p in P), tag) for n, P, e in SHAPES])
 PJ = json.load(open(os.path.join(HERE, 'pieces.json'))); YF = json.load(open(os.path.join(HERE, 'yfix.json'))) if os.path.exists(os.path.join(HERE, 'yfix.json')) else {}      # 조각 원점 [x, z, 바닥 높이], 게임 땅과 맞춘 y
 SHR = ', texShare: "hillstate"'                          # 같은 무늬는 한 번만 그래픽 메모리에(neighborhood3d.js shareModelTextures)
-MV = 'h3'                                                 # 모델을 다시 뽑으면 올린다(휴대폰이 새 파일을 받게)
+MV = 'h4'                                                 # 모델을 다시 뽑으면 올린다(휴대폰이 새 파일을 받게)
 def pl(i, name, g, o, ty='기타', ex='', h=0, rot=0): gy = low(B, LB, *o) if o == HO else low(A, LA, *o); return f'  {{ id: {i}, name: "{name}", floors: 1, type: "{ty}", x: {r1(o[0])}, z: {r1(o[1])}, y: {YF.get(str(i), round(h - gy, 2)):g}, {ex}model: "models/{g}.glb", ver: "{MV}", rotationDeg: {rot:g}, scaleRatio: {S:g}, terrain: "baked"{SHR if i != 4317 and i != 4201 else ""} }}, {tag}'
 M_ = (OX, OZ); nl_ = 'noLabel: true, '; HB = 'place_힐스테이트서울숲리버'; pj = lambda k: dict(o=tuple(PJ[k][:2]), h=PJ[k][2], rot=PJ[k][3] if len(PJ[k]) > 3 else 0)
 add_ = [pl(4200, '힐스테이트 서울숲리버 단지', HB + '단지', M_, '기타', nl_), pl(4201, '힐스테이트 서울숲리버 간판', HB + '간판', M_, '기타', nl_), pl(4203, '금호로 서쪽 주택가', 'place_금호로서쪽주택', M_, '기타', nl_), pl(4204, '응봉산', 'place_응봉산', HO, '공원', nl_)]
@@ -104,7 +104,7 @@ def pf(l):
         r = STOP[i]; v = re.search(r'x: ([-\d.]+), z: ([-\d.]+)', l); x, z = float(v[1]), float(v[2]); d = r.d((x, z)); a, b_ = r.line.interpolate(d - .5), r.line.interpolate(d + .5); u = np.array((b_.x - a.x, b_.y - a.y)); c = np.array(r.line.interpolate(d).coords[0]); n = np.array((-u[1], u[0])); E = i in (1711, 1712); n = n if (n[0] > 0) == E else -n; e = R1(c + n * (r.w / 2 + 3)); return l[:v.start()] + f'x: {e[0]:g}, z: {e[1]:g}' + l[v.end():]
     return l
 edit('PLACES', pf, add_); ring = lambda g, t=.8: '[' + ', '.join(pr(v) for v in list(Polygon(g.exterior).simplify(t).exterior.coords)[:-1]) + ']'
-WB = max(geoms(Polygon([(231, 1222.4), R1(JMN), *[tuple(p) for p in RH.line.coords][1:], JWN]).buffer(0).difference(unary_union([MAINR, RH.buf(0, 1)]))), key=lambda g: g.area); IC = max(geoms(M24.buffer(3)), key=lambda g: g.area)
+WB = max(geoms(Polygon([KN1.segs[0][0], R1(JMN), *[tuple(p) for p in RH.line.coords][1:], JWN]).buffer(0).difference(unary_union([MAINR, RH.buf(0, 1)]))), key=lambda g: g.area); IC = max(geoms(M24.buffer(3)), key=lambda g: g.area)
 fz = [('힐스테이트 서울숲리버 블록', HSN), ('응봉산', EBN), ('금호로 서쪽 주택가', WB), ('뚝섬로·용비교 자리', IC)]; edit('FILL_ZONES', lambda l: None if tag in l else l, [f'  {{ name: "{n}", style: "empty", pts: {ring(g, .8)} }}, {tag}' for n, g in fz])
 PK = [(4210, '응봉산공원', EBN.buffer(-2).difference(FP(PG3.buffer(16)))), (4211, '응봉신개나리공원', FP(PG3.buffer(13)).intersection(EBN.buffer(-1)))]; PK = [(i, n, max(geoms(g), key=lambda q: q.area)) for i, n, g in PK]; edit('PARKS', lambda l: None if tag in l else l, [f'  {{ id: {i}, name: "{n}", noPaint: true, pts: {ring(g)} }}, {tag}' for i, n, g in PK])
 m = re.search(r'export const TREES = (\[.*?\]\]);', s, re.S); T9 = json.loads(m.group(1)); no = unary_union([SITEN.buffer(1), WB, M24] + [r.buf() for r in SURF]); T2 = [t for t in T9 if not no.contains(Point(t[:2]))]; print('나무', len(T9), len(T2)); s = s[:m.start(1)] + (json.dumps(T2) if len(T9) != len(T2) else m.group(1)) + s[m.end(1):]

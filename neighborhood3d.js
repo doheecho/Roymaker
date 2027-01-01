@@ -9,9 +9,9 @@ import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
-import { TOWN_LANES } from "./town_lanes.js?v=20270324c"; // 아파트 단지·호텔·공원·남산 안 차 길
-import * as MAP_DATA from "./map_data.js?v=20270324c";
-import { RIVERS, RIVER_BANK_ABOVE, RIVER_BED_BELOW } from "./river_data.js?v=20270119a";
+import { TOWN_LANES } from "./town_lanes.js?v=20270334a"; // 아파트 단지·호텔·공원·남산 안 차 길
+import * as MAP_DATA from "./map_data.js?v=20270334a";
+import { RIVERS, RIVER_BANK_ABOVE, RIVER_BED_BELOW } from "./river_data.js?v=20270333a";
 import { CG_PIECES, CG_PATHS } from "./cheonggye_data.js?v=20270303d"; // 청계천 산책로·축대 위 보도·화단·길가 땅
 import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D, isElevatedRoad, roadOneway, hasBusway } from "./road_markings.js?v=20270308d";
 import { FENCE_TYPES, DEFAULT_FENCE_TYPE } from "./fence_types.js?v=20270119a";
@@ -31,8 +31,8 @@ import { createTrainSystem, TRAIN_MODEL_SCALE, metroBeyond } from "./trains.js?v
 import { buildMetroStation, buildMetroViaduct, metroConcrete, metroTunnelDepth, metroPortalSign, setMetroStationNight } from "./metro_station.js?v=20270317a";
 import { createMonorail } from "./monorail3d.js?v=20270135a"; // 🚝 대현산배수지공원 모노레일
 import { createRailCrossingSystem } from "./rail_crossings.js?v=20270308d";
-import { placeWalks } from "./glb_walks.js?v=20270314u";
-import { TOWN_HOLES, TOWN_BOXES, HANJIN_EDGE, hanjinWeight, hanjinGroundY, hanjinOuterY, hanjinInside, hanjinOutline, townEdgeHit, townFloorY, geumbukRegion } from "./hanjin_ground.js?v=20270324c"; // 행당한진타운·행당대림아파트 둘레 땅 높이
+import { placeWalks } from "./glb_walks.js?v=20270326a";
+import { TOWN_HOLES, TOWN_BOXES, HANJIN_EDGE, hanjinWeight, hanjinGroundY, hanjinOuterY, hanjinInside, hanjinOutline, townEdgeHit, townFloorY, underHill, geumbukRegion } from "./hanjin_ground.js?v=20270334a"; // 행당한진타운·행당대림아파트 둘레 땅 높이
 
 let bgHouseSystem = null;
 let cityFill = null; // 캐릭터 주변을 실제 성동구처럼 자동으로 채우는 시스템(city_fill.js)
@@ -8410,7 +8410,7 @@ function placeRoadsideProps(seg, segIndex) {
     const px = -dirZ, pz = dirX;
     const offset = roadW / 2 + STREETLIGHT_OFFSET_GAP;
     if (Math.hypot((x + px * offset * lightSide) / WORLD_SCALE + 69, (z + pz * offset * lightSide) / WORLD_SCALE + 323) < 10) continue; // 금북초 교문 진입로 입구 한가운데는 비운다
-    if (onRailwayAt(x + px * offset * lightSide, z + pz * offset * lightSide)) continue; // 건널목 위에는 세우지 않는다
+    if (onRailwayAt(x + px * offset * lightSide, z + pz * offset * lightSide) || underHill((x + px * offset * lightSide) / WORLD_SCALE, (z + pz * offset * lightSide) / WORLD_SCALE)) continue; // 건널목 위에는 세우지 않는다
     streetlightTransforms.push({ x: x + px * offset * lightSide, z: z + pz * offset * lightSide, yaw: Math.atan2(dirX, dirZ) });
   }
 }
@@ -14152,7 +14152,7 @@ function onPlaceModelReady(entry, gltf) {
       } else if (isCommBase) {
         conformParkHillsCommunityModel(entry, model);
       } else {
-        if (!isParkHillsBldg && !/place_(옥수역|용산역|용산선|청량리역|반얀트리|그랜드하얏트|신라호텔|국립극장|벽산평창|평창힐스|평창7교|평창문화로|크래스빌|형우럭스빌|종로써밋39|강동역앞|강동팰리스|힐탑프라자|경복궁|광화문광장블록)/.test(entry.place.model)) { // 옥수역·반얀트리·하얏트는 층마다 높이가 이미 맞춰져 있다
+        if (!isParkHillsBldg && !/place_(옥수역|용산역|용산선|청량리역|반얀트리|그랜드하얏트|신라호텔|국립극장|효창공원|효창운동장|백범김구기념관|신당파인힐|신라파인힐|신당KCC|난계로415번지|벽산평창|그랜드워커힐|비스타워커힐|워커힐|더글라스하우스|애스톤하우스|평창힐스|평창7교|평창문화로|크래스빌|형우럭스빌|종로써밋39|강동역앞|강동팰리스|힐탑프라자|경복궁|광화문광장블록)/.test(entry.place.model)) { // 옥수역·반얀트리·하얏트는 층마다 높이가 이미 맞춰져 있다
           conformModelToSlopedShapes(model, entry.group.position.y + model.position.y, entry.groundY);
         }
         if (entry.place.id === 201) {
@@ -19680,7 +19680,7 @@ function polyDirSmoothAt(pts, cum, s) {
 
 // 단지 안 차 길(town_lanes.js) — 입구에서 끝나는 길은 입구 토막(townGate)을 타고 바깥 큰길 마디까지 잇는다
 const TOWN_SPEED_FACTOR = 0.5;
-const QUIET_TOWNS = new Set(["eungbong", "shilla", "theater", "pyeongchang", "gangdong"]); // 막다른 길·주차장이라 차가 몰리지 않게 덜 들여보내는 곳
+const QUIET_TOWNS = new Set(["eungbong", "shilla", "theater", "pyeongchang", "gangdong", "hyochang"]); // 막다른 길·주차장이라 차가 몰리지 않게 덜 들여보내는 곳
 function townRoadSegs() {
   if (!TOWN_BOXES.length) return [];
   const gates = ROAD_SEGMENTS.filter((s) => s.townGate);
@@ -21192,6 +21192,8 @@ function updateCars(totalDt) {
       // 단지 안 좁은 길: 길 바로 옆 옹벽·화단 높이가 섞이지 않게 길 가운데선에서 잰다
       const ds = (hl / WORLD_SCALE) * car.dir, at = (sv) => { const q = polyPointAt(onRoad.pts, onRoad.cum, Math.max(0, Math.min(onRoad.L, sv))); return vehicleSurfaceY(q.x * WORLD_SCALE, q.z * WORLD_SCALE); };
       hF = at(car.s + ds); hB = at(car.s - ds);
+    } else if (onRoad && underHill(car.x / WORLD_SCALE, car.z / WORLD_SCALE)) {
+      hF = outerTerrainY(car.x + car.fx * hl, car.z + car.fz * hl); hB = outerTerrainY(car.x - car.fx * hl, car.z - car.fz * hl); // 금호터널 자리: 산 밑으로 지나간다
     } else if (car.mode === "turn" && car.turn && carRoads[car.seg] && carRoads[car.turn.next.seg] && (carRoads[car.seg].town || carRoads[car.seg].tunnel) && (carRoads[car.turn.next.seg].town || carRoads[car.turn.next.seg].tunnel)) {
       // 단지 안 갈림길을 돌 때: 모퉁이 화단·담 높이에 걸려 덜컹이지 않게 들어온 길과 나갈 길의 높이를 이어 준다
       const T = car.turn, yAt = (i, sv) => { const r = carRoads[i]; if (r.deck) return r.deck(sv); const q = polyPointAt(r.pts, r.cum, Math.max(0, Math.min(r.L, sv))); return vehicleSurfaceY(q.x * WORLD_SCALE, q.z * WORLD_SCALE); };
@@ -22706,6 +22708,7 @@ function buildBikePaths() {
 
   // 3) 공원(PARKS) 안쪽 둘레길 순환 루프
   for (const park of PARKS) {
+    if (park.noBike) continue; // 산비탈·건물이 많아 둥근 둘레길을 그을 수 없는 공원(불암산 힐링타운)
     if (park.pts && park.pts.length >= 3) {
       let cx = 0, cz = 0;
       park.pts.forEach(([x, z]) => { cx += x; cz += z; });

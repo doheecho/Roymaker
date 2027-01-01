@@ -1,5 +1,7 @@
 # 서울숲푸르지오 1·2차 + 달맞이근린공원 (동 31개·단지 땅 2개·단지 상가·공원·간판)
 
+> **주의(2027-01-02):** 이 폴더의 좌표는 옛 자리다. 게임 안 단지는 기준 지도(브이월드) 자리로 옮겼으니, 다시 돌리기 전에 [`tools/warp_geumho/README.md`](../warp_geumho/README.md)를 읽는다.
+
 - `px.py` 카카오 지도 px → raw, `layout.py` 길·블록·동 자리(DONG)·공원 산책로, `natural.json` = 만들기 전 지형
 - `ground.py` 단지 안 높이(1차 T1 상가 쪽에서 113동까지 약 20m 오름, 2차 동쪽 덱 PE·서쪽 덱 T2·공원 쪽 T3)와 옹벽·계단
 - `tower.py` 동 GLB, `build.py` 단지 땅·상가·공원·간판 GLB(`shop_slots.json` = 간판 자리), `btex.py` 무늬와 간판 글자
