@@ -499,17 +499,97 @@
       }
     }
   </script>
+  <script>
+    // ── 3D 모델(.glb) 영구 캐시 이중 보호 ──
+    // 1) 기존 브라우저의 구버전 sw.js(10분 HTTP 캐시)를 즉시 교체하도록 버전 쿼리 + updateViaCache:"none"으로 바로 등록
+    // 2) 첫 방문·구버전 SW 잔존·인앱 브라우저 등 SW가 아직 제어하지 못하는 순간에도
+    //    페이지 내부 fetch에서 같은 Cache Storage(roymaker-glb-v1)를 직접 읽고 저장한다.
+    (() => {
+      const GLB_CACHE_NAME = "roymaker-glb-v1";
+      const SW_VER = "20270303b";
+      window.__glbCacheInfo = { cacheName: GLB_CACHE_NAME, swVer: SW_VER, clientFallback: false };
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker
+          .register(`sw.js?v=${SW_VER}`, { updateViaCache: "none" })
+          .then((reg) => reg.update?.().catch(() => {}))
+          .catch(() => {});
+      }
+      if (!("caches" in window) || typeof window.fetch !== "function") return;
+      const origFetch = window.fetch.bind(window);
+      let cachePromise = null;
+      window.__resetGlbCacheHandle = () => { cachePromise = null; };
+      const openGlbCache = () => {
+        if (!cachePromise) {
+          cachePromise = caches.open(GLB_CACHE_NAME).catch(() => {
+            cachePromise = null;
+            return null;
+          });
+        }
+        return cachePromise;
+      };
+      const isNewSwActive = () => !!navigator.serviceWorker?.controller?.scriptURL?.includes(`v=${SW_VER}`);
+      const getGlbUrl = (input, init) => {
+        const method = (init?.method || (input instanceof Request ? input.method : "GET")).toUpperCase();
+        if (method !== "GET") return null;
+        try {
+          if (init?.headers) {
+            const h = new Headers(init.headers);
+            if (h.has("range")) return null;
+          } else if (input instanceof Request && input.headers.has("range")) {
+            return null;
+          }
+          const rawUrl = typeof input === "string" ? input : input instanceof URL ? input.href : input?.url;
+          if (!rawUrl) return null;
+          const u = new URL(rawUrl, location.href);
+          if (u.origin !== location.origin) return null;
+          return u.pathname.toLowerCase().endsWith(".glb") ? u : null;
+        } catch (_) {
+          return null;
+        }
+      };
+      const pruneOld = (cache, newUrl) =>
+        cache
+          .keys()
+          .then((keys) =>
+            Promise.all(
+              keys.map((req) => {
+                try {
+                  const u = new URL(req.url);
+                  if (u.pathname === newUrl.pathname && u.search !== newUrl.search) return cache.delete(req);
+                } catch (_) {}
+                return null;
+              })
+            )
+          )
+          .catch(() => {});
+
+      window.__glbCacheInfo.clientFallback = true;
+      window.fetch = async (input, init) => {
+        const glbUrl = getGlbUrl(input, init);
+        if (!glbUrl) return origFetch(input, init);
+        let cache = null;
+        try {
+          cache = await openGlbCache();
+          if (cache) {
+            const hit = await cache.match(glbUrl.href, { ignoreVary: true });
+            if (hit) return hit;
+          }
+        } catch (_) {}
+        const res = await origFetch(input, init);
+        if (cache && res && res.ok && res.status === 200 && !isNewSwActive()) {
+          try {
+            const clone = res.clone();
+            cache.put(glbUrl.href, clone).then(() => pruneOld(cache, glbUrl)).catch(() => {});
+          } catch (_) {}
+        }
+        return res;
+      };
+    })();
+  </script>
   <script type="module" src="neighborhood3d.js?v=20270303c"></script>
-  <script src="main.js?v=20270303b"></script>
+  <script src="main.js?v=20270303c"></script>
   <script src="collection.js?v=20270104a"></script>
   <script src="subway.js?v=20270303a"></script>
   <script src="monorail.js?v=20270133a"></script>
-  <script>
-    if ("serviceWorker" in navigator) {
-      window.addEventListener("load", () => {
-        navigator.serviceWorker.register("sw.js").then((reg) => reg.update?.().catch(() => {})).catch(() => {});
-      });
-    }
-  </script>
 </body>
 </html>

@@ -54,17 +54,17 @@ async function pruneOldGlbVersions(cache, newUrl) {
 
 async function handleGlbFetch(request, event) {
   try {
+    const url = new URL(request.url);
     const cache = await caches.open(GLB_CACHE_NAME);
-    const cached = await cache.match(request);
+    const cached = await cache.match(url.href, { ignoreVary: true });
     if (cached) return cached;
 
     const res = await fetch(request);
     if (res && res.ok && res.status === 200) {
       const clone = res.clone();
-      const url = new URL(request.url);
       event.waitUntil(
         cache
-          .put(request, clone)
+          .put(url.href, clone)
           .then(() => pruneOldGlbVersions(cache, url))
           .catch(() => {})
       );

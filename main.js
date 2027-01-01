@@ -8637,6 +8637,10 @@ function wireSettings() {
     let missingLen = 0;
     let persisted = false;
     let estUsage = null;
+    const swUrl = navigator.serviceWorker?.controller?.scriptURL || "";
+    const swVer = window.__glbCacheInfo?.swVer || "";
+    const swActive = !!(swVer && swUrl.includes(`v=${swVer}`));
+    const directActive = !!window.__glbCacheInfo?.clientFallback;
     try {
       if (navigator.storage?.persisted) persisted = await navigator.storage.persisted();
       if (navigator.storage?.estimate) {
@@ -8649,14 +8653,14 @@ function wireSettings() {
         count = keys.length;
         // Content-Length 헤더로 빠르게 합산(블롭을 메모리에 올리지 않아 700MB여도 즉시 계산)
         for (const req of keys) {
-          const res = await cache.match(req);
+          const res = await cache.match(req, { ignoreVary: true });
           const cl = Number(res?.headers?.get("content-length") || 0);
           if (cl > 0) totalBytes += cl;
           else missingLen++;
         }
       }
     } catch (_) {}
-    return { count, totalBytes, missingLen, persisted, estUsage, supported: "caches" in window };
+    return { count, totalBytes, missingLen, persisted, estUsage, swActive, directActive, supported: "caches" in window };
   };
 
   const renderGlbCacheSettings = async (notice = "") => {
@@ -8678,9 +8682,12 @@ function wireSettings() {
     const persistTxt = st.persisted
       ? "🔒 영구 보관 켜짐 (브라우저가 임의로 지우지 않음)"
       : "📦 자동 보관 중 (아이폰은 '홈 화면에 추가' 시 오래 유지)";
+    const engineTxt = st.swActive
+      ? "⚡ 서비스워커 + 직접 캐시 활성"
+      : (st.directActive ? "⚡ 직접 캐시 동작 중 (다음 접속부터 서비스워커 자동 전환)" : "ℹ️ 브라우저 캐시 대기 중");
     box.innerHTML = st.supported
-      ? `<div class="settings-volume-head"><span>저장된 3D 모델</span><span class="settings-volume-val">${st.count}개 · ${sizeTxt}</span></div><p class="settings-desc" style="margin:6px 0 0">${persistTxt}</p>`
-      : `<p class="settings-desc" style="margin:0">이 브라우저는 전용 캐시 저장소를 지원하지 않아요.</p>`;
+      ? `<div class="settings-volume-head"><span>저장된 3D 모델</span><span class="settings-volume-val">${st.count}개 · ${sizeTxt}</span></div><p class="settings-desc" style="margin:6px 0 0">${persistTxt}<br>${engineTxt}</p>`
+      : `<p class="settings-desc" style="margin:0">이 환경에서는 전용 캐시 저장소를 쓸 수 없어요. (HTTPS 주소나 일반 브라우저 탭에서 열면 자동 저장돼요)</p>`;
     bodyEl.appendChild(box);
 
     if (notice) {
@@ -8714,7 +8721,10 @@ function wireSettings() {
       clearBtn.disabled = st.count === 0;
       clearBtn.textContent = st.count > 0 ? `🗑️ 저장된 GLB 캐시 비우기 (${st.count}개)` : "🗑️ 비울 캐시가 없어요";
       clearBtn.addEventListener("click", async () => {
-        try { await caches.delete(GLB_CACHE_NAME); } catch (_) {}
+        try {
+          await caches.delete(GLB_CACHE_NAME);
+          window.__resetGlbCacheHandle?.();
+        } catch (_) {}
         renderGlbCacheSettings("✅ 저장된 3D 모델 캐시를 모두 비웠어요. 필요할 때 다시 내려받습니다.");
       });
       bodyEl.appendChild(clearBtn);
