@@ -3503,6 +3503,14 @@
   "width": 45.25,
   "depth": 33.333
  },
+ "models/place_동북선공사장가림막.glb": {
+  "file": "img/skyview/place_동북선공사장가림막.webp",
+  "hash": "3d1e6e57fc",
+  "minX": -67.033,
+  "minZ": -63.995,
+  "width": 138.387,
+  "depth": 195.012
+ },
  "models/place_동현아.glb": {
   "file": "img/skyview/place_동현아.webp",
   "hash": "dd94e3aaa1",
@@ -4014,6 +4022,62 @@
   "minZ": -459.43,
   "width": 640.583,
   "depth": 578.026
+ },
+ "models/place_불암산나비정원.glb": {
+  "file": "img/skyview/place_불암산나비정원.webp",
+  "hash": "2bb802f403",
+  "minX": -21.193,
+  "minZ": -22.194,
+  "width": 49.083,
+  "depth": 48
+ },
+ "models/place_불암산산림치유센터.glb": {
+  "file": "img/skyview/place_불암산산림치유센터.webp",
+  "hash": "ded66d984c",
+  "minX": -32.316,
+  "minZ": -23.892,
+  "width": 62.5,
+  "depth": 48.417
+ },
+ "models/place_불암산아트포레갤러리.glb": {
+  "file": "img/skyview/place_불암산아트포레갤러리.webp",
+  "hash": "87704b8223",
+  "minX": -19.645,
+  "minZ": -10.664,
+  "width": 30.583,
+  "depth": 23.167
+ },
+ "models/place_불암산유아숲체험장.glb": {
+  "file": "img/skyview/place_불암산유아숲체험장.webp",
+  "hash": "9482b36d48",
+  "minX": -33.434,
+  "minZ": -36.398,
+  "width": 84.216,
+  "depth": 62.065
+ },
+ "models/place_불암산카페포레스트.glb": {
+  "file": "img/skyview/place_불암산카페포레스트.webp",
+  "hash": "b33d129c2d",
+  "minX": -16.039,
+  "minZ": -22.182,
+  "width": 69.095,
+  "depth": 34.728
+ },
+ "models/place_불암산피크닉장.glb": {
+  "file": "img/skyview/place_불암산피크닉장.webp",
+  "hash": "0c5ea3e22b",
+  "minX": -62.479,
+  "minZ": -18.41,
+  "width": 93.364,
+  "depth": 39.874
+ },
+ "models/place_불암산힐링타운.glb": {
+  "file": "img/skyview/place_불암산힐링타운.webp",
+  "hash": "173e7ef2a2",
+  "minX": -198.18,
+  "minZ": -191.688,
+  "width": 466.802,
+  "depth": 402.981
  },
  "models/place_블루라군.glb": {
   "file": "img/skyview/place_블루라군.webp",
