@@ -13,7 +13,7 @@ def slab(m, g, y0, H, roof='hsroof', cap='#8f8f8d'):       # 기운 지붕 벽�
 def winb(w, s, y, b, h, o=.0, fr='#2c3034', gl='#56697a', n=2, d=.06):      # 창: 창틀 + 유리 짝
     w.box('paint', s, s + b, o, o + d, y, y + h, fr, 'frltb'); k = b / n; [w.face('paint', s + k * i + .05, s + k * (i + 1) - .03, o + d + .01, y + .06, y + h - .06, None, gl if i % 2 else mulc(gl, .8)) for i in range(n)]
 def hedge(P, h=1.0, r=.55, every=1.3):
-    L = LineString(P); [blob(X(p.x), YG(p.x, p.y) + h * .45, Z(p.y), r * 1.15, h * .6, r * 1.15, R0.choice(['#5f8a3c', '#6d9a43', '#4f7a38', '#7aa64c'])) for p in (L.interpolate(t) for t in np.arange(0, L.length, every * S))]
+    L = LineString(P); [blob(X(p.x), YG(p.x, p.y) + h * .45, Z(p.y), r * 1.15, h * .6, r * 1.15, R0.choice(['#5f8a3c', '#6d9a43', '#4f7a38', '#7aa64c'])) for p in (L.interpolate(t) for t in np.arange(0, L.length, every * S)) if RK2.line.distance(Point(F1((p.x, p.y)))) > 17.5 and RH.line.distance(Point(F1((p.x, p.y)))) > 7]      # 차도·보도 안쪽에는 심지 않는다
 def centre(g): c = g.centroid; return (c.x, c.y)
 def civic():
     # ── 독서당인문아카데미센터: 오른쪽으로 들리는 지붕선, 떠 있는 2층 상자, 파란 유리 띠 ──
@@ -43,8 +43,10 @@ def civic():
     for w in sides(g): [winb(w, w.L * f - .75, y + h, 1.5, 1.35, 0, '#4a4f52', '#4f6068') for h in (4.2, 7.2) for f in ((.5,) if w.L < 9 else (.27, .73))]; [w.box('paint', 0, w.L, 0, .05, y + h, y + h + .06, '#978d7a', 'f') for h in (3.3, 6.5)]
     w = side(g, -1, .2); w.box('paint', w.L * .2, w.L * .7, 0, .06, y, y + 2.6, '#6f6a60', 'f'); g = PUB['pumpg']; walls('conc', g, y - .5, y + 4.6); top('groof', g, y + 4.6); fence(along(LineString(list(g.buffer(-.4).exterior.coords)), 5), 'prail', 1, None, [(y + 4.6) * S] * 99)
     for w in sides(g): w.L > 12 and [winb(w, s, y + 1.5, 1.8, 1.4, 0, '#55595c', '#4a565c') for s in np.arange(2, w.L - 3, 5)]
-    g = PUB['pumps']; walls('bri', g, y - .5, y + 3.2); top('blroof', g, y + 3.2); w = side(g, -1, .2); winb(w, w.L * .3, y + 1.1, 1.6, 1.2); P = along(LineString([(66, 1600), (60, 1618), (58, 1634), (66, 1646), (84, 1644), (118, 1632)]), 4)
+    _rd = unary_union([r.buf(1) for r in SURF + RAMPS + [RM, RU]])      # 길 위로는 울타리를 치지 않는다
+    P = along(LineString([(66, 1600), (60, 1618), (58, 1634), (66, 1646), (84, 1644), (118, 1632)]), 4)
     for p, q in zip(P, P[1:]):
+        if _rd.intersects(LineString([F1(p), F1(q)])): continue
         for s_, t_ in ((p, q), (q, p)): w = Wall(s_, t_); ya = min(YG(*s_), YG(*t_)); w.face('gal', 0, w.L, .04, ya - .2, ya + 2.0)
         v = V3(p, YG(*p)); box3('paint', Fr(p[0], p[1]), -.07, .07, -.07, .07, v[1] - .2, v[1] + 2.1, '#3a302c', 'nsewt')
     piece('pump', 'GeumhoPump', centre(PUB['pumpg']), PH_['pumpg'])

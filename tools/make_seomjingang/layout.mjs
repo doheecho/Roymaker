@@ -20,4 +20,4 @@ export function pad() { // 길·보도·주차장을 한 높이로. 양 끝 40m�
 }
 export const emptyZone = () => [[-46, 13], [36, 13], [36, -22], [-46, -22]].map(([x, z]) => raw(x, z).map((v) => +v.toFixed(1)));
 export const STALL = 52; // 주차칸 기울기: 차 앞이 건물 쪽 왼편
-export const CARS = [["k3", 3.1, 4.45, STALL, "#b4b9bd"], ["gv80", 10.4, 4.6, STALL, "#ffffff"], ["santafe", -25, 6.4, STALL, "#ffffff"]]; // 모델, x, z, 방향, 색
+export const CARS = [["k3", -4.5, 4.5, STALL, "#b4b9bd"], ["gv80", 10.4, 4.6, STALL, "#ffffff"], ["santafe", -25.16, 6.6, STALL, "#ffffff"]]; // 모델, x, z, 방향, 색

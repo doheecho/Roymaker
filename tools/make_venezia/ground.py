@@ -19,10 +19,14 @@ def PH(x, z):                                            # 상가 둘레 광장:
     o = OUT(x, z); d = shapely.distance(_e, PT(x, z)); return o + (np.minimum(o, FL) - o) * sm((d - 1) / 14)
 sx = lambda px, py=985: LOW.project(Point(D(px, py)))
 def lowpart(a, b, d): return substring(LOW, a, b).buffer(d, cap_style=2, join_style=1)
-S0R, S1R, RDP, GUT = sx(735, 957), sx(1800), 6.5, .9     # 데크 밑이 뚫린 구간, 그 깊이, 길가 도랑
+S0R, S1R, RDP, GUT = sx(735, 957), sx(1800), 11.5, .9     # 데크 밑이 뚫린 구간, 그 깊이, 길가 도랑
 FACE = LW + GUT                                          # 길 가운데에서 데크 앞면까지
 RECESS = lowpart(S0R, S1R, FACE + RDP).intersection(SOUTH).intersection(MAIN).difference(R_U.buf(.6))
-add('pass', PASS, FL, 'tile'); add('bld', POD, FL, 'conc')
+ARC = lowoff(LW + WK_ + 9.2).intersection(NORTH).intersection(POD).intersection(G_((470, 800), (716, 800), (716, 1200), (470, 1200)))      # 101~102동 사이: 1층이 안으로 물러난 회랑
+_ga, _gb = np.array(D(*GATE_A[0])), np.array(D(*GATE_A[1])); _gu = (_gb - _ga) / np.hypot(*(_gb - _ga)); _gn = np.array((-_gu[1], _gu[0])); _gc = (_ga + _gb) / 2      # _gn = 안쪽
+VAULT = Polygon([_gc + _gu * 4.6 * S - _gn * 2, _gc + _gu * 4.6 * S + _gn * 6.0 * S, _gc - _gu * 4.6 * S + _gn * 6.0 * S, _gc - _gu * 4.6 * S - _gn * 2]).intersection(POD)      # 정문 아치 안(6m 깊이)
+HOLL = G_((636, 620), (694, 620), (694, 700), (636, 720)).intersection(POD).intersection(POD.exterior.buffer(6.5 * S))      # 회색 금속판 밑 필로티
+add('pass', PASS, FL, 'tile'); add('pass', ARC, FL, 'tile'); add('pass', VAULT, FL, 'gran'); add('pass', HOLL, FL, 'tile'); add('bld', POD, FL, 'conc')
 add('low', lowoff(LW).intersection(MAIN), LH, 'asphalt'); add('lwalk', lowoff(LW + WK_ + .6).intersection(NORTH).intersection(MAIN), lambda x, z: np.maximum(LH(x, z) + .25, 0 * x - 99), 'paver')
 add('recess', RECESS, LH, 'asphalt'); add('gut', lowoff(FACE).intersection(SOUTH).intersection(MAIN), LH, 'conc')
 _dk = MAIN.intersection(SOUTH)
@@ -33,7 +37,7 @@ add('bed', G_((1390, 1085), (1480, 1085), (1400, 1190), (1340, 1190)).intersecti
 add('bed', G_((300, 1000), (620, 1000), (640, 1050), (560, 1100), (500, 1130), (440, 1110)).intersection(_dk.buffer(-1.4)).difference(lowoff(FACE + 2)), lambda x, z: DH(x, z) + .3, 'grass')
 add('deck', _dk.intersection(G_((240, 900), (2108, 900), (2108, 1300), (240, 1300))), DH, 'gran')
 # ── 북쪽 광장 ── 정문 앞 둥근 바닥, 길가 화단
-PLZ = Point(D(1118, 462)); add('plaza2', PLZ.buffer(12.2).difference(PLZ.buffer(10.2)).intersection(MAIN), PH, 'granp'); add('plaza2', PLZ.buffer(4.2), PH, 'granp'); PL2 = Point(D(1640, 440)); add('bed', PL2.buffer(6), lambda x, z: PH(x, z) + .7, 'grass')
+PLZ = Point(D(1118, 462)); [add('plaza2', PLZ.buffer(r1).difference(PLZ.buffer(r0)).intersection(MAIN).difference(POD.buffer(.2)), PH, m) for r0, r1, m in ((15.5, 17.6, 'grand'), (9.8, 11.2, 'grand'))]; [add('plaza2', G_((x, 380), (x + 44, 380), (x + 44, 560), (x, 560)).intersection(MAIN).difference(POD.buffer(.2)).difference(PLZ.buffer(17.7)), PH, 'chk') for x in (985, 1215)]; PL2 = Point(D(1640, 440)); add('bed', PL2.buffer(6), lambda x, z: PH(x, z) + .7, 'grass')
 BEDS = []
 _edge = LineString(D_((330, 745), (420, 683), (520, 620), (640, 556), (760, 506), (880, 470), (1000, 447), (1060, 440), (1200, 428), (1330, 420), (1480, 416), (1560, 418), (1720, 436), (1860, 466), (1990, 510), (2070, 580)))
 for a, b in ((6, 44), (54, 92), (104, 142), (154, 190), (238, 268), (278, 312), (322, 342), (372, 404), (414, 452)):

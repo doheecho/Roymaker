@@ -3,7 +3,7 @@ import gzip
 from ground import *
 from shapely.ops import unary_union
 from scipy.ndimage import minimum_filter
-ID0 = 3960; TAG = '// [서울역앞]'; VER = '20270313b'
+ID0 = 3960; TAG = '// [서울역앞]'; VER = '20270316a'
 def cm(A): D_ = np.round(A * 100).astype(np.int32); D_ = np.hstack([D_[:, :1], np.diff(D_, axis=1)]); return base64.b64encode(gzip.compress(D_.astype('<i2').tobytes(), 9, mtime=0)).decode()
 bits = lambda B: base64.b64encode(gzip.compress(np.packbits(B.astype(np.uint8).ravel()).tobytes(), 9, mtime=0)).decode()
 bx = SITE.bounds; Q_ = 1.4; T0, S0, Tn, Sn = floor(X(bx[0])) - 2, floor(Z(bx[1])) - 2, ceil(X(bx[2])) + 2, ceil(Z(bx[3])) + 2; C2, R2 = int((Tn - T0) / Q_) + 1, int((Sn - S0) / Q_) + 1
