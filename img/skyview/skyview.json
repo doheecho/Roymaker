@@ -2193,23 +2193,23 @@
  },
  "models/place_국립극장.glb": {
   "file": "img/skyview/place_국립극장.webp",
-  "hash": "a40fa2d237",
-  "minX": -153.077,
+  "hash": "8b34e1790c",
+  "minX": -153.63,
   "minZ": -158.974,
-  "width": 198.184,
+  "width": 198.888,
   "depth": 270.347
  },
  "models/place_국립극장간판.glb": {
   "file": "img/skyview/place_국립극장간판.webp",
-  "hash": "c98f643561",
-  "minX": -38.376,
-  "minZ": -119.128,
-  "width": 203.321,
-  "depth": 250.643
+  "hash": "1c3bfa54c4",
+  "minX": -75.685,
+  "minZ": -117.794,
+  "width": 240.868,
+  "depth": 249.308
  },
  "models/place_국립극장단지.glb": {
   "file": "img/skyview/place_국립극장단지.webp",
-  "hash": "3fea4d9954",
+  "hash": "bd96476c25",
   "minX": -194.746,
   "minZ": -203.843,
   "width": 417.023,
