@@ -2223,6 +2223,54 @@
   "width": 410.261,
   "depth": 347.226
  },
+ "models/place_국립중앙박물관.glb": {
+  "file": "img/skyview/place_국립중앙박물관.webp",
+  "hash": "271c8185c5",
+  "minX": -154.561,
+  "minZ": -214.402,
+  "width": 426.431,
+  "depth": 164.354
+ },
+ "models/place_국립중앙박물관_간판.glb": {
+  "file": "img/skyview/place_국립중앙박물관_간판.webp",
+  "hash": "95b8756f73",
+  "minX": -163.122,
+  "minZ": -153.139,
+  "width": 242.748,
+  "depth": 345.882
+ },
+ "models/place_국립중앙박물관_땅.glb": {
+  "file": "img/skyview/place_국립중앙박물관_땅.webp",
+  "hash": "10ff658d86",
+  "minX": -273.916,
+  "minZ": -259.204,
+  "width": 587.767,
+  "depth": 555.623
+ },
+ "models/place_국립중앙박물관_숲.glb": {
+  "file": "img/skyview/place_국립중앙박물관_숲.webp",
+  "hash": "e13b118814",
+  "minX": -268.076,
+  "minZ": -259.717,
+  "width": 580.657,
+  "depth": 551.926
+ },
+ "models/place_국립중앙박물관_야외.glb": {
+  "file": "img/skyview/place_국립중앙박물관_야외.webp",
+  "hash": "5e5478021c",
+  "minX": -188.12,
+  "minZ": -213.116,
+  "width": 433.707,
+  "depth": 407.73
+ },
+ "models/place_국립한글박물관.glb": {
+  "file": "img/skyview/place_국립한글박물관.webp",
+  "hash": "f8dc1f75c9",
+  "minX": 72.042,
+  "minZ": 148.268,
+  "width": 67.321,
+  "depth": 100.198
+ },
  "models/place_국립현대미술관.glb": {
   "file": "img/skyview/place_국립현대미술관.webp",
   "hash": "f148b404d1",
@@ -2238,6 +2286,14 @@
   "minZ": -70.2,
   "width": 117.69,
   "depth": 139.7
+ },
+ "models/place_그랜드워커힐.glb": {
+  "file": "img/skyview/place_그랜드워커힐.webp",
+  "hash": "34059d0552",
+  "minX": -32.32,
+  "minZ": -81.309,
+  "width": 149.269,
+  "depth": 186.404
  },
  "models/place_그랜드하얏트서울.glb": {
   "file": "img/skyview/place_그랜드하얏트서울.webp",
@@ -3423,6 +3479,14 @@
   "width": 32.583,
   "depth": 58
  },
+ "models/place_더글라스하우스.glb": {
+  "file": "img/skyview/place_더글라스하우스.webp",
+  "hash": "cf51a9f704",
+  "minX": -54.616,
+  "minZ": -44.594,
+  "width": 99.363,
+  "depth": 70.899
+ },
  "models/place_도선고등학교.glb": {
   "file": "img/skyview/place_도선고등학교.webp",
   "hash": "a8b221391c",
@@ -4166,6 +4230,14 @@
   "minZ": -15.458,
   "width": 40.917,
   "depth": 34.25
+ },
+ "models/place_비스타워커힐.glb": {
+  "file": "img/skyview/place_비스타워커힐.webp",
+  "hash": "e692e529c3",
+  "minX": -19.233,
+  "minZ": -54.628,
+  "width": 66.903,
+  "depth": 97.313
  },
  "models/place_산마을돈타운.glb": {
   "file": "img/skyview/place_산마을돈타운.webp",
@@ -6359,6 +6431,14 @@
   "width": 23.083,
   "depth": 23.25
  },
+ "models/place_애스톤하우스.glb": {
+  "file": "img/skyview/place_애스톤하우스.webp",
+  "hash": "5c0c5177f1",
+  "minX": -29.198,
+  "minZ": -28.91,
+  "width": 65.225,
+  "depth": 86.367
+ },
  "models/place_영자네곱창.glb": {
   "file": "img/skyview/place_영자네곱창.webp",
   "hash": "c89709f556",
@@ -6790,6 +6870,102 @@
   "minZ": -35.11,
   "width": 15.167,
   "depth": 15
+ },
+ "models/place_워커힐간판.glb": {
+  "file": "img/skyview/place_워커힐간판.webp",
+  "hash": "314a08f201",
+  "minX": -155.52,
+  "minZ": -576.494,
+  "width": 377.246,
+  "depth": 789.441
+ },
+ "models/place_워커힐강변시설.glb": {
+  "file": "img/skyview/place_워커힐강변시설.webp",
+  "hash": "f1f384e17f",
+  "minX": -54.114,
+  "minZ": -118.701,
+  "width": 84.593,
+  "depth": 188.859
+ },
+ "models/place_워커힐골프클럽.glb": {
+  "file": "img/skyview/place_워커힐골프클럽.webp",
+  "hash": "443c21b3b3",
+  "minX": -77.564,
+  "minZ": -58.462,
+  "width": 151.41,
+  "depth": 128.146
+ },
+ "models/place_워커힐리버파크.glb": {
+  "file": "img/skyview/place_워커힐리버파크.webp",
+  "hash": "901d1636ef",
+  "minX": -22.998,
+  "minZ": -34.379,
+  "width": 53.403,
+  "depth": 68.815
+ },
+ "models/place_워커힐명월관.glb": {
+  "file": "img/skyview/place_워커힐명월관.webp",
+  "hash": "1c745118ec",
+  "minX": -31.373,
+  "minZ": -24.14,
+  "width": 54.25,
+  "depth": 47.667
+ },
+ "models/place_워커힐빌라.glb": {
+  "file": "img/skyview/place_워커힐빌라.webp",
+  "hash": "4c97b1e61c",
+  "minX": -91.03,
+  "minZ": -40.421,
+  "width": 158.894,
+  "depth": 158.274
+ },
+ "models/place_워커힐아카디아.glb": {
+  "file": "img/skyview/place_워커힐아카디아.webp",
+  "hash": "175bdcd294",
+  "minX": -29.634,
+  "minZ": -29.72,
+  "width": 65.091,
+  "depth": 55.514
+ },
+ "models/place_워커힐옹벽.glb": {
+  "file": "img/skyview/place_워커힐옹벽.webp",
+  "hash": "b06a53284b",
+  "minX": -349.122,
+  "minZ": -598.053,
+  "width": 585.772,
+  "depth": 1001.944
+ },
+ "models/place_워커힐주차타워.glb": {
+  "file": "img/skyview/place_워커힐주차타워.webp",
+  "hash": "8354a103bc",
+  "minX": -37.536,
+  "minZ": -38.367,
+  "width": 62.064,
+  "depth": 66.565
+ },
+ "models/place_워커힐테니스파크.glb": {
+  "file": "img/skyview/place_워커힐테니스파크.webp",
+  "hash": "690e879ddd",
+  "minX": -90.128,
+  "minZ": -116.374,
+  "width": 181.228,
+  "depth": 189.107
+ },
+ "models/place_워커힐포레스트파크.glb": {
+  "file": "img/skyview/place_워커힐포레스트파크.webp",
+  "hash": "7532ccc3ba",
+  "minX": -135.399,
+  "minZ": -48.819,
+  "width": 210.544,
+  "depth": 83.614
+ },
+ "models/place_워커힐피자힐.glb": {
+  "file": "img/skyview/place_워커힐피자힐.webp",
+  "hash": "306d4e09d1",
+  "minX": -15.319,
+  "minZ": -16.506,
+  "width": 29.417,
+  "depth": 35.917
  },
  "models/place_응봉근린공원.glb": {
   "file": "img/skyview/place_응봉근린공원.webp",
