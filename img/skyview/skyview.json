@@ -2665,7 +2665,7 @@
  },
  "models/place_금호로서쪽주택.glb": {
   "file": "img/skyview/place_금호로서쪽주택.webp",
-  "hash": "c1885e7f68",
+  "hash": "e46d9ef6e3",
   "minX": -165.925,
   "minZ": -95.515,
   "width": 103.547,
@@ -2815,6 +2815,14 @@
   "width": 345.153,
   "depth": 677.947
  },
+ "models/place_금호빗물펌프장.glb": {
+  "file": "img/skyview/place_금호빗물펌프장.webp",
+  "hash": "820a6f23d5",
+  "minX": -35.613,
+  "minZ": -23.16,
+  "width": 49.917,
+  "depth": 43.5
+ },
  "models/place_금호산길동쪽블록.glb": {
   "file": "img/skyview/place_금호산길동쪽블록.webp",
   "hash": "29fe3eb37f",
@@ -2903,13 +2911,13 @@
   "width": 263.811,
   "depth": 267.292
  },
- "models/place_금호스포츠센터일대.glb": {
-  "file": "img/skyview/place_금호스포츠센터일대.webp",
-  "hash": "5ae45a3e80",
-  "minX": -148.388,
-  "minZ": -115.935,
-  "width": 278.861,
-  "depth": 287.845
+ "models/place_금호스포츠센터.glb": {
+  "file": "img/skyview/place_금호스포츠센터.webp",
+  "hash": "c33ce2edbe",
+  "minX": -38.817,
+  "minZ": -53.92,
+  "width": 65.184,
+  "depth": 87.063
  },
  "models/place_금호신당래미안101.glb": {
   "file": "img/skyview/place_금호신당래미안101.webp",
@@ -3006,6 +3014,14 @@
   "minZ": -20.967,
   "width": 51.083,
   "depth": 61.833
+ },
+ "models/place_금호제일감리교회.glb": {
+  "file": "img/skyview/place_금호제일감리교회.webp",
+  "hash": "6c58241ac4",
+  "minX": -19.047,
+  "minZ": -40.687,
+  "width": 39.5,
+  "depth": 53.75
  },
  "models/place_금호중앙교회.glb": {
   "file": "img/skyview/place_금호중앙교회.webp",
@@ -3326,6 +3342,22 @@
   "minZ": -108.696,
   "width": 118.112,
   "depth": 275.714
+ },
+ "models/place_독서당로모퉁이.glb": {
+  "file": "img/skyview/place_독서당로모퉁이.webp",
+  "hash": "ea874b9395",
+  "minX": -19.915,
+  "minZ": -13.453,
+  "width": 34.083,
+  "depth": 30.25
+ },
+ "models/place_독서당인문아카데미.glb": {
+  "file": "img/skyview/place_독서당인문아카데미.webp",
+  "hash": "ac445f4d2e",
+  "minX": -19.995,
+  "minZ": -23.038,
+  "width": 37.25,
+  "depth": 43.583
  },
  "models/place_동대문_간판.glb": {
   "file": "img/skyview/place_동대문_간판.webp",
@@ -3758,6 +3790,14 @@
   "minZ": -138.958,
   "width": 318.426,
   "depth": 310.548
+ },
+ "models/place_리버마이다스빌.glb": {
+  "file": "img/skyview/place_리버마이다스빌.webp",
+  "hash": "4b61fb9564",
+  "minX": -23.227,
+  "minZ": -11.549,
+  "width": 49.333,
+  "depth": 35
  },
  "models/place_마라순코우.glb": {
   "file": "img/skyview/place_마라순코우.webp",
@@ -4262,6 +4302,14 @@
   "minZ": -11.217,
   "width": 38.833,
   "depth": 21.417
+ },
+ "models/place_성동구보훈회관.glb": {
+  "file": "img/skyview/place_성동구보훈회관.webp",
+  "hash": "6ec259d18b",
+  "minX": -11.163,
+  "minZ": -8.71,
+  "width": 22.5,
+  "depth": 18.083
  },
  "models/place_성동구청.glb": {
   "file": "img/skyview/place_성동구청.webp",
@@ -5929,7 +5977,7 @@
  },
  "models/place_응봉산.glb": {
   "file": "img/skyview/place_응봉산.webp",
-  "hash": "d188508b24",
+  "hash": "6efbe7f659",
   "minX": -303.71,
   "minZ": -190.648,
   "width": 603.53,
@@ -7655,29 +7703,173 @@
   "width": 130.678,
   "depth": 196.785
  },
- "models/place_힐스테이트서울숲리버.glb": {
-  "file": "img/skyview/place_힐스테이트서울숲리버.webp",
-  "hash": "a051a48ca8",
-  "minX": -62.997,
-  "minZ": -99.096,
-  "width": 218.271,
-  "depth": 208.892
+ "models/place_힐스테이트서울숲리버101동.glb": {
+  "file": "img/skyview/place_힐스테이트서울숲리버101동.webp",
+  "hash": "c3fc48fd3a",
+  "minX": -18.155,
+  "minZ": -14.813,
+  "width": 36.25,
+  "depth": 29.75
+ },
+ "models/place_힐스테이트서울숲리버102동.glb": {
+  "file": "img/skyview/place_힐스테이트서울숲리버102동.webp",
+  "hash": "325ae9801f",
+  "minX": -20.245,
+  "minZ": -15.614,
+  "width": 40.417,
+  "depth": 31.25
+ },
+ "models/place_힐스테이트서울숲리버103동.glb": {
+  "file": "img/skyview/place_힐스테이트서울숲리버103동.webp",
+  "hash": "7037911d27",
+  "minX": -32.647,
+  "minZ": -20.745,
+  "width": 55.667,
+  "depth": 40.667
+ },
+ "models/place_힐스테이트서울숲리버103동주차장.glb": {
+  "file": "img/skyview/place_힐스테이트서울숲리버103동주차장.webp",
+  "hash": "37c2e4da15",
+  "minX": -30.322,
+  "minZ": -17.558,
+  "width": 74.556,
+  "depth": 23.493
+ },
+ "models/place_힐스테이트서울숲리버104동.glb": {
+  "file": "img/skyview/place_힐스테이트서울숲리버104동.webp",
+  "hash": "984ab83658",
+  "minX": -14.827,
+  "minZ": -25.484,
+  "width": 29.75,
+  "depth": 44.833
+ },
+ "models/place_힐스테이트서울숲리버105동.glb": {
+  "file": "img/skyview/place_힐스테이트서울숲리버105동.webp",
+  "hash": "17ade4313e",
+  "minX": -14.441,
+  "minZ": -24.461,
+  "width": 28.917,
+  "depth": 43
+ },
+ "models/place_힐스테이트서울숲리버106동.glb": {
+  "file": "img/skyview/place_힐스테이트서울숲리버106동.webp",
+  "hash": "c91df56a05",
+  "minX": -11.75,
+  "minZ": -12.192,
+  "width": 23.583,
+  "depth": 22.417
+ },
+ "models/place_힐스테이트서울숲리버107동.glb": {
+  "file": "img/skyview/place_힐스테이트서울숲리버107동.webp",
+  "hash": "66f282127a",
+  "minX": -11.504,
+  "minZ": -12.163,
+  "width": 23.083,
+  "depth": 22
+ },
+ "models/place_힐스테이트서울숲리버108동.glb": {
+  "file": "img/skyview/place_힐스테이트서울숲리버108동.webp",
+  "hash": "f82e454b4f",
+  "minX": -14.828,
+  "minZ": -23.787,
+  "width": 29.917,
+  "depth": 41.25
+ },
+ "models/place_힐스테이트서울숲리버109동.glb": {
+  "file": "img/skyview/place_힐스테이트서울숲리버109동.webp",
+  "hash": "9af900f63d",
+  "minX": -13.356,
+  "minZ": -9.932,
+  "width": 26.833,
+  "depth": 18.833
+ },
+ "models/place_힐스테이트서울숲리버110동.glb": {
+  "file": "img/skyview/place_힐스테이트서울숲리버110동.webp",
+  "hash": "4c2ec38fe8",
+  "minX": -11.464,
+  "minZ": -12.736,
+  "width": 23,
+  "depth": 22.75
+ },
+ "models/place_힐스테이트서울숲리버111동.glb": {
+  "file": "img/skyview/place_힐스테이트서울숲리버111동.webp",
+  "hash": "1030c5a36e",
+  "minX": -24.31,
+  "minZ": -25.941,
+  "width": 43.583,
+  "depth": 47.5
+ },
+ "models/place_힐스테이트서울숲리버112동.glb": {
+  "file": "img/skyview/place_힐스테이트서울숲리버112동.webp",
+  "hash": "1250555dbf",
+  "minX": -18.546,
+  "minZ": -15.728,
+  "width": 35.667,
+  "depth": 31.75
+ },
+ "models/place_힐스테이트서울숲리버113동.glb": {
+  "file": "img/skyview/place_힐스테이트서울숲리버113동.webp",
+  "hash": "65ac8a6a11",
+  "minX": -15.142,
+  "minZ": -22.111,
+  "width": 31.5,
+  "depth": 47.417
+ },
+ "models/place_힐스테이트서울숲리버114동.glb": {
+  "file": "img/skyview/place_힐스테이트서울숲리버114동.webp",
+  "hash": "13534e89d1",
+  "minX": -12.68,
+  "minZ": -18.577,
+  "width": 25.5,
+  "depth": 37.333
+ },
+ "models/place_힐스테이트서울숲리버115동.glb": {
+  "file": "img/skyview/place_힐스테이트서울숲리버115동.webp",
+  "hash": "83434f296a",
+  "minX": -18.356,
+  "minZ": -18.773,
+  "width": 33.333,
+  "depth": 33.75
  },
  "models/place_힐스테이트서울숲리버간판.glb": {
   "file": "img/skyview/place_힐스테이트서울숲리버간판.webp",
-  "hash": "03f658778d",
-  "minX": -147.072,
-  "minZ": -113.246,
-  "width": 275.801,
-  "depth": 225.884
+  "hash": "372aaff934",
+  "minX": -147.144,
+  "minZ": -113.353,
+  "width": 276.472,
+  "depth": 229.314
  },
  "models/place_힐스테이트서울숲리버단지.glb": {
   "file": "img/skyview/place_힐스테이트서울숲리버단지.webp",
-  "hash": "0803b49a99",
+  "hash": "96bc56838e",
   "minX": -148.24,
   "minZ": -119.717,
   "width": 312.685,
   "depth": 295.992
+ },
+ "models/place_힐스테이트서울숲리버상가.glb": {
+  "file": "img/skyview/place_힐스테이트서울숲리버상가.webp",
+  "hash": "490866cfbc",
+  "minX": -18.09,
+  "minZ": -46.968,
+  "width": 62.855,
+  "depth": 110.716
+ },
+ "models/place_힐스테이트서울숲리버시계탑.glb": {
+  "file": "img/skyview/place_힐스테이트서울숲리버시계탑.webp",
+  "hash": "37975d436e",
+  "minX": -1.664,
+  "minZ": 0.177,
+  "width": 9.25,
+  "depth": 9.167
+ },
+ "models/place_힐스테이트서울숲리버정문.glb": {
+  "file": "img/skyview/place_힐스테이트서울숲리버정문.webp",
+  "hash": "562cfa7a2c",
+  "minX": -9.089,
+  "minZ": -11.676,
+  "width": 19.5,
+  "depth": 21.583
  },
  "models/plcae_경복궁_사정문.glb": {
   "file": "img/skyview/plcae_경복궁_사정문.webp",
