@@ -60,79 +60,15 @@ def prism(T_, poly, y0, y1, side, top=None, col=None, tcol=None, tf=None, cap=Tr
         for a, b in zip(c, c[1:]):
             if np.hypot(*(b - a)) > .02: L = np.hypot(*(b - a)) / S; k = MATK(side); w_ = (max(1, round(L / 12)) if L > 5 else L / 12) if side == 'band' else L / k if k else 0; T_.quad(side, V(*b, y0), V(*a, y0), V(*a, y1), V(*b, y1), uv=None if not k else ((0, (y1 - y0) / S / k), (w_, (y1 - y0) / S / k), (w_, 0), (0, 0)), col=col)
     if cap: flat(top or side, poly, C(y1), 0, tcol, T_=T_)
-from mesh import MAT
+from mesh import MAT, SA
 MATK = lambda m: MAT[m][1]
-# ══ 해오름극장 ══ 비스듬히 벌어진 기둥, 주름진 처마, 2층 높이로 내민 테라스
 t0 = T
-def ccw_(q): return Polygon(q).exterior.is_ccw
-def hall(T_, pts, sides, y_ter, y_bot, y_top, inset, nc, fold, ter=None, ter_w=5., cw=.62, wallm='curt', door=()):
-    """pts: 처마 윤곽의 꺾인 점(바깥에서 볼 때 왼→오른쪽으로 차례), sides: 만들 변 번호"""
-    for i in sides:
-        a, b = np.array(pts[i], float), np.array(pts[(i + 1) % len(pts)], float); L = np.hypot(*(b - a)); u = (b - a) / L; o = np.array((-u[1], u[0])); Pt = lambda s, d: a + u * s + o * d      # d > 0 = 바깥
-        n = max(4, round(L / fold)); w = L / n; prof = []                                                                 # 주름: 볼록·오목이 번갈아 난다
-        for k in range(n): prof += [(k * w, -1.15), (k * w + w * .2, -.25), (k * w + w * .5, 0), (k * w + w * .8, -.25)]
-        prof.append((L, -1.15)); lean = 1.1
-        for (s0, d0), (s1, d1) in zip(prof, prof[1:]):
-            T_.quad('board', V(*Pt(s0, d0 - lean), y_bot), V(*Pt(s1, d1 - lean), y_bot), V(*Pt(s1, d1), y_top), V(*Pt(s0, d0), y_top), uv=((s0 / 8, 1), (s1 / 8, 1), (s1 / 8, 0), (s0 / 8, 0)), col='#efe9dc' if d1 > d0 else '#e2dac9')
-            T_.quad('conc', V(*Pt(s0, d0), y_top), V(*Pt(s1, d1), y_top), V(*Pt(s1, -2.6), y_top), V(*Pt(s0, -2.6), y_top)); T_.quad('conc', V(*Pt(s1, d1 - lean), y_bot), V(*Pt(s0, d0 - lean), y_bot), V(*Pt(s0, -inset), y_bot - .9), V(*Pt(s1, -inset), y_bot - .9), col='#cfc6b4')
-        T_.quad('conc', V(*Pt(L, -2.6), y_top), V(*Pt(0, -2.6), y_top), V(*Pt(0, -2.6), y_top - 1.4), V(*Pt(L, -2.6), y_top - 1.4))
-        e0, e1 = inset * .98, L - inset * .98; kL = (e1 - e0) / S / 6; T_.quad(wallm, V(*Pt(e0, -inset), y_ter), V(*Pt(e1, -inset), y_ter), V(*Pt(e1, -inset), y_bot - .8), V(*Pt(e0, -inset), y_bot - .8), uv=((0, (y_bot - y_ter) / S / 6), (kL, (y_bot - y_ter) / S / 6), (kL, 0), (0, 0)))
-        for k in range(nc):                                                                                               # 기둥: 아래는 좁고 위로 갈수록 바깥으로 벌어진다
-            c = inset * .75 + (L - 1.5 * inset) * k / (nc - 1)
-            for g in (-1, 1):
-                m0, m1 = c + g * (cw * .72), c + g * (cw * 1.05); q = []
-                for (m_, hw, din, dout, y) in ((m0, cw * .42, -inset + .1, -inset + 1.7, y_ter), (m0, cw * .42, -inset + .1, -inset + 2.1, y_ter + (y_bot - y_ter) * .5), (m1, cw * .62, -inset + .1, -2.4, y_bot + .1)): q.append([V(*Pt(m_ + sx * hw, d), y) for sx, d in ((-1, dout), (1, dout), (1, din), (-1, din))])
-                for lo, hi in zip(q, q[1:]):
-                    for j in range(3): j2 = (j + 1) % 4 if j < 2 else 0; A, B2 = ((3, 0), (0, 1), (1, 2))[j]; T_.quad('conc', lo[A], lo[B2], hi[B2], hi[A], col='#e9e2d2')
-        # 1층: 유리벽과 기둥, 위로 내민 테라스
-        if ter and i in ter:
-            d1 = ter[i]; T_.quad('conc', V(*Pt(-1, d1), y_ter - 1.5), V(*Pt(L + 1, d1), y_ter - 1.5), V(*Pt(L + 1, d1), y_ter + 1.5), V(*Pt(-1, d1), y_ter + 1.5), col='#f2ede2'); T_.quad('conc', V(*Pt(L + 1, d1), y_ter + 1.5), V(*Pt(-1, d1), y_ter + 1.5), V(*Pt(-1, d1 - .6), y_ter + 1.5), V(*Pt(L + 1, d1 - .6), y_ter + 1.5)); T_.quad('conc', V(*Pt(L + 1, d1 - .6), y_ter), V(*Pt(-1, d1 - .6), y_ter), V(*Pt(-1, d1 - .6), y_ter + 1.5), V(*Pt(L + 1, d1 - .6), y_ter + 1.5))
-            T_.quad('gran', V(*Pt(-1, d1 - .6), y_ter), V(*Pt(L + 1, d1 - .6), y_ter), V(*Pt(L + 1, -inset - .2), y_ter), V(*Pt(-1, -inset - .2), y_ter)); T_.quad('conc', V(*Pt(L + 1, d1), y_ter - 1.5), V(*Pt(-1, d1), y_ter - 1.5), V(*Pt(-1, -inset - 2), y_ter - 1.5), V(*Pt(L + 1, -inset - 2), y_ter - 1.5), col='#d8d0c0')
-            for s in (-1, L + 1): p, q_ = (Pt(s, -inset - 2), Pt(s, d1)) if s < 0 else (Pt(s, d1), Pt(s, -inset - 2)); T_.quad('conc', V(*p, y_ter - 1.5), V(*q_, y_ter - 1.5), V(*q_, y_ter + 1.5), V(*p, y_ter + 1.5), col='#f2ede2')
-            dw = -inset + 1.2
-            for k in range(nc): c = inset + (L - 2 * inset) * k / (nc - 1); p = Pt(c, d1 - 2.6); T_.box('conc', (X(p[0]), Z(p[1])), u, .55, .55, t0 / S - .2, (y_ter - 1.4) / S, col='#ded6c6')
-        else: dw = -inset * .55
-        T_.quad('curt' if (ter and i in ter) or i in door else 'band', V(*Pt(2, dw), t0 - .3), V(*Pt(L - 2, dw), t0 - .3), V(*Pt(L - 2, dw), y_ter - (1.4 if ter and i in ter else 0)), V(*Pt(2, dw), y_ter - (1.4 if ter and i in ter else 0)), uv=((0, 1), (L / S / (6 if (ter and i in ter) or i in door else 12), 1), (L / S / (6 if (ter and i in ter) or i in door else 12), 0), (0, 0)))
-        if not (ter and i in ter): T_.quad('conc', V(*Pt(2, dw), y_ter), V(*Pt(L - 2, dw), y_ter), V(*Pt(L - 2, -inset - .2), y_ter), V(*Pt(2, -inset - .2), y_ter))
-h_ = lambda m: t0 + m * S
 def roofp(T_, poly, y, m='conc', col=None): flat(m, poly.buffer(-2.4, join_style=2), C(y), 0, col, T_=T_)
-HP = [np.array(p) for p in N((3433, 385.6), (3359, 457.7), (3283, 377.9), (3356, 305.8))]       # 바깥에서 볼 때 왼→오른쪽: 남서면 → 앞면(남동) → 북동면 → (뒤)
-hall(B, HP, (0, 1, 2), h_(5.0), h_(13.8), h_(18.8), 7.2, 13, 4.5, ter={1: 9.0}); roofp(B, Polygon(HP), h_(17.9), 'conc', '#eeebe4')
-a, b = HP[3], HP[0]; B.quad('board', V(*a, h_(0)), V(*b, h_(0)), V(*b, h_(18.8)), V(*a, h_(18.8)))
-a, b = HP[1], HP[2]; u = (b - a) / np.hypot(*(b - a))
-for k in range(5): c = a + (b - a) * (.34 + k * .08); face(B, 'paint', c - u * 2.3, c + u * 2.3, t0 + .1, t0 + 4.9, -5.3, False, '#1f2528'); face(B, 'steel', c - u * .15, c + u * .15, t0 + .1, t0 + 4.9, -5.2, False)
-prism(B, AUD, h_(17.8), h_(22.6), 'board', 'conc', tcol='#a99d88'); prism(B, FLY, h_(10), h_(31), 'board', 'conc', col='#ece6da', tcol='#f4f3f0')
-for l in (LN((3389, 345), (3352, 388)), LN((3371, 350), (3390, 370))): wall([l.coords[0], l.coords[-1]], .5, .5, C(h_(22.6)), 'conc', T_=B)
-_s0, _s1 = P2((3302, 367.3), (3369.4, 438.5)); _dv = np.array(N((3313.5, 356.5))[0]) - np.array(N((3291, 378.3))[0]); _dv /= np.hypot(*_dv)
 def panel(T_, c, d, hl, hw, y, tilt=.5, post=0):        # 태양광판
     d = np.array(d, float) / np.hypot(*d); n = np.array((-d[1], d[0])); q = [(c - d * hl - n * hw, y - tilt), (c + d * hl - n * hw, y - tilt), (c + d * hl + n * hw, y + tilt), (c - d * hl + n * hw, y + tilt)]; Q = [V(*p, h) for p, h in q]; T_.quad('solar', Q[3], Q[2], Q[1], Q[0], uv=((0, 0), (2 * hl / S / 2.6, 0), (2 * hl / S / 2.6, 2 * hw / S / 2.6), (0, 2 * hw / S / 2.6))); T_.quad('paint', Q[0], Q[1], Q[2], Q[3], col='#8f959b')
     if post:
         for t in np.linspace(-.9, .9, max(2, round(hl / 6))): [T_.bar('paint', V(*(c + d * hl * t + n * hw * s), y - post), V(*(c + d * hl * t + n * hw * s), y + tilt * s), .09, '#9a9fa4', 4) for s in (-.75, .75)]
-for k in range(9): panel(B, _s0 + (_s1 - _s0) * k / 8, _dv, 15.2, 2.5, h_(18.9), .7)
-for p in N((3395, 401), (3388, 408), (3383, 401), (3391, 394), (3379, 414)): B.box('metal', (X(p[0]), Z(p[1])), (1, 1), 2.2, 1.5, h_(17.9) / S, h_(20.3) / S)
-# ══ 달오름극장 ══
-DP_ = [np.array(p) for p in N((3344.4, 315.4), (3302, 272), (3345.4, 228.8), (3395.4, 279.8))]
-hall(B, DP_, (0, 1, 2), h_(4.2), h_(9.4), h_(12.6), 5.2, 9, 4.2, door=(0, 1)); roofp(B, DAL, h_(11.9), 'conc', '#e6e6e6'); prism(B, DALR, h_(11.8), h_(16.6), 'board', 'conc', tcol='#f0f0ee')
-# ══ 뒤채(분장실·연습장)와 초록 지붕 별채 ══
-BP_ = [np.array(p) for p in N((3395.4, 279.8), (3413.6, 261.5), (3479, 329.8), (3456, 359.6))]; hall(B, BP_, (0, 1), h_(4.0), h_(8.6), h_(11.6), 4.6, 6, 4.4); roofp(B, BAK, h_(10.8), 'grass', '#8d8a78'); a, b = BP_[2], BP_[3]; B.quad('board', V(*a, t0), V(*b, t0), V(*b, h_(11.6)), V(*a, h_(11.6)))
-prism(B, ANX, t0, h_(10.2), 'band', 'turf', tcol='#a9b89a'); wall(LineString(list(ANX.exterior.coords)), .9, .7, C(h_(10.2)), 'conc', 12, T_=B)
-for p, hx, hz in ((N((3452, 340))[0], 5, 3), (N((3462, 333))[0], 4, 2.2)): B.box('metal', (X(p[0]), Z(p[1])), (1, -1), hx, hz, h_(10.7) / S, h_(14.2) / S, col='#9fb4c4')
-# ══ 하늘극장: 둥근 지붕 ══
-cx, cz = SKC; cir = lambda r, n=48: [np.array((cx + r * cos(t), cz + r * sin(t))) for t in np.linspace(0, 2 * pi, n + 1)]
-def cone(T_, m, r0, y0, r1, y1, col=None, n=48):
-    A, Bq = cir(r0, n), cir(r1, n)
-    for i in range(n): T_.quad(m, V(*A[i + 1], y0), V(*A[i], y0), V(*Bq[i], y1), V(*Bq[i + 1], y1), col=col)
-prism(B, Point(SKC).buffer(28.2, 12), t0 - .2, h_(3.4), 'curt', cap=False); prism(B, Point(SKC).buffer(28.6, 12), h_(3.4), h_(5.9), 'board', cap=False, col='#dcd6ca'); cone(B, 'metal', 30.8, h_(5.9), 30.8, h_(6.7), '#cfd6de'); cone(B, 'paint', 28.2, h_(5.9), 30.8, h_(5.9), '#8d9298'); cone(B, 'metal', 30.8, h_(6.7), 15.2, h_(9.0), '#d3dae3'); cone(B, 'metal', 15.2, h_(9.0), 15.2, h_(10.1), '#b9c2cc'); cone(B, 'metal', 15.2, h_(10.1), 2.8, h_(11.4), '#d9e0e8'); B.box('paint', (X(cx), Z(cz)), (1, 0), 1.9, 1.9, h_(11.2) / S, h_(11.9) / S, col='#4a4f55')
-for i in range(24): t = 2 * pi * i / 24; d = np.array((cos(t), sin(t))); p = np.array(SKC); B.bar('conc', V(*(p + d * 29.6), t0 - .2), V(*(p + d * 29.6), h_(5.9)), .34, n=6); B.bar('metal', V(*(p + d * 30.6), h_(6.78)), V(*(p + d * 15.3), h_(9.08)), .09, '#a3acb6', 4)
-# ══ 둥근 정자 건물 둘·광장 작은 건물 둘·공연예술박물관·하늘자리 ══
-for g in (EG1, EG2): y = float(fPARK(0, g.centroid.y)[()] if np.ndim(fPARK(0, g.centroid.y)) == 0 else fPARK(0, g.centroid.y)[0]); prism(B, g.buffer(-2.2), y, y + 5.4, 'curt', cap=False); prism(B, g, y + 5.4, y + 6.6, 'conc', col='#e4e3de', tcol='#dcdcd8'); flat('conc', g, C(y + 5.4), 0, '#c9c8c2', up=False, T_=B)
-prism(B, PAV1, T, h_(4.4), 'band', 'conc'); prism(B, PAV2, T, h_(3.6), 'curt', 'conc'); prism(B, PAV2.buffer(1.1, join_style=2), h_(3.6), h_(4.1), 'conc', 'conc'); flat('conc', PAV2.buffer(1.1, join_style=2), C(h_(3.6)), 0, '#c9c8c2', up=False, T_=B)
-mh = lambda m: TM + m * S
-prism(B, MUS, TM - .2, mh(12.9), 'band', 'conc', tcol='#e6dfd0'); prism(B, MUS.buffer(.9, join_style=2), mh(12.9), mh(13.9), 'conc', 'conc', col='#d9ceb6', tcol='#e3dac6'); flat('conc', MUS.buffer(.9, join_style=2), C(mh(12.9)), 0, '#c4bba8', up=False, T_=B); prism(B, MUSB, TM - .2, mh(8.6), 'band', 'conc', tcol='#c9cac9'); prism(B, PG((3279, 107), (3250, 108), (3250.5, 118), (3279.6, 117)), mh(13.8), mh(16.4), 'board', 'conc', tcol='#f2f1ec')
-for x0, x1, z in ((3320.5, 3290, 121), (3270, 3211, 127)): [panel(B, np.array(((-x0 - x1) / 2, z + k * 4.3)), (1, .045), (x0 - x1) / 2, 1.9, mh(14.7), .5) for k in (-1, 0, 1)]
-MP = PG((3272, 135), (3259.5, 135), (3259.5, 151.5), (3272, 151.5)); prism(B, MP, mh(3.5), mh(4.2), 'conc', 'conc'); flat('conc', MP, C(mh(3.5)), 0, '#c9c8c2', up=False, T_=B); [B.box('conc', (X(-x), Z(150.4)), (1, 0), .35, .35, TP / S - .2, mh(3.5) / S) for x in (3271, 3260.5)]
-ms = [np.array(p) for p in N((3327.9, 133.0), (3204.7, 141.5))]; u = (ms[1] - ms[0]) / np.hypot(*(ms[1] - ms[0])); c = ms[0] + u * 62; face(B, 'paint', c - u * 4, c + u * 4, TM + .1, mh(3.2), .2, False, '#2a3034')
-prism(B, MECH, 40.2, 40.4 + 8 * S, 'curt', 'grass', tcol='#8f8c78'); prism(B, MECH2, 40.2, 40.4 + 10 * S, 'band', 'turf'); wall(LineString(list(MECH.exterior.coords)), 1.3, 1.6, C(40.4 + 8 * S), 'paint', 14, T_=B); prism(B, MECH.buffer(.5, join_style=2), 40.4 + 3.7 * S, 40.4 + 4.3 * S, 'paint', 'paint', col='#eceae4')
+exec(compile(open(os.path.join(HERE, 'halls.py'), encoding='utf8').read(), 'halls.py', 'exec'))      # 극장 건물
 # ══ 태양광 지붕 주차장·차 ══
 py = lambda p: float(fPARK(*p)[0])
 for x in (3243.8, 3214.5):
@@ -140,11 +76,20 @@ for x in (3243.8, 3214.5):
 for z in (212, 226, 240): p = np.array((-3194.5, z)); panel(M, p, (0, 1), 6.8, 3.9, py(p) + 6.2, .5, 6.2)
 for a, b, w in ((N((3304, 166))[0], N((3277, 192))[0], 3.2), (N((3323, 176))[0], N((3347, 195))[0], 3.6)): a, b = np.array(a), np.array(b); panel(M, (a + b) / 2, b - a, np.hypot(*(b - a)) / 2, w, py((a + b) / 2) + 5.6, .5, 5.6)
 CARC = ('#eceff0', '#d9dbdc', '#24272b', '#8b9096', '#f4f5f5', '#35506f', '#7c2a2a', '#3a3d41')
+PF = [(-2.18, .34), (-2.24, .68), (-2.1, .93), (-1.45, 1.0), (-.85, 1.43), (.55, 1.46), (1.35, 1.0), (2.05, .86), (2.24, .62), (2.2, .34)]; HW = lambda y: .89 if y < .96 else .87 if y < 1.1 else .66      # 승용차 옆모습과 높이별 반폭
 def car(p, d, i, T_=M, big_=False):
-    p = np.array(p, float); d = np.array(d, float) / np.hypot(*d); y = gh(*p) / S; c = CARC[i % 8]; n = np.array((-d[1], d[0])); L_ = 2.2 if not big_ else 5.4; cc = (X(p[0]), Z(p[1]))
-    if big_: T_.box('paint', cc, d, L_, 1.25, y + .45, y + 3.2, col=c); [T_.box('paint', (cc[0] + n[0] * s * 1.26, cc[1] + n[1] * s * 1.26), d, L_ - .5, .02, y + 1.7, y + 2.6, col='#2b343b') for s in (-1, 1)]
-    else: T_.box('paint', cc, d, L_, .9, y + .3, y + .92, col=c); q = np.array(cc) - d * .15; T_.box('paint', q, d, 1.25, .8, y + .92, y + 1.42, col='#27303a'); T_.box('paint', q, d, .95, .74, y + 1.42, y + 1.47, col=c)
-    for s in (-1, 1): [T_.box('paint', (cc[0] + d[0] * L_ * .62 * e + n[0] * s * (.86 if not big_ else 1.15), cc[1] + d[1] * L_ * .62 * e + n[1] * s * (.86 if not big_ else 1.15)), d, .33 if not big_ else .5, .1, y, y + (.64 if not big_ else .95), col='#17191b') for e in (-1, 1)]
+    p = np.array(p, float); d = np.array(d, float) / np.hypot(*d); y = gh(*p) / S; c = CARC[i % 8]; n = np.array((-d[1], d[0])); cc = np.array((X(p[0]), Z(p[1]))); Q = lambda a, b, h: (cc[0] + d[0] * a + n[0] * b, y + h, cc[1] + d[1] * a + n[1] * b)
+    def wheel(a, b, r):
+        e = .1 if b > 0 else -.1; R_ = [(a + r * cos(t), r + r * sin(t)) for t in np.linspace(0, 2 * pi, 13)]
+        for (a0, h0), (a1, h1) in zip(R_, R_[1:]): T_.quad('paint', Q(a0, b - e, h0), Q(a1, b - e, h1), Q(a1, b + e, h1), Q(a0, b + e, h0), col='#17191b'); T_.tri('paint', [Q(a, b + e, r), Q(a0, b + e, h0), Q(a1, b + e, h1)], col='#17191b'); T_.tri('paint', [Q(a, b + e * 1.1, r), Q(a + (a0 - a) * .62, b + e * 1.1, r + (h0 - r) * .62), Q(a + (a1 - a) * .62, b + e * 1.1, r + (h1 - r) * .62)], col='#b4b9be')
+    if big_:
+        T_.box('paint', cc, d, 5.4, 1.25, y + .45, y + 3.15, col=c); T_.box('paint', cc, d, 5.2, 1.1, y + 3.15, y + 3.32, col='#d5d8da'); [T_.box('paint', cc + n * s_ * 1.26, d, 5.15, .015, y + 1.55, y + 2.65, col='#25303a') for s_ in (-1, 1)]; [T_.box('paint', cc + n * s_ * 1.28 + d * e, d, .05, .015, y + 1.55, y + 2.65, col=c) for s_ in (-1, 1) for e in (-3.4, -1.7, 0, 1.7, 3.4)]; [T_.box('paint', cc + d * 5.41 * e, d, .015, 1.1, y + 1.3, y + 2.8, col='#25303a') for e in (-1, 1)]; [T_.box('paint', cc + d * 5.42 * e + n * b * .9, d, .02, .2, y + .75, y + .95, col='#f4efdc' if e > 0 else '#a3232a') for e in (-1, 1) for b in (-1, 1)]; [wheel(a, b, .48) for a in (-3.4, 3.3) for b in (-1.17, 1.17)]; return
+    for k_, ((a0, h0), (a1, h1)) in enumerate(zip(PF, PF[1:])): w0, w1 = HW(h0), HW(h1); T_.quad('paint', Q(a0, w0, h0), Q(a1, w1, h1), Q(a1, -w1, h1), Q(a0, -w0, h0), col='#222b33' if k_ in (3, 5) else c)
+    for e in (-1, 1):
+        lo = [Q(a, e * .89, h) for a, h in PF[:4] + PF[6:]]; [T_.tri('paint', [lo[0], lo[k_], lo[k_ + 1]], col=c) for k_ in range(1, len(lo) - 1)]; T_.quad('paint', *[Q(a, e * HW(h), h) for a, h in (PF[3], PF[6], PF[5], PF[4])], col=c)
+        for g in (((-1.2, 1.05), (-.16, 1.05), (-.16, 1.39), (-.8, 1.38)), ((-.06, 1.05), (1.12, 1.05), (.5, 1.4), (-.06, 1.39))): T_.quad('paint', *[Q(a, e * (.875 - (h - 1.03) * .5), h) for a, h in g], col='#222b33')
+        T_.box('paint', cc + d * 1.02 + n * e * .97, d, .09, .09, y + 1.0, y + 1.14, col=c); [T_.box('paint', cc + d * (-.1 - .95 * q) + n * e * .9, d, .1, .012, y + .84, y + .87, col='#c9ced2') for q in (0, 1)]; T_.box('paint', cc + d * 2.2 + n * e * .62, d, .03, .2, y + .62, y + .76, col='#f6f3e4'); T_.box('paint', cc - d * 2.2 + n * e * .64, d, .03, .18, y + .72, y + .86, col='#a8222a'); [wheel(a, e * .8, .33) for a in (-1.35, 1.38)]
+    [T_.box('paint', cc + d * 2.235 * e, d, .012, .26, y + .47, y + .58, col='#f2f3f1') for e in (-1, 1)]
 k = 0
 for x0, x1, z, sk in ((3326, 3276, 146.5, (2, 3, 7, 9)), (3236, 3206, 152.6, (1, 4, 5)), (3247, 3202, 97.5, (0, 3, 4, 5, 8))):
     for j, x in enumerate(np.arange(x1, x0, 5.2)):
@@ -176,8 +121,9 @@ zebra((3345, 475.5), (1, 0), 13); zebra((3311.5, 483.5), (1, .6), 13); zebra((33
 def bays(a, b, n, d, f=fPARK):                          # 주차 칸 금
     a, b = np.array(N(a)[0]), np.array(N(b)[0]); [strip([tuple(a + (b - a) * i / n), tuple(a + (b - a) * i / n + np.array(d))], .18, f, WHT, .05, 9) for i in range(n + 1)]
 bays((3328, 143), (3276, 145.5), 10, (0, 8)); bays((3247, 149), (3204, 150), 8, (0, 7.5)); bays((3270, 163), (3270, 206), 9, (8, 0)); bays((3251.5, 170), (3251.5, 223), 11, (15.5, 0)); bays((3223.5, 170), (3223.5, 223), 11, (17, 0)); bays((3251, 94), (3202, 95), 9, (0, 8)); bays((3318, 177), (3262, 232), 17, (-5, -5)); bays((3229, 262), (3211, 262), 4, (0, 18))
-SP = [(RC[0] + r * cos(t), RC[1] + r * sin(t)) for t in np.linspace(pi * 1.1, pi * 1.1 + 2 * pi * 2.85, 150) for r in [32.2 - 24 * ((t - pi * 1.1) / (2 * pi * 2.85)) ** .95]]; strip(SP, .9, C(T), '#8d887e', .05, 2.4); PW = Point(-3270, 458.5)
-flat('paint', PW.buffer(8.6, 12), C(T + .07), 0, '#6f6b66'); flat('paint', PW.buffer(3.9, 10), C(T + .1), 0, '#e7e2d6'); M.box('paint', (X(-3270), Z(458.5)), (1, 1), 1.7, 1.0, T / S, T / S + .5, col='#33363a')
+SP = [(RC[0] + r * cos(t), RC[1] + r * sin(t)) for t in np.linspace(pi * 1.1, pi * 1.1 + 2 * pi * 2.85, 150) for r in [32.2 - 24 * ((t - pi * 1.1) / (2 * pi * 2.85)) ** .95]]; strip(SP, 1.3, C(T), '#85807a', .05, 2.4); PW = Point(-3270, 458.5)
+flat('paint', PW.buffer(12.4, 24), C(T + .06), 0, '#7b766f'); flat('plz', PW.buffer(8.8, 24), C(T + .09), 0)
+_sl = Side(PW_ := np.array((-3270., 458.5)) - FR.u * 4.4, np.array((-3270., 458.5)) + FR.u * 4.4, T); _sl.box('paint', 0, _sl.L, -1.35, 1.35, 0, .1, '#1c1d1f', back=True); G.quad('s_logo', _sl.p(.6, 1.15, .115), _sl.p(_sl.L - .6, 1.15, .115), _sl.p(_sl.L - .6, -1.15, .115), _sl.p(.6, -1.15, .115), uv=((0, 1), (1, 1), (1, 0), (0, 0)))
 for k in range(7): a = np.array(N((3309 + k * 4.6, 450 + k * 3.2))[0]); strip([tuple(a), tuple(a + np.array((23, 30)) * (.9 - k * .05))], .45, C(T), '#a8a196', .04, 9) if PLZ.contains(LineString([tuple(a), tuple(a + np.array((23, 30)) * .9)])) else None
 strip(N((3217, 377), (3262, 426)), 5.2, lambda x, z: gha(x, z), '#8a867e', .08, 3); rail(LineString(PIT.exterior.coords), 1.8, C(T), glass=True)
 strip(LineString(N((3274, 381), (3256, 380), (3236, 392), (3222, 412), (3217, 434), (3222, 452))), 1.0, gha, '#9b958a', .07, 3)
@@ -210,10 +156,6 @@ c = np.array(N((3236, 520))[0]); y = gh(*c); e = np.array((.72, -.69)); f_ = np.
 for s in (-1, 1): [M.bar('steel', V(*(c + e * s * hw + f_ * q * hw), y - 1), V(*(c + e * s * hw + f_ * q * hw), y + 27.5), .09, n=4) for q in (-1, 1)]
 cs = [c + e * hw * i + f_ * hw * j for i, j in ((1, 1), (1, -1), (-1, -1), (-1, 1))]
 for i in range(4): a, b = cs[i], cs[(i + 1) % 4]; o = (a + b) / 2 - c; a, b = (a, b) if np.cross(np.append(b - a, 0), np.append(o, 0))[2] > 0 else (b, a); face(G, ('s_t1', 's_t2', 's_t1', 's_t3')[i], a, b, y + 4.5, y + 26.5, .12)
-# ══ 글자 ══
-a, b = HP[1], HP[2]; u = (b - a) / np.hypot(*(b - a)); L = np.hypot(*(b - a)); c = a + u * L * .74; face(G, 's_roof', c - u * 15, c + u * 15, h_(14.5), h_(14.5) + 7.3, .35); c = a + u * L * .5; face(G, 's_hae', c - u * 9, c + u * 9, h_(3.95), h_(3.95) + 3.55, 9.25)
-for m, L0, hw, yy, r in (('s_sky', (3250, 338), 6.5, h_(3.75), 28.9),): d = np.array(N(L0)[0]) - SKC; d /= np.hypot(*d); c = np.array(SKC) + d * (r + .5); v = np.array((d[1], -d[0])); v = v if np.cross(np.append(v, 0), np.append(d, 0))[2] > 0 else -v; face(G, m, c - v * hw, c + v * hw, yy, yy + 3.2, .1)
-a, b = DP_[1], DP_[2]; u = (b - a) / np.hypot(*(b - a)); c = (a + b) / 2; face(G, 's_dal', c - u * 9, c + u * 9, h_(9.6), h_(9.6) + 3.6, .3); u = (ms[1] - ms[0]) / np.hypot(*(ms[1] - ms[0])); c = ms[0] + u * 24; face(G, 's_mus', c - u * 11.5, c + u * 11.5, mh(11.1), mh(11.1) + 3.5, .3); c = ms[0] + u * 97; face(G, 's_byeol', c - u * 9, c + u * 9, mh(11.1), mh(11.1) + 3.4, .3)
 # ══ 3·1독립운동기념탑 ══
 p = np.array((-3085., 325.)); y0 = gh(*p) / S; o = np.array((1., .18)); o /= np.hypot(*o); cc = (X(p[0]), Z(p[1])); W_c = '#efece3'
 for i, r in enumerate((5.6, 4.9, 4.2)): M.box('gran', cc, o, r, r, y0 + i * .22 - .1, y0 + (i + 1) * .22)
@@ -244,9 +186,13 @@ for q in ((3134, 185), (3084, 181), (3089.5, 202)): q = N(q)[0]; y = gh(*q); pan
 for q, hx, hz, h, c in (((3109, 131), 3.5, 2.6, 3.0, '#d8d4c8'), ((3098, 127), 3.0, 2.0, 2.7, '#7d8c9a')): q = N(q)[0]; M.box('paint', (X(q[0]), Z(q[1])), (1, .3), hx, hz, gh(*q) / S - .2, gh(*q) / S + h, col=c)
 a, b = P2((3013, 190), (3018.5, 205)); a, b = (b, a); face(G, 's_ten', a, b, CTH[2] + 1.6, CTH[2] + 5.2, .2) if 1 else None
 # ══ 광장·길가 살림: 가로등, 긴 의자, 말뚝, 깃대, 버스 표지 ══
+def globe(T_, c, r, col='#fbf8ea', n=14, v=8):
+    P = [[(c[0] + r * sin(pi * j / v) * cos(2 * pi * i / n), c[1] + r * cos(pi * j / v), c[2] + r * sin(pi * j / v) * sin(2 * pi * i / n)) for i in range(n + 1)] for j in range(v + 1)]
+    for j in range(v):
+        for i in range(n): T_.quad('paint', P[j][i], P[j][i + 1], P[j + 1][i + 1], P[j + 1][i], col=col)
 def lamp(q, h=6.2, T_=M):
     q = np.array(q); y = gh(*q); T_.bar('paint', V(*q, y - .2), V(*q, y + h), .1, '#e6e1d4', 6); T_.box('gran', (X(q[0]), Z(q[1])), (1, 0), .4, .4, y / S - .1, y / S + .5)
-    for t in (0, 2.1, 4.2): e = q + np.array((cos(t), sin(t))) * 1.0; T_.bar('paint', V(*q, y + h - .2), V(*e, y + h + .2), .05, '#e6e1d4', 4); T_.blob(V(*e, y + h + .7), .34, '#fbf8ea', 1, 1, 'paint', 6, 3)
+    for t in (0, 2.1, 4.2): e = q + np.array((cos(t), sin(t))) * 1.0; T_.bar('paint', V(*q, y + h - .2), V(*e, y + h + .2), .05, '#e6e1d4', 4); globe(T_, V(*e, y + h + .7), .3)
 for q in N((3180, 478), (3199, 497), (3222, 508), (3172, 456), (3172, 400), (3300, 480), (3246, 352), (3208, 372), (3330, 250), (3196, 300), (3246, 536), (3110, 360), (3060, 300), (3058, 362)): lamp(q)
 for q in N((3238, 340), (3246, 334), (3211, 440), (3216, 452), (3232, 470), (3250, 479), (3290, 487), (3256, 412), (3241, 431), (3284, 350)):      # 광장의 둥근 화분
     y = gh(*q); M.bar('conc', V(*q, y), V(*q, y + 1.0), .75, '#c9c4b8', 8); M.ico(V(*q, y + 2.3), 1.0, '#4d7264', int(abs(q[0])), .95)
@@ -257,6 +203,27 @@ for i in range(19): t = i * 2.4; r = 1.9 * sqrt(i); flat('paint', Point(-3161.5 
 for q in N((3360, 496), (3352, 499)): y = gh(*q); M.bar('steel', V(*q, y), V(*q, y + 4), .05, n=4); R_ = [np.array(V(*q, y + 3.6)) + (1.5 * cos(t), 0, 1.5 * sin(t)) for t in np.linspace(0, 2 * pi, 9)]; [M.tri('paint', [V(*q, y + 4.6), R_[k_ + 1], R_[k_]], col='#f2efe6') for k_ in range(8)]
 rail(LN((3187, 286), (3188, 250), (3188, 200), (3188, 150), (3183, 108), (3180, 72)), 1.8, lambda x, z: gha(x, z), '#5b6166', 6)
 for a, b in ((R_E, 0),): pass
+# 무지개길 들머리: 색 구슬이 박힌 흰 아치, 검은 안내판
+def on_path(d): c = np.array(STP.interpolate(d).coords[0]); v = np.array(STP.interpolate(d + 1).coords[0]) - c; v /= np.hypot(*v); return c, v, np.array((-v[1], v[0]))
+c, v, nn = on_path(27); ya = float(fSTL(*c)[0]); RA = 3.0 * S; AR = [(cos(t), sin(t)) for t in np.linspace(-.12, pi + .12, 33)]
+for (a0, h0), (a1, h1) in zip(AR, AR[1:]):
+    A_q = lambda a, h, r, e: V(*(c + nn * a * r + v * e), ya + .6 + h * r); ro, ri, e = RA * 1.12, RA * .94, .42; [M.quad('paint', *q, col='#f1f0ec') for q in ((A_q(a0, h0, ri, -e), A_q(a0, h0, ro, -e), A_q(a1, h1, ro, -e), A_q(a1, h1, ri, -e)), (A_q(a1, h1, ri, e), A_q(a1, h1, ro, e), A_q(a0, h0, ro, e), A_q(a0, h0, ri, e)), (A_q(a0, h0, ro, -e), A_q(a0, h0, ro, e), A_q(a1, h1, ro, e), A_q(a1, h1, ro, -e)), (A_q(a0, h0, ri, e), A_q(a0, h0, ri, -e), A_q(a1, h1, ri, -e), A_q(a1, h1, ri, e)))]
+for i, t in enumerate(np.linspace(.12, pi - .12, 11)): r = RA * 1.03; globe(M, V(*(c + nn * cos(t) * r - v * .45), ya + .6 + sin(t) * r), .1, ('#b0453a', '#e8e6df', '#d4a33a', '#e8e6df', '#2f7a56', '#3c62a8')[i % 6], 8, 5)
+c, v, nn = on_path(5); sd_ = 1 if nn[1] > 0 else -1
+pc = c + nn * sd_ * 5.1 - v * 3.2; yp = gh(*pc) / S; IP = Side(pc + nn * 1.0, pc - nn * 1.0, yp * S, M); IP = IP if IP.o @ v < 0 else Side(pc - nn * 1.0, pc + nn * 1.0, yp * S, M)
+IP.box('paint', -.03, IP.L + .03, -.16, 0, .1, 3.2, '#242221', back=True); IP.box('conc', -.25, IP.L + .25, -.35, .25, -.3, .12, '#b9b5ab', back=True); IP.face('s_info', 0, IP.L, .015, .14, 3.18, None, ((0, 1), (1, 1), (1, 0), (0, 0)), G)
+# 남색 안내판(광장 끝), 달오름 앞 파라솔 자리, 나무통 화분, 줄무늬 말뚝
+pg = np.array(N((3202, 377))[0]); GP = Side(pg + (1.6, 1.6), pg - (1.6, 1.6), gh(*pg), M); GP = GP if GP.o @ (np.array((-3270., 400.)) - pg) > 0 else Side(pg - (1.6, 1.6), pg + (1.6, 1.6), gh(*pg), M); GP.box('paint', -.05, GP.L + .05, -.1, 0, .5, 2.35, '#4a4e64', back=True); [GP.box('steel', q - .05, q + .05, -.08, -.02, -.2, .55) for q in (.4, GP.L - .4)]; GP.face('s_guide', 0, GP.L, .015, .55, 2.3, None, ((0, 1), (1, 1), (1, 0), (0, 0)), G)
+def parasol(q):
+    y = gh(*q); M.bar('paint', V(*q, y), V(*q, y + 2.9 * S), .03, '#8a8f94', 6); M.bar('conc', V(*q, y), V(*q, y + .12), .32, '#6d6f70', 10); R_ = [np.array(V(*q, y + 2.35 * S)) + (1.45 * cos(t), 0, 1.45 * sin(t)) for t in np.linspace(0, 2 * pi, 9)]; tp = V(*q, y + 2.95 * S); [(M.tri('paint', [tp, R_[i + 1], R_[i]], col='#e9e2d0' if i % 2 else '#ded6c2'), M.quad('paint', R_[i], R_[i + 1], R_[i + 1] - (0, .16, 0), R_[i] - (0, .16, 0), col='#d3cab4')) for i in range(8)]
+    M.bar('wood', V(*q, y + .7 * S), V(*q, y + .74 * S), .5, n=12); M.bar('wood', V(*q, y + .74 * S), V(*q, y + .745 * S), .5, n=12)
+    for t in (.6, 2.2, 3.7, 5.3): c_ = np.array((X(q[0]) + .85 * cos(t), Z(q[1]) + .85 * sin(t))); M.box('wood', c_, (cos(t), sin(t)), .2, .2, y / S + .42, y / S + .46); M.box('wood', c_ + np.array((cos(t), sin(t))) * .19, (cos(t), sin(t)), .02, .2, y / S + .46, y / S + .85); [M.box('paint', c_ + (a, b), (1, 0), .015, .015, y / S, y / S + .42, col='#4b4d4f') for a in (-.15, .15) for b in (-.15, .15)]
+for s_ in (4.5, 9.5, 14.5, 19.5, 24.5): q = D0.xz(D0.L - s_, 3.2); SKY.distance(Point(q)) > 3 and parasol(q)
+for s_ in (5, 10.5, 16): q = D1.xz(s_, 3.0); parasol(q)
+def tub(q, col='#8c4a2c', r=.95):                       # 나무판을 두른 둥근 화분
+    y = gh(*q); [M.quad('wood', V(q[0] + r * S * cos(a), q[1] + r * S * sin(a), y), V(q[0] + r * S * cos(b), q[1] + r * S * sin(b), y), V(q[0] + r * 1.06 * S * cos(b), q[1] + r * 1.06 * S * sin(b), y + .75 * S), V(q[0] + r * 1.06 * S * cos(a), q[1] + r * 1.06 * S * sin(a), y + .75 * S), col='#c98a68' if i % 2 else '#b87a5a') for i, (a, b) in enumerate(zip(np.linspace(0, 2 * pi, 25)[1:], np.linspace(0, 2 * pi, 25)))]; flat('grass', Point(q).buffer(r * S, 8), C(y + .7 * S), 0); M.ico(V(*q, y + 1.05 * S), .6, col, int(abs(q[0])), .6)
+for s_ in (1.5, 7.2, 16.0): tub(SK.xz(s_, 2.6), '#6f8a3c')
+for q in N((3222, 352), (3225, 348.5), (3228, 345.5), (3231.5, 342.5), (3235, 339.5)): q = np.array(q) + (6, 3); y = gh(*q); SITE.contains(Point(q)) and [M.bar('paint', V(*q, y + a), V(*q, y + b), .07, c_, 8) for a, b, c_ in ((0, .85, '#2b2d2f'), (.85, 1.0, '#f0efe9'), (1.0, 1.15, '#2b2d2f'), (1.15, 1.3, '#f0efe9'), (1.3, 1.45, '#2b2d2f'))]
 # 남산공원길 들머리 차단기·안내석
 c = np.array(R_T.line.interpolate(38).coords[0]); u = np.array(R_T.line.interpolate(39).coords[0]) - c; n = np.array((-u[1], u[0])); n = n if SITE.distance(Point(c + n * 10)) < SITE.distance(Point(c - n * 10)) else -n; q = c + n * 12.6; y = gh(*q); M.box('paint', (X(q[0]), Z(q[1])), u, .25, .25, y / S, y / S + 1.1, col='#e0a92e')
 # ══ 숲과 나무 ══

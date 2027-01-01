@@ -7,13 +7,15 @@ GOLD = '#c9a865'; DK = '#3a3d40'
 def led(s, col, w=.9, f='g9', **k): return (760, 110, None, [N(s, col, w, f, sh='#2b2d2f', **k)], [])
 b.SIGNS = {
  # 단지 이름(로고 이미지로 바꿀 수 있는 자리)
- 'hstower': (520, 420, None, [N('HILLSTATE', GOLD, .86, 'mo5', cy=.5)], []),
- 'hsgate': (1100, 150, None, [N('HILLSTATE', GOLD, .42, 'mo5', cx=.34), N('서울숲 리버', GOLD, .26, 'g7', cx=.74)], []), 'hsclock': (420, 190, None, [N('HILLSTATE', '#7a2c3c', .94, 'mo6', cy=.34), N('서울숲 리버', '#6b6e72', .6, 'g8', cy=.76)], []), 'hsmark': (300, 260, None, [N('HILLSTATE', '#7a2c3c', .94, 'mo6', cy=.5)], []),
+ 'hstower': (520, 420, None, [N('HILLSTATE', GOLD, .92, 'mo5', cy=.82)], []),
+ 'hsgate': (1100, 150, None, [N('HILLSTATE', GOLD, .42, 'mo5', cx=.34), N('서울숲 리버', GOLD, .26, 'g7', cx=.74)], []), 'hsclock': (420, 190, None, [N('HILLSTATE', '#7a2c3c', .94, 'mo6', cy=.34), N('서울숲 리버', '#6b6e72', .6, 'g8', cy=.76)], []), 'hsmark': (300, 260, None, [N('HILLSTATE', '#7a2c3c', .94, 'mo6', cy=.84)], []),
  # 금호로 상가(남 → 북)
- 'napil': led('THE 나은 필라테스&발레', '#7fc9a8'), 'soop': led('숲길 앞 커피', '#e6cf8a'), 'raon': (760, 190, '#5c6f78', [N('라온 에스테틱', W, .78, 'g8', cy=.46)], [('b', '#a9b6bb', .02, .07, .98, .93, .05, .01)]), 'crown': (760, 130, '#2b2d2f', [N('A·OWN DESIGN', '#b9b2a2', .74, 'mjb')], []),
+ 'hsgate2': (900, 160, None, [N('HILLSTATE', GOLD, .8, 'mo5')], []), 'hsriver': (420, 100, None, [N('서울숲리버', GOLD, .92, 'g7')], []), 'down': (760, 200, '#1a1b1d', [N('DOWN ORDINARY', '#e9e6dc', .86, 'mo6')], []), 'ban10': (900, 280, '#f6d9e4', [N('10주년 이벤트', '#c22f6a', .62, 'g9', cx=.38, cy=.34), N('1:1 레슨 · 기구 필라테스', '#5a3a4a', .56, 'g8', cx=.36, cy=.74), N('EVENT', '#e0668f', .22, 'mo6', cx=.85, cy=.5)], []),
+ 'pinout2': (900, 100, None, [N('OUT', '#a8884a', .1, 'mo6', cx=.1), N('P', '#a8884a', .05, 'mo6', cx=.42), N('제한높이 2.3m', '#d0342c', .26, 'g9', cx=.61), N('IN', '#a8884a', .06, 'mo6', cx=.92)], []),
+ 'napil': led('THE 나은 필라테스', '#7fc9a8'), 'soop': led('숲길 앞 커피', '#e6cf8a'), 'raon': (760, 190, '#5c6f78', [N('라온 에스테틱', W, .78, 'g8', cy=.46)], [('b', '#a9b6bb', .02, .07, .98, .93, .05, .01)]), 'crown': (760, 130, '#2b2d2f', [N('CROWN DESIGN', '#b9b2a2', .74, 'mjb')], []),
  'tous': led('TOUS les JOURS', '#2f3f38', .86, 'mjb'), 'lepus': (760, 130, None, [N('레푸스', '#e0524e', .36, 'g9', cx=.24, sh='#5a2a2a'), N('독일식발관리', '#3d4043', .46, 'g8', cx=.7)], []), 'mago': led('마고미용실', '#6a6d70', .6, 'g7'), 'art': (900, 120, '#1f4f8f', [N('ART 집테리어', W, .6, 'g9')], []), 'bliss': (620, 130, '#e9e7e1', [N('BLISS AESTHETIC', '#8c8578', .8, 'mjb')], []),
  'choi': (900, 120, None, [N('초이스온', '#f4f4f0', .34, 'g9', cx=.24, sh='#2b2d2f'), N('치과', '#f0c23a', .16, 'g9', cx=.52, sh='#2b2d2f'), N('보철과 전문의', '#f0c23a', .36, 'g8', cx=.8, sh='#2b2d2f')], []), 'hanb': (760, 130, '#f0c83a', [N('한양부동산', '#1f2a5a', .74, 'g9')], []), 'hanbv': vt('한양부동산', '#1f2a5a', '#f0c83a', 130, 620), 'conv': (760, 130, '#3a2a6a', [N('coffee & snack', '#efe9ff', .74, 'nu')], []),
- 'yepp': led('예쁨주의 에스테틱', '#d8648c', .8), 'jfloor': (620, 260, '#f4f2ec', [N('J THE FLOOR', '#8a8272', .74, 'mo5')], []), 'irum': led('미룸 수학', '#3f9a6a', .6), 'geumb': led('금빛부동산', '#f1efe6', .7), 'book': led('BOOK BUDS', '#f1f1ec', .7, 'mo6'), 'soo': led('수플래너', '#9fbf6a', .6), 'wel': led('웰스파이브', '#e9e9e4', .7, 'g8'),
+ 'jfloor': (620, 260, '#f4f2ec', [N('J THE FLOOR', '#8a8272', .74, 'mo5')], []), 'irum': led('이룸 수학', '#3f9a6a', .6), 'geumb': led('금빛부동산', '#f1efe6', .7), 'book': led('BOOK BUDS', '#f1f1ec', .7, 'mo6'), 'soo': led('수플래너', '#9fbf6a', .6), 'wel': led('웰스파이브', '#e9e9e4', .7, 'g8'),
  'yeol': (760, 130, '#1f2022', [N('열린부동산', '#f0c83a', .56, 'g9', cx=.34), N('2295-4949', W, .3, 'g8', cx=.8)], []), 'nail': led('NAIL SALON', '#b9bcc0', .7, 'mo5'), 'daeh': led('대한한의원', '#5fb08a', .7), 'cookv': vt('신세계부동산', '#b3261f', '#f4e9c8', 130, 620),
  # 둘레 건물
  'academy': (1000, 190, None, [N('독서당', W, .26, 'g9', cx=.15), N('인문아카데미센터', '#8fe0c8', .68, 'g9', cx=.64)], []), 'acad2': (1000, 90, None, [N('성동구평생학습관', '#f0b94a', .44, 'g8', cx=.24), N('금호글로벌체험센터', '#f1f1ec', .44, 'g8', cx=.76)], []), 'sports': (900, 170, None, [N('금호스포츠센터', '#1f3f8f', .84, 'g9')], []), 'sportsd': (900, 170, None, [N('금호스포츠센터', '#f4f4f0', .84, 'g9')], []),
@@ -22,9 +24,9 @@ b.SIGNS = {
  # 안내(바꾸지 않음)
  'info': (420, 90, None, [N('INFORMATION', '#dfe2e3', .86, 'mo5')], []), 'pinout': (900, 100, None, [N('OUT', '#c9a865', .12, 'mo5', cx=.12), N('P', '#c9a865', .06, 'mo6', cx=.42), N('제한높이 2.3m', '#d8453c', .28, 'g8', cx=.62), N('IN', '#c9a865', .07, 'mo5', cx=.9)], []), 'd344': (420, 90, None, [N('독서당로 344', '#e9ebec', .9, 'g8')], []),
  'eung': (300, 420, '#8d877c', [TT('응봉산', 'mjb', '#2e2b27', .5, .5, .6, .84, v=1)], []), 'climb': (900, 140, '#2f6f52', [N('응봉산 인공암벽공원', W, .84, 'g9')], []), 'gaenari': (700, 200, '#f0cf3f', [N('응봉신개나리공원', '#4a3a12', .86, 'jua')], []), 'palg': (420, 170, '#2a2420', [N('응봉산정', '#e9d9a8', .8, 'mjb')], []), 'yongbi': (620, 130, '#1f7a4a', [N('용비교', W, .5, 'g9')], []),
- **{k + str(n): (300, 130, None, [N(str(n), c, .84, 'mo5', sh=h)], []) for k, c, h in (('t', '#d9c48e', '#1b1d3a'), ('u', '#3b3e44', '#c9cbce'), ('v', '#eef0f1', '#5d6064')) for n in range(101, 116) if k != 't' or n in (102, 103, 112, 113, 114, 115)}}
-b.SIGN2 = {}; b.FIXED = {'info', 'pinout', 'd344', 'eung', 'climb', 'gaenari', 'palg', 'yongbi'} | {k for k in b.SIGNS if k[0] in 'tuv' and k[1:].isdigit()}; SHOPC = b.SHOPC
-NAME = {'hstower': '아파트 동 로고', 'hsgate': '문주·주차장 입구 이름', 'hsclock': '시계탑 이름', 'hsmark': '상가 벽 로고'}; sname = lambda k: NAME.get(k) or b.sname(k)
+ **{'t' + str(n): (300, 130, None, [N(str(n), '#d9c9a0' if n in (103, 113, 114, 102) else '#8f9499', .84, 'mo5')], []) for n in range(101, 116)}}
+b.SIGN2 = {}; b.FIXED = {'info', 'pinout', 'pinout2', 'd344', 'eung', 'climb', 'gaenari', 'palg', 'yongbi'} | {f't{n}' for n in range(101, 116)}; SHOPC = b.SHOPC
+NAME = {'hstower': '아파트 동 로고', 'hsgate': '주차장 입구 이름', 'hsgate2': '정문 문주 로고', 'hsriver': '정문 문주 서울숲리버', 'hsclock': '시계탑 이름', 'hsmark': '상가 벽 로고'}; sname = lambda k: NAME.get(k) or b.sname(k)
 # ── 아파트 벽: 한 층(2.85m) × 한 칸 ──
 GL = ['#7fb3b8', '#8cbcc0', '#72a6ad', '#9ac4c6', '#5f8f98', '#86aeb4']
 def panel(w, h, c, seed, lines=(), jc=.9): im = Image.new('RGB', (w, h), hx(c)); d = ImageDraw.Draw(im); [d.line(l, fill=tuple(int(v * jc) for v in hx(c)), width=2) for l in lines]; return im, d
@@ -86,10 +88,9 @@ def hs():
         try: multi(nm, 3.2, v)
         except Exception: multi(nm, 3.2, Cc(c))
     return T
-_r = importlib.util.spec_from_file_location('fac', os.path.join(H_, '../make_real/fac.py')); FAC = importlib.util.module_from_spec(_r); _r.loader.exec_module(FAC)
-def textures():                                          # 로드뷰 사진대로 그린 외벽(make_real/fac.py)이 옛 무늬를 덮는다
+def textures():
     o, cell = SB.textures()
-    for k, (im, s) in {**hs(), **FAC.hill()}.items(): u = io.BytesIO(); im.save(u, 'WEBP', quality=82, method=4); o[k] = (u.getvalue(), s)
+    for k, (im, s) in hs().items(): u = io.BytesIO(); im.save(u, 'WEBP', quality=82, method=4); o[k] = (u.getvalue(), s)
     return o, cell
 MASKS = SB.MASKS
 if __name__ == '__main__':

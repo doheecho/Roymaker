@@ -84,15 +84,20 @@ def rf(l):
 edit('ROAD_SEGMENTS', rf, rd); print('지운 옛 도로', hit, '/', len(OLD))
 NMS = '|'.join(('금호로 삼거리 바닥', '뚝섬로 → 금호로', '금호로 → 용비교', '금호로 → 옥수동', '옥수동 → 금호로', '뚝섬로 서쪽 오르막', '뚝섬로 동쪽 옹벽길'))
 edit('TERRAIN_SHAPES', lambda l: None if tag in l or re.search(rf'name: "(?:{NMS})', l) else l, ['  { name: "%s", %spts: [%s] }, %s' % (n, f'edgeWalls: "{e}", ' if e else 'walls: false, ', ', '.join(f'[{r1(p[0])}, {r1(p[1])}, {p[2]:g}]' for p in P), tag) for n, P, e in SHAPES])
-def pl(i, name, g, o, ty='기타', ex=''): gy = low(A, LA, *o) if o == (OX, OZ) else low(B, LB, *o); return f'  {{ id: {i}, name: "{name}", floors: 1, type: "{ty}", x: {r1(o[0])}, z: {r1(o[1])}, y: {round(0 - gy, 2):g}, {ex}model: "models/{g}.glb", ver: "r1", rotationDeg: 0, scaleRatio: {S:g}, terrain: "baked" }}, {tag}'
-M_ = (OX, OZ); nl_ = 'noLabel: true, '; add_ = [pl(4200, '힐스테이트 서울숲리버', 'place_힐스테이트서울숲리버', M_, '아파트'), pl(4201, '힐스테이트 서울숲리버 단지', 'place_힐스테이트서울숲리버단지', M_, '기타', nl_), pl(4202, '금호스포츠센터·독서당로 둘레 건물', 'place_금호스포츠센터일대', M_, '기타', nl_), pl(4203, '금호로 서쪽 주택가', 'place_금호로서쪽주택', M_, '기타', nl_), pl(4204, '응봉산', 'place_응봉산', HO, '공원', nl_), pl(4205, '힐스테이트 서울숲리버 간판', 'place_힐스테이트서울숲리버간판', M_, '기타', nl_)]
+PJ = json.load(open(os.path.join(HERE, 'pieces.json'))); YF = json.load(open(os.path.join(HERE, 'yfix.json'))) if os.path.exists(os.path.join(HERE, 'yfix.json')) else {}      # 조각 원점 [x, z, 바닥 높이], 게임 땅과 맞춘 y
+MV = 'h3'                                                 # 모델을 다시 뽑으면 올린다(휴대폰이 새 파일을 받게)
+def pl(i, name, g, o, ty='기타', ex='', h=0): gy = low(B, LB, *o) if o == HO else low(A, LA, *o); return f'  {{ id: {i}, name: "{name}", floors: 1, type: "{ty}", x: {r1(o[0])}, z: {r1(o[1])}, y: {YF.get(str(i), round(h - gy, 2)):g}, {ex}model: "models/{g}.glb", ver: "{MV}", rotationDeg: 0, scaleRatio: {S:g}, terrain: "baked" }}, {tag}'
+M_ = (OX, OZ); nl_ = 'noLabel: true, '; HB = 'place_힐스테이트서울숲리버'; pj = lambda k: dict(o=tuple(PJ[k][:2]), h=PJ[k][2])
+add_ = [pl(4200, '힐스테이트 서울숲리버 단지', HB + '단지', M_, '기타', nl_), pl(4201, '힐스테이트 서울숲리버 간판', HB + '간판', M_, '기타', nl_), pl(4203, '금호로 서쪽 주택가', 'place_금호로서쪽주택', M_, '기타', nl_), pl(4204, '응봉산', 'place_응봉산', HO, '공원', nl_)]
+add_ += [pl(4300 + n - 101, '힐스테이트 서울숲리버' + ('' if n == 104 else f' {n}동'), HB + f'{n}동', ty='아파트', ex='' if n == 104 else nl_, **pj(f't{n}')) for n in range(101, 116)]
+add_ += [pl(4315 + i, nm, g, ty=ty, ex=nl_ if nl else '', **pj(k)) for i, (k, nm, g, ty, nl) in enumerate([('shops', '힐스테이트 서울숲리버 상가', HB + '상가', '기타', 1), ('clock', '힐스테이트 시계탑', HB + '시계탑', '기타', 1), ('gate', '힐스테이트 서울숲리버 정문', HB + '정문', '기타', 1), ('ramp103', '힐스테이트 103동 옆 주차장', HB + '103동주차장', '기타', 1), ('academy', '독서당인문아카데미센터', 'place_독서당인문아카데미', '기타', 0), ('sports', '금호스포츠센터', 'place_금호스포츠센터', '기타', 0), ('pump', '금호빗물펌프장', 'place_금호빗물펌프장', '기타', 1), ('corner', '독서당로 모퉁이 건물', 'place_독서당로모퉁이', '기타', 1), ('midas', '리버마이다스빌', 'place_리버마이다스빌', '아파트', 0), ('church', '금호제일감리교회', 'place_금호제일감리교회', '기타', 0), ('vet', '성동구보훈회관', 'place_성동구보훈회관', '기타', 0)])]
 STOP = {1711: RK2, 1739: RK2}
 def pf(l):
     q = re.match(r'\s*\{ id: (\d+), name:', l)
     if tag in l: return None
     if not q: return l
     i = int(q[1])
-    if 4200 <= i <= 4205: return None
+    if 4200 <= i <= 4205 or 4300 <= i <= 4330: return None
     if i == 1718: v = re.search(r'x: ([-\d.]+), z: ([-\d.]+)', l); d = DNR.line.project(Point(JG)) + 46; e = R1(max((layout._frame(DNR.line, d, o) for o in (-18, 18)), key=lambda p: p[1])); return l[:v.start()] + f'x: {e[0]:g}, z: {e[1]:g}' + l[v.end():]      # 정문을 막지 않게 동쪽으로
     if i in STOP:
         r = STOP[i]; v = re.search(r'x: ([-\d.]+), z: ([-\d.]+)', l); x, z = float(v[1]), float(v[2]); d = r.d((x, z)); a, b_ = r.line.interpolate(d - .5), r.line.interpolate(d + .5); u = np.array((b_.x - a.x, b_.y - a.y)); c = np.array(r.line.interpolate(d).coords[0]); n = np.array((-u[1], u[0])); E = i in (1711, 1712); n = n if (n[0] > 0) == E else -n; e = R1(c + n * (r.w / 2 + 3)); return l[:v.start()] + f'x: {e[0]:g}, z: {e[1]:g}' + l[v.end():]
