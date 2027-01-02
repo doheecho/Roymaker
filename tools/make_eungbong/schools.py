@@ -26,7 +26,7 @@ a, b_ = np.array(D(1451, 1180)), np.array(D(1472, 1212)); w = Wall(a, b_); f = F
 def post(x, y_, h=2.6, s=.55, m='gran1'): c = D(x, y_); f = Fr(*c, .3); g = YG(*c); box_(f, -s, s, -s, s, g - .8, g + h, m); box_(f, -s - .12, s + .12, -s - .12, s + .12, g + h, g + h + .22, 'paint', '#8f8a82', 'nsewtb'); return f, g
 def gate2(a, b_, k=None, h=1.5): P = [tuple(p) for p in np.linspace(D(*a), D(*b_), 5)]; two(P, 'accg', h, None, [float(gha(*p)[0]) for p in P])
 # 광희중 정문(북쪽 62길)과 옆문
-for c0, c1, k in (((1396, 801), (1425, 797), 'ghgate'), ((1201, 1196), (1199, 1221), None)):
+for c0, c1, k in (((1414, 808), (1441, 802), 'ghgate'), ((1204, 1196), (1201, 1221), None)):
     f, g = post(*c0); post(*c1)
     if k: w = fw(tuple(np.array(D(*c0)) + (-.55 * S, -.57 * S)), tuple(np.array(D(*c0)) + (.55 * S, -.57 * S)), D(c0[0], c0[1] - 60)); w.sg(k, .2, w.L - .2, .1, g + .5, g + 2.4)
     gate2(tuple(np.array(c0) + (np.array(c1) - c0) * .08), tuple(np.array(c0) + (np.array(c1) - c0) * .55))
@@ -44,7 +44,7 @@ g = BLD['egym']; y = Y(BH['egym']) + .1; W_ = mass(g, 'ebb', y - 3, y + 7.6, 'gr
 for w in W_:
     if w.L > 6: n = max(1, int(w.L // 6)); u = w.L / n; [band(w, 'ws_w', i * u + .7, (i + 1) * u - .7, y + 4.4, y + 6.7, .06, 1) for i in range(n)]; w.box('paint', 0, w.L, 0, .15, y + 3.4, y + 3.65, '#d8d0c0', 'ftb'); w.box('paint', 0, w.L, 0, .35, y + 7.4, y + 7.85, '#eef0f0', 'frltb')
 # 정문: 살구빛 화강석 기둥과 아치 문, 접이식 교문, 현수막 틀
-ga_, gb_ = D(1194, 1231), D(1181, 1281); u = np.array(gb_) - ga_; GL_ = np.hypot(*u); u = u / GL_; n_ = np.array((u[1], -u[0])); n_ = n_ if n_ @ (np.array(D(1300, 1300)) - ga_) > 0 else -n_; at3 = lambda s, d=0: tuple(np.array(ga_) + u * s * GL_ + n_ * d * S)
+ga_, gb_ = D(1199, 1232), D(1184, 1276); u = np.array(gb_) - ga_; GL_ = np.hypot(*u); u = u / GL_; n_ = np.array((u[1], -u[0])); n_ = n_ if n_ @ (np.array(D(1300, 1300)) - ga_) > 0 else -n_; at3 = lambda s, d=0: tuple(np.array(ga_) + u * s * GL_ + n_ * d * S)
 g0 = float(gha(*at3(.5, 1))[0]); gz = Y(g0); F3 = lambda s, d=0: Fr(*at3(s, d), -atan2(u[1], u[0]))
 for s, h, k in ((.02, 2.3, .7), (.98, 2.3, .7)): f = F3(s, .6); box_(f, -k, k, -.5, .5, gz - 1, gz + h, 'pbrick'); box_(f, -k - .15, k + .15, -.65, .65, gz + h, gz + h + .25, 'paint', '#b9a08c', 'nsewtb')
 f = F3(.52, .6); [box_(f, a, b_, -.9, .9, gz - 1, gz + 2.9, 'pbrick') for a, b_ in ((-2.0, -1.1), (1.1, 2.0))]; box_(f, -2.0, 2.0, -.9, .9, gz + 2.3, gz + 3.1, 'pbrick', None, 'nsewtb'); [(tri('pbrick', f(-2.1, b_, gz + 3.1), f(2.1, b_, gz + 3.1), f(0, b_, gz + 4.1), ((0, 0), (1.6, 0), (.8, .5))), tri('pbrick', f(2.1, b_, gz + 3.1), f(-2.1, b_, gz + 3.1), f(0, b_, gz + 4.1), ((0, 0), (1.6, 0), (.8, .5)))) for b_ in (-.9, .9)]; [_up('paint', [f(a, -1.0, gz + 3.1), f(a, 1.0, gz + 3.1), f(0, 1.0, gz + 4.15), f(0, -1.0, gz + 4.15)], None, '#a8907c') for a in (-2.2, 2.2)]

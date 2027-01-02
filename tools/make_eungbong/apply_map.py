@@ -51,9 +51,11 @@ const ebRegion = (x, z) => (ebW(x, z) <= 0.02 || INNER.some((t) => t.inside(x, z
     # ── 길 ── 금호삼성래미안이 옮겨 둔 독서당로 동쪽 절반, 옛 62길·고산자로 옆길·철길 옆 길을 걷어 내고 실제 자리에 다시 놓는다
     fr_ = lambda a, b_: frozenset((tuple(round(float(v), 1) for v in a), tuple(round(float(v), 1) for v in b_)))
     _6 = [(1163, 760.1), (1236.3, 680.8), (1245.5, 643.8), (1252.2, 616.5), (1301.5, 522.2), (1350.9, 427.9), (1402.7, 408.2), (1445.5, 407.5), (1485.4, 406.8), (1522.1, 424.7), (1554.3, 423.1)]; _w = [(1445.3, 155.9), (1400, 222), (1437.5, 375), (1445.5, 407.5), (1475, 528), (1486.1, 570.5), (1592.7, 495.6), (1798.9, 334.8), (1956.1, 178.5)]
+    SPL = fr_((1413.6, -4), JB)      # 응봉교 앞 고산자로 토막은 옆길이 갈라지는 NS에서 둘로 나눈다
     OLD = [((1163.5, 762.9), (1236.3, 680.8))] + [q for V in (_6, _w) for q in zip(V, V[1:])]; KS = {fr_(*q) for q in OLD}; hit = []
     def rf(l):
         q = re.match(r'\s*\{ a: \[([-\d.]+), ([-\d.]+)\], b: \[([-\d.]+), ([-\d.]+)\]', l)
+        if q and tag not in l and fr_((q[1], q[2]), (q[3], q[4])) == SPL: return None
         if q and fr_((q[1], q[2]), (q[3], q[4])) in KS: hit.append(l); return None
         if '[응봉네단지] 독서당로' in l and '59길' not in l:      # 62길·59길 네거리에 횡단보도와 신호를 켠다
             for e, p in (('A', 1), ('B', 3)):
@@ -70,6 +72,7 @@ const ebRegion = (x, z) => (ebW(x, z) <= 0.02 || INNER.some((t) => t.inside(x, z
             for e, p in (('A', a), ('B', b_)): v = CROSS.get((r.name, tuple(p)), 0); f += ['', f', signal{e}: false', ''][v] if v else f', crosswalk{e}: false, signal{e}: false'
             c = P_(*((np.array(a) + b_) / 2)); red = (r is R_62 and ((c[0] > 1385 and c[1] < 800) or (1050 < c[1] < 1470 and c[0] < 1240) or (870 < c[0] < 1010 and c[1] > 1400))) or (r is R_2 and (c[0] < 1890 or c[0] > 2030)); kd = ', kind: "school"' if red else ''; lanes = f', lanes: {r.lanes}' if not red else (', lanes: 1' if r.lanes == 1 else '')
             rd.append(f'  {{ a: {pr(a)}, b: {pr(b_)}, width: {w:g}' + (f', curve: {pr(k)}' if k else '') + f', sidewalk: {sw:g}{lanes}{kd}{r.ex}' + (', noCrossing: true' if r is R_R else '') + (', swStyle: "twotone"' if r is R_D else '') + f'{f} }}, {tag} {r.name}')
+    rd += [f'  {{ a: {pr(a)}, b: {pr(b_)}, width: 30, sidewalk: 10 }}, {tag} 고산자로(옆길 갈림에서 나눔)' for a, b_ in (((1413.6, -4), NS), (NS, JB))]
     rd.append(f'  {{ a: {pr(GA)}, b: [1490.3, 571.6], width: 10, townGate: true }}, {tag} 응봉역 앞 입구')
     edit('ROAD_SEGMENTS', rf, rd); print('지운 도로', len(hit), '/', len(OLD))
     # ── 장소 ──
