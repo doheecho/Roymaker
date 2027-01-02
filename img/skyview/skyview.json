@@ -2265,11 +2265,11 @@
  },
  "models/place_광희중학교.glb": {
   "file": "img/skyview/place_광희중학교.webp",
-  "hash": "de916443d1",
-  "minX": -74.596,
+  "hash": "b28ee088e6",
+  "minX": -73.93,
   "minZ": -95.525,
-  "width": 115.677,
-  "depth": 176.971
+  "width": 115.108,
+  "depth": 178.593
  },
  "models/place_광희패션몰_벨포스트.glb": {
   "file": "img/skyview/place_광희패션몰_벨포스트.webp",
@@ -3382,6 +3382,30 @@
   "minZ": -12.172,
   "width": 42.917,
   "depth": 29.5
+ },
+ "models/place_낙산공원땅.glb": {
+  "file": "img/skyview/place_낙산공원땅.webp",
+  "hash": "14b74e9719",
+  "minX": -158.018,
+  "minZ": -233.698,
+  "width": 353.94,
+  "depth": 428.072
+ },
+ "models/place_낙산성곽길땅.glb": {
+  "file": "img/skyview/place_낙산성곽길땅.webp",
+  "hash": "e45d65ed45",
+  "minX": -120.25,
+  "minZ": -166.026,
+  "width": 214.326,
+  "depth": 474.359
+ },
+ "models/place_낙산성곽북쪽땅.glb": {
+  "file": "img/skyview/place_낙산성곽북쪽땅.webp",
+  "hash": "be14d292c7",
+  "minX": -220.228,
+  "minZ": -252.436,
+  "width": 345.819,
+  "depth": 519.743
  },
  "models/place_난계로415번지주택.glb": {
   "file": "img/skyview/place_난계로415번지주택.webp",
@@ -5441,11 +5465,11 @@
  },
  "models/place_서울응봉초등학교.glb": {
   "file": "img/skyview/place_서울응봉초등학교.webp",
-  "hash": "259c3138b4",
-  "minX": -46.61,
-  "minZ": -63.575,
-  "width": 80.314,
-  "depth": 107.834
+  "hash": "1374aed046",
+  "minX": -45.651,
+  "minZ": -63.267,
+  "width": 83.754,
+  "depth": 107.564
  },
  "models/place_설내옥.glb": {
   "file": "img/skyview/place_설내옥.webp",
@@ -7089,7 +7113,7 @@
  },
  "models/place_아이온수영장성동점.glb": {
   "file": "img/skyview/place_아이온수영장성동점.webp",
-  "hash": "9667f50b13",
+  "hash": "22b2d17aca",
   "minX": -23.122,
   "minZ": -23.832,
   "width": 41.417,
@@ -8169,11 +8193,11 @@
  },
  "models/place_응봉교동쪽주택가.glb": {
   "file": "img/skyview/place_응봉교동쪽주택가.webp",
-  "hash": "835e7948c4",
+  "hash": "48e046c996",
   "minX": -47.099,
-  "minZ": -43.559,
-  "width": 130.041,
-  "depth": 83.816
+  "minZ": -44.559,
+  "width": 129.35,
+  "depth": 84.718
  },
  "models/place_응봉근린공원.glb": {
   "file": "img/skyview/place_응봉근린공원.webp",
@@ -8193,7 +8217,7 @@
  },
  "models/place_응봉노선상가.glb": {
   "file": "img/skyview/place_응봉노선상가.webp",
-  "hash": "10d6b55f43",
+  "hash": "eda361647e",
   "minX": -18.607,
   "minZ": -30.273,
   "width": 34,
@@ -8201,7 +8225,7 @@
  },
  "models/place_응봉대림1차10동.glb": {
   "file": "img/skyview/place_응봉대림1차10동.webp",
-  "hash": "90753dbb1d",
+  "hash": "9aa1e61490",
   "minX": -22.79,
   "minZ": -34.504,
   "width": 45.642,
@@ -8209,7 +8233,7 @@
  },
  "models/place_응봉대림1차11동.glb": {
   "file": "img/skyview/place_응봉대림1차11동.webp",
-  "hash": "6481c8731d",
+  "hash": "c9ac7eef24",
   "minX": -15.731,
   "minZ": -20.835,
   "width": 31.5,
@@ -8217,7 +8241,7 @@
  },
  "models/place_응봉대림1차1동.glb": {
   "file": "img/skyview/place_응봉대림1차1동.webp",
-  "hash": "003d96f777",
+  "hash": "8945f775c4",
   "minX": -25.159,
   "minZ": -38.041,
   "width": 50.399,
@@ -8225,7 +8249,7 @@
  },
  "models/place_응봉대림1차2동.glb": {
   "file": "img/skyview/place_응봉대림1차2동.webp",
-  "hash": "a8d93a351e",
+  "hash": "241aebede7",
   "minX": -27.56,
   "minZ": -15.025,
   "width": 55.25,
@@ -8233,7 +8257,7 @@
  },
  "models/place_응봉대림1차3동.glb": {
   "file": "img/skyview/place_응봉대림1차3동.webp",
-  "hash": "704fb494d9",
+  "hash": "b5f7e48ab8",
   "minX": -14.013,
   "minZ": -25.453,
   "width": 27.333,
@@ -8241,7 +8265,7 @@
  },
  "models/place_응봉대림1차5동.glb": {
   "file": "img/skyview/place_응봉대림1차5동.webp",
-  "hash": "6c841326e6",
+  "hash": "3a8bd6acc4",
   "minX": -25.558,
   "minZ": -14.056,
   "width": 51.25,
@@ -8249,7 +8273,7 @@
  },
  "models/place_응봉대림1차6동.glb": {
   "file": "img/skyview/place_응봉대림1차6동.webp",
-  "hash": "0fe6f7e42d",
+  "hash": "adf65c4071",
   "minX": -37.438,
   "minZ": -18.126,
   "width": 74.644,
@@ -8257,7 +8281,7 @@
  },
  "models/place_응봉대림1차7동.glb": {
   "file": "img/skyview/place_응봉대림1차7동.webp",
-  "hash": "2ccdf0adac",
+  "hash": "06c4c3fa48",
   "minX": -25.676,
   "minZ": -12.669,
   "width": 51.333,
@@ -8265,7 +8289,7 @@
  },
  "models/place_응봉대림1차8동.glb": {
   "file": "img/skyview/place_응봉대림1차8동.webp",
-  "hash": "7a6725fc51",
+  "hash": "9751882b12",
   "minX": -28.365,
   "minZ": -12.644,
   "width": 56.75,
@@ -8273,7 +8297,7 @@
  },
  "models/place_응봉대림1차9동.glb": {
   "file": "img/skyview/place_응봉대림1차9동.webp",
-  "hash": "88ea0dec0f",
+  "hash": "8409962dea",
   "minX": -40.848,
   "minZ": -23.562,
   "width": 67.049,
@@ -8313,23 +8337,23 @@
  },
  "models/place_응봉동간판.glb": {
   "file": "img/skyview/place_응봉동간판.webp",
-  "hash": "37c0ab4009",
+  "hash": "ab43cb9b84",
   "minX": -239.345,
   "minZ": -310.117,
-  "width": 499.975,
-  "depth": 486.955
+  "width": 504.461,
+  "depth": 486.726
  },
  "models/place_응봉동일대땅.glb": {
   "file": "img/skyview/place_응봉동일대땅.webp",
-  "hash": "681f57a97e",
+  "hash": "da65ce4ba0",
   "minX": -350.967,
   "minZ": -344.295,
-  "width": 658.266,
-  "depth": 571.698
+  "width": 658.66,
+  "depth": 572.039
  },
  "models/place_응봉동주민센터.glb": {
   "file": "img/skyview/place_응봉동주민센터.webp",
-  "hash": "628546f963",
+  "hash": "1e7ef1e038",
   "minX": -10.997,
   "minZ": -13.301,
   "width": 21.25,
@@ -8337,11 +8361,11 @@
  },
  "models/place_응봉동주택가.glb": {
   "file": "img/skyview/place_응봉동주택가.webp",
-  "hash": "339eb2a96d",
-  "minX": -77.835,
-  "minZ": -58.696,
-  "width": 138.521,
-  "depth": 100.644
+  "hash": "cf3fbfe071",
+  "minX": -78.227,
+  "minZ": -58.279,
+  "width": 138.912,
+  "depth": 99.482
  },
  "models/place_응봉산.glb": {
   "file": "img/skyview/place_응봉산.webp",
@@ -8409,7 +8433,7 @@
  },
  "models/place_응봉파리바게뜨상가.glb": {
   "file": "img/skyview/place_응봉파리바게뜨상가.webp",
-  "hash": "07920df856",
+  "hash": "ef24997bc3",
   "minX": -15.074,
   "minZ": -10.008,
   "width": 28.167,
@@ -9967,6 +9991,14 @@
   "width": 207.252,
   "depth": 136.549
  },
+ "models/place_한양도성박물관.glb": {
+  "file": "img/skyview/place_한양도성박물관.webp",
+  "hash": "9565b4ccc7",
+  "minX": -11.349,
+  "minZ": -20.596,
+  "width": 21.25,
+  "depth": 45.333
+ },
  "models/place_한진노변상가.glb": {
   "file": "img/skyview/place_한진노변상가.webp",
   "hash": "a5de042f6b",
@@ -10510,6 +10542,14 @@
   "minZ": -99.39,
   "width": 130.678,
   "depth": 196.785
+ },
+ "models/place_흥인지문공원땅.glb": {
+  "file": "img/skyview/place_흥인지문공원땅.webp",
+  "hash": "fec3b52f97",
+  "minX": -118.619,
+  "minZ": -232.051,
+  "width": 200.988,
+  "depth": 398.859
  },
  "models/place_힐스테이트서울숲리버101동.glb": {
   "file": "img/skyview/place_힐스테이트서울숲리버101동.webp",

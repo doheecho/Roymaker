@@ -12,7 +12,7 @@ gap = lambda x, y, L: all(hypot(x - a, y - b_) > r_ for a, b_, r_ in L)
 # ── 독서당로 ── 서쪽: 산비탈을 막은 누런 돌벽 + 산울타리 + 흰 난간, 동쪽: 초록 방음벽과 산울타리
 _open = [(872, 1262, 64), (905, 1150, 46), (850, 1290, 34), (1215, 420, 62), (600, 1470, 60), (560, 1480, 60)]
 for c in ev(RA, lambda x, y: nD(x, y) and y > 470 and gap(x, y, _open), .5): wall2(c, 'sbar', 3.0, '#9aa4a6')
-c = [D(*p) for p in ((1262, 336), (1306, 306), (1334, 268))]; wall2([tuple(p) for p in np.vstack([np.linspace(c[i], c[i + 1], 6)[:-1 if i == 0 else None] for i in (0, 1)])], 'sbar', 3.0, '#9aa4a6'); c = np.linspace(D(1336, 268), D(1530, 268), 16); wall2([tuple(p) for p in c], 'sbar', 2.6, '#9aa4a6')
+c = [D(*p) for p in ((1262, 336), (1306, 306), (1334, 268))]; wall2([tuple(p) for p in np.vstack([np.linspace(c[i], c[i + 1], 6)[:-1 if i == 0 else None] for i in (0, 1)])], 'sbar', 3.0, '#9aa4a6'); c = np.linspace(D(1336, 268), D(1498, 268), 16); wall2([tuple(p) for p in c], 'sbar', 2.6, '#9aa4a6')
 # ── 62길 쪽 옹벽 위 구멍 벽돌담, 고산자로 옆길의 흰 장식 울타리 ──
 _gt = [(1375, 785, 26), (1345, 800, 20), (1178, 1210, 30), (1172, 1236, 30), (725, 1566, 42), (1352, 790, 26)]
 for c in ev(RA, lambda x, y: n62(x, y) and gap(x, y, _gt) and x > 700, .5): two(c, 'latt', 1.2)
@@ -77,8 +77,8 @@ def rail2(line, off, ok, m='krail', st=3.1, h=1.0):
         if i <= n and ok(*P_(*p)): c.append(p); continue
         if len(c) > 1: Hc = [float(outer(*q)[0]) + .42 for q in c]; two(c, m, h, None, Hc)
         c = []
-rail2(R_62.line, (6 + .7) * _sg(R_62.line, (1420, 950)), lambda x, y: gap(x, y, ((1400, 790, 30), (1188, 1214, 34), (1172, 1262, 40), (1655, 752, 40), (1545, 752, 22), (1230, 1030, 18), (1008, 1456, 50), (1130, 1322, 16), (1098, 1356, 16))) and x > 1010)
-rail2(R_62.line, (6 + .7) * _sg(R_62.line, (1480, 690)), lambda x, y: 1420 < x < 1626 and gap(x, y, ((1545, 752, 22),)))
+rail2(R_62.line, (6 + .7) * _sg(R_62.line, (1420, 950)), lambda x, y: gap(x, y, ((1400, 790, 30), (1188, 1214, 34), (1172, 1262, 40), (1620, 752, 40), (1545, 752, 22), (1250, 1032, 18), (1008, 1456, 50), (1137, 1318, 16), (1104, 1356, 16))) and x > 1010)
+rail2(R_62.line, (6 + .7) * _sg(R_62.line, (1480, 690)), lambda x, y: 1420 < x < 1596 and gap(x, y, ((1545, 752, 22),)))
 rail2(R_W.line, (4 + .5) * _sg(R_W.line, (1440, 420)), lambda x, y: 300 < y < 690, 'krail')
 # ── 나무 ── 단지 둘레 비탈·동 사이·학교 둘레
 K_ = ('round', 'round', 'ginkgo', 'ginkgo', 'pine', 'maple'); rim = RA.difference(RA.buffer(-20)).difference(unary_union(list(PLOT.values())))
