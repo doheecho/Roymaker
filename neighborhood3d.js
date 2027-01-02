@@ -10,10 +10,12 @@ import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
 import { TOWN_LANES } from "./town_lanes.js?v=20270401a"; // 아파트 단지·호텔·공원·남산 안 차 길
-import * as MAP_DATA from "./map_data.js?v=20270401a";
+import * as MAP_DATA from "./map_data.js?v=20270402a";
 import { RIVERS, RIVER_BANK_ABOVE, RIVER_BED_BELOW } from "./river_data.js?v=20270333a";
 import { CG_PIECES, CG_PATHS } from "./cheonggye_data.js?v=20270303d"; // 청계천 산책로·축대 위 보도·화단·길가 땅
-import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D, isElevatedRoad, roadOneway, hasBusway } from "./road_markings.js?v=20270308d";
+import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D, isElevatedRoad, roadOneway, hasBusway, BIG_ROAD_WIDTH } from "./road_markings.js?v=20270402a";
+import { applyAsphaltShader, roadStations, roadDecalTexture, buildDecalGeometry, goreQuads, insetPolygon, hatchQuads } from "./road_details.js?v=20270402a"; // 아스팔트 질감·노면 화살표·갈림목·교통섬
+import * as BORES from "./road_tunnels.js?v=20270402a"; // ⛰ 산을 뚫는 터널(금호·남산1~3호)
 import { FENCE_TYPES, DEFAULT_FENCE_TYPE } from "./fence_types.js?v=20270119a";
 import { TERRAIN_ALIGN, TERRAIN_GLB_FILE, TERRAIN_EXTRA_GLB_FILES } from "./terrain_align.js?v=20270119a";
 import * as TS from "./terrain_shapes.js?v=20270308c";
@@ -30,7 +32,7 @@ import * as RAIL from "./railway.js?v=20270317a";
 import { createTrainSystem, TRAIN_MODEL_SCALE, metroBeyond } from "./trains.js?v=20270317a";
 import { buildMetroStation, buildMetroViaduct, metroConcrete, metroTunnelDepth, metroPortalSign, setMetroStationNight } from "./metro_station.js?v=20270317a";
 import { createMonorail } from "./monorail3d.js?v=20270135a"; // 🚝 대현산배수지공원 모노레일
-import { createRailCrossingSystem } from "./rail_crossings.js?v=20270308d";
+import { createRailCrossingSystem } from "./rail_crossings.js?v=20270402a";
 import { placeWalks } from "./glb_walks.js?v=20270335a";
 import { TOWN_HOLES, TOWN_BOXES, HANJIN_EDGE, hanjinWeight, hanjinGroundY, hanjinOuterY, hanjinInside, hanjinOutline, townEdgeHit, townFloorY, underHill, geumbukRegion } from "./hanjin_ground.js?v=20270401a"; // 행당한진타운·행당대림아파트 둘레 땅 높이
 
@@ -952,6 +954,7 @@ async function buildStaticScene() {
   buildParks();
   buildParkHillsGreenGround(); // 금호파크힐스 단지·주변 녹지 빈 땅에 구글 위성사진 대신 공원 수풀/잔디 텍스처 적용
   buildRoads();
+  BORES.buildBoreMeshes({ THREE, W: WORLD_SCALE, groundRaw: (x, z) => getTerrainY(x * WORLD_SCALE, z * WORLD_SCALE) / WORLD_SCALE, add: (m) => scene.add(m) });
   buildRoadsideProps();
   await setLoadProgress("도로를 지형에 맞추는 중…");
   setAsideFarStatics(scene.children.filter((o) => !before.has(o)), true); // 먼 동네 도로·보도는 게임을 시작한 뒤에 맞춘다
@@ -1013,7 +1016,7 @@ async function buildStaticScene() {
   buildTrees();
   buildRiverside({
     scene, worldScale: WORLD_SCALE, getTerrainY, waterLevelAt, data: RIVERSIDE, timeListeners, rivers: RIVERS, bankAbove: RIVER_BANK_ABOVE,
-    roads: ROAD_SEGMENTS.filter((sg) => roadLook(sg).kind !== "bike").map((sg) => ({ pts: roadPolyline(sg), h: sg.width / 2 + (sg.sidewalk || 0) })),
+    roads: ROAD_SEGMENTS.filter((sg) => roadLook(sg).kind !== "bike" && !sg.bore).map((sg) => ({ pts: roadPolyline(sg), h: sg.width / 2 + (sg.sidewalk || 0) })),
   });
   // 아래 셋은 정적 메시 합치기(mergeStaticSceneMeshes)가 끝난 뒤에 만든다 — 특히 먼 도시는
   // 카메라를 따라다녀야 해서 다른 메시와 합쳐지면 안 된다.
@@ -1026,7 +1029,7 @@ async function buildStaticScene() {
     worldScale: WORLD_SCALE,
     timeListeners,
     bgHousesData: BG_HOUSES,
-    roads: ROAD_SEGMENTS,
+    roads: ROAD_SEGMENTS.filter((sg) => !sg.bore),
     places: PLACES,
     parks: PARKS,
     terrainShapes: TERRAIN_SHAPES,
@@ -1059,7 +1062,7 @@ async function buildStaticScene() {
       bike: seg.bikeLane || null,
       gaps: roadMarkings.gaps[i] || [],
       lightSide: hashSeed(seg.a[0], seg.a[1], seg.b[0], seg.b[1], "light") % 2 === 0 ? 1 : -1,
-    })),
+    })).filter((_, i) => !ROAD_SEGMENTS[i].bore),
     places: PLACES,
     parks: PARKS,
     intersectionZones: INTERSECTION_ZONES,
@@ -1656,7 +1659,7 @@ function getTerrainY(x, z) {
   return rawTerrainY(x, z);
 }
 // 실제 지형(GameMap.glb)만의 높이 — 구역을 무시한다
-function rawTerrainY(x, z) { return ph2ApronY(x, z, rawTerrainBaseY(x, z)); }
+function rawTerrainY(x, z) { return BORES.boreGroundRaw(x / WORLD_SCALE, z / WORLD_SCALE, ph2ApronY(x, z, rawTerrainBaseY(x, z)) / WORLD_SCALE) * WORLD_SCALE; }
 function rawTerrainBaseY(x, z) {
   const idx = terrainTriIndex;
   if (!idx) return 0;
@@ -2469,9 +2472,10 @@ function makeTerrainRefiner(opts = {}) {
   }
   if (ph2Apron) boxes.push(ph2Apron.box);
   // 지하차도·지하주차장 어귀: 땅 메시를 뚫어 굴 안이 보이게 한다(덮개·벽은 GLB가 그린다)
-  const holes = TOWN_HOLES.map((p) => { const q = p.map(([x, z]) => [x * W, z * W]), xs = q.map((v) => v[0]), zs = q.map((v) => v[1]); return { q, box: [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)] }; });
+  const holes = [...TOWN_HOLES, ...BORES.boreHoles()].map((p) => { const q = p.map(([x, z]) => [x * W, z * W]), xs = q.map((v) => v[0]), zs = q.map((v) => v[1]); return { q, box: [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)] }; });
   const inHole = (x, z) => holes.some(({ q, box }) => x >= box[0] && x <= box[2] && z >= box[1] && z <= box[3] && pointInPolygon(x, z, q));
   holes.forEach((h) => { boxes.push(h.box); fineBoxes.push(h.box); });
+  BORES.boreFineBoxes().forEach((b) => { const q = b.map((v) => v * W); boxes.push(q); fineBoxes.push(q); }); // 터널 입구 둘레와 흙 덮개
   boxes.push(...townBoxesW);
   const pad = 2 * W;
   boxes.forEach((b, i) => putBox(boxGrid, b, i));
@@ -2524,6 +2528,7 @@ function makeTerrainRefiner(opts = {}) {
     const h = shapeHitAt(P[0], P[2], -1, true);
     if (!h) {
       const rx = P[0] / W, rz = P[2] / W;
+      if (BORES.boreCovered(rx, rz)) return -7; // 터널 입구 뒤 흙 덮개
       if (hanjinWeight(rx, rz) > 0.01) return hanjinInside(rx, rz) ? -6 : -5; // 한진타운 안팎(옹벽 자리)은 경계를 잘게 나눈다
       return ph2ApronWeight(P[0], P[2]) > 0.01 ? -5 : -1;
     }
@@ -2900,8 +2905,8 @@ async function prepareTerrainSig() {
     const texts = await Promise.all(uniq.map(([, u]) => fetch(u, { cache: "force-cache" }).then((r) => { if (!r.ok) throw new Error(r.status); return r.text(); })));
     G.val(uniq.map(([n], i) => [n, texts[i].replace(/\?v=\w+/g, "")]));
   } catch (err) { G.val(ASSET_VERSION); }
-  G.val([parkHillsTerrainMask, parkHillsEastPortal, parkHillsBackGate, parkHillsFrontGate, [...parkHillsWalkIndices.values()].map((i) => [i.tris, i.minX, i.maxX, i.minZ, i.maxZ, i.cellSize]), ph2Apron, TOWN_BOXES]);
-  const boxes = [...townBoxesW, ...[ph2Apron, parkHillsEastPortal, parkHillsBackGate, parkHillsFrontGate].filter((q) => q?.box).map((q) => q.box),
+  G.val([parkHillsTerrainMask, parkHillsEastPortal, parkHillsBackGate, parkHillsFrontGate, [...parkHillsWalkIndices.values()].map((i) => [i.tris, i.minX, i.maxX, i.minZ, i.maxZ, i.cellSize]), ph2Apron, TOWN_BOXES, BORES.boreSignature()]);
+  const boxes = [...townBoxesW, ...BORES.boreFineBoxes().map((b) => b.map((v) => v * WORLD_SCALE)), ...[ph2Apron, parkHillsEastPortal, parkHillsBackGate, parkHillsFrontGate].filter((q) => q?.box).map((q) => q.box),
     ...[parkHillsTerrainMask, ...parkHillsWalkIndices.values()].filter(Boolean).map((i) => [i.minX, i.minZ, i.maxX, i.maxZ])];
   const shapes = terrainShapes.map((S) => { const H = makeValueHasher(); H.val({ ...S, src: 0 }); return H.hex(); });
   terrainSigState = { algo: A.hex(), ground: G.hex(), boxes, shapes, src: terrainShapes };
@@ -4292,6 +4297,7 @@ function buildGlbTerrain(scene) {
     for (let i = 0; i < terrainTriIndex.wy.length; i++) terrainTriIndex.wy[i] -= originY;
     // 평지·경사 구역을 준비한다(메시 세분화·금파힐 바닥 눌림 처리는 buildStaticScene에서 통합 GLB 로드 직후 실행)
     prepareTerrainShapes();
+    BORES.prepareBores(ROAD_SEGMENTS, (x, z) => outerTerrainY(x * WORLD_SCALE, z * WORLD_SCALE) / WORLD_SCALE, roadPolyline, underHill); // 터널: 양 끝 땅 높이를 재서 굴 높이를 정한다
     autoBridgeRiverCrossings();
     markBridgeApproaches();
     prepareBridgeSpans();
@@ -6208,9 +6214,24 @@ function roadSurfaceMaterial(surface) {
   if (roadSurfaceMats[surface]) return roadSurfaceMats[surface];
   const mat = surface === "walk" || surface === "school" || surface === "palace" || surface === "block"
     ? new THREE.MeshStandardMaterial({ map: getPavingTexture(surface), roughness: 1, side: THREE.DoubleSide })
-    : new THREE.MeshStandardMaterial({ color: surface === "alley" ? ROAD_SURFACE_ALLEY : ROAD_SURFACE, side: THREE.DoubleSide });
+    : applyAsphaltShader(new THREE.MeshStandardMaterial({ color: surface === "alley" ? ROAD_SURFACE_ALLEY : ROAD_SURFACE, roughness: 0.95, side: THREE.DoubleSide }), WORLD_SCALE);
   roadSurfaceMats[surface] = mat;
   return mat;
+}
+const isAsphalt = (surface) => surface === "asphalt" || surface === "alley";
+// 아스팔트 재질을 복제해 쓸 때(clone은 셰이더 손질을 옮기지 않는다)
+function cloneAsphaltMaterial() { return applyAsphaltShader(roadSurfaceMaterial("asphalt").clone(), WORLD_SCALE); }
+// 아스팔트 셰이더가 읽는 값(road_details.js). 교차로 판처럼 방향이 없는 면은 0으로 채운다 — 도로 리본과 한 덩어리로 합쳐지게
+function addRoadAttr(geo, stations = null, half = 0) {
+  const n = geo.attributes.position.count, a = new Float32Array(n * 4);
+  if (stations) stations.forEach((st, i) => a.set([half, half, st.fr, st.s, -half, half, st.fl, st.s], i * 8));
+  geo.setAttribute("aRoad", new THREE.BufferAttribute(a, 4));
+}
+// 길가장자리 선 종류: 보도 있는 시내 도로는 측구 + 황색 실선, 고속화도로·다리·보도 없는 길은 흰 실선, 골목은 없음
+function edgeLineStyle(seg, look, elevated) {
+  if (look.surface !== "asphalt" || seg.width < 7 || look.kind === "bike") return [0, 0];
+  if (hasSideWidths(seg)) return [sideWalkAt(seg, -1, 0.5) > 0.1 ? 1 : 2, sideWalkAt(seg, 1, 0.5) > 0.1 ? 1 : 2]; // 옆길: 보도 쪽만 측구
+  return look.kind === "expressway" || elevated || !seg.sidewalk ? [2, 2] : [1, 1];
 }
 // 평면 좌표로 무늬 좌표(uv)를 입힌다 — 무늬 한 장이 tile(월드 단위)만큼 덮게
 function addPlanarUV(geo, tile) {
@@ -6695,8 +6716,18 @@ function buildRoadRibbon(seg, segIndex) {
   // 점선까지 전부 같은 높이를 써야 물속에 가라앉지 않는다(2026-12-07 사용자 보고로 차선까지 확장).
   const elevated = isDeckRoad(seg);
   const deckY = elevated ? bridgeDeckYFn(seg, rawLen) : null;
-  const geo = buildRibbonGeometry(pts, tangents, roadW, 0);
-  if (deckY) bakeRibbonDeckY(geo, rawPts, deckY, 0);
+  let geo;
+  if (isAsphalt(look.surface)) {
+    const jg = (roadMarkings.junctionGaps || roadMarkings.gaps)[segIndex] || [];
+    const sts = roadStations(rawPts, edgeLineStyle(seg, look, elevated), jg, roadMarkings.edgeGaps?.[segIndex] || []);
+    const sp = sts.map((q) => q.p), wp = sp.map(([x, z]) => [x * WORLD_SCALE, z * WORLD_SCALE]);
+    geo = buildRibbonGeometry(wp, polylineTangents(wp), roadW, 0);
+    if (deckY) bakeRibbonDeckY(geo, sp, deckY, 0);
+    addRoadAttr(geo, sts, seg.width / 2);
+  } else {
+    geo = buildRibbonGeometry(pts, tangents, roadW, 0);
+    if (deckY) bakeRibbonDeckY(geo, rawPts, deckY, 0);
+  }
   if (PAVING_TILE_RAW[look.surface]) addPlanarUV(geo, PAVING_TILE_RAW[look.surface] * WORLD_SCALE);
   const road = new THREE.Mesh(geo, roadSurfaceMaterial(look.surface));
   road.position.y = surfaceY;
@@ -6759,6 +6790,8 @@ function buildRoadRibbon(seg, segIndex) {
   const dashY = surfaceY + 0.0025 + MARK_LIFT;
   const halfDashRaw = dashLenRaw / 2;
   const inGap = (sRaw) => gaps.some(([g0, g1]) => sRaw + halfDashRaw > g0 && sRaw - halfDashRaw < g1);
+  const solidOf = roadMarkings.solid?.[segIndex] || []; // 정지선 앞 진로변경 금지 구간은 흰 실선(buildRoadMarks)이 있으니 점선을 빼 준다
+  const onSolid = (sRaw, oRaw) => solidOf.some((q) => Math.abs(q.o - oRaw) < 0.4 && sRaw > q.s0 - halfDashRaw && sRaw < q.s1 + halfDashRaw);
   const dashMinX = clip ? (clip.cutX + 1.5) * WORLD_SCALE : -Infinity;
   function pushDashes(offset, list) {
     let dist = 0;
@@ -6773,7 +6806,7 @@ function buildRoadRibbon(seg, segIndex) {
         const perpX = -dz / segLen, perpZ = dx / segLen;
         while (nextDashAt < dist + segLen) {
           const t = (nextDashAt - dist) / segLen;
-          if (inGap(nextDashAt / WORLD_SCALE)) { nextDashAt += step; continue; }
+          if (inGap(nextDashAt / WORLD_SCALE) || (solidOf.length && onSolid(nextDashAt / WORLD_SCALE, offset / WORLD_SCALE))) { nextDashAt += step; continue; }
           const dx1 = x1 + dx * t + perpX * offset, dz1 = z1 + dz * t + perpZ * offset;
           if (dx1 < dashMinX) { nextDashAt += step; continue; }
           // 다리 위 점선은 상판 높이를 미리 굽고, 일반 도로 점선은 buildDashInstances에서 앞뒤 끝 지형 높이만 1회씩 잰다
@@ -7057,6 +7090,7 @@ function buildRoadFootprints() {
     return false;
   };
   roadFootprintsCache.forEach((f) => {
+    if (ROAD_SEGMENTS[f.index].bore) return; // 산속 터널은 땅 위 보도·건물과 겹치지 않는다
     const m = f.half + 0.05;
     for (let ix = Math.floor((f.minx - m) / ROAD_GRID_CELL); ix <= Math.floor((f.maxx + m) / ROAD_GRID_CELL); ix++) {
       for (let iz = Math.floor((f.minz - m) / ROAD_GRID_CELL); iz <= Math.floor((f.maxz + m) / ROAD_GRID_CELL); iz++) {
@@ -7153,6 +7187,17 @@ function hasForeignRoadNear(x, z, radius, ignore) {
   return false;
 }
 
+// 지하차도 옆길처럼 본선에서 비켜 갈라지는 일방통행의 그 끝인가(nodeA·nodeB = 본선 위 마디)
+function isSideRoadEnd(seg, which) { return !seg.ramp && roadLook(seg).kind !== "expressway" && Array.isArray(which === "a" ? seg.nodeA : seg.nodeB); }
+// 보도 폭을 쪽마다 따로 준 길: swL·swR = 숫자 또는 [a 끝, b 끝](그 사이를 부드럽게). 없으면 sidewalk
+const hasSideWidths = (seg) => seg.swL != null || seg.swR != null;
+function sideWalkAt(seg, side, t) { // side: +1 = a→b 진행 기준 오른쪽, t: a 끝 0 ~ b 끝 1
+  const v = side > 0 ? seg.swR : seg.swL;
+  if (v == null) return seg.sidewalk || 0;
+  if (!Array.isArray(v)) return v;
+  const k = Math.max(0, Math.min(1, t)), s = k * k * (3 - 2 * k);
+  return v[0] + (v[1] - v[0]) * s;
+}
 // 도로 끝마다, 거기서 "그냥 이어지는" 도로가 하나만 있으면(끝점 2개가 모이는 곳 = 교차로 아님) 그 번호를 적어 둔다
 const JOIN_RAW = 14; // road_markings.js의 교차로 묶음 거리와 같은 값
 function buildRoadConnections() {
@@ -7161,8 +7206,9 @@ function buildRoadConnections() {
   ROAD_SEGMENTS.forEach((seg, i) => {
     const a = { i, which: "a", x: seg.a[0], z: seg.a[1] };
     const b = { i, which: "b", x: seg.b[0], z: seg.b[1] };
-    ends.push(a, b);
     for (const e of [a, b]) {
+      if (isSideRoadEnd(seg, e.which)) continue; // 본선 옆에서 갈라지는 옆길 끝 — 본선 보도가 끊기지 않게
+      ends.push(e);
       const k = gridKey(Math.floor(e.x / JOIN_RAW), Math.floor(e.z / JOIN_RAW));
       let l = endGrid.get(k);
       if (!l) endGrid.set(k, (l = []));
@@ -7198,6 +7244,7 @@ function buildRoadConnections() {
 // 연석·경계선이 엇갈리거나 겹치지 않고 곡선처럼 매끈하게 이어진다.
 function sidewalkCompatible(i, j) {
   const a = ROAD_SEGMENTS[i], b = ROAD_SEGMENTS[j];
+  if (hasSideWidths(a) || hasSideWidths(b)) return false;
   if (isDeckRoad(a) || isDeckRoad(b)) return false; // 다리·고가 보도는 상판 위에 따로 만든다(buildDeckStructure)
   return !!a.sidewalk && !!b.sidewalk && a.width === b.width && a.sidewalk === b.sidewalk && !!a.railing === !!b.railing && swStyleOf(a) === swStyleOf(b);
 }
@@ -7582,7 +7629,9 @@ function collectChainSidewalk(members, stores, conns) {
     if (conns[m.idx].b != null) ignore.add(conns[m.idx].b);
   });
   // 폭이 다른 길과 곧게 이어지는 끝: 넓은 쪽 보도(연석·폭)를 이음매까지 S자로 좁혀 계단처럼 꺾이지 않게 한다
-  const tapers = clip ? [] : chainEndTapers(members, conns, roadW, sideW, rawLen * WORLD_SCALE);
+  const sided = hasSideWidths(first) ? first : null; // 쪽마다 보도 폭이 다른 길(늘 한 구간짜리 체인)
+  const sideAt = (dir, dg) => { const rv = members[0].reversed, t = dg / (rawLen * WORLD_SCALE); return sideWalkAt(sided, rv ? -dir : dir, rv ? 1 - t : t) * WORLD_SCALE; };
+  const tapers = clip || sided ? [] : chainEndTapers(members, conns, roadW, sideW, rawLen * WORLD_SCALE);
   const taperAt = (dg) => {
     let dh = 0, ds = 0;
     for (const tp of tapers) {
@@ -7599,11 +7648,13 @@ function collectChainSidewalk(members, stores, conns) {
     if (sub.length < 2) continue;
     const pts = sub.map(([x, z]) => [x * WORLD_SCALE, z * WORLD_SCALE]);
     const d0 = s0 * WORLD_SCALE; // 체인 시작에서 이 조각 시작까지(월드)
-    for (let i = 0; i < pts.length - 1; i++) {
-      walkBands.push({ ax: pts[i][0], az: pts[i][1], bx: pts[i + 1][0], bz: pts[i + 1][1], inner: roadW / 2, outer: roadW / 2 + sideW });
-    }
     const cum = [0];
     for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+    for (let i = 0; i < pts.length - 1; i++) {
+      const band = { ax: pts[i][0], az: pts[i][1], bx: pts[i + 1][0], bz: pts[i + 1][1], inner: roadW / 2 };
+      if (!sided) { walkBands.push({ ...band, outer: roadW / 2 + sideW }); continue; }
+      for (const side of [1, -1]) { const w = Math.max(sideAt(side, d0 + cum[i]), sideAt(side, d0 + cum[i + 1])); if (w > 0.05 * WORLD_SCALE) walkBands.push({ ...band, outer: roadW / 2 + w, side }); }
+    }
     const L = cum[cum.length - 1];
     const h = SIDEWALK_SAMPLE_RAW * WORLD_SCALE;
     const rampW = SIDEWALK_RAMP_RAW * WORLD_SCALE;
@@ -7675,9 +7726,11 @@ function collectChainSidewalk(members, stores, conns) {
       }
     }
     [-1, 1].forEach((dir) => {
+      const sideMax = sided ? Math.max(sideAt(dir, d0), sideAt(dir, d0 + L / 2), sideAt(dir, d0 + L)) : sideW;
+      if (sideMax < 0.1 * WORLD_SCALE) return; // 그쪽은 보도 없음(지하차도 벽 쪽)
       const secs = samples.map((q) => {
         const nx = -q.tz * dir, nz = q.tx * dir; // 도로 바깥쪽 법선
-        const tp = taperAt(d0 + q.d);
+        const tp = sided ? { inner: roadW / 2, sw: sideAt(dir, d0 + q.d) } : taperAt(d0 + q.d);
         const at = (o) => [q.x + nx * (tp.inner + o), q.z + nz * (tp.inner + o)];
         const effW = clipSidewalkWidthAtCliff(at, tp.sw);
         // 보도 폭 안쪽·가운데·바깥 중 한 곳이라도 다른 도로 위면 그 자리는 도로 높이로(비스듬히 지나가는 길도 다 덮게)
@@ -7685,7 +7738,7 @@ function collectChainSidewalk(members, stores, conns) {
         const inner = at(0), outer = at(effW);
         return { d: q.d, c: [(inner[0] + outer[0]) / 2, (inner[1] + outer[1]) / 2], at, inner, outer, effW, blocked };
       });
-      emitSidewalkBand(stores, secs, { style: swStyleOf(first), width: sideW, ped: true, railing: !!first.railing });
+      emitSidewalkBand(stores, secs, { style: swStyleOf(first), width: sideMax, ped: sideMax > 1.2 * WORLD_SCALE, railing: !!first.railing });
     });
   }
 }
@@ -7710,6 +7763,7 @@ function buildSidewalkJoints(conns, chainOf, stores) {
       if (chainOf.get(i) != null && chainOf.get(i) === chainOf.get(j)) return; // 같은 체인이면 이미 한 줄로 이어졌다
       const segJ = ROAD_SEGMENTS[j];
       if (!seg.sidewalk || !segJ.sidewalk || isDeckRoad(seg) || isDeckRoad(segJ)) return;
+      if (hasSideWidths(seg) || hasSideWidths(segJ)) return; // 옆길 토막은 거의 곧게 이어진다
       const whichJ = conns[i][which + "Which"];
       const u = endDir(seg, which, false);
       const v = endDir(segJ, whichJ, true);
@@ -7765,6 +7819,7 @@ function buildSidewalkCorners(stores) {
     const a = { i, which: "a", x: seg.a[0], z: seg.a[1] };
     const b = { i, which: "b", x: seg.b[0], z: seg.b[1] };
     for (const e of [a, b]) {
+      if (isSideRoadEnd(seg, e.which)) continue;
       const idx = ends.length;
       ends.push(e);
       const k = gridKey(Math.floor(e.x / JOIN_RAW), Math.floor(e.z / JOIN_RAW));
@@ -7811,7 +7866,8 @@ function buildSidewalkCorners(stores) {
       else { dx = pts[n - 2][0] - pts[n - 1][0]; dz = pts[n - 2][1] - pts[n - 1][1]; }
       const dl = Math.hypot(dx, dz) || 1;
       // has: 이 길에 보도가 있는지 — 보도가 없는 길도 모서리의 한쪽 끝(도로 가장자리)은 알아야 해서 자리(P)는 구한다
-      const arm = { e, seg, angle: Math.atan2(dz / dl, dx / dl), has: !!seg.sidewalk && !isDeckRoad(seg), sw: (seg.sidewalk || 0) * WORLD_SCALE };
+      const arm = { e, seg, angle: Math.atan2(dz / dl, dx / dl), has: !!seg.sidewalk && !isDeckRoad(seg) };
+      { const t = e.which === "a" ? 0 : 1, r = e.which === "a" ? 1 : -1; arm.swR = sideWalkAt(seg, r, t) * WORLD_SCALE; arm.swL = sideWalkAt(seg, -r, t) * WORLD_SCALE; } // 교차로에서 멀어지는 방향 기준 오른쪽·왼쪽 보도 폭
       const ranges = markedRanges(rawLen, (roadMarkings.junctionGaps || roadMarkings.gaps)[e.i] || []);
       if (!ranges.length) return arm;
       const sEnd = e.which === "a" ? ranges[0][0] : ranges[ranges.length - 1][1];
@@ -7862,7 +7918,7 @@ function buildSidewalkCorners(stores) {
           const nl = Math.hypot(nx, nz) || 1;
           N.push([nx / nl, nz / nl]);
         }
-        band(Q, N, Math.min(A.sw, B.sw), swStyleOf(A.seg));
+        if (Math.min(A.swR, B.swL) > 0.1 * WORLD_SCALE) band(Q, N, Math.min(A.swR, B.swL), swStyleOf(A.seg));
         continue;
       }
       if (delta > (190 * Math.PI) / 180) continue; // 그보다 더 벌어진 쪽은 모서리가 아니다
@@ -7874,7 +7930,8 @@ function buildSidewalkCorners(stores) {
       const u = (dxy[0] * -gB[1] - dxy[1] * -gB[0]) / det;
       const v = (gA[0] * dxy[1] - gA[1] * dxy[0]) / det;
       if (u < 0 || v < 0 || Math.max(u, v) > 120 * WORLD_SCALE) continue; // 거의 나란한 두 길은 교점이 수 km 밖에 잡혀 가는 길이 온 동네를 가로지른다 — 건너뛴다
-      const rf = Math.min(u, v, SIDEWALK_CORNER_MAX_RAW * WORLD_SCALE);
+      const big = A.seg.width >= BIG_ROAD_WIDTH && B.seg.width >= BIG_ROAD_WIDTH; // 큰길끼리는 더 크게 돌린다
+      const rf = Math.min(u, v, (big ? 9.5 : SIDEWALK_CORNER_MAX_RAW) * WORLD_SCALE);
       const K = [IA[0] + gA[0] * u, IA[1] + gA[1] * u];
       const TA = [IA[0] + gA[0] * (u - rf), IA[1] + gA[1] * (u - rf)];
       const TB = [IB[0] + gB[0] * (v - rf), IB[1] + gB[1] * (v - rf)];
@@ -7888,7 +7945,7 @@ function buildSidewalkCorners(stores) {
       if (v - rf > 1e-4) Q.push(TB);
       Q.push(IB);
       // 각 점에서 블록 쪽(바깥) 법선
-      const W = A.has && B.has ? Math.min(A.sw, B.sw) : Math.max(A.sw, B.sw);
+      const W = A.has && B.has ? Math.min(A.swR, B.swL) : Math.max(A.has ? A.swR : 0, B.has ? B.swL : 0);
       const normals = Q.map((p, idx) => {
         const a = Q[Math.max(0, idx - 1)], b = Q[Math.min(Q.length - 1, idx + 1)];
         let tx = b[0] - a[0], tz = b[1] - a[1];
@@ -7918,7 +7975,8 @@ function buildSidewalkCorners(stores) {
     geo.setAttribute("position", new THREE.Float32BufferAttribute(cornerFillPos, 3));
     geo.computeVertexNormals();
     if (PAVING_TILE_RAW.asphalt) addPlanarUV(geo, PAVING_TILE_RAW.asphalt * WORLD_SCALE);
-    const mat = roadSurfaceMaterial("asphalt").clone();
+    addRoadAttr(geo);
+    const mat = cloneAsphaltMaterial();
     mat.polygonOffset = true; mat.polygonOffsetFactor = 2; mat.polygonOffsetUnits = 2; // 다른 도로면보다 항상 뒤
     const mesh = new THREE.Mesh(geo, mat);
     mesh.position.y = ROAD_LAYER_BASE_Y - 0.004; // 어느 도로면보다 아래, 지형보다는 위
@@ -8230,6 +8288,7 @@ function buildJunctionFillers() {
     const topSeg = group.reduce((best, p) => (roadLook(p.seg).rank > roadLook(best.seg).rank ? p : best)).seg;
     const topLook = roadLook(topSeg);
     if (PAVING_TILE_RAW[topLook.surface]) addPlanarUV(geo, PAVING_TILE_RAW[topLook.surface] * WORLD_SCALE);
+    if (isAsphalt(topLook.surface)) addRoadAttr(geo);
     const filler = new THREE.Mesh(geo, roadSurfaceMaterial(topLook.surface));
     filler.position.y = surfaceYFor(topSeg) + 0.0005;
     filler.receiveShadow = true;
@@ -8273,6 +8332,7 @@ function buildIntersectionZones() {
     geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
     geo.computeVertexNormals();
     if (PAVING_TILE_RAW.asphalt) addPlanarUV(geo, PAVING_TILE_RAW.asphalt * W);
+    addRoadAttr(geo);
     const mesh = new THREE.Mesh(geo, mat);
     mesh.position.y = ROAD_LAYER_BASE_Y + 4 * ROAD_LAYER_STEP + 0.0008;
     mesh.receiveShadow = true;
@@ -8302,6 +8362,93 @@ function buildRoadMarks() {
   mesh.userData.noCollide = true;
   mesh.userData.flat = true;
   scene.add(mesh);
+}
+
+// 노면 화살표·횡단보도 예고·제한속도 숫자(한 장짜리 그림을 네모에 입힌다)
+function buildRoadDecals() {
+  const list = (roadMarkings.decals || []).filter((d) => !isDeckRoad(ROAD_SEGMENTS[d.seg]));
+  if (!list.length) return;
+  const mesh = new THREE.Mesh(buildDecalGeometry(THREE, list, WORLD_SCALE), markMaterial({ map: roadDecalTexture(THREE), transparent: true, depthWrite: false, side: THREE.DoubleSide }));
+  mesh.position.y = ROAD_LAYER_BASE_Y + 4 * ROAD_LAYER_STEP + 0.003 + MARK_LIFT;
+  mesh.renderOrder = 1;
+  mesh.userData.noCollide = true;
+  mesh.userData.flat = true;
+  scene.add(mesh);
+}
+// 지하차도 앞 갈림목: 본선과 옆길 사이 벌어진 자리를 아스팔트로 메우고 안전지대(흰 테두리 + 빗금)를 긋는다.
+// 본선이 내려가기 시작해 두 길 높이가 벌어지면 거기서 멈춘다(그 뒤는 지하차도 옹벽 자리)
+function buildRoadGores() {
+  const W = WORLD_SCALE, yAt = ([x, z]) => getTerrainY(x * W, z * W) / W;
+  (roadMarkings.gores || []).forEach(({ seg, strip }) => {
+    const use = [];
+    for (const t of strip) { if (Math.abs(yAt(t[0]) - yAt(t[1])) > 0.5) break; use.push(t); }
+    if (use.length < 3) return;
+    roadMarkings.whiteQuads.push(...goreQuads(use));
+    const pos = [], idx = [];
+    use.forEach(([a, b], i) => {
+      const dx = (b[0] - a[0]) * 0.05, dz = (b[1] - a[1]) * 0.05; // 양옆 도로 밑으로 살짝 물린다
+      pos.push((a[0] - dx) * W, 0, (a[1] - dz) * W, (b[0] + dx) * W, 0, (b[1] + dz) * W);
+      if (i) { const k = i * 2; idx.push(k - 2, k, k - 1, k - 1, k, k + 1); }
+    });
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    geo.setIndex(idx);
+    geo.computeVertexNormals();
+    addRoadAttr(geo);
+    const mesh = new THREE.Mesh(geo, roadSurfaceMaterial("asphalt"));
+    mesh.position.y = surfaceYFor(ROAD_SEGMENTS[seg]) - 0.0005;
+    mesh.receiveShadow = true;
+    mesh.userData.noCollide = true;
+    mesh.userData.flat = true;
+    scene.add(mesh);
+  });
+}
+// 교통섬(map_data.js의 ROAD_ISLANDS): { pts, style } — "green" 화단(연석 + 낮은 풀), "block" 보도블록 섬(횡단보도 중간에 서는 곳),
+// "asphalt" 아스팔트 바닥만, "hatch" 아스팔트 + 흰 빗금(안전지대)
+function buildRoadIslands() {
+  const W = WORLD_SCALE, top = {}, curb = newRibbonStore();
+  const fill = (key, pts, y) => {
+    const c = pts.map(([x, z]) => new THREE.Vector2(x * W, z * W)), tri = THREE.ShapeUtils.triangulateShape(c, []), s = (top[key] ||= { pos: [], uv: [], idx: [] }), b = s.pos.length / 3;
+    c.forEach((p) => { s.pos.push(p.x, y, p.y); s.uv.push(p.x / (SIDEWALK_TILE_RAW * W), p.y / (SIDEWALK_TILE_RAW * W)); });
+    tri.forEach(([i, j, k]) => { const A = c[i], B = c[j], C = c[k], cr = (B.x - A.x) * (C.y - A.y) - (B.y - A.y) * (C.x - A.x); s.idx.push(b + i, b + (cr > 0 ? k : j), b + (cr > 0 ? j : k)); });
+  };
+  (MAP_DATA.ROAD_ISLANDS || []).forEach((is) => {
+    const pts = is.pts, style = is.style || "block";
+    if (style === "asphalt" || style === "hatch") {
+      fill("asphalt", pts, 0);
+      if (style === "hatch") roadMarkings.whiteQuads.push(...hatchQuads(pts, is.dir ?? 45));
+      return;
+    }
+    const ring = [...pts, pts[0]], inner = insetPolygon(pts, 0.3), inRing = [...inner, inner[0]];
+    pushVerticalQuadStrip(curb, ring.map(([x, z]) => [x * W, z * W]), 0, SIDEWALK_TOP_Y);
+    ring.slice(1).forEach((q, i) => { // 연석 윗면
+      const b = curb.pos.length / 3;
+      [ring[i], q, inRing[i + 1], inRing[i]].forEach(([x, z]) => curb.pos.push(x * W, SIDEWALK_TOP_Y, z * W));
+      curb.idx.push(b, b + 1, b + 2, b, b + 2, b + 3);
+    });
+    fill(style, inner, SIDEWALK_TOP_Y - (style === "green" ? 0.004 : 0));
+    addPolyPlatform(pts.map(([x, z]) => [x * W, z * W]), SIDEWALK_TOP_Y);
+  });
+  Object.entries(top).forEach(([key, s]) => {
+    const geo = storeToGeometry(s);
+    let mat;
+    if (key === "asphalt") { geo.deleteAttribute("uv"); addRoadAttr(geo); mat = roadSurfaceMaterial("asphalt"); }
+    else mat = new THREE.MeshStandardMaterial(key === "green" ? { color: 0x4b6c33, roughness: 1, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -30 } : { map: getSidewalkTexture("gray"), roughness: 1, side: THREE.DoubleSide });
+    const mesh = new THREE.Mesh(geo, mat);
+    if (key === "asphalt") mesh.position.y = ROAD_LAYER_BASE_Y;
+    mesh.receiveShadow = true;
+    mesh.userData.noCollide = true;
+    mesh.userData.flat = true;
+    scene.add(mesh);
+  });
+  if (curb.idx.length) {
+    curb.uv.length = 0;
+    const mesh = new THREE.Mesh(storeToGeometry(curb), new THREE.MeshStandardMaterial({ color: CURB_COLOR, roughness: 1, side: THREE.DoubleSide }));
+    mesh.receiveShadow = true;
+    mesh.userData.noCollide = true;
+    mesh.userData.flat = true;
+    scene.add(mesh);
+  }
 }
 
 // 모델 안에 있는 걷는 길(glb_walks.js)을 행인 길에 더한다. 고가·계단은 overhead — 횡단보도나 지하철에서 내리는 자리로는 쓰지 않는다
@@ -8344,7 +8491,10 @@ function buildRoads() {
   buildLaneDashes();
   buildJunctionFillers();
   buildIntersectionZones();
+  buildRoadGores();
+  buildRoadIslands();
   buildRoadMarks();
+  buildRoadDecals();
   buildSchoolDecals();
   buildTrafficSignals();
 }
@@ -8403,7 +8553,7 @@ function placeRoadsideProps(seg, segIndex) {
   const roadW = seg.width * WORLD_SCALE;
   const spacing = seg.width >= 20 ? STREETLIGHT_SPACING * 2 : STREETLIGHT_SPACING; // 간선도로(20m+)는 실제 40m 간격, 동네 길은 20m 유지
 
-  const lightSide = hashSeed(seg.a[0], seg.a[1], seg.b[0], seg.b[1], "light") % 2 === 0 ? 1 : -1;
+  const lightSide = hasSideWidths(seg) ? (sideWalkAt(seg, 1, 0.5) > sideWalkAt(seg, -1, 0.5) ? 1 : -1) /* 옆길은 바깥 보도에 */ : hashSeed(seg.a[0], seg.a[1], seg.b[0], seg.b[1], "light") % 2 === 0 ? 1 : -1;
   for (let d = STREETLIGHT_MARGIN; d <= total - STREETLIGHT_MARGIN; d += spacing) {
     const dRaw = d / WORLD_SCALE;
     if (gaps.some(([g0, g1]) => dRaw > g0 && dRaw < g1)) continue;
@@ -9367,7 +9517,8 @@ function buildParkHillsEastPortalApron() {
   geo.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
   geo.setIndex(idx);
   geo.computeVertexNormals();
-  const mat = roadSurfaceMaterial("asphalt").clone();
+  addRoadAttr(geo);
+  const mat = cloneAsphaltMaterial();
   mat.side = THREE.DoubleSide;
   mat.polygonOffset = true;
   mat.polygonOffsetFactor = -1;
@@ -9607,7 +9758,7 @@ function prepareBridgeSpans() {
     bridgeSpans.push({
       x0: Math.min(...bx) - bw, x1: Math.max(...bx) + bw, z0: Math.min(...bz) - bw, z1: Math.max(...bz) + bw, // 멀리 있는 다리는 바로 건너뛴다
       pts, roadW: (seg.width + 2 * sw) * WORLD_SCALE, halfRoad: (seg.width / 2) * WORLD_SCALE, fn: bridgeDeckYFn(seg, total), dists, total,
-      elevated: !seg.bridge && !seg.bridgeApproach, walk: sw > 0,
+      elevated: !seg.bridge && !seg.bridgeApproach, walk: sw > 0, cut: !!seg.bore, // 터널: 입구 밖으로 둥글게 늘이지 않는다(바깥 길과 턱이 진다)
       high: !!seg.bridge && Number.isFinite(seg.deckA), // 땅 위로 높이 지나가는 다리(동호대교) — 밑에 길·역이 있다
     });
   });
@@ -9642,6 +9793,10 @@ function spanHeightAt(b, x, z, withCurb = false) {
   }
   const halfW = b.roadW / 2;
   if (bestD2 > halfW * halfW) return null;
+  if (b.cut && (bestT <= 0 || bestT >= 1)) {
+    const n = b.pts.length, e = bestT <= 0 ? b.pts[0] : b.pts[n - 1], q = bestT <= 0 ? b.pts[1] : b.pts[n - 2], l = Math.hypot(e[0] - q[0], e[1] - q[1]) || 1;
+    if (((x - e[0]) * (e[0] - q[0]) + (z - e[1]) * (e[1] - q[1])) / l > 0.6 * WORLD_SCALE) return null;
+  }
   const h = b.fn(bestT * b.total);
   return withCurb && bestD2 > b.halfRoad * b.halfRoad ? h + DECK_CURB_RAW * WORLD_SCALE : h;
 }
@@ -9787,7 +9942,7 @@ function groundHeightAt(x, z, refY = null) {
     if (Math.max(s.ax, s.bx) < x - s.outer || Math.min(s.ax, s.bx) > x + s.outer) continue;
     if (Math.max(s.az, s.bz) < z - s.outer || Math.min(s.az, s.bz) > z + s.outer) continue;
     const d = distToSegment(x, z, s.ax, s.az, s.bx, s.bz);
-    if (d > s.inner && d <= s.outer) return base + SIDEWALK_TOP_Y;
+    if (d > s.inner && d <= s.outer && (!s.side || ((z - s.az) * (s.bx - s.ax) - (x - s.ax) * (s.bz - s.az)) * s.side > 0)) return base + SIDEWALK_TOP_Y;
   }
   // 실제 지형 또는 금파힐 GLB 위에 깔린 도로 위면 도로 표면 높이 — 발이 도로에 묻히지 않게
   if ((glbTerrain || phY !== null) && pointOnRoad(x, z, null, 0)) return base + ROAD_LAYER_BASE_Y;
@@ -18205,6 +18360,11 @@ function metroCamClamp(pl, h) { // 카메라가 승강장 폭 안에 머물게 �
   const q = (px - c[0]) * D.n[0] + (pz - c[2]) * D.n[2], dq = ((Math.sin(camYaw) * D.n[0] + Math.cos(camYaw) * D.n[2]) * h) / WORLD_SCALE, lim = dq > 0 ? pl.q1 - 0.7 - q : q - pl.q0 - 0.9;
   return Math.abs(dq) < 1e-3 || lim <= 0 && pl.gapS == null ? 1 : Math.max(0.34, Math.min(1, lim / Math.abs(dq)));
 }
+let boreFog = null; // 터널 안 안개: 들어갈 때 바깥 색을 기억했다가 나오면 되돌린다
+function setBoreFog(on) {
+  if (on) { boreFog ||= scene.fog.color.clone(); scene.fog.color.setHex(0x5a5346); }
+  else if (boreFog) { scene.fog.color.copy(boreFog); boreFog = null; applyTimeOfDay(); }
+}
 function updateCamera() {
   if (!character) return;
   // 🚆 열차 탑승 중 1인칭 시점(운전자뷰·좌측뷰·우측뷰)
@@ -18277,9 +18437,16 @@ function updateCamera() {
   const posPitch = Math.max(pitchNow, groundPitch);
   let h = camD * Math.cos(posPitch);
   if (mpl && metroCamK > 0.4) h *= metroCamClamp(mpl, h);
-  const x = character.position.x + h * Math.sin(camYaw);
-  const y = Math.max(floorY, lookY + camD * Math.sin(posPitch));
-  const z = character.position.z + h * Math.cos(camYaw);
+  let x = character.position.x + h * Math.sin(camYaw);
+  let y = Math.max(floorY, lookY + camD * Math.sin(posPitch));
+  let z = character.position.z + h * Math.cos(camYaw);
+  // ⛰ 터널 안: 카메라도 굴 안에 머문다(벽·천장을 뚫고 산속으로 나가지 않게). 하늘색 안개 대신 어두운 안개
+  const bore = flyMode ? null : BORES.boreAt(character.position.x / WORLD_SCALE, character.position.z / WORLD_SCALE, ty / WORLD_SCALE);
+  if (bore) {
+    const k = Math.min(1, (16 * WORLD_SCALE) / Math.max(1e-6, h)); // 너무 멀면 굴 모양에 잘려 답답하다 — 16m까지만
+    [x, y, z] = BORES.clampToBore(bore, (character.position.x + (x - character.position.x) * k) / WORLD_SCALE, y / WORLD_SCALE, (character.position.z + (z - character.position.z) * k) / WORLD_SCALE).map((v) => v * WORLD_SCALE);
+  }
+  setBoreFog(!!bore);
   camera.position.set(x, y, z);
   if (camPitch < groundPitch) {
     const base = Math.atan2(lookY - y, Math.max(1e-3, h)); // 땅에 닿았을 때 캐릭터를 보던 각도
@@ -19822,7 +19989,7 @@ function buildBusStops() {
     let best = null;
     for (let ri = 0; ri < carRoads.length; ri++) {
       const r = carRoads[ri];
-      if (!r.drivable || r.town) continue;
+      if (!r.drivable || r.town || ROAD_SEGMENTS[r.i]?.bore) continue;
       const pad = BUS_STOP_ATTACH_RAW + r.w * 0.5;
       if (place.x < r.x0 - pad || place.x > r.x1 + pad || place.z < r.z0 - pad || place.z > r.z1 + pad) continue;
       const q = nearestOnRawPolyline(r.pts, r.cum, place.x, place.z);
@@ -19875,7 +20042,7 @@ let shuttleResolve = null;
 function makeShuttleStop(rawX, rawZ, name) {
   let best = null;
   carRoads.forEach((r) => {
-    if (!r.drivable || r.town || r.L - r.gapA - r.gapB < 8) return;
+    if (!r.drivable || r.town || ROAD_SEGMENTS[r.i]?.bore || r.L - r.gapA - r.gapB < 8) return;
     const q = nearestOnRawPolyline(r.pts, r.cum, rawX, rawZ);
     const d = q.dist - r.w / 2;
     if (d < 80 && (!best || d < best.d)) best = { r, q, d };
@@ -20588,6 +20755,7 @@ function chooseNextRoad(car) {
     else if (nr.town && !carRoads[car.seg].town) wgt *= QUIET_TOWNS.has(nr.town) ? 0.5 : 2.5; // 단지로 들어가는 차가 심심찮게 보이도록
     return wgt;
   });
+  forkWeights(car, options, weights);
   const total = weights.reduce((a, b) => a + b, 0);
   let pick = Math.random() * total;
   for (let k = 0; k < options.length; k++) {
@@ -20597,6 +20765,21 @@ function chooseNextRoad(car) {
   return options[options.length - 1];
 }
 
+// 지하차도 앞 갈림목: 바깥 차로 차는 옆길로, 안쪽 차로 차는 지하차도로(차로를 가로질러 꺾지 않게)
+const sideRoadSeg = (i) => { const sg = ROAD_SEGMENTS[i]; return sg && (isSideRoadEnd(sg, "a") || isSideRoadEnd(sg, "b")) ? sg : null; };
+function forkWeights(car, options, weights) {
+  if (car.type === "bus" || sideRoadSeg(car.seg)) return;
+  const side = options.findIndex((m) => sideRoadSeg(m.i) && isSideRoadEnd(ROAD_SEGMENTS[m.i], m.which));
+  if (side < 0) return;
+  const ls = carRoads[car.seg].lanes, outer = ls.indexOf(car.lane) >= ls.length - carRoads[options[side].i].lanes.length;
+  options.forEach((m, k) => { if ((k === side) !== outer) weights[k] *= 0.04; });
+}
+// 다음 길에서 탈 차로 번호: 옆길은 본선의 바깥 차로들에 이어지고, 옆길에서 본선으로 나올 때도 바깥 차로로 나온다
+function nextLaneIndex(car, m) {
+  const a = carRoads[car.seg].lanes, b = carRoads[m.i].lanes, idx = Math.max(0, a.indexOf(car.lane));
+  const shift = (sideRoadSeg(m.i) && isSideRoadEnd(ROAD_SEGMENTS[m.i], m.which)) || (sideRoadSeg(car.seg) && isSideRoadEnd(ROAD_SEGMENTS[car.seg], car.dir > 0 ? "b" : "a")) ? b.length - a.length : 0;
+  return Math.min(b.length - 1, Math.max(0, idx + shift));
+}
 function startCarTurn(car) {
   const m = chooseNextRoad(car);
   if (m === "wait") { const r = carRoads[car.seg]; car.s = car.dir > 0 ? r.L - r.gapB : r.gapA; car.speed = 0; return; }
@@ -20620,10 +20803,7 @@ function startCarTurn(car) {
   const s = dir > 0 ? nr.gapA : nr.L - nr.gapB;
   let lane;
   if (car.type === "bus") lane = busLaneOf(car, nr);
-  else {
-    const idx = carRoads[car.seg].lanes.indexOf(car.lane);
-    lane = nr.lanes[Math.min(nr.lanes.length - 1, Math.max(0, idx))];
-  }
+  else lane = nr.lanes[nextLaneIndex(car, m)];
   beginTurn(car, carRoadPose(nr, s, dir, lane), { seg: m.i, dir, s, lane });
 }
 

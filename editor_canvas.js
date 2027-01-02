@@ -1092,6 +1092,17 @@ export function createEditorCanvas(cfg) {
           else ctx.lineTo(c.bx, c.by);
           ctx.stroke();
           ctx.restore();
+        } else if (seg.bore) { // ⛰ 터널: 보라 점선 + 양 끝 입구 표시
+          const offB = (seg.width * 0.5 + 1.6) / SCALE;
+          ctx.save();
+          ctx.strokeStyle = "#c9a8ff";
+          ctx.lineWidth = 2.5 / zoom;
+          ctx.setLineDash([9 / zoom, 5 / zoom]);
+          ctx.beginPath();
+          addOffsetPolylineSubpath(ctx, pts, -offB);
+          addOffsetPolylineSubpath(ctx, pts, offB);
+          ctx.stroke();
+          ctx.restore();
         } else if (st.RM?.isElevatedRoad?.(seg)) {
           const offE = (seg.width * 0.5) / SCALE;
           ctx.save();
