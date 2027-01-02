@@ -32,7 +32,14 @@ def _smooth():
     for dj, di in ((-1, 0), (1, 0), (0, -1), (0, 1)): q = ids[fj + dj, fi + di]; m = q >= 0; Ar.append(np.nonzero(m)[0]); Ac.append(q[m]); Av.append(-np.ones(m.sum())); dg += 1; b += np.where(m, 0, H[fj + dj, fi + di])
     A = sp.csr_matrix((np.concatenate(Av + [dg]), (np.concatenate(Ar + [np.arange(n0)]), np.concatenate(Ac + [np.arange(n0)]))), shape=(n0, n0)); H[fj, fi] = sla.spsolve(A, b); pickle.dump((key, H), open(f, 'wb')); return H
 H = _smooth()
-def baseh(x, z): return map_coordinates(H, [(A1(z) - GZ) / C, (A1(x) - GX) / C], order=1, mode='nearest')
+def _bh(x, z): return map_coordinates(H, [(A1(z) - GZ) / C, (A1(x) - GX) / C], order=1, mode='nearest')
+# 한남더힐과 맞닿는 선: 경계 밖은 윗길(37길)이나 39길 높이로 답하고, 39길과 경계 사이 0.7m 띠는 길 높이로 눕힌다(옛 땅 높이로 짐작하면 벽이 톱니가 되고 뒤로 땅이 비친다)
+_L7 = np.array(json.load(open(os.path.join(HERE, 'thehill_seam.json')))['lane']); _l7 = LineString([R2L(*p[:2]) for p in _L7]); _d7 = np.r_[0, np.cumsum(np.hypot(*np.diff(np.array(_l7.coords), axis=0).T))]; _q39 = RBY['r39']; shapely.prepare(TH_L); _THB = TH_L.buffer(1.); shapely.prepare(_THB)
+def thh(x, z): p = shapely.points(x, z); return np.where(shapely.distance(_l7, p) < 5.6 / S + .6, np.interp(shapely.line_locate_point(_l7, p), _d7, _L7[:, 2]), _q39.at(x, z))
+def baseh(x, z):
+    x, z = A1(x), A1(z); h = _bh(x, z); k = shapely.intersects_xy(_THB, x, z)
+    if k.any(): d = shapely.distance(_q39.line, shapely.points(x, z)); k &= d < _q39.hw + 1.1; h = np.where(k, _q39.at(x, z), h)
+    return h
 _sd = np.arange(0, SE.length + 2, 2.); _sp = np.array([SE.interpolate(d).coords[0] for d in _sd]); _st = np.gradient(_sp, axis=0); _st /= np.hypot(*_st.T)[:, None]; _sn = np.c_[-_st[:, 1], _st[:, 0]]; _sn *= -1 if not SITE.buffer(2).contains(Point(_sp[len(_sp) // 2] + _sn[len(_sp) // 2] * 8)) else 1
 _sh = baseh(*(_sp + _sn * (SEW + 2.5)).T); _sh = np.convolve(np.pad(_sh, 4, 'edge'), np.ones(9) / 9, 'valid')
 def seh(x, z): return np.interp(shapely.line_locate_point(SE, shapely.points(A1(x), A1(z))), _sd, _sh)
@@ -57,6 +64,7 @@ def gha(x, z):                                           # 걷는 바닥 높이(
         if i >= 0 and REG[i][0] != 'base': k = o == i; h[k] = REG[i][3](x[k], z[k])
     k = o < 0
     if k.any(): q = np.nonzero(k)[0]; u = shapely.intersects_xy(PUBB.buffer(.1), x[q], z[q]); h[q[u]] = pubh(x[q[u]], z[q[u]]) + LIFT * np.clip(shapely.distance(SITE, shapely.points(x[q[u]], z[q[u]])) < 2.4, 0, 1)
+    if k.any(): u = shapely.intersects_xy(TH_L, x[q], z[q]) & (shapely.distance(SITE, shapely.points(x[q], z[q])) < 3); h[q[u]] = thh(x[q[u]], z[q[u]])
     return h
 g1 = lambda p: float(gha(p[0], p[1])[0])
 def tris(poly):

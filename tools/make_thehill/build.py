@@ -39,10 +39,11 @@ def wmat(n, p, dh):                                      # 옹벽 무늬: 자리
     if SBx.contains(Point(p)): return 'cblock' if dh > 1 else 'gran'
     if px(*p)[1] < 345 and px(*p)[0] > 1560: return 'concw'
     return 'gran' if dh < 1.0 else 'rock'
+_w7 = np.array(LANE.coords); _w7 = _w7[np.argsort(_w7[:, 1])]      # 윗길 서쪽 옹벽은 옥수동 블록이 세운다
 for i, (a, b, o, f, n) in enumerate(EG):
     ha, hb = float(f(*a)[0]), float(f(*b)[0]); da, db = ha - ga[i], hb - gb[i]; mt = wmat(n, mid[i], max(abs(da), abs(db)))
     if max(da, db) > .07: M.quad(mt, V(a, ha), V(b, hb), V(b, min(hb, gb[i]) - .3), V(a, min(ha, ga[i]) - .3))
-    elif outs[i] and min(da, db) < -.1: M.quad(mt, V(a, ga[i]), V(b, gb[i]), V(b, hb - .1), V(a, ha - .1))
+    elif outs[i] and min(da, db) < -.1 and not (mid[i][1] < 2662 and mid[i][0] < float(np.interp(mid[i][1], _w7[:, 1], _w7[:, 0]))): M.quad(mt, V(a, ga[i]), V(b, gb[i]), V(b, hb - .1), V(a, ha - .1))
 # 교차로 모퉁이·입구: 게임 보도 조각 사이로 맨땅이 보이지 않게 아스팔트보다 낮은 보도 바닥을 깐다(아스팔트 +0.24, 보도 +0.5)
 ud = unary_union([r.buf() for r in ROADS]).intersection(unary_union([Point(p).buffer(40) for p in (JE, JS, JF, JB, JL, WG, c2((1704, 842)))])).difference(SITE.buffer(-.05)).difference(unary_union([r.line.buffer(r.w / 2 + .3, cap_style=2) for r in ROADS] + [Point(p).buffer(14 if p == JB else 7) for p in (JE, JS, JF, JB, JL)]))
 for g in geoms(ud, .1):

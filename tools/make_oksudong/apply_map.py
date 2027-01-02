@@ -17,6 +17,8 @@ FL = np.zeros(lx.shape); m = shapely.contains_xy(SITE.buffer(5), lx, lz); FL[m] 
 BM = shapely.contains_xy(SITE.buffer(-2.2), lx, lz) | (BF & (OT > FL - .6)); rim = BF & ~shapely.contains_xy(SITE.buffer(-.9), lx, lz); BM &= ~(rim & (OT - .45 < FL - .1))
 LO = minimum_filter(np.where(BF, FL, 999), 5) - .7; LO = np.where(LO > 900, FL - .7, LO)
 _se = BF & (shapely.distance(SE, shapely.points(lx, lz)) < 6.6); BM |= _se; LO[_se] = np.minimum(LO[_se], SEH - 1.3)      # 옹벽 안쪽 땅이 벽을 뚫고 나오지 않게
+_L7 = np.array(json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'thehill_seam.json')))['lane']); _l7 = LineString([R2L(*p[:2]) for p in _L7]); _d7 = np.r_[0, np.cumsum(np.hypot(*np.diff(np.array(_l7.coords), axis=0).T))]; _q7 = shapely.points(lx, lz); _t7 = BF & (shapely.distance(_l7, _q7) < 5.6 / S + 6)
+BM |= _t7; LO[_t7] = np.minimum(LO[_t7], np.interp(shapely.line_locate_point(_l7, _q7[_t7]), _d7, _L7[:, 2]) - 1.3)      # 한남더힐 윗길(37길) 서쪽 옹벽도 같은 까닭
 C_ = 2.; b = PUBO.buffer(FD + 3).bounds; gx, gz = floor(b[0] * S + OX), floor(b[1] * S + OZ); nc, nr = int((b[2] * S + OX - gx) / C_) + 3, int((b[3] * S + OZ - gz) / C_) + 3; ox_, oz_ = np.meshgrid(gx + C_ * np.arange(nc), gz + C_ * np.arange(nr))
 O, W = [a.reshape(nr, nc) for a in road_ow((ox_.ravel() - OX) / S, (oz_.ravel() - OZ) / S)]; O = np.where(minimum_filter(-W, 5) < -.001, O, 0)
 def ground_at(x, z):                                     # raw → 게임이 답할 땅 높이
@@ -146,7 +148,7 @@ for i in range(len(_l) - 1):
     e0, e1 = (6 if i == 0 else 2.5), (6 if i == len(_l) - 2 else 2.5); v = _l[i + 1] - _l[i]; v /= np.hypot(*v); a_, b_ = _l[i] - v * e0, _l[i + 1] + v * e1; STRIP.append('  { name: "옥수동 옹벽 밑", walls: false, pts: [' + ', '.join((_p3(a_ + _n[i] * 9, _h[i]), _p3(b_ + _n[i + 1] * 9, _h[i + 1]), _p3(b_ - _n[i + 1] * 20, _h[i + 1]), _p3(a_ - _n[i] * 20, _h[i]))) + f'] }}, {tag}')
 # 한남더힐과 맞닿는 39길 남쪽 선도 같은 까닭으로 띠를 깐다(두 도형 사이 실틈으로 옛 땅이 바늘처럼 솟았다)
 _9 = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'make_thehill', 'gil39.json'))); _r9 = np.array(_9['road']); _D9 = LineString(_9['div']); _v9 = np.array([_D9.interpolate(d).coords[0] for d in np.linspace(0, _D9.length, int(_D9.length / 12) + 2)]); _h9 = [_r9[np.argmin(np.hypot(_r9[:, 0] - p[0], _r9[:, 1] - p[1])), 2] - 1.6 for p in _v9]
-_T9 = np.array([p for p in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'thehill_seam.json')))['lane'] if 2628 < p[1] < 2690])[::3]      # 39길이 37길(위쪽 길)에 붙는 자리
+_T9 = np.array([p for p in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'thehill_seam.json')))['lane'] if 2480 < p[1] < 2690])[::3]      # 39길이 37길(위쪽 길)에 붙는 자리
 for a_, b_ in zip(_T9[:-1], _T9[1:]):
     v = (b_ - a_)[:2]; v /= np.hypot(*v); w_ = np.array((-9., 0.)); p_, q_ = a_[:2] - v * 2, b_[:2] + v * 2; STRIP.append('  { name: "옥수동 39길 이음", walls: false, pts: [' + ', '.join((_p3(p_, a_[2] - 1.6), _p3(q_, b_[2] - 1.6), _p3(q_ + w_, b_[2] - 1.6), _p3(p_ + w_, a_[2] - 1.6))) + f'] }}, {tag}')
 for i in range(len(_v9) - 1):

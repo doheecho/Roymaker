@@ -15,6 +15,10 @@
 //                차로 쪽 = 오른쪽), half(도로 반폭), depth, stopX, stopZ(정지선 가운데), stopFromEnd, signal }
 //   junctionEnds: 교차로에 닿아 횡단보도를 둘 수 있는 도로 끝 { seg, which, auto(폭 규칙상 기본으로 생기는지),
 //                zone(그 끝에서 이 거리 안쪽이 교차로·횡단보도·정지선 자리) }
+//   solid[i]   : 정지선 앞 진로변경 금지 구간 { s0, s1, o(a→b 진행 기준 오른쪽으로 잰 자리) } — 그 자리 점선 대신 흰 실선(whiteQuads에 들어 있다)
+//   edgeGaps[i]: 옆 골목이 붙어 길가장자리 선을 끊을 구간 { s0, s1, side(+1 = a→b 진행 기준 오른쪽) }
+//   decals     : 노면 글자·그림 { x, z, fx, fz(차가 달리는 방향), w, l, kind } — 화살표("S","L","R","SL","SR","LR","SLR"),
+//                횡단보도 예고("dia"), 제한속도("50"). 그림은 road_details.js
 //   mids       : 길 중간 횡단보도(두 번째 인자 midList, map_data.js의 CROSSWALKS)를 도로에 붙인 결과 —
 //                midList와 같은 순서로 { ok, seg, s(a 끝에서 잰 위치), x, z(도로 중심선 위 자리), dx, dz, half }
 //                (근처에 도로가 없으면 ok: false)
@@ -33,12 +37,18 @@ export const ROAD_CURVE_STEPS = 20;
 const JOIN_THRESH = 14; // 같은 교차로로 보는 끝점 사이 거리(neighborhood3d.js의 교차로 메움판과 같은 값)
 const MARKED_MIN_WIDTH = 8; // 이보다 좁으면(골목길) 차선이 없고, 교차로를 만드는 길로도 안 친다
 const CROSSWALK_MIN_WIDTH = 13; // 이 폭부터 횡단보도
-const CROSSWALK_DEPTH = 4; // 횡단보도 폭(도로 진행 방향으로)
+const CROSSWALK_DEPTH = 4; // 횡단보도 폭(도로 진행 방향으로) — 좁은 길. 큰길은 crosswalkDepth
+// 큰길일수록 건너는 사람이 많아 횡단보도가 넓다(왕십리 오거리·광화문 스카이뷰에서 잰 값: 6차로 5m, 8차로 6m 안팎)
+const crosswalkDepth = (w) => (w >= 30 ? 6 : w >= 20 ? 5 : CROSSWALK_DEPTH);
 const CROSSWALK_STRIPE = 0.5; // 줄무늬 하나 너비
 const CROSSWALK_GAP = 0.5; // 줄무늬 사이
 const STOP_LINE_GAP = 1; // 횡단보도와 정지선 사이
 const STOP_LINE_WIDTH = 0.45;
 const CLEAR_MARGIN = 1; // 교차로 모서리에서 조금 더 물러나서 시작
+export const BIG_ROAD_WIDTH = 20; // 이 폭 이상인 큰길끼리 만나면 모서리를 더 둥글게 돌리고(차가 크게 돈다) 횡단보도도 그만큼 물린다
+const BIG_CLEAR_MARGIN = 3.5;
+// 정지선 앞 진로변경 금지 구간(차선을 흰 실선으로): 큰길 30m, 나머지 18m
+const solidApproachLen = (w) => (w >= BIG_ROAD_WIDTH ? 30 : 18);
 const MIN_SIN = 0.26; // 이보다 각도 차가 작으면(약 15° 이내) 같은 방향으로 이어지는 길로 본다
 const MID_SNAP_EXTRA = 3; // 길 중간 횡단보도: 도로 가장자리에서 이만큼 벗어난 점까지는 그 도로에 붙인다
 
@@ -62,6 +72,9 @@ const MID_SNAP_EXTRA = 3; // 길 중간 횡단보도: 도로 가장자리에서 
 // ramp: true = 진출입로(램프). nodeA·nodeB: [x, z] — 그 끝이 차량 교통망에서 붙는 본선 위 점(본선 구간이 끝나는 자리).
 //         램프는 본선 가장자리 바깥에서 갈라지고 합쳐지므로 실제 끝점은 노드에서 떨어져 있다. 우측 통행이라 차는
 //         램프가 진행 방향 오른쪽에 있을 때만 빠지고 들어간다. (interchange.js가 유형별로 만들어 준다)
+// bore: "남산1호터널" — 산을 뚫는 터널(이름). 입구에서 입구까지 그은 길 — 땅은 그대로 두고 그 밑으로 지나간다(road_tunnels.js).
+//         boreStyle: "concrete"(기본) | "stone" | "relief" | "arch" = 입구 벽 모양
+// swL·swR: 보도 폭을 쪽마다 따로(숫자 또는 [a 끝, b 끝]) — 지하차도 옆길처럼 한쪽에만 보도가 있는 길
 // noWall: "L" | "R" | "LR" — 그쪽(a→b 진행 기준 왼쪽/오른쪽) 가장자리 방호벽을 뺀다(램프가 본선에 붙어 갈라지는 구간).
 // busway: true — 중앙버스전용차로(왕복 6차로 이상). 가장 안쪽 차로는 버스만, 그 옆 차로는 중앙차로 정류장이 놓이는 자리(비워 둔다),
 //         나머지 바깥 차로로 다른 차가 다닌다. 안쪽 두 차로 사이에 파란 실선을 긋는다.
@@ -87,7 +100,7 @@ export function roadOneway(seg) {
   return o === 1 || o === -1 ? o : 0;
 }
 export function isElevatedRoad(seg) {
-  return !!seg.bridge || !!seg.noPier || Number(seg.elevA) > 0 || Number(seg.elevB) > 0; // noPier: 땅이 꺼진 곳(지하 통로)을 양 끝 높이로 평평하게 건너는 상판
+  return !!seg.bridge || !!seg.bore || !!seg.noPier || Number(seg.elevA) > 0 || Number(seg.elevB) > 0; // noPier: 땅이 꺼진 곳(지하 통로)을 양 끝 높이로 평평하게 건너는 상판
 }
 export function autoLaneCount(width) {
   if (width < 6) return 1;
@@ -206,7 +219,7 @@ function nearBox(r, x, z, pad) {
 function nearestOf(info, x, z, extra) {
   let best = null;
   info.forEach((r, i) => {
-    if (r.L < 1e-3 || !nearBox(r, x, z, r.half + extra)) return;
+    if (r.seg.bore || r.L < 1e-3 || !nearBox(r, x, z, r.half + extra)) return;
     const near = nearestOnPolyline(r.pts, r.cum, [x, z]);
     if (near.dist > r.half + extra) return;
     const score = near.dist - r.half;
@@ -307,12 +320,16 @@ export function computeRoadMarkings(segs, midList = [], zones = [], opts = null)
     for (let i = 0; i < res.junctionEnds.length; i++) {
       res.junctionEnds[i].seg = subIdx[res.junctionEnds[i].seg];
     }
+    const solid = new Array(segs.length), edgeGaps = new Array(segs.length);
+    subIdx.forEach((gi, li) => { solid[gi] = res.solid[li]; edgeGaps[gi] = res.edgeGaps[li]; });
+    res.decals.forEach((d) => { d.seg = subIdx[d.seg]; });
+    res.gores.forEach((g) => { g.seg = subIdx[g.seg]; });
     const mids = new Array(ml.length);
     for (let lk = 0; lk < subMidIdx.length; lk++) {
       const m = res.mids[lk];
       mids[subMidIdx[lk]] = m && m.ok ? { ...m, seg: subIdx[m.seg] } : m;
     }
-    return { gaps, junctionGaps, whiteQuads: res.whiteQuads, crossings: res.crossings, junctionEnds: res.junctionEnds, mids, bounds: b };
+    return { gaps, junctionGaps, whiteQuads: res.whiteQuads, crossings: res.crossings, junctionEnds: res.junctionEnds, mids, solid, edgeGaps, decals: res.decals, gores: res.gores, bounds: b };
   }
   return computeRoadMarkingsCore(segs, midList, zones);
 }
@@ -320,6 +337,8 @@ export function computeRoadMarkings(segs, midList = [], zones = [], opts = null)
 function computeRoadMarkingsCore(segs, midList = [], zones = []) {
   const info = segs.map(roadInfo);
   const gaps = segs.map(() => []);
+  const solid = segs.map(() => []), edgeGaps = segs.map(() => []), decals = [];
+  const midJoin = new Map(); // 다른 길 중간에 닿는 끝 → 그 길의 방향(화살표 정하기)
   const whiteQuads = [];
   const validZones = (zones || []).filter((z) => z && Array.isArray(z.pts) && z.pts.length >= 3);
 
@@ -395,6 +414,13 @@ function computeRoadMarkingsCore(segs, midList = [], zones = []) {
     else if (crossing) prev.crossing = true;
   }
 
+  // 일방통행 길이 횡단보도·신호 없이 곧게 이어지고 거기에 작은 길이 붙기만 하는 곳이면, 그 길은 서지 않고 지나간다
+  function isFreeFlow(e, g) {
+    const sg = info[e.i].seg, K = e.which === "a" ? ["crosswalkA", "signalA"] : ["crosswalkB", "signalB"];
+    if (!roadOneway(sg) || sg[K[0]] !== false || sg[K[1]] !== false) return false;
+    return g.some((o) => o !== e && roadOneway(info[o.i].seg) && Math.abs(info[o.i].seg.width - sg.width) < 1 && e.dx * o.dx + e.dz * o.dz < -0.94);
+  }
+
   // ① 끝점이 3개 이상 모이는 교차로(삼거리·사거리…)
   for (const g of groups) {
     if (g.length < 3) continue;
@@ -402,17 +428,19 @@ function computeRoadMarkingsCore(segs, midList = [], zones = []) {
     const cz = g.reduce((s, e) => s + e.z, 0) / g.length;
     for (const e of g) {
       const ri = info[e.i];
-      let best = 0, crossing = false;
+      let best = 0, crossing = false, big = false;
       for (const o of g) {
         if (o === e || !isMarkedRoad(info[o.i].seg)) continue;
         const c = clearAgainst(e, ri.half, o.dx, o.dz, info[o.i].half);
         if (c == null) continue;
         crossing = true;
         best = Math.max(best, c);
+        if (ri.seg.width >= BIG_ROAD_WIDTH && info[o.i].seg.width >= BIG_ROAD_WIDTH) big = true;
       }
       if (!crossing) continue;
+      if (isFreeFlow(e, g)) continue; // 횡단보도·신호 없이 그대로 지나가는 길(지하차도 옆길에 골목이 붙는 곳) — 차선을 끊지 않는다
       const proj = (e.x - cx) * e.dx + (e.z - cz) * e.dz; // 끝점이 교차로 중심보다 이미 안쪽에 있으면 그만큼 덜 물러난다
-      noteEnd(e, Math.max(0, best - proj) + CLEAR_MARGIN, true);
+      noteEnd(e, Math.max(0, best - proj) + (big ? BIG_CLEAR_MARGIN : CLEAR_MARGIN), true);
     }
   }
 
@@ -454,6 +482,7 @@ function computeRoadMarkingsCore(segs, midList = [], zones = []) {
       const k = bucket[bi];
       if (k === e.i || groupSegs.has(k)) continue;
       const rk = info[k];
+      if (rk.seg.bore || ri.seg.bore) continue; // 산속 터널 위를 지나는 길과는 만나지 않는다
       if (rk.L < 1e-3 || !nearBox(rk, e.x, e.z, rk.half + 3)) continue;
       const near = nearestOnPolyline(rk.pts, rk.cum, [e.x, e.z]);
       if (near.dist > rk.half + 3) continue;
@@ -474,6 +503,11 @@ function computeRoadMarkingsCore(segs, midList = [], zones = []) {
         const g = (ri.half + rk.half * cosAbs) / sin + CLEAR_MARGIN;
         gaps[k].push([near.s - g, near.s + g]);
       }
+      if (ri.seg.width >= 3 && roadKind(ri.seg) !== "palace") { // 골목 입구에서는 길가장자리 선을 끊는다
+        const g = (ri.half + 1.5) / sin;
+        edgeGaps[k].push({ s0: near.s - g, s1: near.s + g, side: -near.dz * e.dx + near.dx * e.dz > 0 ? 1 : -1 });
+      }
+      midJoin.set(e, { k, dx: near.dx, dz: near.dz });
     }
   }
 
@@ -534,6 +568,62 @@ function computeRoadMarkingsCore(segs, midList = [], zones = []) {
     });
   });
 
+  // 이 끝으로 들어온 차가 갈 수 있는 쪽 — { S, L, R }
+  function turnsAt(e) {
+    const hx = -e.dx, hz = -e.dz, out = { S: false, L: false, R: false };
+    const add = (dx, dz) => {
+      const c = hx * dx + hz * dz, r = -hz * dx + hx * dz; // 오른쪽 = (-hz, hx)
+      if (c > 0.8) out.S = true; else if (c > -0.9) out[r > 0 ? "R" : "L"] = true;
+    };
+    const gi = endGroupIdx.get(e);
+    (gi != null ? groups[gi] : []).forEach((o) => {
+      if (o === e || o.i === e.i) return;
+      const sg = info[o.i].seg, k = roadKind(sg), ow = roadOneway(sg);
+      if (k === "walk" || k === "palace" || k === "bike" || sg.width < 5) return;
+      if (ow && (o.which === "a" ? ow < 0 : ow > 0)) return; // 그쪽으로는 못 나간다
+      add(o.dx, o.dz);
+    });
+    const mj = midJoin.get(e);
+    if (mj) { const ow = roadOneway(info[mj.k].seg); if (ow >= 0) add(mj.dx, mj.dz); if (ow <= 0) add(-mj.dx, -mj.dz); }
+    return out;
+  }
+  // 정지선 앞: 차선은 흰 실선(진로변경 금지), 차로마다 갈 방향 화살표, 그 뒤로 횡단보도 예고(마름모)
+  function approachMarks(e, r, sStop, cw, quad) {
+    const look = roadLook(r.seg), ow = look.oneway, n = look.perDir, busway = hasBusway(r.seg);
+    if (n < 1 || look.kind === "expressway") return;
+    const other = e.which === "a" ? "b" : "a", oc = endClear.get(`${e.i}:${other}`);
+    const room = r.L - sStop - (oc ? oc.clear + 9 : 2); // 반대쪽 끝 교차로 앞까지 남은 길이
+    const laneO = (k) => (ow ? -r.half + (k + 0.5) * look.laneW : (k + 0.5) * look.laneW); // 들어가는 방향 기준 오른쪽
+    const sign = e.which === "b" ? 1 : -1, fromA = (s) => (e.which === "a" ? s : r.L - s);
+    const La = Math.min(solidApproachLen(r.seg.width), room * 0.55);
+    if (La > 6 && n > 1) {
+      for (let k = busway ? 3 : 1; k < n; k++) {
+        const o = ow ? -r.half + k * look.laneW : k * look.laneW;
+        const m = r.seg.curve ? Math.ceil(La / 6) : 1;
+        for (let q = 0; q < m; q++) quad(sStop + (La * q) / m, sStop + (La * (q + 1)) / m, o - 0.08, o + 0.08);
+        const a = fromA(sStop), b = fromA(sStop + La);
+        solid[e.i].push({ s0: Math.min(a, b), s1: Math.max(a, b), o: o * sign });
+      }
+    }
+    if (r.seg.width < 10 && !ow) return;
+    const put = (s, o, kind, w, l) => {
+      const p = pointAt(r.pts, r.cum, fromA(s)), hx = e.which === "a" ? -p.dx : p.dx, hz = e.which === "a" ? -p.dz : p.dz;
+      decals.push({ seg: e.i, s: fromA(s), x: p.x - hz * o, z: p.z + hx * o, fx: hx, fz: hz, w, l, kind });
+    };
+    const t = turnsAt(e), lanes = [];
+    for (let k = busway ? 2 : 0; k < n; k++) lanes.push(k);
+    const m = lanes.length, kinds = lanes.map((k, i) => {
+      if (!t.S) return t.L && t.R ? (m === 1 ? "LR" : i < m / 2 ? "L" : "R") : t.L ? "L" : t.R ? "R" : "";
+      const l = t.L && (i === 0 || (i === 1 && m >= 5)), rr = t.R && i === m - 1;
+      if (l && rr) return "SLR";
+      if (l) return m >= 3 ? "L" : "SL";
+      return rr ? "SR" : "S";
+    });
+    const at = r.seg.width >= BIG_ROAD_WIDTH ? [6, 24] : [5];
+    at.forEach((d) => { if (d + 4 < room) lanes.forEach((k, i) => kinds[i] && put(sStop + d, laneO(k), kinds[i], 1.9, 5)); });
+    if (cw) (r.seg.width >= BIG_ROAD_WIDTH ? [42, 56] : [30]).forEach((d) => { if (d + 4 < room) lanes.forEach((k) => put(sStop + d, laneO(k), "dia", 1.5, 5)); });
+  }
+
   // ③ 끝마다: 교차로 안쪽은 비우고, 정지선·횡단보도
   const crossings = [];
   const junctionEnds = [];
@@ -548,7 +638,8 @@ function computeRoadMarkingsCore(segs, midList = [], zones = []) {
     const w = r.seg.width;
     const fromA = (s) => (e.which === "a" ? s : r.L - s); // "그 끝에서 잰 거리" → "a 끝에서 잰 거리"
     const inZone = endZoneKey.has(`${e.i}:${e.which}`);
-    const maxGap = inZone ? Math.max(r.L * 0.45, r.L - 2) : r.L * 0.45;
+    // 반대쪽 끝이 교차로가 아니면(길이 그냥 이어짐) 짧은 토막이라도 더 깊이 비워, 비스듬히 만나는 오거리에서도 횡단보도가 들어간다
+    const maxGap = inZone ? Math.max(r.L * 0.45, r.L - 2) : r.L * (clear > 45 || endClear.has(`${e.i}:${e.which === "a" ? "b" : "a"}`) ? 0.45 : 0.8);
     let c = Math.min(clear, maxGap);
     if (!crossing || !isMarkedRoad(r.seg)) {
       gaps[e.i].push(e.which === "a" ? [-1, fromA(c)] : [fromA(c), r.L + 1]);
@@ -558,8 +649,13 @@ function computeRoadMarkingsCore(segs, midList = [], zones = []) {
     const autoCw = roadKind(r.seg) !== "expressway" && !isElevatedRoad(r.seg) && (w >= CROSSWALK_MIN_WIDTH || roadLaneCount(r.seg) >= 4 || roadKind(r.seg) === "school");
     const cwOverride = e.which === "a" ? r.seg.crosswalkA : r.seg.crosswalkB;
     let cw = cwOverride === true ? true : cwOverride === false ? false : autoCw;
-    junctionEnds.push({ seg: e.i, which: e.which, auto: autoCw, zone: Math.min(maxGap, c + CROSSWALK_DEPTH + STOP_LINE_GAP + STOP_LINE_WIDTH) });
-    let stopAt = cw ? c + CROSSWALK_DEPTH + STOP_LINE_GAP : c + 0.3;
+    let cwD = crosswalkDepth(w), stopGap = w >= BIG_ROAD_WIDTH ? 2 : STOP_LINE_GAP;
+    if (w >= BIG_ROAD_WIDTH && c + cwD + stopGap + STOP_LINE_WIDTH > maxGap) { // 짧은 토막이라 자리가 모자라면 작은 길처럼 바짝 붙인다
+      cwD = CROSSWALK_DEPTH; stopGap = STOP_LINE_GAP;
+      if (!inZone) c = Math.max(1, c - (BIG_CLEAR_MARGIN - CLEAR_MARGIN));
+    }
+    junctionEnds.push({ seg: e.i, which: e.which, auto: autoCw, zone: Math.min(maxGap, c + cwD + STOP_LINE_GAP + STOP_LINE_WIDTH) });
+    let stopAt = cw ? c + cwD + stopGap : c + 0.3;
     if (stopAt + STOP_LINE_WIDTH > maxGap) { cw = false; stopAt = c + 0.3; }
     // 고속화도로·고가(합류·분기)와 일방통행에서 교차로를 "빠져나가는" 끝에는 정지선이 없다
     const ow = roadOneway(r.seg);
@@ -583,18 +679,19 @@ function computeRoadMarkingsCore(segs, midList = [], zones = []) {
       whiteQuads.push([P(s0, o0), P(s0, o1), P(s1, o1), P(s1, o0)]);
     };
     if (drawStop) quad(stopAt, stopAt + STOP_LINE_WIDTH, ow ? -r.half + 0.3 : 0.2, r.half - 0.3); // 일방통행은 폭 전체
+    if (drawStop) approachMarks(e, r, stopAt + STOP_LINE_WIDTH, cw, quad);
     if (cw) {
       const usable = r.half - 0.5;
       for (let o = -usable; o + CROSSWALK_STRIPE <= usable + 1e-6; o += CROSSWALK_STRIPE + CROSSWALK_GAP) {
-        quad(c, c + CROSSWALK_DEPTH, o, o + CROSSWALK_STRIPE);
+        quad(c, c + cwD, o, o + CROSSWALK_STRIPE);
       }
-      const pc = pointAt(r.pts, r.cum, fromA(c + CROSSWALK_DEPTH / 2));
+      const pc = pointAt(r.pts, r.cum, fromA(c + cwD / 2));
       const hx = e.which === "a" ? -pc.dx : pc.dx, hz = e.which === "a" ? -pc.dz : pc.dz;
       const ps = pointAt(r.pts, r.cum, fromA(stopAt));
       const sigOverride = e.which === "a" ? r.seg.signalA : r.seg.signalB;
       crossings.push({
         seg: e.i, which: e.which, junction: junctionKeyOf(e),
-        x: pc.x, z: pc.z, hx, hz, rx: -hz, rz: hx, half: r.half, depth: CROSSWALK_DEPTH,
+        x: pc.x, z: pc.z, hx, hz, rx: -hz, rz: hx, half: r.half, depth: cwD,
         stopX: ps.x, stopZ: ps.z, stopFromEnd: stopAt, signal: sigOverride !== false,
       });
     }
@@ -655,7 +752,84 @@ function computeRoadMarkingsCore(segs, midList = [], zones = []) {
     }
     return merged;
   });
-  return { gaps: mergeAll(gaps), junctionGaps: mergeAll(junctionGaps), whiteQuads, crossings, junctionEnds, mids };
+  // 제한속도: 교차로에서 먼 긴 구간 가운데, 방향마다 안쪽에서 둘째 차로에
+  info.forEach((r, i) => {
+    const look = roadLook(r.seg);
+    if (look.kind !== "car" || look.oneway || look.perDir < 2 || r.L < 190 || isElevatedRoad(r.seg)) return;
+    const k = Math.min(look.perDir - 1, hasBusway(r.seg) ? 2 : 1), o = (k + 0.5) * look.laneW;
+    [[1, 0.5], [-1, 0.5]].forEach(([d, t]) => {
+      const p = pointAt(r.pts, r.cum, r.L * t), hx = p.dx * d, hz = p.dz * d;
+      decals.push({ seg: i, s: r.L * t, x: p.x - hz * o, z: p.z + hx * o, fx: hx, fz: hz, w: 2.1, l: 4.6, kind: look.lanes >= 4 ? "50" : "30" });
+    });
+  });
+  const mergedGaps = mergeAll(gaps);
+  const free = decals.filter((d) => !mergedGaps[d.seg].some(([g0, g1]) => d.s > g0 - 3 && d.s < g1 + 3)); // 교차로·횡단보도 자리에 걸린 그림은 뺀다
+  const gore = goreMarks(info, edgeGaps);
+  return { gaps: mergedGaps, junctionGaps: mergeAll(junctionGaps), whiteQuads, crossings, junctionEnds, mids, solid, edgeGaps, decals: free, gores: gore };
+}
+
+// ── 갈림목 안전지대 ──
+// 옆길(nodeA/nodeB로 본선에 붙는 일방통행)이 본선에서 벌어지는 세모꼴 자리를 잰다. 흰 테두리·빗금과 그 아래 아스팔트는 게임이 그린다
+// (본선이 내려가기 시작하는 곳에서 멈춰야 해서 땅 높이를 아는 쪽이 정한다 — neighborhood3d.js buildRoadGores).
+// 아직 본선과 겹쳐 달리는 동안에는 옆길 안쪽 가장자리 선을 끊는다(edgeGaps). 높이가 다른 길(고가 램프)은 하지 않는다.
+// 반환 [{ seg, strip: [[본선 쪽 점, 옆길 쪽 점, 벌어진 폭]…(1m 간격)] }]
+const GORE_LEN = 40;
+function goreMarks(info, edgeGaps) {
+  const out = [], near2 = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]) < 0.3;
+  const plain = (r) => !r.seg.nodeA && !r.seg.nodeB && !["walk", "bike", "palace", "expressway"].includes(roadKind(r.seg)) && !roadOneway(r.seg) && r.L > 1;
+  info.forEach((r0, i0) => {
+    const sg = r0.seg;
+    if ((!sg.nodeA && !sg.nodeB) || sg.ramp || !roadOneway(sg) || roadKind(sg) === "expressway" || isElevatedRoad(sg) || r0.L < 8) return;
+    ["a", "b"].forEach((which) => {
+      const N = which === "a" ? sg.nodeA : sg.nodeB;
+      if (!Array.isArray(N)) return;
+      // 마디에서 멀어지는 쪽으로 이어지는 옆길 토막들을 한 줄로
+      const path = []; // { x, z, seg, s }
+      let i = i0, w = which, len = 0;
+      const seen = new Set();
+      while (i >= 0 && !seen.has(i) && len < GORE_LEN + 40) {
+        seen.add(i);
+        const r = info[i];
+        for (let s = path.length ? 1 : 0; s <= r.L; s += 1) { const k = w === "a" ? s : r.L - s, p = pointAt(r.pts, r.cum, k); path.push({ x: p.x, z: p.z, seg: i, s: k }); }
+        len += r.L;
+        const E = w === "a" ? r.seg.b : r.seg.a;
+        if (w === "a" ? r.seg.nodeB : r.seg.nodeA) break;
+        i = info.findIndex((q, j) => !seen.has(j) && q.seg.width === sg.width && roadOneway(q.seg) && !isElevatedRoad(q.seg) && q.x0 - 1 < E[0] && q.x1 + 1 > E[0] && q.z0 - 1 < E[1] && q.z1 + 1 > E[1] && (near2(q.seg.a, E) || near2(q.seg.b, E)));
+        if (i >= 0) w = near2(info[i].seg.a, E) ? "a" : "b";
+      }
+      if (path.length < 6 || Math.hypot(path[0].x - N[0], path[0].z - N[1]) > 24) return;
+      const away = [path[5].x - path[0].x, path[5].z - path[0].z], al = Math.hypot(away[0], away[1]) || 1;
+      let q = info.find((c) => plain(c) && [0, c.L].some((s0) => {
+        const p = pointAt(c.pts, c.cum, s0), d = s0 ? -1 : 1;
+        return Math.hypot(p.x - N[0], p.z - N[1]) < 1.5 && ((p.dx * away[0] + p.dz * away[1]) * d) / al > 0.85;
+      }));
+      if (!q) return;
+      const strip = [], half = r0.half;
+      for (let k = 0; k < path.length; k++) {
+        const p = path[k];
+        let near = nearestOnPolyline(q.pts, q.cum, [p.x, p.z]);
+        if (near.s < 0.05 || near.s > q.L - 0.05) { // 본선이 여러 토막이면 이어진 다음 토막으로
+          const nx = info.find((c) => c !== q && plain(c) && Math.abs(c.half - q.half) < 0.1 && nearBox(c, p.x, p.z, c.half + half + 8) && (() => { const m = nearestOnPolyline(c.pts, c.cum, [p.x, p.z]); return m.s > 0.05 && m.s < c.L - 0.05 && m.dist < near.dist + 0.5; })());
+          if (!nx) { if (k > 14 || near.dist > 24) break; continue; }
+          q = nx; near = nearestOnPolyline(q.pts, q.cum, [p.x, p.z]);
+        }
+        const vx = p.x - near.x, vz = p.z - near.z, d = Math.hypot(vx, vz) || 1, ux = vx / d, uz = vz / d, gap = d - q.half - half;
+        if (gap > 7) break;
+        if (gap < 0.15) { // 겹쳐 달리는 동안: 안쪽 가장자리 선 없음
+          const t = pointAt(info[p.seg].pts, info[p.seg].cum, p.s), side = -t.dz * -ux + t.dx * -uz > 0 ? 1 : -1;
+          edgeGaps[p.seg].push({ s0: p.s - 0.6, s1: p.s + 0.6, side });
+        } else if (!q.seg.tunnel && !isElevatedRoad(q.seg)) strip.push([[near.x + ux * q.half, near.z + uz * q.half], [p.x - ux * half, p.z - uz * half], gap]);
+      }
+      if (strip.length >= 4) out.push({ seg: i0, strip: strip.slice(0, GORE_LEN) });
+    });
+  });
+  edgeGaps.forEach((l, k) => { // 잘게 나뉜 구간 합치기
+    if (l.length < 2) return;
+    const o = [];
+    l.sort((a, b) => a.side - b.side || a.s0 - b.s0).forEach((c) => { const t = o[o.length - 1]; if (t && t.side === c.side && c.s0 <= t.s1) t.s1 = Math.max(t.s1, c.s1); else o.push({ ...c }); });
+    edgeGaps[k] = o;
+  });
+  return out;
 }
 
 // 길이 L인 도로에서 gaps를 뺀 "노면표시를 그을 구간"들

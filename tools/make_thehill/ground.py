@@ -16,7 +16,7 @@ fLA = along(LANE, [(0, hp(OUT, (1936, 414))), ((1898, 335), 11), ((1862, 240), 1
 near2 = lambda L1, f1, L2, f2: (lambda x, z: np.where(shapely.distance(L1, shapely.points(A1(x), A1(z))) <= shapely.distance(L2, shapely.points(A1(x), A1(z))), f1(x, z), f2(x, z)))
 W1, W2, W3, W4_ = 6.6, 6.2, 8.6, 4.4; D1, D2, D3, D4 = [L.buffer(w, cap_style=2) for L, w in ((DR1, W1), (DR2, W2), (DR3, W3), (DR4, W4_))]; RBD = CI(RB, 46); SIDE = 3.2
 # 단지 둘레 축대: 길과 윗길 사이는 벽이 바로 선다
-LN_ = LANE.buffer(5.4, cap_style=2).union(big(PG((1936, 420), (1905, 335), (1870, 240), (1846, 168), (1812, 84), (1786, 20), (1766, -40), (1766, -100), (1800, -40), (1870, 70), (1950, 300), (1990, 420)).difference(unary_union([r.buf(-.5) for r in ROADS])))).intersection(SA)
+LN_ = LANE.buffer(5.8, cap_style=2).union(big(PG((1936, 420), (1905, 335), (1870, 240), (1846, 168), (1812, 84), (1786, 20), (1766, -40), (1766, -100), (1800, -40), (1870, 70), (1950, 300), (1990, 420)).difference(unary_union([r.buf(-.5) for r in ROADS])))).intersection(SA)
 AW = AL35.buffer(6.6, cap_style=2).union(AL35B.buffer(5.6)); AWS = PG((1745, 413), (1770, 424), (1840, 424), (1925, 418), (1925, 405), (1760, 405)).union(AL35.buffer(8.6, cap_style=2)).difference(D2.buffer(3.4)); fAW = near2(AL35, fA3, AL35B, fA4)
 FOOT = PG((1735, 424), (1745, 413), (1925, 418), (1920, 445), (1700, 490)).difference(AWS.buffer(.4)).difference(D2)
 def strip(r, a, b_, w): L = substring(r.line, r.line.project(Point(c2(a))), r.line.project(Point(c2(b_)))); return L.buffer(r.w / 2 + r.sw + w, cap_style=2).difference(r.buf(.02)).intersection(SITE)

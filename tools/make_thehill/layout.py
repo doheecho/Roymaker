@@ -72,7 +72,7 @@ _A = PG((566, 1300), (540, 1262), (500, 1215), (492, 1130), (505, 1060), (548, 1
 _B = PG((1880, 440), (1957, 412), (2012, 530), (2044, 650), (2035, 745), (1990, 832), (1905, 920), (1808, 1014), (1757, 958), (1706, 850), (1697, 772), (1728, 708), (1790, 608), (1864, 534), (1872, 470))
 _cl = lambda g: Polygon(big(big(g.difference(_cut)).buffer(-1.5).buffer(1.5)).exterior.simplify(.12))
 SA, SB = _cl(_A), _cl(_B)
-_ln7 = LineString([c2(p) for p in ((1846, 190), (1826, 140), (1802, 84), (1782, 20), (1768, -40), (1764, -84))]); SA = Polygon(big(SA.difference(Polygon(_39['div'] + [c for c in _ln7.coords if c[1] < _39['div'][-1][1] - 3] + [(-1746, 2520), (-1834, 2520)]).buffer(0).difference(_ln7.buffer(5.6)).difference(Polygon(list(_ln7.coords) + [(-1690, 2560), (-1660, 2690)])))).exterior.simplify(.12)); SITE = unary_union([SA, SB])
+_ln7 = LineString([c2(p) for p in ((1846, 190), (1826, 140), (1802, 84), (1782, 20), (1768, -40), (1764, -84))]); SA = Polygon(big(SA.difference(Polygon(_39['div'] + [c for c in _ln7.coords if c[1] < _39['div'][-1][1] - 3] + [(-1746, 2520), (-1834, 2520)]).buffer(0).difference(_ln7.buffer(5.6)).difference(Polygon(list(_ln7.coords) + [(-1690, 2560), (-1660, 2690)])))).exterior.simplify(.12)); SA = Polygon(big(unary_union([SA, _ln7.buffer(5.6).difference(_cut)]).buffer(.3).buffer(-.3)).exterior); SITE = unary_union([SA, SB])      # 윗길은 독서당로에 닿는 어귀까지 다 덮는다
 # ── 한남더힐 동 ── 벽 윤곽(지붕보다 조금 안쪽은 tower.py에서). k: 탑상(T)·판상(S)·둥근 빌라(V)·계단식 테라스(R). F 층수(지도·사진으로 어림), h 바닥 높이
 W4 = lambda a, b, c, d: [P(a, b, c, d)]
 DONG = {
