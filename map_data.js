@@ -317,9 +317,9 @@ export const PLACES = [
   { id: 635, name: "서울역", floors: 15, type: "기타", x: -7216, z: -97.4, model: "models/place_서울역.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" },
   { id: 636, name: "행당한진타운", floors: 1, type: "기타", x: 516.5, z: -251.7, y: -15, model: "models/place_행당한진타운.glb", rotationDeg: 0, scaleRatio: 1.585, terrain: "baked" },
   { id: 637, name: "행당대림아파트", floors: 1, type: "기타", x: 373.9, z: -600.4, y: -20, model: "models/place_행당대림아파트.glb", rotationDeg: 0, scaleRatio: 1.585, terrain: "baked" },
-  { id: 638, name: "", floors: 1, type: "기타", x: -107, z: -388, y: -21, model: "models/place_금북초블록.glb", ver: "u1", rotationDeg: 0, scaleRatio: 1.585, terrain: "baked" },
-  { id: 6381, name: "", floors: 1, type: "기타", x: -10, z: -390, y: -0.29, model: "models/place_금북초골목.glb", ver: "u1", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [금북초] 골목 집·가게
-  { id: 6382, name: "", floors: 1, type: "기타", x: -10, z: -390, y: -0.29, model: "models/place_금북초간판.glb", ver: "u1", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [금북초] 간판·출입문 표식
+  { id: 638, name: "", floors: 1, type: "기타", x: -107, z: -388, y: -21, model: "models/place_금북초블록.glb", ver: "u2", rotationDeg: 0, scaleRatio: 1.585, terrain: "baked" },
+  { id: 6381, name: "", floors: 1, type: "기타", x: -10, z: -390, y: -0.29, model: "models/place_금북초골목.glb", ver: "u2", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [금북초] 골목 집·가게
+  { id: 6382, name: "", floors: 1, type: "기타", x: -10, z: -390, y: -0.29, model: "models/place_금북초간판.glb", ver: "u2", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [금북초] 간판·출입문 표식
   { id: 639, name: "", floors: 1, type: "기타", x: -126, z: -812, y: 0.4, model: "models/place_극동미라주아파트.glb", rotationDeg: 0, scaleRatio: 1.585, terrain: "baked" },
   { id: 640, name: "", floors: 5, type: "기타", x: -553.3, z: -221.1, model: "models/place_신금호교회블록.glb", rotationDeg: 0, terrain: "baked" },
   { id: 641, name: "응봉역", floors: 1, type: "지하철역", x: 1488.5, z: 656, y: 0.3, model: "models/place_응봉역.glb", ver: "v1", rotationDeg: 0, scaleRatio: 1.585, terrain: "baked", station: "응봉", line: "경의중앙선" },
