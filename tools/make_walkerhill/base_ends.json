@@ -141,5 +141,8 @@
 "  { a: [13987.4, -3071.5], b: [13916.2, -2978.1], width: 8.5, curve: [13940.1, -3033.3], kind: \"expressway\", oneway: 1, lanes: 1, elevA: 1, elevB: 1, deckA: -42.8, deckB: -42.6, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false },",
 "  { a: [13916.2, -2978.1], b: [13876.8, -2866.2], width: 8.5, curve: [13899.6, -2921], kind: \"expressway\", oneway: 1, lanes: 1, elevA: 1, elevB: 1, deckA: -42.6, deckB: -42.4, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false },",
 "  { a: [13876.8, -2866.2], b: [13819.5, -2792.8], width: 8.5, curve: [13855.7, -2823.6], kind: \"expressway\", oneway: 1, lanes: 1, elevA: 1, elevB: 1, deckA: -42.4, deckB: -42.4, noWall: \"LR\", crosswalkA: false, crosswalkB: false, signalA: false, signalB: false },"
+],
+"joint": [
+"  { a: [15041.8, -3611.1], b: [15196.6, -3666.5], width: 26, sidewalk: 3, lanes: 4 },"
 ]
 }
