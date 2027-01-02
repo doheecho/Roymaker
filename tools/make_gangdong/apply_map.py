@@ -45,15 +45,16 @@ def edit(name, fn, add):
     if add and not K[-1].rstrip().endswith((',', '[')) and '//' not in K[-1]: K[-1] += ','
     print(name, len(L), '→', len(K), '+', len(add)); s = s[:i] + nl.join(K + add) + s[e:]
 # 도로: 천호대로(천호사거리 ~ 지도 동쪽 끝)를 실제 자리로 옮기고 넓힌다. 나머지 세 길은 새로 놓는다
-CH = dict(busway=True, width=54, sidewalk=8.5, lanes=10); J163, J167, JN, JW = rp(517, 1280), rp(1472, 1641), rp(1897, 511), rp(975, -10)
-chain = [((13686.1, 2702.2), None), ((14010, 2884.5), (13850, 2817.5)), ((14240, 2978), None), (rp(-390, 942), None), (rp(0, 1089), None), (J163, None), (rp(1102, 1502), None), (J167, None), (rp(2000, 1840), None), ((15330, 3397), None), ((15545, 3482), None)]
+CH = dict(busway=True, width=54, sidewalk=8.5, lanes=10); J163, J167, JN, JW = rp(517, 1280), rp(1469, 1650), rp(1881, 503), rp(988, -3)
+X0 = (13660, 2753)                                        # 천호사거리(브이월드 영상의 실제 교차점)
+chain = [(p, None) for p in (X0, (13725.5, 2778.8), (13815.7, 2813.7), (13906, 2846), (13955, 2868), (14045.5, 2901), (14240, 2978), rp(-390, 942), rp(0, 1089), J163, rp(1100, 1506), J167, rp(1757, 1765), rp(2162, 1924), (15240, 3369), (15344.5, 3411), (15546, 3491.4))]
 rd = []
 for (a, _), (c, k) in zip(chain, chain[1:]): rd.append(f'  {{ a: {pr(a)}, b: {pr(c)}, width: {CH["width"]}' + (f', curve: {pr(k)}' if k else '') + f', sidewalk: {CH["sidewalk"]}, busway: true, lanes: {CH["lanes"]} }}, {tag} 천호대로')
 def road(P, w, sw, ln, n):
     for a, c in zip(P, P[1:]): rd.append(f'  {{ a: {pr(a)}, b: {pr(c)}, width: {w:g}, sidewalk: {sw:g}, lanes: {ln} }}, {tag} {n}')
 road([rp(700, -165), JW, rp(1213, 128), rp(1413, 244), rp(1781, 455), JN, rp(2203, 649), rp(2508, 839), rp(2800, 1010)], 19.5, 5.6, 4, '진황도로')
-road([JW, rp(912, 200), rp(868, 324), rp(817, 470), rp(778, 555), rp(710, 755), rp(640, 930), rp(566, 1145), J163], 15.6, 5.3, 2, '천호대로163길')
-road([JN, rp(1824, 722), rp(1729, 917), rp(1670, 1054), rp(1552, 1431), J167], 21.8, 6.2, 4, '천호대로167길')
+road([JW, rp(921, 203), rp(874, 326), rp(817, 470), rp(778, 555), rp(710, 755), rp(640, 930), rp(566, 1145), J163], 15.6, 5.3, 2, '천호대로163길')
+road([JN, rp(1846, 623), rp(1740, 853), rp(1720, 914), rp(1667, 1053), rp(1552, 1431), J167], 17.2, 6.2, 3, '천호대로167길')
 def cut(L, other):                                       # L이 부지 밖(보도 바깥선)에서 끝나는 점
     d = [v for v in np.arange(0, L.length, .2) if SITE.buffer(.3).contains(L.interpolate(v))]; return L.interpolate(d[0]).coords[0], L.interpolate(d[-1]).coords[0]
 def near(r, p): L = ROADS[r]['L']; return L.interpolate(L.project(Point(p))).coords[0]
@@ -66,7 +67,25 @@ def rf(l):
     q = re.match(r'\s*\{ a: \[([-\d.]+), ([-\d.]+)\], b: \[([-\d.]+), ([-\d.]+)\]', l)
     if q and fr((float(q[1]), float(q[2])), (float(q[3]), float(q[4]))) in KS: hit.append(l); return None
     return None if tag in l and 'a: [' in l else l
-edit('ROAD_SEGMENTS', rf, rd); print('지운 옛 길', len(hit), '/', len(KS))
+# 천호사거리 둘레: 브이월드 영상에 재서 옮긴 마디(올림픽로는 7~11m 서쪽, 교차점은 남서쪽 약 37m). 천호대교 남단 쪽은 다리·램프와 물려 있어 (13213, 2410)부터만 잇는다
+MV = {(13330.6, 3971.4): -3, (13369, 3811.2): -6.5, (13409, 3651.3): -7, (13456.5, 3493.5): -8.5, (13504.5, 3335.9): -10.5, (13552.2, 3178.1): -11, (13597.1, 3019.5): -11, (13641.5, 2860.8): -11, (13726.6, 2562.9): -15, (13767.2, 2423.7): -17, (13807.8, 2284.5): -16, (13848.2, 2145.2): -12.5, (13891.7, 1988.5): -9.5, (13934.9, 1831.7): -11, (13978.2, 1674.9): -11, (14021.4, 1518.2): -7, (14065.2, 1361.5): -3, (13312.1, 4051.7): -1.5, (13387.6, 3730.9): -6.7}
+MV = {k: (k[0] + d, k[1]) for k, d in MV.items()}; MV[(13686.1, 2702.2)] = X0
+WO = [(13213.1, 2410), (13338, 2485.2), (13460.8, 2563.8), (13476, 2573.5), (13491.2, 2583.2), (13587.5, 2644.7), (13686.1, 2702.2)]; RM = [(13337.8, 2552.2), (13425.1, 2581), (13476, 2573.5)]; WJ = (13345, 2535)
+KW = {fr(p, q) for L in (WO, RM) for p, q in zip(L, L[1:])}; WN = [(13213.1, 2410), (13280, 2460), WJ, (13400, 2600), (13456, 2650), (13534, 2701.5), X0]
+for p, q in zip(WN, WN[1:]): rd.append(f'  {{ a: {pr(p)}, b: {pr(q)}, width: 36, sidewalk: 4, lanes: 6{", crosswalkA: false, signalA: false" if p == WJ else ", crosswalkB: false, signalB: false" if q == WJ else ""}}}, {tag} 천호대로(천호대교 남단~천호사거리)')
+rf0, mv, hw = rf, [], []
+def rf(l):
+    l = rf0(l)
+    if l is None or 'a: [' not in l: return l
+    q = re.match(r'\s*\{ a: \[([-\d.]+), ([-\d.]+)\], b: \[([-\d.]+), ([-\d.]+)\]', l)
+    if not q: return l
+    a, b = (float(q[1]), float(q[2])), (float(q[3]), float(q[4]))
+    if fr(a, b) in KW: hw.append(l); return None
+    if a == (13261, 2492.5) and b == (13337.8, 2552.2): hw.append(l); return l.replace('b: [13337.8, 2552.2]', f'b: {pr(WJ)}').replace('curve: [13299.9, 2521.8]', 'curve: [13303, 2517]')
+    n = re.sub(r'\[([-\d.]+), ([-\d.]+)\]', lambda m: pr(MV[(float(m[1]), float(m[2]))]) if (float(m[1]), float(m[2])) in MV else m[0], l)
+    if n != l: mv.append(l)
+    return n
+edit('ROAD_SEGMENTS', rf, rd); print('천호사거리: 지운 길', len(hw), '옮긴 길', len(mv)); print('지운 옛 길', len(hit), '/', len(KS))
 yy = round(OY - ground_at(OX, OZ), 2); end = f'rotationDeg: 0, scaleRatio: {S:g}, terrain: "baked" }}, {tag}'
 mdl = lambda i, n, f, x=OX, z=OZ, y=yy, ex='': f'  {{ id: {i}, name: "{n}", floors: 1, type: "기타", x: {x:g}, z: {z:g}, y: {y:g}, noLabel: true, noBox: true, model: "models/place_{f}.glb", ver: "{VER[-4:]}", {ex}{end}'
 lab = lambda i, n, p, ty, fl: f'  {{ id: {i}, name: "{n}", floors: {fl}, type: "{ty}", x: {r1(raw(p)[0])}, z: {r1(raw(p)[1])} }}, {tag} 이름표만(모델은 4950~4958)'
@@ -93,7 +112,7 @@ RBW = unary_union([RBAND.buffer(1.), LineString([((x - OX) / S, (z - OZ) / S) fo
 FZ = [('강동역 북쪽 낮은 건물', 'office', '[3, 6]', around((760, -520), (2350, -420), (2780, 300), (2760, 960), (2203, 610), (1897, 460), (1413, 190), (980, -60), (720, -210))), ('강동역 서쪽 낮은 건물', 'office', '[3, 7]', around((-560, -260), (660, -170), (950, 0), (820, 420), (470, 1210), (0, 1040), (-560, 830))), ('강동역 남쪽 낮은 건물', 'office', '[3, 7]', around((-520, 1020), (0, 1170), (1102, 1590), (2000, 1930), (2300, 2050), (2200, 2700), (-400, 2400))), ('강동역 동쪽 상가', 'office', '[8, 18]', around((1930, 590), (2203, 720), (2800, 1080), (2760, 2060), (2000, 1750), (1500, 1560), (1700, 1100)))]
 edit('FILL_ZONES', lambda l: None if tag in l or 'name: "강동역' in l else l, [f'  {{ name: "강동역 앞 블록", style: "empty", pts: {ring(SITE)} }}, {tag}'] + [f'  {{ name: "{n}", style: "{st}", ' + ('shops: true, offices: "few", ' if st == 'town' else '') + f'floors: {fl}, pts: {ring(g.buffer(-1.5), 1)} }}, {tag}' for n, st, fl, g in FZ])
 m_ = re.search(r'export const TREES = (\[.*?\]\]);', s, re.S); T9 = json.loads(m_[1]); no = unary_union([SITE.buffer(1), RBAND.buffer(.5)]); T2_ = [q for q in T9 if not no.contains(Point((q[0] - OX) / S, (q[1] - OZ) / S))]; print('나무', len(T9), len(T2_)); s = s[:m_.start(1)] + (json.dumps(T2_) if len(T9) != len(T2_) else m_[1]) + s[m_.end(1):]
-i = s.index('export const CROSSWALKS = ['); e = s.index('];', i); cw = [f'  {{ x: {r1(q[0])}, z: {r1(q[1])} }}, {tag} {n}' for p, r, n in (((1150, 1500), 'cheonho', '강동역 1번 출구 앞 천호대로'), ((1560, 330), 'jin', '진황도로')) for q in [raw(near(r, c2(p)))]]; K_ = [l for l in s[i:e].split(nl)[1:] if l.strip() and tag not in l]
+i = s.index('export const CROSSWALKS = ['); e = s.index('];', i); cw = [f'  {{ x: {r1(q[0])}, z: {r1(q[1])} }}, {tag} {n}' for p, r, n in (((1150, 1500), 'cheonho', '강동역 1번 출구 앞 천호대로'), ((1623, 1196), 'r167', '천호대로167길 이스트센트럴타워 동문 앞'), ((1560, 330), 'jin', '진황도로')) for q in [raw(near(r, c2(p)))]]; K_ = [l for l in s[i:e].split(nl)[1:] if l.strip() and tag not in l]
 if K_ and not K_[-1].rstrip().endswith(',') and '//' not in K_[-1]: K_[-1] += ','
 s = s[:i] + nl.join(['export const CROSSWALKS = ['] + K_ + cw) + nl + s[e:]; open(ROOT + 'map_data.js', 'w', encoding='utf8', newline='').write(s)
 # ── 단지 안 차 길 ──

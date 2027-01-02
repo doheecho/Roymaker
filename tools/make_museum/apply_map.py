@@ -30,8 +30,10 @@ def edit(name, fn, add):
     print(name, len(L), '→', len(K), '+', len(add)); s = s[:i] + nl.join(K + add) + s[e:]
 G1 = R(566, 1299); SEG, rd = [], []
 for a, b_, w in zip(SBG, SBG[1:], SW): SEG.append((a, b_)); rd.append(f'  {{ a: {pr(a)}, b: {pr(b_)}, width: {w}, sidewalk: {SSW}, lanes: 8 }}, {tag} 서빙고로(국립중앙박물관 앞)')
+for a, b_ in zip(OLDE, OLDE[1:]):
+    if a != (-5950., 5932.): SEG.append((a, b_)); rd.append(f'  {{ a: {pr(a)}, b: {pr(b_)}, width: 32, sidewalk: 4, lanes: 6 }}, {tag} 서빙고로(국립한글박물관 앞)')
 SEG.append((JC, G1)); rd.append(f'  {{ a: {pr(JC)}, b: {pr(G1)}, width: 24, sidewalk: 0, townGate: true }}, {tag} 국립중앙박물관 서문')
-OLD = [((-6050, 5885), (-6300, 5803)), ((-6300, 5803), (-6520, 5728)), ((-6520, 5728), (-6789, 5625))]
+OLD = [((-6050, 5885), (-6300, 5803)), ((-6300, 5803), (-6520, 5728)), ((-6520, 5728), (-6789, 5625)), ((-6050, 5885), (-5950, 5932)), ((-5850, 5973), (-5695, 6016))]
 fr = lambda a, b: frozenset((tuple(round(float(v), 1) for v in a), tuple(round(float(v), 1) for v in b))); KS = {fr(*q) for q in OLD + SEG}; hit = []
 def rf(l):
     q = re.match(r'\s*\{ a: \[([-\d.]+), ([-\d.]+)\], b: \[([-\d.]+), ([-\d.]+)\]', l)
@@ -39,7 +41,8 @@ def rf(l):
     return None if tag in l and 'a: [' in l else l
 edit('ROAD_SEGMENTS', rf, rd); print('지운 도로', len(hit))
 yy = round(0 - ground_at(OX, OZ), 2); end = f'rotationDeg: 0, scaleRatio: {S:g}, terrain: "baked" }}, {tag}'
-mdl = lambda i, n, f: f'  {{ id: {i}, name: "{n}", floors: 1, type: "기타", x: {OX:g}, z: {OZ:g}, y: {yy:g}, noLabel: true, noBox: true, model: "models/place_{f}.glb", {end}'
+MV = {'국립중앙박물관_땅': 'm2', '국립중앙박물관_숲': 'm2'}                          # 모델을 다시 뽑으면 올린다(휴대폰에 새 파일이 내려가게)
+mdl = lambda i, n, f: f'  {{ id: {i}, name: "{n}", floors: 1, type: "기타", x: {OX:g}, z: {OZ:g}, y: {yy:g}, noLabel: true, noBox: true, model: "models/place_{f}.glb",{f' ver: "{MV[f]}",' if f in MV else ''} {end}'
 lab = lambda i, n, p, ty='기타', fl=1: f'  {{ id: {i}, name: "{n}", floors: {fl}, type: "{ty}", x: {r1(p[0])}, z: {r1(p[1])} }}, {tag} 이름표만(모델은 5100~5105)'
 add_ = [mdl(5100, '국립중앙박물관 땅', '국립중앙박물관_땅'), mdl(5101, '국립중앙박물관 건물', '국립중앙박물관'), mdl(5102, '국립중앙박물관 숲', '국립중앙박물관_숲'), mdl(5103, '국립중앙박물관 야외', '국립중앙박물관_야외'), mdl(5104, '국립한글박물관 건물', '국립한글박물관'), mdl(5105, '국립중앙박물관 간판', '국립중앙박물관_간판'),
         lab(5106, '국립중앙박물관', R(1620, 560), fl=6), lab(5107, '으뜸홀', ROT, fl=6), lab(5108, '극장 용', R(880, 420), fl=5), lab(5109, '어린이박물관', R(800, 520), fl=5), lab(5110, '국립한글박물관', (HAN.centroid.x, HAN.centroid.y), fl=3), lab(5111, '거울못식당', (REST.centroid.x, REST.centroid.y)), lab(5112, '청자정', PAV), lab(5113, '옛 보신각 동종', BELL), lab(5114, '남계원 칠층석탑', R(1545, 1071)), lab(5115, '갈항사 동서 삼층석탑', R(1486, 1128)), lab(5116, '국립중앙박물관 안내동', (INFO.centroid.x, INFO.centroid.y)), lab(5117, '보존과학센터', (CONS.centroid.x, CONS.centroid.y), fl=3)]

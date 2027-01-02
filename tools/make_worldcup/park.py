@@ -32,9 +32,9 @@ for i, (px, py, l) in enumerate(((1045, 1308.5, 9), (1050, 1314, 26), (1051, 131
 shed([(1157, 1320), (1172, 1333), (1166, 1340), (1150, 1326)], 3.6, 'metal', rc='#b7c7ab'); hall(1129, 1327, .65, 15, 20, 4, roof='grass', wc='#b7ada0'); hall(1122, 1314, .65, 6, 12, 3, roof='roofc')
 for px, py, a in ((1092, 1322, .65), (1095, 1324.5, .65), (1118, 1328, .65), (1115, 1331, .65), (1094, 1368, -.7), (1108, 1337, 0)): car(*D(px, py), a)
 # ── 서울에너지드림센터: 비스듬히 벌어지는 흰 건물 ──
-c0 = np.array(xz(984, 1134.5)); yd = gy(984, 1134.5); rot = -.06
+c0 = np.array(xz(985.5, 1135.5)); yd = gy(985.5, 1135.5); rot = -.06
 def ngon(r, n, a0, y, sq=1): return [(c0[0] + r * cos(a0 + i * 2 * pi / n), y, c0[1] + r * sin(a0 + i * 2 * pi / n)) for i in range(n)]
-OUT = [np.array(xz(*p)) for p in ((980, 1112), (995, 1116.5), (1004, 1130), (999, 1147), (986, 1156), (968, 1152), (958.5, 1135), (965, 1121))]; n_ = 8
+OUT = [np.array(xz(*p)) for p in ((981.5, 1112.5), (998.5, 1117), (1007, 1131), (1003, 1148.5), (987.5, 1157), (972, 1153), (962, 1137), (967, 1122))]; n_ = 8
 LOW = [c0 + (p - c0) * (.70 if i % 2 else .80) for i, p in enumerate(OUT)]; HI = [yd + (15.2 if i % 2 else 14.0) for i in range(n_)]; MID = [c0 + (p - c0) * .99 for p in OUT]; MY = [yd + (5.2 if i % 2 else 8.4) for i in range(n_)]
 v3 = lambda p, y: (p[0], y, p[1])
 for i in range(n_):
@@ -73,8 +73,8 @@ play(1052, 1050, ['#3f7f9f', '#e9b53c', '#58a8a0', '#e8622e']); dome(1046, 1060,
 # 비둘기 모래마당 대신 놀이터(북서쪽 모래밭)
 play(1092, 866, ['#6a8f4a', '#d9a53c', '#4a8fb0', '#e8622e']); hall(1102, 872, .6, 3.4, 3.4, 2.6, roof='metalw', win=False)
 # ── 연못가 ──
-f = N(*[PX(*p) for p in list(line_([(1105.5, 1124), (1124, 1142)], 3.0, 2, 2).exterior.coords)[:-1]]); flat('timber', f, P0 + .1); flat('timber', f, P0 - .3, up=False); walls('timber', f, P0 - .3, P0 + .1)
-for s in (-1, 1): a, b = np.array(xz(1105.5, 1124)), np.array(xz(1124, 1142)); d = (b - a) / np.hypot(*(b - a)); nn = np.array((-d[1], d[0])) * 1.45 * s; rail2([(*(a + nn),)[0:1] + (P0 + .1,) + (*(a + nn),)[1:], (*(b + nn),)[0:1] + (P0 + .1,) + (*(b + nn),)[1:]], glass=False, col='#8a6a4a')
+f = N(*[PX(*p) for p in list(line_([(1111.5, 1127.5), (1129, 1142.5)], 3.0, 2, 2).exterior.coords)[:-1]]); flat('timber', f, P0 + .1); flat('timber', f, P0 - .3, up=False); walls('timber', f, P0 - .3, P0 + .1)
+for s in (-1, 1): a, b = np.array(xz(1111.5, 1127.5)), np.array(xz(1129, 1142.5)); d = (b - a) / np.hypot(*(b - a)); nn = np.array((-d[1], d[0])) * 1.45 * s; rail2([(*(a + nn),)[0:1] + (P0 + .1,) + (*(a + nn),)[1:], (*(b + nn),)[0:1] + (P0 + .1,) + (*(b + nn),)[1:]], glass=False, col='#8a6a4a')
 ZZ = [(1268, 1158), (1270, 1150), (1282, 1146), (1284, 1150), (1290, 1148), (1291, 1154), (1304, 1147)]; f = line_(ZZ, 2.2, 1, 2); flat('timber', f.segmentize(9), lambda x, z: ghv(x, z) / S + .3); walls('timber', f.segmentize(9), lambda p: gh(p[0] * S + OX, p[1] * S + OZ) / S - .1, lambda p: gh(p[0] * S + OX, p[1] * S + OZ) / S + .3)
 f = N((1298, 1146), (1303, 1142), (1308, 1147), (1303, 1152)); flat('timber', f, lambda x, z: ghv(x, z) / S + .32)
 # 물가 낮은 난간과 걸터앉는 돌턱, 벤치, 등
@@ -87,7 +87,7 @@ while t < EP.length:
     t += 5
 for dd in (6, 12): walls('stone2', BEACH.buffer(-dd).intersection(BEACH), P0 - .1, P0 + .02)
 tx('stone2', noise('#d3ccbd', 5), (4, 4)); tx('granl', pavers(['#d6d1c6', '#cfcabf', '#dcd8ce'], '#b7b2a6', 5, 5), (4, 4))
-for off, st in ((8, 26), (25, 30)):
+for off, st in ((8, 26), (29, 30)):
     L = POND.buffer(off * S).exterior
     for t in np.arange(0, L.length, st * S):
         p = L.interpolate(t)
