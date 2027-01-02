@@ -93,9 +93,11 @@ const suRegion = (x, z) => (suW(x, z) <= 0.02 || INNER.some((t) => t.inside(x, z
     edit('ROAD_SEGMENTS', rf, rd); print('지운 도로', len(hit), '/', len(KS))
     # ── 장소 ──
     add_ = []; ID0 = 5600; names = sorted(ORG)
+    import subprocess                                    # 모델 파일이 그대로인 것은 예전 ver를 지킨다(휴대폰이 다시 받지 않게)
+    _ch = subprocess.run(['git', '-c', 'core.quotepath=off', 'status', '--porcelain', '--', 'models'], cwd=ROOT, capture_output=True, text=True).stdout + subprocess.run(['git', '-c', 'core.quotepath=off', 'diff', '--name-only', 'origin/main', '--', 'models'], cwd=ROOT, capture_output=True, text=True).stdout; OV = {m[1]: m[2] for m in re.finditer(r'model: "models/place_([^"]+)\.glb"[^\n]*ver: "(\w+)"', s)}; ver_ = lambda n: VER[-5:] if f'place_{n}.glb' in _ch or n not in OV else OV[n]
     LBL = [(*q, '아파트' if re.search(r'\d+동|[AB]동', q[0]) else '학교' if '학교' in q[0] else '공원' if '공원' in q[0] and '주차장' not in q[0] and '체육' not in q[0] else '상가' if '트리마제 상가' == q[0] or '디타워' in q[0] else '기타') for f in ('labels_towers.json', 'labels_park.json') for q in json.load(open(os.path.join(HERE, f)))]; cen = {n.replace(' ', ''): (n, fl, ty) for n, _, _, fl, ty in LBL}
     for i, n in enumerate(names):
-        x, z = ORG[n]; yy = round(D0 - ground_at(x, z), 2); add_.append(f'  {{ id: {ID0 + i}, name: "{n}", floors: 1, type: "기타", x: {x:g}, z: {z:g}, y: {yy:g}, noLabel: true, noBox: true, model: "models/place_{n}.glb", rotationDeg: 0, scaleRatio: {SV:g}, terrain: "baked", ver: "{VER[-5:]}" }}, {tag}')
+        x, z = ORG[n]; yy = round(D0 - ground_at(x, z), 2); add_.append(f'  {{ id: {ID0 + i}, name: "{n}", floors: 1, type: "기타", x: {x:g}, z: {z:g}, y: {yy:g}, noLabel: true, noBox: true, model: "models/place_{n}.glb", rotationDeg: 0, scaleRatio: {SV:g}, terrain: "baked", ver: "{ver_(n)}" }}, {tag}')
     i = 5700
     for n, x, z, fl, ty in LBL + [(q[0], q[1], q[2], 2, '식당' if q[3] in 'cf' else '편의점' if q[3] == 'v' else '상가') for q in houses.SH if q[0] in houses.LABEL]: p = k2v((x, z)); add_.append(f'  {{ id: {i}, name: "{n}", floors: {fl}, type: "{ty}", x: {r1(p[0])}, z: {r1(p[1])}, noBox: true }}, {tag} 이름표만'); i += 1
     IDS = set(range(ID0, ID0 + len(names))) | set(range(5700, i)); print('장소 번호', ID0, ID0 + len(names) - 1, 5700, i - 1); assert len(names) < 100
