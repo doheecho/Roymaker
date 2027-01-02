@@ -33,7 +33,7 @@ import * as RAIL from "./railway.js?v=20270418a";
 import { createTrainSystem, TRAIN_MODEL_SCALE, metroBeyond } from "./trains.js?v=20270418a";
 import { buildMetroStation, buildMetroViaduct, metroConcrete, metroTunnelDepth, metroPortalSign, setMetroStationNight } from "./metro_station.js?v=20270317a";
 import { createMonorail } from "./monorail3d.js?v=20270135a"; // 🚝 대현산배수지공원 모노레일
-import { createRailCrossingSystem } from "./rail_crossings.js?v=20270421a";
+import { createRailCrossingSystem } from "./rail_crossings.js?v=20270422b";
 import { placeWalks } from "./glb_walks.js?v=20270415a";
 import { TOWN_HOLES, TOWN_BOXES, HANJIN_EDGE, hanjinWeight, hanjinGroundY, hanjinOuterY, hanjinInside, hanjinOutline, townEdgeHit, townFloorY, underHill, geumbukRegion, SHIFT_TILES } from "./hanjin_ground.js?v=20270421a"; // 행당한진타운·행당대림아파트 둘레 땅 높이
 
