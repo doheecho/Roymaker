@@ -44,7 +44,7 @@ def solve():
     near = lambda L, d: shapely.contains_xy(LineString(L).buffer(d, cap_style=2), gx, gz) & m
     k = m & (gz <= FRONT + 2.2) & (gz >= FRONT - 1.5); k = m & (gz >= FRONT - 2.5); put(k, front(gx.astype(float)))
     put(shapely.contains_xy(LOT, gx, gz) & m, H_LOT(gx, gz))
-    for L, hs, d in ((EE, HEE, 2.4), (AL1, HA1, 2.6), (AL2, HA2, 2.2), (STEP1, HS1, 1.3), (STEP2, HS2, 2.0), (R5, H5, 4.4), (R5M, H5M, 4), (R3, H3, 4), (R1[1:-1], H1[1:-1], 7.2)): put(near(L, d), prof(L, hs, gx, gz))
+    for L, hs, d in (([(-79.3, -258.6), (-79.1, -280)], [11.35, 11.6], 1.3), (EE, HEE, 2.4), (AL1, HA1, 2.6), (AL2, HA2, 2.2), (STEP1, HS1, 1.3), (STEP2, HS2, 2.0), (R5, H5, 4.4), (R5M, H5M, 4), (R3, H3, 4), (R1[1:-1], H1[1:-1], 7.2)): put(near(L, d), prof(L, hs, gx, gz))
     idx = -np.ones_like(H, int); u = ~fix; n = u.sum(); idx[u] = np.arange(n); r, c = np.where(u); I, J, V, b = [], [], [], np.zeros(n); I.append(np.arange(n)); J.append(np.arange(n)); V.append(np.full(n, 4.))
     for dr, dc in ((1, 0), (-1, 0), (0, 1), (0, -1)): q = idx[r + dr, c + dc]; s = q >= 0; I.append(np.arange(n)[s]); J.append(q[s]); V.append(np.full(s.sum(), -1.)); b[~s] += H[r + dr, c + dc][~s]
     H[u] = spsolve(coo_matrix((np.concatenate(V), (np.concatenate(I), np.concatenate(J))), shape=(n, n)).tocsc(), b)

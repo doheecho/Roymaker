@@ -22,7 +22,7 @@ import sharp from "sharp";
 // 넓은 범위에 그림 한 장을 펼친 지형(위성사진)은 뭉개지면 티가 많이 나서 품질을 높인다
 const QUALITY_OVERRIDE = { "GameMap_ngii.glb": 220, "GameMap_ngii_west.glb": 220 };
 const DEFAULT_QUALITY = 128;
-const HIGH_QUALITY = /국립중앙박물관|국립한글박물관|전쟁기념관|서울역앞_|강동역앞_|롯데월드타워|서울시립대|롯데월드몰_|강동팰리스|힐탑프라자|흥인지문_정밀|삼성본관일대|효창공원|효창운동장|백범김구기념관|place_세운|place_베네치아|황학롯데캐슬10/; // 화질을 낮추지 않는 모델(저장소 주인 요청 2027-01-01)
+const HIGH_QUALITY = /국립중앙박물관|국립한글박물관|전쟁기념관|서울역앞_|강동역앞_|서강대_|롯데월드타워|서울시립대|롯데월드몰_|강동팰리스|힐탑프라자|흥인지문_정밀|삼성본관일대|효창공원|효창운동장|백범김구기념관|place_세운|place_베네치아|황학롯데캐슬10/; // 화질을 낮추지 않는 모델(저장소 주인 요청 2027-01-01)
 
 function hasBasisu(file) {
   const fd = fs.openSync(file, "r");
