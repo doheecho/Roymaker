@@ -1081,7 +1081,7 @@
  },
  "models/place_N서울타워.glb": {
   "file": "img/skyview/place_N서울타워.webp",
-  "hash": "6fd3579d57",
+  "hash": "921df8d2e7",
   "minX": -191.407,
   "minZ": -231.024,
   "width": 418.397,
@@ -3446,6 +3446,62 @@
   "minZ": -35.374,
   "width": 44.667,
   "depth": 47.5
+ },
+ "models/place_남산공원_교육연구정보원.glb": {
+  "file": "img/skyview/place_남산공원_교육연구정보원.webp",
+  "hash": "7d7822059b",
+  "minX": -69.518,
+  "minZ": -28.712,
+  "width": 120.903,
+  "depth": 127.371
+ },
+ "models/place_남산공원_남산도서관.glb": {
+  "file": "img/skyview/place_남산공원_남산도서관.webp",
+  "hash": "1a5f2a83dd",
+  "minX": -32.712,
+  "minZ": -40.091,
+  "width": 78.079,
+  "depth": 107.272
+ },
+ "models/place_남산공원_백범광장.glb": {
+  "file": "img/skyview/place_남산공원_백범광장.webp",
+  "hash": "304486209f",
+  "minX": -189.111,
+  "minZ": -125.58,
+  "width": 406.354,
+  "depth": 324.871
+ },
+ "models/place_남산공원_안중근의사기념관.glb": {
+  "file": "img/skyview/place_남산공원_안중근의사기념관.webp",
+  "hash": "e82b21f91c",
+  "minX": -27.479,
+  "minZ": -36.912,
+  "width": 67.572,
+  "depth": 62.205
+ },
+ "models/place_남산공원_오름길.glb": {
+  "file": "img/skyview/place_남산공원_오름길.webp",
+  "hash": "9e9baf6dae",
+  "minX": -132.526,
+  "minZ": -101.755,
+  "width": 259.794,
+  "depth": 236.115
+ },
+ "models/place_남산공원_위광장.glb": {
+  "file": "img/skyview/place_남산공원_위광장.webp",
+  "hash": "b566e45656",
+  "minX": -195.195,
+  "minZ": -127.224,
+  "width": 411.288,
+  "depth": 353.451
+ },
+ "models/place_남산공원_유적전시관.glb": {
+  "file": "img/skyview/place_남산공원_유적전시관.webp",
+  "hash": "a0c156f9b0",
+  "minX": -77.924,
+  "minZ": -49.389,
+  "width": 228.792,
+  "depth": 113.204
  },
  "models/place_남산도서관.glb": {
   "file": "img/skyview/place_남산도서관.webp",
