@@ -3914,9 +3914,9 @@
  "models/place_뚝도아리수정수센터.glb": {
   "file": "img/skyview/place_뚝도아리수정수센터.webp",
   "hash": "5f3004abee",
-  "minX": -160.643,
+  "minX": -160.636,
   "minZ": -224.293,
-  "width": 299.296,
+  "width": 298.837,
   "depth": 455.166
  },
  "models/place_뚝섬유수지체육공원.glb": {
@@ -4698,17 +4698,17 @@
  "models/place_서울숲길밑_동.glb": {
   "file": "img/skyview/place_서울숲길밑_동.webp",
   "hash": "240faa2dad",
-  "minX": -147.492,
-  "minZ": -934.873,
-  "width": 660.576,
-  "depth": 1528.079
+  "minX": -147.535,
+  "minZ": -945.337,
+  "width": 660.106,
+  "depth": 1538.543
  },
  "models/place_서울숲길밑_서.glb": {
   "file": "img/skyview/place_서울숲길밑_서.webp",
   "hash": "93abeafe12",
-  "minX": -375.276,
+  "minX": -375.264,
   "minZ": -616.559,
-  "width": 487.555,
+  "width": 486.788,
   "depth": 759.518
  },
  "models/place_서울숲길집_가운데남.glb": {
@@ -4771,89 +4771,89 @@
   "file": "img/skyview/place_서울숲나무_강변서쪽.webp",
   "hash": "438f07707f",
   "minX": -253.868,
-  "minZ": -91.414,
-  "width": 439.487,
-  "depth": 239.2
+  "minZ": -91.639,
+  "width": 439.417,
+  "depth": 240.223
  },
  "models/place_서울숲나무_남쪽.glb": {
   "file": "img/skyview/place_서울숲나무_남쪽.webp",
   "hash": "837eaa88de",
-  "minX": -140.271,
-  "minZ": -176.037,
-  "width": 271.868,
-  "depth": 437.725
+  "minX": -139.691,
+  "minZ": -176.399,
+  "width": 271.065,
+  "depth": 438.619
  },
  "models/place_서울숲나무_동남.glb": {
   "file": "img/skyview/place_서울숲나무_동남.webp",
   "hash": "20c5706b41",
-  "minX": -151.263,
-  "minZ": -168.967,
-  "width": 438.008,
-  "depth": 331.358
+  "minX": -151.837,
+  "minZ": -168.95,
+  "width": 412.506,
+  "depth": 331.196
  },
  "models/place_서울숲나무_동북.glb": {
   "file": "img/skyview/place_서울숲나무_동북.webp",
   "hash": "cadbebbc9a",
   "minX": -107.847,
-  "minZ": -173.845,
+  "minZ": -171.233,
   "width": 257.293,
-  "depth": 241.547
+  "depth": 238.731
  },
  "models/place_서울숲나무_생태숲.glb": {
   "file": "img/skyview/place_서울숲나무_생태숲.webp",
   "hash": "cff157a980",
-  "minX": -228.15,
-  "minZ": -408.39,
-  "width": 449.945,
-  "depth": 550.251
+  "minX": -227.968,
+  "minZ": -409.384,
+  "width": 449.875,
+  "depth": 551.195
  },
  "models/place_서울숲나무_서남.glb": {
   "file": "img/skyview/place_서울숲나무_서남.webp",
   "hash": "e1465d319f",
-  "minX": -125.082,
+  "minX": -124.932,
   "minZ": -177.027,
-  "width": 274.37,
-  "depth": 334.47
+  "width": 273.698,
+  "depth": 334.698
  },
  "models/place_서울숲나무_서북.glb": {
   "file": "img/skyview/place_서울숲나무_서북.webp",
   "hash": "34cb7b4d4c",
-  "minX": -115.583,
-  "minZ": -280.086,
-  "width": 256.422,
-  "depth": 457.981
+  "minX": -128.675,
+  "minZ": -284.577,
+  "width": 256.193,
+  "depth": 458.625
  },
  "models/place_서울숲나무_유수지.glb": {
   "file": "img/skyview/place_서울숲나무_유수지.webp",
   "hash": "ce696e7b29",
-  "minX": -97.181,
-  "minZ": -172.794,
-  "width": 383.004,
-  "depth": 303.71
+  "minX": -101.648,
+  "minZ": -185.783,
+  "width": 374.088,
+  "depth": 305.009
  },
  "models/place_서울숲나무_정수센터.glb": {
   "file": "img/skyview/place_서울숲나무_정수센터.webp",
   "hash": "6827f4ef48",
-  "minX": -66.083,
-  "minZ": -224.535,
-  "width": 512.033,
-  "depth": 624.193
+  "minX": -88.999,
+  "minZ": -320.917,
+  "width": 525.423,
+  "depth": 632.18
  },
  "models/place_서울숲땅_길가.glb": {
   "file": "img/skyview/place_서울숲땅_길가.webp",
   "hash": "dac97fb9b9",
-  "minX": -170.599,
-  "minZ": -677.409,
-  "width": 1146.887,
-  "depth": 1539.876
+  "minX": -170.583,
+  "minZ": -685.799,
+  "width": 1145.229,
+  "depth": 1548.265
  },
  "models/place_서울숲땅_남공원.glb": {
   "file": "img/skyview/place_서울숲땅_남공원.webp",
   "hash": "12492a04e4",
   "minX": -280.593,
-  "minZ": -193.089,
+  "minZ": -193.097,
   "width": 586.045,
-  "depth": 354.069
+  "depth": 353.63
  },
  "models/place_서울숲땅_동네.glb": {
   "file": "img/skyview/place_서울숲땅_동네.webp",
@@ -4861,46 +4861,46 @@
   "minX": -276.968,
   "minZ": -210.321,
   "width": 626.827,
-  "depth": 403.194
+  "depth": 402.53
  },
  "models/place_서울숲땅_북공원.glb": {
   "file": "img/skyview/place_서울숲땅_북공원.webp",
   "hash": "02d496efa1",
   "minX": -141.334,
-  "minZ": -192.973,
+  "minZ": -192.96,
   "width": 535.694,
-  "depth": 380.147
+  "depth": 379.795
  },
  "models/place_서울숲땅_생태숲.glb": {
   "file": "img/skyview/place_서울숲땅_생태숲.webp",
   "hash": "a37edd9dfb",
-  "minX": -180.025,
+  "minX": -180.013,
   "minZ": -226.278,
-  "width": 460.753,
+  "width": 460.691,
   "depth": 571.661
  },
  "models/place_서울숲땅_식물원.glb": {
   "file": "img/skyview/place_서울숲땅_식물원.webp",
   "hash": "45b5437762",
-  "minX": -164.381,
+  "minX": -164.367,
   "minZ": -187.239,
-  "width": 329.328,
+  "width": 328.703,
   "depth": 563.305
  },
  "models/place_서울숲땅_아이파크.glb": {
   "file": "img/skyview/place_서울숲땅_아이파크.webp",
   "hash": "48be06d02e",
-  "minX": -87.594,
-  "minZ": -84.229,
-  "width": 191.784,
-  "depth": 316.753
+  "minX": -86.337,
+  "minZ": -89.565,
+  "width": 191.443,
+  "depth": 327.217
  },
  "models/place_서울숲땅_아크로.glb": {
   "file": "img/skyview/place_서울숲땅_아크로.webp",
   "hash": "72a758ea68",
-  "minX": -122.337,
+  "minX": -122.326,
   "minZ": -187.633,
-  "width": 209.835,
+  "width": 209.735,
   "depth": 373.906
  },
  "models/place_서울숲땅_유수지.glb": {
@@ -4909,30 +4909,30 @@
   "minX": -181.958,
   "minZ": -135.117,
   "width": 271.902,
-  "depth": 268.716
+  "depth": 268.625
  },
  "models/place_서울숲땅_정수센터.glb": {
   "file": "img/skyview/place_서울숲땅_정수센터.webp",
   "hash": "77ac9795da",
-  "minX": -148.672,
+  "minX": -148.678,
   "minZ": -256.121,
-  "width": 341.48,
+  "width": 341.443,
   "depth": 588.02
  },
  "models/place_서울숲땅_체육마당.glb": {
   "file": "img/skyview/place_서울숲땅_체육마당.webp",
   "hash": "f47084b67e",
-  "minX": -55.028,
+  "minX": -55.026,
   "minZ": -136.11,
-  "width": 193.78,
+  "width": 193.5,
   "depth": 274.581
  },
  "models/place_서울숲땅_트리마제.glb": {
   "file": "img/skyview/place_서울숲땅_트리마제.webp",
   "hash": "f77502788a",
-  "minX": -117.754,
+  "minX": -117.747,
   "minZ": -108.63,
-  "width": 239.671,
+  "width": 239.613,
   "depth": 284.494
  },
  "models/place_서울숲보행가교.glb": {
@@ -5027,9 +5027,9 @@
   "file": "img/skyview/place_서울숲생태숲시설.webp",
   "hash": "6311cc62ae",
   "minX": -139.729,
-  "minZ": -62.493,
+  "minZ": -62.498,
   "width": 282.887,
-  "depth": 165.386
+  "depth": 165.371
  },
  "models/place_서울숲승마장.glb": {
   "file": "img/skyview/place_서울숲승마장.webp",
@@ -5044,7 +5044,7 @@
   "hash": "001e087762",
   "minX": -209.655,
   "minZ": -319.288,
-  "width": 543.6,
+  "width": 543.452,
   "depth": 666.908
  },
  "models/place_서울숲아이파크101동.glb": {
@@ -5122,8 +5122,8 @@
  "models/place_서울숲아이파크상가.glb": {
   "file": "img/skyview/place_서울숲아이파크상가.webp",
   "hash": "7b7559d236",
-  "minX": -44.769,
-  "minZ": -79.781,
+  "minX": -43.487,
+  "minZ": -74.653,
   "width": 133.029,
   "depth": 288.865
  },
@@ -5682,9 +5682,9 @@
  "models/place_성수문화예술마당.glb": {
   "file": "img/skyview/place_성수문화예술마당.webp",
   "hash": "1d049c215a",
-  "minX": -141.574,
+  "minX": -141.572,
   "minZ": -149.899,
-  "width": 214.117,
+  "width": 213.755,
   "depth": 303.398
  },
  "models/place_성수중고등학교.glb": {
@@ -7402,9 +7402,9 @@
  "models/place_언더스탠드에비뉴.glb": {
   "file": "img/skyview/place_언더스탠드에비뉴.webp",
   "hash": "ef4cf63842",
-  "minX": -117.461,
+  "minX": -117.462,
   "minZ": -29.897,
-  "width": 191.669,
+  "width": 191.444,
   "depth": 202.758
  },
  "models/place_영자네곱창.glb": {
@@ -8834,10 +8834,10 @@
  "models/place_응봉교교차로지하차도.glb": {
   "file": "img/skyview/place_응봉교교차로지하차도.webp",
   "hash": "855015371a",
-  "minX": -52.691,
-  "minZ": -153.318,
-  "width": 142.399,
-  "depth": 416.115
+  "minX": -48.845,
+  "minZ": -150.01,
+  "width": 118.445,
+  "depth": 401.269
  },
  "models/place_응봉교동쪽주택가.glb": {
   "file": "img/skyview/place_응봉교동쪽주택가.webp",
@@ -10410,10 +10410,10 @@
  "models/place_트리마제102동.glb": {
   "file": "img/skyview/place_트리마제102동.webp",
   "hash": "aae285dca6",
-  "minX": -21.18,
-  "minZ": -17.378,
-  "width": 40.583,
-  "depth": 34.5
+  "minX": -21.181,
+  "minZ": -17.384,
+  "width": 40.512,
+  "depth": 34.489
  },
  "models/place_트리마제103동.glb": {
   "file": "img/skyview/place_트리마제103동.webp",
@@ -10435,9 +10435,9 @@
   "file": "img/skyview/place_트리마제상가.webp",
   "hash": "2e076e7387",
   "minX": -79.057,
-  "minZ": -35.931,
+  "minZ": -35.932,
   "width": 109.768,
-  "depth": 70.463
+  "depth": 70.332
  },
  "models/place_파리바게뜨.glb": {
   "file": "img/skyview/place_파리바게뜨.webp",
