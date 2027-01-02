@@ -88,6 +88,6 @@ a1 = [tuple(np.array((-5938.5, 54)) + ux * t) for t in (0, 20, 40, 60, 72)]; a2 
 LN = [[J0] + q_(LANE.l, 10, 10) + [J1], [J1, (-5931, 142)] + a2[::-1] + [(-5916, 54), (-5926, 50.5)] + a1 + [(-5964, 128), (-5952, 139), (-5936, 148), J1]]
 t = open(ROOT + 'town_lanes.js', encoding='utf8', newline='').read(); n2 = '\r\n' if '\r\n' in t else '\n'; L = [l for l in t.split(n2) if 'town: "namsan_park"' not in l]; e = max(i for i, l in enumerate(L) if l.startswith('];')); L[e:e] = ['  { town: "namsan_park", pts: [' + ', '.join(pr(p) for p in l) + '] },' for l in LN]; open(ROOT + 'town_lanes.js', 'w', encoding='utf8', newline='').write(n2.join(L))
 F = {n: open(ROOT + n, encoding='utf8', newline='').read() for n in ('index.html', 'neighborhood3d.js')}; F['index.html'] = re.sub(r'(neighborhood3d\.js\?v=)\w+', r'\g<1>' + VER, F['index.html']); f = re.sub(r'((?:map_data|hanjin_ground|town_lanes)\.js\?v=)\w+', r'\g<1>' + VER, F['neighborhood3d.js'])
-if '"namsan_park"' not in f: a = '"theater", "pyeongchang"])'; assert f.count(a) == 1; f = f.replace(a, '"theater", "pyeongchang", "namsan_park"])')
+if '"namsan_park"' not in f: f, n_ = re.subn(r'(const QUIET_TOWNS = new Set\(\[[^\]]*)\]', r'\1, "namsan_park"]', f); assert n_ == 1
 if '4662:' not in f: q = '663: 1550, '; assert f.count(q) == 1; f = f.replace(q, q + '4661: 650, 4662: 900, 4666: 900, ')
 F['neighborhood3d.js'] = f; [open(ROOT + n, 'w', encoding='utf8', newline='').write(v) for n, v in F.items()]

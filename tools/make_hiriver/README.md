@@ -1,5 +1,7 @@
 # 래미안금호하이리버 · 금동어린이공원
 
+> **주의(2027-01-02):** 이 폴더의 좌표는 옛 자리다. 게임 안 단지는 기준 지도(브이월드) 자리로 옮겼으니, 다시 돌리기 전에 [`tools/warp_geumho/README.md`](../warp_geumho/README.md)를 읽는다.
+
 `px.py`(네이버 지도 px→raw) → `layout.py`(부지·도로·동 배치, 단 높이 TN/TM/TB/TP) → `ground.py`(구역과 바닥 높이) → `btex.py`(무늬) → `build.py`(단지·간판 GLB) → `pack_all.sh` → `apply_map.py`(map_data.js·hiriver_ground_data.js)
 
 ```

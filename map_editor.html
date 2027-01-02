@@ -999,6 +999,7 @@
             const name = grab(line, /name:\s*"([^"]*)"/, String);
             if (name) pk.name = name;
             if (/\bnoPaint:\s*true/.test(line)) pk.noPaint = true; // 바닥을 GLB가 그리는 공원
+            if (/\bnoBike:\s*true/.test(line)) pk.noBike = true; // 둘레 자전거가 다니지 않는 공원
             if (/\bfine:\s*true/.test(line)) pk.fine = true; // 비탈에 맞춰 잔디를 잘게 까는 공원
             parks.push(pk);
           }
@@ -8860,7 +8861,7 @@
   }
   function serializePark(p) {
     if (p.pts) {
-      return `  { id: ${p.id}${p.name ? `, name: ${JSON.stringify(p.name)}` : ""}${p.noPaint ? ", noPaint: true" : ""}${p.fine ? ", fine: true" : ""}, pts: [${p.pts.map(([x, zz]) => `[${fmtNum(x)}, ${fmtNum(zz)}]`).join(", ")}] },`;
+      return `  { id: ${p.id}${p.name ? `, name: ${JSON.stringify(p.name)}` : ""}${p.noPaint ? ", noPaint: true" : ""}${p.noBike ? ", noBike: true" : ""}${p.fine ? ", fine: true" : ""}, pts: [${p.pts.map(([x, zz]) => `[${fmtNum(x)}, ${fmtNum(zz)}]`).join(", ")}] },`;
     }
     return `  { id: ${p.id}, x: ${fmtNum(p.x)}, z: ${fmtNum(p.z)}, w: ${fmtNum(p.w)}, d: ${fmtNum(p.d)}, rotationDeg: ${fmtNum(p.rotationDeg || 0)} },`;
   }
@@ -9230,7 +9231,7 @@
   }
   function loadAutoRivers() {
     if (!autoRiversPromise) {
-      autoRiversPromise = import("./river_data.js?v=20270119a").then((mod) => {
+      autoRiversPromise = import("./river_data.js?v=20270333a").then((mod) => {
         const list = Array.isArray(mod.RIVERS) ? mod.RIVERS : [];
         autoRiverCount = list.length;
         return list;
