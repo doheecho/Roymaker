@@ -1,19 +1,20 @@
 # 워커힐 일대 배치: 길·터·높이. 좌표는 게임 raw(실제 1m = 1.56, +x 동쪽 / +z 남쪽), 높이도 raw(우리집 = 0, 지형은 실제 1m = 1)
-# 길과 건물 윤곽은 카카오 스카이뷰를 게임 좌표에 맞춰 놓고(1px = 1.04raw) 땄고, 높이는 수치표고와 로드뷰 눈대중이다.
+# 길과 건물 윤곽은 카카오 스카이뷰에서 딴 옛 좌표로 적혀 있다. 게임에 넣을 때 D만큼 옮겨 브이월드 자리로 간다(east.py). 높이는 수치표고와 로드뷰 눈대중이다.
 import json, os, numpy as np, shapely
 from math import *
 from shapely.geometry import Polygon, Point, LineString, box
 from shapely.ops import unary_union, substring
 from scipy.interpolate import PchipInterpolator
-from scipy.spatial import cKDTree
 from scipy.ndimage import map_coordinates
+from east import D, SHORE, BIKE, JG, JN
 import scipy.sparse as sp, scipy.sparse.linalg as sla
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, '../../'); S = 1.56
 A1 = lambda v: np.atleast_1d(np.asarray(v, float)); R1 = lambda p: tuple(float(round(float(v), 1)) for v in p)
 sm = lambda t: np.clip(t, 0, 1) ** 2 * (3 - 2 * np.clip(t, 0, 1))
 PG = lambda *q: Polygon(q).buffer(0)
 _n = json.load(open(os.path.join(HERE, 'natural.json'))); _G = np.array(_n['s']).reshape(_n['nz'], _n['nx'])   # 만들기 전 게임 지형(다시 뽑지 않는다)
-def nat(x, z): return map_coordinates(_G, [(A1(z) - _n['z0']) / _n['c'], (A1(x) - _n['x0']) / _n['c']], order=1, mode='nearest')
+CAP = lambda p: (round(p[0] - D[0], 1), round(p[1] - D[1], 1))      # 브이월드 자리 → 옛 좌표
+def nat(x, z): return map_coordinates(_G, [(A1(z) + D[1] - _n['z0']) / _n['c'], (A1(x) + D[0] - _n['x0']) / _n['c']], order=1, mode='nearest')
 
 def bz(a, b, c, t): a, b, c = map(np.asarray, (a, b, c)); return (1 - t) ** 2 * a + 2 * t * (1 - t) * c + t * t * b
 class Road:
@@ -30,7 +31,7 @@ class Road:
     def h(s, x, z): return s.f(np.clip(shapely.line_locate_point(s.line, shapely.points(A1(x), A1(z))), s.d0, s.d1))
     def buf(s, m=0., cap=1): return s.line.buffer(s.w / 2 + s.sw + m, cap_style=cap)
 # ── 만나는 점 ──
-J1, J2, J3, J4 = (11300, 1215), (11800, 455), (12545.5, -1587.6), (12146, -46)   # 광장동 옛 길 끝 · 호텔 남쪽 들머리 · 구리 쪽 옛 길 · 강변 시설 들머리
+J1, J2, J3, J4 = CAP(JG), (11800, 455), CAP(JN), (12146, -46)   # 광장동 옛 길 끝 · 호텔 남쪽 들머리 · 구리 쪽 옛 길 · 강변 시설 들머리
 X1, X3, X5, X6, X7, X8 = (12000, 212), (12012, 125), (11669, 235), (11798, -219), (11648, 60), (11688, 0)
 R1_, R2_, R3_ = (11951, 45), (11914, 53), (11890, -58); Y1, PM, K, AH, Z1 = (11850, 203), (11652, 190), (11862, -545), (12240, -927), (11842, -694)
 RBC, RBR = np.array((11952., -683.)), 14.5
@@ -40,9 +41,9 @@ def arc(a, b): m = radians((a + b) / 2); r = RBR / cos(radians((a - b) / 2)); re
 _o = ['SE', 'NE', 'GO', 'W', 'F', 'SE']; RBSEG = [(RN[a], RN[b], arc(RBA[a], RBA[b] - (360 if b == 'SE' else 0))) for a, b in zip(_o, _o[1:])]
 LOB, HRB = 8., 37.     # 호텔 앞마당 · 로터리 높이
 ROADS = [
-    Road('AS', '아차산로(광장동)', 28, 3, 4, [J1, (11398, 1130), (11499, 996), (11585, 840), (11679, 684), (11749, 512), (11772, 478), J2], {0: None, 2: None, 3: -14, 4: -11.5, 5: -9.5, 7: -9}),
+    Road('AS', '아차산로(광장동)', 28, 3, 4, [J1, CAP((11350, 1210)), CAP((11443, 1060)), CAP((11549, 900)), CAP((11651, 700)), (11749, 512), (11772, 478), J2], {0: None, 2: None, 3: -14, 4: -11.5, 5: -9.5, 7: -9}),
     Road('AM', '아차산로(워커힐 앞)', 28, 3, 4, [J2, (11840, 433), (11880, 421), (11920, 412), (11960, 398), (12000, 368), (12022, 340), (12040, 300), (12058, 260), (12070, 200), (12077, 140), (12087, 100), (12108, 40), (12127, 0), J4], {0: -9, 3: -10.5, 5: -12.5, 8: -15.5, 11: -18.5, 14: -21}),
-    Road('AN', '아차산로(워커힐~구리)', 28, 3, 4, [J4, (12160, -80), (12167, -120), (12166, -160), (12154, -200), (12125, -240), (12104, -280), (12099, -320), (12109, -360), (12128, -400), (12165, -440), (12235, -500), (12284, -560), (12319, -620), (12357, -700), (12400, -800), (12440, -900), (12466, -1000), (12494, -1100), (12510, -1200), (12514, -1350), (12524, -1490), J3], {0: -21, 3: -22, 7: -22, 10: -23.5, 13: -28.5, 15: -34, 17: -38, 19: -40, 20: -40.8, 22: None}),
+    Road('AN', '아차산로(워커힐~구리)', 28, 3, 4, [J4, (12160, -80), (12167, -120), (12166, -160), (12154, -200), (12125, -240), (12104, -280), (12099, -320), (12109, -360), (12128, -400), (12165, -440), (12235, -500), (12284, -560), (12319, -620), (12357, -700), (12400, -800), (12440, -900), (12466, -1000), CAP((12455, -1083)), CAP((12462, -1185)), CAP((12487, -1350)), CAP((12503, -1480)), J3], {0: -21, 3: -22, 7: -22, 10: -23.5, 13: -28.5, 15: -34, 17: -38, 19: -40, 20: -40.8, 22: None}),
     Road('E', '워커힐로 호텔 들머리', 13, 2.5, 2, [J2, (11787, 430), (11808, 402), (11830, 385), (11860, 372), (11905, 366), (11938, 356), (11968, 336), (11988, 308), (12001, 275), (12004, 245), X1], {0: -9, 2: -7.5, 5: -5, 8: -2, 11: 1.5}),
     Road('W1', '호텔 앞길 서쪽', 11, 0, 2, [X1, (11985, 185), (11978, 160), (11977, 130), (11972, 100), (11962, 72), R1_], {0: 1.5, 3: 4.8, 6: LOB}),
     Road('EA', '호텔 앞길 동쪽', 10, 0, 2, [X1, (12005, 165), X3], {0: 1.5, 2: 0}),
@@ -108,36 +109,21 @@ WALLS = [('AM', (11960, 398), (12040, 300), 6), ('AM', (12040, 300), (12127, 0),
 def side(r, d, off):     # 길 위 거리 d에서 서쪽(또는 북쪽) 옆으로 off
     a, b = [np.array(r.line.interpolate(float(np.clip(d + v, 0, r.L))).coords[0]) for v in (-.6, .6)]; t = (b - a) / (np.hypot(*(b - a)) + 1e-9); n = np.array((t[1], -t[0])); return (a + b) / 2 + n * off, n, t
 # 바깥으로 갈 땅(원래 지형과 맞닿는 둘레)
-# 강변북로: 땅에 묻히지 않게 길 자리를 도로 아래로 낮추고, 아차산로까지의 비탈을 이 땅으로 잇는다(express.json: 게임 도로의 차로 높이)
-EXP = []
-for e in json.load(open(os.path.join(HERE, 'express.json'))):
-    a, b, c = np.array(e['a']), np.array(e['b']), np.array(e['c']) if e['c'] else (np.array(e['a']) + np.array(e['b'])) / 2
-    for t in np.linspace(0, 1, max(2, int(np.hypot(*(b - a)) / 2))): p = (1 - t) ** 2 * a + 2 * t * (1 - t) * c + t * t * b; EXP.append((p[0], p[1], e['y'][0] + (e['y'][1] - e['y'][0]) * t - (3.5 if e['br'] else .7), e['w'] / 2 + (2.5 if max(e['y']) < -42 else .5), max(e['y']) < -42))
-EXP = np.array(EXP)
-OUT = EXP[EXP[:, 4] == 1]; OUT = OUT[np.argsort(OUT[:, 1])]; oxz = lambda z: np.interp(z, OUT[:, 1], OUT[:, 0])      # 바깥(강 쪽) 차로 한가운데 x
-def corridor(z0, z1):      # 안쪽 차로 둘레 + 바깥 차로에서 강물 속까지(강가에 남은 옛 지형 둔덕이 길을 덮고 있었다)
-    q = EXP[(EXP[:, 1] > z0) & (EXP[:, 1] < z1)]; o = OUT[(OUT[:, 1] > z0) & (OUT[:, 1] < z1), :2]
-    return unary_union([Point(x, z).buffer(14) for x, z in q[::2, :2]] + [Polygon([tuple(p) for p in o] + [(x + 62, z + 22) for x, z in o[::-1]]).buffer(0)])
-REGION = unary_union([PG((11250, 1260), (11260, 1130), (11420, 900), (11560, 690), (11600, 480), (11500, 300), (11470, 120), (11490, -200), (11520, -420), (11500, -640), (11680, -780), (11740, -900), (11960, -1010), (12200, -1100), (12380, -1180), (12420, -1400), (12470, -1560), (12540, -1640), (12590, -1600), (12590, -1300), (12570, -1160), (12520, -1040), (12500, -900), (12450, -760), (12400, -620), (12360, -520), (12330, -380), (12300, -200), (12230, -100), (12160, 40), (12125, 130), (12115, 200), (12118, 260), (12080, 400), (12010, 470), (11900, 560), (11820, 700), (11720, 860), (11620, 1020), (11480, 1200), (11340, 1290)), corridor(-1010, -425), corridor(135, 625),
-    PG((12400, -620), (12360, -520), (12340, -430), (12390, -430), (12450, -650), (12530, -860), (12560, -960), (12500, -960)), PG((12112, 180), (12118, 260), (12080, 400), (12010, 470), (11990, 600), (12020, 600), (12100, 420), (12200, 200), (12180, 150))]).buffer(3).buffer(-3)
+# 동쪽은 물가(강변북로 고가 밑)까지. 그 너머는 강 자료가 맡는다
+SH = [tuple(np.array(p) - D) for p in SHORE]; LAND = PG(*SH, (11560, 1900), (11000, 1900), (11000, -1900), (12800, -1900)).buffer(.12)
+REGION = PG((11230, 1290), (11260, 1130), (11420, 900), (11560, 690), (11600, 480), (11500, 300), (11470, 120), (11490, -200), (11520, -420), (11500, -640), (11680, -780), (11740, -900), (11960, -1010), (12200, -1100), (12380, -1180), (12410, -1400), (12450, -1560), (12500, -1640), (12590, -1600), (12640, -1440), (13000, -1440), (13000, 560), (11900, 600), (11820, 700), (11720, 860), (11620, 1020), (11500, 1200), (11400, 1290)).intersection(LAND)
 if REGION.geom_type != 'Polygon': REGION = max(REGION.geoms, key=lambda g: g.area)
-REGION = Polygon(REGION.exterior)
+BANK = LineString(SH).buffer(14); BIKEL = LineString([CAP(p) for p in BIKE if -1330 < p[1] < 560])
 CELL = 3.; _b = REGION.bounds; GX, GZ = floor(_b[0]) - 4, floor(_b[1]) - 4; NX, NZ = int((_b[2] - GX) / CELL) + 4, int((_b[3] - GZ) / CELL) + 4
-def water(x, z):
-    import re; q = [json.loads(l.rstrip().rstrip(',')) for l in open(ROOT + 'river_data.js', encoding='utf8') if l.startswith('{"n":"한강"') and '"k":"w"' in l]; P = []
-    for o in q:
-        p = list(zip(o['p'][::3], o['p'][1::3]))
-        if min(v[0] for v in p) < 12700 and max(v[0] for v in p) > 11900 and min(v[1] for v in p) < 800 and max(v[1] for v in p) > -1200: P.append(Polygon(p).buffer(0))
-    return shapely.contains_xy(unary_union(P).buffer(-.5), x, z)
 def solve():
-    gx, gz = np.meshgrid(GX + CELL * np.arange(NX), GZ + CELL * np.arange(NZ)); P = shapely.points(gx, gz); ins = shapely.contains(REGION, P); N0 = nat(gx.ravel(), gz.ravel()).reshape(NZ, NX); H = N0.copy(); fix = ~ins
+    gx, gz = np.meshgrid(GX + CELL * np.arange(NX), GZ + CELL * np.arange(NZ)); P = shapely.points(gx, gz); ins = shapely.contains(REGION, P); N0 = np.maximum(nat(gx.ravel(), gz.ravel()).reshape(NZ, NX), -47.5); H = N0.copy(); fix = ~ins
     # 길: 겹치는 데는 가까운 길 쪽으로 섞는다
     num = np.zeros_like(H); den = np.zeros_like(H)
     for r in ROADS:
         d = shapely.distance(r.line, P) - (r.w / 2 + r.sw + (3.4 if r.key in ACH else 1.6)); k = (d < 0) & ins; w = (-d[k] / (r.w / 2 + r.sw + 1.6)) ** 2 + 1e-3; w = w * (4 if r.key in ACH else 1); num[k] += w * r.h(gx[k], gz[k]); den[k] += w
     k = den > 0; H[k] = (num / np.maximum(den, 1e-9))[k]; fix |= k
-    for out in (1, 0): E_ = EXP[EXP[:, 4] == out]; dd, kk = cKDTree(E_[:, :2]).query(np.c_[gx.ravel(), gz.ravel()]); k = (dd < E_[kk, 3]).reshape(H.shape) & ins & ~fix; H[k] = E_[kk, 2].reshape(H.shape)[k]; fix |= k
-    dd, kk = cKDTree(OUT[:, :2]).query(np.c_[gx.ravel(), gz.ravel()]); dd = dd.reshape(H.shape); ho = OUT[kk, 2].reshape(H.shape); k = ins & ~fix & (gx > oxz(gz)) & (dd < 75) & ((gz < -400) | (gz > 130)); H[k] = np.interp(dd[k], [0, 13, 22, 32], [0, 0, 1, 1]) * (np.where(dd > 22, -47.5 + np.clip(32 - dd, 0, 10) * .15, -46) - ho)[k] + ho[k]; fix |= k
+    k = ins & ~fix & shapely.contains(BANK, P); H[k] = -47.5; fix |= k      # 물가 둑마루
+    k = ins & ~fix & shapely.contains(BIKEL.buffer(5), P); H[k] = np.maximum(-46.5, np.minimum(-41, N0[k] * 0 - 46.5)); fix |= k
     for g, h in PADS: k = shapely.contains(g, P) & ~fix; H[k] = h; fix |= k
     rd = unary_union([r.buf(3.4 if r.key in ACH else 1.6) for r in ROADS])
     for key, a, b, hw in WALLS:
@@ -151,14 +137,14 @@ def solve():
     free = ins & ~fix; ids = -np.ones(H.shape, int); fj, fi = np.nonzero(free); n0 = len(fj); ids[fj, fi] = range(n0); lam = .0035; Ar, Ac, Av = [], [], []; rhs = lam * N0[fj, fi]; dg = np.full(n0, lam)
     for dj, di in ((-1, 0), (1, 0), (0, -1), (0, 1)): q = ids[fj + dj, fi + di]; m = q >= 0; Ar.append(np.nonzero(m)[0]); Ac.append(q[m]); Av.append(-np.ones(m.sum())); dg += 1; rhs += np.where(m, 0, H[fj + dj, fi + di])
     H[fj, fi] = sla.spsolve(sp.csr_matrix((np.concatenate(Av + [dg]), (np.concatenate(Ar + [np.arange(n0)]), np.concatenate(Ac + [np.arange(n0)]))), shape=(n0, n0)), rhs)
-    W = np.where(ins, sm(shapely.distance(REGION.exterior, P) / 9), 0); W[water(gx, gz) & (gx > oxz(gz))] = -9; return H, W, ins, fix      # 물 자리는 강에 맡긴다(-9: 물가에서 바로 끊긴다)
+    edge = REGION.exterior.difference(LineString(SH).buffer(9)); W = np.where(ins, sm(shapely.distance(edge, P) / 9), 0); ds = shapely.distance(LAND.exterior, P) * np.where(shapely.contains(LAND, P), 1, -1); k = (ds < 6) & (shapely.distance(LineString(SH), P) < 40) & (gz > SH[3][1]) & (gz < 560); W[k] = np.clip(ds[k] * 3, -9, 9); return H, W, ins, fix      # 물가에서는 물가 선을 따라 바로 끊는다(게임은 1로 자른다)
 _c = os.path.join('/tmp', 'wk_ground.npz')
 def ground():
     if os.path.exists(_c):
         q = np.load(_c, allow_pickle=True)
         if str(q['sig']) == _stamp(): return q['H'], q['W'], q['ins'], q['fix']
     r = solve(); np.savez(_c, H=r[0], W=r[1], ins=r[2], fix=r[3], sig=_stamp()); return r
-def _stamp(): import hashlib; return hashlib.md5(open(os.path.abspath(__file__), 'rb').read() + open(os.path.join(HERE, 'express.json'), 'rb').read()).hexdigest()
+def _stamp(): import hashlib; return hashlib.md5(open(os.path.abspath(__file__), 'rb').read() + open(os.path.join(HERE, 'east.py'), 'rb').read()).hexdigest()
 H, W, INS, FIX = ground()
 def gy(x, z):            # 게임 땅 높이
     u, v = (A1(x) - GX) / CELL, (A1(z) - GZ) / CELL; h = map_coordinates(H, [v, u], order=1, mode='nearest'); w = np.clip(map_coordinates(W, [v, u], order=1, mode='constant'), 0, 1); n = nat(x, z); return n + (h - n) * w

@@ -44,7 +44,7 @@ import { THEATER_GROUND as NT } from "./theater_ground_data.js?v=20270312c"; // 
 import { SEOULSUP_GROUND as SU } from "./seoulsup_ground_data.js?v=20270408a"; // 서울숲·강변북로·성수동 서쪽(길로 나뉜 부지 안쪽 + 길 둘레)
 import { PYEONGCHANG_GROUND as PC } from "./pyeongchang_ground_data.js?v=20270319b"; // 평창동 벽산평창힐스 일대(부지 안쪽 + 평창문화로 둘레)
 import { SDKH_GROUND as KH } from "./sdkh_ground_data.js?v=20270331a"; // 신당KCC스위첸·하나유보라·난계로변 주택(부지 안쪽 + 난계로10길 둘레)
-import { WALKERHILL_GROUND as WK } from "./walkerhill_ground_data.js?v=20270333a"; // 워커힐 일대(호텔 언덕·아차산로 비탈 전체)
+import { WALKERHILL_GROUND as WK } from "./walkerhill_ground_data.js?v=20270410a"; // 워커힐 일대(호텔 언덕·아차산로 비탈 전체)
 import { GANGDONG_GROUND as GN } from "./gangdong_ground_data.js?v=20270336a"; // 강동역 앞 이스트센트럴타워·래미안강동팰리스(부지 안쪽 + 둘레 네 길)
 import { NAMSANPARK_A, NAMSANPARK_B as NP } from "./namsanpark_ground_data.js?v=20270402a"; // 남산공원(백범광장 + 위 광장·도서관·유적전시관·오름길 + 소월로·소파로·소월로3길 둘레)
 import { GRANDPARK_GROUND as GP } from "./grandpark_ground_data.js?v=20270403b"; // 서울어린이대공원(부지 안쪽 + 능동로·광나루로·자양로·천호대로 둘레)
@@ -425,7 +425,8 @@ const [wkx, wkz, wkc, wkcols, wkrows] = WK.o;
 let WKO = null, WKW = null;
 try { [WKO, WKW] = await Promise.all([grid(WK.O, wkcols), grid(WK.W, wkcols)]); } catch (e) { console.warn("[워커힐] 땅 데이터를 못 읽어 원래 지형을 쓴다", e); WKO = null; }
 const WK_BOX = WKO ? [wkx, wkz, wkx + (wkcols - 1) * wkc, wkz + (wkrows - 1) * wkc] : null; // raw
-const wkW = (x, z) => (WK_BOX && x > WK_BOX[0] && x < WK_BOX[2] && z > WK_BOX[1] && z < WK_BOX[3] ? bil(WKW, wkcols, wkrows, (x - wkx) / wkc, (z - wkz) / wkc) : 0);
+const wkEdge = (x, z, v) => { if (v <= 0 || v >= 1) return v; const k = Math.floor((z - wkz) / wkc) * wkcols + Math.floor((x - wkx) / wkc); return Math.min(WKW[k], WKW[k + 1], WKW[k + wkcols], WKW[k + wkcols + 1]) < 0 ? 1 : v; }; // 물가(자료가 음수인 칸 옆)는 서서히 섞지 않고 바로 끊는다
+const wkW = (x, z) => (WK_BOX && x > WK_BOX[0] && x < WK_BOX[2] && z > WK_BOX[1] && z < WK_BOX[3] ? wkEdge(x, z, Math.min(1, bil(WKW, wkcols, wkrows, (x - wkx) / wkc, (z - wkz) / wkc))) : 0);
 const wkO = (x, z) => bil(WKO, wkcols, wkrows, (x - wkx) / wkc, (z - wkz) / wkc);
 const wkRegion = (x, z) => (wkW(x, z) <= 0.02 ? null : -40000 - Math.round((wkO(x, z) + 60) / 0.9));
 
