@@ -1,6 +1,6 @@
 # 옥수역 동쪽 블록 — 옥수현대(101~108) · 옥수어울림(101~103·105~107) · 옥수강변풍림아이원(101~105) · 동인샤인빌 · 이테크빌 · 미타사·독서당로40·42길 주택가
 
-- 자리는 기준 지도(`tools/basemap.py`) 그대로. `px.py`가 카카오 스카이뷰 사진 px ↔ raw를 좌표를 아는 화면과 맞대어 잡았다(네이버 위성과도 2m 안). 게임의 3호선 선로·옥수역은 이 기준보다 약 10m 동쪽에 있다(옮기지 않음)
+- 자리는 기준 지도(`tools/basemap.py`) 그대로. `px.py`가 카카오 스카이뷰 사진 px ↔ raw를 좌표를 아는 화면과 맞대어 잡았다(네이버 위성과도 2m 안). 3호선 선로·옥수역·동호대교도 2027-01-02에 `tools/make_oksu/align_line3.mjs`로 기준 지도에 맞췄다(최대 4.5m). `make_oksu/apply_map.mjs`를 다시 돌리면 그 뒤에 사람이 고친 길이 지워지니 쓰지 않는다
 - `layout.py` 길·부지·동·집 자리와 높이 · `ground.py` 바닥 구역·계단·옹벽 · `natural.json` 만들기 전 지형(다시 뽑지 않는다) · `btex.py` 외벽·간판 그림 · `tower.py` 동 GLB(로고 자리 `logos.json`) · `houses.py` 집·한옥·상가·문주 · `build.py` 땅·집·상가·간판 GLB(간판 자리 `shop_slots.json`)
 - 순서: `python3 tower.py 출력폴더 [동…]` → `python3 build.py 출력폴더` → `NODE_DIR=gltf-transform폴더 ./pack_all.sh 출력폴더 [signs]` → `python3 apply_map.py 버전`(다시 돌려도 됨)
 - 간판은 `models/place_옥수동쪽간판.glb` 하나(62곳)이고 `oksu_sign_editor.html`에서 이미지로 바꾼다. 바꾼 뒤에는 `pack_all.sh`에 `signs`를 붙이지 않는다. 편집기는 `make_editor.py`
