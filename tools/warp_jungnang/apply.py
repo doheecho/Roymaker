@@ -65,7 +65,7 @@ print('도로 줄',len(out),'→',sum(len(v) for v in out.values()),'정류장',
 p=os.path.join(R,'river_data.js');T=open(p,encoding='utf8').read();a=T.index('export const RIVERS');b=T.index('[',a);e=T.rindex(']');A=json.loads(re.sub(r',\s*\]$',']',re.sub(r'(?m)^\s*//.*$','',T[b:e+1])))
 JP=[];VT=[]
 for r in A:
-    if r.get('jn')!=1: continue
+    if r.get('jn')!=1 or r.get('vw'): continue      # vw = 워커힐 앞 한강 물(이미 브이월드 자리)
     q=np.array(r['p']).reshape(-1,3)
     for v in q: v[:2]=sh(v[:2])
     r['p']=[x for v in q for x in(r1(v[0]),r1(v[1]),round(float(v[2]),2))];JP.append(Polygon(q[:,:2]).buffer(0));VT.append(q)
@@ -95,7 +95,7 @@ for i,(e_,parts) in NEW.items():
             mid=(co+np.roll(co,-1,0))/2;ew=''.join('0' if allw.distance(Point(*q))<1.2 or G.distance(Point(*q))<s['w']/2+3 else '1' for q in mid);BED.append(dict(n='중랑천',k='b',wide=0,jn=1,p=pp,ew=ew))
 k=max(i for i,r in enumerate(A) if r.get('jn')==1)+1;k0=next(i for i,r in enumerate(A) if r.get('jn')==1);A[k0:k0]=BED
 open(p,'w',encoding='utf8').write(T[:b]+'[\n'+',\n'.join(json.dumps(r,ensure_ascii=False,separators=(',',':')) for r in A)+'\n]'+T[e+1:]);print('지류 조각',n_,'새 길터',len(BED))
-rv=json.load(open(os.path.join(MR,'out_riv_j.json')));rv['add']=[r for r in A if r.get('jn')==1];json.dump(rv,open(os.path.join(MR,'out_riv_j.json'),'w'),ensure_ascii=False)
+rv=json.load(open(os.path.join(MR,'out_riv_j.json')));rv['add']=[r for r in A if r.get('jn')==1 and not r.get('vw')];json.dump(rv,open(os.path.join(MR,'out_riv_j.json'),'w'),ensure_ascii=False)
 # ── 산책로·운동장 ──
 def sp(P,st): return [r1(c) if k%st<2 else c for k in range(0,len(P)) for c in [float((sh(P[k-k%st:k-k%st+2])[k%st]) if k%st<2 else P[k])]]
 PK=os.path.join(MR,'out_park_j.json');o=json.load(open(PK));p=os.path.join(R,'riverside_data.js');t=open(p,encoding='utf8').read()

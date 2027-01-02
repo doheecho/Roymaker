@@ -10,20 +10,20 @@ import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
 import { TOWN_LANES } from "./town_lanes.js?v=20270412a"; // 아파트 단지·호텔·공원·남산 안 차 길
-import * as MAP_DATA from "./map_data.js?v=20270416a";
-import { RIVERS, RIVER_BANK_ABOVE, RIVER_BED_BELOW } from "./river_data.js?v=20270414a";
+import * as MAP_DATA from "./map_data.js?v=20270417a";
+import { RIVERS, RIVER_BANK_ABOVE, RIVER_BED_BELOW } from "./river_data.js?v=20270416a";
 import { CG_PIECES, CG_PATHS } from "./cheonggye_data.js?v=20270303d"; // 청계천 산책로·축대 위 보도·화단·길가 땅
 import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D, isElevatedRoad, roadOneway, hasBusway, BIG_ROAD_WIDTH } from "./road_markings.js?v=20270403a";
 import { applyAsphaltShader, roadStations, roadDecalTexture, buildDecalGeometry, goreQuads, insetPolygon, hatchQuads } from "./road_details.js?v=20270403a"; // 아스팔트 질감·노면 화살표·갈림목·교통섬
-import * as BORES from "./road_tunnels.js?v=20270416a"; // ⛰ 산을 뚫는 터널(금호·남산1~3호)
+import * as BORES from "./road_tunnels.js?v=20270417a"; // ⛰ 산을 뚫는 터널(금호·남산1~3호)
 import { FENCE_TYPES, DEFAULT_FENCE_TYPE } from "./fence_types.js?v=20270119a";
 import { TERRAIN_ALIGN, TERRAIN_GLB_FILE, TERRAIN_EXTRA_GLB_FILES } from "./terrain_align.js?v=20270119a";
 import * as TS from "./terrain_shapes.js?v=20270308c";
 import { BG_HOUSES, BG_HOUSE_TINTS } from "./bg_houses_data.js?v=20261207a";
 import { buildBgHouses, bakeGlbGeometry } from "./bg_houses.js?v=20261212b";
 import { createCityFill } from "./city_fill.js?v=20270323a";
-import { buildRiverside } from "./riverside.js?v=20270413a"; // 중랑천·한강 둔치 공원
-import * as RIVERSIDE from "./riverside_data.js?v=20270414a";
+import { buildRiverside } from "./riverside.js?v=20270416a"; // 중랑천·한강 둔치 공원
+import * as RIVERSIDE from "./riverside_data.js?v=20270416a";
 import { PALACE_GARDEN } from "./palace_garden.js?v=20270119a"; // 경복궁 경내 나무·관목 자리
 import { createWalkCollision } from "./walk_collision.js?v=20270105b";
 import { createGlbSurface } from "./glb_surface.js?v=20270105b";

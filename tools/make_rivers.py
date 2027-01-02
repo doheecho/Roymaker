@@ -623,3 +623,6 @@ def main():
 
 if __name__ == "__main__":
     main()
+    # 워커힐 둘레(강변북로·아차산로·천호대교 일대)의 브이월드 자리를 다시 입힌다. 빼면 옛 물가와 길이 되살아난다
+    import subprocess, sys
+    subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'make_walkerhill', 'apply_east.py')], check=True)
