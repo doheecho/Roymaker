@@ -51,7 +51,7 @@ const ebRegion = (x, z) => (ebW(x, z) <= 0.02 || INNER.some((t) => t.inside(x, z
     # ── 길 ── 금호삼성래미안이 옮겨 둔 독서당로 동쪽 절반, 옛 62길·고산자로 옆길·철길 옆 길을 걷어 내고 실제 자리에 다시 놓는다
     fr_ = lambda a, b_: frozenset((tuple(round(float(v), 1) for v in a), tuple(round(float(v), 1) for v in b_)))
     _6 = [(1163, 760.1), (1236.3, 680.8), (1245.5, 643.8), (1252.2, 616.5), (1301.5, 522.2), (1350.9, 427.9), (1402.7, 408.2), (1445.5, 407.5), (1485.4, 406.8), (1522.1, 424.7), (1554.3, 423.1)]; _w = [(1445.3, 155.9), (1400, 222), (1437.5, 375), (1445.5, 407.5), (1475, 528), (1486.1, 570.5), (1592.7, 495.6), (1798.9, 334.8), (1956.1, 178.5)]
-    SPL = fr_((1413.6, -4), JB)      # 응봉교 앞 고산자로 토막은 옆길이 갈라지는 NS에서 둘로 나눈다
+    SPL = fr_((1413.6, -4), (1445.3, 155.9))      # 응봉교 앞 고산자로 토막은 옆길이 갈라지는 NS에서 둘로 나눈다
     OLD = [((1163.5, 762.9), (1236.3, 680.8))] + [q for V in (_6, _w) for q in zip(V, V[1:])]; KS = {fr_(*q) for q in OLD}; hit = []
     def rf(l):
         q = re.match(r'\s*\{ a: \[([-\d.]+), ([-\d.]+)\], b: \[([-\d.]+), ([-\d.]+)\]', l)
@@ -73,7 +73,7 @@ const ebRegion = (x, z) => (ebW(x, z) <= 0.02 || INNER.some((t) => t.inside(x, z
             c = P_(*((np.array(a) + b_) / 2)); red = (r is R_62 and ((c[0] > 1385 and c[1] < 800) or (1050 < c[1] < 1470 and c[0] < 1240) or (870 < c[0] < 1010 and c[1] > 1400))) or (r is R_2 and (c[0] < 1890 or c[0] > 2030)); kd = ', kind: "school"' if red else ''; lanes = f', lanes: {r.lanes}' if not red else (', lanes: 1' if r.lanes == 1 else '')
             rd.append(f'  {{ a: {pr(a)}, b: {pr(b_)}, width: {w:g}' + (f', curve: {pr(k)}' if k else '') + f', sidewalk: {sw:g}{lanes}{kd}{r.ex}' + (', noCrossing: true' if r is R_R else '') + (', swStyle: "twotone"' if r is R_D else '') + f'{f} }}, {tag} {r.name}')
     rd += [f'  {{ a: {pr(a)}, b: {pr(b_)}, width: 30, sidewalk: 10 }}, {tag} 고산자로(옆길 갈림에서 나눔)' for a, b_ in (((1413.6, -4), NS), (NS, JB))]
-    rd.append(f'  {{ a: {pr(GA)}, b: [1490.3, 571.6], width: 10, townGate: true }}, {tag} 응봉역 앞 입구')
+    rd.append(f'  {{ a: {pr(GA)}, b: [1491.5, 573.8], width: 10, townGate: true }}, {tag} 응봉역 앞 입구')
     edit('ROAD_SEGMENTS', rf, rd); print('지운 도로', len(hit), '/', len(OLD))
     # ── 장소 ──
     CEN = json.load(open(os.path.join(HERE, 'centers.json')))
@@ -104,5 +104,5 @@ const ebRegion = (x, z) => (ebW(x, z) <= 0.02 || INNER.some((t) => t.inside(x, z
     if K_ and not K_[-1].split('//')[0].rstrip().endswith(','): q = K_[-1].split('//', 1); K_[-1] = q[0].rstrip() + ',' + (' //' + q[1] if len(q) > 1 else '')
     s = s[:i] + nl.join(['export const CROSSWALKS = ['] + K_ + cw) + nl + s[e:]; open(ROOT + 'map_data.js', 'w', encoding='utf8', newline='').write(s)
     # 응봉역 앞 차 길: 옛 고산자로 옆길로 나가던 토막을 뺀다
-    t = open(ROOT + 'town_lanes.js', encoding='utf8', newline='').read(); t2 = re.sub(r'\s*\{ town: "eungbong", pts: \[\[1477\.8, 547\.9\], \[1481\.5, 560\.8\], \[1483\.6, 572\.9\]\] \},', '', t).replace('pts: [[1483.6, 572.9], ', 'pts: [[1490.3, 571.6], '); open(ROOT + 'town_lanes.js', 'w', encoding='utf8', newline='').write(t2)
+    t = open(ROOT + 'town_lanes.js', encoding='utf8', newline='').read(); t2 = t if '[1491.5, 573.8]' in t else re.sub(r'\s*\{ town: "eungbong", pts: \[\[1477\.8, 547\.9\], \[1481\.5, 560\.8\], \[1483\.6, 572\.9\]\] \},', '', t).replace('pts: [[1483.6, 572.9], ', 'pts: [[1490.3, 571.6], '); open(ROOT + 'town_lanes.js', 'w', encoding='utf8', newline='').write(t2)
     F = {n: open(ROOT + n, encoding='utf8', newline='').read() for n in ('index.html', 'neighborhood3d.js')}; F['index.html'] = re.sub(r'(neighborhood3d\.js\?v=)\w+', r'\g<1>' + VER, F['index.html']); F['neighborhood3d.js'] = re.sub(r'((?:map_data|hanjin_ground|town_lanes)\.js\?v=)\w+', r'\g<1>' + VER, F['neighborhood3d.js']); [open(ROOT + n, 'w', encoding='utf8', newline='').write(q) for n, q in F.items()]
