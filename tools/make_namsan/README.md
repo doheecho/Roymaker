@@ -1,4 +1,5 @@
 # 남산공원 (백범광장 ~ 안중근의사기념관 ~ 남산도서관 ~ 한양도성 유적전시관 ~ N서울타워 오름길)
+> ⚠ 2027-01-02에 도심을 브이월드 자리로 옮겼다. 여기 좌표는 **옛 자리** — 지도 자료를 다시 적용하기 전에 `tools/warp_downtown/README.md`를 읽는다.
 
 `NODE_DIR=<node_modules가 있는 폴더> tools/make_namsan/run.sh <출력폴더> <버전> <모델 ver>` — 모델 → 압축 → 게임에 넣기. 다시 돌려도 된다.
 출력폴더에 압축 전 원본 GLB(bb·top·climb·ahn·lib·exh)가 남는다. Noto Sans/Serif CJK 글꼴이 있어야 한다.

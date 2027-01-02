@@ -1,4 +1,5 @@
 # 광화문광장 블록 만들기
+> ⚠ 2027-01-02에 도심을 브이월드 자리로 옮겼다. 여기 좌표는 **옛 자리** — 지도 자료를 다시 적용하기 전에 `tools/warp_downtown/README.md`를 읽는다.
 
 1. `python3 layout.py` → `layout.json`(바닥·지하차도 자리), `roads.json`(도로·땅 파기). 자리 값은 카카오맵 화면 픽셀로 적는다: `P('A4', x, y)`
 2. `CTX=/tmp/ctx.glb node build.mjs` → `models/place_광화문광장블록.glb`, `models/place_광화문광장블록_간판.glb`, `sign_slots.json`, `trees.json`

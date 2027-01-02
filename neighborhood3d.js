@@ -34,7 +34,7 @@ import { buildMetroStation, buildMetroViaduct, metroConcrete, metroTunnelDepth, 
 import { createMonorail } from "./monorail3d.js?v=20270135a"; // 🚝 대현산배수지공원 모노레일
 import { createRailCrossingSystem } from "./rail_crossings.js?v=20270403a";
 import { placeWalks } from "./glb_walks.js?v=20270415a";
-import { TOWN_HOLES, TOWN_BOXES, HANJIN_EDGE, hanjinWeight, hanjinGroundY, hanjinOuterY, hanjinInside, hanjinOutline, townEdgeHit, townFloorY, underHill, geumbukRegion } from "./hanjin_ground.js?v=20270419a"; // 행당한진타운·행당대림아파트 둘레 땅 높이
+import { TOWN_HOLES, TOWN_BOXES, HANJIN_EDGE, hanjinWeight, hanjinGroundY, hanjinOuterY, hanjinInside, hanjinOutline, townEdgeHit, townFloorY, underHill, geumbukRegion, SHIFT_TILES } from "./hanjin_ground.js?v=20270419a"; // 행당한진타운·행당대림아파트 둘레 땅 높이
 
 let bgHouseSystem = null;
 let cityFill = null; // 캐릭터 주변을 실제 성동구처럼 자동으로 채우는 시스템(city_fill.js)
@@ -925,7 +925,8 @@ async function buildStaticScene() {
       // 바깥 조각은 대부분 강처럼 넓고 평평한 구역이라 경계만 잘게(3m), 안쪽은 크게(40m) 나눠 불러오는 시간을 아낀다
       // 남산 정상처럼 땅 높이를 따로 정한 단지가 걸친 조각도(그 네모 안만 6m로)
       const town = townBoxesW.some((b) => bb.max.x >= b[0] && bb.min.x <= b[2] && bb.max.z >= b[1] && bb.min.z <= b[3]);
-      if (hit || town) jobs.push([m, { bigRaw: 40, smallRaw: 3 }]);
+      const shift = shiftTilesW.some((b) => bb.max.x >= b[0] && bb.min.x <= b[2] && bb.max.z >= b[1] && bb.min.z <= b[3]);
+      if (hit || town || shift) jobs.push([m, { bigRaw: 40, smallRaw: 3 }]);
     });
     // 출발하는 곳에서 보이는 데까지만 지금 다듬고 나머지는 게임을 시작한 뒤에 가까운 칸부터(refineTerrainCellsInBackground)
     await prepareTerrainSig();
@@ -1508,7 +1509,7 @@ async function conformToTerrain(objects, background = false) {
     const inApron = (A, B, C) => {
       const a = A[pi], p = B[pi], c = C[pi];
       const hit = (b) => Math.max(a[0], p[0], c[0]) > b[0] && Math.min(a[0], p[0], c[0]) < b[2] && Math.max(a[2], p[2], c[2]) > b[1] && Math.min(a[2], p[2], c[2]) < b[3];
-      return !!(ph2Apron && hit(ph2Apron.box)) || townBoxesW.some(hit);
+      return !!(ph2Apron && hit(ph2Apron.box)) || townBoxesW.some(hit) || shiftTilesW.some(hit);
     };
     const emit = (A, B, C, depth, ap, minE2, tol, maxD) => {
       const ta = triOf(A);
@@ -2431,7 +2432,7 @@ function makeTerrainRefiner(opts = {}) {
   terrainShapes.forEach((S, si) => { if (!isCoarse(S)) { boxes.push(S.box); boxSi.push(si); } }); // boxSi 없는 뒤쪽 상자 = 구역이 아닌 특수 자리
   // 바깥 지형 조각은 40m로 크게 나누는데, 손으로 그린 작은 평지(지하 통로·출구 마당 등)는 삼각형이 통째로 건너뛰어 땅이
   // 통로를 막는다 → 그런 구역 근처만 촘촘하게 나눈다
-  const FINE = { big: 4 * W0, small: 0.6 * W0 }, TOWN_FINE = { big: 8 * W0, small: 1.5 * W0 };
+  const FINE = { big: 4 * W0, small: 0.6 * W0 }, TOWN_FINE = { big: 8 * W0, small: 1.5 * W0 }, SHIFT_LVL = { big: 20 * W0, small: 20 * W0 };
   const fineBoxes = (opts.bigRaw ?? 6) > 10 ? terrainShapes.filter((S) => S.name.includes("지하차도") || S.name.includes("깎은 길") || (S.walls && /^(뚝섬로|금호로|용비교|옥수동) /.test(S.name)) || /^경복궁 (연못|금천|물길)/.test(S.name) || (!isCoarse(S) && S.flat && !S.meta && Math.max(S.box[2] - S.box[0], S.box[3] - S.box[1]) < 160 * W0)).map((S) => S.box) : [];
   // 넓은 구역은 안쪽을 big 크기로만, 경계는 small 크기까지 나눈다(raw m). 자동 하천은 우리집에서 멀수록 거칠게 —
   // 화면엔 2km 안쪽만 그려지니 먼 곳은 불러오는 시간만 잡아먹는다(지도 전체 하천 경계가 수백 km다).
@@ -2496,7 +2497,9 @@ function makeTerrainRefiner(opts = {}) {
       const l = boxGrid.get(gx * 100003 + gz);
       if (l) for (const i of l) if (hitBox(boxes[i])) return 2;
     }
-    return cov.lookup(x0, z0, x1, z1);
+    const cv = cov.lookup(x0, z0, x1, z1);
+    if (!shiftTilesW.some(hitBox)) return cv;
+    return cv ? { big: Math.min(cv.big, SHIFT_LVL.big), small: cv.small } : SHIFT_LVL; // 도심 지형 보정 자리
   };
   // 이 삼각형 둘레에 si번 말고 다른 구역(또는 특수 자리)이 있나 — 평평한 구역 한가운데는 크게 둬도 모양이 같다
   const otherBoxNear = (a, b, c, si) => {
@@ -2906,7 +2909,7 @@ async function prepareTerrainSig() {
     G.val(uniq.map(([n], i) => [n, texts[i].replace(/\?v=\w+/g, "")]));
   } catch (err) { G.val(ASSET_VERSION); }
   G.val([parkHillsTerrainMask, parkHillsEastPortal, parkHillsBackGate, parkHillsFrontGate, [...parkHillsWalkIndices.values()].map((i) => [i.tris, i.minX, i.maxX, i.minZ, i.maxZ, i.cellSize]), ph2Apron, TOWN_BOXES, BORES.boreSignature()]);
-  const boxes = [...townBoxesW, ...BORES.boreFineBoxes().map((b) => b.map((v) => v * WORLD_SCALE)), ...[ph2Apron, parkHillsEastPortal, parkHillsBackGate, parkHillsFrontGate].filter((q) => q?.box).map((q) => q.box),
+  const boxes = [...townBoxesW, ...shiftTilesW, ...BORES.boreFineBoxes().map((b) => b.map((v) => v * WORLD_SCALE)), ...[ph2Apron, parkHillsEastPortal, parkHillsBackGate, parkHillsFrontGate].filter((q) => q?.box).map((q) => q.box),
     ...[parkHillsTerrainMask, ...parkHillsWalkIndices.values()].filter(Boolean).map((i) => [i.minX, i.minZ, i.maxX, i.maxZ])];
   const shapes = terrainShapes.map((S) => { const H = makeValueHasher(); H.val({ ...S, src: 0 }); return H.hex(); });
   terrainSigState = { algo: A.hex(), ground: G.hex(), boxes, shapes, src: terrainShapes };
@@ -11809,6 +11812,7 @@ const PH2_HOME_DOOR_PREF = [/우리집/, /^d113_@e1130$/];
 const PH2_APRON = { near: 45, fade: 100, landNear: 3, landFade: 30, cell: 4 }; // raw m
 let ph2Apron = null;
 const townBoxesW = TOWN_BOXES.map((b) => b.map((v) => v * WORLD_SCALE)); // 행당한진타운, 행당대림아파트
+const shiftTilesW = SHIFT_TILES.map((b) => b.map((v) => v * WORLD_SCALE)); // 도심(경복궁~남산) 기본 지형 보정이 있는 칸
 function buildParkHillsV2Apron(model) {
   const W = WORLD_SCALE, cw = W, O = PH2_APRON;
   ph2Apron = null;

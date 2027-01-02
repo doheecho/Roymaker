@@ -33,3 +33,5 @@
   Chrome을 쓸 수 없으면 `img/editor_naver/`로 대신 본다(금호동 둘레는 1~2m 안으로 같고, 멀수록 벌어질 수 있다).
 - `tools/make_byeoksan`·`make_samsung`·`make_hiriver`·`make_sforest`의 좌표식은 옛 자리다. 다시 돌리기 전에
   `tools/warp_geumho/README.md`를 읽는다.
+- 도심(경복궁~광화문~시청~삼성본관~서울역~남산) 도구 `make_gyeongbok`·`make_gwanghwamun`·`make_cityhall`·`make_bongwan`·`make_seoulstation_front`·`make_namsan`·
+  `make_cheonggyecheon`의 좌표도 옛 자리다. 다시 돌리기 전에 `tools/warp_downtown/README.md`를 읽는다.

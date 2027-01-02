@@ -1,4 +1,5 @@
 # 서울역 앞(서울스퀘어 둘레 ~ 숭례문 ~ 후암로)
+> ⚠ 2027-01-02에 도심을 브이월드 자리로 옮겼다. 여기 좌표는 **옛 자리** — 지도 자료를 다시 적용하기 전에 `tools/warp_downtown/README.md`를 읽는다.
 `layout.py`(좌표식·도로·부지) → `ground.py`(건물 윤곽·바닥) → `build.py`(모델, 무늬·간판은 `btex.py`) → `pack_all.sh` → `apply_map.py`(맵·땅 자료)
 
     NODE_DIR=노드폴더 ./all.sh 출력폴더 [signs]                  # 한꺼번에. 다시 돌려도 된다

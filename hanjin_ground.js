@@ -577,7 +577,13 @@ try { DTD = await grid(DT.D, dtcols); } catch (e) { console.warn("[도심] 지�
 const DT_BOX = DTD ? [dtx, dtz, dtx + (dtcols - 1) * dtc, dtz + (dtrows - 1) * dtc] : null; // raw
 const dtY = (x, z) => (DT_BOX && x > DT_BOX[0] && x < DT_BOX[2] && z > DT_BOX[1] && z < DT_BOX[3] ? bil(DTD, dtcols, dtrows, (x - dtx) / dtc, (z - dtz) / dtc) : 0);
 const shiftY = (x, z) => gsY(x, z) + dtY(x, z);
-const shiftRegion = (x, z) => { const d = gsY(x, z), e = d ? 0 : dtY(x, z); return d ? -99000 - Math.round(d / 0.6) : Math.abs(e) > 0.5 ? -98000 - Math.round(e / 1.5) : null; };
+const shiftRegion = (x, z) => { const d = gsY(x, z); return d ? -99000 - Math.round(d / 0.6) : null; };
+// 도심 보정이 실제로 있는 칸(raw 네모들): 땅 메시를 여기서 20 raw 간격으로 나눠 보정한 높이를 입힌다. 높이가 완만해서 단지 둘레처럼 잘게 나눌 필요는 없다
+export const SHIFT_TILES = (() => {
+  const out = [], T = 24, hit = (i, j) => { for (let r = j; r <= Math.min(dtrows - 1, j + T); r++) for (let c = i; c <= Math.min(dtcols - 1, i + T); c++) if (Math.abs(DTD[r * dtcols + c]) > 0.12) return true; return false; };
+  if (DTD) for (let j = 0; j < dtrows - 1; j += T) for (let i = 0, s = -1; i < dtcols + T; i += T) { const h = i < dtcols - 1 && hit(i, j); if (h && s < 0) s = i; if (!h && s >= 0) { out.push([dtx + s * dtc, dtz + j * dtc, dtx + Math.min(i, dtcols - 1) * dtc, dtz + Math.min(j + T, dtrows - 1) * dtc]); s = -1; } }
+  return out;
+})();
 export function geumbukRegion(x, z) {
   if (!geumbukInside(x, z)) return okRegion(x, z) ?? thRegion(x, z) ?? gpRegion(x, z) ?? npRegion(x, z) ?? ebRegion(x, z) ?? suRegion(x, z) ?? wcRegion(x, z) ?? gnRegion(x, z) ?? wkRegion(x, z) ?? e4Region(x, z) ?? khRegion(x, z) ?? pcRegion(x, z) ?? oeRegion(x, z) ?? ntRegion(x, z) ?? hsRegion(x, z) ?? mhRegion(x, z) ?? vzRegion(x, z) ?? sfRegion(x, z) ?? srRegion(x, z) ?? sgRegion(x, z) ?? epRegion(x, z) ?? puRegion(x, z) ?? dpRegion(x, z) ?? jhRegion(x, z) ?? ndRegion(x, z) ?? geumhoRegion(x, z) ?? wxRegion(x, z) ?? banyanRegion(x, z) ?? hyattRegion(x, z) ?? shillaRegion(x, z) ?? xiRegion(x, z) ?? byRegion(x, z) ?? xpRegion(x, z) ?? hrRegion(x, z) ?? sdRegion(x, z) ?? tsRegion(x, z) ?? pnRegion(x, z) ?? shiftRegion(x, z);
   for (const [dx, dz] of [[2, 0], [-2, 0], [0, 2], [0, -2]]) if (!geumbukInside(x + dx, z + dz)) return -6;
@@ -631,7 +637,7 @@ export function hanjinWeight(x, z) {
   if (innerAt(x, z) || geumbukInside(x, z) || inGeumho(x, z) || inNamsan(x, z) || banyanInside(x, z) || hyattInside(x, z) || inShilla(x, z)) return 1;
   const xw = Math.max(okW(x, z), thW(x, z), gpW(x, z), npW(x, z), oeW(x, z), suW(x, z), wcW(x, z), gnW(x, z), e4W(x, z), khW(x, z), pcW(x, z), ntW(x, z), xiW(x, z), ghW(x, z), byW(x, z), xpW(x, z), hrW(x, z), tsW(x, z), sdW(x, z), pnW(x, z), wxW(x, z), hsW(x, z), ndW(x, z), mhW(x, z), puW(x, z), dpW(x, z), jhW(x, z), vzW(x, z), sfW(x, z), ebW(x, z), srW(x, z), sgW(x, z), epW(x, z));
   if (xw > 0) return xw;
-  if (!inBox(x, z)) return shiftY(x, z) ? 0.02 : 0;
+  if (!inBox(x, z)) return gsY(x, z) ? 0.02 : 0;
   return hanjinInside(x, z) ? 1 : bil(WT, ocols, orows, (x - ox) / oc, (z - oz) / oc);
 }
 export function hanjinOuterY(x, z, base) {
