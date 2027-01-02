@@ -7463,6 +7463,78 @@
   "width": 191.444,
   "depth": 202.758
  },
+ "models/place_연세대.glb": {
+  "file": "img/skyview/place_연세대.webp",
+  "hash": "3ee27db314",
+  "minX": -461.887,
+  "minZ": -605.455,
+  "width": 1236.968,
+  "depth": 943.833
+ },
+ "models/place_연세대_간판.glb": {
+  "file": "img/skyview/place_연세대_간판.webp",
+  "hash": "e579866573",
+  "minX": -461.485,
+  "minZ": -604.246,
+  "width": 1236.523,
+  "depth": 941.882
+ },
+ "models/place_연세대_공학과학관.glb": {
+  "file": "img/skyview/place_연세대_공학과학관.webp",
+  "hash": "87ffcc207a",
+  "minX": -461.485,
+  "minZ": -604.269,
+  "width": 1236.523,
+  "depth": 941.882
+ },
+ "models/place_연세대_기숙사.glb": {
+  "file": "img/skyview/place_연세대_기숙사.webp",
+  "hash": "e88be08979",
+  "minX": -461.485,
+  "minZ": -604.269,
+  "width": 1236.523,
+  "depth": 941.882
+ },
+ "models/place_연세대_나무.glb": {
+  "file": "img/skyview/place_연세대_나무.webp",
+  "hash": "ba4ccc172d",
+  "minX": -461.485,
+  "minZ": -604.269,
+  "width": 1236.523,
+  "depth": 945.103
+ },
+ "models/place_연세대_도서관.glb": {
+  "file": "img/skyview/place_연세대_도서관.webp",
+  "hash": "8ac1b4eea2",
+  "minX": -461.485,
+  "minZ": -604.269,
+  "width": 1236.523,
+  "depth": 941.882
+ },
+ "models/place_연세대_석조관.glb": {
+  "file": "img/skyview/place_연세대_석조관.webp",
+  "hash": "97e9663f33",
+  "minX": -461.485,
+  "minZ": -604.269,
+  "width": 1236.523,
+  "depth": 941.882
+ },
+ "models/place_연세대_세브란스.glb": {
+  "file": "img/skyview/place_연세대_세브란스.webp",
+  "hash": "75355d29ac",
+  "minX": -461.485,
+  "minZ": -604.269,
+  "width": 1236.523,
+  "depth": 941.882
+ },
+ "models/place_연세대_학생회관대강당.glb": {
+  "file": "img/skyview/place_연세대_학생회관대강당.webp",
+  "hash": "1db7810312",
+  "minX": -461.485,
+  "minZ": -604.269,
+  "width": 1236.523,
+  "depth": 941.882
+ },
  "models/place_영자네곱창.glb": {
   "file": "img/skyview/place_영자네곱창.webp",
   "hash": "c89709f556",
