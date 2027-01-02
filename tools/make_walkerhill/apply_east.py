@@ -4,7 +4,7 @@ import re, json, os, sys, shapely
 from shapely.geometry import Polygon, LineString, Point, box
 from shapely.ops import unary_union
 from east import *
-HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, '../../'); VER = sys.argv[1] if len(sys.argv) > 1 else '20270413a'; tag = '// [동쪽 큰길]'
+HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, '../../'); VER = sys.argv[1] if len(sys.argv) > 1 else re.search(r'map_data\.js\?v=(\w+)', open(ROOT + 'neighborhood3d.js', encoding='utf8').read())[1]; tag = '// [동쪽 큰길]'
 rd = lambda p: open(ROOT + p, encoding='utf8', newline='').read()
 def wr(p, t): open(ROOT + p, 'w', encoding='utf8', newline='').write(t)
 BASE = json.load(open(os.path.join(HERE, 'base_east.json'))); BASE |= json.load(open(os.path.join(HERE, 'base_ends.json'))); r1 = lambda v: f'{round(float(v), 1) + 0.:g}'; pr = lambda p: f'[{r1(p[0])}, {r1(p[1])}]'; num = lambda l, k, d=None: float(m[1]) if (m := re.search(rf'\b{k}: (-?[\d.]+)', l)) else d
@@ -36,15 +36,28 @@ for side, L in ((1, up), (-1, dn)):
     for (p, y) in V:
         z = p[1]; w = float(np.clip((3560 - z) / 200, 0, 1)); q, t = express(side, z); q = q if w == 1 else np.array(p) + (q - np.array(p)) * w; q = np.array(JE) if z < -3605 else q; y = float(LV(z)) if -1500 < z < 860 else y
         N.append((q, t * side, y)); MV[p] = q; MS[p] = side
+    nd_ = [need(N[i][0], N[i + 1][0], ctrl(N[i][0], N[i][1], N[i + 1][0], N[i + 1][1]), 22) + .5 if not -2690 < N[i][0][1] < 2440 else -99 for i in range(len(L))]
+    N = [(q, t, float(y)) for (q, t, _), y in zip(N, lift([v[0] for v in N], [v[2] for v in N], nd_, .03, [i for i, v in enumerate(N) if v[0][1] < -3590]))]
     for i, l in enumerate(L):
         (a, ta, ya), (b, tb, yb) = N[i], N[i + 1]; zm = (a[1] + b[1]) / 2; nw = re.search(r'noWall: "\w+"', l); c = ctrl(a, ta, b, tb); c = c if c is not None or cv(l) is None or abs(a[0] - ab(l)[0][0]) + abs(b[0] - ab(l)[1][0]) > 1 else cv(l)
         add(a, b, c, 22, 'kind: "expressway", oneway: 1, lanes: 4' + (', bridge: true' if -1500 < zm < 1140 else '') + f', elevA: 1, elevB: 1, deckA: {ya:.1f}, deckB: {yb:.1f}' + (', ' + nw[0] if nw else '') + NOX, '강변북로')
 # ── 다리 둘: 옛 마디를 새 중심선으로 옮긴다(교각·높이 순서 유지) ──
-def remap(name, L, label, first=90, dk={}):
+def remap(name, L, label, first=90, dk={}, over=False):
     f, u = spline(LINES[name]); dd = np.linspace(0, u[-1], 6000); G = f(dd); L = chainof(L)[0]; V = [ab(l)[0] for l in L] + [ab(L[-1])[1]]; ds = [0.] + [float(dd[np.argmin(np.hypot(*(G - p).T))]) for p in V[1:-1]] + [float(u[-1])]; keep = [0]; n = len(V)
     for i in range(1, n - 1):
         if ds[i] - ds[keep[-1]] > 12 and ds[i] > first and u[-1] - ds[i] > 12: keep.append(i)
     keep.append(n - 1); tn = lambda d: f(d, 1) / np.hypot(*f(d, 1)); R = {}
+    if over:      # 땅 위로, 강변북로 위로는 7.6 넘게 띄운다
+        I = [i for i in keep if any(num(q, 'deckA') is not None for q in L[max(0, i - 1):i + 1])]; Y = [num(L[i], 'deckA') if i < len(L) and num(L[i], 'deckA') is not None else num(L[i - 1], 'deckB') for i in I]; Y = [dk.get(V[i], y) for i, y in zip(I, Y)]; F_ = [f(ds[i]) for i in I]; nd_ = []
+        for i, j in zip(I, I[1:]):
+            n_ = need(f(ds[i]), f(ds[j]), None, num(L[i], 'width')) + .5 if num(L[j - 1], 'deckA') is not None else -99
+            for q in [f(d) for d in np.linspace(ds[i], ds[j], 9)]:
+                for l in out:
+                    if '강변북로' in l and num(l, 'width') == 22 and Point(q).distance(LineString(ab(l))) < 20: n_ = max(n_, max(num(l, 'deckA'), num(l, 'deckB')) + 7.8)
+            nd_.append(n_)
+        EG = [k_ for k_, i in enumerate(I) if (i > 0 and num(L[i - 1], 'deckA') is None) or (i < len(L) and num(L[i], 'deckA') is None)]      # 땅 위 길과 만나는 마디는 땅 높이
+        for k_ in EG: Y[k_] = ground(*F_[k_]) + .3
+        dk = {V[i]: round(float(y), 1) for i, y in zip(I, lift(F_, Y, nd_, .078, EG))}
     for i, j in zip(keep, keep[1:]):
         l = L[j - 1]; a, b = f(ds[i]), f(ds[j]); R[V[i]], R[V[j]] = a, b; rest = re.sub(r', curve: \[[^\]]*\]', '', re.search(r'width: [\d.]+(.*?)\s*\}', l)[1]).lstrip(', ')
         for k_, v_ in (('deckA', V[i]), ('deckB', V[j])):
@@ -54,7 +67,7 @@ def remap(name, L, label, first=90, dk={}):
     return R, f, dd, G
 RC, *_ = remap('천호대교', BASE['cheonho'], '천호대교'); RG, *_ = remap('광진교', BASE['gwangjin'], '광진교')
 for l in BASE['joint']: add(JE, ab(l)[1], None, num(l, 'width'), re.search(r'width: [\d.]+, (.*?)\s*\}', l)[1], '강변북로(구리 쪽 이음)')
-RO, *_ = remap('올림픽대교', BASE['olympic'], '올림픽대교', 30); RM, *_ = remap('구리암사대교', BASE['amsa'], '구리암사대교', 30, {(14388.5, -3215.1): -29.3, (14456.3, -3126.2): -31.5, (14499.1, -3065.7): -33, (14512.7, -3045.9): -33.5, (14537.3, -3009.8): -34.3, (14569.8, -2961.5): -35.2})
+RO, *_ = remap('올림픽대교', BASE['olympic'], '올림픽대교', 30, {}, True); RM, *_ = remap('구리암사대교', BASE['amsa'], '구리암사대교', 30, {(14388.5, -3215.1): -29.3, (14456.3, -3126.2): -31.5, (14499.1, -3065.7): -33, (14512.7, -3045.9): -33.5, (14537.3, -3009.8): -34.3, (14569.8, -2961.5): -35.2}, True)
 def plain(name, w, sw, lanes, step=150, ex=''):
     k = cut(LINES[name], step)
     for (a, ta), (b, tb) in zip(k, k[1:]): add(a, b, ctrl(a, ta, b, tb), w, f'sidewalk: {sw}, lanes: {lanes}' + (ex if (a, b) else ''), name.replace('아차산로북', '아차산로(구리)'))
@@ -73,9 +86,10 @@ for l in out:
 r2_ = lambda p: (float(r1(p[0])), float(r1(p[1]))); POOL = {'U': [r2_(v) for p, v in MV.items() if MS[p] == 1], 'D': [r2_(v) for p, v in MV.items() if MS[p] == -1], 'C': [r2_(v) for v in RC.values()], 'O': [r2_(v) for v in RO.values()], 'A': [r2_(v) for v in RM.values()]}
 WATER = lambda p: (11612 < p[0] and p[1] > 1600 and p[1] < 1900) or (p[0] > 10440 and 2960 < p[1] < 3300) or (p[0] > 14530 and -2950 < p[1] < -2000)
 for name, A_, P_, B_ in RAMPS:
-    a, b = (min(POOL[k], key=lambda v: hypot(v[0] - x, v[1] - z)) for k, x, z in (A_, B_)); f, u = spline([a] + P_ + [b]); n = max(3, round(u[-1] / 45)); k = np.linspace(0, u[-1], n + 1); ya, yb = YV[a], YV[b]; yb = ya if yb is None else yb; ya = yb if ya is None else ya; print(name, a, ya, '→', b, yb, '길이', round(u[-1]))
+    a, b = (min(POOL[k], key=lambda v: hypot(v[0] - x, v[1] - z)) for k, x, z in (A_, B_)); f, u = spline([a] + P_ + [b]); n = max(3, round(u[-1] / 45)); k = np.linspace(0, u[-1], n + 1); ya, yb = YV[a], YV[b]; ya = ground(*a) + .3 if ya is None else ya; yb = ground(*b) + .3 if yb is None else yb; print(name, a, ya, '→', b, yb, '길이', round(u[-1]))
+    KP = [f(d) for d in k]; KY = lift(KP, [ya + (yb - ya) * d / u[-1] for d in k], [need(p, q, None, 8.5) + .5 for p, q in zip(KP, KP[1:])], .06, (0, n))
     for i, (p, q) in enumerate(zip(k, k[1:])):
-        t = lambda d: f(d, 1) / np.hypot(*f(d, 1)); add(f(p), f(q), ctrl(f(p), t(p), f(q), t(q)), 8.5, 'kind: "expressway", oneway: 1, lanes: 1' + (', bridge: true' if WATER(f((p + q) / 2)) else '') + f', elevA: 1, elevB: 1, deckA: {ya + (yb - ya) * p / u[-1]:.1f}, deckB: {ya + (yb - ya) * q / u[-1]:.1f}' + NOX, name)
+        t = lambda d: f(d, 1) / np.hypot(*f(d, 1)); add(f(p), f(q), ctrl(f(p), t(p), f(q), t(q)), 8.5, 'kind: "expressway", oneway: 1, lanes: 1' + (', bridge: true' if WATER(f((p + q) / 2)) else '') + f', elevA: 1, elevB: 1, deckA: {KY[i]:.1f}, deckB: {KY[i + 1]:.1f}' + NOX, name)
 # 램프가 겹쳐 들고나는 자리는 양쪽 난간을 튼다
 def shp(l): (a, b), c = ab(l), cv(l); t = np.linspace(0, 1, 9)[:, None]; a, b = np.array(a), np.array(b); return LineString(a + (b - a) * t if c is None else (1 - t) ** 2 * a + 2 * t * (1 - t) * c + t * t * b)
 RN = {r[0] for r in RAMPS}; nm_ = lambda l: l.split(tag + ' ')[1]; RL = [(i, shp(l), (num(l, 'deckA') + num(l, 'deckB')) / 2) for i, l in enumerate(out) if nm_(l) in RN]; HL = [(i, shp(l), (num(l, 'deckA') + num(l, 'deckB')) / 2, num(l, 'width')) for i, l in enumerate(out) if nm_(l) in ('강변북로', '올림픽대교', '구리암사대교', '천호대교') and num(l, 'deckA') is not None]; OPEN = {}
@@ -95,7 +109,8 @@ for l in BASE['south']:
 # ── 자전거길: 아차산로와 강변북로 사이 땅 ──
 k = cut(BIKE, 110)
 for (a, ta), (b, tb) in zip(k, k[1:]): add(a, b, ctrl(a, ta, b, tb), 5, 'kind: "bike"', '자전거길')
-add((11583.8, 1806.2), (11628, 1700), (11610, 1750), 5, 'kind: "bike"', '자전거길')
+k = cut([(11583.8, 1806.2), (11575, 1780), (11588, 1745), (11608, 1715), (11614, 1688)], 60)      # 천호대교 밑 ~ 원형 램프 밑
+for (a, ta), (b, tb) in zip(k, k[1:]): add(a, b, ctrl(a, ta, b, tb), 5, 'kind: "bike"', '자전거길')
 s = rd('map_data.js'); nl = '\r\n' if '\r\n' in s else '\n'; fr = lambda l: frozenset(ab(l)); kill = {fr(l) for v in BASE.values() for l in v}
 def edit(name, fn, add_):
     global s; i = s.index(f'export const {name} = ['); e = s.index(f'{nl}];', i); L = s[i:e].split(nl); K = [k for k in (fn(l) for l in L) if k is not None]; print(name, len(L), '→', len(K), '+', len(add_)); K[-1] += '' if '//' in K[-1] or K[-1].rstrip().endswith((',', '[')) else ','; s = s[:i] + nl.join(K + add_) + s[e:]

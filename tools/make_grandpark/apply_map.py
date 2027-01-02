@@ -93,3 +93,5 @@ open(ROOT + 'glb_walks.js', 'w', encoding='utf8', newline='').write(g_.replace(a
 F = {n: open(ROOT + n, encoding='utf8', newline='').read() for n in ('index.html', 'neighborhood3d.js')}; F['index.html'] = re.sub(r'(neighborhood3d\.js\?v=)\w+', r'\g<1>' + VER, F['index.html']); f = re.sub(r'((?:map_data|hanjin_ground|glb_walks)\.js\?v=)\w+', r'\g<1>' + VER, F['neighborhood3d.js'])
 if '|어린이대공원' not in f: a = '신라호텔|국립극장|'; assert f.count(a) == 1; f = f.replace(a, a + '어린이대공원|')
 F['neighborhood3d.js'] = f; [open(ROOT + n, 'w', encoding='utf8', newline='').write(v) for n, v in F.items()]
+# 워커힐 둘레(천호대로 동쪽·아차산로 일대)의 브이월드 자리를 다시 입힌다. 빼면 옛 길이 되살아난다
+import subprocess; subprocess.run([sys.executable, ROOT + 'tools/make_walkerhill/apply_east.py'], check=True)
