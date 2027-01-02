@@ -1,0 +1,57 @@
+# 게임 사이트 → Cloudflare Pages (프로젝트 roymaker)
+# - main에 올리면 자동으로 돈다. 자동 최적화가 main에 커밋한 뒤에도 한 번 더 돈다(봇 커밋은 push로 안 잡혀서 따로 적음).
+# - 저장소 비밀값 CLOUDFLARE_API_TOKEN(Account · Pages · Edit)이 필요하다. 없으면 아무것도 하지 않고 끝난다.
+# - 원본 GLB는 originals-to-cloudflare.yml이 따로 올린다. 여기에는 깃허브에 있는 최적화본이 올라간다.
+name: 게임 사이트를 Cloudflare로
+
+on:
+  push:
+    branches: [main]
+  workflow_run:
+    workflows: ["GLB 최적화 + 스카이뷰", "열차 GLB 최적화"]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site-to-cloudflare
+  cancel-in-progress: true
+
+env:
+  PROJECT: roymaker
+  CLOUDFLARE_ACCOUNT_ID: 347e06608209a46375c2978d58484689
+  CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: 토큰 확인
+        id: token
+        run: |
+          if [ -n "$CLOUDFLARE_API_TOKEN" ]; then echo "ok=true" >> "$GITHUB_OUTPUT"
+          else echo "::warning::CLOUDFLARE_API_TOKEN이 없어서 올리지 않았어요."; fi
+
+      - uses: actions/checkout@v4
+        if: steps.token.outputs.ok
+        with:
+          ref: main
+
+      - uses: actions/setup-node@v4
+        if: steps.token.outputs.ok
+        with:
+          node-version: 22
+
+      - name: 올릴 폴더 만들기
+        if: steps.token.outputs.ok
+        run: python3 tools/cloud_site/build.py "$RUNNER_TEMP/site" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Cloudflare Pages에 올리기
+        if: steps.token.outputs.ok
+        working-directory: ${{ runner.temp }}
+        run: |
+          npx --yes wrangler@4 pages project create "$PROJECT" --production-branch main || echo "이미 있는 프로젝트를 씁니다."
+          npx --yes wrangler@4 pages deploy site --project-name "$PROJECT" --branch main --commit-message site --commit-dirty=true
