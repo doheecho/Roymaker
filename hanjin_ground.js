@@ -48,6 +48,7 @@ import { SEOULSUP_GROUND as SU } from "./seoulsup_ground_data.js?v=20270414a"; /
 import { PYEONGCHANG_GROUND as PC } from "./pyeongchang_ground_data.js?v=20270424b"; // 평창동 벽산평창힐스 일대(부지 안쪽 + 평창문화로 둘레)
 import { SDKH_GROUND as KH } from "./sdkh_ground_data.js?v=20270331a"; // 신당KCC스위첸·하나유보라·난계로변 주택(부지 안쪽 + 난계로10길 둘레)
 import { WALKERHILL_GROUND as WK } from "./walkerhill_ground_data.js?v=20270413a"; // 워커힐 일대(호텔 언덕·아차산로 비탈 전체)
+import { LOTTETOWER_GROUND as LT } from "./lottetower_ground_data.js?v=20270425a"; // 잠실 롯데월드타워·롯데월드몰(부지 안쪽 + 올림픽로·송파대로·잠실로)
 import { GANGDONG_GROUND as GN } from "./gangdong_ground_data.js?v=20270411a"; // 강동역 앞 이스트센트럴타워·래미안강동팰리스(부지 안쪽 + 둘레 네 길)
 import { NAMSANPARK_A, NAMSANPARK_B as NP } from "./namsanpark_ground_data.js?v=20270420a"; // 남산공원(백범광장 + 위 광장·도서관·유적전시관·오름길 + 소월로·소파로·소월로3길 둘레)
 import { GRANDPARK_GROUND as GP } from "./grandpark_ground_data.js?v=20270415a"; // 서울어린이대공원(부지 안쪽 + 능동로·광나루로·자양로·천호대로 둘레)
@@ -94,8 +95,8 @@ try {
 } catch (e) { console.warn("[한진타운] 둘레 땅 데이터를 못 읽어 원래 지형을 쓴다", e); O = null; }
 
 // 둘레는 게임 지형 그대로 두고 안쪽 땅만 내리는 단지들
-const INNER_DATA = [["옥수동", OK], ["한남더힐", TH], ["낙산공원", NK], ["어린이대공원", GP], ["백범광장", NAMSANPARK_A], ["남산공원", NP], ["응봉동", EB], ["옥수동쪽", OE], ["서울숲", SU], ["월드컵경기장", WC], ["강동역", GN], ["국립중앙박물관", MUSEUM_GROUND], ["응봉네단지", E4], ["불암산 힐링타운", BURAM], ["효창공원", HY], ["신당KCC유보라", KH], ["응봉근린공원", GK9], ["전쟁기념관", WARMEMORIAL_GROUND], ["신당삼성", SA], ["평창동", PC], ["서울숲푸르지오", SF], ["국립극장", NT], ["서울역앞", SEOULSTATION_GROUND], ["힐스테이트", HS], ["응봉산", EUNGBONG_GROUND], ["장충단공원", JC], ["대현산공원", DS], ["무학봉공원", MB], ["베네치아", VZ], ["삼성래미안", SR], ["성동고", SG], ["종합시장", JH], ["동대문", DD], ["신평화", SHINPYEONG_GROUND], ["DDP", DP], ["청구이편한세상", EP], ["신당푸르지오", PU], ["성동구청", CIVIC_GROUND], ["무학", MH], ["금파힐남단", ND], ["행당대림", DAELIM_GROUND], ["극동미라주", KUKDONG_GROUND], ["청계벽산", CHEONGGYE_GROUND], ["N서울타워", N], ["신라호텔", SL], ["금호센트럴자이", XG], ["금호벽산", BY], ["신금호파크자이", XP], ["래미안금호하이리버", HR], ["텐즈힐", TS], ["텐즈힐2", TS2], ["센트라스", CT], ["센트라스 동쪽", CE], ["하이베르", HV], ["신당현대", SD], ["풍림아이원", PN], ["왕십리자이", WX], ["대현산배수지공원", DAEHYUN_GROUND], ["서울숲삼부", SAMBU_GROUND], ["행당1동", HAENGDANG_GROUND]];
-export const TOWN_HOLES = [...([...(SAMBU_GROUND.holes || []), ...(SU.holes || [])]), ...(WC.holes || [])]; // 굴 입구처럼 땅을 뚫는 자리(raw 다각형)
+const INNER_DATA = [["롯데월드타워", LT], ["옥수동", OK], ["한남더힐", TH], ["낙산공원", NK], ["어린이대공원", GP], ["백범광장", NAMSANPARK_A], ["남산공원", NP], ["응봉동", EB], ["옥수동쪽", OE], ["서울숲", SU], ["월드컵경기장", WC], ["강동역", GN], ["국립중앙박물관", MUSEUM_GROUND], ["응봉네단지", E4], ["불암산 힐링타운", BURAM], ["효창공원", HY], ["신당KCC유보라", KH], ["응봉근린공원", GK9], ["전쟁기념관", WARMEMORIAL_GROUND], ["신당삼성", SA], ["평창동", PC], ["서울숲푸르지오", SF], ["국립극장", NT], ["서울역앞", SEOULSTATION_GROUND], ["힐스테이트", HS], ["응봉산", EUNGBONG_GROUND], ["장충단공원", JC], ["대현산공원", DS], ["무학봉공원", MB], ["베네치아", VZ], ["삼성래미안", SR], ["성동고", SG], ["종합시장", JH], ["동대문", DD], ["신평화", SHINPYEONG_GROUND], ["DDP", DP], ["청구이편한세상", EP], ["신당푸르지오", PU], ["성동구청", CIVIC_GROUND], ["무학", MH], ["금파힐남단", ND], ["행당대림", DAELIM_GROUND], ["극동미라주", KUKDONG_GROUND], ["청계벽산", CHEONGGYE_GROUND], ["N서울타워", N], ["신라호텔", SL], ["금호센트럴자이", XG], ["금호벽산", BY], ["신금호파크자이", XP], ["래미안금호하이리버", HR], ["텐즈힐", TS], ["텐즈힐2", TS2], ["센트라스", CT], ["센트라스 동쪽", CE], ["하이베르", HV], ["신당현대", SD], ["풍림아이원", PN], ["왕십리자이", WX], ["대현산배수지공원", DAEHYUN_GROUND], ["서울숲삼부", SAMBU_GROUND], ["행당1동", HAENGDANG_GROUND]];
+export const TOWN_HOLES = [...([...(SAMBU_GROUND.holes || []), ...(SU.holes || [])]), ...(WC.holes || []), ...(LT.holes || [])]; // 굴 입구처럼 땅을 뚫는 자리(raw 다각형)
 const INNER = (await Promise.all(INNER_DATA.map(async ([name, E]) => {
   const [et, es, ec, ecols, erows] = E.i, [nt, ns, nc, ncols, nrows] = E.m, [gx, gz, gk] = E.fit;
   try {
@@ -473,6 +474,18 @@ const wkW = (x, z) => (WK_BOX && x > WK_BOX[0] && x < WK_BOX[2] && z > WK_BOX[1]
 const wkO = (x, z) => bil(WKO, wkcols, wkrows, (x - wkx) / wkc, (z - wkz) / wkc);
 const wkRegion = (x, z) => (wkW(x, z) <= 0.02 ? null : -40000 - Math.round((wkO(x, z) + 60) / 0.9));
 
+// 잠실 롯데월드타워: 올림픽로·송파대로·잠실로 높이. 멀어지면 원래 지형으로 돌아간다
+const [ltx, ltz, ltc, ltcols, ltrows] = LT.o;
+let LTO = null, LTW = null;
+try { if (INNER.some((t) => t.name === "롯데월드타워")) [LTO, LTW] = await Promise.all([grid(LT.O, ltcols), grid(LT.W, ltcols)]); } catch (e) { console.warn("[롯데월드타워] 둘레 땅 데이터를 못 읽어 원래 지형을 쓴다", e); LTO = null; }
+const LT_BOX = LTO ? [ltx, ltz, ltx + (ltcols - 1) * ltc, ltz + (ltrows - 1) * ltc] : null; // raw
+const ltIn = (x, z) => LT_BOX && x > LT_BOX[0] && x < LT_BOX[2] && z > LT_BOX[1] && z < LT_BOX[3];
+const ltW = (x, z) => (ltIn(x, z) && !innerAt(x, z) ? bil(LTW, ltcols, ltrows, (x - ltx) / ltc, (z - ltz) / ltc) : 0);
+const ltWo = (x, z) => (ltIn(x, z) ? bil(LTW, ltcols, ltrows, (x - ltx) / ltc, (z - ltz) / ltc) : 0); // 부지 안도 길 높이로 답한다
+const ltO = (x, z) => bil(LTO, ltcols, ltrows, (x - ltx) / ltc, (z - ltz) / ltc);
+const ltY = (x, z, y, w) => y + (ltO(x, z) - y) * w;
+const ltRegion = (x, z) => (ltW(x, z) <= 0.02 || innerAt(x, z) ? null : -38000 - Math.round((ltO(x, z) + 60) / 0.6));
+
 // 강동역 앞: 천호대로·진황도로·천호대로163길·167길과 둘레 높이. 멀어지면 원래 지형으로 돌아간다
 const [gnx, gnz, gnc, gncols, gnrows] = GN.o;
 let GNO = null, GNW = null;
@@ -614,7 +627,7 @@ export const SHIFT_TILES = (() => {
 })();
 export function geumbukRegion(x, z) {
   if (farFromTowns(x, z)) return null;
-  if (!geumbukInside(x, z)) return okRegion(x, z) ?? thRegion(x, z) ?? gpRegion(x, z) ?? npRegion(x, z) ?? ebRegion(x, z) ?? suRegion(x, z) ?? wcRegion(x, z) ?? gnRegion(x, z) ?? wkRegion(x, z) ?? e4Region(x, z) ?? khRegion(x, z) ?? pcRegion(x, z) ?? oeRegion(x, z) ?? ntRegion(x, z) ?? hsRegion(x, z) ?? mhRegion(x, z) ?? vzRegion(x, z) ?? sfRegion(x, z) ?? srRegion(x, z) ?? sgRegion(x, z) ?? epRegion(x, z) ?? puRegion(x, z) ?? dpRegion(x, z) ?? jhRegion(x, z) ?? ndRegion(x, z) ?? geumhoRegion(x, z) ?? wxRegion(x, z) ?? banyanRegion(x, z) ?? hyattRegion(x, z) ?? shillaRegion(x, z) ?? xiRegion(x, z) ?? byRegion(x, z) ?? xpRegion(x, z) ?? hrRegion(x, z) ?? sdRegion(x, z) ?? tsRegion(x, z) ?? pnRegion(x, z) ?? shiftRegion(x, z);
+  if (!geumbukInside(x, z)) return okRegion(x, z) ?? thRegion(x, z) ?? gpRegion(x, z) ?? npRegion(x, z) ?? ebRegion(x, z) ?? suRegion(x, z) ?? wcRegion(x, z) ?? gnRegion(x, z) ?? ltRegion(x, z) ?? wkRegion(x, z) ?? e4Region(x, z) ?? khRegion(x, z) ?? pcRegion(x, z) ?? oeRegion(x, z) ?? ntRegion(x, z) ?? hsRegion(x, z) ?? mhRegion(x, z) ?? vzRegion(x, z) ?? sfRegion(x, z) ?? srRegion(x, z) ?? sgRegion(x, z) ?? epRegion(x, z) ?? puRegion(x, z) ?? dpRegion(x, z) ?? jhRegion(x, z) ?? ndRegion(x, z) ?? geumhoRegion(x, z) ?? wxRegion(x, z) ?? banyanRegion(x, z) ?? hyattRegion(x, z) ?? shillaRegion(x, z) ?? xiRegion(x, z) ?? byRegion(x, z) ?? xpRegion(x, z) ?? hrRegion(x, z) ?? sdRegion(x, z) ?? tsRegion(x, z) ?? pnRegion(x, z) ?? shiftRegion(x, z);
   for (const [dx, dz] of [[2, 0], [-2, 0], [0, 2], [0, -2]]) if (!geumbukInside(x + dx, z + dz)) return -6;
   return -100 - Math.round((gbAt(BG, x, z) + 30) / 0.7);
 }
@@ -625,7 +638,7 @@ function bil(F, cols, rows, u, v) {
   return (F[i] * (1 - p) + F[i + 1] * p) * (1 - q) + (F[i + cols] * (1 - p) + F[i + cols + 1] * p) * q;
 }
 const HJ_BOX = O ? [ox, oz, ox + (ocols - 1) * oc, oz + (orows - 1) * oc] : null; // raw
-export const TOWN_BOXES = [HJ_BOX, ...INNER.map((t) => t.box), GB_BOX, NAMSAN_BOX, BANYAN_BOX, HYATT_BOX, SHILLA_BOX, XI_BOX, GHO_BOX, BY_BOX, XP_BOX, HR_BOX, TS_BOX, TS2_BOX, CT_BOX, CE_BOX, HV_BOX, SD_BOX, PN_BOX, WX_BOX, HS_BOX, ND_BOX, MH_BOX, PU_BOX, DP_BOX, JH_BOX, EP_BOX, SG_BOX, SR_BOX, VZ_BOX, NT_BOX, SF_BOX, PC_BOX, GS_BOX, KH_BOX, E4_BOX, WK_BOX, GN_BOX, ...(WC_BOX ? WC.tiles : []), SU_BOX, OE_BOX, EB_BOX, NP_BOX, GP_BOX, TH_BOX, OK_BOX].filter(Boolean); // 단지별 네모(raw)
+export const TOWN_BOXES = [HJ_BOX, ...INNER.map((t) => t.box), GB_BOX, NAMSAN_BOX, BANYAN_BOX, HYATT_BOX, SHILLA_BOX, XI_BOX, GHO_BOX, BY_BOX, XP_BOX, HR_BOX, TS_BOX, TS2_BOX, CT_BOX, CE_BOX, HV_BOX, SD_BOX, PN_BOX, WX_BOX, HS_BOX, ND_BOX, MH_BOX, PU_BOX, DP_BOX, JH_BOX, EP_BOX, SG_BOX, SR_BOX, VZ_BOX, NT_BOX, SF_BOX, PC_BOX, GS_BOX, KH_BOX, E4_BOX, WK_BOX, GN_BOX, LT_BOX, ...(WC_BOX ? WC.tiles : []), SU_BOX, OE_BOX, EB_BOX, NP_BOX, GP_BOX, TH_BOX, OK_BOX].filter(Boolean); // 단지별 네모(raw)
 // 어느 단지 네모에도 안 드는 자리는 원래 땅 그대로다
 const TOWN_CELL = 200, townCells = new Set();
 [...TOWN_BOXES, DT_BOX, WC_BOX].filter(Boolean).forEach((b) => {
@@ -676,7 +689,7 @@ export function hanjinWeight(x, z) {
   const wk = wkW(x, z);
   if (wk > 0) return wk;
   if (innerAt(x, z) || geumbukInside(x, z) || inGeumho(x, z) || inNamsan(x, z) || banyanInside(x, z) || hyattInside(x, z) || inShilla(x, z)) return 1;
-  const xw = Math.max(okW(x, z), thW(x, z), gpW(x, z), npW(x, z), oeW(x, z), suW(x, z), wcW(x, z), gnW(x, z), e4W(x, z), khW(x, z), pcW(x, z), ntW(x, z), xiW(x, z), ghW(x, z), byW(x, z), xpW(x, z), hrW(x, z), tsW(x, z), sdW(x, z), pnW(x, z), wxW(x, z), hsW(x, z), ndW(x, z), mhW(x, z), puW(x, z), dpW(x, z), jhW(x, z), vzW(x, z), sfW(x, z), ebW(x, z), srW(x, z), sgW(x, z), epW(x, z));
+  const xw = Math.max(okW(x, z), thW(x, z), gpW(x, z), npW(x, z), oeW(x, z), suW(x, z), wcW(x, z), gnW(x, z), ltW(x, z), e4W(x, z), khW(x, z), pcW(x, z), ntW(x, z), xiW(x, z), ghW(x, z), byW(x, z), xpW(x, z), hrW(x, z), tsW(x, z), sdW(x, z), pnW(x, z), wxW(x, z), hsW(x, z), ndW(x, z), mhW(x, z), puW(x, z), dpW(x, z), jhW(x, z), vzW(x, z), sfW(x, z), ebW(x, z), srW(x, z), sgW(x, z), epW(x, z));
   if (xw > 0) return xw;
   if (!inBox(x, z)) return gsY(x, z) ? 0.02 : 0;
   return hanjinInside(x, z) ? 1 : bil(WT, ocols, orows, (x - ox) / oc, (z - oz) / oc);
@@ -696,6 +709,8 @@ function hanjinOuterY1(x, z, base) {
   if (th > 0) return thY(x, z, outerBaseY(x, z, base + shiftY(x, z)), th);
   const gp = gpWo(x, z);
   if (gp > 0) return gpY(x, z, base, gp);
+  const lt = ltWo(x, z);
+  if (lt > 0) return ltY(x, z, base, lt);
   const gn = gnWo(x, z);
   if (gn > 0) return gnY(x, z, base, gn);
   const wk = wkW(x, z);
@@ -787,6 +802,8 @@ function hanjinGroundY1(x, z, base) {
   if (th > 0) return thY(x, z, groundBaseY(x, z, base + shiftY(x, z)), th) - (outlineAt(x, z) ? 0.1 : 0);
   const gp = gpW(x, z);
   if (gp > 0) return gpY(x, z, base, gp) - (outlineAt(x, z) ? 0.1 : 0);
+  const lt = ltW(x, z);
+  if (lt > 0) return ltY(x, z, base, lt) - (outlineAt(x, z) ? 0.1 : 0);
   const gn = gnW(x, z);
   if (gn > 0) return gnY(x, z, base, gn) - (outlineAt(x, z) ? 0.1 : 0);
   const wk = wkW(x, z);

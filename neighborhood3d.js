@@ -10,8 +10,8 @@ import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
-import { TOWN_LANES } from "./town_lanes.js?v=20270424b"; // 아파트 단지·호텔·공원·남산 안 차 길
-import * as MAP_DATA from "./map_data.js?v=20270424b";
+import { TOWN_LANES } from "./town_lanes.js?v=20270425a"; // 아파트 단지·호텔·공원·남산 안 차 길
+import * as MAP_DATA from "./map_data.js?v=20270425a";
 import { RIVERS, RIVER_BANK_ABOVE, RIVER_BED_BELOW } from "./river_data.js?v=20270424b";
 import { CG_PIECES, CG_PATHS } from "./cheonggye_data.js?v=20270424b"; // 청계천 산책로·축대 위 보도·화단·길가 땅
 import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D, isElevatedRoad, roadOneway, hasBusway, BIG_ROAD_WIDTH, sideWalkAt, roadHalfAt, roadSidewalkAt, laneOffsetAt, laneLineAlive, taperRanges } from "./road_markings.js?v=20270421a";
@@ -35,7 +35,7 @@ import { buildMetroStation, buildMetroViaduct, metroConcrete, metroTunnelDepth, 
 import { createMonorail } from "./monorail3d.js?v=20270424b"; // 🚝 대현산배수지공원 모노레일
 import { createRailCrossingSystem } from "./rail_crossings.js?v=20270422b";
 import { placeWalks } from "./glb_walks.js?v=20270415a";
-import { TOWN_HOLES, TOWN_BOXES, HANJIN_EDGE, hanjinWeight, hanjinGroundY, hanjinOuterY, hanjinInside, hanjinOutline, townEdgeHit, townFloorY, underHill, geumbukRegion, SHIFT_TILES, townParts } from "./hanjin_ground.js?v=20270424b"; // 행당한진타운·행당대림아파트 둘레 땅 높이
+import { TOWN_HOLES, TOWN_BOXES, HANJIN_EDGE, hanjinWeight, hanjinGroundY, hanjinOuterY, hanjinInside, hanjinOutline, townEdgeHit, townFloorY, underHill, geumbukRegion, SHIFT_TILES, townParts } from "./hanjin_ground.js?v=20270425a"; // 행당한진타운·행당대림아파트 둘레 땅 높이
 
 let bgHouseSystem = null;
 let cityFill = null; // 캐릭터 주변을 실제 성동구처럼 자동으로 채우는 시스템(city_fill.js)
@@ -675,8 +675,10 @@ function normalFogCamForViewDistance(m) {
 // 그 glb를 올려 둔 107동 자리 하나뿐이다. 가장 먼 모서리인 106동 쪽은 그 기준점에서 약
 // 323m 떨어져 있어서 기본 300m 범위를 살짝 넘어 — 106동 쪽에 서면 주변은 다 보이는데 이
 // 건물(모델+플레이스홀더)만 통째로 사라진다. 이 동만 범위를 여유 있게 늘려서 해결한다.
-const VISIBLE_RANGE_OVERRIDE_M = { 7: 400, 244: 550, 245: 550, 381: 650, 635: 1000, 641: 700, 642: 700, 542: 1100, 663: 1550, 4661: 650, 4662: 900, 4666: 900, 760: 1000, 761: 700 };
+const VISIBLE_RANGE_OVERRIDE_M = { 7: 400, 244: 550, 245: 550, 381: 650, 635: 1000, 641: 700, 642: 700, 542: 1100, 663: 1550, 5250: 1550, 5251: 700, 5252: 700, 5253: 700, 5254: 700, 4661: 650, 4662: 900, 4666: 900, 760: 1000, 761: 700 };
 const NAMSAN_PLACE_ID = 663; // N서울타워 — 1500 밖은 먼 실루엣(updateLandmarkSilhouettes)이 이어받는다
+const LOTTETOWER_PLACE_ID = 5250; // 롯데월드타워 — 위와 같다
+const FAR_PLACE_IDS = new Set([NAMSAN_PLACE_ID, LOTTETOWER_PLACE_ID]);
 function visibleRangeFor(id) {
   if (VISIBLE_RANGE_OVERRIDE_M[id] != null) return Math.max(visibleRangeM, VISIBLE_RANGE_OVERRIDE_M[id]) * WORLD_SCALE;
   const pl = PLACES.find((p) => p.id === id);
@@ -9027,7 +9029,7 @@ function entryDistance(entry, x, z) {
 }
 // 테두리 기준으로 잴 때는 건물마다 늘려 둔 범위(VISIBLE_RANGE_OVERRIDE_M)가 필요 없다 — 모두 같은 보기 거리
 function entryVisibleRange(entry) {
-  if (entry.place.id === NAMSAN_PLACE_ID) return visibleRangeFor(NAMSAN_PLACE_ID);
+  if (FAR_PLACE_IDS.has(entry.place.id)) return visibleRangeFor(entry.place.id);
   return entryFootprint(entry) ? visibleRangeM * WORLD_SCALE : visibleRangeFor(entry.place.id);
 }
 // ══ 성능: 씬 순회 비용 줄이기 ═══════════════════════════════════════════════
@@ -14603,7 +14605,7 @@ function onPlaceModelReady(entry, gltf) {
       if (curDist > entryVisibleRange(entry) * 1.3) return;
       const model = gltf.scene;
       shareModelTextures(model, entry.place);
-      if (entry.place.id === NAMSAN_PLACE_ID) thinFogForLandmark(model);
+      if (FAR_PLACE_IDS.has(entry.place.id)) thinFogForLandmark(model);
       const doorPivots = tagPlaceDoorPivots(model); // 움직이는 문짝(…Pivot/…Hinge)은 합치기·지형 맞추기·충돌에서 뺀다
       const barrierArms = tagBarrierArms(model);    // 주차 차단기 팔(Boom_Arm_*/Barrier_Arm_*)도 마찬가지
       const modelScale = WORLD_SCALE * placeScaleRatio(entry.place);
@@ -14654,7 +14656,7 @@ function onPlaceModelReady(entry, gltf) {
       } else if (isCommBase) {
         conformParkHillsCommunityModel(entry, model);
       } else {
-        if (!isParkHillsBldg && !/place_(옥수|남산공원|용산역|용산선|청량리역|반얀트리|그랜드하얏트|신라호텔|국립극장|옥수동_|한남더힐|더줌아트센터|말레이시아대사관|리플레이스한남|독서당로상가|서울독일학교|코트빌라|독서당로35길|어린이대공원|국립중앙박물관|국립한글박물관|효창공원|효창운동장|백범김구기념관|신당파인힐|신라파인힐|신당KCC|난계로415번지|벽산평창|그랜드워커힐|비스타워커힐|워커힐|더글라스하우스|애스톤하우스|평창힐스|평창7교|평창문화로|서울숲(?!푸)|갤러리아포레|트리마제|아크로서울|디타워서울|언더스탠드|성수|성동구민|국민은행서울숲|뚝|무지개터널|응봉교교차로|강변북로|SK주유소|크래스빌|형우럭스빌|종로써밋39|강동역앞|강동팰리스|힐탑프라자|경복궁|광화문광장블록)/.test(entry.place.model)) { // 옥수역·반얀트리·하얏트는 층마다 높이가 이미 맞춰져 있다
+        if (!isParkHillsBldg && !/place_(옥수|남산공원|용산역|용산선|청량리역|반얀트리|그랜드하얏트|신라호텔|국립극장|옥수동_|한남더힐|더줌아트센터|말레이시아대사관|리플레이스한남|독서당로상가|서울독일학교|코트빌라|독서당로35길|어린이대공원|국립중앙박물관|국립한글박물관|효창공원|효창운동장|백범김구기념관|신당파인힐|신라파인힐|신당KCC|난계로415번지|벽산평창|그랜드워커힐|비스타워커힐|워커힐|더글라스하우스|애스톤하우스|평창힐스|평창7교|평창문화로|서울숲(?!푸)|갤러리아포레|트리마제|아크로서울|디타워서울|언더스탠드|성수|성동구민|국민은행서울숲|뚝|무지개터널|응봉교교차로|강변북로|SK주유소|크래스빌|형우럭스빌|종로써밋39|롯데월드타워|롯데월드몰|강동역앞|강동팰리스|힐탑프라자|경복궁|광화문광장블록)/.test(entry.place.model)) { // 옥수역·반얀트리·하얏트는 층마다 높이가 이미 맞춰져 있다
           conformModelToSlopedShapes(model, entry.group.position.y + model.position.y, entry.groundY);
         }
         if (entry.place.id === 201) {
@@ -20262,7 +20264,7 @@ function polyDirSmoothAt(pts, cum, s) {
 
 // 단지 안 차 길(town_lanes.js) — 입구에서 끝나는 길은 입구 토막(townGate)을 타고 바깥 큰길 마디까지 잇는다
 const TOWN_SPEED_FACTOR = 0.5;
-const QUIET_TOWNS = new Set(["eungbong", "shilla", "theater", "pyeongchang", "oksudong", "thehill", "gangdong", "museum", "hyochang", "namsan_park"]); // 막다른 길·주차장이라 차가 몰리지 않게 덜 들여보내는 곳
+const QUIET_TOWNS = new Set(["eungbong", "shilla", "theater", "pyeongchang", "oksudong", "thehill", "gangdong", "lottetower", "museum", "hyochang", "namsan_park"]); // 막다른 길·주차장이라 차가 몰리지 않게 덜 들여보내는 곳
 function townRoadSegs() {
   if (!TOWN_BOXES.length) return [];
   const gates = ROAD_SEGMENTS.filter((s) => s.townGate);
@@ -28509,7 +28511,7 @@ const LANDMARK_SILHOUETTES = [
   { name: "인왕산", x: -9182, z: -5167, h: 300, w: 1700, kind: "rocky", seed: 7 },
   { name: "북악산", x: -6952, z: -6748, h: 300, w: 1900, kind: "mountain", seed: 11 },
   { name: "남산", x: -4956, z: 600, h: 230, w: 2200, kind: "namsan", seed: 5 },
-  { name: "롯데월드타워", x: 10780, z: 7300, h: 555, w: 80, kind: "lotte" },
+  { name: "롯데월드타워", x: 10799, z: 7288, h: 555, w: 80, kind: "lotte" },
   { name: "아차산", x: 10890, z: -2683, h: 260, w: 2600, kind: "mountain", seed: 13, far: 1 },
 ];
 let landmarkSil = [];
