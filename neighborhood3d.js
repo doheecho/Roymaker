@@ -10,7 +10,7 @@ import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
 import { TOWN_LANES } from "./town_lanes.js?v=20270403a"; // 아파트 단지·호텔·공원·남산 안 차 길
-import * as MAP_DATA from "./map_data.js?v=20270404a";
+import * as MAP_DATA from "./map_data.js?v=20270406a";
 import { RIVERS, RIVER_BANK_ABOVE, RIVER_BED_BELOW } from "./river_data.js?v=20270333a";
 import { CG_PIECES, CG_PATHS } from "./cheonggye_data.js?v=20270303d"; // 청계천 산책로·축대 위 보도·화단·길가 땅
 import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D, isElevatedRoad, roadOneway, hasBusway, BIG_ROAD_WIDTH } from "./road_markings.js?v=20270403a";
@@ -34,7 +34,7 @@ import { buildMetroStation, buildMetroViaduct, metroConcrete, metroTunnelDepth, 
 import { createMonorail } from "./monorail3d.js?v=20270135a"; // 🚝 대현산배수지공원 모노레일
 import { createRailCrossingSystem } from "./rail_crossings.js?v=20270403a";
 import { placeWalks } from "./glb_walks.js?v=20270403b";
-import { TOWN_HOLES, TOWN_BOXES, HANJIN_EDGE, hanjinWeight, hanjinGroundY, hanjinOuterY, hanjinInside, hanjinOutline, townEdgeHit, townFloorY, underHill, geumbukRegion } from "./hanjin_ground.js?v=20270403b"; // 행당한진타운·행당대림아파트 둘레 땅 높이
+import { TOWN_HOLES, TOWN_BOXES, HANJIN_EDGE, hanjinWeight, hanjinGroundY, hanjinOuterY, hanjinInside, hanjinOutline, townEdgeHit, townFloorY, underHill, geumbukRegion } from "./hanjin_ground.js?v=20270406a"; // 행당한진타운·행당대림아파트 둘레 땅 높이
 
 let bgHouseSystem = null;
 let cityFill = null; // 캐릭터 주변을 실제 성동구처럼 자동으로 채우는 시스템(city_fill.js)
@@ -4319,6 +4319,7 @@ function buildGlbTerrain(scene) {
 const wallGroundY = (x, z) => townFloorAt(x, z) ?? getTerrainY(x, z);
 const FENCE_CHUNK = 40; // 월드 단위(약 270m) 칸 — 잘게 나누면 그리기 명령이 늘어나서 크게 나눈다
 const FENCE_VIEW_RANGE = 35; // 월드 단위(약 230m) — 칸 가장자리 기준
+const FORTRESS_GATE_W = 2.6, FORTRESS_GATE_H = 2.9; // 성곽 암문 통로 너비·높이(raw)
 const FORTRESS_VIEW_RANGE = 135; // 한양도성 성곽은 능선 멀리서도 보이도록 900m까지 유지
 const fenceChunks = []; // { mesh, x, z, r, viewRange }
 const fenceMats = new Map(); // "종류:재질" → 재질(칸끼리 같이 쓴다)
@@ -4581,6 +4582,28 @@ function buildFences() {
         const wz = (f.a[1] + uz * cx + ux * offZ) * W;
         pushRawBox(typeKey, matName, wx, yCenter, wz, yaw, slope, lenRaw * W, hWorld, depthRaw * W);
       };
+      // ── 암문(gate: true): 성곽과 같은 돌로 쌓고 가운데에 네모난 통로를 낸 토막. 위에는 여장이 그대로 지나간다 ──
+      if (f.gate) {
+        const g0 = Math.max(trailY[0], trailY[n]), low = Math.min(baseY[0], baseY[n]), mid = L / 2;
+        const doorTop = g0 + FORTRESS_GATE_H * W, top = doorTop + 0.55 * W, jamb = (L - FORTRESS_GATE_W) / 2;
+        for (const s of [-1, 1]) {
+          putFortBox("body", mid + s * (FORTRESS_GATE_W + jamb) / 2, 0, (low + top) / 2, jamb + 0.06, top - low, 1.28);
+          putFortBox("cap", mid + s * (FORTRESS_GATE_W / 2 + 0.16), 0, (g0 - 0.3 * W + doorTop) / 2, 0.32, doorTop - g0 + 0.3 * W, 1.42); // 문설주
+        }
+        putFortBox("body", mid, 0, (doorTop + top) / 2, FORTRESS_GATE_W + 0.1, top - doorTop, 1.26);
+        putFortBox("cap", mid, 0, doorTop + 0.14 * W, FORTRESS_GATE_W + 1.1, 0.34 * W, 1.46); // 인방석
+        putFortBox("cap", mid, -innerSide * 0.08, top + 0.08 * W, L + 0.05, 0.16 * W, 1.44);
+        const m = Math.max(1, Math.round(L / 3.2)), mw = L / m;
+        for (let k = 0; k < m; k++) {
+          const c = (k + 0.5) * mw, len = mw - 0.24, off = -innerSide * 0.24, b0 = top + 0.14 * W;
+          for (const [u, w] of [[-0.395, 0.21], [-0.145, 0.15], [0.145, 0.15], [0.395, 0.21]]) putFortBox("parapet", c + u * len, off, b0 + 0.46 * W, len * w, 0.92 * W, 0.68);
+          for (const u of [-0.255, 0.255]) putFortBox("parapet", c + u * len, off, b0 + 0.29 * W, len * 0.095, 0.58 * W, 0.68);
+          putFortBox("parapet", c, off, b0 + 1.03 * W, len, 0.22 * W, 0.68);
+          putFortBox("cap", c, off, b0 + 1.19 * W, len + 0.08, 0.11 * W, 0.84);
+          putFortBox("cap", c, off, b0 + 1.28 * W, len + 0.04, 0.08 * W, 0.46);
+        }
+        return;
+      }
       for (let k = 0; k < n; k++) {
         const cx = (k + 0.5) * bay;
         const slopeWall = (crestY[k + 1] - crestY[k]) / (bay * W);
@@ -5621,6 +5644,7 @@ function buildContactShadows() {
   PLACES.forEach((place) => {
     if (place.type === "버스정류장") return;
     if (!place.model && place.noBox) return; // 이름표만 있는 가게·동(건물은 블록 GLB가 그린다)
+    if (!place.model && place.type === "공원") return; // 공원 이름표만 있는 자리: 건물이 없으니 그림자도 없다
     if (place.terrain === "baked" && place.noBox && place.noLabel) return; // 블록 통째 모델: 원점에 건물이 없다(길 한가운데 검은 얼룩이 겹치던 것)
     const style = TYPE_STYLE[place.type] || TYPE_STYLE["기타"];
     const fo = BUILDING_FOOTPRINT_OVERRIDE[place.id];
@@ -17313,7 +17337,12 @@ function spawnErrandMom() {
 // (JUMP_VEL이 애초에 울타리 높이를 넘도록 맞춰져 있다 — JUMP_VEL 주석 참고).
 const FENCE_COLLIDE_R = 0.3 * WORLD_SCALE; // 일반 울타리 선에서 이 거리 안쪽이면 못 지나간다
 const FORTRESS_COLLIDE_R = 0.78 * WORLD_SCALE; // 한양도성 성곽 체성 반두께
-const FENCE_COLLIDERS = FENCES.filter((f) => f.a && f.b).map((f) => {
+const FENCE_COLLIDERS = FENCES.filter((f) => f.a && f.b).flatMap((f) => {
+  // 암문 토막은 가운데 통로를 비우고 양옆 벽만 막는다
+  if (!f.gate || !FENCE_TYPES[f.type]?.isFortress) return [f];
+  const L = Math.hypot(f.b[0] - f.a[0], f.b[1] - f.a[1]), t = (L / 2 - FORTRESS_GATE_W / 2 - 0.5) / L, at = (u) => [f.a[0] + (f.b[0] - f.a[0]) * u, f.a[1] + (f.b[1] - f.a[1]) * u];
+  return [{ type: f.type, a: f.a, b: at(t) }, { type: f.type, a: at(1 - t), b: f.b }];
+}).map((f) => {
   const T = FENCE_TYPES[f.type];
   const fortress = !!T?.isFortress;
   const hanyang = T?.fortressStyle === "hanyang"; // 한양도성 성곽은 점프로 넘을 수 있다(경복궁 궁장은 못 넘는다)

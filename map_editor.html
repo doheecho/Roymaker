@@ -886,6 +886,7 @@
       if (/\bdiagonal:\s*true/.test(line)) p.diagonal = true;
       if (/\bchurch:\s*true/.test(line)) p.church = true;
       if (/\bnoLabel:\s*true/.test(line)) p.noLabel = true;
+      if (/\bnoBox:\s*true/.test(line)) p.noBox = true; // 바닥·블록 모델: 멀리서 회색 상자를 세우지 않는다
       places.push(p);
     }
     return places;
@@ -1055,6 +1056,8 @@
       if (!a || !b) continue;
       const f = { a: [parseFloat(a[1]), parseFloat(a[2])], b: [parseFloat(b[1]), parseFloat(b[2])], type: grab(line, /type:\s*"([^"]+)"/, String) || "parkhills_glass" };
       if (/\bbase:\s*false/.test(line)) f.base = false;
+      if (f.type === "hanyang_wall") f.innerSide = /\binnerSide:\s*-1/.test(line) ? -1 : 1; // 성 안쪽 방향(안 읽으면 저장할 때 뒤집힌다)
+      if (/\bgate:\s*true/.test(line)) f.gate = true; // 성곽 암문(통로가 뚫린 토막)
       out.push(f);
     }
     return out;
@@ -8807,6 +8810,7 @@
     if (p.diagonal) parts.push("diagonal: true");
     if (p.church) parts.push("church: true");
     if (p.noLabel) parts.push("noLabel: true");
+    if (p.noBox) parts.push("noBox: true");
     if (p.model) parts.push(`model: ${JSON.stringify(p.model)}`);
     if (p.rotationDeg != null) parts.push(`rotationDeg: ${fmtNum(p.rotationDeg)}`);
     if (p.ver) parts.push(`ver: "${p.ver}"`);
@@ -8891,7 +8895,7 @@
   }
   function serializeFence(f) {
     const innerPart = f.type === "hanyang_wall" ? `, innerSide: ${f.innerSide === -1 ? -1 : 1}` : "";
-    return `  { a: [${fmtNum(f.a[0])}, ${fmtNum(f.a[1])}], b: [${fmtNum(f.b[0])}, ${fmtNum(f.b[1])}], type: ${JSON.stringify(f.type || "parkhills_glass")}${f.base === false ? ", base: false" : ""}${innerPart} },`;
+    return `  { a: [${fmtNum(f.a[0])}, ${fmtNum(f.a[1])}], b: [${fmtNum(f.b[0])}, ${fmtNum(f.b[1])}], type: ${JSON.stringify(f.type || "parkhills_glass")}${f.base === false ? ", base: false" : ""}${innerPart}${f.gate ? ", gate: true" : ""} },`;
   }
   function serializeTerrainZone(z) {
     return `  { name: ${JSON.stringify(z.name || "")}, poly: [${z.poly.map(([x, zz]) => `[${fmtNum(x)}, ${fmtNum(zz)}]`).join(", ")}] },`;
