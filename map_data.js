@@ -15135,9 +15135,9 @@ export const ROAD_SEGMENTS = [
   { a: [-6709.4, -440], b: [-6571, -506.3], width: 20, curve: [-6619.7, -484.9], sidewalk: 4.5, oneway: 1, lanes: 3, crosswalkB: false, signalB: false }, // [서울역앞] 퇴계로 동행 3
   { a: [-6571, -506.3], b: [-6452.3, -583.9], width: 20, curve: [-6522.6, -527.6], sidewalk: 4.5, oneway: 1, lanes: 3, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [서울역앞] 퇴계로 동행 3
   { a: [-6688.4, -1060.9], b: [-6635.5, -1055.5], width: 32, sidewalk: 9, lanes: 6 }, // [서울역앞] 남대문로 1
-  { a: [-6635.5, -1055.5], b: [-6450.9, -1110.3], curve: [-6530, -1081], width: 32, sidewalk: 9, lanes: 6 }, // [서울역앞] 남대문로 2
+  { a: [-6635.5, -1055.5], b: [-6450.9, -1110.3], width: 32, curve: [-6530, -1081], sidewalk: 9, lanes: 6 }, // [서울역앞] 남대문로 2
   { a: [-6635.5, -1055.5], b: [-6661.5, -897.5], width: 32, sidewalk: 6, lanes: 6, crosswalkB: false, signalB: false }, // [서울역앞] 소월로 1
-  { a: [-6661.5, -897.5], b: [-6656.4, -787.4], curve: [-6663, -840], width: 32, sidewalk: 6, lanes: 6, crosswalkA: false, signalA: false }, // [서울역앞] 소월로 1
+  { a: [-6661.5, -897.5], b: [-6656.4, -787.4], width: 32, curve: [-6663, -840], sidewalk: 6, lanes: 6, crosswalkA: false, signalA: false }, // [서울역앞] 소월로 1
   { a: [-6656.4, -787.4], b: [-6610.3, -650.7], width: 30, curve: [-6644, -738.6], sidewalk: 5, lanes: 4 }, // [서울역앞] 소월로 2
   { a: [-6610.3, -650.7], b: [-6585.6, -519], width: 27, curve: [-6582.8, -562.9], sidewalk: 4, bridge: true, deckA: -19.5, deckB: -10, lanes: 4, crosswalkB: false, signalB: false }, // [서울역앞] 남산육교
   { a: [-6585.6, -519], b: [-6572.8, -406.8], width: 27, curve: [-6588.5, -475.1], sidewalk: 4, bridge: true, deckA: -10, deckB: -17.4, lanes: 4, crosswalkA: false, signalA: false }, // [서울역앞] 남산육교

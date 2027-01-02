@@ -82,7 +82,7 @@ for l in S:
             A, B = knot(a), knot(b)
             if max(abs(A[0] - a[0]), abs(A[1] - a[1]), abs(B[0] - b[0]), abs(B[1] - b[1])) > .05:
                 n['ROAD'] = n.get('ROAD', 0) + 1; fx, v = curve_fix(a, b)
-                if fx: l = re.sub(r', curve: \[[^\]]*\]', '', l); l = re.sub(r'(\bb: \[[^\]]*\])', rf'\1, curve: [{v[0]}, {v[1]}]', l, count=1) if v else l
+                if fx: l = re.sub(r', curve: \[[^\]]*\]', '', l); l = re.sub(r'(\bwidth: [\d.]+)', rf'\1, curve: [{v[0]}, {v[1]}]', l, count=1) if v else l      # 맵 에디터는 a, b, width 순서만 읽는다
                 elif c: l = put(l, 'curve', ctrl(a, b, c, t))
                 l = put(put(l, 'a', A), 'b', B)
                 for k in ('nodeA', 'nodeB'):
