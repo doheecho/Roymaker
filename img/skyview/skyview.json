@@ -2601,7 +2601,7 @@
  },
  "models/place_금북초간판.glb": {
   "file": "img/skyview/place_금북초간판.webp",
-  "hash": "69dde65307",
+  "hash": "bfca8a4e11",
   "minX": -123.582,
   "minZ": -134.295,
   "width": 152.455,
@@ -2609,7 +2609,7 @@
  },
  "models/place_금북초골목.glb": {
   "file": "img/skyview/place_금북초골목.webp",
-  "hash": "897667e958",
+  "hash": "fa489590f2",
   "minX": -99.361,
   "minZ": -118.25,
   "width": 147.422,
@@ -2617,7 +2617,7 @@
  },
  "models/place_금북초블록.glb": {
   "file": "img/skyview/place_금북초블록.webp",
-  "hash": "657c276079",
+  "hash": "d2f955c2f0",
   "minX": -138.812,
   "minZ": -118.865,
   "width": 250.915,
