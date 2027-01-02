@@ -19,7 +19,7 @@ def inv(x, z):
     return a, b
 if __name__ == '__main__':
     np.stack([D[..., 0], D[..., 1]]).astype('<f4').tofile('/tmp/gate.bin'); f = 'place_힐스테이트서울숲리버단지.glb'; mp = open(ROOT + '/map_data.js', encoding='utf8', newline='').read()
-    subprocess.run(['git', '-C', ROOT, 'checkout', os.environ.get('OLD_REV', '19defe6'), '--', f'models/{f}', 'hillstate_ground_data.js'], check=True)
+    subprocess.run(['git', '-C', ROOT, 'checkout', os.environ.get('OLD_REV', 'c1a388e'), '--', f'models/{f}', 'hillstate_ground_data.js'], check=True)
     json.dump(dict(grid=dict(file='/tmp/gate.bin', x0=X0, z0=Z0, q=Q, nx=len(GX), nz=len(GZ)), jobs=[{'in': f'{ROOT}/models/{f}', 'out': '/tmp/gate.glb', 'x': 290, 'z': 1380, 's': 1.55, 'rot': 0, 'nx': 290, 'nz': 1380}]), open('/tmp/gate.json', 'w')); shutil.copy(ROOT + '/tools/warp_downtown/glb.mjs', ND + '/_g.mjs'); subprocess.run(['node', '_g.mjs', '/tmp/gate.json'], cwd=ND, check=True); os.remove(ND + '/_g.mjs'); shutil.copy('/tmp/gate.glb', f'{ROOT}/models/{f}')
     # 땅 높이 격자
     t = open(ROOT + '/hillstate_ground_data.js', encoding='utf8').read(); m = re.search(r'(export const HILLSTATE_GROUND = )(\{.*?\})(;?\s*\n)', t, re.S); G = json.loads(m[2]); un = lambda s: gzip.decompress(base64.b64decode(s)); pk = lambda b: base64.b64encode(gzip.compress(b, 9, mtime=0)).decode(); tx, tz, s = G['fit']

@@ -5,7 +5,7 @@ from shapely.ops import unary_union
 H = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.abspath(H + '/../..'); sys.path.insert(0, H); from zones import Z, FIX
 FIXTAG = {'서울숲', '갈림목', '월드컵경기장', '워커힐', '서숲푸', '응봉동', '응봉네단지', '한남더힐', '옥수동', '옥수동쪽', '강동역', '삼성본관', '시청', '효창공원', '래미안', '힐스테이트', '어린이대공원', '남산공원', '서울역앞', '불암산', '신당KCC·유보라', '낙산'}
 def ground_edges(nm):
-    s = subprocess.run(['git', '-C', ROOT, 'show', f"{os.environ.get('OLD_REV', '19defe6')}:{nm}_ground_data.js"], capture_output=True, check=True).stdout.decode('utf8'); o = []
+    s = subprocess.run(['git', '-C', ROOT, 'show', f"{os.environ.get('OLD_REV', 'c1a388e')}:{nm}_ground_data.js"], capture_output=True, check=True).stdout.decode('utf8'); o = []
     for m in re.finditer(r'export const (\w+) = (\{.*?\});?\s*(?=\n|$)', s):
         d = json.loads(m[2]); tx, tz, k = d.get('fit', (0, 0, 1))
         if 'fit' not in d and 'edge' in d: o.append(Polygon(d['edge'])); continue

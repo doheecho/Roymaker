@@ -11,6 +11,20 @@ def qb(r, n=None):
 def resample(g, st=8.):
     g = np.array(g, float); d = np.hypot(*np.diff(g, axis=0).T); k = np.r_[True, d > .01]; g = g[k]; s = np.r_[0, np.cumsum(np.hypot(*np.diff(g, axis=0).T))]; n = max(1, round(s[-1] / st)); t = np.linspace(0, s[-1], n + 1); return np.c_[np.interp(t, s, g[:, 0]), np.interp(t, s, g[:, 1])]
 def tang(p): d = np.gradient(p, axis=0); return d / (np.hypot(*d.T)[:, None] + 1e-9)
+# 0) 실제로는 길이 없는 자리에 놓인 옛 간략 도로: 가까이(350 안)에 나란한 진짜 큰길이 있으면 뺀다(우리집에서 먼 곳만)
+def ghosts():
+    import rreg; PW = {'motorway', 'trunk', 'primary', 'secondary'}; big = np.array([w['h'] in PW and w['b'] != 't' for w in O['hw']])[rreg.A[:, 3]]; T0, T1 = cKDTree(rreg.P), cKDTree(rreg.P[big]); U1_ = rreg.U[big]; out = []
+    for i, r in enumerate(R):
+        l = RL[RI[i]]
+        if r['width'] < 16 or '// [' in l or any(r.get(k) is not None for k in ('kind', 'bridge', 'deckA', 'elevA', 'oneway', 'bore', 'tunnel', 'townGate', 'nodeA', 'nodeB')) or math.hypot(*r['a']) < 3000 or math.dist(r['a'], r['b']) < 4: continue
+        p = resample(qb(r)); u = tang(p); m = range(len(p)); ok = [any(abs(rreg.U[j] @ u[q]) > .9 for j in js) for q, js in zip(m, T0.query_ball_point(p, 26))]
+        if np.mean(ok) > .3: continue
+        c = len(p) // 2; js = T1.query_ball_point(p[c], 350)
+        if any(abs(U1_[j] @ u[c]) > .85 for j in js): out.append(i)
+    return out
+GH = ghosts(); print('뺀 옛 간략 도로', len(GH), '토막', round(sum(math.dist(R[i]['a'], R[i]['b']) for i in GH) / 1560, 1), 'km'); json.dump([[R[i]['a'], R[i]['b']] for i in GH], open(W_ + 'gh.json', 'w')); gs = set(GH)
+for i in GH: RL[RI[i]] = None
+RI = [k for i, k in enumerate(RI) if i not in gs]; R = [r for i, r in enumerate(R) if i not in gs]; k_ = np.cumsum([0] + [l is not None for l in RL]); RI = [int(k_[k]) for k in RI]; RL = [l for l in RL if l is not None]
 # 1) 길 조각을 줄로 잇는다
 WS = []
 for w in O['hw']:

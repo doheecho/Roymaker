@@ -3,7 +3,7 @@
 import sys, gzip, base64, subprocess; from solve_field import *; from scipy.ndimage import map_coordinates, distance_transform_edt
 dec = lambda s, nc: ((np.cumsum(np.frombuffer(gzip.decompress(base64.b64decode(s)), '<i2').reshape(-1, nc).astype(np.int32), 1) + 32768) % 65536 - 32768) / 100.
 def enc(A): D = np.round(A * 100).astype(np.int32); D = np.hstack([D[:, :1], np.diff(D, axis=1)]); return base64.b64encode(gzip.compress(D.astype('<i2').tobytes(), 9, mtime=0)).decode()
-REV = os.environ.get('OLD_REV', '19defe6'); old = lambda f: json.loads(re.search(r'= (\{.*\});?', subprocess.run(['git', '-C', ROOT, 'show', f'{REV}:{f}'], capture_output=True, text=True, check=True).stdout)[1])
+REV = os.environ.get('OLD_REV', 'c1a388e'); old = lambda f: json.loads(re.search(r'= (\{.*\});?', subprocess.run(['git', '-C', ROOT, 'show', f'{REV}:{f}'], capture_output=True, text=True, check=True).stdout)[1])
 def sampler(d):
     x0, z0, c, n, m = d['o']; A = dec(d['D'], n); return lambda x, z: map_coordinates(A, [(z - z0) / c, (x - x0) / c], order=1, mode='constant', cval=0)
 GS, DT = sampler(old('geumho_shift_ground_data.js')), sampler(old('downtown_shift_ground_data.js')); B = json.load(open(W_ + 'base.json')); x0, z0, c, n, m = (B[k] for k in ('x0', 'z0', 'c', 'n', 'm')); Y = np.array(B['y'], float).reshape(m, n) / 100
