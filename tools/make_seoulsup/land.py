@@ -8,9 +8,8 @@ def small(k): im, sz = TEX[k]; TEX[k] = (im.resize((512, 512), Image.LANCZOS), s
 for k in ('grass', 'forest', 'path', 'dirt', 'asphalt', 'conc', 'paver', 'paverg', 'granite', 'deck', 'lot', 'grasscrete', 'pconc', 'paverr', 'rubble'): small(k)
 pts = lambda *a: Polygon(a); sub = lambda g, *o: g.difference(unary_union(o)) if o else g
 HOUSES = [Polygon(q).buffer(0) for q in json.load(open(os.path.join(HERE, 'houses_raw.json')))[0]]
-IP1, IP2, ACRO, TRI = piece(2600, 700), piece(2600, 900), piece(2660, 1900), piece(1400, 1900).intersection(box_(2670, 2480, 3060, 3000)).buffer(0)
-TRIN = TRI.intersection(Polygon([(2690, 2490), (3060, 2590), (3060, 2900), (2900, 2890), (2690, 2800)])); EMPTY = Polygon([(2560, 1872), (2590, 1862), (2770, 1925), (2782, 1950), (2760, 2080), (2735, 2150), (2640, 2130), (2484, 2092)])     # 아크로 남쪽 빈터(울타리)
-RIVERG = max(geoms(TRI.difference(TRIN), 1), key=lambda g: g.area)
+IP1, IP2, ACRO, TRIN = piece(2600, 700), piece(2600, 900), piece(2660, 1900), piece(2830, 2735)
+RIVERG = max(geoms(piece(1400, 1900).intersection(box_(2670, 2700, 3060, 3000)).difference(TRIN.buffer(2)), 1), key=lambda g: g.area); TRI = unary_union([TRIN, RIVERG]); EMPTY = Polygon([(2560, 1872), (2590, 1862), (2770, 1925), (2782, 1950), (2760, 2080), (2735, 2150), (2640, 2130), (2484, 2092)])     # 아크로 남쪽 빈터(울타리)
 AXIS = Polygon([(2548, 1640), (2566, 1646), (2482, 1905), (2464, 1899)])        # 은행나무길
 GARD = dict(
     ip1=[pts((2465, 620), (2476, 618), (2488, 700), (2476, 702)), pts((2495, 585), (2590, 575), (2592, 600), (2500, 612)), Point(2548, 722).buffer(15), pts((2640, 625), (2690, 620), (2694, 660), (2660, 660)), pts((2585, 640), (2600, 690), (2590, 740), (2572, 700)), pts((2680, 690), (2698, 690), (2704, 780), (2690, 780))],
