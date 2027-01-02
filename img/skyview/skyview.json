@@ -8121,65 +8121,65 @@
  },
  "models/place_월드컵경기장.glb": {
   "file": "img/skyview/place_월드컵경기장.webp",
-  "hash": "98d7ec44a4",
-  "minX": -142.379,
+  "hash": "d9e1c94d0a",
+  "minX": -142.376,
   "minZ": -150.856,
   "width": 288.776,
   "depth": 301.742
  },
  "models/place_월드컵경기장_나무남.glb": {
   "file": "img/skyview/place_월드컵경기장_나무남.webp",
-  "hash": "7d2321569e",
-  "minX": -316.183,
-  "minZ": 199.586,
-  "width": 472.582,
-  "depth": 657.506
+  "hash": "d6aa10bcea",
+  "minX": -317.146,
+  "minZ": 199.434,
+  "width": 471.342,
+  "depth": 653.412
  },
  "models/place_월드컵경기장_나무북.glb": {
   "file": "img/skyview/place_월드컵경기장_나무북.webp",
-  "hash": "124d9c9b00",
-  "minX": -404.851,
-  "minZ": -514.503,
-  "width": 609.416,
-  "depth": 735.7
+  "hash": "af2e577a71",
+  "minX": -406.13,
+  "minZ": -541.504,
+  "width": 620.908,
+  "depth": 761.753
  },
  "models/place_월드컵경기장_나무서.glb": {
   "file": "img/skyview/place_월드컵경기장_나무서.webp",
-  "hash": "111d8c94df",
-  "minX": -657.837,
-  "minZ": 223.88,
-  "width": 346.301,
-  "depth": 661.59
+  "hash": "3e93697241",
+  "minX": -659.854,
+  "minZ": 218.518,
+  "width": 347.844,
+  "depth": 662.889
  },
  "models/place_월드컵경기장_바닥.glb": {
   "file": "img/skyview/place_월드컵경기장_바닥.webp",
-  "hash": "8781bd7fb1",
-  "minX": -665.843,
-  "minZ": -548.485,
-  "width": 871.426,
-  "depth": 1433.095
+  "hash": "a38855372d",
+  "minX": -665.833,
+  "minZ": -548.549,
+  "width": 880.776,
+  "depth": 1433.127
  },
  "models/place_월드컵경기장_북쪽과다리.glb": {
   "file": "img/skyview/place_월드컵경기장_북쪽과다리.webp",
-  "hash": "e37470d6b5",
+  "hash": "51762264fb",
   "minX": -247.681,
-  "minZ": -523.105,
+  "minZ": -523.137,
   "width": 513.718,
   "depth": 843.025
  },
  "models/place_월드컵경기장_이름판.glb": {
   "file": "img/skyview/place_월드컵경기장_이름판.webp",
-  "hash": "1e76dcd85f",
-  "minX": -509.109,
+  "hash": "fc77432607",
+  "minX": -505.751,
   "minZ": -109.957,
-  "width": 628.973,
-  "depth": 707.25
+  "width": 625.987,
+  "depth": 709.083
  },
  "models/place_월드컵경기장_평화의공원.glb": {
   "file": "img/skyview/place_월드컵경기장_평화의공원.webp",
-  "hash": "0962c25a13",
+  "hash": "51a73bf28f",
   "minX": -586.785,
-  "minZ": 196.721,
+  "minZ": 196.689,
   "width": 737.286,
   "depth": 692.166
  },
