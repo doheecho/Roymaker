@@ -25,7 +25,7 @@ BASE['main'] = BASE['main'] + BASE['main2']; up = [l for l in BASE['main'] if ab
 LV = lambda z: np.interp(z, [-1490, 853], [-41.1, -43.7])      # 물 위 고가는 두 차로를 같은 높이로
 MV = {}; MS = {}
 def split(l):      # 끝 구간의 긴 마디는 70쯤으로 나눠 램프 붙일 자리를 촘촘히 한다
-    (a, b), ya, yb = ab(l), num(l, 'deckA'), num(l, 'deckB'); n = max(1, round(hypot(a[0] - b[0], a[1] - b[1]) / 70)) if (a[1] + b[1]) / 2 > 2700 or (a[1] + b[1]) / 2 < -2850 else 1
+    (a, b), ya, yb = ab(l), num(l, 'deckA'), num(l, 'deckB'); n = max(1, round(hypot(a[0] - b[0], a[1] - b[1]) / 70)) if (zm := (a[1] + b[1]) / 2) > 2440 or zm < -2700 or 1560 < zm < 1960 else 1
     if n == 1 or max(a[1], b[1]) > 3350 or min(a[1], b[1]) < -3530: return [l]
     P = [tuple(round(a[k] + (b[k] - a[k]) * i / n, 1) for k in (0, 1)) for i in range(n + 1)]; rest = re.sub(r'curve: \[[^\]]*\], ', '', l[l.index('width:'):])
     return [f'  {{ a: {pr(p)}, b: {pr(q)}, ' + re.sub(r'deckB: [-\d.]+', f'deckB: {ya + (yb - ya) * (i + 1) / n:.1f}', re.sub(r'deckA: [-\d.]+', f'deckA: {ya + (yb - ya) * i / n:.1f}', rest)) for i, (p, q) in enumerate(zip(P, P[1:]))]
