@@ -14,7 +14,7 @@ def edit(name, fn, add):
     print(name, len(L), '→', len(K_), '+', len(add)); s = s[:i] + nl.join(K_ + add) + s[e:]
 mine = lambda l: None if TAG in l else l
 # ── 도로 ──
-CROSS = {('증산로 북쪽', 1), ('증산로 2', 1), ('증산로 3', 0), ('월드컵로 북서', 1), ('월드컵로 1', 0), ('월드컵로 1', 1), ('농수산시장로', 0), ('월드컵북로 1', 1), ('월드컵북로 2', 0), ('성산로 서', 1), ('성산로 동', 0), ('증산로 4', 0), ('하늘공원로(평화의공원 앞길)', 0)}
+CROSS = {('증산로 북쪽', 1), ('증산로 2', 1), ('증산로 3', 0), ('월드컵로 북서', 1), ('월드컵로 1', 0), ('월드컵로 1', 1), ('농수산시장로', 0), ('월드컵북로 1', 1), ('월드컵북로 2', 0), ('성산로 서', 1), ('성산로 동', 0), ('농수산시장로 2', 1), ('증산로 4', 0), ('하늘공원로(평화의공원 앞길)', 0)}
 rd = []
 for r in R:
     for a, b, sd in r.open: r.cuts += [a, b]
@@ -106,11 +106,11 @@ edit('PLACES', place, add)
 edit('FILL_ZONES', mine, [f'  {{ name: "월드컵경기장 {i + 1}", style: "empty", pts: [' + ', '.join(pr(v) for v in list(Polygon(g.exterior).simplify(1).exterior.coords)[:-1]) + f'] }}, {TAG}' for i, g in enumerate(GS_)])
 PK = [('서울월드컵경기장', [g for g in GS_ if g.centroid.y < D(1300, 850)[1]]), ('평화의공원', [g for g in GS_ if g.centroid.y >= D(1300, 850)[1]])]
 WTR = unary_union([LineString(D_(Q[i][:2], Q[i + 1][:2])).buffer(max(Q[i][3], Q[i + 1][3]) * S + 5) for Q in (SB_, HJ_) for i in range(len(Q) - 1)])      # 물 위에는 잔디를 칠하지 않는다
-low_ = unary_union([RB.buffer(1), SU.buffer(2), WTR] + TMR + [r.buf(1) for r in DECK if r.L[:, 2].min() < -42 and 'tunnel' not in r.ex])
+low_ = unary_union([RB.buffer(1), SU.buffer(.6), WTR] + TMR + [LineString(r.L[max(0, i - 1):i + 2, :2]).buffer(r.w / 2 + 1, cap_style=2) for r in DECK if 'tunnel' not in r.ex for i in range(len(r.L)) if r.L[i, 2] < -41])
 GREEN = [(None, LineString(D_(*[q[:2] for q in SB_])).buffer(24 * S + 15)), (None, LineString(D_(*[q[:2] for q in HJ_])).buffer(26 * S + 15)), ('매봉산', N(C[:2], (1030, 655), (960, 545), (905, 455), (900, 380), (1000, 280), (1130, 270), (1300, 262), (1455, 300), TN[:2], (1400, 385), TS[:2], N1[:2], PN[:2])), (None, N(PS[:2], S1[:2], (945, 1008), (900, 1066), (800, 1100), (560, 1000), (560, 850), (760, 500), (900, 560), (1020, 660), C[:2])), (None, N((560, 1060), (900, 1090), (866, 1222), (955, 1318), (1085, 1368), (1240, 1297), (1440, 1216), (1440, 1290), (1305, 1355), (1130, 1480), (1000, 1420), (800, 1270), (600, 1130)))]
 gp = []; done = Polygon()
 for nm, g in GREEN:
-    for q in geoms(g.difference(low_).difference(done).buffer(-2).buffer(2).simplify(2), 900): gp.append(f'  {{ id: {ID0 + 60 + len(gp)}, {f"name: {chr(34)}{nm}{chr(34)}, " if nm else ""}fine: {14 if nm else 9}, pts: [' + ', '.join(pr(v) for v in list(Polygon(q.exterior).exterior.coords)[:-1]) + f'] }}, {TAG}')
+    for q in geoms(g.difference(low_).difference(done).buffer(-2).buffer(2).simplify(.8), 700): gp.append(f'  {{ id: {ID0 + 60 + len(gp)}, {f"name: {chr(34)}{nm}{chr(34)}, " if nm else ""}fine: {14 if nm else 9}, pts: [' + ', '.join(pr(v) for v in list(Polygon(q.exterior).exterior.coords)[:-1]) + f'] }}, {TAG}')
     done = done.union(g)
 edit('PARKS', mine, gp + [f'  {{ id: {ID0 + 90 + i * 4 + j}, name: "{n}", noPaint: true, pts: [' + ', '.join(pr(v) for v in list(g.simplify(1).exterior.coords)[:-1]) + f'] }}, {TAG}' for i, (n, L) in enumerate(PK) for j, g in enumerate(L)])
 m = re.search(r'export const TREES = (\[.*?\]\]);', s, re.S); T_ = json.loads(m.group(1)); no = unary_union([g.buffer(1) for g in SITE] + [RB]); T2 = [t for t in T_ if not no.contains(Point(t[:2]))]; print('나무', len(T_), len(T2)); s = s[:m.start(1)] + (json.dumps(T2) if len(T_) != len(T2) else m.group(1)) + s[m.end(1):]

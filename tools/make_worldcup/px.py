@@ -1,10 +1,10 @@
 # 사용자가 준 카카오 스카이뷰 그림(2560×1600) px ↔ 게임 raw
-# 그림을 카카오 좌표(EPSG:5181)에 맞춘 뒤(1px = 1.33336m, 겹친 점 854개 차이 1.5px 안) vworld_bg.js와 같은 식으로 raw로 바꿔 일차식으로 푼 것(남는 차이 0.34 raw)
+# 그림을 카카오 좌표에 맞춘 뒤, 브이월드 영상(맵 에디터와 같은 식) 여섯 곳에 직접 겹쳐 잰 값(동 5.8m, 북 0.8m)으로 옮긴 일차식. 남는 차이 1m 안쪽
 import json, os, numpy as np
 from scipy.ndimage import map_coordinates
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, '../../')
 S = 1.56                                     # 실제 1m = 1.56 raw(가로). 땅 높이는 1m ≈ 1 raw
-F_ = np.array([[2.0777613010, .0023248759, -20329.7696083], [-.0023347202, 2.0865590710, -3858.4767756]])
+F_ = np.array([[2.0777613010, .0023248759, -20320.7696], [-.0023347202, 2.0865590710, -3859.7268]])
 _I = np.linalg.inv(F_[:, :2])
 def D(x, y): return float(F_[0] @ (x, y, 1)), float(F_[1] @ (x, y, 1))
 def D_(*q): return [D(*p) for p in q]
