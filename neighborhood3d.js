@@ -2432,7 +2432,7 @@ function makeTerrainRefiner(opts = {}) {
   // 바깥 지형 조각은 40m로 크게 나누는데, 손으로 그린 작은 평지(지하 통로·출구 마당 등)는 삼각형이 통째로 건너뛰어 땅이
   // 통로를 막는다 → 그런 구역 근처만 촘촘하게 나눈다
   const FINE = { big: 4 * W0, small: 0.6 * W0 }, TOWN_FINE = { big: 8 * W0, small: 1.5 * W0 };
-  const fineBoxes = (opts.bigRaw ?? 6) > 10 ? terrainShapes.filter((S) => S.name.includes("지하차도") || (S.walls && /^(뚝섬로|금호로|용비교|옥수동) /.test(S.name)) || /^경복궁 (연못|금천|물길)/.test(S.name) || (!isCoarse(S) && S.flat && !S.meta && Math.max(S.box[2] - S.box[0], S.box[3] - S.box[1]) < 160 * W0)).map((S) => S.box) : [];
+  const fineBoxes = (opts.bigRaw ?? 6) > 10 ? terrainShapes.filter((S) => S.name.includes("지하차도") || S.name.includes("깎은 길") || (S.walls && /^(뚝섬로|금호로|용비교|옥수동) /.test(S.name)) || /^경복궁 (연못|금천|물길)/.test(S.name) || (!isCoarse(S) && S.flat && !S.meta && Math.max(S.box[2] - S.box[0], S.box[3] - S.box[1]) < 160 * W0)).map((S) => S.box) : [];
   // 넓은 구역은 안쪽을 big 크기로만, 경계는 small 크기까지 나눈다(raw m). 자동 하천은 우리집에서 멀수록 거칠게 —
   // 화면엔 2km 안쪽만 그려지니 먼 곳은 불러오는 시간만 잡아먹는다(지도 전체 하천 경계가 수백 km다).
   const coarseLod = (S) => {
