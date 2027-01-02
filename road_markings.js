@@ -275,7 +275,8 @@ export function pointInPoly2D(x, z, pts) {
 // ════════════════════════════════════════════════════════════════════════════
 // ── 이음매 전이 ── 폭·차로 수·보도 폭이 다른 두 길이 그냥 이어지는 곳(끝점 2개)에서 한쪽 길이 이음매까지
 // S자로 모양을 바꿔 상대 길에 꼭 맞춘다. 도로 면·가장자리 선·차선·보도·연석·차량·에디터가 모두 아래 함수로 같은 값을 쓴다.
-//   · 넓은 길이 바뀐다(폭이 같으면 차로가 많은 쪽). 다리·지하차도·터널·고속화도로는 구조물이 있어 그대로 두고 상대 길이 맞춘다.
+//   · 넓은 길이 바뀐다(폭이 같으면 차로가 많은 쪽). 지하차도·터널은 그대로 두고 상대 길이 맞춘다.
+//   · 램프가 옆에 붙은 다리(noWall·nodeA/nodeB)는 가장자리를 물리면 램프가 떨어지므로, 좁은 길이 그 폭까지 벌어진다.
 //   · 사라지는 차로는 바깥쪽부터. 길이는 좁아지는 양에 비례하고, 짧은 토막이면 같은 모양으로 이어진 앞 토막까지 거슬러 간다.
 //   · 도로마다 [{ near: 이음매 쪽 끝("a"|"b"), off: 이음매에서 그 끝까지 거리, len, dh, swR, swL(줄어드는 양), look0, look1, h0, h1 }]
 //     swR·swL은 이음매를 바라보고 선 오른쪽·왼쪽 기준. 거리 s는 모두 a 끝에서 잰 raw.
@@ -329,8 +330,9 @@ export function laneLineAlive(seg, list, L, s, o) {
 export function taperRanges(list, L) {
   return (list || []).filter((T) => T.off < T.len).map((T) => (T.near === "a" ? [0, Math.min(L, T.len - T.off)] : [Math.max(0, L - (T.len - T.off)), L]));
 }
-// 구조물이 있어 폭을 바꾸지 않는 길
-const taperFixed = (sg) => !!sg.bore || !!sg.tunnel || isElevatedRoad(sg) || !!sg.bridgeApproach || sg.deckA != null || sg.deckB != null || roadKind(sg) === "expressway";
+// 굴 모양에 맞춰 놓여 폭을 바꾸지 않는 길. 다리·고가는 상판·난간·거더까지 함께 변한다(neighborhood3d.js buildDeckStructure)
+const taperFixed = (sg) => !!sg.bore || !!sg.tunnel;
+const taperDeck = (sg) => isElevatedRoad(sg) || !!sg.bridgeApproach;
 const taperSkip = (sg) => roadKind(sg) === "palace" || roadKind(sg) === "bike";
 function roadTapers(info, groups, endClear, gaps, inZone) {
   const miters = info.map(() => null), tapers = info.map(() => []), partner = new Map(), key = (i, w) => `${i}:${w}`, opp = (w) => (w === "a" ? "b" : "a");
@@ -350,9 +352,29 @@ function roadTapers(info, groups, endClear, gaps, inZone) {
     }
     return o.R || o.L ? o : null;
   };
-  const active = new Set();
+  // 램프가 본선 옆에 붙은 자리: 그 가장자리는 안쪽으로 물릴 수 없다
+  const holds = (e, r) => {
+    if (r.seg.noWall) return true;
+    for (const f of forks) {
+      const x = f.x - e.x, z = f.z - e.z;
+      if (f.r === r || Math.abs(x) + Math.abs(z) > 150) continue;
+      const lon = -(x * e.dx + z * e.dz), lat = Math.abs(-x * e.dz + z * e.dx);
+      if (lon < 12 && lon > -Math.min(r.L, 90) && lat > r.half * 0.6 && lat < r.half + f.r.half + 3 && Math.abs(f.dx * e.dx + f.dz * e.dz) > 0.7) return true;
+    }
+    return false;
+  };
+  const pairs = [];
   for (const g of groups) {
-    if (g.length !== 2 || g[0].i === g[1].i) continue;
+    if (g.length === 2) { if (g[0].i !== g[1].i) pairs.push(g); continue; }
+    if (g.length < 3) continue;
+    for (const p of g) { // 나란한 길·램프가 가까이 있을 뿐 교차로가 아닌 곳: 꼭 맞닿은 끝이 딱 둘이면 그 둘이 한 길
+      const near = g.filter((o) => Math.hypot(o.x - p.x, o.z - p.z) < 1);
+      if (near.length !== 2 || near[0] !== p || near[0].i === near[1].i || near.some((o) => endClear.get(key(o.i, o.which))?.crossing)) continue;
+      pairs.push(near);
+    }
+  }
+  const active = new Set();
+  for (const g of pairs) {
     const [p, q] = g, P = info[p.i], Q = info[q.i];
     if (taperSkip(P.seg) || taperSkip(Q.seg) || inZone(p) || inZone(q)) continue;
     if (-(p.dx * q.dx + p.dz * q.dz) < TAPER_MAX_ANGLE_COS) continue;
@@ -363,11 +385,11 @@ function roadTapers(info, groups, endClear, gaps, inZone) {
     // 이음매를 바라보고 선 오른쪽·왼쪽 보도 폭. 상대 길은 마주 보므로 왼쪽·오른쪽이 바뀐다
     const sides = (e, sg) => { const t = e.which === "a" ? 0 : 1, f = e.which === "b" ? 1 : -1; return { R: sideWalkAt(sg, f, t), L: sideWalkAt(sg, -f, t) }; };
     const sp = sides(p, P.seg), sq = sides(q, Q.seg), eq = { R: sq.L, L: sq.R };
-    const act = Math.abs(dw) < 0.05 && !dl ? null : fp ? q : fq ? p : Math.abs(dw) >= 0.05 ? (dw > 0 ? p : q) : dl > 0 ? p : q;
+    let act = Math.abs(dw) < 0.05 && !dl ? null : fp ? q : fq ? p : Math.abs(dw) >= 0.05 ? (dw > 0 ? p : q) : dl > 0 ? p : q;
     const mk = (e, o) => ({ e, o, dh: 0, lanes: false, swR: 0, swL: 0 }), tp = mk(p, q), tq = mk(q, p);
     const wide = dw > 0 ? p : q, fk = Math.abs(dw) >= 0.05 ? forksAt(wide, info[wide.i]) : null;
     if (fk) {
-      if (wide === p ? fp : fq) continue;
+      if ((wide === p ? fp : fq) || info[wide.i].seg.noWall) continue;
       const t = wide === p ? tp : tq, sw = wide === p ? sp : sq, W = info[wide.i].half, N = info[(wide === p ? q : p).i].half;
       t.dh = Math.max(0, W - Math.max(N, fk.R?.out ?? 0, fk.L?.out ?? 0));
       if (t.dh < 0.3) t.dh = 0;
@@ -375,17 +397,24 @@ function roadTapers(info, groups, endClear, gaps, inZone) {
       if (t.dh || t.swR || t.swL) { plan.push(t); active.add(key(wide.i, wide.which)); }
       continue;
     }
+    if (act === wide && Math.abs(dw) >= 0.05 && holds(wide, info[wide.i])) { // 넓은 쪽을 못 줄이면 좁은 쪽이 벌어진다
+      const o = wide === p ? q : p;
+      if ((o === p ? fp : fq) || holds(o, info[o.i])) continue;
+      act = o;
+    }
     if (act) { const t = act === p ? tp : tq; t.dh = (act === p ? dw : -dw) / 2; t.lanes = true; }
     for (const [a, b] of [["R", "L"], ["L", "R"]]) {
       const d = sp[a] - eq[a]; // p가 더 넓은 만큼
       if (Math.abs(d) < 0.05) continue;
-      const pCan = !fp && sp[a] > 0.05, qCan = !fq && eq[a] > 0.05;
+      // 보도 없는 다리가 좁아지며 보도 있는 다리로 이어지면, 비켜난 만큼 보도가 생겨난다(바깥 난간은 곧게)
+      const grow = (e, r, own) => act === e && wide === e && Math.abs(dw) >= 0.05 && own <= 0.05 && taperDeck(r.seg) && roadKind(r.seg) !== "expressway";
+      const pCan = !fp && (sp[a] > 0.05 || grow(p, P, sp[a])), qCan = !fq && (eq[a] > 0.05 || grow(q, Q, eq[a]));
       const byP = act === p && pCan ? true : act === q && qCan ? false : d > 0 ? pCan || !qCan : !(qCan || !pCan);
       if (byP ? pCan : qCan) { if (byP) tp["sw" + a] = d; else tq["sw" + b] = -d; }
     }
     for (const t of [tp, tq]) if (t.lanes || t.swR || t.swL) { plan.push(t); active.add(key(t.e.i, t.e.which)); }
   }
-  const same = (a, b) => a.width === b.width && roadLook(a).perDir === roadLook(b).perDir && roadOneway(a) === 0 && roadOneway(b) === 0 && !taperFixed(b) && a.swL == null && b.swL == null && a.swR == null && b.swR == null && (a.sidewalk || 0) === (b.sidewalk || 0);
+  const same = (a, b) => a.width === b.width && roadLook(a).perDir === roadLook(b).perDir && !roadOneway(a) === !roadOneway(b) && !taperFixed(b) && !b.noWall && a.swL == null && b.swL == null && a.swR == null && b.swR == null && (a.sidewalk || 0) === (b.sidewalk || 0);
   for (const t of plan) {
     const { e, o } = t, R = info[e.i], O = info[o.i];
     const want = Math.max(TAPER_MIN_LEN, Math.min(TAPER_MAX_LEN, Math.max(Math.abs(t.dh) * 13, t.lanes && roadLook(R.seg).perDir !== roadLook(O.seg).perDir ? 36 : 0, Math.max(Math.abs(t.swR), Math.abs(t.swL)) * 7)));
@@ -407,14 +436,21 @@ function roadTapers(info, groups, endClear, gaps, inZone) {
     }
     const len = Math.min(want, avail * (shared ? 0.48 : 0.9));
     if (len < 2) continue;
-    const base = { len, dh: t.dh, swR: t.swR, swL: t.swL, lanes: t.lanes, look0: roadLook(R.seg), look1: roadLook(O.seg), h0: R.half, h1: O.half };
+    const base = { len, dh: t.dh, swR: t.swR, swL: t.swL, lanes: t.lanes, look0: roadLook(R.seg), look1: roadLook(O.seg), h0: R.half, h1: O.half, nb: O.seg };
     for (const c of run) if (c.off < len) tapers[c.i].push({ ...base, near: c.near, off: c.off });
   }
+  // 다리 옆에 붙는 램프(nodeA·nodeB)의 시작점을 본선(noWall) 가장자리 선 위에 놓으면, 거기서 뾰족하게 갈라져 나와 제 폭까지 넓어진다
+  for (const f of forks) {
+    if (!isElevatedRoad(f.r.seg)) continue;
+    const on = info.some((m) => m !== f.r && m.seg.noWall && m.seg.width > f.r.seg.width && nearBox(m, f.x, f.z, m.half + 1) && Math.abs(nearestOnPolyline(m.pts, m.cum, [f.x, f.z]).dist - m.half) < 1);
+    if (!on) continue;
+    const i = info.indexOf(f.r), look = roadLook(f.r.seg);
+    tapers[i].push({ near: f.w, off: 0, len: Math.min(60, f.r.L * 0.9), dh: f.r.half - 0.5, swR: 0, swL: 0, lanes: false, look0: look, look1: look, h0: f.r.half, h1: 0.5, nb: f.r.seg });
+  }
   // 살짝 꺾여 이어지는 이음매(35°까지): 두 길의 끝 단면을 꺾인 각의 가운데 방향으로 함께 비스듬히 잘라, 길가 선이 끊기지 않고 꼭 맞게 한다
-  for (const g of groups) {
-    if (g.length !== 2) continue;
+  for (const g of pairs) {
     const [p, q] = g, P = info[p.i], Q = info[q.i], cos = -(p.dx * q.dx + p.dz * q.dz);
-    if (!partner.has(key(p.i, p.which)) || cos < Math.cos((35 * Math.PI) / 180) || Math.hypot(p.x - q.x, p.z - q.z) > 0.15 || isElevatedRoad(P.seg) || isElevatedRoad(Q.seg)) continue;
+    if (!partner.has(key(p.i, p.which)) || cos < Math.cos((35 * Math.PI) / 180) || Math.hypot(p.x - q.x, p.z - q.z) > 0.15) continue;
     const at = (e, r) => roadHalfAt(r.seg, tapers[e.i], r.L, e.which === "a" ? 0 : r.L), h = at(p, P);
     if (Math.abs(h - at(q, Q)) > 0.05) continue;
     const mx = q.dx - p.dx, mz = q.dz - p.dz, ml = Math.hypot(mx, mz), k = ml / 2, reach = h * Math.sqrt(Math.max(0, 1 - k * k)) / k; // p에서 q로 가는 가운데 방향, k = cos(꺾인 각/2)

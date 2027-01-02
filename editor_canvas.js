@@ -726,7 +726,7 @@ export function createEditorCanvas(cfg) {
       }
       if (run.length > 1) lines.push(run);
     }
-    c.taper = { road: band((q) => q.h, (q) => -q.h), walks: [band((q) => q.h, (q) => q.h + q.r), band((q) => -q.h, (q) => -q.h - q.l)], lines };
+    c.taper = { road: band((q) => q.h, (q) => -q.h), walks: [band((q) => q.h, (q) => q.h + q.r), band((q) => -q.h, (q) => -q.h - q.l)], lines, grow: seg.sidewalk ? null : tl.find((T) => T.swR < 0 || T.swL < 0)?.nb || null };
     return c.taper;
   }
 
@@ -1095,6 +1095,10 @@ export function createEditorCanvas(cfg) {
       for (let i = 0; i < visRoads.length; i++) {
         const node = visRoads[i];
         const seg = node.seg, c = node._c;
+        if (!seg.sidewalk && zoom > 0.25) { // 보도 없는 다리 끝에서 이웃 다리의 보도가 생겨나는 구간
+          const g = getRoadTaper(node);
+          if (g?.grow) { ctx.fillStyle = st.SIDEWALK_COLOR[g.grow.swStyle] || st.SIDEWALK_COLOR.gray; for (const w of g.walks) if (tracePoly(ctx, w)) ctx.fill(); }
+        }
         if (seg.sidewalk && c.swPx * zoom >= 0.7) {
           const col = st.SIDEWALK_COLOR[seg.swStyle] || st.SIDEWALK_COLOR.gray;
           const tp = getRoadTaper(node);

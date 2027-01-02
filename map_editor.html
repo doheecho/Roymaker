@@ -1348,7 +1348,7 @@
   function pxToRaw(px, py) { return [(px - ANCHOR.x) * SCALE, (py - ANCHOR.y) * SCALE]; }
 
   // ── 화면 구성 (뷰포트 크기 Canvas 2D + 활성 핸들 전용 경량 SVG) ──
-  const { createEditorCanvas } = await import("./editor_canvas.js?v=20270419a");
+  const { createEditorCanvas } = await import("./editor_canvas.js?v=20270421a");
   const mapCanvas = document.getElementById("mapCanvas");
   const stageWrap = document.getElementById("stageWrap");
   const svg = document.getElementById("overlay");
@@ -1976,7 +1976,7 @@
   }
   let RM = null;
   try {
-    RM = await import("./road_markings.js?v=20270419a");
+    RM = await import("./road_markings.js?v=20270421a");
   } catch (err) {
     console.warn("road_markings.js를 못 불러와서 교차로 표시 없이 그려요", err);
   }
