@@ -4711,6 +4711,326 @@
   "width": 60,
   "depth": 60.833
  },
+ "models/place_서강대_가브리엘관.glb": {
+  "file": "img/skyview/place_서강대_가브리엘관.webp",
+  "hash": "54e7568dbb",
+  "minX": -20.108,
+  "minZ": -24.263,
+  "width": 40.25,
+  "depth": 48.583
+ },
+ "models/place_서강대_간판.glb": {
+  "file": "img/skyview/place_서강대_간판.webp",
+  "hash": "ba42eb625a",
+  "minX": -172.871,
+  "minZ": -115.438,
+  "width": 345.748,
+  "depth": 230.949
+ },
+ "models/place_서강대_게페르트남덕우경제관.glb": {
+  "file": "img/skyview/place_서강대_게페르트남덕우경제관.webp",
+  "hash": "48d98a3d99",
+  "minX": -37.307,
+  "minZ": -18.391,
+  "width": 74.622,
+  "depth": 36.825
+ },
+ "models/place_서강대_곤자가국제학사A동.glb": {
+  "file": "img/skyview/place_서강대_곤자가국제학사A동.webp",
+  "hash": "d5e7b5daa6",
+  "minX": -14.553,
+  "minZ": -11.058,
+  "width": 29.167,
+  "depth": 22.167
+ },
+ "models/place_서강대_곤자가국제학사B동.glb": {
+  "file": "img/skyview/place_서강대_곤자가국제학사B동.webp",
+  "hash": "c07d4b70df",
+  "minX": -15.549,
+  "minZ": -32.511,
+  "width": 31.152,
+  "depth": 65.013
+ },
+ "models/place_서강대_곤자가플라자.glb": {
+  "file": "img/skyview/place_서강대_곤자가플라자.webp",
+  "hash": "2d11b00c54",
+  "minX": -17.113,
+  "minZ": -9.706,
+  "width": 34.25,
+  "depth": 19.417
+ },
+ "models/place_서강대_김대건관.glb": {
+  "file": "img/skyview/place_서강대_김대건관.webp",
+  "hash": "3f74c4713e",
+  "minX": -51.272,
+  "minZ": -27.38,
+  "width": 102.546,
+  "depth": 54.878
+ },
+ "models/place_서강대_나무_동.glb": {
+  "file": "img/skyview/place_서강대_나무_동.webp",
+  "hash": "b14857c973",
+  "minX": -134.755,
+  "minZ": -280.232,
+  "width": 270.019,
+  "depth": 560.471
+ },
+ "models/place_서강대_나무_서.glb": {
+  "file": "img/skyview/place_서강대_나무_서.webp",
+  "hash": "42d6e18548",
+  "minX": -162.52,
+  "minZ": -226.313,
+  "width": 325.324,
+  "depth": 452.625
+ },
+ "models/place_서강대_다산관.glb": {
+  "file": "img/skyview/place_서강대_다산관.webp",
+  "hash": "bdc94eded3",
+  "minX": -42.49,
+  "minZ": -36.343,
+  "width": 84.984,
+  "depth": 72.701
+ },
+ "models/place_서강대_땅_동쪽.glb": {
+  "file": "img/skyview/place_서강대_땅_동쪽.webp",
+  "hash": "822f61ea79",
+  "minX": -136.76,
+  "minZ": -111.176,
+  "width": 273.51,
+  "depth": 222.583
+ },
+ "models/place_서강대_땅_북동쪽.glb": {
+  "file": "img/skyview/place_서강대_땅_북동쪽.webp",
+  "hash": "c03469e240",
+  "minX": -127.696,
+  "minZ": -170.675,
+  "width": 255.565,
+  "depth": 341.346
+ },
+ "models/place_서강대_땅_북서쪽.glb": {
+  "file": "img/skyview/place_서강대_땅_북서쪽.webp",
+  "hash": "482d8c448d",
+  "minX": -162.744,
+  "minZ": -92.981,
+  "width": 325.494,
+  "depth": 186.057
+ },
+ "models/place_서강대_땅_서쪽.glb": {
+  "file": "img/skyview/place_서강대_땅_서쪽.webp",
+  "hash": "0b35cf3aeb",
+  "minX": -162.412,
+  "minZ": -136.511,
+  "width": 324.815,
+  "depth": 273.217
+ },
+ "models/place_서강대_떼이야르관.glb": {
+  "file": "img/skyview/place_서강대_떼이야르관.webp",
+  "hash": "7926133102",
+  "minX": -20.697,
+  "minZ": -33.484,
+  "width": 41.416,
+  "depth": 66.963
+ },
+ "models/place_서강대_로욜라도서관1관.glb": {
+  "file": "img/skyview/place_서강대_로욜라도서관1관.webp",
+  "hash": "69f6f38dfd",
+  "minX": -46.953,
+  "minZ": -23.361,
+  "width": 93.899,
+  "depth": 46.827
+ },
+ "models/place_서강대_로욜라도서관2관.glb": {
+  "file": "img/skyview/place_서강대_로욜라도서관2관.webp",
+  "hash": "916987c2cf",
+  "minX": -26.132,
+  "minZ": -25.711,
+  "width": 52.333,
+  "depth": 51.5
+ },
+ "models/place_서강대_로욜라도서관3관.glb": {
+  "file": "img/skyview/place_서강대_로욜라도서관3관.webp",
+  "hash": "5058a2831b",
+  "minX": -25.632,
+  "minZ": -21.648,
+  "width": 51.333,
+  "depth": 43.333
+ },
+ "models/place_서강대_리치과학관.glb": {
+  "file": "img/skyview/place_서강대_리치과학관.webp",
+  "hash": "497ea4314f",
+  "minX": -37.298,
+  "minZ": -20.034,
+  "width": 74.602,
+  "depth": 40.118
+ },
+ "models/place_서강대_리치별관.glb": {
+  "file": "img/skyview/place_서강대_리치별관.webp",
+  "hash": "9990298474",
+  "minX": -23.523,
+  "minZ": -14.689,
+  "width": 47.083,
+  "depth": 29.417
+ },
+ "models/place_서강대_마태오관.glb": {
+  "file": "img/skyview/place_서강대_마태오관.webp",
+  "hash": "0930e75eb9",
+  "minX": -30.318,
+  "minZ": -20.591,
+  "width": 60.667,
+  "depth": 41.25
+ },
+ "models/place_서강대_메리홀.glb": {
+  "file": "img/skyview/place_서강대_메리홀.webp",
+  "hash": "3b99813936",
+  "minX": -18.791,
+  "minZ": -30.277,
+  "width": 37.667,
+  "depth": 60.583
+ },
+ "models/place_서강대_바오로경영관.glb": {
+  "file": "img/skyview/place_서강대_바오로경영관.webp",
+  "hash": "b6f6c5f7d0",
+  "minX": -18.266,
+  "minZ": -11.905,
+  "width": 36.583,
+  "depth": 23.833
+ },
+ "models/place_서강대_베르크만스우정원.glb": {
+  "file": "img/skyview/place_서강대_베르크만스우정원.webp",
+  "hash": "d1c6744ea1",
+  "minX": -17.911,
+  "minZ": -25.301,
+  "width": 35.833,
+  "depth": 50.667
+ },
+ "models/place_서강대_본관.glb": {
+  "file": "img/skyview/place_서강대_본관.webp",
+  "hash": "1d05407237",
+  "minX": -20.788,
+  "minZ": -38.211,
+  "width": 41.596,
+  "depth": 76.426
+ },
+ "models/place_서강대_성이냐시오관.glb": {
+  "file": "img/skyview/place_서강대_성이냐시오관.webp",
+  "hash": "22e0507410",
+  "minX": -30.789,
+  "minZ": -36.988,
+  "width": 61.641,
+  "depth": 73.97
+ },
+ "models/place_서강대_시설.glb": {
+  "file": "img/skyview/place_서강대_시설.webp",
+  "hash": "a4736f9ba4",
+  "minX": -299.354,
+  "minZ": -169.674,
+  "width": 598.713,
+  "depth": 339.894
+ },
+ "models/place_서강대_아담샬관.glb": {
+  "file": "img/skyview/place_서강대_아담샬관.webp",
+  "hash": "9ccde6c39d",
+  "minX": -32.963,
+  "minZ": -15.153,
+  "width": 65.922,
+  "depth": 30.386
+ },
+ "models/place_서강대_아루페관.glb": {
+  "file": "img/skyview/place_서강대_아루페관.webp",
+  "hash": "3281625a06",
+  "minX": -16.48,
+  "minZ": -30.934,
+  "width": 33,
+  "depth": 61.917
+ },
+ "models/place_서강대_엠마오관.glb": {
+  "file": "img/skyview/place_서강대_엠마오관.webp",
+  "hash": "96d47e34cc",
+  "minX": -23.948,
+  "minZ": -14.989,
+  "width": 47.917,
+  "depth": 30
+ },
+ "models/place_서강대_예수회공동체.glb": {
+  "file": "img/skyview/place_서강대_예수회공동체.webp",
+  "hash": "43c8b92691",
+  "minX": -22.931,
+  "minZ": -12.525,
+  "width": 45.917,
+  "depth": 25.083
+ },
+ "models/place_서강대_예수회센터.glb": {
+  "file": "img/skyview/place_서강대_예수회센터.webp",
+  "hash": "0a4fbf6f18",
+  "minX": -16.544,
+  "minZ": -16.808,
+  "width": 33.167,
+  "depth": 33.667
+ },
+ "models/place_서강대_운동장.glb": {
+  "file": "img/skyview/place_서강대_운동장.webp",
+  "hash": "fd36591d3b",
+  "minX": -273.409,
+  "minZ": -109.181,
+  "width": 546.825,
+  "depth": 218.588
+ },
+ "models/place_서강대_정문.glb": {
+  "file": "img/skyview/place_서강대_정문.webp",
+  "hash": "72dc86d38e",
+  "minX": -6.588,
+  "minZ": -10.815,
+  "width": 13.25,
+  "depth": 21.667
+ },
+ "models/place_서강대_정하상관.glb": {
+  "file": "img/skyview/place_서강대_정하상관.webp",
+  "hash": "8053481870",
+  "minX": -21.462,
+  "minZ": -21.325,
+  "width": 43,
+  "depth": 42.667
+ },
+ "models/place_서강대_체육관.glb": {
+  "file": "img/skyview/place_서강대_체육관.webp",
+  "hash": "1a6f594cc3",
+  "minX": -28.729,
+  "minZ": -30.719,
+  "width": 57.5,
+  "depth": 61.5
+ },
+ "models/place_서강대_최양업관.glb": {
+  "file": "img/skyview/place_서강대_최양업관.webp",
+  "hash": "5bc8e8ff1d",
+  "minX": -17.437,
+  "minZ": -10.404,
+  "width": 34.917,
+  "depth": 20.833
+ },
+ "models/place_서강대_토마스모어관.glb": {
+  "file": "img/skyview/place_서강대_토마스모어관.webp",
+  "hash": "cb9bae635a",
+  "minX": -11.651,
+  "minZ": -11.577,
+  "width": 23.333,
+  "depth": 23.167
+ },
+ "models/place_서강대_포스코프란치스코관.glb": {
+  "file": "img/skyview/place_서강대_포스코프란치스코관.webp",
+  "hash": "5e874c56df",
+  "minX": -13.65,
+  "minZ": -19.82,
+  "width": 27.333,
+  "depth": 39.667
+ },
+ "models/place_서강대_하비에르관.glb": {
+  "file": "img/skyview/place_서강대_하비에르관.webp",
+  "hash": "56f14f715c",
+  "minX": -47.017,
+  "minZ": -20.869,
+  "width": 94.042,
+  "depth": 41.755
+ },
  "models/place_서빙고역.glb": {
   "file": "img/skyview/place_서빙고역.webp",
   "hash": "b53ce8af1d",
