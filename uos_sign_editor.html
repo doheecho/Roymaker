@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>서울시립대 간판·그림 바꾸기</title>
+<!-- tools/make_uos/signs.py가 만든 파일 — 고칠 때는 tools/make_uos/editor.html을 고친다 -->
+<style>
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 "Pretendard","Noto Sans KR",system-ui,sans-serif;color:#20303f;background:#eef1f4}
+header{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 16px;background:#27457e;color:#fff}h1{font-size:18px;margin:0 auto 0 0}
+button,.file{font:inherit;font-weight:600;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid #c8d0d8;background:#fff;color:#20303f;cursor:pointer;display:inline-flex;align-items:center;position:relative}
+.main{background:#c8451a;border-color:#c8451a;color:#fff}.file input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}:focus-visible,.file:focus-within{outline:3px solid #ffb020;outline-offset:2px}
+main{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:14px;padding:16px;max-width:1300px;margin:auto}section{background:#fff;border-radius:10px;padding:14px}h2{font-size:16px;margin:0 0 8px}
+canvas{width:100%;height:170px;object-fit:contain;background:#a2604c;border-radius:6px;display:block}label{display:grid;grid-template-columns:64px 1fr;align-items:center;gap:8px;margin-top:8px}input[type=text]{font:inherit;padding:6px 8px;border:1px solid #c8d0d8;border-radius:6px;min-width:0}input[type=range]{width:100%}.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}p{max-width:1300px;margin:14px auto 0;padding:0 16px}#msg{font-weight:600}
+</style></head><body>
+<header><h1>서울시립대 간판·그림 바꾸기</h1><span id="msg" role="status"></span><button id="reset">처음으로</button><button class="main" id="get">GLB 받기</button></header>
+<p>자리마다 이미지를 넣고 “GLB 받기”를 누른 뒤, 받은 파일을 깃허브 <b>models/place_서울시립대_간판.glb</b>에 덮어쓰면 됩니다. 배경이 투명한 PNG나 WebP가 가장 깔끔합니다. 한 파일에 모든 자리가 들어가므로 바꿀 것을 한꺼번에 넣고 받으세요.</p>
+<main id="list"></main>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+const SLOTS = {"emblem":{"n":"100주년기념관 벽의 매 그림","c":[-287.1541,27.4,8.299199999999997],"u":[1.0,0,0.0],"w":14,"h":13,"bg":"","t":"","fc":"#ffffff"},"gate":{"n":"정문 표지석의 교표","c":[-329.15,15.969846131245404,17.259999999999998],"u":[1.0,0,0.0],"w":1.5,"h":1.1,"bg":"","t":"","fc":"#ffffff"},"subway":{"n":"미래관 1층 샌드위치 가게","c":[-169.37169999999998,13.2,-71.546],"u":[1.0,0,0.0],"w":6.4,"h":1.1,"bg":"#1d8a4a","t":"SUBWAY","fc":"#f4d23a"},"bank":{"n":"미래관 1층 은행","c":[-153.5717,13.1,-71.546],"u":[1.0,0,0.0],"w":9,"h":1.0,"bg":"#2a66b8","t":"우리은행","fc":"#ffffff"},"map":{"n":"정문 캠퍼스 안내도","c":[-303.40036769445965,15.180892022678648,54.289857594923305],"u":[0.6216099682706644,0,-0.7833269096274834],"w":5.2,"h":1.5,"bg":"#eef1ea","t":"캠퍼스 안내도","fc":"#27457e"},"court1":{"n":"농구장 가운데 무늬(서쪽)","c":[-204.92639999999997,9.07,-235.6209],"u":[1,0,0],"w":3.4,"h":3.4,"flat":1,"bg":"","t":"","fc":"#ffffff"},"court2":{"n":"농구장 가운데 무늬(동쪽)","c":[-169.30550000000002,9.07,-236.78360000000004],"u":[1,0,0],"w":3.4,"h":3.4,"flat":1,"bg":"","t":"","fc":"#ffffff"}};
+const KEY = "uos-signs", $ = (q) => document.querySelector(q), state = {}, cv = {}; let saved = {};
+try { saved = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch {}
+const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(Object.fromEntries(Object.entries(state).map(([k, s]) => [k, { ...s, img: undefined }])))); } catch { $("#msg").textContent = "그림이 커서 이 브라우저에는 저장하지 못했어요. GLB는 받을 수 있습니다."; } };
+const base = (k) => ({ src: "", size: 1, x: 0, y: 0, bg: SLOTS[k].bg, text: SLOTS[k].t, fc: SLOTS[k].fc });
+function draw(k) {
+  const s = SLOTS[k], t = state[k], c = cv[k], W = c.width, H = c.height, g = c.getContext("2d"); g.clearRect(0, 0, W, H);
+  if (t.bg) { g.fillStyle = t.bg; g.fillRect(0, 0, W, H); }
+  if (t.img) { const r = Math.min(W / t.img.width, H / t.img.height) * t.size, w = t.img.width * r, h = t.img.height * r; g.drawImage(t.img, (W - w) / 2 + t.x * W / 2, (H - h) / 2 - t.y * H / 2, w, h); }
+  else if (t.text) { let z = H * .62; const f = () => (g.font = `800 ${z}px "Pretendard","Noto Sans KR","Malgun Gothic",sans-serif`); f(); z *= Math.min(1, W * .86 / g.measureText(t.text).width); f(); g.fillStyle = t.fc; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(t.text, W / 2, H / 2); }
+}
+const load = (k) => new Promise((ok) => { const t = state[k]; if (!t.src) { t.img = null; draw(k); return ok(); } const i = new Image(); i.onload = () => { t.img = i; draw(k); ok(); }; i.onerror = () => { $("#msg").textContent = "이 그림은 열 수 없어요. 다른 파일을 넣어 주세요."; t.src = ""; t.img = null; draw(k); ok(); }; i.src = t.src; });
+for (const [k, s] of Object.entries(SLOTS)) {
+  state[k] = { ...base(k), ...saved[k] }; const e = document.createElement("section"), c = (cv[k] = document.createElement("canvas")); c.width = 1024; c.height = Math.max(8, Math.round(1024 * s.h / s.w)); c.setAttribute("role", "img"); c.setAttribute("aria-label", s.n + " 미리보기");
+  e.innerHTML = `<h2>${s.n}</h2><div class="cv"></div><div class="row"><span class="file">이미지 넣기<input type="file" accept="image/*" aria-label="${s.n} 이미지"></span><button data-a="del">이미지 빼기</button><button data-a="bg">바탕 투명/색</button></div><label>크기<input type="range" data-k="size" min=".1" max="3" step=".01"></label><label>가로<input type="range" data-k="x" min="-1" max="1" step=".01"></label><label>세로<input type="range" data-k="y" min="-1" max="1" step=".01"></label>${s.bg ? '<label>글자<input type="text" data-k="text"></label>' : ""}`;
+  e.querySelector(".cv").append(c); $("#list").append(e); const sync = () => e.querySelectorAll("[data-k]").forEach((i) => (i.value = state[k][i.dataset.k]));
+  e.addEventListener("input", (v) => { const d = v.target.dataset.k; if (!d) return; state[k][d] = d === "text" ? v.target.value : +v.target.value; draw(k); keep(); });
+  e.querySelector("input[type=file]").addEventListener("change", (v) => { const f = v.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = async () => { state[k].src = r.result; await load(k); keep(); }; r.readAsDataURL(f); v.target.value = ""; });
+  e.addEventListener("click", async (v) => { const a = v.target.dataset.a; if (a === "del") { state[k].src = ""; await load(k); keep(); } if (a === "bg") { state[k].bg = state[k].bg ? "" : s.bg || "#ffffff"; draw(k); keep(); } });
+  state[k].sync = undefined; e._sync = sync; sync(); load(k);
+}
+$("#reset").onclick = () => { if (!$("#reset").dataset.ask) { $("#reset").dataset.ask = 1; $("#reset").textContent = "한 번 더 누르면 모두 지웁니다"; setTimeout(() => { delete $("#reset").dataset.ask; $("#reset").textContent = "처음으로"; }, 4000); return; } Object.keys(SLOTS).forEach((k, i) => { state[k] = base(k); load(k); document.querySelectorAll("section")[i]._sync(); }); keep(); };
+$("#get").onclick = async () => {
+  $("#msg").textContent = "만드는 중…";
+  try {
+    const T = await import("three"), { GLTFExporter } = await import("three/addons/exporters/GLTFExporter.js"), root = new T.Group(); root.name = "서울시립대_간판";
+    for (const [k, s] of Object.entries(SLOTS)) {
+      const u = new T.Vector3(...s.u).multiplyScalar(s.w / 2), v = new T.Vector3(...(s.flat ? [0, 0, -1] : [0, 1, 0])).multiplyScalar(s.h / 2), p = new T.Vector3(...s.c), n = u.clone().cross(v).normalize(), g = new T.BufferGeometry(), at = (a, b) => p.clone().addScaledVector(u, a).addScaledVector(v, b).toArray();
+      g.setAttribute("position", new T.Float32BufferAttribute([...at(-1, -1), ...at(1, -1), ...at(1, 1), ...at(-1, 1)], 3)); g.setAttribute("normal", new T.Float32BufferAttribute(Array(4).fill(n.toArray()).flat(), 3)); g.setAttribute("uv", new T.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2)); g.setIndex([0, 1, 2, 0, 2, 3]);
+      const x = new T.CanvasTexture(cv[k]); x.colorSpace = T.SRGBColorSpace; const m = new T.Mesh(g, new T.MeshStandardMaterial({ name: "sign_" + k, map: x, alphaTest: .45, roughness: .6 })); m.name = "sign_" + k; root.add(m);
+    }
+    const b = await new GLTFExporter().parseAsync(root, { binary: true }), a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([b], { type: "model/gltf-binary" })); a.download = "place_서울시립대_간판.glb"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 9000); $("#msg").textContent = "받았습니다. models 폴더에 덮어쓰세요.";
+  } catch (e) { console.error(e); $("#msg").textContent = "만들지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요."; }
+};
+window.__uos = { state, cv };
+</script></body></html>

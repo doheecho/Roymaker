@@ -27,7 +27,8 @@
     { "kind": "park", "id": "park_buramsan_kids", "name": "불암산 유아숲체험장", "place3dId": 7605, "radiusRaw": 36 },
     { "kind": "park", "id": "park_buramsan_picnic", "name": "불암산 피크닉장", "place3dId": 7606, "radiusRaw": 36 },
     { "kind": "park", "id": "park_buramsan_azalea", "name": "불암산 철쭉동산", "place3dId": 7607, "radiusRaw": 45 },
-    { "kind": "park", "id": "park_buramsan_parking", "name": "불암산 힐링타운 주차장", "place3dId": 7608, "radiusRaw": 30 }
+    { "kind": "park", "id": "park_buramsan_parking", "name": "불암산 힐링타운 주차장", "place3dId": 7608, "radiusRaw": 30 },
+    {"kind": "park", "id": "park_uos_pond", "name": "서울시립대 하늘못", "place3dId": 8270, "radiusRaw": 40}
   ],
   "remoteGate": {
     "gatePlace3dIds": [200, 211, 383, 384],
