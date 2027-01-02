@@ -88,6 +88,7 @@ mv = np.hypot(*(D[:nn] - base[:nn])[root].T); print('추가로 움직인 양', n
 use = np.zeros(nn, bool)
 for i, r in enumerate(RS):
     if not skip[i] and r['width'] >= 8: use[na[i]] = use[nb[i]] = True
+use &= ~((mv > 60) & ~near)      # 크게 끌려온 간략 도로는 둘레 땅까지 끌고 가지 않는다
 out = {'nodes': [[float(x), float(z), round(float(d[0]), 2), round(float(d[1]), 2), 1. if f else 0.] for (x, z), d, f in zip(X, D[:nn][root], use[root])], 'curves': {str(i): [round(float(v), 2) for v in D[c]] for i, c in ci.items()}}
 
 # 구간마다 남은 어긋남(옆, 90 raw 안에서 가장 가까운 같은 방향 길)
