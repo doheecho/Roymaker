@@ -1337,7 +1337,7 @@
  },
  "models/place_강동역앞_길가.glb": {
   "file": "img/skyview/place_강동역앞_길가.webp",
-  "hash": "10302896f3",
+  "hash": "3afd7b8aa2",
   "minX": -71.967,
   "minZ": -78.584,
   "width": 137.202,
@@ -1345,19 +1345,19 @@
  },
  "models/place_강동역앞_땅.glb": {
   "file": "img/skyview/place_강동역앞_땅.webp",
-  "hash": "fbeacd3046",
-  "minX": -111.125,
-  "minZ": -120.267,
-  "width": 200.866,
-  "depth": 234.803
+  "hash": "a15439041a",
+  "minX": -111.118,
+  "minZ": -119.266,
+  "width": 199.778,
+  "depth": 235.683
  },
  "models/place_강동역앞_숲.glb": {
   "file": "img/skyview/place_강동역앞_숲.webp",
-  "hash": "f607fa42a0",
-  "minX": -107.252,
-  "minZ": -117.43,
-  "width": 195.497,
-  "depth": 182.769
+  "hash": "bd87174c94",
+  "minX": -107.279,
+  "minZ": -118.196,
+  "width": 195.702,
+  "depth": 185.255
  },
  "models/place_강동역앞_이스트센트럴타워.glb": {
   "file": "img/skyview/place_강동역앞_이스트센트럴타워.webp",
@@ -1369,25 +1369,25 @@
  },
  "models/place_강동팰리스101동.glb": {
   "file": "img/skyview/place_강동팰리스101동.webp",
-  "hash": "bc4cb5136f",
-  "minX": -79.872,
-  "minZ": -36.372,
+  "hash": "6632a54905",
+  "minX": -80.539,
+  "minZ": -36.205,
   "width": 52.75,
   "depth": 52.75
  },
  "models/place_강동팰리스102동.glb": {
   "file": "img/skyview/place_강동팰리스102동.webp",
-  "hash": "9e00086067",
-  "minX": -54.205,
-  "minZ": -101.872,
+  "hash": "237cf77ba4",
+  "minX": -55.039,
+  "minZ": -101.205,
   "width": 52.75,
   "depth": 52.75
  },
  "models/place_강동팰리스103동.glb": {
   "file": "img/skyview/place_강동팰리스103동.webp",
-  "hash": "a83ff90a37",
-  "minX": 22.461,
-  "minZ": -41.039,
+  "hash": "2b4173697d",
+  "minX": 20.628,
+  "minZ": -38.872,
   "width": 52.75,
   "depth": 52.75
  },
@@ -2353,7 +2353,7 @@
  },
  "models/place_국립중앙박물관_땅.glb": {
   "file": "img/skyview/place_국립중앙박물관_땅.webp",
-  "hash": "10ff658d86",
+  "hash": "39fb639595",
   "minX": -273.916,
   "minZ": -259.204,
   "width": 587.767,
@@ -2361,11 +2361,11 @@
  },
  "models/place_국립중앙박물관_숲.glb": {
   "file": "img/skyview/place_국립중앙박물관_숲.webp",
-  "hash": "e13b118814",
-  "minX": -268.076,
-  "minZ": -259.717,
-  "width": 580.657,
-  "depth": 551.926
+  "hash": "eee068a17c",
+  "minX": -267.532,
+  "minZ": -259.705,
+  "width": 579.449,
+  "depth": 551.533
  },
  "models/place_국립중앙박물관_야외.glb": {
   "file": "img/skyview/place_국립중앙박물관_야외.webp",
@@ -11657,11 +11657,11 @@
  },
  "models/place_힐탑프라자.glb": {
   "file": "img/skyview/place_힐탑프라자.webp",
-  "hash": "fd1da02595",
+  "hash": "9048ceb699",
   "minX": -87.498,
-  "minZ": 50.697,
+  "minZ": 49.202,
   "width": 54.5,
-  "depth": 33
+  "depth": 34.5
  },
  "models/plcae_경복궁_사정문.glb": {
   "file": "img/skyview/plcae_경복궁_사정문.webp",
