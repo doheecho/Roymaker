@@ -12992,6 +12992,8 @@ function normalizeStopId(v) {
 }
 let busStopDataPromise = null;
 function loadBusStopDataOnce() { return (busStopDataPromise ??= loadBusStopData()); }
+let busStopNames = {}; // 노선표에 없는 정류장의 이름(번호 → 이름)
+fetch("busstop_names.json").then((r) => (r.ok ? r.json() : {})).then((d) => { busStopNames = d; }).catch(() => {});
 async function loadBusStopData() {
   try {
     const [stopsRes, infoRes] = await Promise.all([
@@ -13528,7 +13530,7 @@ function updateBusStopProximity() {
 const BUS_INFO_POPUP_RADIUS = 10 * WORLD_SCALE; // raw 10m
 function renderBusStopInfoPopup(stopId) {
   if (!busStopPopupEl) return;
-  const info = busStopData.get(stopId) || { stopName: "버스정류장", routes: [] };
+  const info = busStopData.get(stopId) || { stopName: busStopNames[stopId] || "버스정류장", routes: [] };
   const routesHtml = info.routes.length
     ? info.routes.slice(0, 3).map((r) => `
       <div class="nb-busstop-route">
@@ -13764,7 +13766,7 @@ window.getBusStopInfo = function getBusStopInfo(stopId) {
   const info = busStopData.get(id);
   return info
     ? { stopId: id, ...info }
-    : { stopId: id, stopName: "버스정류장", routes: [] };
+    : { stopId: id, stopName: busStopNames[id] || "버스정류장", routes: [] };
 };
 window.startBusWait = function startBusWait(stopId, selectedBus) {
   const normId = normalizeStopId(stopId);

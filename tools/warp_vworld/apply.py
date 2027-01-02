@@ -57,6 +57,9 @@ for l, s in zip(lines, sec):
         l = pairs(l, tg, s)
         if (q := XZ.search(l)): x, z = float(q[1]), float(q[2]); d = ZT.get(tg) or F[(x, z)]; l = l[:q.start()] + f'x: {fm(x + d[0])}, z: {fm(z + d[1])}' + l[q.end():]
     out.append(l)
+# 동호대교 서쪽 차도: 압구정 쪽 강 위에 비어 있던 약 200m를 앞뒤 토막 사이에 잇는다
+k = next(i for i, l in enumerate(out) if 'deckA: -35.5, deckB: -38.3' in l and 'oneway: 1' in l); e = next(l for l in out if 'deckA: -41.1, deckB: -43.2' in l and 'oneway: 1' in l and 'width: 14' in l)
+out.insert(k + 1, re.sub(r'deckA: [-\d.]+, deckB: [-\d.]+', 'deckA: -38.3, deckB: -41.1', put(put(out[k], 'a', P2('b', out[k])), 'b', P2('a', e))))
 wr('map_data.js', '\n'.join(out)); json.dump(moved, open(W_ + 'moved.json', 'w')); print(cnt)
 if os.environ.get('MAP_ONLY'): raise SystemExit
 # ── 단지 땅 자료: 구역째 ──
@@ -100,3 +103,9 @@ M['walls'] = [[round(w[0] + DM[0], 2), round(w[1] + DM[1], 2), round(w[2] + DM[0
 n3 = rd('neighborhood3d.js'); PHD = (-9, -4); a = 'const PH2_GATE_ANCHORS = { main: [-367.2, 133.4], back: [-56, -168.7] };'; assert a in n3; n3 = n3.replace(a, f'const PH2_GATE_ANCHORS = {{ main: [{-367.2 - 9:g}, {133.4 - 4:g}], back: [{-56 - 9}, {-168.7 - 4:g}] }};')
 i = n3.index('function buildParkHillsGreenGround()'); j = n3.index('\n  ];', i); blk = n3[i:j]; n3 = n3[:i] + PR.sub(lambda m: f'[{fm(float(m[1]) - 9)}, {fm(float(m[2]) - 4)}]', blk) + n3[j:]
 i = n3.index('for (const [x1, z1, x2, z2] of [[-7063.07,'); j = n3.index(']])', i) + 2; n3 = n3[:i] + re.sub(r'\[(-?[\d.]+),(-?[\d.]+),(-?[\d.]+),(-?[\d.]+)\]', lambda m: '[' + ','.join(f'{float(m[k]) + (8 if k % 2 else -20):g}' for k in (1, 2, 3, 4)) + ']', n3[i:j]) + n3[j:]; wr('neighborhood3d.js', n3)
+# 노선표(busstops.csv)에 없는 정류장도 안내판에 이름이 나오게: busstop_names.json
+n3 = rd('neighborhood3d.js')
+for a, b in [('async function loadBusStopData() {\n', 'let busStopNames = {}; // 노선표에 없는 정류장의 이름(번호 → 이름)\nfetch("busstop_names.json").then((r) => (r.ok ? r.json() : {})).then((d) => { busStopNames = d; }).catch(() => {});\nasync function loadBusStopData() {\n'),
+             ('const info = busStopData.get(stopId) || { stopName: "버스정류장", routes: [] };', 'const info = busStopData.get(stopId) || { stopName: busStopNames[stopId] || "버스정류장", routes: [] };'),
+             (': { stopId: id, stopName: "버스정류장", routes: [] };', ': { stopId: id, stopName: busStopNames[id] || "버스정류장", routes: [] };')]: assert n3.count(a) == 1, a; n3 = n3.replace(a, b)
+wr('neighborhood3d.js', n3)
