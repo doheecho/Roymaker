@@ -31,3 +31,6 @@ for q in 'jh':
 o='// 자동 생성 — tools/make_riverside/apply.py. 손으로 고치지 않는다.\n// WALKS 보행로 {p:[x,z,…], w 폭, s 땅 쪽(+1/-1)} · EDGES 물가 · COURTS 운동장 [x,z,길이,폭,각도,종류] · LOTS 주차장 [x,z,길이,폭,각도] · DRIVES 둔치 찻길 {p, w} · PEDS 걷는 사람 길 {p:[x,z,y,…], w}\n'
 for kk in('WALKS','EDGES','COURTS','LOTS','PEDS','DRIVES'): o+=f'export const {kk} = '+json.dumps(P.get(kk,[]),ensure_ascii=False,separators=(',',':')).replace('},{','},\n{')+';\n'
 open(os.path.join(R,'riverside_data.js'),'w',encoding='utf8').write(o);print({kk:len(v) for kk,v in P.items()},len(o))
+# 워커힐 둘레(강변북로·아차산로·천호대교 일대)의 브이월드 자리를 다시 입힌다. 빼면 옛 물가와 길이 되살아난다
+import subprocess
+subprocess.run([sys.executable,os.path.join(H,'../make_walkerhill/apply_east.py')],check=True)

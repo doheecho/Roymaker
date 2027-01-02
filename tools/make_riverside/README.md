@@ -8,6 +8,7 @@
 4. `python3 apply.py j` → `map_data.js`(줄 끝 `// [중랑천]`)·`river_data.js`(`"jn":1`)·`riverside_data.js`. 여러 번 돌려도 된다.
 5. `node edge_terrain.mjs` 지형 GLB 바깥(북쪽 중랑천·동쪽 한강 서울시계) 땅
 
+- **중랑천 자리는 `tools/warp_jungnang`에서 브이월드 기준으로 옮겼다(2027-01-02).** `src/build_j.py`를 다시 돌리면 15m 남쪽 옛 자리로 돌아간다.
 - 캡처 그림은 저장소에 넣지 않는다. 3~4번은 그림 없이도 다시 돌릴 수 있다(`src/*.npz`, `*.pkl`, `dem.json.gz`, `g0.json.gz` = 손대기 전 게임 자료, 풀어서 쓴다).
 - `placed_*.json`은 지우지 말 것: 맵 에디터로 저장하면 주석이 사라져 이 좌표로 옛 줄을 찾는다.
 - `make_rivers.py`로 `river_data.js`를 다시 만들면 `apply.py j`(그리고 h)를 한 번 더 돌린다.
@@ -21,3 +22,4 @@
 4. `park_h.py`: 자전거길·보행로·주차장·운동장.
 - 그대로 둔 것: 서빙고~성수의 강변북로, 반포·한남·동호·성수대교 본체.
 - 높이는 `dem.json`(게임에서 뽑은 땅 높이)을 쓴다. 땅을 바꾸면 다시 뽑아야 한다.
+- `apply.py`는 끝에서 `tools/make_walkerhill/apply_east.py`를 돌려 워커힐 둘레(강변북로 올림픽대교~구리)의 브이월드 자리를 다시 입힌다.

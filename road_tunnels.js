@@ -62,11 +62,15 @@ export function prepareBores(segs, groundRaw, polyline, hill) {
       made.push({ T, p, u, n: [-u[1], u[0]], y, slope: sl, reach: coverReach(p, u, y, sl, T, groundRaw) }); // u = 굴 안쪽, n = 안쪽을 볼 때 오른쪽
     });
   }
+  // 굴 입구에서 바로 고가로 이어지는 길(남산1호 남쪽의 한남1고가): 그 끝 높이를 굴 바닥에 맞춘다
+  made.forEach((P) => segs.forEach((sg) => { if (sg.bore || !Number.isFinite(sg.deckA)) return; if (near(sg.a, P.p)) sg.deckA = P.y; if (near(sg.b, P.p)) sg.deckB = P.y; }));
   // 나란한 쌍굴: 두 굴 사이는 골짜기를 만들지 않고 평평하게 덮는다
   made.forEach((P) => made.forEach((Q) => { if (Q === P || Q.T.name !== P.T.name || P.u[0] * Q.u[0] + P.u[1] * Q.u[1] < 0.95) return; const [s, o] = local(P, ...Q.p); if (Math.abs(s) < 12 && Math.abs(o) < 60) P.twin = { side: Math.sign(o), d: Math.abs(o), dy: Q.y - P.y, ds: s }; }));
   // 덮개 길이는 쌍굴 사이 바닥까지 재어, 두 굴이 같은 길이로 끝나게 한다(길이가 다르면 가운데에 낭떠러지가 생긴다)
   made.forEach((P) => { if (P.twin) P.reach = coverReach(P.p, P.u, P.y, P.slope, P.T, groundRaw, P.twin); });
   made.filter((P) => P.twin).forEach((P) => made.forEach((Q) => { if (Q !== P && Q.twin && Math.hypot(Q.p[0] - P.p[0], Q.p[1] - P.p[1]) < 62) P.reach = Q.reach = Math.max(P.reach, Q.reach); }));
+  // 날개벽이 굽은 바깥 길을 가로막지 않게, 쪽마다 길에 닿기 전까지만 세운다
+  made.forEach((P) => { const rd = segs.filter((sg) => !sg.bore && !sg.deckA && Math.min(Math.hypot(sg.a[0] - P.p[0], sg.a[1] - P.p[1]), Math.hypot(sg.b[0] - P.p[0], sg.b[1] - P.p[1])) < 110).map((sg) => [polyline(sg), sg.width / 2 + 1.3]); P.wing = {}; for (const sd of [-1, 1]) { let l = 2; for (; l < 60; l += 2) { const o = sd * (P.T.half + LINING + 0.9), x = P.p[0] - P.u[0] * l + P.n[0] * o, z = P.p[1] - P.u[1] * l + P.n[1] * o; if (rd.some(([pl, h]) => pl.some((q, i) => i && segDist(x, z, pl[i - 1], q) < h))) break; } P.wing[sd] = l - 2; } });
   portals = made;
   portals.forEach((P) => { const r = P.reach + 40; P.x0 = P.p[0] - r; P.x1 = P.p[0] + r; P.z0 = P.p[1] - r; P.z1 = P.p[1] + r; });
   return tubes;
@@ -78,6 +82,7 @@ function coverReach(p, u, y, sl, T, groundRaw, twin) {
   for (let s = 4; s < Math.min(T.L * 0.5, 170); s += 4) for (const o of os) if (groundRaw(p[0] + u[0] * s - u[1] * o, p[1] + u[1] * s + u[0] * o) < y + sl * s + CROWN + SHELL + 1.5) r = s + 4;
   return r + 24;
 }
+const segDist = (x, z, a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(a[0] + dx * t - x, a[1] + dz * t - z); };
 const local = (P, x, z) => { const dx = x - P.p[0], dz = z - P.p[1]; return [dx * P.u[0] + dz * P.u[1], dx * P.n[0] + dz * P.n[1]]; };
 // 입구 뒤 흙 덮개 높이(없으면 -Infinity): 굴 천장 위를 덮고 양옆으로 비스듬히 내려온다
 // 쌍굴이면 옆 굴까지 잇는 바닥이라, 두 굴의 값 가운데 큰 쪽을 쓰면 가운데에 턱이 안 생긴다
@@ -287,7 +292,7 @@ export function buildBoreMeshes({ THREE, W, groundRaw, add }) {
     // 날개벽: 입구에서 바깥으로, 옆 비탈보다 조금 높게 시작해 낮아진다
     const wing = { pos: [], uv: [], idx: [] }, cap = bag(), wl = st === "arch" ? 46 : st === "stone" ? 42 : 30, off = H + LINING + 0.6, hi = st === "arch" ? 11 : st === "stone" ? 10.5 : 9;
     for (const sd of [-1, 1]) {
-      let run = [];
+      const len = Math.min(wl, P.wing[sd]); let run = [];
       const flush = () => {
         if (run.length > 1) run.forEach(([s, o, b, t], i) => {
           const a = wing.pos.length / 3, lean = (t - b) * 0.08;
@@ -297,8 +302,8 @@ export function buildBoreMeshes({ THREE, W, groundRaw, add }) {
         });
         run = [];
       };
-      for (let s = -WALL_FRONT + 0.1; s >= -wl; s -= 3) {
-        const base = gnd(s, sd * (off - 1.2)), side = gnd(s, sd * (off + 2.5)), fade = 1 + s / wl, t = Math.max(side + 0.7, base + hi * Math.pow(Math.max(0, fade), 1.15));
+      for (let s = -WALL_FRONT + 0.1; s >= -len; s -= Math.min(3, len / 3)) {
+        const base = gnd(s, sd * (off - 1.2)), side = gnd(s, sd * (off + 2.5)), fade = 1 + s / len, t = Math.max(side + 0.7, base + hi * Math.pow(Math.max(0, fade), 1.15));
         const gap = nearOther(P, s, sd * off);
         if (t - base < 0.5 || gap) { flush(); continue; }
         run.push([s, sd * off, Math.min(base, side) - 0.8, t]);
