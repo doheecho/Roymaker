@@ -47,47 +47,76 @@ const sfRegion = (x, z) => (sfW(x, z) <= 0.02 || INNER.some((t) => t.inside(x, z
         print(name, len(L), '→', len(K_), '+', len(add)); s = s[:i] + nl.join(K_ + add) + s[e:]
     # ── 길 ──
     fr_ = lambda a, b_: frozenset((tuple(round(float(v), 1) for v in a), tuple(round(float(v), 1) for v in b_)))
-    OLD = [((-101, 1642), (-73.9, 1657.9)), ((-73.9, 1657.9), (-138.9, 1728.9)), ((-19.4, 1644.2), (-36.8, 1648.6)), ((-36.8, 1648.6), (-73.9, 1657.9)), ((-19.4, 1644.2), (-33.5, 1661.7))]; KS = {fr_(*q) for q in OLD}; hit = []      # 단지 안을 지나던 옛 길과 나눈 뚝섬로·금호로 토막
+    KS = {fr_(*q) for q in (((-262, 1960), (-343.7, 2047.9)), ((-343.7, 2047.9), (-434.2, 2126.4)), ((-262, 1960), (-168.3, 1877.3)))}; hit = []      # 옛 자리 두무개길 토막
+    HN = {'금호로': 1e9, '금호로 남쪽': 1e9, '금호로 서쪽 비스듬한 길': 1e9, '금호로 굴다리': 1e9, '금호로 삼거리 고가': 1e9, '뚝섬로': 182, '뚝섬로 → 금호로': 116, '금호로 → 용비교': 113, '금호로 → 옥수동': 1e9, '옥수동 → 금호로': 1e9}      # 힐스테이트 자료가 놓은 옛 자리 길(이름: 지울 x 한계) — 여기서 다시 놓는다
     def rf(l):
         q = re.match(r'\s*\{ a: \[([-\d.]+), ([-\d.]+)\], b: \[([-\d.]+), ([-\d.]+)\]', l)
-        if q and fr_((q[1], q[2]), (q[3], q[4])) in KS: hit.append(l); return None
-        return None if tag in l else l
-    rd = []; CROSS = {(R_P.name, r1_(K)): 1, (R_3.name, r1_(N3)): 1, (RG.name, r1_(PZ)): 1, (RH.name, r1_(JB)): 1, (R_1B.name, r1_(P3)): 1}      # 1 횡단보도만, 2 신호까지
+        if not q or tag in l: return None if tag in l else l
+        if fr_((q[1], q[2]), (q[3], q[4])) in KS: hit.append(l); return None
+        m = re.search(r'// \[힐스테이트\] (.+?)\s*$', l)
+        if m and max(float(q[1]), float(q[3])) < HN.get(m[1], -1e9) and 'townGate' not in l: hit.append(l); return None
+        if m: l = l.replace('[191.8, 1226.6]', pr(KN)).replace('[142.4, 1380.8]', pr(GT))      # 금호로3가길·시계탑 쪽 입구를 옮긴 마디에 잇는다
+        return l
+    rd = []; CROSS = {(R_K0.name, KN0): 2, (R_KH.name, JS): 2, (R_P.name, r1_(K)): 1, (R_3.name, r1_(N3)): 1, (RG.name, r1_(PZ)): 1, (RH.name, r1_(JB)): 1, (R_1B.name, r1_(P3)): 1}      # 1 횡단보도만, 2 신호까지
     for r in ROADS:
         for i, (a, b_, k) in enumerate(r.segs):
             f = ''
             for e, p in (('A', a), ('B', b_)): v = CROSS.get((r.name, tuple(p)), 0) if (e == 'A' and i == 0) or (e == 'B' and i == len(r.segs) - 1) else 0; f += ['', f', signal{e}: false', ''][v] if v else f', crosswalk{e}: false, signal{e}: false'
             rd.append(f'  {{ a: {pr(a)}, b: {pr(b_)}, width: {r.w:g}' + (f', curve: {pr(k)}' if k else '') + f', sidewalk: {r.sw:g}, lanes: {r.lanes}{r.ex}{f} }}, {tag} {r.name}')
+    OFF = ', crosswalkA: false, crosswalkB: false, signalA: false, signalB: false'
+    for r in (JN.RNE, JN.RSE, JN.RNW, JN.RNW2, JN.RSW, JN.RM, JN.RU):      # 삼거리 입체교차
+        for i, (a, b_, k) in enumerate(r.segs):
+            x_ = 'noCrossing: true, ' if r is not JN.RU else ''
+            if r is JN.RM and JN.B0 - 1 < r.d(a) < JN.B1 - 1: x_ = f'bridge: true, elevA: 1, elevB: 1, girder: "#8f9294", deckA: {round(float(r.f(r.d(a))), 1):g}, deckB: {round(float(r.f(r.d(b_))), 1):g}, noPier: true, railing: true, '
+            rd.append(f'  {{ a: {pr(a)}, b: {pr(b_)}, width: {r.w:g}' + (f', curve: {pr(k)}' if k else '') + f', {x_}sidewalk: {r.sw:g}, {r.ex}lanes: {r.lanes}{OFF}' + (f', nodeB: {pr(WN)}' if r is JN.RNW2 else f', nodeA: {pr(JN.WJ)}' if r is JN.RSW and i == 0 else '') + f' }}, {tag} {r.name}')
     edit('ROAD_SEGMENTS', rf, rd); print('지운 도로', len(hit))
     # ── 장소 ──
     def pl(i, name, g, c, ty, h_=0., fl=1, sc=S, ex='', rot=0.): return f'  {{ id: {i}, name: "{name}", floors: {fl}, type: "{ty}", x: {r1(c[0])}, z: {r1(c[1])}, y: {round(h_ - ground_at(round(float(c[0]), 1), round(float(c[1]), 1)), 2):g}, {ex}model: "models/{g}.glb", rotationDeg: {round(degrees(rot), 1):g}, scaleRatio: {sc:g}, terrain: "baked", ver: "{VER}" }}, {tag}'
     nl_ = 'noLabel: true, '; add_ = [pl(4450, '서울숲푸르지오 1차', 'place_서울숲푸르지오1차단지', D1O, '기타', ex=nl_), pl(4451, '서울숲푸르지오 2차', 'place_서울숲푸르지오2차단지', D2O, '기타', ex=nl_), pl(4452, '달맞이근린공원', 'place_달맞이근린공원', PO, '기타', .28, ex=nl_), pl(4453, '서울숲푸르지오 간판', 'place_서울숲푸르지오간판', (OX, OZ), '기타', ex=nl_)]
     add_ += [pl(4454, '서울숲푸르지오 1차 정문', 'place_서울숲푸르지오1차정문', G1P, '기타', G1H, sc=G1S, ex=nl_, rot=G1A), pl(4455, '서울숲푸르지오 2차 정문', 'place_서울숲푸르지오2차정문', G2P, '기타', GY + .1, sc=G2S, ex=nl_, rot=G2A)]      # 저장소 주인이 준 문주 GLB(앞면 +z)
     add_ += [pl((4300 if k < 200 else 4230) + k, f"서울숲푸르지오 {k}동", f'place_서울숲푸르지오{k}동', d['c'], '아파트', d['h'] + .02, d['F'], SB) for k, d in DONG.items()]; IDS = {int(re.search(r'id: (\d+)', l)[1]) for l in add_}
-    STOP = {1788: (R_P, None, 6.6)}      # 옮긴 길의 정류장을 새 보도 위로
+    STOP = {1788: (R_P, (-25, 1656), 0), 1711: (R_KH, (90, 1555), 0), 1739: (R_KH, (30, 1560), 0), 1712: (R_KH, (185, 1303), 0), 1738: (R_KH, (130, 1294), 0), 1740: (R_W, (-225, 1905), 0)}      # 옮긴 길의 정류장을 새 보도 위로: (길, 어느 쪽, _)
+    MOVE = {4319: (-5.5, -5.5, -6), 4320: (-11.5, -4, -6), 4321: (-20, 0, 0)}; M0 = {4319: (158.6, 1455.6), 4320: (156.7, 1548.8), 4321: (124.7, 1620.5)}      # 금호로 동쪽 공공건물: 옛 자리에서 옮길 거리와 각도
     def pf(l):
         q = re.match(r'\s*\{ id: (\d+), name: "([^"]*)"', l)
         if not q: return l
         i = int(q[1])
         if i in IDS and '서울숲푸르지오' not in l and '달맞이' not in l: raise SystemExit('번호 겹침: ' + l[:120])
         if i in IDS: return None
+        m = re.search(r'x: ([-\d.]+), z: ([-\d.]+)', l)
         if i in STOP and '버스정류장' in l:
-            r, _, off = STOP[i]; m = re.search(r'x: ([-\d.]+), z: ([-\d.]+)', l); p = np.array((float(m[1]), float(m[2]))); 
-            if i == 1788: p = np.array((-14.0, 1660.0))
-            t = np.clip(r.line.project(Point(p)), 8, r.L - 8); a, b_ = [np.array(r.line.interpolate(t + e).coords[0]) for e in (-1, 1)]; u = (b_ - a) / np.hypot(*(b_ - a)); n = np.array((-u[1], u[0])); c = (a + b_) / 2; n = n if (p - c) @ n > 0 else -n; c = c + n * off; print('정류장', i, p, '→', c.round(1)); l = l.replace(m[0], f'x: {r1(c[0])}, z: {r1(c[1])}', 1)
+            r, p, _ = STOP[i]; t = np.clip(r.line.project(Point(p)), 8, r.L - 8); a, b_ = [np.array(r.line.interpolate(t + e).coords[0]) for e in (-1, 1)]; u = (b_ - a) / np.hypot(*(b_ - a)); n = np.array((-u[1], u[0])); c = (a + b_) / 2; n = n if (np.array(p) - c) @ n > 0 else -n; c = c + n * (r.w / 2 + min(2.6, r.sw * .5)); print('정류장', i, m[0], '→', c.round(1)); l = l.replace(m[0], f'x: {r1(c[0])}, z: {r1(c[1])}', 1)
+        if i in (4201, 4203): l = l.replace('ver: "h4"', 'ver: "h5"')      # neighbors.mjs로 길에 걸리던 건물·간판을 민 모델
+        if i in MOVE: dx, dz, a = MOVE[i]; l = l.replace(m[0], f'x: {r1(M0[i][0] + dx)}, z: {r1(M0[i][1] + dz)}', 1); l = re.sub(r'rotationDeg: [-\d.]+', f'rotationDeg: {a}', l)
         return l
     edit('PLACES', pf, add_)
+    edit('CROSSWALKS', lambda l: l.replace('x: 84.3, z: 1587.2', 'x: 50.7, z: 1587.2'), [])
+    # ── 삼거리 땅 구역 ── 힐스테이트가 만든 같은 이름 구역을 그 자리에서 갈아 끼운다
+    _q = lambda v: f'{round(float(v), 2):g}'; sh = [f'  {{ name: "{n}", edgeWalls: "{w}", pts: [' + ', '.join(f'[{r1(a)}, {r1(b)}, {_q(h)}]' for a, b, h in P) + f'] }}, {tag}' for n, P, w in JN.SHAPES]; done = []
+    _nb = {(-326.8, 2003.5): 0, (-354.4, 2031.7): 0, (-383.1, 2059.5): 0, (-413.5, 2086.5): 0, (-263.2, 1927.7): 0, (-231, 1899.6): 0, (-194.9, 1867.7): 0}
+    for k in _nb:                                          # 옥수역 동쪽 산비탈의 발치를 옮긴 두무개길 북쪽 보도 끝으로
+        t = R_W.line.project(Point(k)); a, b_ = [np.array(R_W.line.interpolate(np.clip(t + e, 0, R_W.L)).coords[0]) for e in (-1, 1)]; u = (b_ - a) / np.hypot(*(b_ - a)); n = np.array((-u[1], u[0])); n = n if (np.array(k) - (a + b_) / 2) @ n > 0 else -n; c = (a + b_) / 2 + n * (R_W.w / 2 + R_W.sw + 1); _nb[k] = (r1(c[0]), r1(c[1]))
+    def sf(l):
+        m = re.search(r'name: "([^"]*)"', l)
+        if not m: return l
+        if re.sub(r' \d+$', '', m[1]) in JN.NAMES:
+            if done: return None
+            done.append(1); return nl.join(sh)
+        if '옥수역' in m[1]:
+            for k, v in _nb.items(): l = l.replace(f'[{k[0]:g}, {k[1]:g}', f'[{v[0]}, {v[1]}')
+        return l
+    edit('TERRAIN_SHAPES', sf, []); assert done
     ring_ = lambda g, t=.8: '[' + ', '.join(pr(v) for v in list(Polygon(g.exterior).simplify(t).exterior.coords)[:-1]) + ']'
     edit('FILL_ZONES', lambda l: None if tag in l else l, [f'  {{ name: "서울숲푸르지오", style: "empty", pts: {ring_(g)} }}, {tag}' for g in BLOCKS] + [f'  {{ name: "달맞이근린공원", style: "empty", pts: {ring_(PARK)} }}, {tag}'])
     _pg = max(geoms(PARKZ.difference(DONG[212]['ft'].buffer(8)).intersection(Polygon([N(*p) for p in ((400, 345), (830, 345), (830, 480), (400, 480))]))), key=lambda g: g.area)
-    GREEN = unary_union([PARK, SITE]).buffer(16).buffer(-16).difference(unary_union([SITE.buffer(.6)] + [r.buf() for r in ROADS])); GREEN = max(geoms(GREEN), key=lambda g: g.intersection(PARK).area); print('공원', round(PARK.area), round(GREEN.area), GREEN.bounds)      # 공원과 단지 옹벽 사이 틈까지 풀밭
+    GREEN = unary_union([PARK, SITE1]).buffer(16).buffer(-16).difference(unary_union([SITE.buffer(.6)] + [r.buf() for r in ROADS])); GREEN = max(geoms(GREEN), key=lambda g: g.intersection(PARK).area); print('공원', round(PARK.area), round(GREEN.area), GREEN.bounds)      # 공원과 단지 옹벽 사이 틈까지 풀밭
     edit('PARKS', lambda l: None if tag in l or 'name: "달맞이근린공원"' in l else l, [f'  {{ id: 15, name: "달맞이근린공원", fine: 4, pts: {ring_(GREEN)} }}, {tag}', f'  {{ id: 3805, name: "푸른어린이공원", noPaint: true, pts: {ring_(_pg)} }}, {tag}'])
     m = re.search(r'export const TREES = (\[.*?\]\]);', s, re.S); T9 = json.loads(m.group(1)); no = unary_union([SITE.buffer(1), Point(CLR).buffer(17), Point(ENT).buffer(11)] + [r.buf() for r in ROADS] + [q.line.buffer(4.5) for q in PATHS]); near = PARK.buffer(40); T2_ = [t for t in T9 if not no.contains(Point(t[:2]))]
     q_ = random.Random(61); g = PARK.buffer(-5).difference(unary_union([q.line.buffer(26) for q in PATHS] + [Point(CLR).buffer(24)])); b0 = g.bounds; near_ = [t for t in T2_ if near.contains(Point(t[:2]))]; N_ = []
     for _ in range(6000):
         t = (round(q_.uniform(b0[0], b0[2]), 1), round(q_.uniform(b0[1], b0[3]), 1))
-        if len(N_) < 110 and g.contains(Point(t)) and all(hypot(t[0] - u[0], t[1] - u[1]) > 11 for u in N_ + near_): N_.append(t)
-    if tag + ' 나무' not in s: T2_ += [list(t) for t in N_]
+        if len(N_) + sum(PARK.contains(Point(u[:2])) for u in near_) < 170 and g.contains(Point(t)) and all(hypot(t[0] - u[0], t[1] - u[1]) > 14 for u in N_ + near_): N_.append(t)
+    T2_ += [list(t) for t in N_]
     print('나무', len(T9), len(T2_)); s = s[:m.start(1)] + json.dumps(T2_) + s[m.end(1):]; s = s.replace('export const TREES = ', f'{tag} 나무: 달맞이근린공원 숲 나무를 더했다{nl}export const TREES = ', 1) if tag + ' 나무' not in s else s
     open(ROOT + 'map_data.js', 'w', encoding='utf8', newline='').write(s)
     F = {n: open(ROOT + n, encoding='utf8', newline='').read() for n in ('index.html', 'neighborhood3d.js')}; F['index.html'] = re.sub(r'(neighborhood3d\.js\?v=)\w+', r'\g<1>' + VER, F['index.html']); F['neighborhood3d.js'] = re.sub(r'((?:map_data|hanjin_ground)\.js\?v=)\w+', r'\g<1>' + VER, F['neighborhood3d.js']); [open(ROOT + n, 'w', encoding='utf8', newline='').write(q) for n, q in F.items()]

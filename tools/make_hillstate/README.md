@@ -1,5 +1,7 @@
 # 힐스테이트 서울숲리버 · 금호로 삼거리 · 용비교 · 응봉산
 
+> 금호로(금호사거리 아래)·금호로3길·삼거리·굴다리·뚝섬로 서쪽은 이제 `make_sforest`가 브이월드 자리로 놓는다. 이 폴더 `apply_map.py`를 돌리면 옛 자리로 돌아가므로 바로 `make_sforest/apply_map.py`를 다시 돌린다. 인문아카데미·스포츠센터·펌프장·금호로 서쪽 주택·간판 GLB도 그때 민 자리다(`make_sforest/README.md`).
+
 순서: `python3 build.py 출력폴더` → `NODE_DIR=… ./pack_all.sh 출력폴더 signs` → `python3 apply_map.py 버전` → `NODE_MODULES=… python3 make_editor.py 출력폴더`
 
 - **로고를 넣은 뒤에는 `pack_all.sh`에 `signs`를 붙이지 않는다** — 간판 GLB가 덮여 로고가 사라진다.

@@ -31,5 +31,5 @@
 - 브이월드 그림은 화면에 띄워 보기만 하고 저장소·게임에 저장하지 않는다. 인증키는 저장소 주인의 브라우저에만 있다:
   키를 코드·채팅에 적지 말고, 확인은 주인의 Chrome에서 맵 에디터(`보기 → 기준 지도`)를 열어 한다.
   Chrome을 쓸 수 없으면 `img/editor_naver/`로 대신 본다(금호동 둘레는 1~2m 안으로 같고, 멀수록 벌어질 수 있다).
-- `tools/make_byeoksan`·`make_samsung`·`make_hiriver`·`make_sforest`의 좌표식은 옛 자리다. 다시 돌리기 전에
+- `tools/make_byeoksan`·`make_samsung`·`make_hiriver`의 좌표식은 옛 자리다. 다시 돌리기 전에
   `tools/warp_geumho/README.md`를 읽는다.
