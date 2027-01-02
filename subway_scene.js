@@ -25,7 +25,8 @@ const RIDE_IN_Z = 74; // 타고 역에 들어올 때 이만큼 앞에서부터 �
 
 const LINE_TO_TRAIN_GLB = {
   "1호선": "line1", "2호선": "line2", "3호선": "line3", "4호선": "line4", "5호선": "line5", "6호선": "line6", "7호선": "line7", "8호선": "line8",
-  "수인·분당선": "suin", "경의·중앙선": "gj", "동북선": "dongbuk", "경춘선": "itx", "GTX-A": "ktx", "GTX-B": "ktx", "GTX-C": "ktx",
+  "수인·분당선": "suin", "경의·중앙선": "gj", "동북선": "dongbuk", "경춘선": "itx", "GTX-A": "gtx", "GTX-B": "ktx", "GTX-C": "ktx",
+  "9호선": "line9", "9호선(급행)": "line9", "신분당선": "sbd", "인천국제공항철도": "arex", "우이신설선": "ui", "경강선": "gyeonggang",
 };
 const OUTFIT_MODELS = {
   set_01: "char_roy_rise1.glb", set_02: "char_roy_white.glb", set_03: "char_roy_mell.glb", set_06: "char_roy_gray.glb", set_07: "char_roy_nike.glb",
@@ -117,7 +118,7 @@ function loadTrain(lineName) {
       const car = src.clone(true);
       car.position.set(0, 0, 0); car.rotation.set(0, 0, 0); car.updateMatrixWorld(true);
       const bx = new THREE.Box3().setFromObject(car);
-      infos.push({ car, z0: bx.min.z, z1: bx.max.z, minY: bx.min.y });
+      infos.push({ car, z0: bx.min.z, z1: bx.max.z, minY: bx.min.y, w: bx.max.x });
       car.traverse((o) => {
         if (!o.isMesh || seen.has(o.material)) return;
         seen.add(o.material);
@@ -135,13 +136,15 @@ function loadTrain(lineName) {
     const v = new THREE.Vector3();
     infos.forEach(({ car, z0, z1, minY }) => {
       // 문짝(왼쪽 = +X쪽) 자리: 앞 문짝 안쪽 모서리가 문 한가운데다
-      const zs = [];
+      const zs = [], solo = []; // solo = 한 짝 문(GTX-A, 문짝 노드가 Rear만 있다): 문짝 한가운데가 문 자리
+      let two = false; car.traverse((o) => { if (/_Door_L_Front$/.test(o.name)) two = true; });
       car.traverse((o) => {
-        if (!o.isMesh || !/_Door_L_Front$/.test(o.parent?.name || "")) return;
-        const a = o.geometry.attributes.position;
-        for (let i = 0; i < a.count; i++) zs.push(v.fromBufferAttribute(a, i).applyMatrix4(o.matrixWorld).z);
+        if (!o.isMesh || !(two ? /_Door_L_Front$/ : /_Door_L_Rear$/).test(o.parent?.name || "")) return;
+        const a = o.geometry.attributes.position, out = two ? zs : solo;
+        for (let i = 0; i < a.count; i++) out.push(v.fromBufferAttribute(a, i).applyMatrix4(o.matrixWorld).z);
       });
-      zs.sort((a, b) => a - b);
+      zs.sort((a, b) => a - b); solo.sort((a, b) => a - b);
+      for (let i = 0, j = 0; i < solo.length; i++) if (i === solo.length - 1 || solo[i + 1] - solo[i] > 0.5) { zs.push((solo[i] + solo[j]) / 2); j = i + 1; }
       const at = cur - z1;
       car.position.set(0, -minY, at);
       zs.forEach((z, i) => { if (i === 0 || z - zs[i - 1] > 0.5) doors.push(z + at); });
@@ -150,7 +153,7 @@ function loadTrain(lineName) {
       cur -= z1 - z0;
     });
     doors.sort((a, b) => b - a); // 앞칸부터
-    root.userData = { half: total / 2, doors, cars: infos.map((c) => c.car.position.z + (c.z0 + c.z1) / 2), carHalfs: infos.map((c) => (c.z1 - c.z0) / 2) };
+    root.userData = { half: total / 2, doors, shift: infos[0].w < 1.45 ? 1.56 - infos[0].w : 0, cars: infos.map((c) => c.car.position.z + (c.z0 + c.z1) / 2), carHalfs: infos.map((c) => (c.z1 - c.z0) / 2) };
     return root;
   }).catch((err) => {
     console.warn("지하철 열차를 못 불러왔어요 — 간단한 모양으로 대신합니다", key, err);
@@ -444,6 +447,7 @@ export function openUndergroundExperience(opts) {
       for (const k of ["prev", "next", "ride", "opp"]) {
         holder[k].clear();
         const c = tpl.clone(true); holder[k].add(c);
+        if (k === "prev" || k === "next") c.position.x = tpl.userData.shift || 0; // 폭이 좁은 열차(우이신설선)는 승강장 쪽으로 붙인다
         if (k === "opp") c.traverse((o) => { if (o.isMesh) { o.material = tun.bendable(o.material.clone()); o.frustumCulled = false; } });
       }
       W.nodes = { prev: doorNodes(holder.prev), next: doorNodes(holder.next) };
