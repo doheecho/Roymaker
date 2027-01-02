@@ -19,7 +19,7 @@
   const CODE_BYTES = 21e6; // 코드(.js) 합계 어림값 — 로딩바 앞부분(0~20%)을 채우는 데만 쓴다
   const NEAR_LIMIT = 60e6; // 집 둘레 건물은 가까운 것부터 이만큼까지만 미리 받는다(나머지는 게임 안에서)
   const PARALLEL = 4;
-  const SKIP_AFTER_MS = 120000;
+  const SKIP_AFTER_MS = 180000;
   const TRY_KEY = "roymaker-title-tries"; // 짓다가 페이지가 꺼진 횟수 — 두 번 이어지면 짓기를 건너뛰어 게임은 열리게 한다
 
   // 로딩바 밑 문구 — 지금 받는 것에 맞춰 돌아가며 나온다. 뒤에 (00%)가 붙는다
@@ -311,8 +311,10 @@
       f.cached = !!hit;
       f.size = Number(hit?.headers.get("content-length")) || 5e5;
     }));
-    // 아직 없는 것의 크기를 먼저 물어 본다
-    await eachLimit(files.filter((f) => !f.cached), 8, async (f) => {
+    // 아직 없는 것의 크기: Cloudflare는 배포 때 만든 목록(tools/cloud_site/build.py), 그게 없는 github.io는 하나씩 물어 본다
+    const sizes = files.some((f) => !f.cached) ? await fetch("glb_sizes.json", { cache: "no-cache", signal }).then((r) => (r.ok ? r.json() : null)).catch(() => null) : null;
+    if (sizes) files.filter((f) => !f.cached).forEach((f) => { f.size = sizes[f.url.split("?")[0]] || 0; f.missing = !f.size; });
+    else await eachLimit(files.filter((f) => !f.cached), 8, async (f) => {
       const res = await fetch(f.url, { method: "HEAD", signal }).catch(() => null);
       f.size = Number(res?.headers.get("content-length")) || 5e5;
       if (res && res.status === 404) f.missing = true;
