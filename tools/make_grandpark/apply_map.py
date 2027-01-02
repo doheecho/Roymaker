@@ -48,7 +48,7 @@ x1, x2 = RAW(X1), RAW(X2); rd = []
 for r in ROADS:
     for a, b, c in r.segs: rd.append(f'  {{ a: {pr(a)}, b: {pr(b)}, width: {r.w:g}' + (f', curve: {pr(c)}' if c is not None else '') + f', sidewalk: {r.sw:g}, lanes: {r.lanes} }}, {tag} {r.name}')
 rd.append(f'  {{ a: {pr(x2)}, b: [8517.9, 1644.6], width: 34, sidewalk: 6, lanes: 8 }}, {tag} 광나루로(구의사거리 동쪽)'); jx = RAW(XJ); rd.append(f'  {{ a: {pr(jx)}, b: [8863.4, 66.9], width: 26, sidewalk: 6, lanes: 6 }}, {tag} 용마산로 끝')
-side = RAW(GN.line.interpolate(GN.line.project(Point(unraw(8304.8, 1626.8)))).coords[0]); rd.append(f'  {{ a: {pr(side)}, b: [8257.2, 1798], width: 13, sidewalk: 4, lanes: 2 }}, {tag} 광나루로30길')
+side = RAW(GN.line.interpolate(GN.line.project(Point(unraw(8300.5, 1626.7)))).coords[0]); rd.append(f'  {{ a: {pr(side)}, b: [8249.2, 1796.3], width: 13, sidewalk: 4, lanes: 2 }}, {tag} 광나루로30길')
 R1_ = lambda p: (round(float(p[0]), 1), round(float(p[1]), 1)); fr = lambda a, b: frozenset((R1_(a), R1_(b)))
 ch = [(6883.1, 1258.7), (6968.2, 1290.3), (7140.7, 1392.5), (7314.3, 1494.9), (7474.8, 1538.6), (7634.2, 1582), (7793, 1591.9), (7951.7, 1601.8), (8110.4, 1611.6), (8269.2, 1621.5), (8304.8, 1626.8), (8378.6, 1637.8), (8517.9, 1644.6)]
 OLD = [*zip(ch, ch[1:]), ((8811.5, 138.8), (8846.9, 172.1)), ((8846.9, 172.1), (8883.3, 206.4)), ((8846.9, 172.1), (8866.3, 117.1)), ((8304.8, 1626.8), (8257.2, 1798)), ((9950, 820), (10950, 1480)), ((6883.1, 1258.7), (6897.6, 1233))]; KS = {fr(*q) for q in OLD}; hit = []
@@ -57,6 +57,7 @@ def rf(l):
     if tag in l and 'a: [' in l: return None
     if q and fr((float(q[1]), float(q[2])), (float(q[3]), float(q[4]))) in KS: hit.append(l); return None
     return l
+s = s.replace('{ a: [9569.3, 998.5]', '{ a: [9569.3, 1006]')   # 동쪽 큰길과 만나는 마디
 edit('ROAD_SEGMENTS', rf, rd); print('지운 도로', len(hit), '/', len(OLD))
 yy = round(-ground_at(OX, OZ), 2); MV = VER; ids = iter(range(8000, 8100)); mdl = lambda n, f, **k: f'  {{ id: {next(ids)}, name: "{n}", floors: 1, type: "{k.get("ty", "기타")}", x: {OX:g}, z: {OZ:g}, y: {yy:g}, noLabel: true, noBox: true, model: "models/place_어린이대공원_{f}.glb", rotationDeg: 0, scaleRatio: {S:g}, terrain: "baked", texShare: "grandpark", ver: "{MV}" }}, {tag}'
 lab = lambda n, p, ty='기타': f'  {{ id: {next(ids)}, name: "{n}", floors: 1, type: "{ty}", x: {r1(RAW(L(*p))[0])}, z: {r1(RAW(L(*p))[1])} }}, {tag} 이름표만(모델은 8000~)'
@@ -66,7 +67,7 @@ add_ += [lab(n, p) for n, p in LB]
 def exit_(name, no, line, p, deg, model, r=None):   # r: 그 길 보도 위(공원 쪽)에 세운다
     x, z = RAW(L(*p)) if r is None else kerb(r, p, 4.6); return f'  {{ id: {next(ids)}, name: "{name}역", floors: 1, type: "지하철역", x: {r1(x)}, z: {r1(z)}, model: "models/{model}.glb", rotationDeg: {deg:g}, station: "{name}", line: "{line}", exitNo: {no} }}, {tag} {no}번 출구'
 add_ += [exit_(*q) for q in EXITS]
-IDS = {int(re.search(r'id: (\d+)', l)[1]) for l in add_}; RS = [r for r in ROADS if r is not CE]
+IDS = {int(re.search(r'id: (\d+)', l)[1]) for l in add_}; RS = [r for r in ROADS if r not in (CE, CE2)]
 def pf(l):
     q = re.match(r'\s*\{ id: (\d+), name: "([^"]*)"', l)
     if tag in l and 'id: ' in l: return None
