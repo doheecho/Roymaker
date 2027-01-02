@@ -3,7 +3,7 @@ import gzip, base64, sys, re
 from scipy.ndimage import binary_dilation
 from layout import *
 from east import BIKE
-VER = sys.argv[1] if len(sys.argv) > 1 else '20270410a'; tag = '// [워커힐]'
+VER = sys.argv[1] if len(sys.argv) > 1 else '20270413a'; tag = '// [워커힐]'
 def cm(A_): q = np.round(A_ * 20).astype(np.int32) * 5; q = np.hstack([q[:, :1], np.diff(q, axis=1)]); return base64.b64encode(gzip.compress(q.astype('<i2').tobytes(), 9, mtime=0)).decode()
 rd = lambda p: open(ROOT + p, encoding='utf8', newline='').read()
 def wr(p, t): open(ROOT + p, 'w', encoding='utf8', newline='').write(t)
@@ -27,6 +27,9 @@ const wkRegion = (x, z) => (wkW(x, z) <= 0.02 ? null : -40000 - Math.round((wkO(
 ''')
     ins('if (!geumbukInside(x, z)) return ', 'wkRegion(x, z) ?? ', True); ins('].filter(Boolean); // 단지별', ', WK_BOX'); ins('export function hanjinWeight(x, z) {\n', '  const wk = wkW(x, z);\n  if (wk > 0) return wk;\n', True)
     for f in ('hanjinOuterY1', 'hanjinGroundY1'): ins(f'function {f}(x, z, base) {{\n', '  const wk = wkW(x, z);\n  if (wk > 0) return base + (wkO(x, z) - base) * wk;\n', True)
+if 'wkEdge' not in h: h = re.sub(r'const wkW = .*?\n(?=const wkO)', lambda m: '''const wkEdge = (x, z, v) => { if (v <= 0 || v >= 1) return v; const k = Math.floor((z - wkz) / wkc) * wkcols + Math.floor((x - wkx) / wkc); return Math.min(WKW[k], WKW[k + 1], WKW[k + wkcols], WKW[k + wkcols + 1]) < 0 ? 1 : v; }; // 물가(자료가 음수인 칸 옆)는 서서히 섞지 않고 바로 끊는다
+const wkW = (x, z) => (WK_BOX && x > WK_BOX[0] && x < WK_BOX[2] && z > WK_BOX[1] && z < WK_BOX[3] ? wkEdge(x, z, Math.min(1, bil(WKW, wkcols, wkrows, (x - wkx) / wkc, (z - wkz) / wkc))) : 0);
+''', h, flags=re.S)      # 물가에서 바로 끊기
 h = re.sub(r'(walkerhill_ground_data\.js\?v=)\w+', r'\g<1>' + VER, h); wr('hanjin_ground.js', h)
 # ── map_data.js ──
 s = rd('map_data.js'); nl = '\r\n' if '\r\n' in s else '\n'; r1 = lambda v: f'{round(float(v), 1):g}'; pr = lambda p: f'[{r1(p[0] + D[0])}, {r1(p[1] + D[1])}]'      # 게임에 적을 때 브이월드 자리로

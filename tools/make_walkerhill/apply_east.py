@@ -4,7 +4,7 @@ import re, json, os, sys, shapely
 from shapely.geometry import Polygon, LineString, Point, box
 from shapely.ops import unary_union
 from east import *
-HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, '../../'); VER = sys.argv[1] if len(sys.argv) > 1 else '20270410a'; tag = '// [동쪽 큰길]'
+HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, '../../'); VER = sys.argv[1] if len(sys.argv) > 1 else '20270413a'; tag = '// [동쪽 큰길]'
 rd = lambda p: open(ROOT + p, encoding='utf8', newline='').read()
 def wr(p, t): open(ROOT + p, 'w', encoding='utf8', newline='').write(t)
 BASE = json.load(open(os.path.join(HERE, 'base_east.json'))); r1 = lambda v: f'{round(float(v), 1) + 0.:g}'; pr = lambda p: f'[{r1(p[0])}, {r1(p[1])}]'; num = lambda l, k, d=None: float(m[1]) if (m := re.search(rf'\b{k}: (-?[\d.]+)', l)) else d
@@ -40,7 +40,7 @@ def remap(name, L, label):
         if ds[i] - ds[keep[-1]] > 12 and ds[i] > 90 and u[-1] - ds[i] > 12: keep.append(i)
     keep.append(n - 1); tn = lambda d: f(d, 1) / np.hypot(*f(d, 1)); R = {}
     for i, j in zip(keep, keep[1:]):
-        l = L[j - 1]; a, b = f(ds[i]), f(ds[j]); R[V[i]], R[V[j]] = a, b; rest = re.sub(r', curve: \[[^\]]*\]', '', re.search(r'width: [\d.]+(.*?) \}', l)[1]).lstrip(', ')
+        l = L[j - 1]; a, b = f(ds[i]), f(ds[j]); R[V[i]], R[V[j]] = a, b; rest = re.sub(r', curve: \[[^\]]*\]', '', re.search(r'width: [\d.]+(.*?)\s*\}', l)[1]).lstrip(', ')
         m = max(1, round((ds[j] - ds[i]) / 190)) if 'deckA' not in rest else 1; k = np.linspace(ds[i], ds[j], m + 1)
         for p, q in zip(k, k[1:]): add(f(p), f(q), ctrl(f(p), tn(p), f(q), tn(q)), num(l, 'width'), rest, label)
     return R, f, dd, G
@@ -55,6 +55,11 @@ def ramp(P, ya, yb, br, name):
     for i, ((a, ta, y0), (b, tb, y1)) in enumerate(zip(k, k[1:])): add(a, b, ctrl(a, ta, b, tb), 8.5, 'kind: "expressway", oneway: 1, lanes: 1' + (', bridge: true' if br((a + b) / 2) else '') + f', elevA: 1, elevB: 1, deckA: {y0:.1f}, deckB: {y1:.1f}' + (', noWall: "LR"' if i == 0 or i >= len(k) - 3 else '') + NOX, name)
 ga = ab(chainof(BASE['rampA'])[0][0])[0]; gb = ab(chainof(BASE['rampA'])[0][-1])[1]; ca = ab(chainof(BASE['rampB'])[0][0])[0]; cb = ab(chainof(BASE['rampB'])[0][-1])[1]
 RA0 = min((tuple(v) for v in RG.values()), key=lambda v: hypot(v[0] - RAMP_A[0][0], v[1] - RAMP_A[0][1])); ramp([RA0] + RAMP_A[1:] + [tuple(MV[gb])], -35.3, -43.1, lambda p: True, '광진교 램프'); ramp([tuple(MV[ca])] + RAMP_B + [tuple(RC[cb])], -39.6, -35.3, lambda p: p[0] > 11470, '천호대교 램프')
+# 강 남쪽 램프: 옮긴 다리에 끝을 붙이고, 넓은 다리 자리에서 비켜 세운다
+SV = {(12748.3, 2216.5): tuple(RC[(12748.3, 2216.5)]), (12778.6, 2258.3): (12774, 2288), (12952.1, 1933.8): tuple(RG[(12952.1, 1933.8)]), (12977.7, 1932.1): (12976, 1945), (13008.8, 2357.5): (13006, 2370), (13101.7, 2382.4): (13097, 2411), (13184.9, 2432.2): (13180, 2460), (13261., 2492.5): (13258, 2511)}
+for l in BASE['south']:
+    (a, b), c = ab(l), cv(l); a2, b2 = np.array(SV.get(a, a)), np.array(SV.get(b, b)); c2 = None if c is None else c + (a2 - a + b2 - b) / 2
+    add(a2, b2, c2, 8.5, re.sub(r'curve: \[[^\]]*\], ', '', re.search(r'width: [\d.]+, (.*?)\s*\}', l)[1]), '다리 남쪽 램프')
 # ── 자전거길: 아차산로와 강변북로 사이 땅 ──
 k = cut(BIKE, 110)
 for (a, ta), (b, tb) in zip(k, k[1:]): add(a, b, ctrl(a, ta, b, tb), 5, 'kind: "bike"', '자전거길')

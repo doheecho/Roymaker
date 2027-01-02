@@ -110,12 +110,8 @@
 "  { a: [12984.8, 2285.4], b: [13048.6, 2319.3], width: 36, curve: [13017.6, 2300.6], sidewalk: 4, railing: true, lanes: 6, bridge: true, elevA: 1, elevB: 1, deckA: -38.9, deckB: -43.4, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false },",
 "  { a: [13048.6, 2319.3], b: [13084.8, 2340.6], width: 36, sidewalk: 4, railing: true, lanes: 6, bridge: true, elevA: 1, elevB: 1, deckA: -43.4, deckB: -44.2, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false },",
 "  { a: [13084.8, 2340.6], b: [13213.1, 2410], width: 36, curve: [13147.9, 2377.1], sidewalk: 4, lanes: 6 },",
-"  { a: [13213.1, 2410], b: [13338, 2485.2], width: 36, curve: [13277.1, 2444.9], sidewalk: 4, lanes: 6 },",
-"  { a: [13338, 2485.2], b: [13460.8, 2563.8], width: 36, sidewalk: 4, lanes: 6 },",
-"  { a: [13460.8, 2563.8], b: [13476, 2573.5], width: 36, sidewalk: 4, lanes: 6 },",
-"  { a: [13476, 2573.5], b: [13491.2, 2583.2], width: 36, sidewalk: 4, lanes: 6 },",
-"  { a: [13491.2, 2583.2], b: [13587.5, 2644.7], width: 36, sidewalk: 4, lanes: 6 },",
-"  { a: [13587.5, 2644.7], b: [13686.1, 2702.2], width: 36, curve: [13635.3, 2676.1], sidewalk: 4, lanes: 6 },"
+"  { a: [13213.1, 2410], b: [13280, 2460], width: 36, sidewalk: 4, lanes: 6}, // [강동역] 천호대로(천호대교 남단~천호사거리)",
+"  { a: [13280, 2460], b: [13345, 2535], width: 36, sidewalk: 4, lanes: 6, crosswalkB: false, signalB: false}, // [강동역] 천호대로(천호대교 남단~천호사거리)"
 ],
 "gwangjin": [
 "  { a: [11300, 1215], b: [11366.4, 1318.4], width: 20, curve: [11323.8, 1273.3], sidewalk: 5, lanes: 4 },",
@@ -146,7 +142,7 @@
 "  { a: [13273.1, 2037.5], b: [13412, 2085.3], width: 20, curve: [13342.1, 2063], sidewalk: 5, lanes: 4 },",
 "  { a: [13412, 2085.3], b: [13556.5, 2110.7], width: 20, curve: [13483.2, 2103.9], sidewalk: 5, lanes: 4 },",
 "  { a: [13556.5, 2110.7], b: [13702.3, 2128], width: 20, sidewalk: 5, lanes: 4 },",
-"  { a: [13702.3, 2128], b: [13848.2, 2145.2], width: 20, sidewalk: 5, lanes: 4 },"
+"  { a: [13702.3, 2128], b: [13835.7, 2145.2], width: 20, sidewalk: 5, lanes: 4 },"
 ],
 "north": [
 "  { a: [12545.5, -1587.6], b: [12645.4, -1723.8], width: 20, sidewalk: 3, lanes: 4 },",
@@ -213,5 +209,16 @@
 "  { a: [9569.3, 998.5], b: [9755.7, 1074.2], width: 42, curve: [9630.9, 1025], sidewalk: 7, lanes: 8 }, // [어린이대공원] 천호대로 동쪽",
 "  { a: [9755.7, 1074.2], b: [10114.5, 1216.9], width: 42, curve: [9880.5, 1123.3], sidewalk: 7, lanes: 8 }, // [어린이대공원] 천호대로 동쪽",
 "  { a: [10114.5, 1216.9], b: [10950, 1480], width: 42, curve: [10348.5, 1310.5], sidewalk: 7, lanes: 8 }, // [어린이대공원] 천호대로 동쪽"
+],
+"south": [
+"  { a: [12748.3, 2216.5], b: [12778.6, 2258.3], width: 8.5, curve: [12767.2, 2234.7], kind: \"expressway\", oneway: 1, lanes: 1, elevA: 1, elevB: 1, deckA: -48.1, deckB: -47.9, noWall: \"LR\", crosswalkA: false, crosswalkB: false, signalA: false, signalB: false },",
+"  { a: [12778.6, 2258.3], b: [12794.2, 2329.7], width: 8.5, curve: [12792.7, 2292.5], kind: \"expressway\", oneway: 1, lanes: 1, elevA: 1, elevB: 1, deckA: -47.9, deckB: -47.6, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false },",
+"  { a: [12920.4, 2391.6], b: [13008.8, 2357.5], width: 8.5, curve: [12957.7, 2356.7], kind: \"expressway\", oneway: 1, lanes: 1, elevA: 1, elevB: 1, deckA: -44.5, deckB: -44.3, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false },",
+"  { a: [13008.8, 2357.5], b: [13101.7, 2382.4], width: 8.5, curve: [13058.3, 2358.2], kind: \"expressway\", oneway: 1, lanes: 1, elevA: 1, elevB: 1, deckA: -44.3, deckB: -43.2, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false },",
+"  { a: [13101.7, 2382.4], b: [13184.9, 2432.2], width: 8.5, curve: [13146.2, 2402.5], kind: \"expressway\", oneway: 1, lanes: 1, elevA: 1, elevB: 1, deckA: -43.2, deckB: -42, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false },",
+"  { a: [13184.9, 2432.2], b: [13261, 2492.5], width: 8.5, kind: \"expressway\", oneway: 1, lanes: 1, elevA: 1, elevB: 1, deckA: -42, deckB: -42.2, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false },",
+"  { a: [13261, 2492.5], b: [13345, 2535], width: 8.5, curve: [13303, 2517], kind: \"expressway\", oneway: 1, lanes: 1, elevA: 1, elevB: 1, deckA: -42.2, deckB: -42.7, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false },",
+"  { a: [13002.1, 1923], b: [12977.7, 1932.1], width: 8.5, curve: [12990.3, 1928.5], kind: \"expressway\", oneway: 1, lanes: 1, elevA: 1, elevB: 1, deckA: -45.1, deckB: -45.2, noWall: \"LR\", crosswalkA: false, crosswalkB: false, signalA: false, signalB: false },",
+"  { a: [12977.7, 1932.1], b: [12952.1, 1933.8], width: 8.5, curve: [12965.1, 1936.3], kind: \"expressway\", oneway: 1, lanes: 1, elevA: 1, elevB: 1, deckA: -45.2, deckB: -45.3, noWall: \"LR\", crosswalkA: false, crosswalkB: false, signalA: false, signalB: false },"
 ]
 }
