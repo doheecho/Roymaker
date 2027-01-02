@@ -4,8 +4,19 @@ import os, sys; HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.pat
 from basemap import latlon
 from kit import *
 from scipy.ndimage import map_coordinates
+from shapely.ops import unary_union as U_
 S = 1.56; OX, OZ = (round(v, 2) for v in latlon(37.5838, 127.0588)); OY = -40.
 OSM = {int(k): v for k, v in json.load(open(os.path.join(HERE, 'osm.json'), encoding='utf8')).items()}
+# 공개 지도 윤곽이 브이월드 영상과 4 m 넘게 다른 것은 영상에서 다시 읽은 값으로 바꾼다(2027-01-02, 맵 에디터 배경에 겹쳐 잼)
+def _mv(i, f): OSM[i]['m'] = [list(f(*p)) for p in OSM[i]['m']]
+SCI = (-5.5, 1.6); HUM = (6.3, -6.0)
+_mv(627291866, lambda x, z: (x + SCI[0], z + SCI[1])); _mv(224704817, lambda x, z: (x + HUM[0], z + HUM[1]))                 # 과학기술관 · 국제도시과학대학원
+OSM[224704996]['m'] = [list(p) for p in Polygon([(x + HUM[0], z + HUM[1]) for x, z in OSM[224704996]['m']]).difference(U_([shapely.box(150, -60, 240, -12.2), shapely.box(211.3, -60, 240, -4.8)])).exterior.coords]   # 인문학관
+_mv(989256435, lambda x, z: (x, z + 5.2) if z > 93 else (x + .6, z + 3.2))                                                  # 정보기술관
+OSM[495622929]['m'] = [[313.1, 21.7], [352.3, 33.8], [341.5, 66.6], [302.5, 53.9], [313.1, 21.7]]                           # 음악관
+_r = OSM[224705979]['m']; _a = next(k for k, p in enumerate(_r) if p == [31.7, 117.7]); _b = next(k for k, p in enumerate(_r) if p == [224.67, 9.73])
+RING2 = [[108.6, 122.2], [122., 122.6], [133.1, 123.3], [169.3, 123.4], [191.1, 123.8], [202., 123.6], [207., 122.6], [210.6, 120.3], [213.6, 115.6], [215.2, 109.3], [215.4, 94.8], [216.3, 71.6], [216.9, 60.3], [219.1, 49.], [220.8, 42.3], [223.7, 34.4], [225., 19.7], [225.6, 9.7]]   # 정보기술관 앞 좁은 일방통행
+OSM[224705979]['m'] = _r[:_a] + [[31.7, 115.5], [85.95, 121.6]] + RING2 + _r[_b + 1:]
 PG = lambda P: Polygon(P).buffer(0)
 O = lambda i: PG(OSM[i]['m'])
 L_ = lambda i: [tuple(p) for p in OSM[i]['m']]
@@ -30,7 +41,7 @@ def rail(P, hw, bl):                                          # 길: P = (x, z, 
     d = shapely.distance(L, PTS[near]); t = shapely.line_locate_point(L, PTS[near]); H_ = np.interp(t, s, h); w = sst((hw + bl - d) / bl); GND[near] = GND[near] + (H_ - GND[near]) * w
 def pad(g, h, bl): near = shapely.dwithin(g, PTS, bl); d = shapely.distance(g, PTS[near]); w = sst(1 - d / bl); GND[near] = GND[near] + (h - GND[near]) * w
 NORTH = [(-130, -58, None), (-129, -74, 7.9), (-131, -104, 5.7), (-133, -136, 4.1), (-133, -184, 3.9), (-136, -232, 3.9)]
-pad(B_(-121, -229, -92, -149), 4.1, 7)                        # 과학기술관
+pad(B_(-127, -228, -97, -147), 4.1, 7)                        # 과학기술관
 rail([(-133, -134, 4.1), (-110, -138, 4.4), (-89, -140, 5.1), (-64, -140, 6.2), (-17, -143, 6.9), (30, -146, None)], 4.5, 7); rail(NORTH, 5, 6)
 rail([(-243, 4, None), (-247, -30, 11.6), (-248, -61, 10.2), (-250, -96, 8.3)], 5, 7)                                   # 100주년기념관 옆길
 rail([(-298, 53, None), (-284, 76, 12.6), (-262, 118, 10.6), (-240, 135, 9.4), (-200, 131, 8.9), (-130, 137, 8.2), (-109, 140, 7.9), (-80, 131, 7.7), (-62, 108, None)], 4.2, 7)   # 법학관 앞길
