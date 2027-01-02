@@ -60,7 +60,7 @@ def rib(P, w, col='#f2f2ec', m='line', off=.03, dash=None, base=None):      # �
             nx, nz = -(b[1] - a[1]) / l * w / 2, (b[0] - a[0]) / l * w / 2; y = lambda q: (base if base is not None else H(*q)) + off; quad(m, A(a[0] + nx, y(a), a[1] + nz), A(b[0] + nx, y(b), b[1] + nz), A(b[0] - nx, y(b), b[1] - nz), A(a[0] - nx, y(a), a[1] - nz), col)
         s = e + (dash[1] if dash else 0)
 CRB = .13
-FLOORS = []; _used = BLD
+FLOORS = []; _used = BLD.difference(U([O(i) for i in (224705870, 224705607, 627291866, 224706307, 224706306, 224705272, 224704349, 1474307292, 1474307294)] + [B_(-138, 140, -127, 147)]).buffer(.5))   # 모델이 윤곽을 다 덮지 않는 건물 밑과 짓지 않은 바깥 건물 자리에는 바닥을 깐다
 def _add(m, g, off=0.):
     global _used; g = g.intersection(SITE).difference(_used).buffer(0); FLOORS.append((m, g, off)); _used = _used.union(g.buffer(.0005))
 DUG = U([POND, ISLE2])

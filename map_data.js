@@ -10192,16 +10192,16 @@ export const PLACES = [
   { id: 8205, name: "서울시립대 나무서 모델", floors: 1, type: "기타", x: 4441.32, z: -5138.22, y: -15.61, noLabel: true, noBox: true, model: "models/place_서울시립대_나무서.glb", ver: "0426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", texShare: "uos" }, // [시립대]
   { id: 8206, name: "서울시립대 나무가운데 모델", floors: 1, type: "기타", x: 4831.94, z: -5068.02, y: -10.63, noLabel: true, noBox: true, model: "models/place_서울시립대_나무가운데.glb", ver: "0426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", texShare: "uos" }, // [시립대]
   { id: 8207, name: "서울시립대 나무동 모델", floors: 1, type: "기타", x: 5243.47, z: -5065.21, y: -15.57, noLabel: true, noBox: true, model: "models/place_서울시립대_나무동.glb", ver: "0426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", texShare: "uos" }, // [시립대]
-  { id: 8208, name: "서울시립대 100주년기념관 모델", floors: 1, type: "기타", x: 4323.54, z: -5166.77, y: -19.53, noLabel: true, noBox: true, model: "models/place_서울시립대_100주년기념관.glb", ver: "0426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", texShare: "uos" }, // [시립대]
+  { id: 8208, name: "서울시립대 100주년기념관 모델", floors: 1, type: "기타", x: 4302.16, z: -5128.86, y: -21.65, noLabel: true, noBox: true, model: "models/place_서울시립대_100주년기념관.glb", ver: "0426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", texShare: "uos" }, // [시립대]
   { id: 8209, name: "서울시립대 조형관 모델", floors: 1, type: "기타", x: 4445.37, z: -5155.07, y: -15.15, noLabel: true, noBox: true, model: "models/place_서울시립대_조형관.glb", ver: "0426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", texShare: "uos" }, // [시립대]
   { id: 8210, name: "서울시립대 미래관 모델", floors: 1, type: "기타", x: 4518.54, z: -5225.74, y: -11.00, noLabel: true, noBox: true, model: "models/place_서울시립대_미래관.glb", ver: "0426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", texShare: "uos" }, // [시립대]
   { id: 8211, name: "서울시립대 대학본부 모델", floors: 1, type: "기타", x: 4613.23, z: -5240.25, y: -11.47, noLabel: true, noBox: true, model: "models/place_서울시립대_대학본부.glb", ver: "0426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", texShare: "uos" }, // [시립대]
-  { id: 8212, name: "서울시립대 과학기술관 모델", floors: 1, type: "기타", x: 4586.86, z: -5377.21, y: -5.54, noLabel: true, noBox: true, model: "models/place_서울시립대_과학기술관.glb", ver: "0426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", texShare: "uos" }, // [시립대]
+  { id: 8212, name: "서울시립대 과학기술관 모델", floors: 1, type: "기타", x: 4517.29, z: -5409.51, y: -13.18, noLabel: true, noBox: true, model: "models/place_서울시립대_과학기술관.glb", ver: "0426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", texShare: "uos" }, // [시립대]
   { id: 8213, name: "서울시립대 시대융합관 모델", floors: 1, type: "기타", x: 4714.47, z: -5266.92, y: -11.22, noLabel: true, noBox: true, model: "models/place_서울시립대_시대융합관.glb", ver: "0426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", texShare: "uos" }, // [시립대]
   { id: 8214, name: "서울시립대 제2공학관 모델", floors: 1, type: "기타", x: 4824.30, z: -5249.61, y: -12.89, noLabel: true, noBox: true, model: "models/place_서울시립대_제2공학관.glb", ver: "0426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", texShare: "uos" }, // [시립대]
   { id: 8215, name: "서울시립대 배봉관 모델", floors: 1, type: "기타", x: 4882.17, z: -5247.27, y: -11.79, noLabel: true, noBox: true, model: "models/place_서울시립대_배봉관.glb", ver: "0426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", texShare: "uos" }, // [시립대]
   { id: 8216, name: "서울시립대 창공관 모델", floors: 1, type: "기타", x: 5024.60, z: -5222.62, y: -12.69, noLabel: true, noBox: true, model: "models/place_서울시립대_창공관.glb", ver: "0426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", texShare: "uos" }, // [시립대]
-  { id: 8217, name: "서울시립대 언무관 모델", floors: 1, type: "기타", x: 5029.28, z: -5282.21, y: -11.81, noLabel: true, noBox: true, model: "models/place_서울시립대_언무관.glb", ver: "0426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", texShare: "uos" }, // [시립대]
+  { id: 8217, name: "서울시립대 언무관 모델", floors: 1, type: "기타", x: 5029.28, z: -5313.88, y: -10.80, noLabel: true, noBox: true, model: "models/place_서울시립대_언무관.glb", ver: "0426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", texShare: "uos" }, // [시립대]
   { id: 8218, name: "서울시립대 중앙도서관 모델", floors: 1, type: "기타", x: 5224.12, z: -5279.87, y: -20.98, noLabel: true, noBox: true, model: "models/place_서울시립대_중앙도서관.glb", ver: "0426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", texShare: "uos" }, // [시립대]
   { id: 8219, name: "서울시립대 생활관 모델", floors: 1, type: "기타", x: 5356.88, z: -5233.07, y: -21.72, noLabel: true, noBox: true, model: "models/place_서울시립대_생활관.glb", ver: "0426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", texShare: "uos" }, // [시립대]
   { id: 8220, name: "서울시립대 국제도시과학대학원 모델", floors: 1, type: "기타", x: 5067.97, z: -5132.45, y: -12.48, noLabel: true, noBox: true, model: "models/place_서울시립대_국제도시과학대학원.glb", ver: "0426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", texShare: "uos" }, // [시립대]
@@ -10217,19 +10217,19 @@ export const PLACES = [
   { id: 8230, name: "서울시립대 전농관 모델", floors: 1, type: "기타", x: 4454.73, z: -5040.10, y: -17.53, noLabel: true, noBox: true, model: "models/place_서울시립대_전농관.glb", ver: "0426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", texShare: "uos" }, // [시립대]
   { id: 8231, name: "서울시립대 경농관 모델", floors: 1, type: "기타", x: 4503.72, z: -4945.87, y: -18.17, noLabel: true, noBox: true, model: "models/place_서울시립대_경농관.glb", ver: "0426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", texShare: "uos" }, // [시립대]
   { id: 8232, name: "서울시립대 법학관 모델", floors: 1, type: "기타", x: 4518.85, z: -4837.45, y: -15.96, noLabel: true, noBox: true, model: "models/place_서울시립대_법학관.glb", ver: "0426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", texShare: "uos" }, // [시립대]
-  { id: 8233, name: "서울시립대 온실 모델", floors: 1, type: "기타", x: 4677.03, z: -5159.91, y: -12.38, noLabel: true, noBox: true, model: "models/place_서울시립대_온실.glb", ver: "0426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", texShare: "uos" }, // [시립대]
+  { id: 8233, name: "서울시립대 온실 모델", floors: 1, type: "기타", x: 5032.71, z: -4850.40, y: -7.05, noLabel: true, noBox: true, model: "models/place_서울시립대_온실.glb", ver: "0426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", texShare: "uos" }, // [시립대]
   { id: 8234, name: "서울시립대 간판 모델", floors: 1, type: "기타", x: 4761.74, z: -5085.65, y: -11.72, noLabel: true, noBox: true, model: "models/place_서울시립대_간판.glb", ver: "0426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", texShare: "uos" }, // [시립대]
   { id: 8240, name: "서울시립대학교", floors: 1, type: "학교", x: 4275, z: -5038.8 }, // [시립대] 이름표만(모델은 8200~8234)
-  { id: 8241, name: "100주년기념관", floors: 5, type: "기타", x: 4323.5, z: -5166.8 }, // [시립대] 이름표만(모델은 8200~8234)
+  { id: 8241, name: "100주년기념관", floors: 5, type: "기타", x: 4302.2, z: -5128.9 }, // [시립대] 이름표만(모델은 8200~8234)
   { id: 8242, name: "조형관", floors: 7, type: "학교", x: 4445.4, z: -5155.1 }, // [시립대] 이름표만(모델은 8200~8234)
   { id: 8243, name: "미래관", floors: 10, type: "학교", x: 4518.5, z: -5225.7 }, // [시립대] 이름표만(모델은 8200~8234)
   { id: 8244, name: "서울시립대 대학본부", floors: 8, type: "학교", x: 4613.2, z: -5240.2 }, // [시립대] 이름표만(모델은 8200~8234)
-  { id: 8245, name: "과학기술관", floors: 6, type: "학교", x: 4586.9, z: -5377.2 }, // [시립대] 이름표만(모델은 8200~8234)
+  { id: 8245, name: "과학기술관", floors: 6, type: "학교", x: 4517.3, z: -5409.5 }, // [시립대] 이름표만(모델은 8200~8234)
   { id: 8246, name: "시대융합관", floors: 5, type: "학교", x: 4714.5, z: -5266.9 }, // [시립대] 이름표만(모델은 8200~8234)
   { id: 8247, name: "제2공학관", floors: 4, type: "학교", x: 4824.3, z: -5249.6 }, // [시립대] 이름표만(모델은 8200~8234)
   { id: 8248, name: "배봉관", floors: 3, type: "학교", x: 4882.2, z: -5247.3 }, // [시립대] 이름표만(모델은 8200~8234)
   { id: 8249, name: "창공관", floors: 4, type: "학교", x: 5024.6, z: -5222.6 }, // [시립대] 이름표만(모델은 8200~8234)
-  { id: 8250, name: "언무관", floors: 4, type: "학교", x: 5029.3, z: -5282.2 }, // [시립대] 이름표만(모델은 8200~8234)
+  { id: 8250, name: "언무관", floors: 4, type: "학교", x: 5029.3, z: -5313.9 }, // [시립대] 이름표만(모델은 8200~8234)
   { id: 8251, name: "서울시립대 중앙도서관", floors: 4, type: "도서관", x: 5224.1, z: -5279.9 }, // [시립대] 이름표만(모델은 8200~8234)
   { id: 8252, name: "서울시립대 생활관", floors: 6, type: "숙박", x: 5356.9, z: -5233.1 }, // [시립대] 이름표만(모델은 8200~8234)
   { id: 8253, name: "국제도시과학대학원", floors: 4, type: "학교", x: 5068, z: -5132.4 }, // [시립대] 이름표만(모델은 8200~8234)

@@ -2,6 +2,8 @@
 from arch import *
 import tex
 N1 = lambda g, p=None: round(H(*(p or g.representative_point().coords[0])), 2)
+def shed(*I):                                                 # 작은 시설. 가까운 건물 모델에 함께 넣어야 그 앞에서 보인다
+    for i in I: g = O(i); hut(g, N1(g), 5.5 if i == 940884205 else 3, '#e4e2da', 'panelW')
 def hundred():                                                # 100주년기념관
     y = 14.; br = st('blank', 'brickR'); M1, M3 = bx(fB, 340, 458, 583, 682), bx(fB, 283, 502, 410, 490); M6 = bx(fB, 462, 547, 110, 302); M7 = PG(fB((500, 302), (547, 302), (552, 650), (505, 655))); M5 = bx(fB, 270, 462, 195, 330); oval = bx(fB, 283, 472, 326, 412).buffer(-7).buffer(7, 6).union(bx(fB, 283, 472, 380, 412)); M2 = PG(fB((340, 490), (500, 490), (505, 583), (340, 583)))
     sw = lambda s, L, p: st('punch', 'brickR', bay=7.5, fh=4.3, w=1.7, h=2.2, sill=1.6, gl='wK', g=5.6, gm='brickR', gr=0, gt='paint', gtc='#e3e2dc', rec=.35) if s == 'w' else st('blank', 'brickR')
@@ -17,6 +19,7 @@ def hundred():                                                # 100주년기념�
     f.box('lobby', 18.2, L - .2, 13.2, 17.8, 0, .15); sign('UNIVERSITY', (x0 + 11.5, z1), (x1 - 1, z1), y + 11.2, .95, '#efeee8', k=MS, sp=.03); sign('OF SEOUL', (x0 + 14, z1), (x1 - 1, z1), y + 9.6, .95, '#efeee8', k=MS, sp=.03)
     e = Wl((x1, z1), (x1, z0)); e.q('lobby', .4, 9, 14, 17.6, .04); e.box('paint', 0, 10, 17.9, 18.4, 0, 3.2, '#e9e7e0'); steps(Wl((x1 + .3, z0 + 12), (x1 + .3, z0 + 5)), 0, 7, 13.6, 19.5, .1, .34); railing([(x1 + 17, z0 + 12), (x1 + 2, z0 + 12)], lambda x, z: 13.6 + (x1 + 13 - x) / 13 * 6 if x < x1 + 13 else 13.6)
     railing([(x1 + 9.5, z0 + 3), (x1 + 9.5, z0 - 50)], 19.5)
+    g = O(495528966); y = N1(g); erect([mass(g, y, y + 3.6, lambda s, L, p: st('curtain', 'stone', gl='curD', fh=3.6, fin=1.6, min=.5) if p[0] > -333 else st('blank', 'stone'), par=.5)])   # 정문 관리소
 def art():                                                    # 조형관: 길을 건너는 널다리 꼴 본동 + 남쪽 유리 날개
     y = N1(None, (-205, -42)); bar_ = PG([(-235.5, -60.5), (-170.5, -61.5), (-170, -49.5), (-235, -46.5)]); cu = PG(fB((630, 360), (632, 338), (650, 330), (700, 332), (735, 345), (745, 362), (745, 372), (630, 376))); sg = PG([(-232.5, -46.6), (-215.5, -47.4), (-214.8, -24), (-231.5, -23)])
     W_ = bar_.intersection(B_(-240, -70, -212, 0)); E_ = bar_.difference(B_(-240, -70, -212, 0)); top = y + 26
@@ -48,6 +51,7 @@ def scitech():                                                # 과학기술관:
     erect([mass(cu, y, top, s1, roof='groof', par=1.1, pc='#dedbd2'), mass(no, y, y + 19.5, lambda s, L, p: st('punch', 'panelW', bay=4.2, fh=3.7, w=3.1, h=1.9, gl='wT', g=4.4, gm='curD', gbay=8.4, gr=.4) if s in 'we' else st('punch', 'panelW', bay=5, fh=3.7, w=1.6, h=1.6, gl='wS'), roof='white')])
     Q = off(P, -1.); [cyl(*q, top + 1.1, top + 3.6, .16, n=6, col='#e5e3da', cap=False) for q in Q[::2]]; r = band(P, -.3, -1.9); walls('paint', r, top + 3.6, top + 4.1, '#e9e7de'); flat('paint', r, top + 4.1, '#efede5'); flat('paint', r, top + 3.6, '#d9d6cc', False)
     [(cyl(*fA(p)[0], y + 19.5, y + 21.6, 2.2, n=16, col='#dfe1de'), flat('paint', Point(*fA(p)[0]).buffer(1.7), y + 21.62, '#3c4143')) for p in ((1108, 430), (1111, 463))]; c = fA((1092, 690))[0]; f = Wl((-113 + SX, -156 + SZ), (-101 + SX, -149.8 + SZ)); f.q('lobby', 1, 11, y, y + 4, .1); f.box('stone', 0, 13, y + 4.1, y + 4.7, 0, 2.5)
+    shed(1272624578, 1272624577); [hut(bx(fA, *q), N1(bx(fA, *q)), 3, '#eef0ee', 'panelW') for q in ((594, 624, 128, 192), (624, 732, 138, 172))]
 def fusion():                                                 # 시대융합관: 흰 세로 살
     g = O(1223148949); y = N1(g); x0, z0, x1, z1 = g.bounds; h = bx(fD, 422, 495, 494, 524); top = y + 21.5; g = PG([(-58.5, -134.5), (-.5, -137.5), (1.2, -102.5), (-56.8, -99.8)]) if False else g
     s1 = lambda s, L, p: st('fins', 'panelW', bay=4.4, fh=3.9, g=4.6, gm='beige', gr=.02, gb='beige', gbay=60, gt='panelW', fin=.78, fo=.5) if L > 6 and not h.buffer(1).contains(Point(p)) else st('blank', 'panelW')
@@ -86,6 +90,7 @@ def changgong():                                              # 창공관
 def eonmu():                                                  # 언무관
     g = O(224705104); y = N1(g); top = y + 14.2; erect([mass(g, y, top, lambda s, L, p: st('punch', 'brickR', bay=3.3, fh=3.5, w=2.4, h=1.8, sill=.9, gl='wK', rec=.15) if L > 5 else st('curtain', 'cream', gl='curD', fh=3.5, fc='#e3cf8a', fin=1.2, min=1), pc='#e6dcc0', roof='white')]); solar(PG(fF((503, 112), (592, 104), (594, 140), (505, 148))), top)
     x0, z0, x1, z1 = g.bounds; walls('paint', g.buffer(.06), top - 1.2, top + .95, '#e2cfa0'); f = Wl((x0 + 5, z1), (x1, z1)); f.box('zinc', .5, 8, y + 3, y + 3.9, 0, 2.6); f.q('lobby', 1, 7.5, y, y + 3, .08); steps(f, .8, 7.8, H(x0 + 9, z1 + 3), y + .05, 2.6); sign('언무관', f(.5, 0, 2.6)[::2], f(8, 0, 2.6)[::2], y + 3.15, .55, '#dfe0dc'); hut(bx(fF, 466, 486, 92, 168), top, 1.6, '#7f9a82')
+    shed(940884205)
 def library():                                                # 중앙도서관
     g = O(224703878); y = 14.; a = PG([(257, -159), (255, -144), (249, -111), (281, -106), (293, -104), (300, -104.5), (311, -133), (313, -150)]).intersection(g); b = g.difference(a).buffer(-.02); ta, tb = y + 21.5, y + 16.5
     s1 = lambda s, L, p: st('band', 'brickO', bay=3.6, fh=5.1, sill=1.4, h=2.1, gl='curD', strip=1, rec=.9, end=2.2, g=5.6, gm='brickO', gr=2.4, gc='brickO', gbay=7.2, gw=1.9) if L > 9 else st('blank', 'brickO')
@@ -201,8 +206,7 @@ def farm():                                                   # 자동화온실�
             for s0, s1, y0, y1 in ((a, c, top, r), (b, c, top, r)): both('ghouse', v(s0, t0, y0), v(s0, t1, y0), v(s1, t1, y1), v(s1, t0, y1))
             for t in (t0, t1): tri('ghouse', v(a, t, top), v(b, t, top), v(c, t, r)); tri('ghouse', v(b, t, top), v(a, t, top), v(c, t, r))
     house((483, 595, 633, 790), 4.6, 4); house((347, 448, 640, 678), 2.8, 2, False); house((345, 448, 695, 733), 2.8, 2, False); house((325, 460, 745, 825), 3.4, 3); [house(q, 2.6) for q in ((612, 650, 670, 757), (651, 672, 665, 712), (680, 708, 668, 807), (733, 762, 672, 815), (764, 793, 672, 815), (610, 647, 765, 850), (651, 665, 797, 838))]; g = bx(fG, 262, 313, 718, 762)
-    for i in (495486176, 940884205, 1272624578, 1272624577): g = O(i); hut(g, N1(g), 5.5 if i == 940884205 else 3, '#e4e2da', 'panelW')
-    [hut(bx(fA, *q), N1(bx(fA, *q)), 3, '#eef0ee', 'panelW') for q in ((594, 624, 128, 192), (624, 732, 138, 172))]; g = O(495528966); y = N1(g); erect([mass(g, y, y + 3.6, lambda s, L, p: st('curtain', 'stone', gl='curD', fh=3.6, fin=1.6, min=.5) if p[0] > -333 else st('blank', 'stone'), par=.5)])
+    shed(495486176)
 ALL = dict(hundred='100주년기념관', art='조형관', mirae='미래관', hq='대학본부', scitech='과학기술관', fusion='시대융합관', eng2='제2공학관', baebong='배봉관', changgong='창공관', eonmu='언무관', library='중앙도서관', dorm='생활관', intl='국제도시과학대학원', humanities='인문학관', union='학생회관', auditorium='대강당', c21='21세기관', construct='건설공학관', natural='자연과학관', media='미디어관', infotech='정보기술관', music='음악관', jeonnong='전농관', heritage='경농관', law='법학관', farm='온실')
 if __name__ == '__main__':
     out = sys.argv[1]; tex.std(); tex.ground(); T0 = dict(TEX)
