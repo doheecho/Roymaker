@@ -4713,7 +4713,7 @@
  },
  "models/place_서강대_가브리엘관.glb": {
   "file": "img/skyview/place_서강대_가브리엘관.webp",
-  "hash": "54e7568dbb",
+  "hash": "adb4d6c860",
   "minX": -20.108,
   "minZ": -24.263,
   "width": 40.25,
@@ -4721,7 +4721,7 @@
  },
  "models/place_서강대_간판.glb": {
   "file": "img/skyview/place_서강대_간판.webp",
-  "hash": "ba42eb625a",
+  "hash": "3d9a92988e",
   "minX": -172.871,
   "minZ": -115.438,
   "width": 345.748,
@@ -4729,7 +4729,7 @@
  },
  "models/place_서강대_게페르트남덕우경제관.glb": {
   "file": "img/skyview/place_서강대_게페르트남덕우경제관.webp",
-  "hash": "48d98a3d99",
+  "hash": "15e3a843bf",
   "minX": -37.307,
   "minZ": -18.391,
   "width": 74.622,
@@ -4737,7 +4737,7 @@
  },
  "models/place_서강대_곤자가국제학사A동.glb": {
   "file": "img/skyview/place_서강대_곤자가국제학사A동.webp",
-  "hash": "d5e7b5daa6",
+  "hash": "bfa0e0de8c",
   "minX": -14.553,
   "minZ": -11.058,
   "width": 29.167,
@@ -4745,7 +4745,7 @@
  },
  "models/place_서강대_곤자가국제학사B동.glb": {
   "file": "img/skyview/place_서강대_곤자가국제학사B동.webp",
-  "hash": "c07d4b70df",
+  "hash": "a56d8133e4",
   "minX": -15.549,
   "minZ": -32.511,
   "width": 31.152,
@@ -4753,7 +4753,7 @@
  },
  "models/place_서강대_곤자가플라자.glb": {
   "file": "img/skyview/place_서강대_곤자가플라자.webp",
-  "hash": "2d11b00c54",
+  "hash": "ee55e77863",
   "minX": -17.113,
   "minZ": -9.706,
   "width": 34.25,
@@ -4761,7 +4761,7 @@
  },
  "models/place_서강대_김대건관.glb": {
   "file": "img/skyview/place_서강대_김대건관.webp",
-  "hash": "3f74c4713e",
+  "hash": "8423480317",
   "minX": -51.272,
   "minZ": -27.38,
   "width": 102.546,
@@ -4785,7 +4785,7 @@
  },
  "models/place_서강대_다산관.glb": {
   "file": "img/skyview/place_서강대_다산관.webp",
-  "hash": "bdc94eded3",
+  "hash": "429ab27992",
   "minX": -42.49,
   "minZ": -36.343,
   "width": 84.984,
@@ -4793,7 +4793,7 @@
  },
  "models/place_서강대_땅_동쪽.glb": {
   "file": "img/skyview/place_서강대_땅_동쪽.webp",
-  "hash": "822f61ea79",
+  "hash": "ca0db0016c",
   "minX": -136.76,
   "minZ": -111.176,
   "width": 273.51,
@@ -4801,7 +4801,7 @@
  },
  "models/place_서강대_땅_북동쪽.glb": {
   "file": "img/skyview/place_서강대_땅_북동쪽.webp",
-  "hash": "c03469e240",
+  "hash": "5a3444dc0e",
   "minX": -127.696,
   "minZ": -170.675,
   "width": 255.565,
@@ -4809,7 +4809,7 @@
  },
  "models/place_서강대_땅_북서쪽.glb": {
   "file": "img/skyview/place_서강대_땅_북서쪽.webp",
-  "hash": "482d8c448d",
+  "hash": "cc41514e56",
   "minX": -162.744,
   "minZ": -92.981,
   "width": 325.494,
@@ -4817,7 +4817,7 @@
  },
  "models/place_서강대_땅_서쪽.glb": {
   "file": "img/skyview/place_서강대_땅_서쪽.webp",
-  "hash": "0b35cf3aeb",
+  "hash": "aa9622edc2",
   "minX": -162.412,
   "minZ": -136.511,
   "width": 324.815,
@@ -4825,7 +4825,7 @@
  },
  "models/place_서강대_떼이야르관.glb": {
   "file": "img/skyview/place_서강대_떼이야르관.webp",
-  "hash": "7926133102",
+  "hash": "dafa9050b8",
   "minX": -20.697,
   "minZ": -33.484,
   "width": 41.416,
@@ -4833,7 +4833,7 @@
  },
  "models/place_서강대_로욜라도서관1관.glb": {
   "file": "img/skyview/place_서강대_로욜라도서관1관.webp",
-  "hash": "69f6f38dfd",
+  "hash": "ee029ae92a",
   "minX": -46.953,
   "minZ": -23.361,
   "width": 93.899,
@@ -4841,7 +4841,7 @@
  },
  "models/place_서강대_로욜라도서관2관.glb": {
   "file": "img/skyview/place_서강대_로욜라도서관2관.webp",
-  "hash": "916987c2cf",
+  "hash": "572eaa58b7",
   "minX": -26.132,
   "minZ": -25.711,
   "width": 52.333,
@@ -4849,7 +4849,7 @@
  },
  "models/place_서강대_로욜라도서관3관.glb": {
   "file": "img/skyview/place_서강대_로욜라도서관3관.webp",
-  "hash": "5058a2831b",
+  "hash": "4681cbbe22",
   "minX": -25.632,
   "minZ": -21.648,
   "width": 51.333,
@@ -4857,7 +4857,7 @@
  },
  "models/place_서강대_리치과학관.glb": {
   "file": "img/skyview/place_서강대_리치과학관.webp",
-  "hash": "497ea4314f",
+  "hash": "ec6b3ce5f2",
   "minX": -37.298,
   "minZ": -20.034,
   "width": 74.602,
@@ -4865,7 +4865,7 @@
  },
  "models/place_서강대_리치별관.glb": {
   "file": "img/skyview/place_서강대_리치별관.webp",
-  "hash": "9990298474",
+  "hash": "0d3b75f6ca",
   "minX": -23.523,
   "minZ": -14.689,
   "width": 47.083,
@@ -4873,7 +4873,7 @@
  },
  "models/place_서강대_마태오관.glb": {
   "file": "img/skyview/place_서강대_마태오관.webp",
-  "hash": "0930e75eb9",
+  "hash": "dc87ebf68f",
   "minX": -30.318,
   "minZ": -20.591,
   "width": 60.667,
@@ -4881,7 +4881,7 @@
  },
  "models/place_서강대_메리홀.glb": {
   "file": "img/skyview/place_서강대_메리홀.webp",
-  "hash": "3b99813936",
+  "hash": "52066e025b",
   "minX": -18.791,
   "minZ": -30.277,
   "width": 37.667,
@@ -4889,7 +4889,7 @@
  },
  "models/place_서강대_바오로경영관.glb": {
   "file": "img/skyview/place_서강대_바오로경영관.webp",
-  "hash": "b6f6c5f7d0",
+  "hash": "2c0c127619",
   "minX": -18.266,
   "minZ": -11.905,
   "width": 36.583,
@@ -4897,7 +4897,7 @@
  },
  "models/place_서강대_베르크만스우정원.glb": {
   "file": "img/skyview/place_서강대_베르크만스우정원.webp",
-  "hash": "d1c6744ea1",
+  "hash": "b214527922",
   "minX": -17.911,
   "minZ": -25.301,
   "width": 35.833,
@@ -4905,7 +4905,7 @@
  },
  "models/place_서강대_본관.glb": {
   "file": "img/skyview/place_서강대_본관.webp",
-  "hash": "1d05407237",
+  "hash": "504de16307",
   "minX": -20.788,
   "minZ": -38.211,
   "width": 41.596,
@@ -4913,7 +4913,7 @@
  },
  "models/place_서강대_성이냐시오관.glb": {
   "file": "img/skyview/place_서강대_성이냐시오관.webp",
-  "hash": "22e0507410",
+  "hash": "d28329a5b7",
   "minX": -30.789,
   "minZ": -36.988,
   "width": 61.641,
@@ -4921,7 +4921,7 @@
  },
  "models/place_서강대_시설.glb": {
   "file": "img/skyview/place_서강대_시설.webp",
-  "hash": "a4736f9ba4",
+  "hash": "c096f105b4",
   "minX": -299.354,
   "minZ": -169.674,
   "width": 598.713,
@@ -4929,7 +4929,7 @@
  },
  "models/place_서강대_아담샬관.glb": {
   "file": "img/skyview/place_서강대_아담샬관.webp",
-  "hash": "9ccde6c39d",
+  "hash": "be153d5b14",
   "minX": -32.963,
   "minZ": -15.153,
   "width": 65.922,
@@ -4937,7 +4937,7 @@
  },
  "models/place_서강대_아루페관.glb": {
   "file": "img/skyview/place_서강대_아루페관.webp",
-  "hash": "3281625a06",
+  "hash": "46b839833b",
   "minX": -16.48,
   "minZ": -30.934,
   "width": 33,
@@ -4945,7 +4945,7 @@
  },
  "models/place_서강대_엠마오관.glb": {
   "file": "img/skyview/place_서강대_엠마오관.webp",
-  "hash": "96d47e34cc",
+  "hash": "d2c920b2e7",
   "minX": -23.948,
   "minZ": -14.989,
   "width": 47.917,
@@ -4953,7 +4953,7 @@
  },
  "models/place_서강대_예수회공동체.glb": {
   "file": "img/skyview/place_서강대_예수회공동체.webp",
-  "hash": "43c8b92691",
+  "hash": "8b307d9bbc",
   "minX": -22.931,
   "minZ": -12.525,
   "width": 45.917,
@@ -4961,7 +4961,7 @@
  },
  "models/place_서강대_예수회센터.glb": {
   "file": "img/skyview/place_서강대_예수회센터.webp",
-  "hash": "0a4fbf6f18",
+  "hash": "0a46543693",
   "minX": -16.544,
   "minZ": -16.808,
   "width": 33.167,
@@ -4969,7 +4969,7 @@
  },
  "models/place_서강대_운동장.glb": {
   "file": "img/skyview/place_서강대_운동장.webp",
-  "hash": "fd36591d3b",
+  "hash": "588e47bd85",
   "minX": -273.409,
   "minZ": -109.181,
   "width": 546.825,
@@ -4977,7 +4977,7 @@
  },
  "models/place_서강대_정문.glb": {
   "file": "img/skyview/place_서강대_정문.webp",
-  "hash": "72dc86d38e",
+  "hash": "d06870a9af",
   "minX": -6.588,
   "minZ": -10.815,
   "width": 13.25,
@@ -4985,7 +4985,7 @@
  },
  "models/place_서강대_정하상관.glb": {
   "file": "img/skyview/place_서강대_정하상관.webp",
-  "hash": "8053481870",
+  "hash": "4688e991a7",
   "minX": -21.462,
   "minZ": -21.325,
   "width": 43,
@@ -4993,7 +4993,7 @@
  },
  "models/place_서강대_체육관.glb": {
   "file": "img/skyview/place_서강대_체육관.webp",
-  "hash": "1a6f594cc3",
+  "hash": "70c6f2d759",
   "minX": -28.729,
   "minZ": -30.719,
   "width": 57.5,
@@ -5001,7 +5001,7 @@
  },
  "models/place_서강대_최양업관.glb": {
   "file": "img/skyview/place_서강대_최양업관.webp",
-  "hash": "5bc8e8ff1d",
+  "hash": "b803cbc92f",
   "minX": -17.437,
   "minZ": -10.404,
   "width": 34.917,
@@ -5009,7 +5009,7 @@
  },
  "models/place_서강대_토마스모어관.glb": {
   "file": "img/skyview/place_서강대_토마스모어관.webp",
-  "hash": "cb9bae635a",
+  "hash": "223ddec0be",
   "minX": -11.651,
   "minZ": -11.577,
   "width": 23.333,
@@ -5017,7 +5017,7 @@
  },
  "models/place_서강대_포스코프란치스코관.glb": {
   "file": "img/skyview/place_서강대_포스코프란치스코관.webp",
-  "hash": "5e874c56df",
+  "hash": "c0b2a2d04c",
   "minX": -13.65,
   "minZ": -19.82,
   "width": 27.333,
@@ -5025,7 +5025,7 @@
  },
  "models/place_서강대_하비에르관.glb": {
   "file": "img/skyview/place_서강대_하비에르관.webp",
-  "hash": "56f14f715c",
+  "hash": "f79595f2d2",
   "minX": -47.017,
   "minZ": -20.869,
   "width": 94.042,
