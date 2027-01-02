@@ -107,18 +107,19 @@ def stage():
 def botanic():
     M = Mesh(); y = YB('bot')
     def gh(a, b, c_, d_, n, he, hr, truss=True):        # 네 귀(px) 온실: a→b 가 박공 쪽, n칸
-        a, b, c_, d_ = [np.array(L(*p)) for p in (a, b, c_, d_)]
+        a, b, c_, d_ = [np.array(p[:2]) for p in (a, b, c_, d_)]
         for i in range(n):
             f = lambda s, e: (a + (b - a) * (i + s) / n) * (1 - e) + (d_ + (c_ - d_) * (i + s) / n) * e; V = lambda s, e, h: (*f(s, e)[:1], y + h, f(s, e)[1])
             for s0, s1, h0, h1 in ((0, .5, he, hr), (.5, 1, hr, he)): M.quad('ghouse', V(s0, 1, h0), V(s1, 1, h1), V(s1, 0, h1), V(s0, 0, h0), [(0, 0), (1.3, 0), (1.3, 6), (0, 6)])
             for e in (0, 1): M.tri('ghouse', [V(0, e, he), V(1, e, he), V(.5, e, hr)], [(0, 0), (2, 0), (1, 1)]); M.quad('ghouse', V(0, e, -.3), V(1, e, -.3), V(1, e, he), V(0, e, he), [(0, 1), (2, 1), (2, 0), (0, 0)])
             for s in ((0,) if i else (0,)) + ((1,) if i == n - 1 else ()): M.quad('ghouse', V(s, 0, -.3), V(s, 1, -.3), V(s, 1, he), V(s, 0, he), [(0, 1), (6, 1), (6, 0), (0, 0)])
             if truss:
-                for e in np.linspace(0, 1, 7): [M.bar('paint', V(s, e, he), V(1.06 - s if s == 0 else -.06, e, he + (hr - he) * 2.12), .09, '#7d858a', 4) for s in (0, 1)]; M.bar('paint', V(.25, e, (he + hr) / 2 + .6), V(.75, e, (he + hr) / 2 + .6), .06, '#7d858a', 4)
+                for e in np.linspace(0, 1, 7): [M.bar('paint', V(s, e, he), V(.64 if s == 0 else .36, e, he + (hr - he) * 1.28), .09, '#7d858a', 4) for s in (0, 1)]; M.bar('paint', V(.25, e, (he + hr) / 2 + .6), V(.75, e, (he + hr) / 2 + .6), .06, '#7d858a', 4)
                 M.bar('paint', V(.5, 0, hr + .15), V(.5, 1, hr + .15), .1, '#7d858a', 4)
-    gh(*B((122, 608), (172, 565), (212, 612), (160, 672)), 3, 4.6, 8.4); gh(*B((70, 675), (90, 664), (112, 704), (95, 714)), 1, 3.6, 6.6)
-    g = BL['botc']; M.prism('ghouse', 'slate', g, y - .3, y + 3.8); M.poly('solar', g.buffer(-1), y + 3.95)
-    g = BL['bot2']; M.prism('gbrick', 'conc', g, y - .5, y + 9); rail(M, [tuple(p) for p in list(g.buffer(-.4).exterior.coords)[:-1]], y + 9, 1.2, '#8f979b', 2.4, 3, .04, True); a, b = [np.array(L(*p)) for p in B((200, 560), (236, 618))]; yw, o = outward(g, a, b); u = (b - a) / np.hypot(*(b - a)); W_ = np.hypot(*(b - a)); dg = degrees(atan2(u[1], u[0]))
+    Q = lambda *q: [L(*p) for p in q]
+    gh(*Q((1324, 1382), (1360, 1432), (1417, 1386), (1382, 1340)), 2, 4.6, 9); gh(*Q(*B((70, 675), (90, 664), (112, 704), (95, 714))), 1, 3.6, 6.6); gh(*Q((1385, 1357), (1413, 1393), (1434, 1377), (1408, 1342)), 3, 3.2, 4.9, False)
+    for p, q_ in (((1311, 1419), 3.8), ((1324, 1421.5), 2), ((1310, 1433), 2.2)): c = L(*p); M.cyl('memb', c, q_, y - .3, y + 2, 14, q_, cap=False); M.dome('memb', c, q_, y + 2, q_ * .6, 14, 3)   # 흰 둥근 지붕 셋
+    g = BL['botc']; M.prism('gbrick', 'conc', g, y - .5, y + 9); M.poly('solar', g.buffer(-1), y + 9.15); rail(M, [tuple(p) for p in list(g.buffer(-.4).exterior.coords)[:-1]], y + 9, 1.2, '#8f979b', 2.4, 3, .04, True); a, b = [np.array(L(*p)) for p in ((1349, 1424), (1306, 1456))]; yw, o = outward(g, a, b); u = (b - a) / np.hypot(*(b - a)); W_ = np.hypot(*(b - a)); dg = degrees(atan2(u[1], u[0]))
     for i in range(5): p = a + u * W_ * (i + .5) / 5 + o * .03; M.box('glass', p, W_ / 5 - 1.2, .2, y + 4.6, y + 7.7, dg); M.box('glass', p, W_ / 5 - 1.2, .2, y + .2, y + 3, dg)
     m = a + u * W_ * .5; M.box('paint', m + o * 1.2, 11, 2.4, y + 3.05, y + 3.5, dg, '#2f7a6a'); q = m + o * 2.5; M.bar('paint', (*(q - u * 7)[:1], y + 4.1, (q - u * 7)[1]), (*(q + u * 7)[:1], y + 4.1, (q + u * 7)[1]), .28, '#9a7440', 7); M.bar('paint', (*(q - u * 7)[:1], y + 5.3, (q - u * 7)[1]), (*(q + u * 7)[:1], y + 5.3, (q + u * 7)[1]), .28, '#9a7440', 7)
     lf = [(5.4 * s * sin(pi * w) ** .7 * .42, w) for s in (1,) for w in np.linspace(0, 1, 13)]; pts = [(-5.4 + 10.8 * w, 2.1 * sin(pi * w) ** .75) for w in np.linspace(0, 1, 13)] + [(5.4 - 10.8 * w, -1.7 * sin(pi * w) ** .75) for w in np.linspace(.08, .92, 11)]; qq = q + o * .35; V = lambda p: (qq[0] - u[0] * p[0], y + 4.9 + p[1], qq[1] - u[1] * p[0]); [M.tri('paint2', [V((0, 0)), V(pts[i]), V(pts[(i + 1) % len(pts)])], np.zeros((3, 2)), '#4f9c3a') for i in range(len(pts))]
