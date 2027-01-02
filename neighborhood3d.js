@@ -11,7 +11,7 @@ import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
 import { TOWN_LANES } from "./town_lanes.js?v=20270425a"; // 아파트 단지·호텔·공원·남산 안 차 길
-import * as MAP_DATA from "./map_data.js?v=20270425b";
+import * as MAP_DATA from "./map_data.js?v=20270425c";
 import { RIVERS, RIVER_BANK_ABOVE, RIVER_BED_BELOW } from "./river_data.js?v=20270424b";
 import { CG_PIECES, CG_PATHS } from "./cheonggye_data.js?v=20270424b"; // 청계천 산책로·축대 위 보도·화단·길가 땅
 import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D, isElevatedRoad, roadOneway, hasBusway, BIG_ROAD_WIDTH, sideWalkAt, roadHalfAt, roadSidewalkAt, laneOffsetAt, laneLineAlive, taperRanges } from "./road_markings.js?v=20270421a";
@@ -35,7 +35,7 @@ import { buildMetroStation, buildMetroViaduct, metroConcrete, metroTunnelDepth, 
 import { createMonorail } from "./monorail3d.js?v=20270424b"; // 🚝 대현산배수지공원 모노레일
 import { createRailCrossingSystem } from "./rail_crossings.js?v=20270422b";
 import { placeWalks } from "./glb_walks.js?v=20270415a";
-import { TOWN_HOLES, TOWN_BOXES, HANJIN_EDGE, hanjinWeight, hanjinGroundY, hanjinOuterY, hanjinInside, hanjinOutline, townEdgeHit, townFloorY, underHill, geumbukRegion, SHIFT_TILES, townParts } from "./hanjin_ground.js?v=20270425a"; // 행당한진타운·행당대림아파트 둘레 땅 높이
+import { TOWN_HOLES, TOWN_BOXES, HANJIN_EDGE, hanjinWeight, hanjinGroundY, hanjinOuterY, hanjinInside, hanjinOutline, townEdgeHit, townFloorY, underHill, geumbukRegion, SHIFT_TILES, townParts } from "./hanjin_ground.js?v=20270425c"; // 행당한진타운·행당대림아파트 둘레 땅 높이
 
 let bgHouseSystem = null;
 let cityFill = null; // 캐릭터 주변을 실제 성동구처럼 자동으로 채우는 시스템(city_fill.js)
@@ -8849,7 +8849,7 @@ function placeRoadsideProps(seg, segIndex) {
     const { x, z, dirX, dirZ } = pointAlongPolyline(pts, d);
     const px = -dirZ, pz = dirX;
     const offset = (tl.length ? roadHalfAt(seg, tl, total / WORLD_SCALE, dRaw) * WORLD_SCALE : roadW / 2) + STREETLIGHT_OFFSET_GAP;
-    if (Math.hypot((x + px * offset * lightSide) / WORLD_SCALE + 69, (z + pz * offset * lightSide) / WORLD_SCALE + 323) < 10) continue; // 금북초 교문 진입로 입구 한가운데는 비운다
+    if (Math.hypot((x + px * offset * lightSide) / WORLD_SCALE + 67, (z + pz * offset * lightSide) / WORLD_SCALE + 341) < 10) continue; // 금북초 교문 진입로 입구 한가운데는 비운다
     if (onRailwayAt(x + px * offset * lightSide, z + pz * offset * lightSide) || underHill((x + px * offset * lightSide) / WORLD_SCALE, (z + pz * offset * lightSide) / WORLD_SCALE)) continue; // 건널목 위에는 세우지 않는다
     streetlightTransforms.push({ x: x + px * offset * lightSide, z: z + pz * offset * lightSide, yaw: Math.atan2(dirX, dirZ) });
   }
@@ -25507,8 +25507,9 @@ function gbPickZonePoint(zone) {
 function buildGeumbukCrowd() {
   gbCrowd = null;
   const W = WORLD_SCALE;
-  const toWX = (lx) => (GB_ORIGIN_X + lx) * W;
-  const toWZ = (lz) => (GB_ORIGIN_Z + lz) * W;
+  // 옛 모델의 운동장 좌표(lx, lz)를 스카이뷰에 맞춘 운동장 자리로 옮긴다(8~11° 돌고 0.8배로 줄었다)
+  const toWX = (lx, lz) => (-115.05 + (lx - GB_FIELD_CX) * 0.765 + (lz - GB_FIELD_CZ) * 0.135) * W;
+  const toWZ = (lx, lz) => (-427.91 - (lx - GB_FIELD_CX) * 0.135 + (lz - GB_FIELD_CZ) * 0.765) * W;
   const actors = [];
 
   // 1) 인조잔디 축구 경기: 빨강 팀 6명(북→남 공격) vs 파랑 팀 6명(남→북 공격)
@@ -25735,8 +25736,8 @@ function buildGeumbukCrowd() {
     bball: { lx: -4, lz: 94.5, y: 0, vx: 4.5, vz: 1.5, vy: 4.0, timer: 0 },
     celebTimer: 0,
     celebTeam: -1,
-    centerWX: toWX(GB_FIELD_CX),
-    centerWZ: toWZ(GB_FIELD_CZ),
+    centerWX: toWX(GB_FIELD_CX, GB_FIELD_CZ),
+    centerWZ: toWZ(GB_FIELD_CX, GB_FIELD_CZ),
     matM: new THREE.Matrix4(),
     matBase: new THREE.Matrix4(),
     matPart: new THREE.Matrix4(),
@@ -25994,8 +25995,8 @@ function updateGeumbukCrowd(dt) {
   const { torso, head, legs, arms, pack, shadow } = meshes;
   let pkCount = 0;
   actors.forEach((a, i) => {
-    const wx = toWX(a.lx);
-    const wz = toWZ(a.lz);
+    const wx = toWX(a.lx, a.lz);
+    const wz = toWZ(a.lx, a.lz);
     const gy = groundHeightAt(wx, wz) + a.yOff;
     const celebrating = a.kind === "soccer" && gbCrowd.celebTimer > 0 && a.team === gbCrowd.celebTeam;
     const movingNow = a.speed > 0.2;
@@ -26026,7 +26027,7 @@ function updateGeumbukCrowd(dt) {
   [torso, head, legs, arms, pack, shadow].forEach((mesh) => { mesh.instanceMatrix.needsUpdate = true; });
 
   // 공 위치·회전 갱신
-  const bwx = toWX(ball.lx), bwz = toWZ(ball.lz);
+  const bwx = toWX(ball.lx, ball.lz), bwz = toWZ(ball.lx, ball.lz);
   const bgy = groundHeightAt(bwx, bwz) + 0.015;
   soccerBall.position.set(bwx, bgy + ballR + ball.y * W, bwz);
   soccerBall.rotation.x += ball.vz * W * dt * 14;
@@ -26035,7 +26036,7 @@ function updateGeumbukCrowd(dt) {
   soccerBallShadow.position.set(bwx, bgy + 0.004, bwz);
   soccerBallShadow.visible = true;
 
-  const bbwx = toWX(bball.lx), bbwz = toWZ(bball.lz);
+  const bbwx = toWX(bball.lx, bball.lz), bbwz = toWZ(bball.lx, bball.lz);
   const bbgy = groundHeightAt(bbwx, bbwz) + 0.014;
   basketBall.position.set(bbwx, bbgy + ballR + bball.y * W, bbwz);
   basketBall.rotation.x += bball.vz * W * dt * 10;
