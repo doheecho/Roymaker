@@ -64,6 +64,9 @@ def remap(name, L, label, first=90, dk={}, over=False):
             if v_ in dk: rest = re.sub(k_ + r': [-\d.]+', f'{k_}: {dk[v_]}', rest)
         m = max(1, round((ds[j] - ds[i]) / 190)) if 'deckA' not in rest else 1; k = np.linspace(ds[i], ds[j], m + 1)
         for p, q in zip(k, k[1:]): add(f(p), f(q), ctrl(f(p), tn(p), f(q), tn(q)), num(l, 'width'), rest, label)
+    if name == '구리암사대교':      # 요금소 앞 자동차 길: 건널목·신호등 없음
+        for i, l in enumerate(out):
+            if l.endswith(' ' + label) and 'crosswalkA' not in l: out[i] = l.replace(f' }}, {tag}', f'{NOX} }}, {tag}')
     return R, f, dd, G
 RC, *_ = remap('천호대교', BASE['cheonho'], '천호대교'); RG, *_ = remap('광진교', BASE['gwangjin'], '광진교')
 for l in BASE['joint']: add(JE, ab(l)[1], None, num(l, 'width'), re.search(r'width: [\d.]+, (.*?)\s*\}', l)[1], '강변북로(구리 쪽 이음)')
@@ -92,11 +95,13 @@ for name, A_, P_, B_ in RAMPS:
         t = lambda d: f(d, 1) / np.hypot(*f(d, 1)); add(f(p), f(q), ctrl(f(p), t(p), f(q), t(q)), 8.5, 'kind: "expressway", oneway: 1, lanes: 1' + (', bridge: true' if WATER(f((p + q) / 2)) else '') + f', elevA: 1, elevB: 1, deckA: {KY[i]:.1f}, deckB: {KY[i + 1]:.1f}' + NOX, name)
 # 램프가 겹쳐 들고나는 자리는 양쪽 난간을 튼다
 def shp(l): (a, b), c = ab(l), cv(l); t = np.linspace(0, 1, 9)[:, None]; a, b = np.array(a), np.array(b); return LineString(a + (b - a) * t if c is None else (1 - t) ** 2 * a + 2 * t * (1 - t) * c + t * t * b)
-RN = {r[0] for r in RAMPS}; nm_ = lambda l: l.split(tag + ' ')[1]; RL = [(i, shp(l), (num(l, 'deckA') + num(l, 'deckB')) / 2) for i, l in enumerate(out) if nm_(l) in RN]; HL = [(i, shp(l), (num(l, 'deckA') + num(l, 'deckB')) / 2, num(l, 'width')) for i, l in enumerate(out) if nm_(l) in ('강변북로', '올림픽대교', '구리암사대교', '천호대교') and num(l, 'deckA') is not None]; OPEN = {}
+RN = {r[0] for r in RAMPS}; nm_ = lambda l: l.split(tag + ' ')[1]; RL = [(i, shp(l), (num(l, 'deckA') + num(l, 'deckB')) / 2) for i, l in enumerate(out) if nm_(l) in RN]; HL = [(i, shp(l), None if num(l, 'deckA') is None else (num(l, 'deckA') + num(l, 'deckB')) / 2, num(l, 'width')) for i, l in enumerate(out) if nm_(l) in ('강변북로', '올림픽대교', '구리암사대교', '천호대교')]; OPEN = {}
 for i, g, y in RL:
     for j, h, yy, w in HL:
-        if abs(y - yy) < 3.2 and g.distance(h) < w / 2 + 5:
-            OPEN[i] = 'LR'; c = h.coords; m = g.interpolate(.5, normalized=True); s_ = (c[-1][0] - c[0][0]) * (m.y - c[0][1]) - (c[-1][1] - c[0][1]) * (m.x - c[0][0]); OPEN[j] = ''.join(sorted(set(OPEN.get(j, '')) | {'R' if s_ > 0 else 'L'}))
+        if (yy is None or abs(y - yy) < 3.2) and g.distance(h) < w / 2 + 5:      # yy 없음 = 땅 위 길
+            OPEN[i] = 'LR'
+            if yy is None: continue
+            c = h.coords; m = g.interpolate(.5, normalized=True); s_ = (c[-1][0] - c[0][0]) * (m.y - c[0][1]) - (c[-1][1] - c[0][1]) * (m.x - c[0][0]); OPEN[j] = ''.join(sorted(set(OPEN.get(j, '')) | {'R' if s_ > 0 else 'L'}))
 for j, h, yy, w in HL:      # 옛 램프 자리의 튼 난간은 지운다(끝 구간만)
     z = h.centroid.y
     if (z > 2620 or z < -2700) and h.centroid.x < 14990: out[j] = re.sub(r', noWall: "\w+"', '', out[j])
