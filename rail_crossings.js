@@ -109,6 +109,18 @@ export function createRailCrossingSystem({ THREE, scene, WORLD_SCALE: W, ROAD_SE
     const xs = pts.map((p) => p[0]), zs = pts.map((p) => p[1]);
     flatRoads.push({ idx, sg, pts, cum, total: cum[cum.length - 1] || 1, x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs) });
   });
+  const cells = new Map(), C = 200; // 선로 토막마다 길을 다 훑지 않게 칸마다 걸친 길을 적어 둔다(순서는 그대로)
+  flatRoads.forEach((rd, n) => {
+    for (let i = Math.floor(rd.x0 / C); i <= Math.floor(rd.x1 / C); i++) for (let j = Math.floor(rd.z0 / C); j <= Math.floor(rd.z1 / C); j++) {
+      const k = i * 65536 + j, l = cells.get(k);
+      if (l) l.push(n); else cells.set(k, [n]);
+    }
+  });
+  const roadsIn = (x0, z0, x1, z1) => {
+    const hit = new Set();
+    for (let i = Math.floor(x0 / C); i <= Math.floor(x1 / C); i++) for (let j = Math.floor(z0 / C); j <= Math.floor(z1 / C); j++) for (const n of cells.get(i * 65536 + j) || []) hit.add(n);
+    return [...hit].sort((a, b) => a - b).map((n) => flatRoads[n]);
+  };
   const hits = [];
   (railPlans || []).forEach(({ plan }) => {
     const { L, y, deck, n } = plan;
@@ -116,7 +128,7 @@ export function createRailCrossingSystem({ THREE, scene, WORLD_SCALE: W, ROAD_SE
     for (let i = 0; i < n - 1; i++) {
       if (deck[i] || deck[i + 1]) continue;
       const a = L.line[i], b = L.line[i + 1];
-      for (const rd of flatRoads) {
+      for (const rd of roadsIn(Math.min(a.x, b.x), Math.min(a.z, b.z), Math.max(a.x, b.x), Math.max(a.z, b.z))) {
         if (Math.max(a.x, b.x) < rd.x0 || Math.min(a.x, b.x) > rd.x1 || Math.max(a.z, b.z) < rd.z0 || Math.min(a.z, b.z) > rd.z1) continue;
         for (let k = 0; k < rd.pts.length - 1; k++) {
           const p0 = rd.pts[k], p1 = rd.pts[k + 1], h = segIntersect2D(p0[0], p0[1], p1[0], p1[1], a.x, a.z, b.x, b.z);

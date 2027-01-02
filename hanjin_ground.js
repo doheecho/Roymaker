@@ -7,7 +7,7 @@
 // 길 건너 행당대림아파트(place_행당대림아파트.glb)도 여기서 함께 다룬다. 그쪽은 둘레 높이를 게임 지형에 맞춰 만들었으므로
 // 바깥 땅은 그대로 두고 단지 안쪽 땅만 GLB 바닥 밑으로 내린다(daelim_ground_data.js). 극동미라주(kukdong_ground_data.js)·N서울타워(namsan_ground_data.js)도 같은 방식이다 —
 // 같은 방식의 단지를 더 넣으려면 아래 INNER_DATA에 자료만 추가하면 된다.
-// 둘레 높이(O·W)까지 정하는 단지는 네모를 TOWN_BOXES에도 꼭 넣는다 — 거기 없는 자리는 단지가 없는 곳으로 보고 바로 넘긴다(noTown).
+// 둘레 높이(O·W)까지 정하는 단지는 네모를 TOWN_BOXES에도 꼭 넣는다 — 거기 없는 자리는 단지가 없는 곳으로 보고 바로 넘긴다(farFromTowns).
 // 그 자리가 단지 안인지 물을 때는 INNER를 직접 훑지 말고 innerAt(x, z)·outlineAt(x, z)를 쓴다(훨씬 빠르다).
 import { HANJIN_GROUND as D } from "./hanjin_ground_data.js?v=20270326a";
 import { DAELIM_GROUND } from "./daelim_ground_data.js?v=20261225g";
@@ -78,7 +78,8 @@ import { BANYAN_BOX, banyanInside, banyanGroundY, banyanRegion } from "./banyan_
 import { HYATT_BOX, hyattInside, hyattGroundY, hyattRegion } from "./hyatt_ground.js?v=20261227a"; // 그랜드 하얏트 서울 둘레(비탈·길 높이)
 
 async function unzip(b64) {
-  const bin = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+  const t = atob(b64), bin = new Uint8Array(t.length);
+  for (let i = 0; i < t.length; i++) bin[i] = t.charCodeAt(i);
   return new Uint8Array(await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
 }
 async function grid(b64, cols) {
@@ -109,30 +110,31 @@ const INNER = (await Promise.all(INNER_DATA.map(async ([name, E]) => {
     return { name, box, inside: (x, z) => has(EM, x, z), outline: (x, z) => has(EF, x, z), low: (x, z) => at(EI, x, z), floor: (x, z) => at(EJ, x, z), edge: E.edge.map(([t, q]) => [gx + gk * t, gz + gk * q]), rings: (E.rings || []).map((r) => r.map(([t, q]) => [gx + gk * t, gz + gk * q])) };
   } catch (e) { console.warn(`[${name}] 단지 땅 데이터를 못 읽어 원래 지형을 쓴다`, e); return null; }
 }))).filter(Boolean);
-// 단지가 60곳이 넘어, 땅 높이를 한 번 물을 때마다 전부 훑으면 불러오기의 절반 가까이를 여기서 썼다(2027-01-02).
-// 64 raw 칸마다 걸친 단지만 적어 두고 그것만 본다. 같은 자리를 여러 함수가 이어서 물으니 마지막 답도 기억한다.
-const boxGrid = (items) => { // items: [[x0, z0, x1, z1], 값] → (x, z)에 걸친 값들(순서 그대로)
-  const C = 64, map = new Map(), none = [];
-  items.forEach(([b, v]) => {
-    for (let i = Math.floor((b[0] - 1) / C); i <= Math.floor((b[2] + 1) / C); i++) for (let j = Math.floor((b[1] - 1) / C); j <= Math.floor((b[3] + 1) / C); j++) {
-      const k = i * 65536 + j, l = map.get(k);
-      if (l) l.push(v); else map.set(k, [v]);
+
+// 어느 단지 안인지 물을 때마다 단지를 모두 훑으면 동네를 지을 때 몇 초씩 걸린다 — 100raw 칸마다 걸친 단지만 적어 둔다(순서는 INNER 그대로라 답이 같다)
+const INNER_CELL = 100, NO_INNER = [], innerCells = new Map();
+INNER.forEach((t) => {
+  for (let i = Math.floor(t.box[0] / INNER_CELL); i <= Math.floor(t.box[2] / INNER_CELL); i++)
+    for (let j = Math.floor(t.box[1] / INNER_CELL); j <= Math.floor(t.box[3] / INNER_CELL); j++) {
+      const k = i * 65536 + j, l = innerCells.get(k);
+      if (l) l.push(t); else innerCells.set(k, [t]);
     }
-  });
-  return (x, z) => map.get(Math.floor(x / C) * 65536 + Math.floor(z / C)) || none;
-};
-const innerNear = boxGrid(INNER.map((t) => [t.box, t]));
-const firstInner = (test) => {
-  let lx = NaN, lz = NaN, last;
-  return (x, z) => {
-    if (x === lx && z === lz) return last;
-    const l = innerNear(x, z);
-    lx = x; lz = z; last = undefined;
-    for (let i = 0; i < l.length; i++) if (l[i][test](x, z)) { last = l[i]; break; }
-    return last;
-  };
-};
-const innerAt = firstInner("inside"), outlineAt = firstInner("outline"); // 그 자리의 단지(없으면 undefined)
+});
+const innerNear = (x, z) => innerCells.get(Math.floor(x / INNER_CELL) * 65536 + Math.floor(z / INNER_CELL)) || NO_INNER;
+// 같은 자리를 잇달아 여러 번 묻기 때문에 마지막 답을 기억한다
+let iaX = NaN, iaZ = NaN, iaT, ioX = NaN, ioZ = NaN, ioT;
+function innerAt(x, z) {
+  if (x === iaX && z === iaZ) return iaT;
+  const l = innerNear(x, z); let t;
+  for (let i = 0; i < l.length; i++) if (l[i].inside(x, z)) { t = l[i]; break; }
+  iaX = x; iaZ = z; return (iaT = t);
+}
+function outlineAt(x, z) {
+  if (x === ioX && z === ioZ) return ioT;
+  const l = innerNear(x, z); let t;
+  for (let i = 0; i < l.length; i++) if (l[i].outline(x, z)) { t = l[i]; break; }
+  ioX = x; ioZ = z; return (ioT = t);
+}
 
 // 남산 정상(place_N서울타워.glb): 90m 격자 지형에는 광장·케이블카 승강장 단차가 없어서, 둘레 바깥 산비탈까지 네모 안을 통째로 정한다
 // (네모 가장자리에서는 원래 지형과 같은 높이라 이음매가 없다). 단지 안쪽은 위 INNER와 같은 방식으로 내린다
@@ -611,7 +613,7 @@ export const SHIFT_TILES = (() => {
   return out;
 })();
 export function geumbukRegion(x, z) {
-  if (noTown(x, z)) return null;
+  if (farFromTowns(x, z)) return null;
   if (!geumbukInside(x, z)) return okRegion(x, z) ?? thRegion(x, z) ?? gpRegion(x, z) ?? npRegion(x, z) ?? ebRegion(x, z) ?? suRegion(x, z) ?? wcRegion(x, z) ?? gnRegion(x, z) ?? wkRegion(x, z) ?? e4Region(x, z) ?? khRegion(x, z) ?? pcRegion(x, z) ?? oeRegion(x, z) ?? ntRegion(x, z) ?? hsRegion(x, z) ?? mhRegion(x, z) ?? vzRegion(x, z) ?? sfRegion(x, z) ?? srRegion(x, z) ?? sgRegion(x, z) ?? epRegion(x, z) ?? puRegion(x, z) ?? dpRegion(x, z) ?? jhRegion(x, z) ?? ndRegion(x, z) ?? geumhoRegion(x, z) ?? wxRegion(x, z) ?? banyanRegion(x, z) ?? hyattRegion(x, z) ?? shillaRegion(x, z) ?? xiRegion(x, z) ?? byRegion(x, z) ?? xpRegion(x, z) ?? hrRegion(x, z) ?? sdRegion(x, z) ?? tsRegion(x, z) ?? pnRegion(x, z) ?? shiftRegion(x, z);
   for (const [dx, dz] of [[2, 0], [-2, 0], [0, 2], [0, -2]]) if (!geumbukInside(x + dx, z + dz)) return -6;
   return -100 - Math.round((gbAt(BG, x, z) + 30) / 0.7);
@@ -624,8 +626,13 @@ function bil(F, cols, rows, u, v) {
 }
 const HJ_BOX = O ? [ox, oz, ox + (ocols - 1) * oc, oz + (orows - 1) * oc] : null; // raw
 export const TOWN_BOXES = [HJ_BOX, ...INNER.map((t) => t.box), GB_BOX, NAMSAN_BOX, BANYAN_BOX, HYATT_BOX, SHILLA_BOX, XI_BOX, GHO_BOX, BY_BOX, XP_BOX, HR_BOX, TS_BOX, TS2_BOX, CT_BOX, CE_BOX, HV_BOX, SD_BOX, PN_BOX, WX_BOX, HS_BOX, ND_BOX, MH_BOX, PU_BOX, DP_BOX, JH_BOX, EP_BOX, SG_BOX, SR_BOX, VZ_BOX, NT_BOX, SF_BOX, PC_BOX, GS_BOX, KH_BOX, E4_BOX, WK_BOX, GN_BOX, ...(WC_BOX ? WC.tiles : []), SU_BOX, OE_BOX, EB_BOX, NP_BOX, GP_BOX, TH_BOX, OK_BOX].filter(Boolean); // 단지별 네모(raw)
-const townNear = boxGrid([...TOWN_BOXES, ...[DT_BOX, GS_BOX, WC_BOX].filter(Boolean)].map((q) => [q, 1])); // 단지도 지형 보정도 없는 자리는 바로 넘긴다
-const noTown = (x, z) => townNear(x, z).length === 0;
+// 어느 단지 네모에도 안 드는 자리는 원래 땅 그대로다
+const TOWN_CELL = 200, townCells = new Set();
+[...TOWN_BOXES, DT_BOX, WC_BOX].filter(Boolean).forEach((b) => {
+  for (let i = Math.floor(b[0] / TOWN_CELL); i <= Math.floor(b[2] / TOWN_CELL); i++)
+    for (let j = Math.floor(b[1] / TOWN_CELL); j <= Math.floor(b[3] / TOWN_CELL); j++) townCells.add(i * 65536 + j);
+});
+const farFromTowns = (x, z) => !townCells.has(Math.floor(x / TOWN_CELL) * 65536 + Math.floor(z / TOWN_CELL));
 // 단지마다 [이름, 땅 자료, 네모들(raw)] — 다듬은 땅을 저장할 때 그 자리에 걸친 단지 자료만 열쇠에 담는다(다른 단지를 고쳐도 다시 계산하지 않게)
 export const townParts = () => {
   const g = (o, [x, z, k] = [0, 0, 1]) => o && [x + k * o[0], z + k * o[1], x + k * (o[0] + (o[3] - 1) * o[2]), z + k * (o[1] + (o[4] - 1) * o[2])];
@@ -665,7 +672,7 @@ export function townEdgeHit(px, pz, qx, qz) {
 }
 const inBox = (x, z) => O && x >= HJ_BOX[0] && x <= HJ_BOX[2] && z >= HJ_BOX[1] && z <= HJ_BOX[3];
 export function hanjinWeight(x, z) {
-  if (noTown(x, z)) return 0;
+  if (farFromTowns(x, z)) return 0;
   const wk = wkW(x, z);
   if (wk > 0) return wk;
   if (innerAt(x, z) || geumbukInside(x, z) || inGeumho(x, z) || inNamsan(x, z) || banyanInside(x, z) || hyattInside(x, z) || inShilla(x, z)) return 1;
@@ -675,7 +682,7 @@ export function hanjinWeight(x, z) {
   return hanjinInside(x, z) ? 1 : bil(WT, ocols, orows, (x - ox) / oc, (z - oz) / oc);
 }
 export function hanjinOuterY(x, z, base) {
-  if (noTown(x, z)) return base;
+  if (farFromTowns(x, z)) return base;
   const ok = okWo(x, z);
   if (ok > 0) return okY(x, z, okBase(x, z, base), ok);
   const np = npWo(x, z);
@@ -766,7 +773,7 @@ export function townFloorY(x, z) {
   return null;
 }
 export function hanjinGroundY(x, z, base) {
-  if (noTown(x, z)) return base;
+  if (farFromTowns(x, z)) return base;
   const ok = okW(x, z);
   if (ok > 0) return okY(x, z, okBase(x, z, base), ok) - (outlineAt(x, z) ? 0.1 : 0);
   const np = npW(x, z);

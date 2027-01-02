@@ -4,6 +4,7 @@
 // char_roy_rise1/2.glb(이로이 기본 RISE 유니폼 + 동작 40개 — 모든 캐릭터가 공유한다),
 // 옷·엄마·행인 모델에는 동작이 없고 위 두 묶음을 가져다 쓴다(뼈대가 같은 믹사모 리그).
 import * as THREE from "three";
+import "./fast_geo.js?v=20270103a"; // 법선·경계 구 계산을 빠르게(결과는 같음)
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
@@ -32,9 +33,9 @@ import * as RAIL from "./railway.js?v=20270418a";
 import { createTrainSystem, TRAIN_MODEL_SCALE, metroBeyond } from "./trains.js?v=20270418a";
 import { buildMetroStation, buildMetroViaduct, metroConcrete, metroTunnelDepth, metroPortalSign, setMetroStationNight } from "./metro_station.js?v=20270317a";
 import { createMonorail } from "./monorail3d.js?v=20270135a"; // 🚝 대현산배수지공원 모노레일
-import { createRailCrossingSystem } from "./rail_crossings.js?v=20270421a";
+import { createRailCrossingSystem } from "./rail_crossings.js?v=20270422b";
 import { placeWalks } from "./glb_walks.js?v=20270415a";
-import { TOWN_HOLES, TOWN_BOXES, HANJIN_EDGE, hanjinWeight, hanjinGroundY, hanjinOuterY, hanjinInside, hanjinOutline, townEdgeHit, townFloorY, underHill, geumbukRegion, SHIFT_TILES, townParts } from "./hanjin_ground.js?v=20270421a"; // 행당한진타운·행당대림아파트 둘레 땅 높이
+import { TOWN_HOLES, TOWN_BOXES, HANJIN_EDGE, hanjinWeight, hanjinGroundY, hanjinOuterY, hanjinInside, hanjinOutline, townEdgeHit, townFloorY, underHill, geumbukRegion, SHIFT_TILES, townParts } from "./hanjin_ground.js?v=20270423a"; // 행당한진타운·행당대림아파트 둘레 땅 높이
 
 let bgHouseSystem = null;
 let cityFill = null; // 캐릭터 주변을 실제 성동구처럼 자동으로 채우는 시스템(city_fill.js)
@@ -132,16 +133,10 @@ const CHAR_ASSET_VERSION = "20261222a";
 // 읽으려면 디코더를 미리 등록해 둬야 한다.
 const gltfLoader = new GLTFLoader();
 gltfLoader.setMeshoptDecoder(MeshoptDecoder);
-// 지금 받거나 푸는 중인 파일 수(시작 화면이 "다 됐는지" 볼 때 쓴다)
-let assetsInFlight = 0;
-{
-  const m = gltfLoader.manager, start = m.itemStart.bind(m), end = m.itemEnd.bind(m);
-  m.itemStart = (u) => { assetsInFlight++; start(u); };
-  m.itemEnd = (u) => { assetsInFlight--; end(u); };
-}
 // KTX2(Basis) 텍스처: GPU가 압축된 채로 쓰는 형식이라 그래픽 메모리를 1/4~1/8만 쓴다(tools/ktx2_textures.mjs).
 // 어떤 압축 형식으로 풀지는 기기마다 달라서, 렌더러를 만든 직후 detectSupport로 정한다(initKtx2Loader).
 const ktx2Loader = new KTX2Loader().setTranscoderPath("https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/basis/");
+ktx2Loader.setWorkerLimit(Math.max(4, Math.min(8, (navigator.hardwareConcurrency || 4) - 2))); // 그림 풀기를 코어 수에 맞춰 나눠 맡긴다(기본 4)
 gltfLoader.setKTX2Loader(ktx2Loader);
 // 부영태평빌딩 미디어보드(재질 이름 mediaboard): img/mediaboard의 그림 가운데 아무거나 골라 틀고 20초마다 다른 그림으로 바꾼다(tools/make_bongwan/media.py)
 const MEDIA_BOARD_COUNT = 6;
@@ -173,7 +168,6 @@ gltfLoader.register((parser) => ({
 // 캐릭터(char_*.glb, 모두 합쳐 60MB 넘음)는 이로이가 지금 입은 옷과 기본 동작만 먼저 받고, 행인·이벤트 캐릭터·춤 동작은
 // 게임을 시작한 뒤에 하나씩 받는다 — 부르는 쪽은 그대로 두고 여기서 줄만 세운다(2026-12-28).
 let charQueue = []; // null이면 줄을 서지 않는다(게임이 시작된 뒤)
-let charQueueDone = false, charsLoaded = 0;
 const loadGltfNow = gltfLoader.loadAsync.bind(gltfLoader);
 gltfLoader.loadAsync = (url, onProgress) => {
   const file = /models\/(char_[^?]+)/.exec(url)?.[1];
@@ -185,10 +179,8 @@ async function releaseCharQueue() {
   charQueue = null;
   for (const q of list) {
     try { q.resolve(await loadGltfNow(q.url, q.onProgress)); } catch (err) { q.reject(err); }
-    charsLoaded++;
     await new Promise((r) => setTimeout(r, 60));
   }
-  charQueueDone = true;
 }
 // (2026-12-22) GPU에 올린 압축 텍스처의 원본 데이터를 비우던 처리는 없앴다 — 공유 텍스처 재사용·WebGL 문맥 복구 때
 // 다시 올릴 데이터가 없어 게임이 멈췄다. KTX2 자체의 GPU 메모리 절약은 그대로다.
@@ -961,6 +953,9 @@ async function buildStaticScene() {
 
   // 움직이지 않는 것들(도로·보도·신호등·가로등·나무·바닥)은 만든 뒤 위치 계산을 고정해 매 프레임 비용을 줄인다
   await setLoadProgress("도로와 보도를 만드는 중…");
+  if (warmingUp) startPlaceModelsAhead();
+  if (!terrainSigState) await prepareTerrainSig();
+  await prepareBuildMemo();
   let before = new Set(scene.children);
   buildGroundZones(); // 궁궐 마당 흙바닥·박석 — 공원·도로보다 먼저 깔아 밑에 깔리게 한다
   buildParks();
@@ -1763,8 +1758,15 @@ function cgRoadClear(x, z, withDecks = false) {
       }
     });
   }
+  if (!cgRoadIdx.cells) {
+    cgRoadIdx.cells = new Map();
+    for (const s of cgRoadIdx) for (let i = Math.floor(s.x0 / 100); i <= Math.floor(s.x1 / 100); i++) for (let j = Math.floor(s.z0 / 100); j <= Math.floor(s.z1 / 100); j++) {
+      const k = i * 65536 + j, l = cgRoadIdx.cells.get(k);
+      if (l) l.push(s); else cgRoadIdx.cells.set(k, [s]);
+    }
+  }
   let best = Infinity;
-  for (const s of cgRoadIdx) {
+  for (const s of cgRoadIdx.cells.get(Math.floor(x / 100) * 65536 + Math.floor(z / 100)) || []) {
     if ((s.deck && !withDecks) || x < s.x0 || x > s.x1 || z < s.z0 || z > s.z1) continue;
     best = Math.min(best, distToSegment(x, z, s.ax, s.az, s.bx, s.bz) - s.half);
   }
@@ -3005,6 +3007,60 @@ function makeValueHasher() {
 //  · 평지·경사·강 구역: 그 칸에 걸친 것의 내용
 const TOWN_CALC_VER = 1, TOWN_SIG_TILE = 128, TOWN_SIG_STEP = 16; // raw m
 let terrainSigState = null;
+// ── 동네를 지을 때 나온 답 저장(브라우저 IndexedDB) ──
+// 코드·지도 자료·지형이 지난번과 똑같으면, 오래 걸리는 계산의 답을 부른 순서대로 적어 둔 것에서 꺼내 쓴다.
+// 부를 때마다 입력을 확인 숫자로 견줘, 하나라도 다르면 거기서부터는 새로 계산한다(틀린 답을 쓰지 않는다).
+const buildMemoState = { sig: null, old: {}, now: {}, changed: false };
+async function prepareBuildMemo() {
+  const M = buildMemoState;
+  try {
+    const H = makeValueHasher();
+    const urls = [...new Set(performance.getEntriesByType("resource").map((e) => e.name).filter((u) => u.startsWith(location.origin) && /\.js(\?|$)/.test(u)))].sort();
+    if (!urls.some((u) => /\/neighborhood3d\.js/.test(u)) || !urls.some((u) => /\/map_data\.js/.test(u))) return; // 목록이 온전하지 않으면 저장본을 쓰지 않는다
+    H.val(await Promise.all(urls.map(async (u) => {
+      const r = await fetch(u, { cache: "force-cache" });
+      if (!r.ok) throw new Error(r.status);
+      const tag = r.headers.get("etag");
+      if (tag) { r.body?.cancel(); return [u, tag]; }
+      return [u, await r.text()];
+    })));
+    H.val([terrainSigState.algo, terrainSigState.parts, terrainSigState.shapes, terrainTriIndex.wy, terrainTriIndex.triA]);
+    M.sig = H.hex();
+    const hit = await new Promise(async (resolve) => {
+      const db = await terrainCacheDb();
+      if (!db) return resolve(null);
+      const q = db.transaction(TERRAIN_CACHE_STORE, "readonly").objectStore(TERRAIN_CACHE_STORE).get("build-memo");
+      q.onsuccess = () => resolve(q.result); q.onerror = () => resolve(null);
+    });
+    if (hit?.sig === M.sig) M.old = hit.data;
+  } catch (err) { M.sig = null; }
+}
+function buildMemo(name, check, fn) {
+  const M = buildMemoState;
+  if (!M.sig) return fn();
+  const N = (M.now[name] ||= { a: new Float64Array(8192), n: 0, old: M.old[name] || null });
+  if (N.old) {
+    if (N.n + 1 < N.old.length && N.old[N.n] === check) { const v = N.old[N.n + 1]; N.n += 2; return v; }
+    N.a = new Float64Array(Math.max(8192, N.old.length + 8192)); // 여기서부터 달라졌다 — 앞부분은 맞으니 남기고 이어서 계산한다
+    N.a.set(N.old.subarray(0, N.n));
+    N.old = null;
+  }
+  M.changed = true;
+  const v = fn();
+  if (N.n + 2 > N.a.length) { const b = new Float64Array(N.a.length * 2); b.set(N.a); N.a = b; }
+  N.a[N.n++] = check; N.a[N.n++] = v;
+  return v;
+}
+async function saveBuildMemo() {
+  const M = buildMemoState, data = {};
+  if (!M.sig) return;
+  for (const [k, N] of Object.entries(M.now)) data[k] = N.old ? N.old.subarray(0, N.n).slice() : N.a.slice(0, N.n);
+  const sig = M.sig, changed = M.changed;
+  M.sig = null; M.now = {}; M.old = {}; // 짓기가 끝난 뒤에 부르는 것은 그냥 계산한다
+  if (!changed) return;
+  const db = await terrainCacheDb();
+  try { db?.transaction(TERRAIN_CACHE_STORE, "readwrite").objectStore(TERRAIN_CACHE_STORE).put({ sig, data }, "build-memo"); } catch (err) { /* 저장 못 하면 다음에 다시 계산 */ }
+}
 async function prepareTerrainSig() {
   const fns = [makeTerrainRefiner, fixTerrainTJunctions, coarseCoverage, packVertexAttrs, prepareTerrainCells, terrainCellInput, cgRiverLod, riverLod, getTerrainY, outerTerrainY, rawTerrainY, rawTerrainBaseY, shapeHitAt, shapeHeightAt, inFixedShape,
     terrainRegionAt, terrainTriAt, ph2ApronY, ph2ApronBaseY, ph2ApronWeight, ph2ApronBaseWeight, ph2StripYAt, ph2SteepTri, parkHillsTerrainMaskSample, parkHillsWalkHeightAt, parkHillsEastPortalApproachHeightAt,
@@ -3143,7 +3199,7 @@ function terrainCacheSave(keys, fresh) {
       }
       const tx = db.transaction(TERRAIN_CACHE_STORE, "readwrite"), st = tx.objectStore(TERRAIN_CACHE_STORE);
       const kr = st.getAllKeys();
-      kr.onsuccess = () => { if (terrainCacheSession.complete) kr.result.forEach((k) => { if (!keep.has(k)) st.delete(k); }); }; // 먼 칸까지 다 본 뒤에만 옛 결과를 지운다
+      kr.onsuccess = () => { if (terrainCacheSession.complete) kr.result.forEach((k) => { if (k !== "build-memo" && !keep.has(k)) st.delete(k); }); }; // 먼 칸까지 다 본 뒤에만 옛 결과를 지운다
       packed.forEach(([k, e]) => st.put(e, k));
       tx.oncomplete = () => console.info(`[지형] 지형 계산 결과 ${packed.length}개 저장(다음 접속부터 바로 씀)`);
       tx.onabort = () => console.warn("[지형] 지형 계산 결과 저장 못 함(브라우저 저장 공간 부족 등) — 다음에도 새로 계산한다", tx.error);
@@ -5460,8 +5516,18 @@ function pierBlocked(self, x, z, y, r) {
       }
     }
   }
-  return railPlans.some(({ plan, zones }) => !plan.deck[0] && zones.some((q) => pointInPoly2D(wx, wz, q.poly)));
+  if (pierRailZones?.src !== railPlans || pierRailZones.n !== railPlans.length) {
+    const list = [];
+    for (const { plan, zones } of railPlans) if (!plan.deck[0]) for (const { poly } of zones) {
+      let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+      for (const [px, pz] of poly) { if (px < x0) x0 = px; if (px > x1) x1 = px; if (pz < z0) z0 = pz; if (pz > z1) z1 = pz; }
+      list.push({ x0, x1, z0, z1, poly });
+    }
+    pierRailZones = { src: railPlans, n: railPlans.length, list };
+  }
+  return pierRailZones.list.some((q) => wx >= q.x0 && wx <= q.x1 && wz >= q.z0 && wz <= q.z1 && pointInPoly2D(wx, wz, q.poly));
 }
+let pierRailZones = null;
 // 다리가 강(수면) 위를 지나는 구간에 일정 간격으로 교각(기둥)을 세운다 — 다리 상판(바닥 bakeBridgeDeckHeight와
 // 같은 보간) 밑에서 강바닥(수면보다 조금 아래)까지.
 function buildBridgePiers() {
@@ -7750,6 +7816,10 @@ function emitSidewalkBand(stores, secs, opts) {
 // 도로 가장자리에서 바깥으로 스캔해 1.2m 넘는 수직 옹벽·단차 또는 금북초 교문 진입로(계단 에셋)가 나오면 그 직전에서 보도 폭을 끊는다
 const clipCliffCache = { shapes: null, gbRamp: null };
 function clipSidewalkWidthAtCliff(at, maxW) {
+  const p = at(0), q = at(maxW);
+  return buildMemo("보도 폭", p[0] * 1.37 + p[1] * 7.13 + q[0] * 3.71 + q[1] * 5.19 + maxW, () => clipSidewalkWidthNow(at, maxW));
+}
+function clipSidewalkWidthNow(at, maxW) {
   if (townBoxesW.length) { // 행당한진타운·행당대림 GLB 둘레(단지 안 보도·옹벽)에 닿으면 거기까지만
     const W = WORLD_SCALE, p0 = at(0), e = 30 * W;
     if (townBoxesW.some((b) => p0[0] > b[0] - e && p0[0] < b[2] + e && p0[1] > b[1] - e && p0[1] < b[3] + e)) {
@@ -10876,8 +10946,15 @@ function isMergeableStatic(o, skip) {
   if (o.onBeforeRender !== THREE.Object3D.prototype.onBeforeRender || !o.geometry?.attributes?.position || o.geometry.groups.length > 1) return false;
   return !Object.values(o.geometry.attributes).some((a) => a.isInterleavedBufferAttribute);
 }
+// 물체 수만 개를 scene.remove로 하나씩 빼면 뺄 때마다 목록을 처음부터 찾는다 — 한 번에 뺀다
+function removeFromScene(list) {
+  const gone = new Set(list);
+  scene.children = scene.children.filter((o) => !gone.has(o));
+  list.forEach((o) => { o.parent = null; o.dispatchEvent({ type: "removed" }); });
+}
 function setAsideFarStatics(objects, conform, skip) {
-  const R = farStaticRadius(), cell = STATIC_MERGE_CELL_RAW * WORLD_SCALE, v = new THREE.Vector3(), gone = new Set();
+  const gone = [];
+  const R = farStaticRadius(), cell = STATIC_MERGE_CELL_RAW * WORLD_SCALE, v = new THREE.Vector3();
   for (const w of objects) {
     if (!isMergeableStatic(w, skip)) continue;
     if (!w.geometry.boundingSphere) w.geometry.computeBoundingSphere();
@@ -10892,11 +10969,10 @@ function setAsideFarStatics(objects, conform, skip) {
       if (!c) farStaticCells.set(k, (c = { x: (gx + 0.5) * cell, z: (gz + 0.5) * cell, r: 0, conform: [], plain: [] }));
       c.r = Math.max(c.r, Math.hypot(v.x - c.x, v.z - c.z) + bs.radius);
       (conform && !o.userData.noConform ? c.conform : c.plain).push(o);
-      gone.add(o);
+      gone.push(o);
     }
   }
-  scene.children = scene.children.filter((o) => !gone.has(o)); // 수천 개를 하나씩 scene.remove 하면 그때마다 목록을 다 훑는다
-  gone.forEach((o) => { o.parent = null; o.dispatchEvent({ type: "removed" }); });
+  removeFromScene(gone);
 }
 async function buildFarStaticsInBackground() {
   const t0 = performance.now(), n = farStaticCells.size;
@@ -14458,6 +14534,27 @@ function placeScaleRatio(place) {
 const SHARED_PLACE_MODEL_PATHS = new Set(["models/asset_버스정류장.glb", "models/asset_중앙차로정류장.glb", ...Object.values(SUBWAY_LINE_MODELS), SUBWAY_DEFAULT_MODEL, ...SUBWAY_EXTRA_MODELS]);
 const sharedPlaceModelCache = {}; // path → 원본 gltf.scene(절대 직접 쓰지 않고 clone()만 꺼내 쓴다)
 
+const placeModelUrl = (place) => `${place.model}?v=${ASSET_VERSION}${place.ver || ""}`;
+// 집 앞에서 보이는 건물(가까운 순)
+function nearHomePlaces() {
+  const base = PLACES.find((p) => p.model && isParkHillsCommunityBaseModel(p));
+  return PLACES.filter((p) => p.model && p !== base && !(PARKHILLS_V2 && PH2_REPLACED_PLACE_IDS.has(p.id)))
+    .map((place) => {
+      const entry = { place, px: place.x * WORLD_SCALE, pz: place.z * WORLD_SCALE, rotY: place.diagonal ? Math.PI / 4 : 0 };
+      return { place, d: entryDistance(entry, HOME_SPAWN_X, HOME_SPAWN_Z), r: entryVisibleRange(entry) };
+    })
+    .filter((o) => o.d <= o.r)
+    .sort((a, b) => a.d - b.d)
+    .map((o) => o.place);
+}
+// 시작 화면: 도로·강을 짓는 동안 집 둘레 건물을 미리 풀어 둔다(그림 풀기는 따로 도는 일꾼이 한다). 주소마다 한 번씩만 쓴다
+const placeModelsAhead = new Map();
+function startPlaceModelsAhead() {
+  nearHomePlaces().forEach((place) => {
+    const url = placeModelUrl(place);
+    if (!placeModelsAhead.has(url)) placeModelsAhead.set(url, gltfLoader.loadAsync(url).catch(() => null));
+  });
+}
 function loadPlaceModelInto(entry) {
   entry.loading = true;
   const modelPath = entry.place.model;
@@ -14466,8 +14563,11 @@ function loadPlaceModelInto(entry) {
     onPlaceModelReady(entry, { scene: sharedPlaceModelCache[modelPath].clone(true) });
     return;
   }
-  gltfLoader.load(
-    `${modelPath}?v=${ASSET_VERSION}${entry.place.ver || ""}`,
+  const url = placeModelUrl(entry.place), ahead = placeModelsAhead.get(url);
+  placeModelsAhead.delete(url);
+  const load = ahead ? (_u, ok, prog, fail) => ahead.then((g) => (g ? ok(g) : gltfLoader.load(url, ok, prog, fail))) : gltfLoader.load.bind(gltfLoader);
+  load(
+    url,
     (gltf) => {
       if (isShared && !sharedPlaceModelCache[modelPath]) sharedPlaceModelCache[modelPath] = gltf.scene.clone(true);
       // 다 받은 모델은 바로 붙이지 않고 줄을 세워 한 프레임에 하나씩 붙인다(동시에 여러 개 받아도 화면이 덜 끊기게)
@@ -14720,7 +14820,7 @@ function updateModelStreaming(dt) {
   });
   want.sort((a, b) => a.streamDist - b.streamDist);
   for (const entry of want) {
-    if (loadingNow >= MAX_CONCURRENT_MODEL_LOADS) break;
+    if (loadingNow >= (warmingUp ? 16 : MAX_CONCURRENT_MODEL_LOADS)) break;
     loadPlaceModelInto(entry);
     loadingNow++;
   }
@@ -20912,9 +21012,12 @@ function buildCars() {
   busModelCache = {};
   busModelRequested.clear();
   busModelFailed.clear();
-  loadBusModels(); // busline.csv 1행 노선별 glb (없으면 유형별 기본 glb로 자동 대체)
   carModelCache = {};
-  loadCarModels(); // 차종별 glb(순백/페인트마스크 베이스) — 차마다 clone()해서 쓴다(ensureCarVisual)
+  const loadVehicles = () => {
+    loadBusModels(); // busline.csv 1행 노선별 glb (없으면 유형별 기본 glb로 자동 대체)
+    loadCarModels(); // 차종별 glb(순백/페인트마스크 베이스) — 차마다 clone()해서 쓴다(ensureCarVisual)
+  };
+  if (warmingUp) afterWarmUp.push(loadVehicles); else loadVehicles(); // 시작 화면에서는 집 둘레 건물을 먼저 받는다
   const motoBody = new THREE.InstancedMesh(makeMotoBodyGeometry(), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4, metalness: 0.25 }), MOTO_COUNT);
   const rider = new THREE.InstancedMesh(makeRiderGeometry(), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85, vertexColors: true }), MOTO_COUNT);
   const helmetGeo = new THREE.SphereGeometry(0.05, 10, 8);
@@ -22243,27 +22346,37 @@ function pathBBox(path) {
   }
   return path.bb;
 }
-const pedNearCache = new Map(), PED_GRID = 200 * WORLD_SCALE;
-let pedPathGrid = null; // { n, cells } — 보행로 수만 줄을 물을 때마다 다 훑지 않게 칸에 담아 둔다
-function pedPathCells() {
-  if (pedPathGrid?.n === pedPaths.length) return pedPathGrid.cells;
-  const cells = new Map();
-  pedPaths.forEach((path, i) => {
-    const [x0, z0, x1, z1] = pathBBox(path);
-    for (let a = Math.floor(x0 / PED_GRID); a <= Math.floor(x1 / PED_GRID); a++) for (let b = Math.floor(z0 / PED_GRID); b <= Math.floor(z1 / PED_GRID); b++) { const k = a * 100003 + b, l = cells.get(k); if (l) l.push(i); else cells.set(k, [i]); }
-  });
-  pedPathGrid = { n: pedPaths.length, cells };
-  return cells;
+const pedNearCache = new Map();
+// 길 수만 개를 매번 다 훑지 않게 칸마다 걸친 길 번호를 적어 둔다. 길이 늘거나 바뀌면 다시 만든다
+let pedPathGrid = null;
+const PED_GRID_CELL = 120 * WORLD_SCALE;
+function pedPathCandidates(x, z, r) {
+  const G = pedPathGrid;
+  if (!G || G.src !== pedPaths || G.n !== pedPaths.length) {
+    const cells = new Map();
+    pedPaths.forEach((path, n) => {
+      const [x0, z0, x1, z1] = pathBBox(path);
+      for (let i = Math.floor(x0 / PED_GRID_CELL); i <= Math.floor(x1 / PED_GRID_CELL); i++) for (let j = Math.floor(z0 / PED_GRID_CELL); j <= Math.floor(z1 / PED_GRID_CELL); j++) {
+        const k = i * 65536 + j, l = cells.get(k);
+        if (l) l.push(n); else cells.set(k, [n]);
+      }
+    });
+    pedPathGrid = { src: pedPaths, n: pedPaths.length, cells };
+  }
+  const hit = new Set();
+  for (let i = Math.floor((x - r) / PED_GRID_CELL); i <= Math.floor((x + r) / PED_GRID_CELL); i++) for (let j = Math.floor((z - r) / PED_GRID_CELL); j <= Math.floor((z + r) / PED_GRID_CELL); j++) {
+    const l = pedPathGrid.cells.get(i * 65536 + j);
+    if (l) for (const n of l) hit.add(n);
+  }
+  return [...hit].sort((a, b) => a - b).map((n) => pedPaths[n]); // 순서는 pedPaths 그대로
 }
 function pedPathsNear(x, z, r) {
   const key = `${x.toFixed(2)},${z.toFixed(2)},${r}`;
   if (!pedNearCache.has(key)) {
-    const cells = pedPathCells(), hit = new Set();
-    for (let a = Math.floor((x - r) / PED_GRID); a <= Math.floor((x + r) / PED_GRID); a++) for (let b = Math.floor((z - r) / PED_GRID); b <= Math.floor((z + r) / PED_GRID); b++) for (const i of cells.get(a * 100003 + b) || []) {
-      const [x0, z0, x1, z1] = pathBBox(pedPaths[i]);
-      if (x >= x0 - r && x <= x1 + r && z >= z0 - r && z <= z1 + r) hit.add(i);
-    }
-    pedNearCache.set(key, [...hit].sort((a, b) => a - b).map((i) => pedPaths[i]));
+    pedNearCache.set(key, pedPathCandidates(x, z, r).filter((path) => {
+      const [x0, z0, x1, z1] = pathBBox(path);
+      return x >= x0 - r && x <= x1 + r && z >= z0 - r && z <= z1 + r;
+    }));
   }
   return pedNearCache.get(key);
 }
@@ -26313,6 +26426,15 @@ function characterOnCrossing() {
 function buildAlleyMouths() {
   alleyMouths = [];
   if (!carRoads) return;
+  const cells = new Map(), C = 200; // 큰길 후보를 칸마다 적어 둔다
+  carRoads.forEach((o, oi) => {
+    if (!o.drivable || o.w < 15) return;
+    const pad = o.w * 0.5 + 3;
+    for (let i = Math.floor((o.x0 - pad) / C); i <= Math.floor((o.x1 + pad) / C); i++) for (let j = Math.floor((o.z0 - pad) / C); j <= Math.floor((o.z1 + pad) / C); j++) {
+      const k = i * 65536 + j, l = cells.get(k);
+      if (l) l.push(oi); else cells.set(k, [oi]);
+    }
+  });
   carRoads.forEach((r) => {
     if (r.town) return;
     const seg = ROAD_SEGMENTS[r.i];
@@ -26321,7 +26443,7 @@ function buildAlleyMouths() {
       if (signalArms.has(`${r.i}:${which}`)) return; // 신호등 있는 입구는 빼기
       const E = which === "a" ? r.pts[0] : r.pts[r.pts.length - 1];
       let main = null;
-      for (let oi = 0; oi < carRoads.length; oi++) {
+      for (const oi of cells.get(Math.floor(E[0] / C) * 65536 + Math.floor(E[1] / C)) || []) {
         const o = carRoads[oi];
         if (!o.drivable || o.i === r.i || o.w < Math.max(15, r.w + 5)) continue;
         const pad = o.w * 0.5 + 3;
@@ -27425,6 +27547,7 @@ async function initNeighborhood3D() {
       if (el) el.hidden = false;
     });
     if (currentErrand && phone3dBtnEl) phone3dBtnEl.hidden = true;
+    saveBuildMemo();
     if (loadingEl) loadingEl.hidden = true;
     ready = true;
     syncFlyControls();
@@ -27616,15 +27739,7 @@ window.get3DBootFiles = async () => {
   [outfitModelFile(), ANIM_LIB_BASIC, ...ANIM_LIB_EXTRAS].forEach((f) => add("roy", `models/${f}?v=${CHAR_ASSET_VERSION}`));
   add("near", "models/villas_kr.glb?v=20261211a");
   add("near", "models/offices_kr.glb?v=20261212a");
-  // 집 앞에서 보이는 건물(가까운 순)
-  PLACES.filter((p) => p.model && p !== base && !(PARKHILLS_V2 && PH2_REPLACED_PLACE_IDS.has(p.id)))
-    .map((place) => {
-      const entry = { place, px: place.x * WORLD_SCALE, pz: place.z * WORLD_SCALE, rotY: place.diagonal ? Math.PI / 4 : 0 };
-      return { place, d: entryDistance(entry, HOME_SPAWN_X, HOME_SPAWN_Z), r: entryVisibleRange(entry) };
-    })
-    .filter((o) => o.d <= o.r)
-    .sort((a, b) => a.d - b.d)
-    .forEach(({ place }) => add("near", `${place.model}?v=${ASSET_VERSION}${place.ver || ""}`));
+  nearHomePlaces().forEach((place) => add("near", placeModelUrl(place)));
   // 어느 날이든 나가면 만나는 것: 버스·자동차·사람
   [...busDefs, SHUTTLE_DEF, ...CITY_BUS_DEFS].forEach((d) => add("cars", `${d.model}?v=${ASSET_VERSION}`));
   Object.values(CAR_MODEL_FILES).forEach((f) => add("cars", `${f}?v=${CAR_MODEL_VERSION}`));
@@ -27643,6 +27758,7 @@ window.prepare3DWorld = async (onStep) => {
     return true;
   } finally {
     warmingUp = false;
+    afterWarmUp.splice(0).forEach((f) => f());
     if (ready && charQueue) releaseCharQueue();
   }
 };
@@ -27657,12 +27773,13 @@ async function prepareWalkQuietly() {
   }
 }
 let warmingUp = false;
+const afterWarmUp = []; // 집 둘레가 다 된 뒤로 미룬 일
 async function warmUpWorld(onStep, limitMs = 90000) {
   const t0 = performance.now();
   // 한꺼번에 하면 메모리가 치솟아 휴대폰에서 꺼질 수 있어 하나씩 한다. 기다리지 않고 나가면(rafId) 거기서 멈추고 그리는 쪽이 이어서 한다
   const until = async (from, to, work, left) => {
     let most = 1;
-    for (let calm = 0; !rafId && performance.now() - t0 < limitMs && calm < 12;) {
+    for (let calm = 0; !rafId && performance.now() - t0 < limitMs && calm < 4;) {
       animFrameNo++;
       work();
       const n = left();
@@ -27673,9 +27790,9 @@ async function warmUpWorld(onStep, limitMs = 90000) {
     }
   };
   const p = character.position;
-  // ① 집 둘레 건물 · 버스 · 자동차
-  await until(0, 0.45, () => { updateModelStreaming(MODEL_STREAM_CHECK_INTERVAL); cityFill?.update(p); },
-    () => modelStreamEntries.filter((e) => !e.loadedModel && !e.failed && e.streamDist <= entryVisibleRange(e)).length + modelReadyQueue.length + Math.max(0, assetsInFlight));
+  // ① 집 둘레 건물. 버스·차·사람은 이미 기기에 있으므로 기다리지 않는다 — 내 방에 있는 동안 이어서 준비된다
+  await until(0, 0.9, () => { do updateModelStreaming(MODEL_STREAM_CHECK_INTERVAL); while (modelReadyQueue.length); cityFill?.update(p); },
+    () => modelStreamEntries.filter((e) => !e.loadedModel && !e.failed && e.streamDist <= entryVisibleRange(e)).length + modelReadyQueue.length);
   // ② 첫 화면이 끊기지 않게 한 번 그려 그림·셰이더를 그래픽카드에 올려 둔다
   updateLabelVisibility();
   updatePlaceVisibility();
@@ -27686,13 +27803,11 @@ async function warmUpWorld(onStep, limitMs = 90000) {
     updateCamera();
     updateSunFollow();
     renderer.render(scene, camera); // 집 앞에서 처음 보이는 쪽만. 사방을 다 올리면 메모리가 한 번에 많이 든다
-    onStep?.(0.65);
+    onStep?.(1);
     await new Promise((r) => setTimeout(r, 300));
   }
-  // ③ 사람
-  const people = charQueue ? charQueue.length : 0;
+  afterWarmUp.splice(0).forEach((f) => f());
   releaseCharQueue();
-  await until(0.7, 1, () => {}, () => (charQueueDone ? 0 : Math.max(1, people - charsLoaded)));
   if (!(navigator.deviceMemory <= 4)) modelStreamEntries.forEach((e) => { if (e.loadedModel) e.keep = true; }); // 다음 날 다시 만들지 않게 남겨 둔다
   prepareWalkQuietly();
   console.info(`[거리 모험] 미리 준비 ${((performance.now() - t0) / 1000).toFixed(1)}초`);
