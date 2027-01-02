@@ -126,3 +126,5 @@ if '강동역앞' not in g: g = g.replace('"place_섬진강민물장어.glb": 20
 F['optimize_glb.py'] = g; k = F['tools/ktx2_textures.mjs']
 if '강동역앞_' not in k: assert k.count('|서울역앞_|') == 1; k = k.replace('|서울역앞_|', '|서울역앞_|강동역앞_|강동팰리스|힐탑프라자|')
 F['tools/ktx2_textures.mjs'] = k; [open(ROOT + n, 'w', encoding='utf8', newline='').write(v) for n, v in F.items()]; print('모델 y', yy)
+# 천호대교·광진교 북쪽 일대의 브이월드 자리를 다시 입힌다(다리 남쪽 끝 이음 포함)
+import subprocess; subprocess.run([sys.executable, ROOT + 'tools/make_walkerhill/apply_east.py'], check=True)

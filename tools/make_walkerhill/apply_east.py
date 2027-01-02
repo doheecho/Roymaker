@@ -126,6 +126,7 @@ if not os.path.exists(RF): json.dump([l for l in L if l.startswith('{"n":"한강
 BR = json.load(open(RF)); pts3 = []; added = []
 for l in L:
     if mark in l or l in BR: continue
+    if l.startswith('{"n":"한강"') and '"k":"b"' in l and (p := json.loads(l.rstrip().rstrip(','))) and 'nd' not in p and min(p['p'][::3]) < 12700 and Polygon(list(zip(p['p'][::3], p['p'][1::3]))).buffer(0).intersection(EAST).area > 1: continue      # make_riverside가 되살린 옛 둔치
     keep.append(l)
     if l.startswith('{"n":"한강"') and '"k":"w"' in l: p = json.loads(l.rstrip().rstrip(',')); q = [tuple(p['p'][i:i + 3]) for i in range(0, len(p['p']), 3)]; W.append(Polygon([v[:2] for v in q]).buffer(0)); pts3 += q
 OLDW = unary_union([w for w in W if w.intersects(EAST.buffer(50))]); P3 = np.array(pts3); S_ = LineString(SHORE); near = lambda x, z: float(P3[np.argmin(np.hypot(P3[:, 0] - x, P3[:, 1] - z)), 2])

@@ -144,5 +144,38 @@
 ],
 "joint": [
 "  { a: [15041.8, -3611.1], b: [15196.6, -3666.5], width: 26, sidewalk: 3, lanes: 4 },"
+],
+"reborn": [
+"  { a: [12114.2, 412.3], b: [12202, 207.1], width: 22, kind: \"expressway\", oneway: 1, lanes: 4, bridge: true, elevA: 1, elevB: 1, deckA: -43.51, deckB: -43.29, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [한강]",
+"  { a: [12202, 207.1], b: [12280.3, -1.7], width: 22, curve: [12245.9, 104.5], kind: \"expressway\", oneway: 1, lanes: 4, bridge: true, elevA: 1, elevB: 1, deckA: -43.29, deckB: -43.08, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [한강]",
+"  { a: [12280.3, -1.7], b: [12333.7, -218.2], width: 22, curve: [12313.3, -108.4], kind: \"expressway\", oneway: 1, lanes: 4, bridge: true, elevA: 1, elevB: 1, deckA: -43.08, deckB: -42.86, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [한강]",
+"  { a: [12333.7, -218.2], b: [12379.2, -436.6], width: 22, curve: [12353.3, -328.1], kind: \"expressway\", oneway: 1, lanes: 4, elevA: 1, elevB: 1, deckA: -42.86, deckB: -42.65, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [한강]",
+"  { a: [12379.2, -436.6], b: [12445.7, -649.5], width: 22, curve: [12407.7, -544.6], kind: \"expressway\", oneway: 1, lanes: 4, elevA: 1, elevB: 1, deckA: -42.65, deckB: -42.43, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [한강]",
+"  { a: [12356.1, -442.9], b: [12349.1, -414.4], width: 22, kind: \"expressway\", oneway: 1, lanes: 4, elevA: 1, elevB: 1, deckA: -36.25, deckB: -36.45, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [한강]",
+"  { a: [12349.1, -414.4], b: [12333.7, -344.1], width: 22, kind: \"expressway\", oneway: 1, lanes: 4, elevA: 1, elevB: 1, deckA: -36.45, deckB: -39.85, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [한강]",
+"  { a: [12333.7, -344.1], b: [12309.6, -220.1], width: 22, kind: \"expressway\", oneway: 1, lanes: 4, elevA: 1, elevB: 1, deckA: -39.85, deckB: -40.14, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [한강]",
+"  { a: [12309.6, -220.1], b: [12254.4, 0.6], width: 22, curve: [12288.7, -108.1], kind: \"expressway\", oneway: 1, lanes: 4, bridge: true, elevA: 1, elevB: 1, deckA: -40.14, deckB: -38.6, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [한강]",
+"  { a: [12254.4, 0.6], b: [12173.4, 213.3], width: 22, curve: [12218.5, 108.7], kind: \"expressway\", oneway: 1, lanes: 4, bridge: true, elevA: 1, elevB: 1, deckA: -38.6, deckB: -38.38, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [한강]",
+"  { a: [12173.4, 213.3], b: [12152.2, 263.3], width: 22, kind: \"expressway\", oneway: 1, lanes: 4, bridge: true, elevA: 1, elevB: 1, deckA: -38.38, deckB: -35.51, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [한강]",
+"  { a: [12152.2, 263.3], b: [12083.7, 422.5], width: 22, kind: \"expressway\", oneway: 1, lanes: 4, elevA: 1, elevB: 1, deckA: -35.51, deckB: -35.65, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [한강]",
+"  { a: [11649.8, 950], b: [11708.3, 791.6], width: 20, sidewalk: 3, lanes: 4 }, // [한강]",
+"  { a: [11708.3, 791.6], b: [11766.8, 633.2], width: 20, sidewalk: 3, lanes: 4 }, // [한강]",
+"  { a: [11766.8, 633.2], b: [11826.7, 475.3], width: 20, curve: [11795.5, 553.7], sidewalk: 3, lanes: 4 }, // [한강]",
+"  { a: [11826.7, 475.3], b: [11894.6, 320.6], width: 20, curve: [11859.9, 397.6], sidewalk: 3, lanes: 4 }, // [한강]",
+"  { a: [11894.6, 320.6], b: [11963.1, 166.3], width: 20, sidewalk: 3, lanes: 4 }, // [한강]",
+"  { a: [11963.1, 166.3], b: [12025, 9.3], width: 20, curve: [11999.4, 89.9], sidewalk: 3, lanes: 4 }, // [한강]",
+"  { a: [12025, 9.3], b: [12073.7, -152.4], width: 20, sidewalk: 3, lanes: 4 }, // [한강]",
+"  { a: [12073.7, -152.4], b: [12122.2, -314.2], width: 20, sidewalk: 3, lanes: 4 }, // [한강]",
+"  { a: [12122.2, -314.2], b: [12165.2, -477.4], width: 20, curve: [12147.5, -394.8], sidewalk: 3, lanes: 4 }, // [한강]",
+"  { a: [12165.2, -477.4], b: [12201, -642.5], width: 20, sidewalk: 3, lanes: 4 }, // [한강]",
+"  { a: [12201, -642.5], b: [12236.7, -807.5], width: 20, sidewalk: 3, lanes: 4 }, // [한강]",
+"  { a: [12236.7, -807.5], b: [12275.4, -971.9], width: 20, curve: [12253.3, -890.4], sidewalk: 3, lanes: 4 }, // [한강]",
+"  { a: [12275.4, -971.9], b: [12333.7, -1130.3], width: 20, curve: [12302.6, -1051.8], sidewalk: 3, lanes: 4 }, // [한강]",
+"  { a: [12333.7, -1130.3], b: [12393.9, -1288.1], width: 20, sidewalk: 3, lanes: 4 }, // [한강]",
+"  { a: [12393.9, -1288.1], b: [12455.2, -1445.5], width: 20, curve: [12423.5, -1367.2], sidewalk: 3, lanes: 4 }, // [한강]",
+"  { a: [12455.2, -1445.5], b: [12545.5, -1587.6], width: 20, curve: [12492, -1521.7], sidewalk: 3, lanes: 4 }, // [한강]",
+"  { a: [11300, 1215], b: [11650, 950], width: 24, sidewalk: 4, lanes: 4 }, // [한강]",
+"  { a: [13213.1, 2410], b: [13280, 2460], width: 36, sidewalk: 4, lanes: 6},",
+"  { a: [13280, 2460], b: [13345, 2535], width: 36, sidewalk: 4, lanes: 6, crosswalkB: false, signalB: false},"
 ]
 }
