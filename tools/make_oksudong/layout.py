@@ -38,11 +38,15 @@ def _round(P, r=9.):                                     # 꺾인 곳을 둥글�
     return out + [P[-1]]
 # ── 게임 도로(밖의 큰길) ── 독서당로·한림말길 서쪽·한림말3길을 카카오 지도의 길 가운데선에 맞춰 다시 놓는다(옛 독서당로는 최대 11m 남동쪽으로 밀려 가게 줄을 덮고 있었다)
 P_ = lambda x, z: ((x + 2233.24) / K, (z - 1641.08) / K)          # raw → px
-N0, N9, N10 = (-1211.0, 1814.0), (-1696.6, 2656.2), (-1623.7, 2846.7)      # 그대로 두는 마디: 한림말3길 어귀 · 시범아파트 위 · 한남동
-_dq = [P_(*N0), (1841, 384), (1693, 456), (1566, 509), (1460, 552), (1365, 610), (1270, 693), (1164, 794), (1058, 899), (952, 1005), (882, 1094), (845, 1174), (829, 1262), (829, 1354), (844, 1478), (892, 1606), (934, 1706), (980, 1822), P_(*N9)]
+N0, DN0, JL, JF = (-1211.0, 1814.0), (-1764.8, 2478.3), (-1739.3, 2553.0), (-1645.2, 2827.5)      # 한림말3길 어귀 · 한남더힐이 놓은 독서당로(파낸 길)의 시작 · 그 첫 마디 · 후문 앞 마디
+_TH = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'thehill_seam.json')))      # 한남더힐(tools/make_thehill)의 독서당로·윗길(37길) [raw x, z, 높이]
+_dq = [P_(*N0), (1841, 384), (1693, 456), (1566, 509), (1460, 552), (1365, 610), (1270, 693), (1164, 794), (1058, 899), (952, 1005), (882, 1094), (845, 1174), (829, 1262), (829, 1354), (844, 1478), P_(*DN0), P_(-1747, 2528)]
 DOKR = Road('독서당로', [(*p, 0) for p in _dq], 12.5 / S, 6 / S, 'pub', 'spline')
-DOK = LineString(list(DOKR.line.coords) + [R2L(*N10)]); DOKW = (12.5 + 6) / S
-_s = np.arange(0, DOK.length, 6.); _q = np.array([DOK.interpolate(d).coords[0] for d in _s]); _h = nat(_q[:, 0], _q[:, 1]); _k = np.ones(9) / 9; _h = np.convolve(np.r_[[_h[0]] * 4, _h, [_h[-1]] * 4], _k, 'valid'); _e = np.clip(_s / 50, 0, 1); _h = _h * _e + nat(_q[:, 0], _q[:, 1]) * (1 - _e)
+from shapely.ops import substring as _sub
+DOKR.line = _sub(DOKR.line, 0, DOKR.line.project(Point(R2L(*DN0)))); DOKR.line = LineString(list(DOKR.line.coords)[:-1] + [R2L(*DN0)]); _r9 = [p for p in _TH['road'][0][1:] + _TH['road'][1][1:14]]; DOK2 = LineString([R2L(*DN0)] + [R2L(p[0], p[1]) for p in _r9])
+DOK = LineString(list(DOKR.line.coords) + list(DOK2.coords)[1:]); DOKW, DOKW2 = (12.5 + 6) / S, 15 / S
+_L0 = DOKR.line.length; _s = np.arange(0, _L0, 6.); _q = np.array([DOK.interpolate(d).coords[0] for d in _s]); _h = nat(_q[:, 0], _q[:, 1]); _k = np.ones(9) / 9; _h = np.convolve(np.r_[[_h[0]] * 4, _h, [_h[-1]] * 4], _k, 'valid'); _e = np.clip(_s / 50, 0, 1); _h = _h * _e + nat(_q[:, 0], _q[:, 1]) * (1 - _e)
+_e = np.clip((_L0 - _s) / 45, 0, 1); _e = _e * _e * (3 - 2 * _e); _h = _h * _e + _TH['road'][0][0][2] * (1 - _e); _s = np.r_[_s, _L0 + np.r_[0, np.cumsum(np.hypot(*np.diff(np.array(DOK2.coords), axis=0).T))]]; _h = np.r_[_h, _TH['road'][0][0][2], [p[2] for p in _r9]]
 def dokh(x, z): return np.interp(shapely.line_locate_point(DOK, shapely.points(A1(x), A1(z))), _s, _h)
 DOKR.at = dokh
 dh = lambda p: float(dokh(*L(p))[0])
@@ -55,8 +59,19 @@ OUTER = PG((1010, 90), (1060, 120), (1130, 196), (1165, 285), (1245, 328), (1330
 def _q3(a, k, b, w): t = np.linspace(0, 1, 17)[:, None]; a, k, b = map(np.array, (a, k, b)); return LineString([R2L(*p) for p in (1 - t) ** 2 * a + 2 * t * (1 - t) * k + t * t * b]).buffer(w / S, cap_style=2)      # 이미 있는 큰길(raw)
 EXR = unary_union([_q3((-998.8, 2577.5), (-1021.3, 2621.6), (-1039.9, 2667.5), 17.6), _q3((-1039.9, 2667.5), (-1068, 2705), (-1092, 2746), 17.6), _q3((-1092, 2746), (-1176.9, 2868.5), (-1261.7, 2991), 10.8), Point(R2L(-1092, 2746)).buffer(12 / S), _q3((-1030.8, 1738), (-1059.9, 1788.5), (-1048.4, 1838.8), 10.4), _q3((-942.7, 2289.5), (-923.6, 2323.8), (-906.5, 2356.4), 10.4)])
 OUTER = max(geoms(Polygon(OUTER.exterior).difference(EXR), 60), key=lambda g: g.area); OUTER = Polygon(OUTER.exterior).simplify(.1)
-PUBB = unary_union([DOK.buffer(DOKW, cap_style=2), LineString([R2L(-1038.1, 1666.8), R2L(*N0)]).buffer(22.5 / S), LineString([R2L(-1067.1, 2297), R2L(-995.6, 2289.5), R2L(-924.6, 2278.1)]).buffer(13 / S, cap_style=2)] + [r.line.buffer(r.hw + r.sw, cap_style=2) for r in PUB])
-SITE = MultiPolygon([Polygon(g.exterior).simplify(.15) for g in geoms(OUTER.difference(PUBB.buffer(.05)), 60)])
+_off = lambda d: [(float(v[0] + n[0] * d), float(v[1] + n[1] * d)) for v, n in zip(_p9, _n9)]      # 독서당로 동쪽으로 d(raw)
+_a9 = [p for p in _TH['road'][0] + _TH['road'][1][1:6] if p[1] > 2536]; _p9 = np.array([p[:2] for p in _a9]); _t9 = np.gradient(_p9, axis=0); _t9 /= np.hypot(*_t9.T)[:, None]; _n9 = np.c_[_t9[:, 1], -_t9[:, 0]]; E_LANE = _off(19.0)      # 동쪽 윗길(시범아파트 앞길) 가운데선
+E_WALL = _off(15.1)      # 동쪽 옹벽 면
+OUTER = unary_union([OUTER, Polygon([R2L(*p) for p in [q for q in _off(8) if q[1] > 2660] + [q for q in _off(31) if q[1] > 2660][::-1]])]); OUTER = Polygon(max(geoms(OUTER, 60), key=lambda g: g.area).exterior)
+# 독서당로39길 남쪽과 한남더힐의 경계: 39길은 이쪽, 그 남쪽 비탈과 윗길(37길)은 한남더힐(tools/make_thehill/gil39.json)
+R39P = [(858, 1464), (802, 1456), (757, 1420), (733, 1407), (667, 1372), (640, 1374), (577, 1391), (500, 1413), (440, 1433), (414, 1452), (443, 1550), (527, 1680), (600, 1752), (698, 1842), (768, 1895), (839, 1936), (880, 1953), (915, 1958), P_(-1731.4, 2655.6)]
+_l39 = Road('tmp', [(*p, 0) for p in R39P], 3.3).line; _pt = [np.array(_l39.interpolate(d).coords[0]) for d in np.arange(0, _l39.length, 1.5)] + [np.array(_l39.coords[-1])]; _pt = np.array(_pt); _tt = np.gradient(_pt, axis=0); _tt /= np.hypot(*_tt.T)[:, None]; _sd = _pt + np.c_[-_tt[:, 1], _tt[:, 0]] * 4.0; DIV = [L2R(*p) for p, c in zip(_sd, _pt) if L2R(*c)[0] > -1830 and L2R(*c)[1] > 2600]      # 39길 남쪽 가장자리(왼→오른쪽)
+LANE37 = LineString([p[:2] for p in _TH['lane']]); _j9 = LANE37.project(Point(DIV[-1])); _ln = list(_sub(LANE37, _j9, LANE37.length).coords); _ls = list(_sub(LANE37, 0, _j9).coords)
+TH_SIDE = unary_union([LANE37.buffer(5.6), Polygon([(-1862.3, 2639.3), (-1913, 2657)] + [(-1913, 2790), (-1725, 2790)] + DIV[::-1]), Polygon(_ls + [_ln[0], (-1690, 2668), (-1640, 2830)]), Polygon(_ln + [(-1735, 2568), (-1700, 2660)]), Polygon([DIV[-1], (-1727, 2652), (-1700, 2660), (-1695, 2705), (-1732, 2690)])]).buffer(1.5).buffer(-1.5); TH_SIDE = max(geoms(TH_SIDE, 1), key=lambda g: g.area); TH_L = Polygon([R2L(*p) for p in TH_SIDE.exterior.coords])
+OUTER = Polygon(max(geoms(OUTER.difference(TH_L.buffer(.02)).union(OUTER.intersection(DOK2.buffer(DOKW2 + 2))), 60), key=lambda g: g.area).exterior)
+PUBB = unary_union([DOKR.line.buffer(DOKW, cap_style=2), DOK2.buffer(DOKW2, cap_style=2), DOKR.line.intersection(Point(R2L(*DN0)).buffer(3)).buffer(DOKW2), LineString([R2L(-1038.1, 1666.8), R2L(*N0)]).buffer(22.5 / S), LineString([R2L(-1067.1, 2297), R2L(-995.6, 2289.5), R2L(-924.6, 2278.1)]).buffer(13 / S, cap_style=2)] + [r.line.buffer(r.hw + r.sw, cap_style=2) for r in PUB])
+PUBO = unary_union([DOKR.line.buffer(DOKW, cap_style=2), LineString([R2L(-1038.1, 1666.8), R2L(*N0)]).buffer(22.5 / S), LineString([R2L(-1067.1, 2297), R2L(-995.6, 2289.5), R2L(-924.6, 2278.1)]).buffer(13 / S, cap_style=2)] + [r.line.buffer(r.hw + r.sw, cap_style=2) for r in PUB])      # 이 블록이 높이를 맡는 길(DN0 남쪽 독서당로는 한남더힐 자료가 맡는다)
+SITE = MultiPolygon([Polygon(g.exterior).simplify(.15) for g in geoms(OUTER.difference(unary_union([PUBB.buffer(.05), TH_L.buffer(.05)])), 60)])
 # ── 단지 안 길 ── (px, py, 높이)
 RD = []
 def rd(name, hw, *p, sw=0., kind='lane', smooth=True): RD.append(Road(name, p, hw, sw, kind, smooth)); return RD[-1]
@@ -72,9 +87,11 @@ rd('g_mid', 2.9, (480, 1092, 23), (472, 950, 24), (556, 850, 25.2))
 rd('g_south', 3.2, (602, 1112, 15), (632, 1152, 12.6), (650, 1192, 10.6), (652, 1232, 9.6), (676, 1258, 8.6), (670, 1320, 7.6), (664, 1372, 7.4))
 rd('g_west', 2.6, (365, 1148, 27), (430, 1213, 24.5), (516, 1222, 22), (550, 1266, 19.2), (556, 1330, 17), (572, 1388, 15.8))
 # 독서당로39길과 골목
-rd('r39', 3.3, (858, 1464, dh((858, 1464)) + .2), (802, 1456, .8), (757, 1420, 4), (733, 1407, 5.8), (667, 1372, 7.4), (640, 1374, 9), (577, 1391, 15.4), (500, 1413, 22), (440, 1433, 26), (414, 1452, 27.8), (443, 1550, 29.5), (527, 1680, 30), (600, 1752, 29), (698, 1842, 27), (768, 1895, 24.5), (839, 1936, 20.5), (880, 1953, 17.5), (909, 1955, 15.6), (1002, 1932, dh((1002, 1932)) + .2), sw=0)
+_h39 = [None, .8, 4, 5.8, 7.4, 9, 15.4, 22, 26, 27.8, 29.5, 30, 29, 27, 24.5, 20.8, 17.8, 16.0, 14.4]; rd('r39', 3.3, *[(p[0], p[1], dh((858, 1464)) + .2 if h_ is None else h_) for p, h_ in zip(R39P, _h39)], sw=0)
+_e9 = [P_(*p) for p in E_LANE]; _eh = lambda z: float(np.interp(z, (2520, 2545, 2575, 2610, 2640, 2680, 2706, 2740, 2780, 2812, 2835), (2.6, 4.4, 6.9, 10.0, 12.2, 13.6, 13.7, 12.6, 10.0, 8.4, 8.0)))
+rd('d_e', 2.05, P_(-1712.5, 2512.4) + (_eh(2512),), *[(*p, _eh(q[1])) for p, q in list(zip(_e9, E_LANE))[1::4] if 2548 < q[1] < 2815], P_(*JF) + (8.0,), sw=.75)
 rd('a_w1', 2.5, (572, 1390, 15.8), (590, 1407, 15.4), (645, 1476, 14.6), (640, 1495, 15), (593, 1522, 18))
-rd('a_w2', 2.5, (782, 1443, 2), (716, 1516, 9), (745, 1556, 8), (810, 1618, 6), (868, 1652, dh((868, 1652)) + .2))
+rd('a_w2', 2.5, (782, 1443, 2), (716, 1516, 9), (745, 1556, 8), (810, 1618, 6), (868, 1652, dh((868, 1652)) + .4), (889, 1645, dh((889, 1645)) + .2))
 rd('v_court', 2.9, (541, 1700, 29.5), (605, 1652, 27), (650, 1690, 26.4), (728, 1768, 25.6))
 # 한남하이츠아파트
 rd('a_gate', 4.0, (965, 1688, dh((965, 1688)) + .2), (1040, 1655, -2.2), (1089, 1636, -4.2), (1237, 1628, -9.2), (1290, 1648, -11), (1500, 1643, -17), (1780, 1632, -22), (1795, 1660, -22), (1802, 1750, -19.4), (1809, 1850, -15.8), (1816, 1940, -13), (1818, 1985, -12), (1790, 2002, -11.4), (1705, 2007, -10), (1692, 1985, -9.8), (1692, 1900, -11), (1686, 1800, -13), (1660, 1792, -12.8), (1592, 1797, -11.4), (1584, 1820, -10.8), (1592, 1945, -7.4))
@@ -84,7 +101,7 @@ rd('a_mid', 2.8, (1586, 1846, -10), (1690, 1842, -12))
 rd('a_1e', 3.0, (1817, 1955, -12.8), (1862, 1953, -12.4), (1932, 1944, -12), (1952, 1958, -11.8), (1962, 2150, -11), (1945, 2170, -10.4), (1880, 2172, -9.6), (1867, 2150, -9.6), (1857, 1956, -12.3))
 rd('a_7', 2.9, (1640, 1638, -19.9), (1654, 1535, -25), (1680, 1507, -26.4), (1862, 1487, -29.4), (1898, 1505, -30), (1906, 1560, -29.4), (1918, 1712, -27))
 # 시범아파트
-rd('s_a', 2.8, (1112, 2052, dh((1112, 2052)) + .2), (1142, 2022, 12), (1186, 1968, 10.6), (1110, 1972, 11), (1084, 1946, 10.6), (1094, 1897, 9), (1239, 1862, 6), (1262, 1874, 6), (1300, 1922, 7), (1388, 2026, 9), (1396, 2050, 9.5), (1342, 2086, 10), (1318, 2060, 10), (1216, 1962, 10.2), (1186, 1968, 10.6))
+rd('s_a', 2.8, P_(-1664.5, 2702.5) + (13.65,), (1142, 2022, 12.2), (1186, 1968, 10.6), (1110, 1972, 11), (1084, 1946, 10.6), (1094, 1897, 9), (1239, 1862, 6), (1262, 1874, 6), (1300, 1922, 7), (1388, 2026, 9), (1396, 2050, 9.5), (1342, 2086, 10), (1318, 2060, 10), (1216, 1962, 10.2), (1186, 1968, 10.6))
 rd('s_b', 2.5, (1160, 2000, 11.3), (1190, 2012, 11.2), (1296, 2122, 10.8), (1326, 2116, 10.5), (1342, 2086, 10))
 # 옥수하이츠아파트
 rd('h_main', 3.8, (2264, 1290, -46.9), (2264, 1380, -46.8), (2212, 1464, -45.6), (2203, 1500, -45), (2202, 1600, -43.6), (2208, 1735, -42.6), (2160, 1782, -42), (2152, 1930, -41.5), (2120, 2030, -40.8), (2056, 2172, -39.2), sw=1.4)
@@ -122,7 +139,7 @@ rd('y_n2', 2.0, *[h_(p) for p in ((2158, 262), (2160, 356), (2172, 420), (2196, 
 RBY = {r.name: r for r in RD}
 GATEH = []                                               # 어귀: 큰길 보도 끝에서 단지 길 높이를 보도 높이에 맞추고, 안쪽으로 가며 제 높이로 돌아간다
 def _mouth(r, end):
-    q = Point(r.line.coords[0 if end == 0 else -1]); c = min(((l.distance(q) - w, l, w, h) for l, w, h in ((DOK, DOKW, dokh), (HAN.line, HAN.hw + HAN.sw, HAN.at), (H3.line, H3.hw + H3.sw, H3.at))), key=lambda t: t[0])
+    q = Point(r.line.coords[0 if end == 0 else -1]); c = min(((l.distance(q) - w, l, w, h) for l, w, h in ((DOKR.line, DOKW, dokh), (DOK2, DOKW2, dokh), (HAN.line, HAN.hw + HAN.sw, HAN.at), (H3.line, H3.hw + H3.sw, H3.at))), key=lambda t: t[0])
     if c[0] > 2.6: return
     L0 = r.line.length; d = np.arange(0, L0, .25); ln = r.line if end == 0 else LineString(list(r.line.coords)[::-1]); o = [v for v in d if c[1].distance(ln.interpolate(v)) > c[2]]
     if not o: return
@@ -130,7 +147,7 @@ def _mouth(r, end):
     def f(t, f0=f0, he=he, j=j, B=B):
         t = np.asarray(t, float); u = t if end == 0 else L0 - t; w = np.clip((u - j - .5) / B, 0, 1); w = w * w * (3 - 2 * w); return he + (f0(t) - he) * w
     r.f = f
-for _r in RD: [_mouth(_r, e) for e in (0, 1)]
+for _r in RD: [_mouth(_r, e) for e in (0, 1) if (_r.name, e) not in (('s_a', 0), ('r39', 1), ('d_e', 0))]
 # ── 높이가 정해진 단(플랫폼) ── 앞에 있는 것이 이긴다. (이름, 다각형, 높이 또는 길 이름(그 길 높이를 따름), 바닥 무늬)
 PD = []
 def pd(name, h, mat, *p): PD.append((name, PG(*p), h, mat))

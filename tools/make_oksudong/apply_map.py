@@ -8,16 +8,16 @@ VER = sys.argv[1]; BO = sys.argv[2] if len(sys.argv) > 2 else '/home/claude/w/p'
 def cm(A_): D = np.round(A_ * 100).astype(np.int32); D = np.hstack([D[:, :1], np.diff(D, axis=1)]); return base64.b64encode(gzip.compress(D.astype('<i2').tobytes(), 9, mtime=0)).decode()
 bits = lambda B: base64.b64encode(gzip.compress(np.packbits(B.astype(np.uint8).ravel()).tobytes(), 9, mtime=0)).decode()
 sm = lambda t: (lambda t: t * t * (3 - 2 * t))(np.clip(t, 0, 1)); FD = 9.
-def road_ow(x, z):                                       # 큰길 높이와 비중(길에서 멀어지면 0)
-    return pubh(x, z), sm(1.06 - shapely.distance(PUBB, shapely.points(x, z)) / FD)
-def outer(x, z): o, w = road_ow(x, z); return nat(x, z) * (1 - w) + o * w
+def road_ow(x, z, G=None):                                       # 큰길 높이와 비중(길에서 멀어지면 0)
+    return pubh(x, z), sm(1.06 - shapely.distance(PUBO if G is None else G, shapely.points(x, z)) / FD)
+def outer(x, z): o, w = road_ow(x, z, PUBB); return nat(x, z) * (1 - w) + o * w
 bx = SITE.bounds; Q_ = 1.; T0, S0 = floor(bx[0]) - 2, floor(bx[1]) - 2; C2, R2 = int((bx[2] + 2 - T0) / Q_) + 2, int((bx[3] + 2 - S0) / Q_) + 2
 lx, lz = np.meshgrid(T0 + Q_ * np.arange(C2), S0 + Q_ * np.arange(R2)); BF = shapely.contains_xy(SITE, lx, lz)
 FL = np.zeros(lx.shape); m = shapely.contains_xy(SITE.buffer(5), lx, lz); FL[m] = gha(lx[m], lz[m]); OT = np.full(lx.shape, -99.); OT[BF] = outer(lx[BF], lz[BF]) + .45
 BM = shapely.contains_xy(SITE.buffer(-2.2), lx, lz) | (BF & (OT > FL - .6)); rim = BF & ~shapely.contains_xy(SITE.buffer(-.9), lx, lz); BM &= ~(rim & (OT - .45 < FL - .1))
 LO = minimum_filter(np.where(BF, FL, 999), 5) - .7; LO = np.where(LO > 900, FL - .7, LO)
 _se = BF & (shapely.distance(SE, shapely.points(lx, lz)) < 6.6); BM |= _se; LO[_se] = np.minimum(LO[_se], SEH - 1.3)      # 옹벽 안쪽 땅이 벽을 뚫고 나오지 않게
-C_ = 2.; b = PUBB.buffer(FD + 3).bounds; gx, gz = floor(b[0] * S + OX), floor(b[1] * S + OZ); nc, nr = int((b[2] * S + OX - gx) / C_) + 3, int((b[3] * S + OZ - gz) / C_) + 3; ox_, oz_ = np.meshgrid(gx + C_ * np.arange(nc), gz + C_ * np.arange(nr))
+C_ = 2.; b = PUBO.buffer(FD + 3).bounds; gx, gz = floor(b[0] * S + OX), floor(b[1] * S + OZ); nc, nr = int((b[2] * S + OX - gx) / C_) + 3, int((b[3] * S + OZ - gz) / C_) + 3; ox_, oz_ = np.meshgrid(gx + C_ * np.arange(nc), gz + C_ * np.arange(nr))
 O, W = [a.reshape(nr, nc) for a in road_ow((ox_.ravel() - OX) / S, (oz_.ravel() - OZ) / S)]; O = np.where(minimum_filter(-W, 5) < -.001, O, 0)
 def ground_at(x, z):                                     # raw → 게임이 답할 땅 높이
     l = R2L(x, z); i, j = int(round((l[1] - S0) / Q_)), int(round((l[0] - T0) / Q_)); return float(LO[i, j]) if 0 <= i < R2 and 0 <= j < C2 and BM[i, j] else float(outer(*l)[0])
@@ -40,13 +40,14 @@ const okWo = (x, z) => (okIn(x, z) ? bil(OKW, okcols, okrows, (x - okx) / okc, (
 const okW = (x, z) => (okIn(x, z) && !innerAt(x, z) ? okWo(x, z) : 0);
 const okO = (x, z) => bil(OKO, okcols, okrows, (x - okx) / okc, (z - okz) / okc);
 const okY = (x, z, y, w) => y + (okO(x, z) - y) * w;
+const okBase = (x, z, base) => { const b = base + shiftY(x, z), t = thWo(x, z); return t > 0 ? thY(x, z, b, t) : b; }; // 독서당로 남쪽은 한남더힐 땅 위에 얹는다
 const okRegion = (x, z) => (okW(x, z) <= 0.02 || INNER.some((t) => t.inside(x, z)) ? null : -39000 - Math.round((okO(x, z) + 60) / 0.6));
 
 ''')
     ins('if (!geumbukInside(x, z)) return ', 'okRegion(x, z) ?? ', True); ins('].filter(Boolean); // 단지별', ', OK_BOX'); ins('const xw = Math.max(', 'okW(x, z), ', True)
     def fn(pat, new):                                    # 여러 줄로 된 (Y 또는 Y1) 함수 첫머리에 넣는다
         global h; m = re.search(pat, h); assert m, pat; h = h[:m.end()] + new + h[m.end():]
-    fn(r'(?:export )?function hanjinOuterY1?\(x, z, base\) \{\r?\n', '  const ok = okWo(x, z);\n  if (ok > 0) return okY(x, z, base + shiftY(x, z), ok);\n'); fn(r'(?:export )?function hanjinGroundY1?\(x, z, base\) \{\r?\n', '  const ok = okW(x, z);\n  if (ok > 0) return okY(x, z, base + shiftY(x, z), ok) - (INNER.some((q) => q.outline(x, z)) ? 0.1 : 0);\n')
+    fn(r'(?:export )?function hanjinOuterY1?\(x, z, base\) \{\r?\n', '  const ok = okWo(x, z);\n  if (ok > 0) return okY(x, z, okBase(x, z, base), ok);\n'); fn(r'(?:export )?function hanjinGroundY1?\(x, z, base\) \{\r?\n', '  const ok = okW(x, z);\n  if (ok > 0) return okY(x, z, okBase(x, z, base), ok) - (INNER.some((q) => q.outline(x, z)) ? 0.1 : 0);\n')
 h = re.sub(r'(oksudong_ground_data\.js\?v=)\w+', r'\g<1>' + VER, h); open(ROOT + 'hanjin_ground.js', 'w', encoding='utf8', newline='').write(h)
 # ── map_data.js ──
 s = open(ROOT + 'map_data.js', encoding='utf8', newline='').read(); nl = '\r\n' if '\r\n' in s else '\n'; r1 = lambda v: f'{round(float(v), 1):g}'; raw_ = lambda p: (p[0] * S + OX, p[1] * S + OZ); pr = lambda p: f'[{r1(p[0])}, {r1(p[1])}]'
@@ -60,13 +61,13 @@ LINES = dict(DOK=(DOK, 12.5 / S, 6 / S), HAN=(HAN.line, HAN.hw, HAN.sw), H3=(H3.
 for r in RD:
     for k in (0, -1):
         q = Point(r.node[k]); c = [(l.distance(q) - w - sw, n) for n, (l, w, sw) in LINES.items() if l.distance(q) < w + sw + 2.6]
-        if c and r.name not in ('h_w',): n = min(c)[1]; GATES.append([r, k, n, LINES[n][0].project(q)])
-JN = {n: [0., l.length] for n, (l, _, _) in LINES.items()}; JN['DOK'] += [DOKR.line.length, DOK.project(Point(N_(JW) if JW[0] < -100 and JW[1] > 1500 else L(JW)))]
+        if c and (r.name, k) not in (('h_w', 0), ('s_a', 0), ('r39', -1), ('d_e', 0), ('d_e', -1)): n = min(c)[1]; GATES.append([r, k, n, LINES[n][0].project(q)])
+JN = {n: [0., l.length] for n, (l, _, _) in LINES.items()}; L_DN, L_JL = DOKR.line.length, DOK.project(Point(R2L(*JL))); JN['DOK'] = [0., L_DN, L_JL, DOK.project(Point(L(JW)) if JW[1] < 1500 else Point(R2L(*JW)))]
 for g in GATES:
     l = JN[g[2]]; c = min(l, key=lambda v: abs(v - g[3]))
     if abs(c - g[3]) < 7: g[3] = c
     else: l.append(g[3])
-XY = {}; snap = {'DOK': {0.: (-1211., 1814.), DOK.length: (-1623.7, 2846.7), DOKR.line.length: (-1696.6, 2656.2)}, 'HAN': {HAN.line.length: (-1067.1, 2297.)}, 'H3': {0.: (-1211., 1814.), H3.line.length: (-1067.1, 2297.)}}
+XY = {}; snap = {'DOK': {0.: (-1211., 1814.), L_DN: DN0, L_JL: JL}, 'HAN': {HAN.line.length: (-1067.1, 2297.)}, 'H3': {0.: (-1211., 1814.), H3.line.length: (-1067.1, 2297.)}}
 jd = [v for v in JN['DOK'] if abs(v - DOK.project(HAN.line.interpolate(0))) < 7][0]; snap['HAN'][0.] = raw_(DOK.interpolate(jd).coords[0])
 def at(n, d): return snap[n].get(d) or raw_(LINES[n][0].interpolate(d).coords[0])
 def fit(n, a, b_):                                       # [a,b] 토막 → 곡선 토막들
@@ -86,16 +87,19 @@ for n in LINES:
                 real = dd is not None and (dd in (0., LINES[n][0].length) or (n, round(dd, 1)) in CROSS)
                 if not real: f += f', crosswalk{e}: false, signal{e}: false'
             ex = ', kind: "school"' if n == 'H3' and a + (b_ - a) * (i + .5) / len(F) > yd else ''
-            rd_.append(f'  {{ a: {pr(p)}, b: {pr(q)}, width: {w}, curve: {pr(k)}, sidewalk: {sw}{ex}, lanes: {la}{f} }}, {tag} {nm}')
+            rd_.append(f'  {{ a: {pr(p)}, b: {pr(q)}, width: {w if not (n == "DOK" and a >= L_DN - .01) else 24}, curve: {pr(k)}, sidewalk: {sw if not (n == "DOK" and a >= L_DN - .01) else 3}{ex}, lanes: {la}' + (', swStyle: "twotone"' if n == 'DOK' and a >= L_DN - .01 else '') + f'{f} }}, {tag} {nm}')
 GP = []                                                  # 입구 토막
 for r, k, n, d in GATES:
     l, w, sw = LINES[n]; ln = r.line if k == 0 else LineString(list(r.line.coords)[::-1]); j = next((v for v in np.arange(0, ln.length, .25) if l.distance(ln.interpolate(v)) > w + sw + .5), 0.); GP.append((r.name, k, at(n, d), raw_(ln.interpolate(j).coords[0]))); rd_.append(f'  {{ a: {pr(GP[-1][2])}, b: {pr(GP[-1][3])}, width: {round(2 * r.hw * S, 1):g}, sidewalk: 0, townGate: true }}, {tag} {r.name} 입구')
+_r = RBY['d_e']; _v = next(v for v in np.arange(0, 40, .25) if DOK2.distance(_r.line.interpolate(_r.line.length - v)) > DOKW2 + .5); GP.append(('d_e', -1, JF, raw_(_r.line.interpolate(_r.line.length - _v).coords[0]))); rd_.append(f'  {{ a: {pr(JF)}, b: {pr(GP[-1][3])}, width: {round(2 * _r.hw * S, 1):g}, sidewalk: 0, townGate: true }}, {tag} 독서당로 동쪽 윗길 남쪽')
 for nm_, a, e in (('h_main', (-1067.1, 2297), None),):   # 한림말길 동쪽 끝(옥수역 쪽 길)에 닿는 옥수하이츠 어귀
     r = RBY[nm_]; p = np.array(raw_(r.node[0])); GP.append((nm_, 0, a, tuple(p))); rd_.append(f'  {{ a: {pr(a)}, b: {pr(p)}, width: {round(2 * r.hw * S, 1):g}, sidewalk: 0, townGate: true }}, {tag} {nm_} 입구')
 fr = lambda a, c: frozenset(((round(float(a[0]), 1), round(float(a[1]), 1)), (round(float(c[0]), 1), round(float(c[1]), 1))))
-OLD = [((-1211, 1814), (-1473.9, 1940.3)), ((-1473.9, 1940.3), (-1683.8, 2111.6)), ((-1683.8, 2111.6), (-1796, 2396.7)), ((-1796, 2396.7), (-1764.8, 2478.3)), ((-1764.8, 2478.3), (-1696.6, 2656.2)), ((-1696.6, 2656.2), (-1623.7, 2846.7)), ((-1200, 2330), (-1067.1, 2297)), ((-1067.1, 2297), (-1089.6, 2196)), ((-1089.6, 2196), (-1144.5, 2108.5)), ((-1144.5, 2108.5), (-1197.7, 2019.7)), ((-1197.7, 2019.7), (-1211.6, 1917.6)), ((-1211.6, 1917.6), (-1211, 1814)), ((-1796, 2396.7), (-1794.8, 2327.6))]; KS = {fr(*q) for q in OLD}; hit = []
+OLD = [((-1211, 1814), (-1473.9, 1940.3)), ((-1473.9, 1940.3), (-1683.8, 2111.6)), ((-1683.8, 2111.6), (-1796, 2396.7)), ((-1796, 2396.7), (-1764.8, 2478.3)), ((-1200, 2330), (-1067.1, 2297)), ((-1067.1, 2297), (-1089.6, 2196)), ((-1089.6, 2196), (-1144.5, 2108.5)), ((-1144.5, 2108.5), (-1197.7, 2019.7)), ((-1197.7, 2019.7), (-1211.6, 1917.6)), ((-1211.6, 1917.6), (-1211, 1814)), ((-1796, 2396.7), (-1794.8, 2327.6))]; KS = {fr(*q) for q in OLD}; TH1 = fr(DN0, JL); hit = []
+assert '[한남더힐]' in s, '한남더힐(tools/make_thehill/apply_map.py)을 먼저 넣는다'
 def rf(l):
     q = re.match(r'\s*\{ a: \[([-\d.]+), ([-\d.]+)\], b: \[([-\d.]+), ([-\d.]+)\]', l)
+    if q and '[한남더힐] 독서당로' in l and fr((q[1], q[2]), (q[3], q[4])) == TH1: return None      # 첫 토막은 입구 마디에서 나눠 다시 놓는다
     if q and tag not in l and fr((q[1], q[2]), (q[3], q[4])) in KS: hit.append(l); return None
     return None if tag in l else l
 edit('ROAD_SEGMENTS', rf, rd_); print('지운 옛 길', len(hit), '/', len(OLD))
@@ -140,11 +144,18 @@ _l = np.array([raw_(SE.interpolate(d).coords[0]) for d in np.linspace(0, SE.leng
 _p3 = lambda p, h_: f'[{r1(p[0])}, {r1(p[1])}, {round(float(h_), 1):g}]'; STRIP = []      # 옥수역 도형과 부지 사이 틈. 앞에 두어 옥수역 도형이 이긴다. 토막끼리 조금 겹친다(딱 맞닿으면 이음매로 땅이 솟는다)
 for i in range(len(_l) - 1):
     e0, e1 = (6 if i == 0 else 2.5), (6 if i == len(_l) - 2 else 2.5); v = _l[i + 1] - _l[i]; v /= np.hypot(*v); a_, b_ = _l[i] - v * e0, _l[i + 1] + v * e1; STRIP.append('  { name: "옥수동 옹벽 밑", walls: false, pts: [' + ', '.join((_p3(a_ + _n[i] * 9, _h[i]), _p3(b_ + _n[i + 1] * 9, _h[i + 1]), _p3(b_ - _n[i + 1] * 20, _h[i + 1]), _p3(a_ - _n[i] * 20, _h[i]))) + f'] }}, {tag}')
+# 한남더힐과 맞닿는 39길 남쪽 선도 같은 까닭으로 띠를 깐다(두 도형 사이 실틈으로 옛 땅이 바늘처럼 솟았다)
+_9 = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'make_thehill', 'gil39.json'))); _r9 = np.array(_9['road']); _D9 = LineString(_9['div']); _v9 = np.array([_D9.interpolate(d).coords[0] for d in np.linspace(0, _D9.length, int(_D9.length / 12) + 2)]); _h9 = [_r9[np.argmin(np.hypot(_r9[:, 0] - p[0], _r9[:, 1] - p[1])), 2] - 1.6 for p in _v9]
+_T9 = np.array([p for p in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'thehill_seam.json')))['lane'] if 2628 < p[1] < 2690])[::3]      # 39길이 37길(위쪽 길)에 붙는 자리
+for a_, b_ in zip(_T9[:-1], _T9[1:]):
+    v = (b_ - a_)[:2]; v /= np.hypot(*v); w_ = np.array((-9., 0.)); p_, q_ = a_[:2] - v * 2, b_[:2] + v * 2; STRIP.append('  { name: "옥수동 39길 이음", walls: false, pts: [' + ', '.join((_p3(p_, a_[2] - 1.6), _p3(q_, b_[2] - 1.6), _p3(q_ + w_, b_[2] - 1.6), _p3(p_ + w_, a_[2] - 1.6))) + f'] }}, {tag}')
+for i in range(len(_v9) - 1):
+    v = _v9[i + 1] - _v9[i]; v /= np.hypot(*v); n_ = np.array((-v[1], v[0])); a_, b_ = _v9[i] - v * 2, _v9[i + 1] + v * 2; STRIP.append('  { name: "옥수동 39길 이음", walls: false, pts: [' + ', '.join((_p3(a_ + n_ * 5, _h9[i]), _p3(b_ + n_ * 5, _h9[i + 1]), _p3(b_ - n_ * 5, _h9[i + 1]), _p3(a_ - n_ * 5, _h9[i]))) + f'] }}, {tag}')
 edit('TERRAIN_SHAPES', tf, []); _i = s.index('export const TERRAIN_SHAPES = ['); _i = s.index(nl, _i) + len(nl); s = s[:_i] + nl.join(STRIP) + nl + s[_i:]; print('사거리 터', nq)
 m_ = re.search(r'export const TREES = (\[.*?\]\]);', s, re.S); T9 = json.loads(m_[1]); no = unary_union([RSITE.buffer(1.5), RPUB.buffer(.5)]); shapely.prepare(no); T2_ = [q for q in T9 if not no.contains(Point(q[:2]))]; print('나무', len(T9), len(T2_)); s = s[:m_.start(1)] + (json.dumps(T2_) if len(T9) != len(T2_) else m_[1]) + s[m_.end(1):]
 open(ROOT + 'map_data.js', 'w', encoding='utf8', newline='').write(s)
 # ── 단지 안 차 길 ── 만나는 점에서 끊어 잇는다
-CR = [r for r in RD if r.hw >= 2.5 and not r.name.startswith(('y_', 'b_', 'c_', 'a_w', 'g_south', 'g_west', 'k_1', 'v_'))]; LN_ = []; cut = {r.name: {0., r.line.length} for r in CR}; P9 = {}
+CR = [r for r in RD if (r.hw >= 2.5 or r.name == 'd_e') and not r.name.startswith(('y_', 'b_', 'c_', 'a_w', 'g_south', 'g_west', 'k_1', 'v_'))]; LN_ = []; cut = {r.name: {0., r.line.length} for r in CR}; P9 = {}
 def snapnode(p):
     for q in P9.values():
         if hypot(q[0] - p[0], q[1] - p[1]) < 4.2: return q
@@ -167,5 +178,5 @@ for r in CR:
 t = open(ROOT + 'town_lanes.js', encoding='utf8', newline='').read(); n2 = '\r\n' if '\r\n' in t else '\n'; L9 = [l for l in t.split(n2) if 'town: "oksudong"' not in l]; e = max(i for i, l in enumerate(L9) if l.startswith('];')); L9[e:e] = ['  { town: "oksudong", pts: [' + ', '.join(pr(p) for p in l) + '] },' for l in LN_ if len(l) > 1]; open(ROOT + 'town_lanes.js', 'w', encoding='utf8', newline='').write(n2.join(L9)); print('차 길', len(LN_), '입구', [g[0] for g in GP])
 F = {n: open(ROOT + n, encoding='utf8', newline='').read() for n in ('index.html', 'neighborhood3d.js')}; F['index.html'] = re.sub(r'(neighborhood3d\.js\?v=)\w+', r'\g<1>' + VER, F['index.html']); f = re.sub(r'((?:map_data|hanjin_ground|town_lanes)\.js\?v=)\w+', r'\g<1>' + VER, F['neighborhood3d.js'])
 if '"oksudong"' not in f: a = '"theater", "pyeongchang"'; assert f.count(a) == 1; f = f.replace(a, a + ', "oksudong"')
-if '|옥수동_' not in f: a = 'place_(옥수역|'; assert f.count(a) == 1; f = f.replace(a, a + '옥수동_|')
+if '옥수동_|' not in f: a = '|국립극장|'; assert f.count(a) == 1; f = f.replace(a, a + '옥수동_|')
 F['neighborhood3d.js'] = f; [open(ROOT + n, 'w', encoding='utf8', newline='').write(q) for n, q in F.items()]
