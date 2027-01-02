@@ -1348,7 +1348,7 @@
   function pxToRaw(px, py) { return [(px - ANCHOR.x) * SCALE, (py - ANCHOR.y) * SCALE]; }
 
   // ── 화면 구성 (뷰포트 크기 Canvas 2D + 활성 핸들 전용 경량 SVG) ──
-  const { createEditorCanvas } = await import("./editor_canvas.js?v=20270324a");
+  const { createEditorCanvas } = await import("./editor_canvas.js?v=20270419a");
   const mapCanvas = document.getElementById("mapCanvas");
   const stageWrap = document.getElementById("stageWrap");
   const svg = document.getElementById("overlay");
@@ -1976,7 +1976,7 @@
   }
   let RM = null;
   try {
-    RM = await import("./road_markings.js?v=20270403a");
+    RM = await import("./road_markings.js?v=20270419a");
   } catch (err) {
     console.warn("road_markings.js를 못 불러와서 교차로 표시 없이 그려요", err);
   }
@@ -5071,7 +5071,7 @@
         swWrap.appendChild(swRow);
         const swNote = document.createElement("div");
         swNote.className = "note";
-        swNote.textContent = "가장 가까운 도로 가장자리에서 5m 떨어진 자리로 옮기고, 출입구 긴 변이 도로와 나란하게·앞이 찻길 쪽을 보게 돌려요(1층). 지금 놓인 쪽을 유지하고, ⇄ 반대편은 길 건너편으로 옮겨요.";
+        swNote.textContent = "가장 가까운 도로의 보도 끝 회색돌(연석) 바로 안쪽에 출입구 앞면을 붙이고, 긴 변이 도로와 나란하게·앞이 찻길 쪽을 보게 돌려요(1층). 지금 놓인 쪽을 유지하고, 모델은 그대로예요.";
         swWrap.appendChild(swNote);
         panelBody.appendChild(swWrap);
       }
@@ -7093,6 +7093,7 @@
     for (let qi = 0; qi < cands.length; qi++) {
       const rnode = cands[qi];
       const seg = rnode.seg;
+      if (seg.bore) continue; // 산속 터널 위로는 맞추지 않는다
       const segIdx = rnode.index;
       const pts = [];
       if (seg.curve) {
@@ -7116,12 +7117,16 @@
         if (dist <= half + margin) {
           const score = dist - half;
           if (!best || score < best.score) {
-            best = { seg: segIdx, s: cum + len * t, x: px, z: pz, dx: dx / len, dz: dz / len, half, dist, score };
+            best = { seg: segIdx, s: cum + len * t, x: px, z: pz, dx: dx / len, dz: dz / len, half, dist, score, pts };
           }
         }
         cum += len;
       }
+      if (best && best.seg === segIdx) best.L = cum;
     }
+    // 이음매에서 폭이 변하는 자리는 그 자리의 실제 폭으로(게임과 같은 계산)
+    const tl = best && roadMarks.tapers?.[best.seg];
+    if (tl?.length) best.half = RM.roadHalfAt(ROADS[best.seg], tl, best.L, best.s);
     return best;
   }
   function busStopAnchorFromHit(hit) {
@@ -7159,31 +7164,54 @@
     if (isMid) { toast("🚌 버스 차로 옆 중앙차로 자리에 맞췄어요."); return; }
     toast(flip ? "🚏 도로 반대편(가장자리 2.5m)으로 옮기고 방향을 맞췄어요." : "🚏 가장 가까운 도로 가장자리(2.5m)에 위치·방향을 맞췄어요.");
   }
-  // 🚇 지하철역 출입구를 가장 가까운 도로 가장자리(5m)에 붙이고, 긴 변이 도로와 나란하게·앞이 찻길 쪽을 보게 돌린다
-  // (🚇 지하철역 추가로 놓을 때와 같은 기준). 모델은 이미 정한 것이 있으면 그대로 둔다.
-  const SUBWAY_EDGE_OFFSET = 5;
+  // 🚇 지하철역 출입구 정위치: 앞면이 보도 끝 회색돌(연석, 도로 가장자리에서 0.7) 바로 다음에 닿고, 긴 변이 도로와 나란하게·
+  // 앞이 찻길 쪽을 보게 한다(F3·🚇 지하철역 추가 공통). 모델 크기(skyview의 밑면)로 재서 모델마다 앞면이 같은 선에 선다.
+  const SUBWAY_CURB = 0.7;
+  function subwaySpot(hit, side, model, scale = 1) {
+    const f = SKYVIEW[model] || { minX: -7, width: 14, minZ: -3, depth: 6 };
+    const x0 = f.minX * scale, x1 = (f.minX + f.width) * scale, front = (f.minZ + f.depth) * scale;
+    const nx = -hit.dz * side, nz = hit.dx * side; // 도로에서 바깥쪽
+    const hd = Math.atan2(hit.dx, hit.dz) * 180 / Math.PI;
+    const rot = (((side < 0 ? hd - 90 : hd + 90) + 540) % 360) - 180, r = rot * Math.PI / 180, c = Math.cos(r), sn = Math.sin(r);
+    const need = hit.half + SUBWAY_CURB;
+    let off = need + front;
+    // 굽은 길에서는 앞면 모서리가 찻길로 나가지 않게 그만큼 더 물린다
+    for (let it = 0; it < 4; it++) {
+      let lack = 0;
+      for (let k = 0; k <= 4; k++) {
+        const lx = x0 + ((x1 - x0) * k) / 4, px = hit.x + nx * off + lx * c + front * sn, pz = hit.z + nz * off - lx * sn + front * c;
+        let d = Infinity;
+        for (let i = 0; i + 1 < hit.pts.length; i++) {
+          const [ax, az] = hit.pts[i], ex = hit.pts[i + 1][0] - ax, ez = hit.pts[i + 1][1] - az, t = Math.max(0, Math.min(1, ((px - ax) * ex + (pz - az) * ez) / (ex * ex + ez * ez || 1)));
+          d = Math.min(d, Math.hypot(px - ax - ex * t, pz - az - ez * t));
+        }
+        lack = Math.max(lack, need - d);
+      }
+      if (lack < 0.02) break;
+      off += lack;
+    }
+    const seg = ROADS[hit.seg], sw = RM?.sideWalkAt ? RM.sideWalkAt(seg, side, hit.s / (hit.L || 1)) : seg.sidewalk || 0;
+    return { x: Math.round((hit.x + nx * off) * 100) / 100, z: Math.round((hit.z + nz * off) * 100) / 100, rot: Math.round(rot * 10) / 10, sw, back: off - hit.half - f.minZ * scale };
+  }
+  const subwaySwNote = (p) => (p.sw < 0.1 ? " (이쪽엔 보도가 없어요)" : p.back > p.sw + 0.5 ? ` (보도 ${Math.round(p.sw * 10) / 10}보다 출입구가 깊어 뒤쪽이 ${Math.round((p.back - p.sw) * 10) / 10} 나와요)` : "");
   function alignSubwayToRoad(place, { flip = false } = {}) {
     if (!place) return;
     const hit = findNearestRoadForBusStop(place.x, place.z, 36);
     if (!hit) { toast("근처(36m 이내)에 도로가 없어 위치를 맞출 수 없어요."); return; }
-    const nx = -hit.dz, nz = hit.dx; // 도로 진행 방향의 오른쪽 법선
-    const curSide = (place.x - hit.x) * nx + (place.z - hit.z) * nz >= 0 ? 1 : -1;
+    const curSide = (place.x - hit.x) * -hit.dz + (place.z - hit.z) * hit.dx >= 0 ? 1 : -1; // +1 = 도로 진행 방향의 오른쪽
     const side = flip ? -curSide : curSide;
-    const off = hit.half + SUBWAY_EDGE_OFFSET;
-    const hd = Math.atan2(hit.dx, hit.dz) * 180 / Math.PI;
-    let rot = side < 0 ? hd - 90 : hd + 90;
-    rot = ((rot + 540) % 360) - 180;
     checkpoint();
-    place.x = Math.round((hit.x + nx * side * off) * 10) / 10;
-    place.z = Math.round((hit.z + nz * side * off) * 10) / 10;
-    place.rotationDeg = Math.round(rot * 10) / 10;
-    place.floors = 1;
     if (!place.model) place.model = subwayModelFor(place.line);
+    const p = subwaySpot(hit, side, place.model, place.scaleRatio ?? 1);
+    place.x = p.x;
+    place.z = p.z;
+    place.rotationDeg = p.rot;
+    place.floors = 1;
     updatePlaceVisual(place.id);
     updateSky(place.id);
     renderPanel();
     window.__refreshPlaceElevation?.();
-    toast(flip ? "🚇 도로 반대편(가장자리 5m)으로 옮기고 방향을 맞췄어요." : "🚇 가장 가까운 도로 가장자리(5m)에 위치·방향을 맞췄어요.");
+    toast((flip ? "🚇 도로 반대편 보도의 회색돌 바로 안쪽으로 옮겼어요." : "🚇 보도 끝 회색돌 바로 안쪽에 앞면을 맞췄어요.") + subwaySwNote(p));
   }
   const addButtons = {
     "add-place": document.getElementById("addPlaceBtn"),
@@ -8047,8 +8075,7 @@
     if (mode === "add-subway") {
       const hit = findNearestRoadForBusStop(rx, rz, 30);
       if (!hit) { toast("도로 위(또는 바로 옆)를 눌러 주세요."); return; }
-      const nx = -hit.dz, nz = hit.dx;
-      let side = (rx - hit.x) * nx + (rz - hit.z) * nz >= 0 ? 1 : -1;
+      let side = (rx - hit.x) * -hit.dz + (rz - hit.z) * hit.dx >= 0 ? 1 : -1;
       const again = subwayCycle && subwayCycle.segIdx === hit.seg && Math.abs(subwayCycle.s - hit.s) <= 14 && PLACES.some((p) => p.id === subwayCycle.id);
       checkpoint();
       if (again) {
@@ -8057,17 +8084,14 @@
         delete placeNodes[subwayCycle.id];
         if (idx !== -1) PLACES.splice(idx, 1);
       }
-      const off = hit.half + 5;
-      const hd = Math.atan2(hit.dx, hit.dz) * 180 / Math.PI;
-      let rot = side < 0 ? hd - 90 : hd + 90;
-      rot = ((rot + 540) % 360) - 180;
       const st = nearestSubwayStation(rx, rz);
+      const spot = subwaySpot(hit, side, subwayModelFor(st?.line));
       const id = nextId(PLACES);
       const place = {
         id, name: st ? `${st.name}역` : "지하철역", floors: 1, type: "지하철역",
-        x: Math.round((hit.x + nx * side * off) * 10) / 10, z: Math.round((hit.z + nz * side * off) * 10) / 10,
+        x: spot.x, z: spot.z,
         station: st ? st.name : undefined, line: st ? st.line : undefined,
-        model: subwayModelFor(st?.line), rotationDeg: Math.round(rot * 10) / 10,
+        model: subwayModelFor(st?.line), rotationDeg: spot.rot,
       };
       PLACES.push(place);
       addPlaceNode(place);

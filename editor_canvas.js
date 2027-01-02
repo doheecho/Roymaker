@@ -692,6 +692,44 @@ export function createEditorCanvas(cfg) {
   }
 
   // 도로 차선 조각은 화면에 보일 때만 지연 계산(7,512개 중 화면 내 ~60개만 슬라이싱!)
+  // 이음매 전이(폭·차로·보도가 바뀌는 구간)가 있는 도로의 모양 — 게임과 같은 계산(road_markings.js). 없으면 null
+  function getRoadTaper(node) {
+    const c = node._c;
+    if (c.taperVer === marksVersion) return c.taper;
+    c.taperVer = marksVersion;
+    c.taper = null;
+    const { RM, roadMarks } = getState(), seg = node.seg, tl = roadMarks?.tapers?.[c.segIndex];
+    if (!RM?.roadHalfAt || !tl?.length) return null;
+    const raw = RM.roadPolylineRaw(seg), cum = [0];
+    for (let i = 1; i < raw.length; i++) cum.push(cum[i - 1] + Math.hypot(raw[i][0] - raw[i - 1][0], raw[i][1] - raw[i - 1][1]));
+    const L = cum[cum.length - 1], ss = cum.slice();
+    RM.taperRanges(tl, L).forEach(([s0, s1]) => { const m = Math.max(3, Math.ceil((s1 - s0) / 4)); for (let k = 0; k <= m; k++) ss.push(s0 + ((s1 - s0) * k) / m); });
+    ss.sort((a, b) => a - b);
+    const secs = [];
+    let k = 0;
+    for (const s of ss) {
+      if (secs.length && s - secs[secs.length - 1].s < 0.02) continue;
+      while (k < cum.length - 2 && cum[k + 1] < s) k++;
+      const a = raw[k], b = raw[k + 1], l = cum[k + 1] - cum[k] || 1e-6, t = (s - cum[k]) / l, dx = (b[0] - a[0]) / l, dz = (b[1] - a[1]) / l;
+      secs.push({ s, x: a[0] + (b[0] - a[0]) * t, z: a[1] + (b[1] - a[1]) * t, nx: -dz, nz: dx, h: RM.roadHalfAt(seg, tl, L, s), r: RM.roadSidewalkAt(seg, tl, L, s, 1), l: RM.roadSidewalkAt(seg, tl, L, s, -1) });
+    }
+    const at = (q, o) => rawToPx(q.x + q.nx * o, q.z + q.nz * o);
+    const band = (f0, f1) => [...secs.map((q) => at(q, f0(q))), ...secs.map((q) => at(q, f1(q))).reverse()];
+    const look = RM.roadLook(seg), lines = [], gaps = roadMarks.gaps?.[c.segIndex] || [];
+    const offs = [];
+    for (let j = 1; j < look.perDir; j++) { const o = (look.oneway ? -seg.width / 2 : 0) + j * look.laneW; offs.push(o); if (!look.oneway) offs.push(-o); }
+    for (const o of offs) {
+      let run = [];
+      for (const q of secs) {
+        if (gaps.some(([g0, g1]) => q.s > g0 && q.s < g1) || !RM.laneLineAlive(seg, tl, L, q.s, o)) { if (run.length > 1) lines.push(run); run = []; continue; }
+        run.push(at(q, RM.laneOffsetAt(seg, tl, L, q.s, o)));
+      }
+      if (run.length > 1) lines.push(run);
+    }
+    c.taper = { road: band((q) => q.h, (q) => -q.h), walks: [band((q) => q.h, (q) => q.h + q.r), band((q) => -q.h, (q) => -q.h - q.l)], lines };
+    return c.taper;
+  }
+
   function getRoadLanes(node) {
     const c = node._c;
     if (c.laneVer === marksVersion) return c;
@@ -1053,17 +1091,20 @@ export function createEditorCanvas(cfg) {
       ctx.lineJoin = "round";
       const swBatches = new Map();
       const extraRoads = [];
+      const noteExtra = (node) => { const seg = node.seg; if (seg.bridge || seg.railing || seg.houses || st.RM?.isElevatedRoad?.(seg)) extraRoads.push(node); };
       for (let i = 0; i < visRoads.length; i++) {
         const node = visRoads[i];
         const seg = node.seg, c = node._c;
         if (seg.sidewalk && c.swPx * zoom >= 0.7) {
           const col = st.SIDEWALK_COLOR[seg.swStyle] || st.SIDEWALK_COLOR.gray;
+          const tp = getRoadTaper(node);
+          if (tp) { ctx.fillStyle = col; for (const w of tp.walks) if (tracePoly(ctx, w)) ctx.fill(); noteExtra(node); continue; }
           const key = `${col}|${Math.round(c.swPx * 10)}`;
           let b = swBatches.get(key);
           if (!b) swBatches.set(key, (b = { col, lw: c.swPx, items: [] }));
           b.items.push(c);
         }
-        if (seg.bridge || seg.railing || seg.houses || st.RM?.isElevatedRoad?.(seg)) extraRoads.push(node);
+        noteExtra(node);
       }
       for (const b of swBatches.values()) {
         ctx.strokeStyle = b.col;
@@ -1178,6 +1219,8 @@ export function createEditorCanvas(cfg) {
           const node = list[i];
           const c = node._c;
           const lw = Math.max(c.widthPx, minW);
+          const tp = c.widthPx * zoom > 3 ? getRoadTaper(node) : null;
+          if (tp) { ctx.fillStyle = c.style.color; if (tracePoly(ctx, tp.road)) ctx.fill(); continue; }
           const key = `${c.style.color}|${Math.round(lw * 20)}`;
           let b = batches.get(key);
           if (!b) batches.set(key, (b = { color: c.style.color, lw, nodes: [] }));
@@ -1243,13 +1286,15 @@ export function createEditorCanvas(cfg) {
             }
           }
           if (!c.lanePieces) continue;
+          const tp = getRoadTaper(node);
+          if (tp) for (const l of tp.lines) wDashItems.push(l, 0);
           for (let pi = 0; pi < c.lanePieces.length; pi++) {
             const pts = c.lanePieces[pi];
             if (pts.length < 2) continue;
             if (style.center === "double") ydPieces.push(pts);
             else if (style.center === "dashed") yDashPieces.push(pts);
             else if (style.center === "barrier") barPieces.push(pts);
-            if (style.perDir >= 2) {
+            if (style.perDir >= 2 && !tp) {
               if (style.oneway) {
                 for (let k = 1; k < style.perDir; k++) wDashItems.push(pts, (-seg.width * 0.5 + k * style.laneW) / SCALE);
               } else {

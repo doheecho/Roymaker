@@ -68,12 +68,14 @@ float rdNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 
 // 도로 면 한 줄의 단면 자리들: 원래 점 + 가장자리 선이 시작·끝나는 자리. 반환 [{ p:[x,z], s, fl(오른쪽 선), fr(왼쪽 선) }]
 //   cuts: 양쪽을 비울 구간 [s0, s1][], sideCuts: 한쪽만 { s0, s1, side }
 //   style: [왼쪽, 오른쪽] 선 종류(a→b 진행 기준)
-export function roadStations(pts, [styleL, styleR], cuts, sideCuts) {
+//   stops: 단면을 더 둘 자리(폭이 변하는 구간)
+export function roadStations(pts, [styleL, styleR], cuts, sideCuts, stops = []) {
   const style = styleL || styleR;
   const cum = [0];
   for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
   const L = cum[cum.length - 1], EPS = 0.04, ss = cum.map((s, i) => [s, i]);
   if (style) [...cuts, ...sideCuts.map((c) => [c.s0, c.s1])].forEach((c) => c.forEach((s) => { if (s > EPS * 2 && s < L - EPS * 2) ss.push([s - EPS, -1], [s + EPS, -1]); }));
+  stops.forEach((s) => { if (s > EPS * 2 && s < L - EPS * 2) ss.push([s, -1]); });
   ss.sort((a, b) => a[0] - b[0]);
   const out = [];
   let k = 0;
@@ -86,71 +88,6 @@ export function roadStations(pts, [styleL, styleR], cuts, sideCuts) {
     out.push({ p, s, fr: sd(1) ? 0 : styleR, fl: sd(-1) ? 0 : styleL });
   }
   return out;
-}
-
-// ② 노면 글자·그림 한 장(1024×512, 8×2칸). 칸 위쪽 = 차가 달려가는 쪽
-const DECAL_CELLS = ["S", "L", "R", "SL", "SR", "LR", "SLR", "dia", "50", "30"];
-let decalTex = null;
-export function roadDecalTexture(THREE) {
-  if (decalTex) return decalTex;
-  const c = document.createElement("canvas");
-  c.width = 1024; c.height = 512;
-  const g = c.getContext("2d");
-  const head = (x, y, ang, w, h) => { // 꼭짓점이 (x,y)이고 ang 쪽을 보는 세모
-    g.save(); g.translate(x, y); g.rotate(ang);
-    g.beginPath(); g.moveTo(0, 0); g.lineTo(-w / 2, h); g.lineTo(w / 2, h); g.closePath(); g.fill(); g.restore();
-  };
-  const arrow = (S, L, R) => {
-    const sh = 15, x0 = S && L && !R ? 76 : S && R && !L ? 52 : 64;
-    g.lineWidth = sh; g.lineCap = "butt"; g.lineJoin = "miter";
-    g.fillRect(x0 - sh / 2, S ? 84 : 118, sh, 248 - (S ? 84 : 118));
-    if (S) head(x0, 8, 0, 54, 92);
-    const turn = (d) => { // 옆으로 꺾이는 가지: 살짝 위로 휘어 나가 옆을 보는 세모
-      const y = S ? 176 : 128;
-      g.beginPath(); g.moveTo(x0, y + 34); g.quadraticCurveTo(x0 + d * 2, y - 18, x0 + d * 24, y - 22); g.stroke();
-      g.beginPath(); g.moveTo(x0 + d * (S ? 50 : 58), y - 26); g.lineTo(x0 + d * 20, y - 72); g.lineTo(x0 + d * 20, y + 24); g.closePath(); g.fill();
-    };
-    if (L) turn(-1);
-    if (R) turn(1);
-  };
-  DECAL_CELLS.forEach((k, i) => {
-    g.save();
-    g.translate((i % 8) * 128, Math.floor(i / 8) * 256);
-    g.beginPath(); g.rect(2, 2, 124, 252); g.clip();
-    g.fillStyle = g.strokeStyle = "#f4f4f0";
-    if (k === "dia") { g.lineWidth = 15; g.beginPath(); g.moveTo(64, 14); g.lineTo(112, 128); g.lineTo(64, 242); g.lineTo(16, 128); g.closePath(); g.stroke(); }
-    else if (/\d/.test(k)) { g.translate(64, 130); g.scale(0.62, 1.9); g.font = "bold 108px Arial, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(k, 0, 0); }
-    else arrow(k.includes("S"), k.includes("L"), k.includes("R"));
-    g.restore();
-  });
-  // 바퀴에 닳은 자국
-  let seed = 9173;
-  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  g.globalCompositeOperation = "destination-out";
-  for (let i = 0; i < 2600; i++) { g.globalAlpha = 0.1 + rnd() * 0.35; g.fillRect(rnd() * 1024, rnd() * 512, 1 + rnd() * 3, 2 + rnd() * 9); }
-  decalTex = new THREE.CanvasTexture(c);
-  decalTex.colorSpace = THREE.SRGBColorSpace;
-  decalTex.anisotropy = 8;
-  return decalTex;
-}
-export function buildDecalGeometry(THREE, list, W) {
-  const pos = [], uv = [], idx = [];
-  list.forEach((d) => {
-    const i = DECAL_CELLS.indexOf(d.kind);
-    if (i < 0) return;
-    const u0 = (i % 8) / 8, u1 = u0 + 1 / 8, v1 = 1 - Math.floor(i / 8) / 2, v0 = v1 - 0.5, rx = -d.fz, rz = d.fx, b = pos.length / 3;
-    [[-1, -1, u0, v0], [-1, 1, u1, v0], [1, 1, u1, v1], [1, -1, u0, v1]].forEach(([a, o, u, v]) => {
-      pos.push((d.x + d.fx * a * d.l / 2 + rx * o * d.w / 2) * W, 0, (d.z + d.fz * a * d.l / 2 + rz * o * d.w / 2) * W);
-      uv.push(u, v);
-    });
-    idx.push(b, b + 2, b + 1, b, b + 3, b + 2);
-  });
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-  geo.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
-  geo.setIndex(idx);
-  geo.computeVertexNormals();
-  return geo;
 }
 
 // ③ 갈림목 안전지대: 본선과 옆길 사이 벌어진 자리. strip = [[본선 쪽 점, 옆길 쪽 점, 폭, 본선이 굴인가]…](1m 간격)
