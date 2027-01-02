@@ -3471,6 +3471,22 @@
   "width": 44.667,
   "depth": 47.5
  },
+ "models/place_남산1호터널요금소.glb": {
+  "file": "img/skyview/place_남산1호터널요금소.webp",
+  "hash": "2da6e2af19",
+  "minX": -24.045,
+  "minZ": -19.759,
+  "width": 46.917,
+  "depth": 41.667
+ },
+ "models/place_남산3호터널요금소.glb": {
+  "file": "img/skyview/place_남산3호터널요금소.webp",
+  "hash": "7f5d3830fe",
+  "minX": -26.784,
+  "minZ": -16.499,
+  "width": 53.083,
+  "depth": 30.833
+ },
  "models/place_남산공원_교육연구정보원.glb": {
   "file": "img/skyview/place_남산공원_교육연구정보원.webp",
   "hash": "7d7822059b",
