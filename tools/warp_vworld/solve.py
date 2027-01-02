@@ -39,15 +39,17 @@ def seg(i, D):
     r = RS[i]; a = X[na[i]] + D[na[i]] + (np.array(r['a']) - X[na[i]]); b = X[nb[i]] + D[nb[i]] + (np.array(r['b']) - X[nb[i]]); return a, b, (CUR[i] + D[ci[i]] if i in ci else None)
 L = np.array([max(4., np.hypot(r['a'][0] - r['b'][0], r['a'][1] - r['b'][1])) for r in RS]); near = zin >= 0
 BIGW = 19
+NAMED = [((10900, 12900, 3400, 5200), 30, '강동대로|올림픽대교'), ((12500, 13700, 2000, 2900), 30, '천호대로'), ((14600, 16900, -2900, -900), 28, '양재대로|구리암사')]      # 크게 어긋난 다리 길목은 이름으로 짝을 짓는다
+WN = [w['n'] for w in __import__('osm').O['hw']]
 HC = np.array([{'motorway': 2, 'trunk': 2, 'primary': 1}.get(w['h'], 0) for w in __import__('osm').O['hw']]); hP, hC = HC[A[:, 3]], HC[CA[:, 3]]; CNT = collections.Counter()
-EXC = [(11000, 12200, -10800, -9500)]      # 지도와 짝이 잘못 지어지는 곳: 맞추지 않는다
+EXC = [(9400, 12700, -11600, -9000)]      # 지도와 짝이 잘못 지어지는 곳: 맞추지 않는다
 for it, (R0, RX) in enumerate([(34, 90), (30, 60), (26, 40), (18, 24), (14, 16), (12, 12), (12, 12)]):
     I, J, V, B = [], [], [], []; row = 0; stat = []
     for i, r in enumerate(RS):
         if skip[i] or r['width'] < 8 or (fixed[na[i]] and fixed[nb[i]]) or any(u < r['a'][0] < v and w < r['a'][1] < q for u, v, w, q in EXC): continue
-        a, b, c = seg(i, D); n = max(1, int(L[i] / 9)); t = (np.arange(n) + .5) / n; cc = c if c is not None else (a + b) / 2; Pt = a * ((1 - t) ** 2)[:, None] + cc * (2 * t * (1 - t))[:, None] + b * (t * t)[:, None]; dv = (cc - a) * (2 * (1 - t))[:, None] + (b - cc) * (2 * t)[:, None]; dv /= np.hypot(*dv.T)[:, None] + 1e-9
+        a, b, c = seg(i, D); n = max(1, int(L[i] / 9)); t = (np.arange(n) + .5) / n; cc = c if c is not None else (a + b) / 2; Pt = a * ((1 - t) ** 2)[:, None] + cc * (2 * t * (1 - t))[:, None] + b * (t * t)[:, None]; dv = (cc - a) * (2 * (1 - t))[:, None] + (b - cc) * (2 * t)[:, None]; dv /= np.hypot(*dv.T)[:, None] + 1e-9; dv = -dv if r.get('oneway') == -1 else dv
         one = bool(r.get('oneway')); tr, pp, uu, aa = (TO, P, U, A) if one else (TC, CP, CU, CA); big = r['width'] >= BIGW; ramp = bool(r.get('ramp')) or ((r.get('elevA') is not None or r.get('kind') == 'expressway') and r['width'] < 16); big = big or r.get('kind') == 'expressway'
-        xw = r.get('kind') == 'expressway' and r['width'] >= 16; br = xw and bool(r.get('bridge')); R_ = RX if xw else R0; hh = hP if one else hC
+        xw = r.get('kind') == 'expressway' and r['width'] >= 16; br = xw and bool(r.get('bridge')); R_ = RX if xw else R0; hh = hP if one else hC; nmd = next((n for (u, v, w_, q), mw, n in NAMED if not one and r['width'] >= mw and u < r['a'][0] < v and w_ < r['a'][1] < q), None); R_ = max(R_, [150, 150, 110, 60, 30, 20, 14][it]) if nmd else R_
         for s, d, tt, js in zip(Pt, dv, t, tr.query_ball_point(Pt, R_ + 5)):
             if not js: continue
             js = np.array(js); dot = uu[js] @ d; ok = (dot > .95) if one else (abs(dot) > .95)
@@ -55,12 +57,14 @@ for it, (R0, RX) in enumerate([(34, 90), (30, 60), (26, 40), (18, 24), (14, 16),
             ok &= (aa[js, 2] == (1 if ramp else 0)) if (ramp or big) else True
             js = js[ok]
             if not len(js): continue
+            if nmd: js = js[[bool(re.search(nmd, WN[z])) for z in aa[js, 3]]]
+            if not len(js): continue
             if xw and one: jt = js[hh[js] == 2]; js = jt if len(jt) else js[hh[js] == 1]
             elif xw: js = js[hh[js] >= 1]
             if not len(js): continue
             e = pp[js] - s; al = abs(e @ d); pe = e @ np.array([-d[1], d[0]]); k = (al < 5.5) & (abs(pe) < R_)
             if not k.any(): continue
-            q = pe[k]; v = q[np.argmin(abs(q))]; stat.append(abs(v)); w = (9 / max(9, L[i] / n)) ** .5 / (1 + (v / (40 if xw and it < 3 else 9)) ** 2); nx, nz = -d[1], d[0]
+            q = pe[k]; v = q[np.argmin(abs(q))]; stat.append(abs(v)); w = (9 / max(9, L[i] / n)) ** .5 / (1 + (v / (90 if nmd else 40 if xw and it < 3 else 9)) ** 2); nx, nz = -d[1], d[0]
             bs = [(na[i], (1 - tt) ** 2), (nb[i], tt * tt), (ci[i], 2 * tt * (1 - tt))] if c is not None else [(na[i], 1 - tt), (nb[i], tt)]; rhs = v
             for vi, f in bs: rhs += f * (nx * D[vi, 0] + nz * D[vi, 1]); I += [row, row]; J += [2 * vi, 2 * vi + 1]; V += [w * f * nx, w * f * nz]
             B.append(w * rhs); row += 1
