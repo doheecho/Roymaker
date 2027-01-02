@@ -7505,15 +7505,15 @@
  },
  "models/place_옥수역_3호선.glb": {
   "file": "img/skyview/place_옥수역_3호선.webp",
-  "hash": "cea7829fd2",
-  "minX": -140.235,
+  "hash": "990a1a2cb2",
+  "minX": -140.201,
   "minZ": -472.442,
-  "width": 297.092,
-  "depth": 702.052
+  "width": 296.991,
+  "depth": 701.812
  },
  "models/place_옥수역_경의중앙선.glb": {
   "file": "img/skyview/place_옥수역_경의중앙선.webp",
-  "hash": "99bae98c72",
+  "hash": "791fedec23",
   "minX": -12.088,
   "minZ": -25.6,
   "width": 361.434,
