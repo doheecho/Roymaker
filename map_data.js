@@ -323,7 +323,7 @@ export const PLACES = [
   { id: 640, name: "", floors: 5, type: "기타", x: -541.3, z: -216.6, model: "models/place_신금호교회블록.glb", rotationDeg: 0, terrain: "baked" },
   { id: 641, name: "응봉역", floors: 1, type: "지하철역", x: 1479, z: 670, y: 0.3, model: "models/place_응봉역.glb", rotationDeg: 0, scaleRatio: 1.585, terrain: "baked", station: "응봉", line: "경의중앙선" },
   { id: 642, name: "한남역", floors: 1, type: "지하철역", x: -1942.9, z: 4302.8, y: -6.2, model: "models/place_한남역.glb", rotationDeg: 0, scaleRatio: 1.585, terrain: "baked", station: "한남", line: "경의중앙선" },
-  { id: 663, name: "N서울타워", floors: 1, type: "기타", x: -4961.3, z: 580.6, y: 0.5, model: "models/place_N서울타워.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" },
+  { id: 663, name: "N서울타워", floors: 1, type: "기타", x: -4961.3, z: 580.6, y: 0.5, model: "models/place_N서울타워.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", ver: "n4" },
   { id: 664, name: "반얀트리 서울", floors: 20, type: "기타", x: -3201.1, z: 738.2, model: "models/place_반얀트리서울.glb", rotationDeg: 0, terrain: "baked" },
   { id: 666, name: "그랜드 하얏트 서울", floors: 20, type: "기타", x: -3702.8, z: 2519.5, model: "models/place_그랜드하얏트서울.glb", rotationDeg: 0, terrain: "baked" },
   { id: 670, name: "용산역", floors: 1, type: "기타", x: -8230, z: 4340, noLabel: true, model: "models/place_용산역_경부선.glb", rotationDeg: 0, terrain: "baked" },
@@ -2983,6 +2983,19 @@ export const PLACES = [
   { id: 6124, name: "CU", floors: 1, type: "편의점", x: 1542.4, z: 459.3 }, // [응봉동] 이름표만
   { id: 6125, name: "응봉새말어린이공원", floors: 1, type: "공원", x: 1601.7, z: 482.7 }, // [응봉동] 이름표만
   { id: 6130, name: "응봉동 간판", floors: 1, type: "기타", x: 1300, z: 560, y: 32.37, noLabel: true, model: "models/place_응봉동간판.glb", ver: "e1", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", texShare: "eungbong" }, // [응봉동]
+  { id: 4660, name: "남산공원 백범광장 땅", floors: 1, type: "기타", x: -6260, z: -60, y: -24.35, noLabel: true, model: "models/place_남산공원_백범광장.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", ver: "a9" }, // [남산공원]
+  { id: 4661, name: "남산공원 위 광장 땅", floors: 1, type: "기타", x: -5880, z: 160, y: -54.59, noLabel: true, model: "models/place_남산공원_위광장.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", ver: "a9" }, // [남산공원]
+  { id: 4662, name: "남산공원 오름길", floors: 1, type: "기타", x: -5340, z: 190, y: -120.08, noLabel: true, model: "models/place_남산공원_오름길.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", ver: "a9" }, // [남산공원]
+  { id: 4663, name: "안중근의사기념관", floors: 1, type: "박물관", x: -6048, z: 198, y: -51.45, model: "models/place_남산공원_안중근의사기념관.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", ver: "a9" }, // [남산공원]
+  { id: 4664, name: "남산도서관", floors: 1, type: "도서관", x: -5917, z: 282, y: -51.45, model: "models/place_남산공원_남산도서관.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", ver: "a9" }, // [남산공원]
+  { id: 4665, name: "한양도성 유적전시관", floors: 1, type: "박물관", x: -5780, z: 160, y: -58, model: "models/place_남산공원_유적전시관.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", ver: "a9" }, // [남산공원]
+  { id: 4666, name: "과학교육원 남산분원(교육연구정보원)", floors: 1, type: "기타", x: -5928.5, z: 27, y: -17.67, model: "models/place_남산공원_교육연구정보원.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", ver: "a9" }, // [남산공원]
+  { id: 4670, name: "백범광장", floors: 1, type: "공원", x: -6200, z: -80, noBox: true }, // [남산공원] 이름표만
+  { id: 4671, name: "잠두봉 전망대", floors: 1, type: "공원", x: -5392, z: 62, noBox: true }, // [남산공원] 이름표만
+  { id: 4672, name: "팔각정 쉼터", floors: 1, type: "공원", x: -5221.5, z: 213.5, noBox: true }, // [남산공원] 이름표만
+  { id: 4673, name: "호현당", floors: 1, type: "공원", x: -6037.5, z: -83, noBox: true }, // [남산공원] 이름표만
+  { id: 4674, name: "김유신 장군 동상", floors: 1, type: "공원", x: -6371, z: -196, noBox: true }, // [남산공원] 이름표만
+  { id: 4675, name: "남산 분수대 터", floors: 1, type: "공원", x: -5827, z: 113, noBox: true }, // [남산공원] 이름표만
 ];
 
 // 2026-11-21 갱신: 금호파크힐스 단지 주변(위 네 상수로 폭을 정하던 구간 중 old raw 기준
@@ -15300,7 +15313,6 @@ export const ROAD_SEGMENTS = [
   { a: [-6576.7, -115.6], b: [-6590.3, -21.9], width: 30, sidewalk: 5, lanes: 4 }, // [서울역앞] 소월로 4-2
   { a: [-6576.7, -115.6], b: [-6459.7, -50.2], width: 22, curve: [-6508.5, -84.3], sidewalk: 4, lanes: 4, crosswalkB: false, signalB: false }, // [서울역앞] 소월로 남산길
   { a: [-6459.7, -50.2], b: [-6364.5, 17.2], width: 22, curve: [-6410.9, -16], sidewalk: 4, lanes: 4, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [서울역앞] 소월로 남산길
-  { a: [-6364.5, 17.2], b: [-6235.2, 108], width: 22, curve: [-6318.2, 50.4], sidewalk: 4, lanes: 4, crosswalkA: false, signalA: false }, // [서울역앞] 소월로 남산길
   { a: [-6539.9, -238.5], b: [-6411.2, -254], width: 24, curve: [-6460, -248.2], sidewalk: 4, lanes: 4, crosswalkB: false, signalB: false }, // [서울역앞] 소파로
   { a: [-6411.2, -254], b: [-6313.8, -265.2], width: 24, curve: [-6362.5, -259.8], sidewalk: 4, lanes: 4, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [서울역앞] 소파로
   { a: [-6313.8, -265.2], b: [-6206.5, -242.2], width: 24, curve: [-6265, -270.5], sidewalk: 4, lanes: 4, crosswalkA: false, signalA: false }, // [서울역앞] 소파로
@@ -16745,6 +16757,69 @@ export const ROAD_SEGMENTS = [
   { a: [1694.9, 374.4], b: [1724.1, 370.2], width: 9, curve: [1711.1, 369.7], sidewalk: 2.2, kind: "school", crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [응봉동] 고산자로2길
   { a: [1724.1, 370.2], b: [1758, 383.3], width: 9, curve: [1737.1, 370.8], sidewalk: 2.2, kind: "school", crosswalkA: false, signalA: false, signalB: false }, // [응봉동] 고산자로2길
   { a: [1506.6, 558.3], b: [1490.3, 571.6], width: 10, townGate: true }, // [응봉동] 응봉역 앞 입구
+  { a: [-6364.5, 17.2], b: [-6304, 62.5], width: 22, curve: [-6322, 47], sidewalk: 4, lanes: 4, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [남산공원] 소월로
+  { a: [-6304, 62.5], b: [-6274.5, 97.5], width: 22, curve: [-6286, 78], sidewalk: 4, lanes: 4, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [남산공원] 소월로
+  { a: [-6274.5, 97.5], b: [-6258, 141], width: 22, curve: [-6263, 117], sidewalk: 4, lanes: 4, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [남산공원] 소월로
+  { a: [-6258, 141], b: [-6249, 188.5], width: 22, curve: [-6253, 165], sidewalk: 4, lanes: 4, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [남산공원] 소월로
+  { a: [-6249, 188.5], b: [-6233.5, 231], width: 22, curve: [-6245, 212], sidewalk: 4, lanes: 4, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [남산공원] 소월로
+  { a: [-6233.5, 231], b: [-6183, 297], width: 22, curve: [-6222, 250], sidewalk: 4, lanes: 4, crosswalkA: false, signalA: false }, // [남산공원] 소월로
+  { a: [-6183, 297], b: [-6129, 353], width: 22, curve: [-6150, 334], sidewalk: 4, lanes: 4, crosswalkB: false, signalB: false }, // [남산공원] 소월로
+  { a: [-6129, 353], b: [-6086.5, 388], width: 22, curve: [-6108, 372], sidewalk: 4, lanes: 4, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [남산공원] 소월로
+  { a: [-6086.5, 388], b: [-6042.5, 412], width: 22, curve: [-6065, 404], sidewalk: 4, lanes: 4, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [남산공원] 소월로
+  { a: [-6042.5, 412], b: [-5995, 420], width: 22, curve: [-6020, 420], sidewalk: 4, lanes: 4, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [남산공원] 소월로
+  { a: [-5995, 420], b: [-5947.5, 418], width: 22, curve: [-5970, 420], sidewalk: 4, lanes: 4, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [남산공원] 소월로
+  { a: [-5947.5, 418], b: [-5905, 414], width: 22, curve: [-5925, 416], sidewalk: 4, lanes: 4, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [남산공원] 소월로
+  { a: [-5905, 414], b: [-5866.5, 414.5], width: 22, curve: [-5885, 412], sidewalk: 4, lanes: 4, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [남산공원] 소월로
+  { a: [-5866.5, 414.5], b: [-5835, 424], width: 22, curve: [-5848, 417], sidewalk: 4, lanes: 4, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [남산공원] 소월로
+  { a: [-5835, 424], b: [-5803, 447], width: 22, curve: [-5822, 431], sidewalk: 4, lanes: 4, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [남산공원] 소월로
+  { a: [-5803, 447], b: [-5752, 503], width: 22, curve: [-5784, 463], sidewalk: 4, lanes: 4, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [남산공원] 소월로
+  { a: [-5752, 503], b: [-5697.5, 577.5], width: 22, curve: [-5720, 543], sidewalk: 4, lanes: 4, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [남산공원] 소월로
+  { a: [-5697.5, 577.5], b: [-5657.5, 642], width: 22, curve: [-5675, 612], sidewalk: 4, lanes: 4, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [남산공원] 소월로
+  { a: [-5657.5, 642], b: [-5628, 706], width: 22, curve: [-5640, 672], sidewalk: 4, lanes: 4, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [남산공원] 소월로
+  { a: [-5628, 706], b: [-5609, 775], width: 22, curve: [-5616, 740], sidewalk: 4, lanes: 4, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [남산공원] 소월로
+  { a: [-5609, 775], b: [-5592, 880], width: 22, curve: [-5602, 810], sidewalk: 4, lanes: 4, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [남산공원] 소월로
+  { a: [-6206.5, -242.2], b: [-6144, -211], width: 22, curve: [-6168, -226], sidewalk: 4, lanes: 4, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [남산공원] 소파로
+  { a: [-6144, -211], b: [-6095, -179.5], width: 22, curve: [-6120, -196], sidewalk: 4, lanes: 4, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [남산공원] 소파로
+  { a: [-6095, -179.5], b: [-6042.5, -144.5], width: 22, curve: [-6070, -163], sidewalk: 4, lanes: 4, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [남산공원] 소파로
+  { a: [-6042.5, -144.5], b: [-5990, -109], width: 22, curve: [-6015, -126], sidewalk: 4, lanes: 4, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [남산공원] 소파로
+  { a: [-5990, -109], b: [-5941.5, -79], width: 22, curve: [-5965, -92], sidewalk: 4, lanes: 4, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [남산공원] 소파로
+  { a: [-5941.5, -79], b: [-5872, -48], width: 22, curve: [-5918, -66], sidewalk: 4, lanes: 4, crosswalkA: false, signalA: false }, // [남산공원] 소파로
+  { a: [-5872, -48], b: [-5811.5, -16], width: 22, curve: [-5831, -30], sidewalk: 4, lanes: 4, crosswalkB: false, signalB: false }, // [남산공원] 소파로
+  { a: [-5811.5, -16], b: [-5774.5, 9.5], width: 22, curve: [-5792, -2], sidewalk: 4, lanes: 4, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [남산공원] 소파로
+  { a: [-5774.5, 9.5], b: [-5742.5, 25], width: 22, curve: [-5757, 21], sidewalk: 4, lanes: 4, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [남산공원] 소파로
+  { a: [-5742.5, 25], b: [-5714, 27.5], width: 22, curve: [-5728, 29], sidewalk: 4, lanes: 4, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [남산공원] 소파로
+  { a: [-5714, 27.5], b: [-5682.5, 18], width: 22, curve: [-5700, 26], sidewalk: 4, lanes: 4, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [남산공원] 소파로
+  { a: [-5682.5, 18], b: [-5647.5, -6], width: 22, curve: [-5665, 10], sidewalk: 4, lanes: 4, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [남산공원] 소파로
+  { a: [-5647.5, -6], b: [-5615, -43], width: 22, curve: [-5630, -22], sidewalk: 4, lanes: 4, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [남산공원] 소파로
+  { a: [-5615, -43], b: [-5589, -81], width: 22, curve: [-5600, -64], sidewalk: 4, lanes: 4, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [남산공원] 소파로
+  { a: [-5589, -81], b: [-5573.5, -119], width: 22, curve: [-5578, -98], sidewalk: 4, lanes: 4, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [남산공원] 소파로
+  { a: [-5573.5, -119], b: [-5566.5, -165], width: 22, curve: [-5569, -140], sidewalk: 4, lanes: 4, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [남산공원] 소파로
+  { a: [-5566.5, -165], b: [-5557, -211], width: 22, curve: [-5564, -190], sidewalk: 4, lanes: 4, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [남산공원] 소파로
+  { a: [-5557, -211], b: [-5532.5, -245], width: 22, curve: [-5550, -232], sidewalk: 4, lanes: 4, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [남산공원] 소파로
+  { a: [-5532.5, -245], b: [-5492.5, -265], width: 22, curve: [-5515, -258], sidewalk: 4, lanes: 4, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [남산공원] 소파로
+  { a: [-5492.5, -265], b: [-5452, -287], width: 22, curve: [-5470, -272], sidewalk: 4, lanes: 4, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [남산공원] 소파로
+  { a: [-5452, -287], b: [-5421, -318], width: 22, curve: [-5434, -302], sidewalk: 4, lanes: 4, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [남산공원] 소파로
+  { a: [-5421, -318], b: [-5384, -342], width: 22, curve: [-5408, -334], sidewalk: 4, lanes: 4, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [남산공원] 소파로
+  { a: [-5384, -342], b: [-5332.5, -364], width: 22, curve: [-5360, -350], sidewalk: 4, lanes: 4, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [남산공원] 소파로
+  { a: [-5332.5, -364], b: [-5288.5, -404], width: 22, curve: [-5305, -378], sidewalk: 4, lanes: 4, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [남산공원] 소파로
+  { a: [-5288.5, -404], b: [-5255, -447.5], width: 22, curve: [-5272, -430], sidewalk: 4, lanes: 4, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [남산공원] 소파로
+  { a: [-5255, -447.5], b: [-5205, -476], width: 22, curve: [-5238, -465], sidewalk: 4, lanes: 4, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [남산공원] 소파로
+  { a: [-5205, -476], b: [-5156, -499.5], width: 22, curve: [-5172, -487], sidewalk: 4, lanes: 4, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [남산공원] 소파로
+  { a: [-5156, -499.5], b: [-5116, -560], width: 22, curve: [-5140, -512], sidewalk: 4, lanes: 4, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [남산공원] 소파로
+  { a: [-6183, 297], b: [-6191, 241], width: 14, curve: [-6189, 262], sidewalk: 2.6, lanes: 2, crosswalkB: false, signalB: false }, // [남산공원] 소월로3길
+  { a: [-6191, 241], b: [-6191.5, 196], width: 14, curve: [-6193, 220], sidewalk: 2.6, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [남산공원] 소월로3길
+  { a: [-6191.5, 196], b: [-6182.5, 149], width: 14, curve: [-6190, 172], sidewalk: 2.6, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [남산공원] 소월로3길
+  { a: [-6182.5, 149], b: [-6162.5, 105], width: 14, curve: [-6175, 126], sidewalk: 2.6, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [남산공원] 소월로3길
+  { a: [-6162.5, 105], b: [-6136, 65], width: 14, curve: [-6150, 84], sidewalk: 2.6, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [남산공원] 소월로3길
+  { a: [-6136, 65], b: [-6103, 29], width: 14, curve: [-6122, 46], sidewalk: 2.6, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false, noLamp: true }, // [남산공원] 소월로3길
+  { a: [-6103, 29], b: [-6066, 1], width: 14, curve: [-6084, 12], sidewalk: 2.6, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false, noLamp: true }, // [남산공원] 소월로3길
+  { a: [-6066, 1], b: [-6029, -17.5], width: 14, curve: [-6048, -10], sidewalk: 2.6, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false, noLamp: true }, // [남산공원] 소월로3길
+  { a: [-6029, -17.5], b: [-5992.5, -29.5], width: 14, curve: [-6010, -25], sidewalk: 2.6, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [남산공원] 소월로3길
+  { a: [-5992.5, -29.5], b: [-5952.5, -37], width: 14, curve: [-5975, -34], sidewalk: 2.6, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [남산공원] 소월로3길
+  { a: [-5952.5, -37], b: [-5915, -42], width: 14, curve: [-5930, -40], sidewalk: 2.6, lanes: 2, crosswalkA: false, signalA: false, crosswalkB: false, signalB: false }, // [남산공원] 소월로3길
+  { a: [-5915, -42], b: [-5872, -48], width: 14, curve: [-5900, -44], sidewalk: 2.6, lanes: 2, crosswalkA: false, signalA: false }, // [남산공원] 소월로3길
+  { a: [-5803, 447], b: [-5801.6, 436], width: 11, sidewalk: 0, townGate: true }, // [남산공원] 순환 찻길 입구
+  { a: [-5905, 414], b: [-5911.1, 400.2], width: 13, sidewalk: 0, townGate: true }, // [남산공원] 도서관 진입로 입구
   { a: [1349.1, -876.2], b: [1386.1, -967.3], width: 30, curve: [1362.4, -927.1], sidewalk: 9, lanes: 8 }, // [갈림목] 성동지하차도 남서쪽 큰길
   { a: [1386.1, -967.3], b: [1413.7, -1006.5], width: 14.4, curve: [1398.5, -988.4], lanes: 4, noLamp: true, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [갈림목] 성동지하차도 남서쪽 지하차도로 가는 가운데 차로
   { a: [1394.7, -962.2], b: [1409.1, -980.6], width: 10, curve: [1399.5, -970.4], sidewalk: 5, swL: 0, swR: [9, 7], oneway: 1, lanes: 2, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false, nodeA: [1386.1, -967.3] }, // [갈림목] 성동지하차도 남서쪽 오른쪽 옆길
@@ -16948,6 +17023,8 @@ export const PARKS = [
   { id: 5770, name: "서울숲", noPaint: true, pts: [[991.2, 2055], [1006.2, 2125.7], [1106.1, 2174], [1119.7, 2235.3], [1140.9, 2246.3], [1145.1, 2244.8], [1270.6, 2311.9], [1390, 2368.1], [2015.8, 2643.5], [2020.8, 2640.3], [2387.6, 2812.7], [2500.2, 2854.7], [2527.8, 2863.1], [2549.9, 2863.1], [2414.6, 2813.1], [2303.1, 2763.3], [2163.3, 2694.1], [2005.9, 2609.3], [2006.1, 2602.5], [1911.9, 2556.1], [1390.2, 2327.7], [1217.6, 2247.7], [1114.1, 2195.9], [1112.7, 2192.1], [1119.8, 2178.1], [1123.3, 2177.2], [1248.6, 2239.5], [1417, 2316.9], [1896.1, 2525.5], [1818, 2465.9], [1754.8, 2430], [1117.5, 2149.5], [1069.3, 2132.5], [1008.2, 2121.2], [1007.6, 2110.5], [1010.8, 2108.7], [1064.6, 2118.2], [1116.3, 2135.2], [1751.2, 2414.1], [1825.1, 2455.3], [1921.2, 2527.8], [1974.6, 2563.5], [2016, 2584.2], [2021.5, 2580.3], [2185.5, 2668.6], [2137.8, 2591.6], [2120.7, 2571.7], [2101, 2556.7], [2062.1, 2543.8], [2007.8, 2540.8], [1980.4, 2535.6], [1938.3, 2521.7], [1901.1, 2501.4], [1818.8, 2440.7], [1778.2, 2416], [1561.3, 2320.1], [1525.9, 2300.4], [1499, 2274.8], [1484.3, 2242.3], [1481.6, 2219.1], [1483.7, 2192.6], [1486.7, 2175.3], [1494, 2174.8], [1495.9, 2177.9], [1491.3, 2219.1], [1494.6, 2243.1], [1506.9, 2269.1], [1528.1, 2289.9], [1560.5, 2309], [1736.7, 2384.9], [1787.3, 2409.8], [1824.3, 2432.6], [1897.5, 2487.1], [1928.8, 2506.3], [1968.1, 2522.3], [1957.4, 2508.8], [1957, 2494.6], [1965.1, 2481.6], [1984.1, 2468.6], [1925.3, 2462.1], [1864.7, 2442.6], [1736.5, 2371.7], [1550.1, 2281.1], [1525.3, 2262.1], [1509, 2240.8], [1501.3, 2215.1], [1500, 2185.6], [1511.8, 2185.9], [1513.9, 2213.1], [1519, 2232.2], [1531.8, 2250.4], [1548.5, 2265], [1746.8, 2362.6], [1851.8, 2422.3], [1887.7, 2437.9], [1927.9, 2449.5], [1959.2, 2454.4], [2009.6, 2457.1], [2042.6, 2463.3], [2071, 2474.3], [2099.1, 2491.2], [2132.6, 2520], [2164.9, 2559.5], [2190.4, 2600.4], [2242.7, 2697.8], [2426.9, 2782.4], [2529.6, 2821.3], [2609.3, 2847.5], [2629.7, 2844], [2647.2, 2832.6], [2661.2, 2815.4], [2673.5, 2790.9], [2674.3, 2781.7], [2664.3, 2778], [2672.6, 2666.2], [2674.4, 2570.4], [2682.9, 2514.2], [2677.6, 2510.5], [2692.7, 2392.5], [2730.4, 2216.1], [2605.3, 2185.1], [2487.3, 2149.9], [2359.8, 2104.2], [2358.9, 2097.7], [2197.9, 2047.7], [2195.8, 2044.8], [2199.6, 2041.9], [2361.6, 2090.5], [2370.2, 2067.1], [2373.4, 2065.5], [2461.6, 2097.8], [2614.5, 1626.7], [2366.9, 1541], [2408.6, 1394.5], [2212.7, 1336.9], [2073.9, 1282.3], [2050.6, 1298], [1869.8, 1232.3], [1906.1, 1096.6], [1915, 1043.3], [1857.5, 1009], [1798.8, 1094.1], [1719.5, 1251.1], [1723.5, 1252.9], [1724.7, 1264.3], [1730.5, 1373.9], [1728.4, 1433.6], [1720.3, 1511.6], [1730.5, 1472.4], [1735.4, 1401.8], [1737.9, 1399.2], [1746.8, 1401.9], [1744.6, 1446.7], [1741.1, 1478], [1733, 1510.7], [1716.5, 1544], [1702.3, 1660.7], [1702, 1687.4], [1698.7, 1690.1], [1682.1, 1822.7], [1746.1, 1858.6], [1733.2, 1892.7], [1724.7, 1891.4], [1685.9, 1871.5], [1648.6, 1846.7], [1647.5, 1843.2], [1609.3, 1839.1], [1577.1, 1830.9], [1583, 1853.2], [1585, 1884.5], [1574.7, 1947.3], [1585, 1950.5], [1586.5, 1953.7], [1560.8, 2034.7], [1557.2, 2036.1], [1548.8, 2031.3], [1557.4, 2001.7], [1545.3, 2034.5], [1537.9, 2034.3], [1536.4, 2030.8], [1564.2, 1949.1], [1574, 1901.3], [1573.8, 1857.5], [1563.7, 1825.7], [1436.1, 1764], [1361.9, 1721.9], [1284.6, 1669.3], [1290.8, 1656.1], [1287.3, 1651], [1066.6, 1853.3], [1006.3, 1944]] }, // [서울숲]
   { id: 5771, name: "뚝섬유수지공원", noPaint: true, pts: [[2235.1, 669.4], [2165.5, 714.2], [2093.5, 773.9], [2026.1, 836.7], [1872.1, 992.6], [1923.9, 1023.3], [2065.2, 1085.1], [2092.1, 1056.3], [2142.4, 1042.1], [2303.2, 1026.1], [2313.3, 995.8], [2313.4, 693], [2248.1, 682.9]] }, // [서울숲]
   { id: 6140, name: "응봉새말어린이공원", noPaint: true, pts: [[1584.4, 496.8], [1620.4, 472.7], [1605.9, 476.5], [1599.6, 452], [1583, 454.1]] }, // [응봉동]
+  { id: 4680, name: "남산공원 백범광장", noPaint: true, pts: [[-6402.3, -28.3], [-6300.7, 45.7], [-6282.8, 61.9], [-6270, 77.1], [-6254.3, 103.9], [-6246.3, 125.9], [-6232.9, 192.3], [-6228.5, 207.2], [-6218.9, 226], [-6202.7, 248.5], [-6201.2, 249.1], [-6200, 247.6], [-6201.8, 217.6], [-6200.5, 187.6], [-6196.8, 164.7], [-6190.4, 142.3], [-6180.1, 117.3], [-6166.8, 93.5], [-6143.8, 59.3], [-6126.6, 38.6], [-6106.5, 19.2], [-6085.6, 2.5], [-6065.2, -10.7], [-6041.7, -22.6], [-6017.7, -31.9], [-5992.1, -39.5], [-5967.4, -44.5], [-5924, -50.5], [-5922.8, -52.2], [-5952.4, -67.9], [-5979.1, -83.9], [-6103.3, -167], [-6159.2, -202.6], [-6185.5, -216.4], [-6207, -226.1], [-6213.5, -227.8], [-6267.7, -254], [-6522.4, -224.3], [-6535, -175.1], [-6552.8, -121.4], [-6499.9, -96.6]] }, // [남산공원]
+  { id: 4681, name: "남산공원", noPaint: true, pts: [[-5695.7, 40.6], [-5697.3, 39.5], [-5712.6, 42.5], [-5728.3, 42.7], [-5743.7, 40.2], [-5757.6, 35.7], [-5779.7, 24], [-5837, -14.2], [-5884.1, -36.5], [-5957.9, -26.5], [-5984.8, -21.5], [-6017, -11.8], [-6044.8, 0.2], [-6063.6, 10.8], [-6079.8, 22.2], [-6096.6, 36.2], [-6112.4, 51.7], [-6126.2, 67.9], [-6140.6, 88.3], [-6156, 113], [-6164.3, 128.9], [-6176.3, 162.1], [-6181.6, 193.1], [-6181.9, 233.8], [-6175.6, 282.3], [-6144.2, 316.9], [-6115.8, 344.7], [-6077.6, 375.9], [-6052.9, 391.2], [-6028.1, 400.7], [-6005.3, 404.6], [-5966, 404.2], [-5886.9, 398.1], [-5861.5, 400], [-5840.7, 405.2], [-5820.5, 415.1], [-5793.4, 435.5], [-5771.6, 456.8], [-5741, 492.7], [-5717.2, 508.7], [-5715.8, 507.3], [-5712, 440], [-5706, 380], [-5690, 330], [-5650, 300], [-5599.9, 296], [-5531.4, 299.9], [-5530, 298.2], [-5490, 287.1], [-5448.3, 264.6], [-5400.9, 228.9], [-5358.4, 186], [-5289.1, 234.9], [-5273.2, 254], [-5256.6, 275.6], [-5227.6, 341.1], [-5206.8, 368.3], [-5190.2, 383.9], [-5183.5, 388.3], [-5168.6, 393.5], [-5160.1, 394.8], [-5155, 394.2], [-5150.7, 364.7], [-5161, 352.7], [-5155.4, 347.7], [-5150.5, 352.9], [-5148.3, 352.1], [-5146, 339.8], [-5147.9, 298.8], [-5177.4, 232], [-5191.2, 211.6], [-5224.6, 171.5], [-5239.9, 158.7], [-5284.2, 128.2], [-5306.5, 107.4], [-5314.3, 94.9], [-5320.3, 79.1], [-5325.4, 69.6], [-5335.4, 56.5], [-5344.6, 48.4], [-5356.4, 41.7], [-5369.3, 37.6], [-5382.2, 36], [-5402.6, 36.6], [-5419.1, 39.5], [-5430.7, 43.3], [-5447.6, 51.2], [-5458.9, 59.1], [-5468, 68.3], [-5472.3, 75.3], [-5477.4, 87.5], [-5479.3, 97.7], [-5495.5, 110.3], [-5504.3, 121.2], [-5509.9, 130.9], [-5515.5, 146.8], [-5517.2, 161], [-5516.1, 173.8], [-5511, 194.1], [-5530, 205.9], [-5530, 200.8], [-5531, 199.7], [-5560, 190], [-5606, 178], [-5640, 150], [-5668, 110], [-5690, 60]] }, // [남산공원]
 ];
 
 // 길 중간 횡단보도·신호등 — x,z(raw)는 도로 위 자리(가장 가까운 도로에 붙는다), signal: false면 신호등 없이 횡단보도만.
@@ -17000,6 +17077,11 @@ export const CROSSWALKS = [
   { x: 14919.2, z: 2889.8 }, // [강동역] 진황도로
   { x: 1235.6, z: 656.8 }, // [응봉동] 응봉초 정문 앞
   { x: 1431.6, z: 406.2 }, // [응봉동] 대림1차 7동 앞
+  { x: -5942.9, z: 417.6 }, // [남산공원] 남산도서관 앞
+  { x: -6012, z: -123.9 }, // [남산공원] 백범광장 북쪽
+  { x: -6162.6, z: 105.2 }, // [남산공원] 소월로3길
+  { x: -5989.8, z: -30.2 }, // [남산공원] 호현당 앞
+  { x: -6264.3, z: 118.9 }, // [남산공원] 봄바니에 앞
 ];
 
 // 울타리 — a·b(raw 좌표 m)를 잇는 토막, type은 fence_types.js의 종류, base: false면 아래 돌 기단 없이.
@@ -17148,6 +17230,36 @@ export const FENCES = [
   { a: [-6339, -35.4], b: [-6313.9, -18.5], type: "hanyang_wall", innerSide: 1 }, // [서울역앞]
   { a: [-6313.9, -18.5], b: [-6289.2, -17.7], type: "hanyang_wall", innerSide: 1 }, // [서울역앞]
   { a: [-6289.2, -17.7], b: [-6245.5, -30], type: "hanyang_wall", innerSide: 1 }, // [서울역앞]
+  { a: [-5540, 259.5], b: [-5522.5, 255.3], type: "hanyang_wall", innerSide: 1 }, // [남산공원]
+  { a: [-5522.5, 255.3], b: [-5505, 250], type: "hanyang_wall", innerSide: 1 }, // [남산공원]
+  { a: [-5505, 250], b: [-5488.1, 242], type: "hanyang_wall", innerSide: 1 }, // [남산공원]
+  { a: [-5488.1, 242], b: [-5470, 231], type: "hanyang_wall", innerSide: 1 }, // [남산공원]
+  { a: [-5470, 231], b: [-5446.9, 214.4], type: "hanyang_wall", innerSide: 1 }, // [남산공원]
+  { a: [-5446.9, 214.4], b: [-5425, 197], type: "hanyang_wall", innerSide: 1 }, // [남산공원]
+  { a: [-5425, 197], b: [-5411.4, 184.2], type: "hanyang_wall", innerSide: 1 }, // [남산공원]
+  { a: [-5411.4, 184.2], b: [-5400, 172], type: "hanyang_wall", innerSide: 1 }, // [남산공원]
+  { a: [-5400, 172], b: [-5385.7, 155.4], type: "hanyang_wall", innerSide: 1 }, // [남산공원]
+  { a: [-5385.7, 155.4], b: [-5372, 142], type: "hanyang_wall", innerSide: 1 }, // [남산공원]
+  { a: [-5372, 142], b: [-5361.8, 139.4], type: "hanyang_wall", innerSide: 1 }, // [남산공원]
+  { a: [-5361.8, 139.4], b: [-5352, 142.5], type: "hanyang_wall", innerSide: 1 }, // [남산공원]
+  { a: [-5352, 142.5], b: [-5341.1, 148.5], type: "hanyang_wall", innerSide: 1 }, // [남산공원]
+  { a: [-5341.1, 148.5], b: [-5328, 158], type: "hanyang_wall", innerSide: 1 }, // [남산공원]
+  { a: [-5328, 158], b: [-5309.2, 171.8], type: "hanyang_wall", innerSide: 1 }, // [남산공원]
+  { a: [-5309.2, 171.8], b: [-5290, 186], type: "hanyang_wall", innerSide: 1 }, // [남산공원]
+  { a: [-5290, 186], b: [-5274.9, 195.8], type: "hanyang_wall", innerSide: 1 }, // [남산공원]
+  { a: [-5274.9, 195.8], b: [-5262, 205], type: "hanyang_wall", innerSide: 1 }, // [남산공원]
+  { a: [-5262, 205], b: [-5251.5, 216.6], type: "hanyang_wall", innerSide: 1 }, // [남산공원]
+  { a: [-5251.5, 216.6], b: [-5242, 229], type: "hanyang_wall", innerSide: 1 }, // [남산공원]
+  { a: [-5242, 229], b: [-5231.8, 241.2], type: "hanyang_wall", innerSide: 1 }, // [남산공원]
+  { a: [-5231.8, 241.2], b: [-5222, 255], type: "hanyang_wall", innerSide: 1 }, // [남산공원]
+  { a: [-5222, 255], b: [-5213.6, 272.8], type: "hanyang_wall", innerSide: 1 }, // [남산공원]
+  { a: [-5213.6, 272.8], b: [-5206, 291], type: "hanyang_wall", innerSide: 1 }, // [남산공원]
+  { a: [-5206, 291], b: [-5199.4, 307.1], type: "hanyang_wall", innerSide: 1 }, // [남산공원]
+  { a: [-5199.4, 307.1], b: [-5193, 321], type: "hanyang_wall", innerSide: 1 }, // [남산공원]
+  { a: [-5193, 321], b: [-5186, 331.3], type: "hanyang_wall", innerSide: 1 }, // [남산공원]
+  { a: [-5186, 331.3], b: [-5179, 339.5], type: "hanyang_wall", innerSide: 1 }, // [남산공원]
+  { a: [-5179, 339.5], b: [-5172.2, 346.4], type: "hanyang_wall", innerSide: 1 }, // [남산공원]
+  { a: [-5172.2, 346.4], b: [-5165.4, 352.6], type: "hanyang_wall", innerSide: 1 }, // [남산공원]
 ];
 
 // 지형 높이(단차) — 바깥 도로보다 높은 단지(지금은 금호파크힐스)를 표현한다. map_editor.html의 "⛰ 지형 높이"로 다룬다.
@@ -19166,6 +19278,10 @@ export const FILL_ZONES = [
   { name: "응봉동", style: "empty", pts: [[1149.7, 778.7], [1140.6, 792.1], [1136.2, 801.3], [1133.2, 833.9], [1178.9, 838.7], [1204.3, 844], [1211.2, 846.5], [1213.3, 851.6], [1245.5, 858.7], [1319.6, 886.3], [1320.8, 883.6], [1320.3, 863.4], [1333.3, 825.1], [1376.8, 722.1], [1442.2, 604.3], [1454.5, 586.4], [1475, 571.5], [1478.7, 571.4], [1479.3, 567.3], [1481.3, 564.5], [1496.2, 556.1], [1499.6, 550.3], [1509.4, 544.2], [1502.7, 520.2], [1480.4, 415.9], [1426.1, 415.7], [1356.7, 424.8], [1330.2, 460.1], [1302.5, 502.1], [1280.7, 538.7], [1263.8, 571.2], [1258, 586], [1253.9, 600.6], [1243.5, 663.5], [1239, 677.2], [1232.9, 689.4], [1220.2, 707.1], [1186.2, 741.1], [1158.6, 775.9], [1154.9, 778.4]] }, // [응봉동]
   { name: "응봉동", style: "empty", pts: [[1096.9, 792.8], [1060.5, 820.1], [1092.1, 829.7], [1126, 833.3], [1129.2, 800.8], [1132.2, 793.2], [1140.2, 779.6], [1119.9, 783.3], [1108.2, 787]] }, // [응봉동]
   { name: "응봉동", style: "empty", pts: [[1535.9, 484], [1541.7, 511.2], [1545.5, 523], [1656.5, 448.2], [1741.7, 382.3], [1725.4, 377], [1714.3, 377.2], [1703.7, 379], [1679.9, 386.5], [1624.2, 409.4], [1588.8, 418], [1559.3, 421.3], [1527.4, 418.3]] }, // [응봉동]
+  { name: "남산공원 백범광장", style: "empty", pts: [[-6402.3, -28.3], [-6300.7, 45.7], [-6282.8, 61.9], [-6270, 77.1], [-6254.3, 103.9], [-6246.3, 125.9], [-6232.9, 192.3], [-6228.5, 207.2], [-6218.9, 226], [-6202.7, 248.5], [-6201.2, 249.1], [-6200, 247.6], [-6201.8, 217.6], [-6200.5, 187.6], [-6196.8, 164.7], [-6190.4, 142.3], [-6180.1, 117.3], [-6166.8, 93.5], [-6143.8, 59.3], [-6126.6, 38.6], [-6106.5, 19.2], [-6085.6, 2.5], [-6065.2, -10.7], [-6041.7, -22.6], [-6017.7, -31.9], [-5992.1, -39.5], [-5967.4, -44.5], [-5924, -50.5], [-5922.8, -52.2], [-5952.4, -67.9], [-5979.1, -83.9], [-6103.3, -167], [-6159.2, -202.6], [-6185.5, -216.4], [-6207, -226.1], [-6213.5, -227.8], [-6267.7, -254], [-6522.4, -224.3], [-6535, -175.1], [-6552.8, -121.4], [-6499.9, -96.6]] }, // [남산공원]
+  { name: "남산공원 위", style: "empty", pts: [[-5695.7, 40.6], [-5697.3, 39.5], [-5712.6, 42.5], [-5728.3, 42.7], [-5743.7, 40.2], [-5757.6, 35.7], [-5779.7, 24], [-5837, -14.2], [-5884.1, -36.5], [-5957.9, -26.5], [-5984.8, -21.5], [-6017, -11.8], [-6044.8, 0.2], [-6063.6, 10.8], [-6079.8, 22.2], [-6096.6, 36.2], [-6112.4, 51.7], [-6126.2, 67.9], [-6140.6, 88.3], [-6156, 113], [-6164.3, 128.9], [-6176.3, 162.1], [-6181.6, 193.1], [-6181.9, 233.8], [-6175.6, 282.3], [-6144.2, 316.9], [-6115.8, 344.7], [-6077.6, 375.9], [-6052.9, 391.2], [-6028.1, 400.7], [-6005.3, 404.6], [-5966, 404.2], [-5886.9, 398.1], [-5861.5, 400], [-5840.7, 405.2], [-5820.5, 415.1], [-5793.4, 435.5], [-5771.6, 456.8], [-5741, 492.7], [-5717.2, 508.7], [-5715.8, 507.3], [-5712, 440], [-5706, 380], [-5690, 330], [-5650, 300], [-5599.9, 296], [-5531.4, 299.9], [-5530, 298.2], [-5490, 287.1], [-5448.3, 264.6], [-5400.9, 228.9], [-5358.4, 186], [-5289.1, 234.9], [-5273.2, 254], [-5256.6, 275.6], [-5227.6, 341.1], [-5206.8, 368.3], [-5190.2, 383.9], [-5183.5, 388.3], [-5168.6, 393.5], [-5160.1, 394.8], [-5155, 394.2], [-5150.7, 364.7], [-5161, 352.7], [-5155.4, 347.7], [-5150.5, 352.9], [-5148.3, 352.1], [-5146, 339.8], [-5147.9, 298.8], [-5177.4, 232], [-5191.2, 211.6], [-5224.6, 171.5], [-5239.9, 158.7], [-5284.2, 128.2], [-5306.5, 107.4], [-5314.3, 94.9], [-5320.3, 79.1], [-5325.4, 69.6], [-5335.4, 56.5], [-5344.6, 48.4], [-5356.4, 41.7], [-5369.3, 37.6], [-5382.2, 36], [-5402.6, 36.6], [-5419.1, 39.5], [-5430.7, 43.3], [-5447.6, 51.2], [-5458.9, 59.1], [-5468, 68.3], [-5472.3, 75.3], [-5477.4, 87.5], [-5479.3, 97.7], [-5495.5, 110.3], [-5504.3, 121.2], [-5509.9, 130.9], [-5515.5, 146.8], [-5517.2, 161], [-5516.1, 173.8], [-5511, 194.1], [-5530, 205.9], [-5530, 200.8], [-5531, 199.7], [-5560, 190], [-5606, 178], [-5640, 150], [-5668, 110], [-5690, 60]] }, // [남산공원]
+  { name: "남산공원 채움 회현동", style: "town", shops: true, apts: true, pts: [[-6368, -300], [-6300, -306], [-6205, -284], [-6130, -236], [-6030, -172], [-5935, -112], [-5900, -100], [-5862, -190], [-5872, -330], [-5800, -420], [-5790, -520], [-6090, -520], [-6380, -490]] }, // [남산공원]
+  { name: "남산공원 채움 후암동", style: "town", shops: true, apts: true, pts: [[-6366, 62], [-6338, 82], [-6300, 126], [-6292, 200], [-6280, 245], [-6236, 306], [-6186, 356], [-6118, 420], [-6060, 450], [-5960, 456], [-5900, 470], [-5896, 620], [-6366, 620]] }, // [남산공원]
 ];
 
 // ── 바닥 구역: 이 다각형 안은 바닥 재질이 바뀐다 ──────────────────────

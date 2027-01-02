@@ -9,13 +9,13 @@ import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
-import { TOWN_LANES } from "./town_lanes.js?v=20270401a"; // 아파트 단지·호텔·공원·남산 안 차 길
-import * as MAP_DATA from "./map_data.js?v=20270402a";
+import { TOWN_LANES } from "./town_lanes.js?v=20270403a"; // 아파트 단지·호텔·공원·남산 안 차 길
+import * as MAP_DATA from "./map_data.js?v=20270403a";
 import { RIVERS, RIVER_BANK_ABOVE, RIVER_BED_BELOW } from "./river_data.js?v=20270333a";
 import { CG_PIECES, CG_PATHS } from "./cheonggye_data.js?v=20270303d"; // 청계천 산책로·축대 위 보도·화단·길가 땅
-import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D, isElevatedRoad, roadOneway, hasBusway, BIG_ROAD_WIDTH } from "./road_markings.js?v=20270402a";
-import { applyAsphaltShader, roadStations, roadDecalTexture, buildDecalGeometry, goreQuads, insetPolygon, hatchQuads } from "./road_details.js?v=20270402a"; // 아스팔트 질감·노면 화살표·갈림목·교통섬
-import * as BORES from "./road_tunnels.js?v=20270402a"; // ⛰ 산을 뚫는 터널(금호·남산1~3호)
+import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D, isElevatedRoad, roadOneway, hasBusway, BIG_ROAD_WIDTH } from "./road_markings.js?v=20270403a";
+import { applyAsphaltShader, roadStations, roadDecalTexture, buildDecalGeometry, goreQuads, insetPolygon, hatchQuads } from "./road_details.js?v=20270403a"; // 아스팔트 질감·노면 화살표·갈림목·교통섬
+import * as BORES from "./road_tunnels.js?v=20270403a"; // ⛰ 산을 뚫는 터널(금호·남산1~3호)
 import { FENCE_TYPES, DEFAULT_FENCE_TYPE } from "./fence_types.js?v=20270119a";
 import { TERRAIN_ALIGN, TERRAIN_GLB_FILE, TERRAIN_EXTRA_GLB_FILES } from "./terrain_align.js?v=20270119a";
 import * as TS from "./terrain_shapes.js?v=20270308c";
@@ -32,9 +32,9 @@ import * as RAIL from "./railway.js?v=20270317a";
 import { createTrainSystem, TRAIN_MODEL_SCALE, metroBeyond } from "./trains.js?v=20270317a";
 import { buildMetroStation, buildMetroViaduct, metroConcrete, metroTunnelDepth, metroPortalSign, setMetroStationNight } from "./metro_station.js?v=20270317a";
 import { createMonorail } from "./monorail3d.js?v=20270135a"; // 🚝 대현산배수지공원 모노레일
-import { createRailCrossingSystem } from "./rail_crossings.js?v=20270402a";
+import { createRailCrossingSystem } from "./rail_crossings.js?v=20270403a";
 import { placeWalks } from "./glb_walks.js?v=20270335a";
-import { TOWN_HOLES, TOWN_BOXES, HANJIN_EDGE, hanjinWeight, hanjinGroundY, hanjinOuterY, hanjinInside, hanjinOutline, townEdgeHit, townFloorY, underHill, geumbukRegion } from "./hanjin_ground.js?v=20270401a"; // 행당한진타운·행당대림아파트 둘레 땅 높이
+import { TOWN_HOLES, TOWN_BOXES, HANJIN_EDGE, hanjinWeight, hanjinGroundY, hanjinOuterY, hanjinInside, hanjinOutline, townEdgeHit, townFloorY, underHill, geumbukRegion } from "./hanjin_ground.js?v=20270403a"; // 행당한진타운·행당대림아파트 둘레 땅 높이
 
 let bgHouseSystem = null;
 let cityFill = null; // 캐릭터 주변을 실제 성동구처럼 자동으로 채우는 시스템(city_fill.js)
@@ -673,7 +673,7 @@ function normalFogCamForViewDistance(m) {
 // 그 glb를 올려 둔 107동 자리 하나뿐이다. 가장 먼 모서리인 106동 쪽은 그 기준점에서 약
 // 323m 떨어져 있어서 기본 300m 범위를 살짝 넘어 — 106동 쪽에 서면 주변은 다 보이는데 이
 // 건물(모델+플레이스홀더)만 통째로 사라진다. 이 동만 범위를 여유 있게 늘려서 해결한다.
-const VISIBLE_RANGE_OVERRIDE_M = { 7: 400, 244: 550, 245: 550, 381: 650, 635: 1000, 641: 700, 642: 700, 542: 1100, 663: 1550, 760: 1000, 761: 700 };
+const VISIBLE_RANGE_OVERRIDE_M = { 7: 400, 244: 550, 245: 550, 381: 650, 635: 1000, 641: 700, 642: 700, 542: 1100, 663: 1550, 4661: 650, 4662: 900, 4666: 900, 760: 1000, 761: 700 };
 const NAMSAN_PLACE_ID = 663; // N서울타워 — 1500 밖은 먼 실루엣(updateLandmarkSilhouettes)이 이어받는다
 function visibleRangeFor(id) {
   if (VISIBLE_RANGE_OVERRIDE_M[id] != null) return Math.max(visibleRangeM, VISIBLE_RANGE_OVERRIDE_M[id]) * WORLD_SCALE;
@@ -1069,7 +1069,7 @@ async function buildStaticScene() {
     fences: FENCES,
     aptComplexes: ALL_APT_COMPLEXES,
     staticHouses: bgHouseSystem.staticEntries || [],
-    isForbidden: (wx, wz) => hanjinInside(wx / WORLD_SCALE, wz / WORLD_SCALE) || parkHillsWalkHeightAt(wx, wz) !== null || bikeLaneHit(wx, wz) || onRailwayAt(wx, wz), // 자전거도로 위엔 나무를 심지 않는다
+    isForbidden: (wx, wz) => inUnderpass(wx / WORLD_SCALE, wz / WORLD_SCALE) || hanjinInside(wx / WORLD_SCALE, wz / WORLD_SCALE) || parkHillsWalkHeightAt(wx, wz) !== null || bikeLaneHit(wx, wz) || onRailwayAt(wx, wz), // 자전거도로 위엔 나무를 심지 않는다
     isShapeArea: (x, z) => shapeHitAt(x, z, -1, true) != null,
     isWater: (x, z) => waterLevelAt(x, z) !== null || inCheonggye(x, z), // 숲 나무를 수면 위에 심지 않는다
     buildingFootprints: BUILDING_FOOTPRINT_OVERRIDE,
@@ -4315,6 +4315,8 @@ function buildGlbTerrain(scene) {
 // ── 울타리: map_data.js의 FENCES(에디터 "🧱 울타리 추가"로 그림)를 fence_types.js의 종류별 모양대로 세운다 ──
 // 토막 길이에 맞춰 기둥 간격(spacing)에 가장 가까운 칸 수로 나누고, 칸·기둥마다 반복되는 부품 상자를 재질별
 // 인스턴스 하나에 모두 담는다 — 울타리가 아무리 길어도 그리기 명령은 재질 수(유리울타리 4개)뿐이다.
+// 성곽이 서는 바닥: 단지 GLB가 깔린 자리는 그 바닥(땅 메시는 GLB 밑으로 낮춰 두었으므로), 나머지는 지형
+const wallGroundY = (x, z) => townFloorAt(x, z) ?? getTerrainY(x, z);
 const FENCE_CHUNK = 40; // 월드 단위(약 270m) 칸 — 잘게 나누면 그리기 명령이 늘어나서 크게 나눈다
 const FENCE_VIEW_RANGE = 35; // 월드 단위(약 230m) — 칸 가장자리 기준
 const FORTRESS_VIEW_RANGE = 135; // 한양도성 성곽은 능선 멀리서도 보이도록 900m까지 유지
@@ -4564,9 +4566,9 @@ function buildFences() {
       for (let k = 0; k <= n; k++) {
         const t = k * bay;
         const wx = (f.a[0] + ux * t) * W, wz = (f.a[1] + uz * t) * W;
-        const yMid = getTerrainY(wx, wz);
-        const yIn = getTerrainY(wx + ix * 2.2 * W, wz + iz * 2.2 * W);
-        const yOut = getTerrainY(wx + ox * 1.4 * W, wz + oz * 1.4 * W);
+        const yMid = wallGroundY(wx, wz);
+        const yIn = wallGroundY(wx + ix * 2.2 * W, wz + iz * 2.2 * W);
+        const yOut = wallGroundY(wx + ox * 1.4 * W, wz + oz * 1.4 * W);
         const tY = Math.max(yIn, yMid);
         const bY = Math.min(yOut, yMid, yIn) - 1.4 * W; // 경사면에서도 성벽 밑동이 뜨지 않도록 1.4m 깊게
         const cY = Math.max(tY + 0.55 * W, yOut + 2.2 * W); // 내부는 가슴높이 여장, 외부는 웅장한 체성 높이 자동 보정
@@ -9892,6 +9894,9 @@ const bandGrid = lazyGrid(walkBands, (s, add) => {
     add(s, Math.min(x0, x1) - r, Math.min(z0, z1) - r, Math.max(x0, x1) + r, Math.max(z0, z1) + r);
   }
 });
+// 소월로3길 굴(백범광장과 안중근의사기념관을 잇는 땅 밑) 안인가(raw) — 가로수를 심으면 덮은 땅을 뚫고 나온다
+const SOWOL_TUNNEL = [[-6130.3, 57.6], [-6114.4, 39.8], [-6096.8, 23.6], [-6078.0, 9.0], [-6057.9, -3.8]];
+const inUnderpass = (x, z) => x > -6150 && x < -6040 && z > -25 && z < 75 && SOWOL_TUNNEL.some((p, i, L) => i > 0 && distToSegment(x, z, L[i - 1][0], L[i - 1][1], p[0], p[1]) < 15);
 function groundHeightAt(x, z, refY = null) {
   const brY = bridgeHeightAt(x, z, refY, true);
   if (brY !== null) return brY + ROAD_LAYER_BASE_Y; // 다리 위는 다른 어떤 지형 판정보다 우선
@@ -14308,7 +14313,7 @@ function onPlaceModelReady(entry, gltf) {
       } else if (isCommBase) {
         conformParkHillsCommunityModel(entry, model);
       } else {
-        if (!isParkHillsBldg && !/place_(옥수|용산역|용산선|청량리역|반얀트리|그랜드하얏트|신라호텔|국립극장|국립중앙박물관|국립한글박물관|효창공원|효창운동장|백범김구기념관|신당파인힐|신라파인힐|신당KCC|난계로415번지|벽산평창|그랜드워커힐|비스타워커힐|워커힐|더글라스하우스|애스톤하우스|평창힐스|평창7교|평창문화로|서울숲(?!푸)|갤러리아포레|트리마제|아크로서울|디타워서울|언더스탠드|성수|성동구민|국민은행서울숲|뚝|무지개터널|응봉교교차로|강변북로|SK주유소|크래스빌|형우럭스빌|종로써밋39|강동역앞|강동팰리스|힐탑프라자|경복궁|광화문광장블록)/.test(entry.place.model)) { // 옥수역·반얀트리·하얏트는 층마다 높이가 이미 맞춰져 있다
+        if (!isParkHillsBldg && !/place_(옥수|남산공원|용산역|용산선|청량리역|반얀트리|그랜드하얏트|신라호텔|국립극장|국립중앙박물관|국립한글박물관|효창공원|효창운동장|백범김구기념관|신당파인힐|신라파인힐|신당KCC|난계로415번지|벽산평창|그랜드워커힐|비스타워커힐|워커힐|더글라스하우스|애스톤하우스|평창힐스|평창7교|평창문화로|서울숲(?!푸)|갤러리아포레|트리마제|아크로서울|디타워서울|언더스탠드|성수|성동구민|국민은행서울숲|뚝|무지개터널|응봉교교차로|강변북로|SK주유소|크래스빌|형우럭스빌|종로써밋39|강동역앞|강동팰리스|힐탑프라자|경복궁|광화문광장블록)/.test(entry.place.model)) { // 옥수역·반얀트리·하얏트는 층마다 높이가 이미 맞춰져 있다
           conformModelToSlopedShapes(model, entry.group.position.y + model.position.y, entry.groundY);
         }
         if (entry.place.id === 201) {
@@ -17081,6 +17086,7 @@ function triggerJump() {
     jumpLaunchDirZ = 0;
     jumpLaunchSpeed = 0;
   }
+  jumpVelY = jumpVelForWall(character.position.x, character.position.z, character.position.y, jumpLaunchDirX, jumpLaunchDirZ);
   const jumpAct = actions["Regular_Jump"];
   if (currentAction && currentAction !== jumpAct) currentAction.fadeOut(0.1);
   jumpAct.reset().setLoop(THREE.LoopOnce, 1);
@@ -17310,12 +17316,38 @@ const FORTRESS_COLLIDE_R = 0.78 * WORLD_SCALE; // 한양도성 성곽 체성 반
 const FENCE_COLLIDERS = FENCES.filter((f) => f.a && f.b).map((f) => {
   const T = FENCE_TYPES[f.type];
   const fortress = !!T?.isFortress;
+  const hanyang = T?.fortressStyle === "hanyang"; // 한양도성 성곽은 점프로 넘을 수 있다(경복궁 궁장은 못 넘는다)
   return {
     x1: f.a[0] * WORLD_SCALE, z1: f.a[1] * WORLD_SCALE, x2: f.b[0] * WORLD_SCALE, z2: f.b[1] * WORLD_SCALE,
     r: T?.collideR ? T.collideR * WORLD_SCALE : (fortress ? FORTRESS_COLLIDE_R : FENCE_COLLIDE_R),
-    fortress,
+    fortress: fortress && !hanyang,
+    ...(hanyang ? { hanyang, inner: f.innerSide === -1 ? -1 : 1 } : {}),
   };
 });
+// 한양도성 성곽 꼭대기(옥개석 윗면) 높이(월드). buildFences의 성곽 빌더와 같은 셈이라 그쪽 높이를 바꾸면 여기도 맞춘다
+function hanyangWallTopAt(f, x, z) {
+  const W = WORLD_SCALE, dx = f.x2 - f.x1, dz = f.z2 - f.z1, L = Math.hypot(dx, dz) || 1, ux = dx / L, uz = dz / L;
+  const t = Math.max(0, Math.min(L, (x - f.x1) * ux + (z - f.z1) * uz)), px = f.x1 + ux * t, pz = f.z1 + uz * t;
+  const ix = -uz * f.inner, iz = ux * f.inner;
+  const trail = Math.max(wallGroundY(px, pz), wallGroundY(px + ix * 2.2 * W, pz + iz * 2.2 * W));
+  const crest = Math.max(trail + 0.55 * W, wallGroundY(px - ix * 1.4 * W, pz - iz * 1.4 * W) + 2.2 * W);
+  return crest + 1.5 * W;
+}
+// 성곽 바로 앞에서 뛰면 그 자리 성곽을 넘을 만큼 높이 뛴다(비탈 아래쪽에서는 성벽이 보통 점프보다 높다). 성곽 앞이 아니면 보통 점프
+const WALL_VAULT_REACH = 4.5 * WORLD_SCALE, WALL_VAULT_MAX = 16 * WORLD_SCALE;
+function jumpVelForWall(x, z, y, dirX, dirZ) {
+  let best = WALL_VAULT_REACH, near = null;
+  for (const f of FENCE_COLLIDERS) {
+    if (!f.hanyang) continue;
+    const dx = f.x2 - f.x1, dz = f.z2 - f.z1, t = Math.max(0, Math.min(1, ((x - f.x1) * dx + (z - f.z1) * dz) / (dx * dx + dz * dz || 1)));
+    const wx = f.x1 + dx * t - x, wz = f.z1 + dz * t - z, d = Math.hypot(wx, wz);
+    if (d >= best || ((dirX || dirZ) && d > f.r && wx * dirX + wz * dirZ < 0.2 * d)) continue; // 성곽을 등지고 뛰면 보통 점프
+    best = d; near = f;
+  }
+  if (!near) return JUMP_VEL;
+  const rise = Math.min(WALL_VAULT_MAX, hanyangWallTopAt(near, x, z) - y + 0.7 * WORLD_SCALE);
+  return Math.max(JUMP_VEL, Math.sqrt(2 * JUMP_GRAVITY * Math.max(0, rise)));
+}
 // 섬진강민물장어(377)는 유리 안쪽이 실제로 비어 있다 — 화단 나무를 딛고 창을 지나 들어가지 않게 창 안쪽과 현관 둘레에 선을 긋는다(tools/make_seomjingang)
 for (const [x1, z1, x2, z2] of [[-7063.07,-9275.71,-7073.47,-9259.87],[-7073.47,-9259.87,-7072.11,-9258.97],[-7072.11,-9258.97,-7073.67,-9256.59],[-7073.67,-9256.59,-7075.04,-9257.49],[-7075.04,-9257.49,-7080.2,-9249.64]]) FENCE_COLLIDERS.push({ x1: x1 * WORLD_SCALE, z1: z1 * WORLD_SCALE, x2: x2 * WORLD_SCALE, z2: z2 * WORLD_SCALE, r: FENCE_COLLIDE_R, fortress: false });
 // 높이가 적힌 난간(모노레일 계단)은 발이 그 바닥 언저리에 있을 때만 막는다
@@ -17344,12 +17376,14 @@ function railWalkCap(x, z, refY) {
   }
   return cap;
 }
+// 성곽 위에 올라서 있으면 그 성곽에는 걸리지 않는다
+const onHanyangWall = (f, x, z) => !!f.hanyang && !!character && character.position.y > hanyangWallTopAt(f, x, z) - 0.9 * WORLD_SCALE;
 function blockedByFence(x, z, onlyFortress = false, curX = null, curZ = null) {
   for (const f of FENCE_COLLIDERS) {
     if ((onlyFortress && !f.fortress) || fenceOffLevel(f)) continue;
     const d = distToSegment(x, z, f.x1, f.z1, f.x2, f.z2);
-    // 높이가 적힌 난간은 다가갈 때만 막는다(점프로 바짝 내려앉아도 떨어져 나올 수 있게)
-    if (d < f.r && !(f.y1 !== undefined && curX !== null && d >= distToSegment(curX, curZ, f.x1, f.z1, f.x2, f.z2))) return true;
+    // 높이가 적힌 난간과 성곽은 다가갈 때만 막는다(점프로 바짝 내려앉아도 떨어져 나올 수 있게)
+    if (d < f.r && !((f.y1 !== undefined || f.hanyang) && curX !== null && d >= distToSegment(curX, curZ, f.x1, f.z1, f.x2, f.z2)) && !onHanyangWall(f, x, z)) return true;
   }
   return false;
 }
@@ -17370,7 +17404,7 @@ function fenceHitMoving(curX, curZ, x, z, onlyFortress = false) {
   if (curX === x && curZ === z) return false;
   for (const f of FENCE_COLLIDERS) {
     if ((onlyFortress && !f.fortress) || fenceOffLevel(f)) continue;
-    if (segmentsCross(curX, curZ, x, z, f.x1, f.z1, f.x2, f.z2)) return true;
+    if (segmentsCross(curX, curZ, x, z, f.x1, f.z1, f.x2, f.z2) && !onHanyangWall(f, x, z)) return true;
   }
   return false;
 }
@@ -17920,7 +17954,7 @@ function updateMovement(dt) {
     }
     // 기차 지붕에 올라타 있는 동안엔 다리 난간·선로 울타리·건널목 차단기·건물 벽·차량 등 다른 물체에 걸리지 않는다
     if (!onTrainRoof) {
-      // 일반 울타리는 점프로 넘을 수 있지만, 한양도성 성곽은 점프 중에도 가로막는다.
+      // 일반 울타리와 한양도성 성곽은 점프로 넘을 수 있지만, 경복궁 성곽(궁장)은 점프 중에도 가로막는다.
       // 도착 지점뿐 아니라 이번 프레임에 지나간 선분까지 본다(안 그러면 뛸 때 그냥 통과했다).
       if (FENCE_COLLIDERS.length) {
         const fh = (x, z) => fenceHitMoving(curX, curZ, x, z, jumping);
@@ -19848,7 +19882,7 @@ function polyDirSmoothAt(pts, cum, s) {
 
 // 단지 안 차 길(town_lanes.js) — 입구에서 끝나는 길은 입구 토막(townGate)을 타고 바깥 큰길 마디까지 잇는다
 const TOWN_SPEED_FACTOR = 0.5;
-const QUIET_TOWNS = new Set(["eungbong", "shilla", "theater", "pyeongchang", "gangdong", "museum", "hyochang"]); // 막다른 길·주차장이라 차가 몰리지 않게 덜 들여보내는 곳
+const QUIET_TOWNS = new Set(["eungbong", "shilla", "theater", "pyeongchang", "gangdong", "museum", "hyochang", "namsan_park"]); // 막다른 길·주차장이라 차가 몰리지 않게 덜 들여보내는 곳
 function townRoadSegs() {
   if (!TOWN_BOXES.length) return [];
   const gates = ROAD_SEGMENTS.filter((s) => s.townGate);
