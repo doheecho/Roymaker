@@ -9343,7 +9343,7 @@
   }
   function loadAutoRivers() {
     if (!autoRiversPromise) {
-      autoRiversPromise = import("./river_data.js?v=20270424a").then((mod) => {
+      autoRiversPromise = import("./river_data.js?v=20270424b").then((mod) => {
         const list = Array.isArray(mod.RIVERS) ? mod.RIVERS : [];
         autoRiverCount = list.length;
         return list;

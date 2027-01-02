@@ -10,10 +10,10 @@ import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
-import { TOWN_LANES } from "./town_lanes.js?v=20270424a"; // 아파트 단지·호텔·공원·남산 안 차 길
-import * as MAP_DATA from "./map_data.js?v=20270424a";
-import { RIVERS, RIVER_BANK_ABOVE, RIVER_BED_BELOW } from "./river_data.js?v=20270424a";
-import { CG_PIECES, CG_PATHS } from "./cheonggye_data.js?v=20270424a"; // 청계천 산책로·축대 위 보도·화단·길가 땅
+import { TOWN_LANES } from "./town_lanes.js?v=20270424b"; // 아파트 단지·호텔·공원·남산 안 차 길
+import * as MAP_DATA from "./map_data.js?v=20270424b";
+import { RIVERS, RIVER_BANK_ABOVE, RIVER_BED_BELOW } from "./river_data.js?v=20270424b";
+import { CG_PIECES, CG_PATHS } from "./cheonggye_data.js?v=20270424b"; // 청계천 산책로·축대 위 보도·화단·길가 땅
 import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D, isElevatedRoad, roadOneway, hasBusway, BIG_ROAD_WIDTH, sideWalkAt, roadHalfAt, roadSidewalkAt, laneOffsetAt, laneLineAlive, taperRanges } from "./road_markings.js?v=20270421a";
 import { applyAsphaltShader, roadStations, goreQuads, insetPolygon, hatchQuads } from "./road_details.js?v=20270419a"; // 아스팔트 질감·갈림목·교통섬
 import * as BORES from "./road_tunnels.js?v=20270417a"; // ⛰ 산을 뚫는 터널(금호·남산1~3호)
@@ -24,7 +24,7 @@ import { BG_HOUSES, BG_HOUSE_TINTS } from "./bg_houses_data.js?v=20261207a";
 import { buildBgHouses, bakeGlbGeometry } from "./bg_houses.js?v=20261212b";
 import { createCityFill } from "./city_fill.js?v=20270420a";
 import { buildRiverside } from "./riverside.js?v=20270416a"; // 중랑천·한강 둔치 공원
-import * as RIVERSIDE from "./riverside_data.js?v=20270424a";
+import * as RIVERSIDE from "./riverside_data.js?v=20270424b";
 import { PALACE_GARDEN } from "./palace_garden.js?v=20270420a"; // 경복궁 경내 나무·관목 자리
 import { createWalkCollision } from "./walk_collision.js?v=20270105b";
 import { createGlbSurface } from "./glb_surface.js?v=20270105b";
@@ -32,10 +32,10 @@ import { buildAptComplexes, getLowAptKit } from "./apt_complexes.js?v=20270119a"
 import * as RAIL from "./railway.js?v=20270418a";
 import { createTrainSystem, TRAIN_MODEL_SCALE, metroBeyond } from "./trains.js?v=20270418a";
 import { buildMetroStation, buildMetroViaduct, metroConcrete, metroTunnelDepth, metroPortalSign, setMetroStationNight } from "./metro_station.js?v=20270317a";
-import { createMonorail } from "./monorail3d.js?v=20270424a"; // 🚝 대현산배수지공원 모노레일
+import { createMonorail } from "./monorail3d.js?v=20270424b"; // 🚝 대현산배수지공원 모노레일
 import { createRailCrossingSystem } from "./rail_crossings.js?v=20270422b";
 import { placeWalks } from "./glb_walks.js?v=20270415a";
-import { TOWN_HOLES, TOWN_BOXES, HANJIN_EDGE, hanjinWeight, hanjinGroundY, hanjinOuterY, hanjinInside, hanjinOutline, townEdgeHit, townFloorY, underHill, geumbukRegion, SHIFT_TILES, townParts } from "./hanjin_ground.js?v=20270424a"; // 행당한진타운·행당대림아파트 둘레 땅 높이
+import { TOWN_HOLES, TOWN_BOXES, HANJIN_EDGE, hanjinWeight, hanjinGroundY, hanjinOuterY, hanjinInside, hanjinOutline, townEdgeHit, townFloorY, underHill, geumbukRegion, SHIFT_TILES, townParts } from "./hanjin_ground.js?v=20270424b"; // 행당한진타운·행당대림아파트 둘레 땅 높이
 
 let bgHouseSystem = null;
 let cityFill = null; // 캐릭터 주변을 실제 성동구처럼 자동으로 채우는 시스템(city_fill.js)
