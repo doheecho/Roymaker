@@ -7,6 +7,8 @@
 // 길 건너 행당대림아파트(place_행당대림아파트.glb)도 여기서 함께 다룬다. 그쪽은 둘레 높이를 게임 지형에 맞춰 만들었으므로
 // 바깥 땅은 그대로 두고 단지 안쪽 땅만 GLB 바닥 밑으로 내린다(daelim_ground_data.js). 극동미라주(kukdong_ground_data.js)·N서울타워(namsan_ground_data.js)도 같은 방식이다 —
 // 같은 방식의 단지를 더 넣으려면 아래 INNER_DATA에 자료만 추가하면 된다.
+// 둘레 높이(O·W)까지 정하는 단지는 네모를 TOWN_BOXES에도 꼭 넣는다 — 거기 없는 자리는 단지가 없는 곳으로 보고 바로 넘긴다(noTown).
+// 그 자리가 단지 안인지 물을 때는 INNER를 직접 훑지 말고 innerAt(x, z)·outlineAt(x, z)를 쓴다(훨씬 빠르다).
 import { HANJIN_GROUND as D } from "./hanjin_ground_data.js?v=20270326a";
 import { DAELIM_GROUND } from "./daelim_ground_data.js?v=20261225g";
 import { KUKDONG_GROUND } from "./kukdong_ground_data.js?v=20261225g";
@@ -107,6 +109,30 @@ const INNER = (await Promise.all(INNER_DATA.map(async ([name, E]) => {
     return { name, box, inside: (x, z) => has(EM, x, z), outline: (x, z) => has(EF, x, z), low: (x, z) => at(EI, x, z), floor: (x, z) => at(EJ, x, z), edge: E.edge.map(([t, q]) => [gx + gk * t, gz + gk * q]), rings: (E.rings || []).map((r) => r.map(([t, q]) => [gx + gk * t, gz + gk * q])) };
   } catch (e) { console.warn(`[${name}] 단지 땅 데이터를 못 읽어 원래 지형을 쓴다`, e); return null; }
 }))).filter(Boolean);
+// 단지가 60곳이 넘어, 땅 높이를 한 번 물을 때마다 전부 훑으면 불러오기의 절반 가까이를 여기서 썼다(2027-01-02).
+// 64 raw 칸마다 걸친 단지만 적어 두고 그것만 본다. 같은 자리를 여러 함수가 이어서 물으니 마지막 답도 기억한다.
+const boxGrid = (items) => { // items: [[x0, z0, x1, z1], 값] → (x, z)에 걸친 값들(순서 그대로)
+  const C = 64, map = new Map(), none = [];
+  items.forEach(([b, v]) => {
+    for (let i = Math.floor((b[0] - 1) / C); i <= Math.floor((b[2] + 1) / C); i++) for (let j = Math.floor((b[1] - 1) / C); j <= Math.floor((b[3] + 1) / C); j++) {
+      const k = i * 65536 + j, l = map.get(k);
+      if (l) l.push(v); else map.set(k, [v]);
+    }
+  });
+  return (x, z) => map.get(Math.floor(x / C) * 65536 + Math.floor(z / C)) || none;
+};
+const innerNear = boxGrid(INNER.map((t) => [t.box, t]));
+const firstInner = (test) => {
+  let lx = NaN, lz = NaN, last;
+  return (x, z) => {
+    if (x === lx && z === lz) return last;
+    const l = innerNear(x, z);
+    lx = x; lz = z; last = undefined;
+    for (let i = 0; i < l.length; i++) if (l[i][test](x, z)) { last = l[i]; break; }
+    return last;
+  };
+};
+const innerAt = firstInner("inside"), outlineAt = firstInner("outline"); // 그 자리의 단지(없으면 undefined)
 
 // 남산 정상(place_N서울타워.glb): 90m 격자 지형에는 광장·케이블카 승강장 단차가 없어서, 둘레 바깥 산비탈까지 네모 안을 통째로 정한다
 // (네모 가장자리에서는 원래 지형과 같은 높이라 이음매가 없다). 단지 안쪽은 위 INNER와 같은 방식으로 내린다
@@ -134,7 +160,7 @@ const inShilla = (x, z) => {
 };
 const shillaY = (x, z) => bil(SLO, slcols, slrows, (x - slx) / slc, (z - slz) / slc);
 // 땅 메시를 나누는 영역 번호: 비탈은 높이 0.6m마다 다른 번호, 부지 안은 null(옹벽 안쪽 규칙을 따른다)
-const shillaRegion = (x, z) => (!inShilla(x, z) || INNER.some((t) => t.inside(x, z)) ? null : -9000 - Math.round((shillaY(x, z) + 60) / 0.6));
+const shillaRegion = (x, z) => (!inShilla(x, z) || innerAt(x, z) ? null : -9000 - Math.round((shillaY(x, z) + 60) / 0.6));
 
 // 금호센트럴자이 블록 둘레: 새 도로(무수막18길·금호로 남쪽·무수막길 동쪽) 폭 안은 길 높이, 멀어질수록 원래 지형(비중 XW)
 const [xix, xiz, xic, xicols, xirows] = XG.o;
@@ -143,7 +169,7 @@ try { if (INNER.some((t) => t.name === "금호센트럴자이")) [XO, XW] = awai
 const XI_BOX = XO ? [xix, xiz, xix + (xicols - 1) * xic, xiz + (xirows - 1) * xic] : null; // raw
 const xiW = (x, z) => (XI_BOX && x > XI_BOX[0] && x < XI_BOX[2] && z > XI_BOX[1] && z < XI_BOX[3] ? bil(XW, xicols, xirows, (x - xix) / xic, (z - xiz) / xic) : 0);
 const xiY = (x, z, base, w) => base + (bil(XO, xicols, xirows, (x - xix) / xic, (z - xiz) / xic) - base) * w;
-const xiRegion = (x, z) => (xiW(x, z) <= 0.02 || INNER.some((t) => t.inside(x, z)) ? null : -11000 - Math.round((bil(XO, xicols, xirows, (x - xix) / xic, (z - xiz) / xic) + 60) / 0.6));
+const xiRegion = (x, z) => (xiW(x, z) <= 0.02 || innerAt(x, z) ? null : -11000 - Math.round((bil(XO, xicols, xirows, (x - xix) / xic, (z - xiz) / xic) + 60) / 0.6));
 
 // 금호동 벽산아파트: 단지 안 도로·난계로 옆길·독서당로55길 폭 안은 길 높이, 멀어질수록 원래 지형(자이블록과 같은 방식)
 const [byx, byz, byc, bycols, byrows] = BY.o;
@@ -155,7 +181,7 @@ const byO = (x, z) => bil(BYO, bycols, byrows, (x - byx) / byc, (z - byz) / byc)
 const byY = (x, z, base, w) => base + (byO(x, z) - base) * w;
 // 벽산 둘레의 옅은 자리(비중 0~1)는 한진타운 둘레 땅 위에 얹는다
 const hjOuter = (x, z, base) => { if (!inBox(x, z)) return base; const u = (x - ox) / oc, v = (z - oz) / oc, w = bil(WT, ocols, orows, u, v); return w > 0 ? base + (bil(O, ocols, orows, u, v) - base) * w : base; };
-const byRegion = (x, z) => (byW(x, z) <= 0.02 || INNER.some((t) => t.inside(x, z)) ? null : -15000 - Math.round((byO(x, z) + 60) / 0.6));
+const byRegion = (x, z) => (byW(x, z) <= 0.02 || innerAt(x, z) ? null : -15000 - Math.round((byO(x, z) + 60) / 0.6));
 
 // 신금호파크자이: 둘레 길(매봉18길·금호산15가길·금호중앙교회 앞길) 폭 안은 길 높이, 멀어질수록 원래 지형(벽산과 같은 방식)
 const [xpx, xpz, xpc, xpcols, xprows] = XP.o;
@@ -165,7 +191,7 @@ const XP_BOX = XPO ? [xpx, xpz, xpx + (xpcols - 1) * xpc, xpz + (xprows - 1) * x
 const xpW = (x, z) => (XP_BOX && x > XP_BOX[0] && x < XP_BOX[2] && z > XP_BOX[1] && z < XP_BOX[3] ? bil(XPW, xpcols, xprows, (x - xpx) / xpc, (z - xpz) / xpc) : 0);
 const xpO = (x, z) => bil(XPO, xpcols, xprows, (x - xpx) / xpc, (z - xpz) / xpc);
 const xpY = (x, z, base, w) => base + (xpO(x, z) - base) * w;
-const xpRegion = (x, z) => (xpW(x, z) <= 0.02 || INNER.some((t) => t.inside(x, z)) ? null : -17000 - Math.round((xpO(x, z) + 60) / 0.6));
+const xpRegion = (x, z) => (xpW(x, z) <= 0.02 || innerAt(x, z) ? null : -17000 - Math.round((xpO(x, z) + 60) / 0.6));
 
 // 래미안금호하이리버: 둘레 길(무수막길·공원 남쪽 골목) 폭 안은 길 높이, 멀어질수록 원래 지형(파크자이와 같은 방식)
 const [hrx, hrz, hrc, hrcols, hrrows] = HR.o;
@@ -175,7 +201,7 @@ const HR_BOX = HRO ? [hrx, hrz, hrx + (hrcols - 1) * hrc, hrz + (hrrows - 1) * h
 const hrW = (x, z) => (HR_BOX && x > HR_BOX[0] && x < HR_BOX[2] && z > HR_BOX[1] && z < HR_BOX[3] ? bil(HRW, hrcols, hrrows, (x - hrx) / hrc, (z - hrz) / hrc) : 0);
 const hrO = (x, z) => bil(HRO, hrcols, hrrows, (x - hrx) / hrc, (z - hrz) / hrc);
 const hrY = (x, z, base, w) => base + (hrO(x, z) - base) * w;
-const hrRegion = (x, z) => (hrW(x, z) <= 0.02 || INNER.some((t) => t.inside(x, z)) ? null : -18000 - Math.round((hrO(x, z) + 60) / 0.6));
+const hrRegion = (x, z) => (hrW(x, z) <= 0.02 || innerAt(x, z) ? null : -18000 - Math.round((hrO(x, z) + 60) / 0.6));
 
 // 텐즈힐 1단지: 단지 안 길(서쪽길·가운뎃길·정문길·동쪽길) 폭 안은 길 높이, 멀어질수록 원래 지형(파크자이와 같은 방식)
 const [tsx, tsz, tsc, tscols, tsrows] = TS.o;
@@ -215,12 +241,12 @@ const SD_BOX = SDO ? [sdx, sdz, sdx + (sdcols - 1) * sdc, sdz + (sdrows - 1) * s
 const sdW = (x, z) => (SD_BOX && x > SD_BOX[0] && x < SD_BOX[2] && z > SD_BOX[1] && z < SD_BOX[3] ? bil(SDW, sdcols, sdrows, (x - sdx) / sdc, (z - sdz) / sdc) : 0);
 const sdO = (x, z) => bil(SDO, sdcols, sdrows, (x - sdx) / sdc, (z - sdz) / sdc);
 const sdY = (x, z, base, w) => { const tw = tsW(x, z), nw = pnW(x, z), b0 = nw > 0 ? pnY(x, z, hjOuter(x, z, base), nw) : hjOuter(x, z, base), b = tw > 0 ? tsY(x, z, b0, tw) : b0; return b + (sdO(x, z) - b) * w; };
-const sdRegion = (x, z) => (sdW(x, z) <= 0.02 || INNER.some((t) => t.inside(x, z)) ? null : -22000 - Math.round((sdO(x, z) + 60) / 0.6));
+const sdRegion = (x, z) => (sdW(x, z) <= 0.02 || innerAt(x, z) ? null : -22000 - Math.round((sdO(x, z) + 60) / 0.6));
 const ts0W = (x, z) => Math.max(ts1W(x, z), ts2W(x, z), hvW(x, z));
 const tsW = (x, z) => Math.max(ts0W(x, z), ctW(x, z), ceW(x, z));
 const tsO = (x, z) => (ceW(x, z) > Math.max(ts0W(x, z), ctW(x, z)) ? bil(CEO, cecols, cerows, (x - cex) / cec, (z - cez) / cec) : ctW(x, z) > ts0W(x, z) ? bil(CTO, ctcols, ctrows, (x - ctx) / ctc, (z - ctz) / ctc) : hvW(x, z) > 0 ? bil(HVO, hvcols, hvrows, (x - hvx) / hvc, (z - hvz) / hvc) : ts2W(x, z) > ts1W(x, z) ? bil(TS2O, ts2cols, ts2rows, (x - ts2x) / ts2c, (z - ts2z) / ts2c) : bil(TSO, tscols, tsrows, (x - tsx) / tsc, (z - tsz) / tsc));
 const tsY = (x, z, base, w) => base + (tsO(x, z) - base) * w;
-const tsRegion = (x, z) => (tsW(x, z) <= 0.02 || INNER.some((t) => t.inside(x, z)) ? null : -19000 - Math.round((tsO(x, z) + 60) / 0.6));
+const tsRegion = (x, z) => (tsW(x, z) <= 0.02 || innerAt(x, z) ? null : -19000 - Math.round((tsO(x, z) + 60) / 0.6));
 
 // 왕십리풍림아이원: 둘레 길(무학봉길·무학봉7길·난계로4길) 폭 안은 길 높이, 멀어질수록 원래 지형(파크자이와 같은 방식). 한진타운 둘레 땅과 겹치는 자리는 그 위에 얹는다
 const [pnx, pnz, pnc, pncols, pnrows] = PN.o;
@@ -230,7 +256,7 @@ const PN_BOX = PNO ? [pnx, pnz, pnx + (pncols - 1) * pnc, pnz + (pnrows - 1) * p
 const pnW = (x, z) => (PN_BOX && x > PN_BOX[0] && x < PN_BOX[2] && z > PN_BOX[1] && z < PN_BOX[3] ? bil(PNW, pncols, pnrows, (x - pnx) / pnc, (z - pnz) / pnc) : 0);
 const pnO = (x, z) => bil(PNO, pncols, pnrows, (x - pnx) / pnc, (z - pnz) / pnc);
 const pnY = (x, z, base, w) => base + (pnO(x, z) - base) * w;
-const pnRegion = (x, z) => (pnW(x, z) <= 0.02 || INNER.some((t) => t.inside(x, z)) ? null : -20000 - Math.round((pnO(x, z) + 60) / 0.6));
+const pnRegion = (x, z) => (pnW(x, z) <= 0.02 || innerAt(x, z) ? null : -20000 - Math.round((pnO(x, z) + 60) / 0.6));
 
 // 왕십리자이: 둘레 길과 앞으로 지을 단지 터의 높이. 다른 단지 땅 위에 마지막으로 얹는다(다른 단지 부지 안에서는 비중 0)
 const [wxx, wxz, wxc, wxcols, wxrows] = WX.o;
@@ -240,7 +266,7 @@ const WX_BOX = WXO ? [wxx, wxz, wxx + (wxcols - 1) * wxc, wxz + (wxrows - 1) * w
 const wxW = (x, z) => (WX_BOX && x > WX_BOX[0] && x < WX_BOX[2] && z > WX_BOX[1] && z < WX_BOX[3] && !innerAt(x, z) ? bil(WXW, wxcols, wxrows, (x - wxx) / wxc, (z - wxz) / wxc) : 0);
 const wxO = (x, z) => bil(WXO, wxcols, wxrows, (x - wxx) / wxc, (z - wxz) / wxc);
 const wxY = (x, z, y, w) => y + (wxO(x, z) - y) * w;
-const wxRegion = (x, z) => (wxW(x, z) <= 0.02 || INNER.some((t) => t.inside(x, z)) ? null : -21000 - Math.round((wxO(x, z) + 60) / 0.6));
+const wxRegion = (x, z) => (wxW(x, z) <= 0.02 || innerAt(x, z) ? null : -21000 - Math.round((wxO(x, z) + 60) / 0.6));
 
 // 금호파크힐스 남단: 좁힌 금호로와 117동 옆 골목 둘레 높이. 왕십리자이처럼 다른 땅 위에 마지막으로 얹는다(다른 단지 부지 안에서는 비중 0)
 const [ndx, ndz, ndc, ndcols, ndrows] = ND.o;
@@ -250,7 +276,7 @@ const ND_BOX = NDO ? [ndx, ndz, ndx + (ndcols - 1) * ndc, ndz + (ndrows - 1) * n
 const ndW = (x, z) => (ND_BOX && x > ND_BOX[0] && x < ND_BOX[2] && z > ND_BOX[1] && z < ND_BOX[3] && !innerAt(x, z) ? bil(NDW, ndcols, ndrows, (x - ndx) / ndc, (z - ndz) / ndc) : 0);
 const ndO = (x, z) => bil(NDO, ndcols, ndrows, (x - ndx) / ndc, (z - ndz) / ndc);
 const ndY = (x, z, y, w) => y + (ndO(x, z) - y) * w;
-const ndRegion = (x, z) => (ndW(x, z) <= 0.02 || INNER.some((t) => t.inside(x, z)) ? null : -23000 - Math.round((ndO(x, z) + 60) / 0.6));
+const ndRegion = (x, z) => (ndW(x, z) <= 0.02 || innerAt(x, z) ? null : -23000 - Math.round((ndO(x, z) + 60) / 0.6));
 // 힐스테이트 서울숲리버 둘레: 금호로·독서당로·금호로 서쪽 비스듬한 길·금호로3가길 높이. 금파힐 남단과 같은 방식
 const [hsx, hsz, hsc, hscols, hsrows] = HS.o;
 let HSO = null, HSW = null;
@@ -259,7 +285,7 @@ const HS_BOX = HSO ? [hsx, hsz, hsx + (hscols - 1) * hsc, hsz + (hsrows - 1) * h
 const hsW = (x, z) => (HS_BOX && x > HS_BOX[0] && x < HS_BOX[2] && z > HS_BOX[1] && z < HS_BOX[3] && !innerAt(x, z) ? bil(HSW, hscols, hsrows, (x - hsx) / hsc, (z - hsz) / hsc) : 0);
 const hsO = (x, z) => bil(HSO, hscols, hsrows, (x - hsx) / hsc, (z - hsz) / hsc);
 const hsY = (x, z, y, w) => y + (hsO(x, z) - y) * w;
-const hsRegion = (x, z) => (hsW(x, z) <= 0.02 || INNER.some((t) => t.inside(x, z)) ? null : -31000 - Math.round((hsO(x, z) + 60) / 0.6));
+const hsRegion = (x, z) => (hsW(x, z) <= 0.02 || innerAt(x, z) ? null : -31000 - Math.round((hsO(x, z) + 60) / 0.6));
 
 // 베네치아메가몰: 마장로9길·롯데캐슬 윗길·난계로21길·23길 둘레 높이
 const [vzx, vzz, vzc, vzcols, vzrows] = VZ.o;
@@ -270,7 +296,7 @@ const vzIn = (x, z) => VZ_BOX && x > VZ_BOX[0] && x < VZ_BOX[2] && z > VZ_BOX[1]
 const vzW = (x, z) => (vzIn(x, z) && !innerAt(x, z) ? bil(VZW, vzcols, vzrows, (x - vzx) / vzc, (z - vzz) / vzc) : 0);
 const vzO = (x, z) => bil(VZO, vzcols, vzrows, (x - vzx) / vzc, (z - vzz) / vzc);
 const vzY = (x, z, y, w) => y + (vzO(x, z) - y) * w;
-const vzRegion = (x, z) => (vzW(x, z) <= 0.02 || INNER.some((t) => t.inside(x, z)) ? null : -31000 - Math.round((vzO(x, z) + 60) / 0.6));
+const vzRegion = (x, z) => (vzW(x, z) <= 0.02 || innerAt(x, z) ? null : -31000 - Math.round((vzO(x, z) + 60) / 0.6));
 
 // 옥수역 동쪽 블록: 독서당로40·42길, 옥수현대·풍림 단지 길 둘레 높이
 const [oex, oez, oec, oecols, oerows] = OE.o;
@@ -282,7 +308,7 @@ const oeW = (x, z) => (oeIn(x, z) && !innerAt(x, z) ? bil(OEW, oecols, oerows, (
 const oeWo = (x, z) => (oeIn(x, z) ? bil(OEW, oecols, oerows, (x - oex) / oec, (z - oez) / oec) : 0); // 부지 안도 새 높이로 답한다
 const oeO = (x, z) => bil(OEO, oecols, oerows, (x - oex) / oec, (z - oez) / oec);
 const oeY = (x, z, y, w) => y + (oeO(x, z) - y) * w;
-const oeRegion = (x, z) => (oeW(x, z) <= 0.02 || INNER.some((t) => t.inside(x, z)) ? null : -43000 - Math.round((oeO(x, z) + 60) / 0.6));
+const oeRegion = (x, z) => (oeW(x, z) <= 0.02 || innerAt(x, z) ? null : -43000 - Math.round((oeO(x, z) + 60) / 0.6));
 
 // 서울숲푸르지오·달맞이근린공원: 금호로 남쪽·금호로1·3길·단지 길·산책로 둘레 높이. 금호삼성래미안 둘레 땅 위에 얹는다(다른 단지 부지 안에서는 비중 0)
 const [sfx, sfz, sfc, sfcols, sfrows] = SF.o;
@@ -293,7 +319,7 @@ const sfIn = (x, z) => SF_BOX && x > SF_BOX[0] && x < SF_BOX[2] && z > SF_BOX[1]
 const sfW = (x, z) => (sfIn(x, z) && !innerAt(x, z) ? bil(SFW, sfcols, sfrows, (x - sfx) / sfc, (z - sfz) / sfc) : 0);
 const sfO = (x, z) => bil(SFO, sfcols, sfrows, (x - sfx) / sfc, (z - sfz) / sfc);
 const sfY = (x, z, y, w) => { const q = srW(x, z); if (q > 0) y = srY(x, z, y, q); return y + (sfO(x, z) - y) * w; };
-const sfRegion = (x, z) => (sfW(x, z) <= 0.02 || INNER.some((t) => t.inside(x, z)) ? null : -30000 - Math.round((sfO(x, z) + 60) / 0.6));
+const sfRegion = (x, z) => (sfW(x, z) <= 0.02 || innerAt(x, z) ? null : -30000 - Math.round((sfO(x, z) + 60) / 0.6));
 
 // 응봉동: 실제 자리로 옮긴 독서당로 동쪽 절반·62길·고산자로 옆길 둘레 높이. 다른 단지 둘레 땅 위에 맨 나중에 얹는다(단지 부지 안에서는 비중 0)
 const [ebx, ebz, ebc, ebcols, ebrows] = EB.o;
@@ -304,7 +330,7 @@ const ebIn = (x, z) => EB_BOX && x > EB_BOX[0] && x < EB_BOX[2] && z > EB_BOX[1]
 const ebW = (x, z) => (ebIn(x, z) && !innerAt(x, z) ? bil(EBW, ebcols, ebrows, (x - ebx) / ebc, (z - ebz) / ebc) : 0);
 const ebO = (x, z) => bil(EBO, ebcols, ebrows, (x - ebx) / ebc, (z - ebz) / ebc);
 const ebY = (x, z, y, w) => y + (ebO(x, z) - y) * w;
-const ebRegion = (x, z) => (ebW(x, z) <= 0.02 || INNER.some((t) => t.inside(x, z)) ? null : -41000 - Math.round((ebO(x, z) + 60) / 0.6));
+const ebRegion = (x, z) => (ebW(x, z) <= 0.02 || innerAt(x, z) ? null : -41000 - Math.round((ebO(x, z) + 60) / 0.6));
 
 // 금호삼성래미안: 옮긴 금호로·독서당로와 51길 둘레 높이. 벽산·하이리버 둘레 땅 위에 얹는다(다른 단지 부지 안에서는 비중 0)
 const [srx, srz, src, srcols, srrows] = SR.o;
@@ -315,7 +341,7 @@ const srIn = (x, z) => SR_BOX && x > SR_BOX[0] && x < SR_BOX[2] && z > SR_BOX[1]
 const srW = (x, z) => (srIn(x, z) && !innerAt(x, z) ? bil(SRW, srcols, srrows, (x - srx) / src, (z - srz) / src) : 0);
 const srO = (x, z) => bil(SRO, srcols, srrows, (x - srx) / src, (z - srz) / src);
 const srY = (x, z, y, w) => y + (srO(x, z) - y) * w;
-const srRegion = (x, z) => (srW(x, z) <= 0.02 || INNER.some((t) => t.inside(x, z)) ? null : -29000 - Math.round((srO(x, z) + 60) / 0.6));
+const srRegion = (x, z) => (srW(x, z) <= 0.02 || innerAt(x, z) ? null : -29000 - Math.round((srO(x, z) + 60) / 0.6));
 
 // 응봉네단지: 독서당로·59길·63길 둘레 높이. 다른 단지 둘레 땅 위에 마지막으로 얹는다(단지 부지 안에서는 비중 0)
 const [e4x, e4z, e4c, e4cols, e4rows] = E4.o;
@@ -324,7 +350,7 @@ try { if (INNER.some((t) => t.name === "응봉네단지")) [E4O, E4G] = await Pr
 const E4_BOX = E4O ? [e4x, e4z, e4x + (e4cols - 1) * e4c, e4z + (e4rows - 1) * e4c] : null; // raw
 const e4W = (x, z) => (E4_BOX && x > E4_BOX[0] && x < E4_BOX[2] && z > E4_BOX[1] && z < E4_BOX[3] && !innerAt(x, z) ? bil(E4G, e4cols, e4rows, (x - e4x) / e4c, (z - e4z) / e4c) : 0);
 const e4O = (x, z) => bil(E4O, e4cols, e4rows, (x - e4x) / e4c, (z - e4z) / e4c);
-const e4Region = (x, z) => (e4W(x, z) <= 0.02 || INNER.some((t) => t.inside(x, z)) ? null : -38000 - Math.round((e4O(x, z) + 60) / 0.6));
+const e4Region = (x, z) => (e4W(x, z) <= 0.02 || innerAt(x, z) ? null : -38000 - Math.round((e4O(x, z) + 60) / 0.6));
 
 // 성동고 일대: 새 골목길과 옮긴 퇴계로 둘레 높이. 하이베르 둘레 땅 위에 얹는다(다른 단지 부지 안에서는 비중 0)
 const [sgx, sgz, sgc, sgcols, sgrows] = SG.o;
@@ -335,7 +361,7 @@ const sgIn = (x, z) => SG_BOX && x > SG_BOX[0] && x < SG_BOX[2] && z > SG_BOX[1]
 const sgW = (x, z) => (sgIn(x, z) && !innerAt(x, z) ? bil(SGW, sgcols, sgrows, (x - sgx) / sgc, (z - sgz) / sgc) : 0);
 const sgO = (x, z) => bil(SGO, sgcols, sgrows, (x - sgx) / sgc, (z - sgz) / sgc);
 const sgY = (x, z, y, w) => y + (sgO(x, z) - y) * w;
-const sgRegion = (x, z) => (sgW(x, z) <= 0.02 || INNER.some((t) => t.inside(x, z)) ? null : -28000 - Math.round((sgO(x, z) + 60) / 0.6));
+const sgRegion = (x, z) => (sgW(x, z) <= 0.02 || innerAt(x, z) ? null : -28000 - Math.round((sgO(x, z) + 60) / 0.6));
 
 // 청구이편한세상: 청구로 서쪽·청구로4길·다산로32·34·36길 북서쪽 둘레 높이. 신당푸르지오 둘레 땅 위에 얹는다(다른 단지 부지 안에서는 비중 0)
 const [epx, epz, epc, epcols, eprows] = EP.o;
@@ -346,7 +372,7 @@ const epIn = (x, z) => EP_BOX && x > EP_BOX[0] && x < EP_BOX[2] && z > EP_BOX[1]
 const epW = (x, z) => (epIn(x, z) && !innerAt(x, z) ? bil(EPW, epcols, eprows, (x - epx) / epc, (z - epz) / epc) : 0);
 const epO = (x, z) => bil(EPO, epcols, eprows, (x - epx) / epc, (z - epz) / epc);
 const epY = (x, z, y, w) => { const pu = puW(x, z); if (pu > 0) y = puY(x, z, y, pu); return y + (epO(x, z) - y) * w; };
-const epRegion = (x, z) => (epW(x, z) <= 0.02 || INNER.some((t) => t.inside(x, z)) ? null : -26000 - Math.round((epO(x, z) + 60) / 0.6));
+const epRegion = (x, z) => (epW(x, z) <= 0.02 || innerAt(x, z) ? null : -26000 - Math.round((epO(x, z) + 60) / 0.6));
 
 // 종합시장: 둘레 길 높이. 수치표고(90m)의 낙산 자락이 종로까지 번져 흥인지문 교차로가 7m 솟아 있던 것을 편다
 const [jhx, jhz, jhc, jhcols, jhrows] = JH.o;
@@ -357,7 +383,7 @@ const jhIn = (x, z) => JH_BOX && x > JH_BOX[0] && x < JH_BOX[2] && z > JH_BOX[1]
 const jhW = (x, z) => (jhIn(x, z) && !innerAt(x, z) ? bil(JHW, jhcols, jhrows, (x - jhx) / jhc, (z - jhz) / jhc) : 0);
 const jhO = (x, z) => bil(JHO, jhcols, jhrows, (x - jhx) / jhc, (z - jhz) / jhc);
 const jhY = (x, z, y, w) => y + (jhO(x, z) - y) * w;
-const jhRegion = (x, z) => (jhW(x, z) <= 0.02 || INNER.some((t) => t.inside(x, z)) ? null : -27000 - Math.round((jhO(x, z) + 60) / 0.6));
+const jhRegion = (x, z) => (jhW(x, z) <= 0.02 || innerAt(x, z) ? null : -27000 - Math.round((jhO(x, z) + 60) / 0.6));
 
 // 남산공원: 소월로(힐튼호텔 앞~후암초 옆)·소파로·소월로3길(굴 포함) 둘레 높이
 const [npx, npz, npc, npcols, nprows] = NP.o;
@@ -375,7 +401,7 @@ const npO = (x, z) => {
   return w > 1e-6 ? s / w : NPO[i];
 };
 const npY = (x, z, y, w) => y + (npO(x, z) - y) * w;
-const npRegion = (x, z) => (npW(x, z) <= 0.02 || INNER.some((t) => t.inside(x, z)) ? null : -38000 - Math.round((npO(x, z) + 60) / 0.6));
+const npRegion = (x, z) => (npW(x, z) <= 0.02 || innerAt(x, z) ? null : -38000 - Math.round((npO(x, z) + 60) / 0.6));
 
 // 한남더힐: 독서당로(옥수동 고개~한남대로20길 아래)·독서당로29길·한남대로20길·서문 앞길 둘레 높이
 const [thx, thz, thc, thcols, throws] = TH.o;
@@ -387,7 +413,7 @@ const thW = (x, z) => (thIn(x, z) && !innerAt(x, z) ? bil(THW, thcols, throws, (
 const thWo = (x, z) => (thIn(x, z) ? bil(THW, thcols, throws, (x - thx) / thc, (z - thz) / thc) : 0); // 부지 안도 새 높이로 답한다(입구 토막)
 const thO = (x, z) => bil(THO, thcols, throws, (x - thx) / thc, (z - thz) / thc);
 const thY = (x, z, y, w) => y + (thO(x, z) - y) * w;
-const thRegion = (x, z) => (thW(x, z) <= 0.02 || INNER.some((t) => t.inside(x, z)) ? null : -37000 - Math.round((thO(x, z) + 60) / 0.6));
+const thRegion = (x, z) => (thW(x, z) <= 0.02 || innerAt(x, z) ? null : -37000 - Math.round((thO(x, z) + 60) / 0.6));
 
 // 국립극장: 장충단로(신라호텔 남쪽~국립극장교차로)·극장 진입로·남산공원길 둘레 높이. 신라호텔·반얀트리 둘레 땅 위에 얹는다
 const [ntx, ntz, ntc, ntcols, ntrows] = NT.o;
@@ -398,7 +424,7 @@ const ntIn = (x, z) => NT_BOX && x > NT_BOX[0] && x < NT_BOX[2] && z > NT_BOX[1]
 const ntW = (x, z) => (ntIn(x, z) && !innerAt(x, z) ? bil(NTW, ntcols, ntrows, (x - ntx) / ntc, (z - ntz) / ntc) : 0);
 const ntO = (x, z) => bil(NTO, ntcols, ntrows, (x - ntx) / ntc, (z - ntz) / ntc);
 const ntY = (x, z, y, w) => y + (ntO(x, z) - y) * w;
-const ntRegion = (x, z) => (ntW(x, z) <= 0.02 || INNER.some((t) => t.inside(x, z)) ? null : -33000 - Math.round((ntO(x, z) + 60) / 0.6));
+const ntRegion = (x, z) => (ntW(x, z) <= 0.02 || innerAt(x, z) ? null : -33000 - Math.round((ntO(x, z) + 60) / 0.6));
 
 // 서울숲: 강변북로·성수대교 북단·뚝섬로·광나루로·왕십리로와 공원 둘레 높이. 범위를 벗어나면 원래 지형으로 돌아간다
 const [sux, suz, suc, sucols, surows] = SU.o;
@@ -410,7 +436,7 @@ const suWo = (x, z) => (suIn(x, z) ? bil(SUW, sucols, surows, (x - sux) / suc, (
 const suW = (x, z) => (suIn(x, z) && !innerAt(x, z) ? suWo(x, z) : 0);
 const suO = (x, z) => bil(SUO, sucols, surows, (x - sux) / suc, (z - suz) / suc);
 const suY = (x, z, y, w) => y + (suO(x, z) - y) * w;
-const suRegion = (x, z) => (suW(x, z) <= 0.02 || INNER.some((t) => t.inside(x, z)) ? null : -42000 - Math.round((suO(x, z) + 60) / 0.6));
+const suRegion = (x, z) => (suW(x, z) <= 0.02 || innerAt(x, z) ? null : -42000 - Math.round((suO(x, z) + 60) / 0.6));
 
 // 평창동: 새로 놓은 평창문화로와 둘레 비탈 높이. 멀어지면 원래 지형으로 돌아간다
 const [pcx, pcz, pcc, pccols, pcrows] = PC.o;
@@ -422,7 +448,7 @@ const pcW = (x, z) => (pcIn(x, z) && !innerAt(x, z) ? bil(PCW, pccols, pcrows, (
 const pcWo = (x, z) => (pcIn(x, z) ? bil(PCW, pccols, pcrows, (x - pcx) / pcc, (z - pcz) / pcc) : 0); // 부지 안도 새 높이로 답한다(입구 앞자락 경사 계산용)
 const pcO = (x, z) => bil(PCO, pccols, pcrows, (x - pcx) / pcc, (z - pcz) / pcc);
 const pcY = (x, z, y, w) => y + (pcO(x, z) - y) * w;
-const pcRegion = (x, z) => (pcW(x, z) <= 0.02 || INNER.some((t) => t.inside(x, z)) ? null : -36000 - Math.round((pcO(x, z) + 60) / 0.6));
+const pcRegion = (x, z) => (pcW(x, z) <= 0.02 || innerAt(x, z) ? null : -36000 - Math.round((pcO(x, z) + 60) / 0.6));
 
 // 신당KCC스위첸·하나유보라: 두 단지 사이 난계로10길 높이. 둘레의 다른 땅 위에 얹는다(단지 부지 안에서는 비중 0)
 const [khx, khz, khc, khcols, khrows] = KH.o;
@@ -433,7 +459,7 @@ const khIn = (x, z) => KH_BOX && x > KH_BOX[0] && x < KH_BOX[2] && z > KH_BOX[1]
 const khW = (x, z) => (khIn(x, z) && !innerAt(x, z) ? bil(KHW, khcols, khrows, (x - khx) / khc, (z - khz) / khc) : 0);
 const khO = (x, z) => bil(KHO, khcols, khrows, (x - khx) / khc, (z - khz) / khc);
 const khY = (x, z, y) => { const w = khW(x, z); return w > 0 ? y + (khO(x, z) - y) * w : y; };
-const khRegion = (x, z) => (khW(x, z) <= 0.02 || INNER.some((t) => t.inside(x, z)) ? null : -38000 - Math.round((khO(x, z) + 60) / 0.6));
+const khRegion = (x, z) => (khW(x, z) <= 0.02 || innerAt(x, z) ? null : -38000 - Math.round((khO(x, z) + 60) / 0.6));
 
 // 워커힐: 호텔 언덕·단지 길·아차산로 높이를 통째로 정한다(건물은 터 위에 하나씩 놓여서 부지 안쪽 자료가 없다). 멀어지면 원래 지형으로 돌아간다
 const [wkx, wkz, wkc, wkcols, wkrows] = WK.o;
@@ -455,7 +481,7 @@ const gnW = (x, z) => (gnIn(x, z) && !innerAt(x, z) ? bil(GNW, gncols, gnrows, (
 const gnWo = (x, z) => (gnIn(x, z) ? bil(GNW, gncols, gnrows, (x - gnx) / gnc, (z - gnz) / gnc) : 0); // 부지 안도 길 높이로 답한다(입구 앞자락 경사 계산용)
 const gnO = (x, z) => bil(GNO, gncols, gnrows, (x - gnx) / gnc, (z - gnz) / gnc);
 const gnY = (x, z, y, w) => y + (gnO(x, z) - y) * w;
-const gnRegion = (x, z) => (gnW(x, z) <= 0.02 || INNER.some((t) => t.inside(x, z)) ? null : -37000 - Math.round((gnO(x, z) + 60) / 0.6));
+const gnRegion = (x, z) => (gnW(x, z) <= 0.02 || innerAt(x, z) ? null : -37000 - Math.round((gnO(x, z) + 60) / 0.6));
 
 // 월드컵경기장: 증산로·월드컵로·농수산시장로·성산로, 강변북로와 나들목, 불광천·홍제천 둑 높이. 멀어지면 원래 지형으로 돌아간다
 const [wcx, wcz, wcc, wccols, wcrows] = WC.o;
@@ -467,7 +493,7 @@ const wcW = (x, z) => (wcIn(x, z) && !innerAt(x, z) ? bil(WCW, wccols, wcrows, (
 const wcWo = (x, z) => (wcIn(x, z) ? bil(WCW, wccols, wcrows, (x - wcx) / wcc, (z - wcz) / wcc) : 0);
 const wcO = (x, z) => bil(WCO, wccols, wcrows, (x - wcx) / wcc, (z - wcz) / wcc);
 const wcY = (x, z, y, w) => y + (wcO(x, z) - y) * w;
-const wcRegion = (x, z) => (wcW(x, z) <= 0.02 || INNER.some((t) => t.inside(x, z)) ? null : -57000 - Math.round((wcO(x, z) + 60) / 0.6));
+const wcRegion = (x, z) => (wcW(x, z) <= 0.02 || innerAt(x, z) ? null : -57000 - Math.round((wcO(x, z) + 60) / 0.6));
 
 // 어린이대공원: 새로 놓은 큰길과 부지 바로 바깥 높이. 멀어지면 원래 지형으로 돌아간다
 const [gpx, gpz, gpc, gpcols, gprows] = GP.o;
@@ -479,7 +505,7 @@ const gpW = (x, z) => (gpIn(x, z) && !innerAt(x, z) ? bil(GPW, gpcols, gprows, (
 const gpWo = (x, z) => (gpIn(x, z) ? bil(GPW, gpcols, gprows, (x - gpx) / gpc, (z - gpz) / gpc) : 0);
 const gpO = (x, z) => bil(GPO, gpcols, gprows, (x - gpx) / gpc, (z - gpz) / gpc);
 const gpY = (x, z, y, w) => y + (gpO(x, z) - y) * w;
-const gpRegion = (x, z) => (gpW(x, z) <= 0.02 || INNER.some((t) => t.inside(x, z)) ? null : -46000 - Math.round((gpO(x, z) + 60) / 0.6));
+const gpRegion = (x, z) => (gpW(x, z) <= 0.02 || innerAt(x, z) ? null : -46000 - Math.round((gpO(x, z) + 60) / 0.6));
 
 // 옥수동: 새로 놓은 독서당로·한림말길·한림말3길 높이. 길에서 멀어지면 원래 지형으로 돌아간다
 const [okx, okz, okc, okcols, okrows] = OK.o;
@@ -492,7 +518,7 @@ const okW = (x, z) => (okIn(x, z) && !innerAt(x, z) ? okWo(x, z) : 0);
 const okO = (x, z) => bil(OKO, okcols, okrows, (x - okx) / okc, (z - okz) / okc);
 const okY = (x, z, y, w) => y + (okO(x, z) - y) * w;
 const okBase = (x, z, base) => { const b = base + shiftY(x, z), t = thWo(x, z); return t > 0 ? thY(x, z, b, t) : b; }; // 독서당로 남쪽은 한남더힐 땅 위에 얹는다
-const okRegion = (x, z) => (okW(x, z) <= 0.02 || INNER.some((t) => t.inside(x, z)) ? null : -39000 - Math.round((okO(x, z) + 60) / 0.6));
+const okRegion = (x, z) => (okW(x, z) <= 0.02 || innerAt(x, z) ? null : -39000 - Math.round((okO(x, z) + 60) / 0.6));
 
 // DDP: 둘레 길 높이. 수치표고에 남은 옛 공사 구덩이(을지로 쪽 약 4m)를 메운다
 const [dpx, dpz, dpc, dpcols, dprows] = DP.o;
@@ -504,7 +530,7 @@ const dpW = (x, z) => (dpIn(x, z) && !innerAt(x, z) ? bil(DPW, dpcols, dprows, (
 const dpWo = (x, z) => (dpIn(x, z) ? bil(DPW, dpcols, dprows, (x - dpx) / dpc, (z - dpz) / dpc) : 0); // 보도 바깥 끝이 옆 부지(동대문 패션타운)에 걸쳐도 길 높이를 그대로 따른다
 const dpO = (x, z) => bil(DPO, dpcols, dprows, (x - dpx) / dpc, (z - dpz) / dpc);
 const dpY = (x, z, y, w) => y + (dpO(x, z) - y) * w;
-const dpRegion = (x, z) => (dpW(x, z) <= 0.02 || INNER.some((t) => t.inside(x, z)) ? null : -26000 - Math.round((dpO(x, z) + 60) / 0.6));
+const dpRegion = (x, z) => (dpW(x, z) <= 0.02 || innerAt(x, z) ? null : -26000 - Math.round((dpO(x, z) + 60) / 0.6));
 
 // 신당푸르지오: 청구로·다산로36길 북쪽·동화어린이공원 앞길 둘레 높이. 신당현대 둘레 땅 위에 얹는다(다른 단지 부지 안에서는 비중 0)
 const [pux, puz, puc, pucols, purows] = PU.o;
@@ -515,7 +541,7 @@ const puIn = (x, z) => PU_BOX && x > PU_BOX[0] && x < PU_BOX[2] && z > PU_BOX[1]
 const puW = (x, z) => (puIn(x, z) && !innerAt(x, z) ? bil(PUW, pucols, purows, (x - pux) / puc, (z - puz) / puc) : 0);
 const puO = (x, z) => bil(PUO, pucols, purows, (x - pux) / puc, (z - puz) / puc);
 const puY = (x, z, y, w) => y + (puO(x, z) - y) * w;
-const puRegion = (x, z) => (puW(x, z) <= 0.02 || INNER.some((t) => t.inside(x, z)) ? null : -25000 - Math.round((puO(x, z) + 60) / 0.6));
+const puRegion = (x, z) => (puW(x, z) <= 0.02 || innerAt(x, z) ? null : -25000 - Math.round((puO(x, z) + 60) / 0.6));
 
 // 무학중·무학여고: 고산자로·행당로 서쪽·행당로8길·행당로17길·골목 둘레 높이. 다른 땅 위에 마지막으로 얹는다(다른 단지 부지 안에서는 비중 0)
 const [mhx, mhz, mhc, mhcols, mhrows] = MH.o;
@@ -527,7 +553,7 @@ const mhW = (x, z) => (mhIn(x, z) && !innerAt(x, z) ? bil(MHW, mhcols, mhrows, (
 const mhWo = (x, z) => (mhIn(x, z) && (innerAt(x, z)?.name ?? "무학") === "무학" ? bil(MHW, mhcols, mhrows, (x - mhx) / mhc, (z - mhz) / mhc) : 0); // 바깥 길·보도가 따라갈 높이: 이 부지 안쪽 가장자리까지 길 높이를 쓴다
 const mhO = (x, z) => bil(MHO, mhcols, mhrows, (x - mhx) / mhc, (z - mhz) / mhc);
 const mhY = (x, z, y, w) => y + (mhO(x, z) - y) * w;
-const mhRegion = (x, z) => (mhW(x, z) <= 0.02 || INNER.some((t) => t.inside(x, z)) ? null : -24000 - Math.round((mhO(x, z) + 60) / 0.3));
+const mhRegion = (x, z) => (mhW(x, z) <= 0.02 || innerAt(x, z) ? null : -24000 - Math.round((mhO(x, z) + 60) / 0.3));
 
 // 금북초 블록(place_금북초블록.glb): 둘레 안쪽 땅을 통째로 정한다(둘레 밖은 원래 지형 그대로)
 const [bx, bz, bc, bcols, brows] = B.o;
@@ -585,6 +611,7 @@ export const SHIFT_TILES = (() => {
   return out;
 })();
 export function geumbukRegion(x, z) {
+  if (noTown(x, z)) return null;
   if (!geumbukInside(x, z)) return okRegion(x, z) ?? thRegion(x, z) ?? gpRegion(x, z) ?? npRegion(x, z) ?? ebRegion(x, z) ?? suRegion(x, z) ?? wcRegion(x, z) ?? gnRegion(x, z) ?? wkRegion(x, z) ?? e4Region(x, z) ?? khRegion(x, z) ?? pcRegion(x, z) ?? oeRegion(x, z) ?? ntRegion(x, z) ?? hsRegion(x, z) ?? mhRegion(x, z) ?? vzRegion(x, z) ?? sfRegion(x, z) ?? srRegion(x, z) ?? sgRegion(x, z) ?? epRegion(x, z) ?? puRegion(x, z) ?? dpRegion(x, z) ?? jhRegion(x, z) ?? ndRegion(x, z) ?? geumhoRegion(x, z) ?? wxRegion(x, z) ?? banyanRegion(x, z) ?? hyattRegion(x, z) ?? shillaRegion(x, z) ?? xiRegion(x, z) ?? byRegion(x, z) ?? xpRegion(x, z) ?? hrRegion(x, z) ?? sdRegion(x, z) ?? tsRegion(x, z) ?? pnRegion(x, z) ?? shiftRegion(x, z);
   for (const [dx, dz] of [[2, 0], [-2, 0], [0, 2], [0, -2]]) if (!geumbukInside(x + dx, z + dz)) return -6;
   return -100 - Math.round((gbAt(BG, x, z) + 30) / 0.7);
@@ -597,6 +624,13 @@ function bil(F, cols, rows, u, v) {
 }
 const HJ_BOX = O ? [ox, oz, ox + (ocols - 1) * oc, oz + (orows - 1) * oc] : null; // raw
 export const TOWN_BOXES = [HJ_BOX, ...INNER.map((t) => t.box), GB_BOX, NAMSAN_BOX, BANYAN_BOX, HYATT_BOX, SHILLA_BOX, XI_BOX, GHO_BOX, BY_BOX, XP_BOX, HR_BOX, TS_BOX, TS2_BOX, CT_BOX, CE_BOX, HV_BOX, SD_BOX, PN_BOX, WX_BOX, HS_BOX, ND_BOX, MH_BOX, PU_BOX, DP_BOX, JH_BOX, EP_BOX, SG_BOX, SR_BOX, VZ_BOX, NT_BOX, SF_BOX, PC_BOX, GS_BOX, KH_BOX, E4_BOX, WK_BOX, GN_BOX, ...(WC_BOX ? WC.tiles : []), SU_BOX, OE_BOX, EB_BOX, NP_BOX, GP_BOX, TH_BOX, OK_BOX].filter(Boolean); // 단지별 네모(raw)
+const townNear = boxGrid([...TOWN_BOXES, ...[DT_BOX, GS_BOX, WC_BOX].filter(Boolean)].map((q) => [q, 1])); // 단지도 지형 보정도 없는 자리는 바로 넘긴다
+const noTown = (x, z) => townNear(x, z).length === 0;
+// 단지마다 [이름, 땅 자료, 네모들(raw)] — 다듬은 땅을 저장할 때 그 자리에 걸친 단지 자료만 열쇠에 담는다(다른 단지를 고쳐도 다시 계산하지 않게)
+export const townParts = () => {
+  const g = (o, [x, z, k] = [0, 0, 1]) => o && [x + k * o[0], z + k * o[1], x + k * (o[0] + (o[3] - 1) * o[2]), z + k * (o[1] + (o[4] - 1) * o[2])];
+  return [["행당한진", D], ["워커힐", WK], ["금북초", B], ["금호초", GH], ["금호동 보정", GS], ["도심 보정", DT], ...INNER_DATA].map(([name, E]) => [name, E, [g(E.o), g(E.p), g(E.i, E.fit), g(E.m, E.fit)].filter(Boolean)]);
+};
 export const HANJIN_EDGE = D.edge.map(([t, s]) => [fx + fk * t, fz + fk * s]); // 단지 둘레(raw)
 const bitAt = (B, x, z) => {
   if (!O) return false;
@@ -605,11 +639,10 @@ const bitAt = (B, x, z) => {
   const k = r * mcols + c;
   return ((B[k >> 3] >> (7 - (k & 7))) & 1) === 1;
 };
-const innerAt = (x, z) => INNER.find((t) => t.inside(x, z));
 export const hanjinInside = (x, z) => bitAt(M, x, z) || !!innerAt(x, z) || geumbukInside(x, z) || inGeumho(x, z);   // 땅을 단지 바닥 밑으로 내리는 자리(옹벽 안쪽)
 // 산 밑으로 도로(금호터널)가 지나가는 부지: 여기를 지나는 차는 산 위가 아니라 산을 얹기 전 땅 높이로 달린다
 export const underHill = (x, z) => INNER.some((t) => t.name === "응봉근린공원" && t.outline(x, z));
-export const hanjinOutline = (x, z) => bitAt(FULL, x, z) || INNER.some((t) => t.outline(x, z)) || geumbukInside(x, z) || inGeumho(x, z); // 단지 GLB 둘레 전체
+export const hanjinOutline = (x, z) => bitAt(FULL, x, z) || !!outlineAt(x, z) || geumbukInside(x, z) || inGeumho(x, z); // 단지 GLB 둘레 전체
 // 바깥길 보도가 단지 둘레선에 닿는 자리: p→q(raw) 선분이 처음 둘레선과 만나는 비율(0~1), 안 만나면 null
 const EDGES = [HJ_BOX && HANJIN_EDGE, ...INNER.flatMap((t) => [t.edge, ...t.rings]), GB_BOX && B.edge, GH_BOX && GH.edge].filter(Boolean);
 const EDGE_BOX = EDGES.map((P) => P.reduce((b, q) => [Math.min(b[0], q[0]), Math.min(b[1], q[1]), Math.max(b[2], q[0]), Math.max(b[3], q[1])], [Infinity, Infinity, -Infinity, -Infinity]));
@@ -632,6 +665,7 @@ export function townEdgeHit(px, pz, qx, qz) {
 }
 const inBox = (x, z) => O && x >= HJ_BOX[0] && x <= HJ_BOX[2] && z >= HJ_BOX[1] && z <= HJ_BOX[3];
 export function hanjinWeight(x, z) {
+  if (noTown(x, z)) return 0;
   const wk = wkW(x, z);
   if (wk > 0) return wk;
   if (innerAt(x, z) || geumbukInside(x, z) || inGeumho(x, z) || inNamsan(x, z) || banyanInside(x, z) || hyattInside(x, z) || inShilla(x, z)) return 1;
@@ -641,6 +675,7 @@ export function hanjinWeight(x, z) {
   return hanjinInside(x, z) ? 1 : bil(WT, ocols, orows, (x - ox) / oc, (z - oz) / oc);
 }
 export function hanjinOuterY(x, z, base) {
+  if (noTown(x, z)) return base;
   const ok = okWo(x, z);
   if (ok > 0) return okY(x, z, okBase(x, z, base), ok);
   const np = npWo(x, z);
@@ -725,64 +760,65 @@ function outerBaseY(x, z, base) {
 // TOWN_LIFT: 단지 GLB를 바깥 보도 윗면과 맞추려고 올려 놓은 만큼(map_data.js의 두 단지 y에 이미 들어 있다)
 export const TOWN_LIFT = 0.45;
 export function townFloorY(x, z) {
-  const t = INNER.find((q) => q.outline(x, z));
+  const t = outlineAt(x, z);
   if (t) return t.floor(x, z) + TOWN_LIFT;
   if (inBox(x, z) && bitAt(FULL, x, z)) return bil(J, icols, irows, ((x - fx) / fk - it) / ic, ((z - fz) / fk - is) / ic) + TOWN_LIFT;
   return null;
 }
 export function hanjinGroundY(x, z, base) {
+  if (noTown(x, z)) return base;
   const ok = okW(x, z);
-  if (ok > 0) return okY(x, z, okBase(x, z, base), ok) - (INNER.some((q) => q.outline(x, z)) ? 0.1 : 0);
+  if (ok > 0) return okY(x, z, okBase(x, z, base), ok) - (outlineAt(x, z) ? 0.1 : 0);
   const np = npW(x, z);
-  if (np > 0) return npY(x, z, groundBaseY(x, z, base), np) - (INNER.some((q) => q.outline(x, z)) ? 0.1 : 0);
+  if (np > 0) return npY(x, z, groundBaseY(x, z, base), np) - (outlineAt(x, z) ? 0.1 : 0);
   const y = hanjinGroundY9(x, z, base), eb = ebW(x, z); // 응봉동은 맨 위에 얹는다
-  return eb > 0 ? ebY(x, z, y, eb) - (INNER.some((q) => q.outline(x, z)) ? 0.1 : 0) : y;
+  return eb > 0 ? ebY(x, z, y, eb) - (outlineAt(x, z) ? 0.1 : 0) : y;
 }
-function hanjinGroundY9(x, z, base) { { const su = suW(x, z); if (su > 0) return suY(x, z, base, su) - (INNER.some((q) => q.outline(x, z)) ? 0.1 : 0); } const y = hanjinGroundY1(x, z, base), w = e4W(x, z); return w > 0 ? y + (e4O(x, z) - y) * w - (INNER.some((q) => q.outline(x, z)) ? 0.1 : 0) : y; }
+function hanjinGroundY9(x, z, base) { { const su = suW(x, z); if (su > 0) return suY(x, z, base, su) - (outlineAt(x, z) ? 0.1 : 0); } const y = hanjinGroundY1(x, z, base), w = e4W(x, z); return w > 0 ? y + (e4O(x, z) - y) * w - (outlineAt(x, z) ? 0.1 : 0) : y; }
 function hanjinGroundY1(x, z, base) {
   const th = thW(x, z);
-  if (th > 0) return thY(x, z, groundBaseY(x, z, base + shiftY(x, z)), th) - (INNER.some((q) => q.outline(x, z)) ? 0.1 : 0);
+  if (th > 0) return thY(x, z, groundBaseY(x, z, base + shiftY(x, z)), th) - (outlineAt(x, z) ? 0.1 : 0);
   const gp = gpW(x, z);
-  if (gp > 0) return gpY(x, z, base, gp) - (INNER.some((q) => q.outline(x, z)) ? 0.1 : 0);
+  if (gp > 0) return gpY(x, z, base, gp) - (outlineAt(x, z) ? 0.1 : 0);
   const gn = gnW(x, z);
-  if (gn > 0) return gnY(x, z, base, gn) - (INNER.some((q) => q.outline(x, z)) ? 0.1 : 0);
+  if (gn > 0) return gnY(x, z, base, gn) - (outlineAt(x, z) ? 0.1 : 0);
   const wk = wkW(x, z);
   if (wk > 0) return base + (wkO(x, z) - base) * wk;
   base += shiftY(x, z);
   const wc = wcW(x, z);
-  if (wc > 0) return wcY(x, z, base, wc) - (INNER.some((q) => q.outline(x, z)) ? 0.1 : 0);
+  if (wc > 0) return wcY(x, z, base, wc) - (outlineAt(x, z) ? 0.1 : 0);
   const oe = oeW(x, z);
-  if (oe > 0) return oeY(x, z, groundBaseY(x, z, base), oe) - (INNER.some((q) => q.outline(x, z)) ? 0.1 : 0);
+  if (oe > 0) return oeY(x, z, groundBaseY(x, z, base), oe) - (outlineAt(x, z) ? 0.1 : 0);
   const pc = pcW(x, z);
-  if (pc > 0) return pcY(x, z, base, pc) - (INNER.some((q) => q.outline(x, z)) ? 0.1 : 0);
+  if (pc > 0) return pcY(x, z, base, pc) - (outlineAt(x, z) ? 0.1 : 0);
   const nt = ntW(x, z);
-  if (nt > 0) return ntY(x, z, groundBaseY(x, z, base), nt) - (INNER.some((q) => q.outline(x, z)) ? 0.1 : 0);
-  const y = khY(x, z, hanjinGroundY0(x, z, base)) - (khW(x, z) > 0 && INNER.some((q) => q.outline(x, z)) ? 0.1 : 0), hs = hsW(x, z);
-  return hs > 0 ? hsY(x, z, y, hs) - (INNER.some((q) => q.outline(x, z)) ? 0.1 : 0) : y;
+  if (nt > 0) return ntY(x, z, groundBaseY(x, z, base), nt) - (outlineAt(x, z) ? 0.1 : 0);
+  const y = khY(x, z, hanjinGroundY0(x, z, base)) - (khW(x, z) > 0 && outlineAt(x, z) ? 0.1 : 0), hs = hsW(x, z);
+  return hs > 0 ? hsY(x, z, y, hs) - (outlineAt(x, z) ? 0.1 : 0) : y;
 }
 function hanjinGroundY0(x, z, base) {
   const mh = mhW(x, z);
-  if (mh > 0) return mhY(x, z, groundBaseY(x, z, base), mh) - (INNER.some((q) => q.outline(x, z)) ? 0.45 : 0); // 부지 가장자리(GLB 바닥이 덮는 자리)는 넉넉히 낮춰 보도 뒤로 흙이 비치지 않게
+  if (mh > 0) return mhY(x, z, groundBaseY(x, z, base), mh) - (outlineAt(x, z) ? 0.45 : 0); // 부지 가장자리(GLB 바닥이 덮는 자리)는 넉넉히 낮춰 보도 뒤로 흙이 비치지 않게
   const vz = vzW(x, z);
-  if (vz > 0) return vzY(x, z, groundBaseY(x, z, base), vz) - (INNER.some((q) => q.outline(x, z)) ? 0.1 : 0);
+  if (vz > 0) return vzY(x, z, groundBaseY(x, z, base), vz) - (outlineAt(x, z) ? 0.1 : 0);
   const sf = sfW(x, z);
-  if (sf > 0) return sfY(x, z, groundBaseY(x, z, base), sf) - (INNER.some((q) => q.outline(x, z)) ? 0.1 : 0);
+  if (sf > 0) return sfY(x, z, groundBaseY(x, z, base), sf) - (outlineAt(x, z) ? 0.1 : 0);
   const sr = srW(x, z);
-  if (sr > 0) return srY(x, z, groundBaseY(x, z, base), sr) - (INNER.some((q) => q.outline(x, z)) ? 0.1 : 0);
+  if (sr > 0) return srY(x, z, groundBaseY(x, z, base), sr) - (outlineAt(x, z) ? 0.1 : 0);
   const sg = sgW(x, z);
-  if (sg > 0) return sgY(x, z, groundBaseY(x, z, base), sg) - (INNER.some((q) => q.outline(x, z)) ? 0.1 : 0);
+  if (sg > 0) return sgY(x, z, groundBaseY(x, z, base), sg) - (outlineAt(x, z) ? 0.1 : 0);
   const ep = epW(x, z);
-  if (ep > 0) return epY(x, z, groundBaseY(x, z, base), ep) - (INNER.some((q) => q.outline(x, z)) ? 0.1 : 0);
+  if (ep > 0) return epY(x, z, groundBaseY(x, z, base), ep) - (outlineAt(x, z) ? 0.1 : 0);
   const jh = jhW(x, z);
-  if (jh > 0) return jhY(x, z, groundBaseY(x, z, base), jh) - (INNER.some((q) => q.outline(x, z)) ? 0.1 : 0);
+  if (jh > 0) return jhY(x, z, groundBaseY(x, z, base), jh) - (outlineAt(x, z) ? 0.1 : 0);
   const dp = dpW(x, z);
-  if (dp > 0) return dpY(x, z, groundBaseY(x, z, base), dp) - (INNER.some((q) => q.outline(x, z)) ? 0.1 : 0);
+  if (dp > 0) return dpY(x, z, groundBaseY(x, z, base), dp) - (outlineAt(x, z) ? 0.1 : 0);
   const pu = puW(x, z);
-  if (pu > 0) return puY(x, z, groundBaseY(x, z, base), pu) - (INNER.some((q) => q.outline(x, z)) ? 0.1 : 0);
+  if (pu > 0) return puY(x, z, groundBaseY(x, z, base), pu) - (outlineAt(x, z) ? 0.1 : 0);
   const nd = ndW(x, z);
-  if (nd > 0) return ndY(x, z, groundBaseY(x, z, base), nd) - (INNER.some((q) => q.outline(x, z)) ? 0.1 : 0);
+  if (nd > 0) return ndY(x, z, groundBaseY(x, z, base), nd) - (outlineAt(x, z) ? 0.1 : 0);
   const w = wxW(x, z);
-  return w > 0 ? wxY(x, z, groundBaseY(x, z, base), w) - (INNER.some((q) => q.outline(x, z)) ? 0.1 : 0) : groundBaseY(x, z, base);
+  return w > 0 ? wxY(x, z, groundBaseY(x, z, base), w) - (outlineAt(x, z) ? 0.1 : 0) : groundBaseY(x, z, base);
 }
 function groundBaseY(x, z, base) {
   if (geumbukInside(x, z)) return gbAt(BG, x, z);
@@ -794,7 +830,7 @@ function groundBaseY(x, z, base) {
   const t = innerAt(x, z);
   if (t) return t.low(x, z);
   if (inShilla(x, z)) return shillaY(x, z);
-  if (inNamsan(x, z)) return namsanY(x, z, base) - (INNER.some((q) => q.outline(x, z)) ? 0.1 : 0);
+  if (inNamsan(x, z)) return namsanY(x, z, base) - (outlineAt(x, z) ? 0.1 : 0);
   const xw = xiW(x, z);
   if (xw > 0) return xiY(x, z, base, xw);
   const bw = byW(x, z);
