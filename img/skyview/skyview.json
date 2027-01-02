@@ -8689,7 +8689,7 @@
  },
  "models/place_워커힐골프클럽.glb": {
   "file": "img/skyview/place_워커힐골프클럽.webp",
-  "hash": "443c21b3b3",
+  "hash": "ba1c9022f5",
   "minX": -77.564,
   "minZ": -58.462,
   "width": 151.41,
@@ -8729,11 +8729,11 @@
  },
  "models/place_워커힐옹벽.glb": {
   "file": "img/skyview/place_워커힐옹벽.webp",
-  "hash": "b06a53284b",
+  "hash": "0c96a3a814",
   "minX": -349.122,
-  "minZ": -598.053,
-  "width": 585.772,
-  "depth": 1001.944
+  "minZ": -595.314,
+  "width": 576.364,
+  "depth": 999.205
  },
  "models/place_워커힐주차타워.glb": {
   "file": "img/skyview/place_워커힐주차타워.webp",
