@@ -47,7 +47,7 @@ SW2 = ', swStyle: "twotone"'; rd = []; XA, XB = (1240.9, 209.1), (1407.0, -37.4)
 def row(a, b_, k, w, sw, lanes, nm, fa=True, fb=True, ex=''): rd.append(f'  {{ a: {pr(a)}, b: {pr(b_)}, width: {w:g}' + (f', curve: {pr(k)}' if k else '') + f', sidewalk: {sw:g}, lanes: {lanes}{ex}{SW2}' + ('' if fa else ', crosswalkA: false, signalA: false') + ('' if fb else ', crosswalkB: false, signalB: false') + f' }}, {tag} {nm}')
 for r_ in ROADS:
     n = len(r_.segs)
-    for i, (a, b_, k) in enumerate(r_.segs): row(a, b_, k, r_.w, r_.sw, r_.lanes, r_.name, i == 0 and r_ is not R_59 and r_ is not R_D, False)
+    for i, (a, b_, k) in enumerate(r_.segs): row(a, b_, k, r_.w, r_.sw, r_.lanes, r_.name, i == 0 and r_ is not R_59 and r_ is not R_D and r_ is not R_DN, False)
 row(XA, N_X, None, 30, 7, 8, '독서당로(63길 갈림목 남쪽)', True, False); row(N_X, XB, None, 30, 7, 8, '독서당로(63길 갈림목 북쪽)', False, True)
 OLD = json.load(open(os.path.join(HERE, 'old_roads.json'))); fz = lambda a, b_: frozenset((tuple(round(float(v), 1) for v in a), tuple(round(float(v), 1) for v in b_))); KS = {fz(*q[:2]) for q in OLD} | {fz(XA, XB)}; hit = []
 def rf(l):
@@ -62,7 +62,7 @@ nol = 'noLabel: true, '; NM = {'A': ('응봉신동아', '신동아아파트(응�
 add_ = [pl(ID0, '응봉 신동아 단지', '응봉신동아단지', CEN['land_A'], '기타', ex=nol), pl(ID0 + 1, '금호현대 단지', '금호현대단지', CEN['land_H'], '기타', ex=nol), pl(ID0 + 32, '대림2차 단지', '응봉대림2차단지', CEN['land_D'], '기타', ex=nol), pl(ID0 + 2, '행당 신동아 단지', '행당신동아단지', CEN['land_B'], '기타', ex=nol),
     pl(ID0 + 3, '시온성교회·신동아상가', '응봉신동아상가', CEN['sangaA'], '상가', fl=3), pl(ID0 + 4, '응봉파출소', '응봉파출소', CEN['police'], '기타', fl=3), pl(ID0 + 5, '현대종합상가', '현대종합상가', CEN['sangaH'], '상가', fl=4), pl(ID0 + 6, '천성교회', '천성교회', CEN['church'], '교회' if 'type: "교회"' in s else '기타', fl=7), pl(ID0 + 7, '응봉 네 단지 간판', '응봉네단지간판', (OX, OZ), '기타', ex=nol)]
 for i, (k, t_) in enumerate(TW.items()): no = k[1:]; lab = k in ('A103', 'H106', 'D102', 'B104'); add_.append(pl(ID0 + 8 + i, NM[k[0]][1] if lab else f'{NM[k[0]][1]} {no}동', NM[k[0]][0] + no, t_['c_'], '아파트', t_['h'], max(q['nf'] for q in t_['B']), '' if lab else nol, share=', texShare: "eungbong4"'))
-IDS = set(range(ID0, ID0 + 9 + len(TW))); OL = [LineString([bz(a, b_, c or tuple((np.array(a) + b_) / 2), t_) for t_ in np.linspace(0, 1, 30)]) for a, b_, c in [(q[0], q[1], q[2]) for q in OLD]]; SF = os.path.join(HERE, 'stops.json'); STOPS = json.load(open(SF)) if os.path.exists(SF) else {}; mv = {}
+IDS = set(range(ID0, ID0 + 9 + len(TW))); OL = [LineString([bz(a, b_, c or tuple((np.array(a) + b_) / 2), t_) for t_ in np.linspace(0, 1, 30)]) for a, b_, c in [(q[0], q[1], q[2]) for q in OLD[:7]]]; SF = os.path.join(HERE, 'stops.json'); STOPS = json.load(open(SF)) if os.path.exists(SF) else {}; mv = {}
 def pf(l):
     q = re.match(r'\s*\{ id: (\d+), name: "([^"]*)"', l)
     if not q: return l
@@ -71,6 +71,9 @@ def pf(l):
     m_ = re.search(r'x: ([-\d.]+), z: ([-\d.]+)', l)
     if 'type: "버스정류장"' not in l or not m_ or not OL: return l
     p = np.array((float(m_[1]), float(m_[2])))
+    if i == 341 and tuple(p) == (1143.9, 405.3): return l.replace('x: 1143.9, z: 405.3', 'x: 1141.1, z: 404.2')      # 대림2차 앞 길을 서쪽으로 2m 옮긴 만큼
+    if i in (451, 1748):                                    # 옮겨 둔 정류장: 새 가운데선 옆에 다시 붙인다
+        v = R_D.line.project(Point(p)); a, b_ = [np.array(R_D.line.interpolate(v + e).coords[0]) for e in (-1, 1)]; u = (b_ - a) / np.hypot(*(b_ - a)); n = np.array((-u[1], u[0])); c = (a + b_) / 2; n = n if (p - c) @ n > 0 else -n; c = c + n * (R_D.hw - 1.4); return l.replace(f'x: {m_[1]}, z: {m_[2]}', f'x: {r1(c[0])}, z: {r1(c[1])}')
     if str(i) in STOPS and STOPS[str(i)][0] != [float(v) for v in p]: return l      # 이미 옮겼다
     oln = min(OL, key=lambda v: v.distance(Point(p))); d = oln.distance(Point(p))
     if d > 30: return l

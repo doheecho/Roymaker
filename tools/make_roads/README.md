@@ -2,6 +2,9 @@
 `apply_map.mjs`가 `map_data.js`에 `// [갈림목]` 표시가 붙은 도로 줄과 `ROAD_ISLANDS`(화단)를 넣는다. 다시 돌려도 됨.
 
     node tools/make_roads/apply_map.mjs
+- 터널·진입로·한남1고가·삼일대로·소공로·녹사평대로·왕십리 오거리 우회전 차로는 맵 에디터의 브이월드 영상 위에서 읽은 raw 값이다(점마다 [x, z, 폭]). 금호터널 입구만 금호산 모델의 굴 입구 선에 맞춰 3~5m 앞
+- 함께 넣는 것: 요금소 장소 7910·7911(모델은 `build_tolls.mjs`), 입구 앞 땅깎기(TERRAIN_SHAPES의 "… 깎은 길", `grade()`), 교통섬·화단(`ROAD_ISLANDS`)
+- **main과 부딪치면** `map_data.js`는 main 것을 받고 이 도구를 다시 돌린다
 - 좌표는 브이월드 기준. `geo.mjs`가 raw ↔ 위경도를 바꾼다(`vworld_bg.js`의 `VWORLD_SHIFT`를 읽음)
 - 맵 에디터로 저장하면 표시 주석이 사라진다. 그 뒤에는 이 도구가 멈추니 에디터로 고친다
 - `make_sambu`·`make_haengdang`·`make_civic`의 적용 도구를 다시 돌리면 성동지하차도 옆길이 예전 모양으로 돌아갈 수 있다 → 그 뒤 이 도구를 다시 돌린다

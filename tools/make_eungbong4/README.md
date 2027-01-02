@@ -15,3 +15,4 @@ python3 tools/make_eungbong4/apply_map.py 20270323d c    # 캐시 번호, 모델
 NODE_MODULES=$NODE_DIR/node_modules python3 tools/make_eungbong4/make_editor.py /tmp/e4   # eungbong4_sign_editor.html
 ```
 장소 4480~4512, 도로 꼬리표 `// [응봉네단지]`.
+- 2027-01-02: 독서당로 전 구간을 브이월드 찻길 가운데로 다시 놓고(최대 4.5m), 대림2차 앞(R_DN)은 높이도 고르게 했다. 57길 네거리 마디는 금호삼성래미안 것이라 그대로(거기서 2~4m 차이)

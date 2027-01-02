@@ -12,4 +12,4 @@ NODE_MODULES=$NODE_DIR/node_modules python3 make_editor.py /tmp/out   # eungbong
 장소 6100~6130, 공원 6140, 도로 꼬리표 `// [응봉동]`.
 - 독서당로는 `tools/make_eungbong4`(응봉네단지)가 놓은 자리·높이를 그대로 쓴다(`dokseo.json`). 그 길이 바뀌면 `dokseo.json`과 `natural.json`을 다시 뽑고 run.sh를 돌린다
 - 좌표: 브이월드 영상에 직접 겹쳐 확인(2027-01-02, 특징점 5화면 417개, 차이 1m 안). 건물은 벽 밑동, 길은 찻길 가운데를 브이월드에서 짚음
-- 학교 동쪽 끝은 응봉역 GLB의 나무띠를 덮는다(`layout.py`의 EXT). 응봉역을 옮기면 STN·EXT도 같이 고친다
+- 학교 동쪽 끝은 응봉역 GLB의 나무띠를 덮는다(`layout.py`의 EXT). 응봉역 자리는 `tools/make_eungbong_station`이 정하고, 바꾸면 STN·EXT도 같이 고친다
