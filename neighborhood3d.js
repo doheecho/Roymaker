@@ -10,10 +10,10 @@ import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
-import { TOWN_LANES } from "./town_lanes.js?v=20270420a"; // 아파트 단지·호텔·공원·남산 안 차 길
-import * as MAP_DATA from "./map_data.js?v=20270421a";
-import { RIVERS, RIVER_BANK_ABOVE, RIVER_BED_BELOW } from "./river_data.js?v=20270420a";
-import { CG_PIECES, CG_PATHS } from "./cheonggye_data.js?v=20270420a"; // 청계천 산책로·축대 위 보도·화단·길가 땅
+import { TOWN_LANES } from "./town_lanes.js?v=20270423a"; // 아파트 단지·호텔·공원·남산 안 차 길
+import * as MAP_DATA from "./map_data.js?v=20270423a";
+import { RIVERS, RIVER_BANK_ABOVE, RIVER_BED_BELOW } from "./river_data.js?v=20270423a";
+import { CG_PIECES, CG_PATHS } from "./cheonggye_data.js?v=20270423a"; // 청계천 산책로·축대 위 보도·화단·길가 땅
 import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D, isElevatedRoad, roadOneway, hasBusway, BIG_ROAD_WIDTH, sideWalkAt, roadHalfAt, roadSidewalkAt, laneOffsetAt, laneLineAlive, taperRanges } from "./road_markings.js?v=20270421a";
 import { applyAsphaltShader, roadStations, goreQuads, insetPolygon, hatchQuads } from "./road_details.js?v=20270419a"; // 아스팔트 질감·갈림목·교통섬
 import * as BORES from "./road_tunnels.js?v=20270417a"; // ⛰ 산을 뚫는 터널(금호·남산1~3호)
@@ -24,7 +24,7 @@ import { BG_HOUSES, BG_HOUSE_TINTS } from "./bg_houses_data.js?v=20261207a";
 import { buildBgHouses, bakeGlbGeometry } from "./bg_houses.js?v=20261212b";
 import { createCityFill } from "./city_fill.js?v=20270420a";
 import { buildRiverside } from "./riverside.js?v=20270416a"; // 중랑천·한강 둔치 공원
-import * as RIVERSIDE from "./riverside_data.js?v=20270416a";
+import * as RIVERSIDE from "./riverside_data.js?v=20270423a";
 import { PALACE_GARDEN } from "./palace_garden.js?v=20270420a"; // 경복궁 경내 나무·관목 자리
 import { createWalkCollision } from "./walk_collision.js?v=20270105b";
 import { createGlbSurface } from "./glb_surface.js?v=20270105b";
@@ -32,10 +32,10 @@ import { buildAptComplexes, getLowAptKit } from "./apt_complexes.js?v=20270119a"
 import * as RAIL from "./railway.js?v=20270418a";
 import { createTrainSystem, TRAIN_MODEL_SCALE, metroBeyond } from "./trains.js?v=20270418a";
 import { buildMetroStation, buildMetroViaduct, metroConcrete, metroTunnelDepth, metroPortalSign, setMetroStationNight } from "./metro_station.js?v=20270317a";
-import { createMonorail } from "./monorail3d.js?v=20270135a"; // 🚝 대현산배수지공원 모노레일
+import { createMonorail } from "./monorail3d.js?v=20270423a"; // 🚝 대현산배수지공원 모노레일
 import { createRailCrossingSystem } from "./rail_crossings.js?v=20270422b";
 import { placeWalks } from "./glb_walks.js?v=20270415a";
-import { TOWN_HOLES, TOWN_BOXES, HANJIN_EDGE, hanjinWeight, hanjinGroundY, hanjinOuterY, hanjinInside, hanjinOutline, townEdgeHit, townFloorY, underHill, geumbukRegion, SHIFT_TILES } from "./hanjin_ground.js?v=20270421a"; // 행당한진타운·행당대림아파트 둘레 땅 높이
+import { TOWN_HOLES, TOWN_BOXES, HANJIN_EDGE, hanjinWeight, hanjinGroundY, hanjinOuterY, hanjinInside, hanjinOutline, townEdgeHit, townFloorY, underHill, geumbukRegion, SHIFT_TILES } from "./hanjin_ground.js?v=20270423a"; // 행당한진타운·행당대림아파트 둘레 땅 높이
 
 let bgHouseSystem = null;
 let cityFill = null; // 캐릭터 주변을 실제 성동구처럼 자동으로 채우는 시스템(city_fill.js)
@@ -1855,7 +1855,7 @@ function cgWalkStrips(r, poly, levels, dist, riverOut) {
     for (const p of pts) { if (p.w >= CG_WALK_MIN) seg.push(p); else flush(); }
     flush();
     // 징검다리: 산책로가 있는 물가에서 약 320m마다, 맞은편 물가까지 곧게(다리·도로에서 25m 넘게 떨어진 곳만)
-    let acc = (Math.abs(Math.round(poly[0][0] * 7 + poly[0][1] * 3)) % 200) + 60;
+    let acc = 320; // 첫 자리부터 놓아 본다(물길 좌표가 조금 바뀌어도 사라지지 않게)
     for (let i = 1; i < pts.length; i++) {
       acc += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].z - pts[i - 1].z);
       if (acc < 320 || pts[i].w < CG_WALK_MIN) continue;
@@ -6084,35 +6084,35 @@ function buildParkHillsGreenGround() {
   const pockets = [
     // 1) 101동 및 정문 서측 녹지 (통합 데크 서남 경계 바깥쪽만)
     [
-      [-400.5, 153.3],
-      [-426.0, 127.0],
-      [-415.0, 72.0],
-      [-375.0, 38.0],
-      [-345.0, 12.0],
-      [-341.0, 62.0],
-      [-345.5, 91.4],
-      [-336.0, 148.2],
-      [-365.0, 154.0],
+      [-409.5, 149.3],
+      [-435, 123],
+      [-424, 68],
+      [-384, 34],
+      [-354, 8],
+      [-350, 58],
+      [-354.5, 87.4],
+      [-345, 144.2],
+      [-374, 150],
     ],
     // 2) 109동 앞 녹지(그 동쪽 신금호공원 바닥은 place_남단_블록.glb가 그린다)
     [
-      [-334.3, 149.4],
-      [-286.0, 151.5],
-      [-286.0, 172.0],
-      [-315.0, 176.0],
+      [-343.3, 145.4],
+      [-295, 147.5],
+      [-295, 168],
+      [-324, 172],
     ],
     // 3) 북서측 외곽 녹지 완충지대 (통합 상단 데크 북서 경계 바깥쪽만)
     [
-      [-341.0, 10.0],
-      [-305.0, -55.0],
-      [-255.0, -145.0],
-      [-215.0, -172.0],
-      [-231.0, -153.7],
-      [-240.0, -146.9],
-      [-226.1, -117.6],
-      [-254.4, -90.4],
-      [-288.9, -37.7],
-      [-340.2, 6.6],
+      [-350, 6],
+      [-314, -59],
+      [-264, -149],
+      [-224, -176],
+      [-240, -157.7],
+      [-249, -150.9],
+      [-235.1, -121.6],
+      [-263.4, -94.4],
+      [-297.9, -41.7],
+      [-349.2, 2.6],
     ],
   ];
 
@@ -11943,7 +11943,7 @@ function isParkHillsCommunityBaseModel(place) {
 // 되돌리기: map_data.js의 id 245 줄을 예전 값(place_금파힐261206.glb, x -160.5, z -6.6, terrain "baked")으로 돌리면
 // PARKHILLS_V2가 꺼지고 예전 처리(101동·정문·후문 따로 배치 포함)가 그대로 돌아온다.
 const PARKHILLS_V2 = PLACES.some((p) => /place_금호파크힐스/.test(p.model || ""));
-const PH2_GATE_ANCHORS = { main: [-367.2, 133.4], back: [-56, -168.7] }; // 지도(raw) 위 정문·후문 문주 자리
+const PH2_GATE_ANCHORS = { main: [-376.2, 129.4], back: [-65, -172.7] }; // 지도(raw) 위 정문·후문 문주 자리
 const PH2_MAIN_GATE_RE = /^(?:정문|Geumho_Parkhills_MainGate_Portal)$/;
 const PH2_BACK_GATE_RE = /^(?:후문|Geumho_Parkhills_BackGate_Root)$/;
 const PH2_PERIM_RE = /^out_(?:블록보도|경계석)$/;
@@ -13146,6 +13146,8 @@ function normalizeStopId(v) {
 }
 let busStopDataPromise = null;
 function loadBusStopDataOnce() { return (busStopDataPromise ??= loadBusStopData()); }
+let busStopNames = {}; // 노선표에 없는 정류장의 이름(번호 → 이름)
+fetch("busstop_names.json").then((r) => (r.ok ? r.json() : {})).then((d) => { busStopNames = d; }).catch(() => {});
 async function loadBusStopData() {
   try {
     const [stopsRes, infoRes] = await Promise.all([
@@ -13682,7 +13684,7 @@ function updateBusStopProximity() {
 const BUS_INFO_POPUP_RADIUS = 10 * WORLD_SCALE; // raw 10m
 function renderBusStopInfoPopup(stopId) {
   if (!busStopPopupEl) return;
-  const info = busStopData.get(stopId) || { stopName: "버스정류장", routes: [] };
+  const info = busStopData.get(stopId) || { stopName: busStopNames[stopId] || "버스정류장", routes: [] };
   const routesHtml = info.routes.length
     ? info.routes.slice(0, 3).map((r) => `
       <div class="nb-busstop-route">
@@ -13918,7 +13920,7 @@ window.getBusStopInfo = function getBusStopInfo(stopId) {
   const info = busStopData.get(id);
   return info
     ? { stopId: id, ...info }
-    : { stopId: id, stopName: "버스정류장", routes: [] };
+    : { stopId: id, stopName: busStopNames[id] || "버스정류장", routes: [] };
 };
 window.startBusWait = function startBusWait(stopId, selectedBus) {
   const normId = normalizeStopId(stopId);
@@ -17599,7 +17601,7 @@ function jumpVelForWall(x, z, y, dirX, dirZ) {
   return Math.max(JUMP_VEL, Math.sqrt(2 * JUMP_GRAVITY * Math.max(0, rise)));
 }
 // 섬진강민물장어(377)는 유리 안쪽이 실제로 비어 있다 — 화단 나무를 딛고 창을 지나 들어가지 않게 창 안쪽과 현관 둘레에 선을 긋는다(tools/make_seomjingang)
-for (const [x1, z1, x2, z2] of [[-7063.07,-9275.71,-7073.47,-9259.87],[-7073.47,-9259.87,-7072.11,-9258.97],[-7072.11,-9258.97,-7073.67,-9256.59],[-7073.67,-9256.59,-7075.04,-9257.49],[-7075.04,-9257.49,-7080.2,-9249.64]]) FENCE_COLLIDERS.push({ x1: x1 * WORLD_SCALE, z1: z1 * WORLD_SCALE, x2: x2 * WORLD_SCALE, z2: z2 * WORLD_SCALE, r: FENCE_COLLIDE_R, fortress: false });
+for (const [x1, z1, x2, z2] of [[-7055.07,-9295.71,-7065.47,-9279.87],[-7065.47,-9279.87,-7064.11,-9278.97],[-7064.11,-9278.97,-7065.67,-9276.59],[-7065.67,-9276.59,-7067.04,-9277.49],[-7067.04,-9277.49,-7072.2,-9269.64]]) FENCE_COLLIDERS.push({ x1: x1 * WORLD_SCALE, z1: z1 * WORLD_SCALE, x2: x2 * WORLD_SCALE, z2: z2 * WORLD_SCALE, r: FENCE_COLLIDE_R, fortress: false });
 // 높이가 적힌 난간(모노레일 계단)은 발이 그 바닥 언저리에 있을 때만 막는다
 function fenceOffLevel(f) {
   if (f.y1 === undefined || !character) return false;
