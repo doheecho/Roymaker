@@ -3385,7 +3385,7 @@
  },
  "models/place_낙산공원땅.glb": {
   "file": "img/skyview/place_낙산공원땅.webp",
-  "hash": "3a61ffeaea",
+  "hash": "14b74e9719",
   "minX": -158.018,
   "minZ": -233.698,
   "width": 353.94,
@@ -3393,7 +3393,7 @@
  },
  "models/place_낙산성곽길땅.glb": {
   "file": "img/skyview/place_낙산성곽길땅.webp",
-  "hash": "14837ae879",
+  "hash": "e45d65ed45",
   "minX": -120.25,
   "minZ": -166.026,
   "width": 214.326,
@@ -3401,7 +3401,7 @@
  },
  "models/place_낙산성곽북쪽땅.glb": {
   "file": "img/skyview/place_낙산성곽북쪽땅.webp",
-  "hash": "2d22fa6c98",
+  "hash": "be14d292c7",
   "minX": -220.228,
   "minZ": -252.436,
   "width": 345.819,
@@ -9993,7 +9993,7 @@
  },
  "models/place_한양도성박물관.glb": {
   "file": "img/skyview/place_한양도성박물관.webp",
-  "hash": "1756536716",
+  "hash": "9565b4ccc7",
   "minX": -11.349,
   "minZ": -20.596,
   "width": 21.25,
@@ -10545,7 +10545,7 @@
  },
  "models/place_흥인지문공원땅.glb": {
   "file": "img/skyview/place_흥인지문공원땅.webp",
-  "hash": "d9faadeff3",
+  "hash": "fec3b52f97",
   "minX": -118.619,
   "minZ": -232.051,
   "width": 200.988,
