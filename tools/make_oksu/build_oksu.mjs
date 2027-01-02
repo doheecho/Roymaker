@@ -210,11 +210,8 @@ const A = new Model(mats);
   // 북쪽 터널 입구
   const tp = p.sz(1826), gT = natural(p.P(tp, 0)); for (const [u0, u1, y0, y1] of [[-14, -6.5, 14, gT + 2.5], [6.5, 14, 14, gT + 2.5], [-6.5, 6.5, 29, Math.max(31, gT + 2.5)]]) A.slab("conc", p, tp - 2, tp + 1.5, u0, u1, y0, Math.max(y1, 31)); wallT(A, "paint", p, tp - 1.6, -6.5, 6.5, 14, 29, 1, "#0e0f10");
 }
-// 사거리 북쪽 상가(언덕 밑)와 벽산빌딩
+// 벽산빌딩(사거리 북쪽 상가는 tools/make_oksu_east의 어울림 상가가 맡는다)
 {
-  const f = [0.985, -0.17], c = [-843, 2234.5]; A.box("stoneW", c, f, 84, 13, 0, 13, { faces: "nsewt", mt: "plant" }); const r = [-f[1], f[0]], F = [c[0] + r[0] * 6.6, c[1] + r[1] * 6.6];
-  for (let i = 0; i < 7; i++) { const q = [F[0] + f[0] * (i * 11.6 - 35), F[1] + f[1] * (i * 11.6 - 35)], x = i * 256 / 2048, w = 256 / 2048; for (const [y, k] of [[5.2, 0], [10.6, 3]]) A.sign("sign", q, r, 11, y, y + 1.9, [((i + k) % 7) * w, 928 / 1024, ((i + k) % 7) * w + w, 1], { both: false, off: 0.2 }); void x; }
-  const q = (a, y) => [F[0] + f[0] * a + r[0] * 0.1 - O[0], y, F[1] + f[1] * a + r[1] * 0.1 - O[1]]; A.quad("shop", q(-41, 0.4), q(41, 0.4), q(41, 5), q(-41, 5)); A.quad("shop", q(-41, 7.4), q(41, 7.4), q(41, 10.4), q(-41, 10.4));
   const b = [-966, 2356], g = [0.93, 0.36]; A.box("blueT", b, g, 26, 30, 0, 52, { faces: "nsewt", mt: "conc" }); A.box("stoneW", [b[0] - g[1] * -12, b[1] - g[0] * 12], g, 27, 9, 0, 60, { faces: "nsewt", mt: "conc" });
 }
 function natural([x, z]) { // 원래 지형 높이(모델 y) — 게임에서 잰 값
