@@ -10,10 +10,10 @@ import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
-import { TOWN_LANES } from "./town_lanes.js?v=20270423a"; // 아파트 단지·호텔·공원·남산 안 차 길
-import * as MAP_DATA from "./map_data.js?v=20270423a";
-import { RIVERS, RIVER_BANK_ABOVE, RIVER_BED_BELOW } from "./river_data.js?v=20270423a";
-import { CG_PIECES, CG_PATHS } from "./cheonggye_data.js?v=20270423a"; // 청계천 산책로·축대 위 보도·화단·길가 땅
+import { TOWN_LANES } from "./town_lanes.js?v=20270424a"; // 아파트 단지·호텔·공원·남산 안 차 길
+import * as MAP_DATA from "./map_data.js?v=20270424a";
+import { RIVERS, RIVER_BANK_ABOVE, RIVER_BED_BELOW } from "./river_data.js?v=20270424a";
+import { CG_PIECES, CG_PATHS } from "./cheonggye_data.js?v=20270424a"; // 청계천 산책로·축대 위 보도·화단·길가 땅
 import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D, isElevatedRoad, roadOneway, hasBusway, BIG_ROAD_WIDTH, sideWalkAt, roadHalfAt, roadSidewalkAt, laneOffsetAt, laneLineAlive, taperRanges } from "./road_markings.js?v=20270421a";
 import { applyAsphaltShader, roadStations, goreQuads, insetPolygon, hatchQuads } from "./road_details.js?v=20270419a"; // 아스팔트 질감·갈림목·교통섬
 import * as BORES from "./road_tunnels.js?v=20270417a"; // ⛰ 산을 뚫는 터널(금호·남산1~3호)
@@ -24,7 +24,7 @@ import { BG_HOUSES, BG_HOUSE_TINTS } from "./bg_houses_data.js?v=20261207a";
 import { buildBgHouses, bakeGlbGeometry } from "./bg_houses.js?v=20261212b";
 import { createCityFill } from "./city_fill.js?v=20270420a";
 import { buildRiverside } from "./riverside.js?v=20270416a"; // 중랑천·한강 둔치 공원
-import * as RIVERSIDE from "./riverside_data.js?v=20270423a";
+import * as RIVERSIDE from "./riverside_data.js?v=20270424a";
 import { PALACE_GARDEN } from "./palace_garden.js?v=20270420a"; // 경복궁 경내 나무·관목 자리
 import { createWalkCollision } from "./walk_collision.js?v=20270105b";
 import { createGlbSurface } from "./glb_surface.js?v=20270105b";
@@ -32,10 +32,10 @@ import { buildAptComplexes, getLowAptKit } from "./apt_complexes.js?v=20270119a"
 import * as RAIL from "./railway.js?v=20270418a";
 import { createTrainSystem, TRAIN_MODEL_SCALE, metroBeyond } from "./trains.js?v=20270418a";
 import { buildMetroStation, buildMetroViaduct, metroConcrete, metroTunnelDepth, metroPortalSign, setMetroStationNight } from "./metro_station.js?v=20270317a";
-import { createMonorail } from "./monorail3d.js?v=20270423a"; // 🚝 대현산배수지공원 모노레일
+import { createMonorail } from "./monorail3d.js?v=20270424a"; // 🚝 대현산배수지공원 모노레일
 import { createRailCrossingSystem } from "./rail_crossings.js?v=20270422b";
 import { placeWalks } from "./glb_walks.js?v=20270415a";
-import { TOWN_HOLES, TOWN_BOXES, HANJIN_EDGE, hanjinWeight, hanjinGroundY, hanjinOuterY, hanjinInside, hanjinOutline, townEdgeHit, townFloorY, underHill, geumbukRegion, SHIFT_TILES } from "./hanjin_ground.js?v=20270423a"; // 행당한진타운·행당대림아파트 둘레 땅 높이
+import { TOWN_HOLES, TOWN_BOXES, HANJIN_EDGE, hanjinWeight, hanjinGroundY, hanjinOuterY, hanjinInside, hanjinOutline, townEdgeHit, townFloorY, underHill, geumbukRegion, SHIFT_TILES, townParts } from "./hanjin_ground.js?v=20270424a"; // 행당한진타운·행당대림아파트 둘레 땅 높이
 
 let bgHouseSystem = null;
 let cityFill = null; // 캐릭터 주변을 실제 성동구처럼 자동으로 채우는 시스템(city_fill.js)
@@ -932,6 +932,7 @@ async function buildStaticScene() {
     });
     // 출발하는 곳에서 보이는 데까지만 지금 다듬고 나머지는 게임을 시작한 뒤에 가까운 칸부터(refineTerrainCellsInBackground)
     await prepareTerrainSig();
+    buildTerrainCover();
     jobs.forEach(([m, o]) => prepareTerrainCells(m, o));
     await refineTerrainCellsNear(HOME_SPAWN_X, HOME_SPAWN_Z, Math.max(scene.fog.far, viewDistanceWorld()) * 1.1, (k) => setLoadProgress(`지형 높이를 다듬는 중… (${Math.round(k * 100)}%)`));
   }
@@ -1405,7 +1406,7 @@ const CONFORM_TOLERANCE = 0.01; // 월드 단위(raw 약 7cm, 예전 2.7cm — �
 const CONFORM_OUTER_DIST_W = 2600 * WORLD_SCALE; // 외곽 90m DEM 구역(강북 외곽 대로 등)은 적정 해상도로 나눠 로딩·메모리 급증 방지
 const CONFORM_OUTER_MIN_EDGE = 8.0 * WORLD_SCALE;
 const CONFORM_OUTER_TOL = 0.022;
-async function conformToTerrain(objects, background = false) {
+async function conformToTerrain(objects, background = false, distNow = undefined) { // background: 한 번에 쓸 시간(ms) 함수, distNow: 캐릭터까지 거리 — 가까우면 프레임마다 이어서 한다
   if (!terrainTriIndex) return;
   const tConform0 = performance.now();
   const coreMinEdge = CONFORM_MIN_EDGE_RAW * WORLD_SCALE;
@@ -1551,7 +1552,7 @@ async function conformToTerrain(objects, background = false) {
     const outerDist2 = CONFORM_OUTER_DIST_W * CONFORM_OUTER_DIST_W;
     for (let i = 0; i < pos.count; i += 3) {
       if (background) {
-        if (performance.now() - lastYield > background()) { await backgroundTurn(); lastYield = performance.now(); }
+        if (performance.now() - lastYield > background()) { await backgroundTurn(distNow?.()); lastYield = performance.now(); }
       } else if ((i % 6144) === 0 && i > 0 && performance.now() - lastYield > 40) {
         if (loadingEl) loadingEl.textContent = `도로를 지형에 맞추는 중… (${Math.round(((mi + i / pos.count) / meshes.length) * 100)}%)`;
         await new Promise((r) => setTimeout(r, 0));
@@ -1584,7 +1585,7 @@ async function conformToTerrain(objects, background = false) {
       fresh.set(keys[mi], { names, sizes: names.map((n) => geo.attributes[n].itemSize), arrays: names.map((n) => geo.attributes[n].array), hadNormal });
     }
     if (background) {
-      if (performance.now() - lastYield > background()) { await backgroundTurn(); lastYield = performance.now(); }
+      if (performance.now() - lastYield > background()) { await backgroundTurn(distNow?.()); lastYield = performance.now(); }
     } else if (performance.now() - lastYield > 40 && mi + 1 < meshes.length) {
       if (loadingEl) loadingEl.textContent = `도로를 지형에 맞추는 중… (${Math.round(((mi + 1) / meshes.length) * 100)}%)`;
       await new Promise((r) => setTimeout(r, 0));
@@ -2486,7 +2487,13 @@ function makeTerrainRefiner(opts = {}) {
   if (ph2Apron) boxes.push(ph2Apron.box);
   // 지하차도·지하주차장 어귀: 땅 메시를 뚫어 굴 안이 보이게 한다(덮개·벽은 GLB가 그린다)
   const holes = [...TOWN_HOLES, ...BORES.boreHoles()].map((p) => { const q = p.map(([x, z]) => [x * W, z * W]), xs = q.map((v) => v[0]), zs = q.map((v) => v[1]); return { q, box: [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)] }; });
-  const inHole = (x, z) => holes.some(({ q, box }) => x >= box[0] && x <= box[2] && z >= box[1] && z <= box[3] && pointInPolygon(x, z, q));
+  const HOLECELL = 40 * W, holeGrid = new Map(); // 구멍이 서른 곳쯤이라도 꼭짓점 수백만 개마다 다 보면 몇 초가 든다 → 칸에 담아 둔다
+  holes.forEach((h) => { const b = h.box; for (let gx = Math.floor(b[0] / HOLECELL); gx <= Math.floor(b[2] / HOLECELL); gx++) for (let gz = Math.floor(b[1] / HOLECELL); gz <= Math.floor(b[3] / HOLECELL); gz++) { const k = gx * 100003 + gz, l = holeGrid.get(k); if (l) l.push(h); else holeGrid.set(k, [h]); } });
+  const inHole = (x, z) => {
+    const l = holeGrid.get(Math.floor(x / HOLECELL) * 100003 + Math.floor(z / HOLECELL));
+    if (l) for (const { q, box } of l) if (x >= box[0] && x <= box[2] && z >= box[1] && z <= box[3] && pointInPolygon(x, z, q)) return true;
+    return false;
+  };
   holes.forEach((h) => { boxes.push(h.box); fineBoxes.push(h.box); });
   BORES.boreFineBoxes().forEach((b) => { const q = b.map((v) => v * W); boxes.push(q); fineBoxes.push(q); }); // 터널 입구 둘레와 흙 덮개
   boxes.push(...townBoxesW);
@@ -2494,6 +2501,16 @@ function makeTerrainRefiner(opts = {}) {
   boxes.forEach((b, i) => putBox(boxGrid, b, i));
   const fineGrid = new Map(); // 예전엔 삼각형마다 목록을 전부 훑어서 이것만 10초 넘게 걸렸다(2026-12-28)
   fineBoxes.forEach((b, i) => putBox(fineGrid, b, i));
+  const townGrid = new Map(), shiftGrid = new Map();
+  townBoxesW.forEach((b) => putBox(townGrid, b, b));
+  shiftTilesW.forEach((b) => putBox(shiftGrid, b, b));
+  const hitGrid = (grid, x0, z0, x1, z1) => {
+    for (let gx = Math.floor(x0 / BOXCELL), g1 = Math.floor(x1 / BOXCELL); gx <= g1; gx++) for (let gz = Math.floor(z0 / BOXCELL), g2 = Math.floor(z1 / BOXCELL); gz <= g2; gz++) {
+      const l = grid.get(gx * 100003 + gz);
+      if (l) for (let i = 0; i < l.length; i++) { const b = l[i]; if (x1 >= b[0] && x0 <= b[2] && z1 >= b[1] && z0 <= b[3]) return true; }
+    }
+    return false;
+  };
   // 0 = 구역과 멀다, { big, small } = 넓은 구역 근처만(경계만 잘게), 2 = 경사로·작은 구역·금파힐 근처(촘촘하게)
   const nearShape = (a, b, c) => {
     const x0 = Math.min(a[0], b[0], c[0]) - pad, x1 = Math.max(a[0], b[0], c[0]) + pad;
@@ -2503,14 +2520,14 @@ function makeTerrainRefiner(opts = {}) {
       const l = fineGrid.get(gx * 100003 + gz);
       if (l) for (const i of l) if (hitBox(fineBoxes[i])) return FINE;
     }
-    if ((opts.bigRaw ?? 6) > 10 && townBoxesW.some(hitBox)) return TOWN_FINE;
+    if ((opts.bigRaw ?? 6) > 10 && hitGrid(townGrid, x0, z0, x1, z1)) return TOWN_FINE;
     const gx0 = Math.floor(x0 / BOXCELL), gx1 = Math.floor(x1 / BOXCELL), gz0 = Math.floor(z0 / BOXCELL), gz1 = Math.floor(z1 / BOXCELL);
     for (let gx = gx0; gx <= gx1; gx++) for (let gz = gz0; gz <= gz1; gz++) {
       const l = boxGrid.get(gx * 100003 + gz);
       if (l) for (const i of l) if (hitBox(boxes[i])) return 2;
     }
     const cv = cov.lookup(x0, z0, x1, z1);
-    if (!shiftTilesW.some(hitBox)) return cv;
+    if (!hitGrid(shiftGrid, x0, z0, x1, z1)) return cv;
     return cv ? { big: Math.min(cv.big, SHIFT_LVL.big), small: cv.small } : SHIFT_LVL; // 도심 지형 보정 자리
   };
   // 이 삼각형 둘레에 si번 말고 다른 구역(또는 특수 자리)이 있나 — 평평한 구역 한가운데는 크게 둬도 모양이 같다
@@ -2685,7 +2702,55 @@ function makeTerrainRefiner(opts = {}) {
 }
 // ── 지형을 칸으로 나눠 가까운 칸부터 다듬기 (2026-12-28) ──
 // 땅 높이(getTerrainY)는 다듬은 메시와 상관없이 늘 정확하다 — 메시는 그림일 뿐이라 먼 칸은 게임을 시작한 뒤에 다듬어도 된다.
-// 아직 안 다듬은 칸은 원래 지형 삼각형 그대로 보인다(안개 너머라 눈에 띄지 않는다).
+// 아직 안 다듬은 칸은 원래 지형 삼각형 그대로 보인다. 그중 GLB가 놓인 자리는 아래 terrainCover로 GLB 뒤에 그린다.
+// ── 아직 안 다듬은 땅이 GLB를 덮지 않게 (2027-01-02) ──
+// 단지 GLB 자리의 땅은 다듬어야 GLB 바닥 밑으로 내려간다. 그 전에는 원래 수치표고 땅이 건물을 덮고 있다가 한참 뒤에야 걷혔다.
+// 그래서 땅이 내려갈 자리를 흰 점으로 찍은 지도를 만들고, 안 다듬은 칸은 그 자리에서 깊이를 맨 뒤로 보낸다:
+// GLB·도로가 있으면 처음부터 그것이 보이고, GLB를 아직 못 받은 곳은 (구멍 대신) 땅이 보인다. 칸을 다 다듬으면 저절로 없어진다.
+const COVER_TEXEL = 12; // raw m
+let terrainCover = null; // { x0, z0(월드), t(한 점 크기), cols, rows, d, tex, uni }
+function buildTerrainCover() {
+  const W = WORLD_SCALE, t = COVER_TEXEL * W, I = terrainTriIndex, t0 = performance.now();
+  const x0 = I.minX, z0 = I.minZ, cols = Math.ceil((I.maxX - x0) / t) + 1, rows = Math.ceil((I.maxZ - z0) / t) + 1, d = new Uint8Array(cols * rows), seen = new Uint8Array(cols * rows);
+  let n = 0;
+  const mark = (b) => {
+    for (let r = Math.max(0, Math.floor((b[1] - z0) / t)), r1 = Math.min(rows - 1, Math.ceil((b[3] - z0) / t)); r <= r1; r++) for (let c = Math.max(0, Math.floor((b[0] - x0) / t)), c1 = Math.min(cols - 1, Math.ceil((b[2] - x0) / t)); c <= c1; c++) {
+      const k = r * cols + c;
+      if (seen[k]) continue;
+      seen[k] = 1;
+      const x = x0 + (c + 0.5) * t, z = z0 + (r + 0.5) * t;
+      if (hanjinInside(x / W, z / W) || getTerrainY(x, z) < rawTerrainBaseY(x, z) - 0.3 * W) { d[k] = 255; n++; }
+    }
+  };
+  townBoxesW.forEach(mark);
+  terrainShapes.forEach((S) => { if (!S.meta && !S.coarse) mark(S.box); }); // 강은 빼고(넓고, 덮여 있어도 물이 안 보일 뿐이다)
+  const tex = new THREE.DataTexture(d, cols, rows, THREE.RedFormat);
+  tex.minFilter = tex.magFilter = THREE.LinearFilter; tex.unpackAlignment = 1; tex.needsUpdate = true;
+  terrainCover = { x0, z0, t, cols, rows, d, tex, uni: { gcMask: { value: tex }, gcBox: { value: new THREE.Vector4(x0, z0, 1 / (cols * t), 1 / (rows * t)) } } };
+  console.info(`[지형] GLB 자리 ${n}점 표시(${cols}×${rows}, ${Math.round(performance.now() - t0)}ms)`);
+}
+function terrainCoverHits(b) {
+  const C = terrainCover;
+  if (!C) return false;
+  for (let r = Math.max(0, Math.floor((b[1] - C.z0) / C.t)), r1 = Math.min(C.rows - 1, Math.floor((b[3] - C.z0) / C.t)); r <= r1; r++) for (let c = Math.max(0, Math.floor((b[0] - C.x0) / C.t)), c1 = Math.min(C.cols - 1, Math.floor((b[2] - C.x0) / C.t)); c <= c1; c++) if (C.d[r * C.cols + c]) return true;
+  return false;
+}
+function behindGlbMaterial(src) {
+  const mat = src.clone(), before = src.onBeforeCompile, key = src.customProgramCacheKey.call(src);
+  mat.flatShading = true;
+  mat.onBeforeCompile = (sh, r) => {
+    before.call(src, sh, r); // 땅 무늬(applyGroundSplats)가 걸린 재질이면 그것도 그대로
+    Object.assign(sh.uniforms, terrainCover.uni);
+    sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec2 vGcXZ;")
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvGcXZ = (modelMatrix * vec4(position, 1.0)).xz;");
+    sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec2 vGcXZ; uniform sampler2D gcMask; uniform vec4 gcBox;")
+      .replace("#include <dithering_fragment>", `#include <dithering_fragment>
+        float gcZ = gl_FragCoord.z, gcD = 2.0 * max(abs(dFdx(gcZ)), abs(dFdy(gcZ))) + 2.4e-7; // polygonOffset(2, 2)과 같은 만큼
+        gl_FragDepth = texture2D(gcMask, (vGcXZ - gcBox.xy) * gcBox.zw).r > 0.4 ? 0.999999 : min(1.0, gcZ + gcD);`);
+  };
+  mat.customProgramCacheKey = () => `behindGlb|${key}`;
+  return mat;
+}
 const terrainCells = []; // { T, tris, cx, cz, r, state: 0 기다림 | 1 하는 중 | 2 끝 }
 function prepareTerrainCells(mesh, opts) {
   mesh.updateMatrixWorld(true);
@@ -2721,6 +2786,19 @@ function prepareTerrainCells(mesh, opts) {
   T.index = new THREE.BufferAttribute(pos.count > 65535 ? new Uint32Array(src) : new Uint16Array(src), 1);
   base.setIndex(T.index); base.computeBoundingBox(); base.computeBoundingSphere();
   mesh.geometry = base;
+  const wait = [...byKey.values()].filter((c) => terrainCoverHits(c.box));
+  if (wait.length) { // GLB가 놓인 칸은 따로 모아 "GLB 뒤로 물린" 재질로 그린다
+    const ix = new T.index.array.constructor(wait.reduce((a, c) => a + c.tris.length * 3, 0));
+    let k = 0;
+    wait.forEach((c) => { c.at = k; c.tris.forEach((t) => { for (let q = 0; q < 3; q++) { ix[k++] = src[t * 3 + q]; T.index.array[t * 3 + q] = 0; } }); });
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", pos); if (uv) g.setAttribute("uv", uv);
+    g.setIndex(new THREE.BufferAttribute(ix, 1)); g.computeBoundingBox(); g.boundingSphere = g.boundingBox.getBoundingSphere(new THREE.Sphere());
+    const m = new THREE.Mesh(g, Array.isArray(mesh.material) ? mesh.material.map(behindGlbMaterial) : behindGlbMaterial(mesh.material));
+    m.receiveShadow = mesh.receiveShadow; m.renderOrder = mesh.renderOrder; m.name = mesh.name; m.userData = { ...mesh.userData, terrainChunk: true };
+    mesh.add(m); m.updateMatrixWorld(true); m.matrixAutoUpdate = false;
+    T.wait = { mesh: m, left: wait.length };
+  }
   (Array.isArray(mesh.material) ? mesh.material : [mesh.material]).forEach((m) => { if (m && !m.flatShading) { m.flatShading = true; m.needsUpdate = true; } });
 }
 const terrainCellDist = (c, x, z) => Math.hypot(Math.max(c.box[0] - x, 0, x - c.box[2]), Math.max(c.box[1] - z, 0, z - c.box[3]));
@@ -2748,8 +2826,7 @@ function finishTerrainCell(c, packed) {
   const T = c.T, idx = T.index.array;
   c.state = 2;
   if (packed) {
-    for (const t of c.tris) idx[t * 3] = idx[t * 3 + 1] = idx[t * 3 + 2] = 0;
-    T.index.needsUpdate = true;
+    if (c.at === undefined) { for (const t of c.tris) idx[t * 3] = idx[t * 3 + 1] = idx[t * 3 + 2] = 0; T.index.needsUpdate = true; }
     const { v, idx: index } = packed, buf = new THREE.InterleavedBuffer(v, 5), geo = new THREE.BufferGeometry(), bb = new THREE.Box3(), p = new THREE.Vector3(), mesh = T.mesh;
     geo.setAttribute("position", new THREE.InterleavedBufferAttribute(buf, 3, 0));
     geo.setAttribute("uv", new THREE.InterleavedBufferAttribute(buf, 2, 3));
@@ -2759,6 +2836,16 @@ function finishTerrainCell(c, packed) {
     const m = new THREE.Mesh(geo, mesh.material);
     m.receiveShadow = mesh.receiveShadow; m.castShadow = mesh.castShadow; m.renderOrder = mesh.renderOrder; m.name = mesh.name; m.userData = { ...mesh.userData, terrainChunk: true };
     mesh.add(m); m.updateMatrixWorld(true); m.matrixAutoUpdate = false;
+  }
+  if (c.at !== undefined) { // GLB 뒤로 물려 그리던 칸
+    const w = T.wait, ix = w.mesh.geometry.index;
+    if (!packed) { for (const t of c.tris) for (let q = 0; q < 3; q++) idx[t * 3 + q] = T.src[t * 3 + q]; T.index.needsUpdate = true; } // 다듬을 것이 없던 칸은 원래 메시로 돌려준다
+    ix.array.fill(0, c.at, c.at + c.tris.length * 3); ix.needsUpdate = true;
+    if (!--w.left) { // geometry의 position·uv는 원래 메시와 같이 쓰므로 index만 버린다
+      w.mesh.removeFromParent();
+      (Array.isArray(w.mesh.material) ? w.mesh.material : [w.mesh.material]).forEach((m) => m.dispose());
+      T.wait = null;
+    }
   }
   c.input = undefined; c.tris = null;
 }
@@ -2784,34 +2871,46 @@ async function refineTerrainCellsNear(x, z, radius, onProgress) {
 }
 // 게임을 시작한 뒤: 캐릭터에서 가까운 칸부터 프레임마다 조금씩
 async function refineTerrainCellsInBackground() {
-  const t0 = performance.now();
+  const t0 = performance.now(), distNow = (c) => { const p = character?.position || { x: 0, z: 0 }; return terrainCellDist(c, p.x, p.z); };
+  const nearest = () => {
+    let c = null, best = Infinity;
+    for (const q of terrainCells) if (!q.state) { const d = distNow(q); if (d < best) { best = d; c = q; } }
+    return [c, best];
+  };
   let n = 0;
   for (;;) {
-    const p = character?.position || { x: 0, z: 0 };
-    let c = null, best = Infinity;
-    for (const q of terrainCells) if (!q.state) { const d = terrainCellDist(q, p.x, p.z); if (d < best) { best = d; c = q; } }
+    const [c, best] = nearest();
     if (!c) break;
     c.state = 1;
-    if (!terrainCellInput(c)) { finishTerrainCell(c, null); await backgroundTurn(); continue; }
+    if (!terrainCellInput(c)) { finishTerrainCell(c, null); await backgroundTurn(best); continue; }
     const key = c.input.key, hit = (await terrainCacheGet([key])).get(key);
-    if (hit) { finishTerrainCell(c, hit); terrainCacheSave([key], new Map()); await backgroundTurn(); continue; }
+    if (hit) { finishTerrainCell(c, hit); terrainCacheSave([key], new Map()); await backgroundTurn(best); continue; }
     const g = c.T.refiner.refine(c.input.own, c.input.ring, c.T.toLocal);
-    let r, slice = performance.now();
-    while (!(r = g.next()).done) if (performance.now() - slice > backgroundBudget(best)) { await backgroundTurn(); slice = performance.now(); }
+    let r, slice = performance.now(), d = best, turns = 0;
+    while (!(r = g.next()).done) if (performance.now() - slice > backgroundBudget(d)) {
+      await backgroundTurn(d);
+      d = distNow(c); // 그새 걸었거나 순간이동했다
+      // 먼 칸을 하던 중에 보이는 거리 안에 덜 된 칸이 생기면(버스·지하철로 옮겨 온 때) 이 칸은 물리고 그쪽부터 한다
+      if (++turns % 8 === 0 && backgroundFar(d) && !backgroundFar(nearest()[1])) { r = null; break; }
+      slice = performance.now();
+    }
+    if (!r) { c.state = 0; c.input = undefined; continue; }
     finishTerrainCell(c, r.value); n++;
     terrainCacheSave([key], new Map([[key, { packed: r.value }]]));
-    await backgroundTurn();
+    await backgroundTurn(d);
   }
   terrainCells.forEach((c) => { c.T = null; });
   terrainCells.length = 0;
+  terrainCover?.tex.dispose(); terrainCover = null;
   console.info(`[지형] 먼 칸까지 모두 다듬음 — 새로 계산 ${n}칸 (${((performance.now() - t0) / 1000).toFixed(1)}초)`);
 }
 // 뒤에서 하는 일: 한 번에 쓰는 시간(ms). 느려질수록 예산을 더 키우던 악순환을 막고,
 // 시야 안쪽은 최대 7ms, 안개 너머 먼 칸은 최대 2.5ms로 엄격히 제한해 프레임 끊김을 방지한다.
 let bgFrameMs = 16, bgIdleUntil = 0, bgRush = false, bgLastWorkFrame = -1;
+const backgroundFar = (dist) => dist >= (scene.fog?.far || 90) * 1.15;
 function backgroundBudget(dist) {
   if (bgRush) return 200;
-  if (dist < (scene.fog?.far || 90) * 1.15) return 7;
+  if (!backgroundFar(dist)) return 7;
   const rem = bgIdleUntil - performance.now();
   return Math.max(1.5, Math.min(2.5, Number.isFinite(rem) && rem > 0 ? rem : 2));
 }
@@ -2902,8 +3001,11 @@ function makeValueHasher() {
 }
 // 저장 열쇠: 그 자리 땅에 영향을 주는 것만 담는다 — 지도 다른 곳을 고치거나 게임 버전만 올렸을 때 전부 다시 계산하지 않게(2026-12-28).
 //  · 계산 방법: 관련 함수의 소스 글자(코드를 고치면 저절로 달라진다)
-//  · 단지 둘레 땅(hanjin_ground.js와 그 자료들): 파일 내용 — 단지 네모(TOWN_BOXES)·금파힐 근처에만
+//  · 단지 땅: 그 칸에 걸친 단지의 자료(townParts) + 실제로 계산되는 땅 높이를 16 raw마다 찍은 값. 예전엔 단지 파일 60여 개를
+//    통째로 담아서, 어디든 단지 하나를 올릴 때마다 온 동네 단지 땅을 처음부터 다시 계산했다(2027-01-02 고침)
+//    찍은 점 사이에서만 달라지는 식을 hanjin_ground.js에서 고쳤다면 TOWN_CALC_VER를 올린다.
 //  · 평지·경사·강 구역: 그 칸에 걸친 것의 내용
+const TOWN_CALC_VER = 1, TOWN_SIG_TILE = 128, TOWN_SIG_STEP = 16; // raw m
 let terrainSigState = null;
 // ── 동네를 지을 때 나온 답 저장(브라우저 IndexedDB) ──
 // 코드·지도 자료·지형이 지난번과 똑같으면, 오래 걸리는 계산의 답을 부른 순서대로 적어 둔 것에서 꺼내 쓴다.
@@ -2922,7 +3024,7 @@ async function prepareBuildMemo() {
       if (tag) { r.body?.cancel(); return [u, tag]; }
       return [u, await r.text()];
     })));
-    H.val([terrainSigState.algo, terrainSigState.ground, terrainSigState.shapes, terrainTriIndex.wy, terrainTriIndex.triA]);
+    H.val([terrainSigState.algo, terrainSigState.parts, terrainSigState.shapes, terrainTriIndex.wy, terrainTriIndex.triA]);
     M.sig = H.hex();
     const hit = await new Promise(async (resolve) => {
       const db = await terrainCacheDb();
@@ -2964,21 +3066,18 @@ async function prepareTerrainSig() {
     terrainRegionAt, terrainTriAt, ph2ApronY, ph2ApronBaseY, ph2ApronWeight, ph2ApronBaseWeight, ph2StripYAt, ph2SteepTri, parkHillsTerrainMaskSample, parkHillsWalkHeightAt, parkHillsEastPortalApproachHeightAt,
     parkHillsBackGateApproachHeightAt, parkHillsFrontGateApproachHeightAt, conformToTerrain, ...Object.values(TS).filter((f) => typeof f === "function")];
   const A = makeValueHasher();
-  A.val([fns.map((f) => f.toString()), WORLD_SCALE, TERRAIN_DRAW_CELL, SHAPE_WALL_MIN_RAW, RIVER_BED_BELOW, RIVER_BANK_ABOVE, CONFORM_MIN_EDGE_RAW, CONFORM_TOLERANCE, CONFORM_OUTER_MIN_EDGE, CONFORM_OUTER_DIST_W, CONFORM_OUTER_TOL]);
-  // 이미 받은 모듈을 (브라우저 저장본에서) 글자로 다시 읽어 내용으로 비교한다. 주소의 ?v= 버전 글자는 뺀다
-  const G = makeValueHasher();
-  try {
-    const urls = performance.getEntriesByType("resource").map((e) => e.name).filter((u) => /\/\w+_ground(_data)?\.js(\?|$)/.test(u));
-    const uniq = [...new Map(urls.map((u) => [u.split("/").pop().split("?")[0], u])).entries()].sort((a, b) => (a[0] < b[0] ? -1 : 1));
-    if (!uniq.some(([n]) => n === "hanjin_ground.js")) throw new Error("모듈 목록 없음");
-    const texts = await Promise.all(uniq.map(([, u]) => fetch(u, { cache: "force-cache" }).then((r) => { if (!r.ok) throw new Error(r.status); return r.text(); })));
-    G.val(uniq.map(([n], i) => [n, texts[i].replace(/\?v=\w+/g, "")]));
-  } catch (err) { G.val(ASSET_VERSION); }
-  G.val([parkHillsTerrainMask, parkHillsEastPortal, parkHillsBackGate, parkHillsFrontGate, [...parkHillsWalkIndices.values()].map((i) => [i.tris, i.minX, i.maxX, i.minZ, i.maxZ, i.cellSize]), ph2Apron, TOWN_BOXES, BORES.boreSignature()]);
-  const boxes = [...townBoxesW, ...shiftTilesW, ...BORES.boreFineBoxes().map((b) => b.map((v) => v * WORLD_SCALE)), ...[ph2Apron, parkHillsEastPortal, parkHillsBackGate, parkHillsFrontGate].filter((q) => q?.box).map((q) => q.box),
-    ...[parkHillsTerrainMask, ...parkHillsWalkIndices.values()].filter(Boolean).map((i) => [i.minX, i.minZ, i.maxX, i.maxZ])];
+  A.val([fns.map((f) => f.toString()), WORLD_SCALE, TERRAIN_DRAW_CELL, SHAPE_WALL_MIN_RAW, RIVER_BED_BELOW, RIVER_BANK_ABOVE, CONFORM_MIN_EDGE_RAW, CONFORM_TOLERANCE, CONFORM_OUTER_MIN_EDGE, CONFORM_OUTER_DIST_W, CONFORM_OUTER_TOL, TOWN_CALC_VER]);
+  const parts = [], W = WORLD_SCALE, sigOf = (v) => { const H = makeValueHasher(); H.val(v); return H.hex(); };
+  const add = (sig, boxes) => { if (boxes.length) parts.push({ sig, boxes }); };
+  townParts().forEach(([name, data, boxes]) => add(sigOf([name, data]), boxes.map((b) => b.map((v) => v * W))));
+  [...TOWN_HOLES, ...BORES.boreHoles()].forEach((q) => { const xs = q.map((v) => v[0] * W), zs = q.map((v) => v[1] * W); add(sigOf(q), [[Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)]]); });
+  add(sigOf(BORES.boreSignature()), BORES.boreFineBoxes().map((b) => b.map((v) => v * W)));
+  add(sigOf([parkHillsTerrainMask, parkHillsEastPortal, parkHillsBackGate, parkHillsFrontGate, [...parkHillsWalkIndices.values()].map((i) => [i.tris, i.minX, i.maxX, i.minZ, i.maxZ, i.cellSize]), ph2Apron]),
+    [...[ph2Apron, parkHillsEastPortal, parkHillsBackGate, parkHillsFrontGate].filter((q) => q?.box).map((q) => q.box), ...[parkHillsTerrainMask, ...parkHillsWalkIndices.values()].filter(Boolean).map((i) => [i.minX, i.minZ, i.maxX, i.maxZ])]);
+  const near = [...townBoxesW, ...shiftTilesW];
+  near.forEach((b) => add(sigOf(b.map((v) => Math.round(v / W * 100))), [b])); // 잘게 나누는 네모 자체
   const shapes = terrainShapes.map((S) => { const H = makeValueHasher(); H.val({ ...S, src: 0 }); return H.hex(); });
-  terrainSigState = { algo: A.hex(), ground: G.hex(), boxes, shapes, src: terrainShapes };
+  terrainSigState = { algo: A.hex(), parts, near, tiles: new Map(), shapes, src: terrainShapes };
 }
 // 원래 지형 삼각형(그 네모에 걸친 것)의 해시 — 지형 파일을 바꾸면 달라진다
 function rawTerrainSig(box) {
@@ -2997,10 +3096,32 @@ function rawTerrainSig(box) {
   }
   return H.hex();
 }
+// 단지 자리 한 칸의 땅 높이를 드문드문 찍은 값 — 계산식이 바뀌어 그 자리 높이가 달라졌는지 알아본다
+function townTileSig(i, j) {
+  const S = terrainSigState, k = i * 100003 + j;
+  let h = S.tiles.get(k);
+  if (h !== undefined) return h;
+  const T = TOWN_SIG_TILE * WORLD_SCALE, st = TOWN_SIG_STEP * WORLD_SCALE, x0 = i * T, z0 = j * T;
+  h = "";
+  if (S.near.some((b) => b[2] >= x0 && b[0] <= x0 + T && b[3] >= z0 && b[1] <= z0 + T)) {
+    const H = makeValueHasher();
+    for (let x = x0 + st / 2; x < x0 + T; x += st) for (let z = z0 + st / 2; z < z0 + T; z += st) {
+      H.val(Math.round((getTerrainY(x, z) / WORLD_SCALE) * 50)); H.val(Math.round((outerTerrainY(x, z) / WORLD_SCALE) * 50)); H.val(hanjinInside(x / WORLD_SCALE, z / WORLD_SCALE));
+    }
+    h = H.hex();
+  }
+  S.tiles.set(k, h);
+  return h;
+}
 function terrainLocalSig(bb) {
   const S = terrainSigState, m = 60 * WORLD_SCALE; // 구역 둘레 격자(24m 칸)까지 넉넉히
   const hit = (b) => b[2] >= bb[0] - m && b[0] <= bb[2] + m && b[3] >= bb[1] - m && b[1] <= bb[3] + m;
-  let o = S.algo + (S.boxes.some(hit) ? S.ground : "");
+  let o = S.algo;
+  for (const q of S.parts) if (q.boxes.some(hit)) o += q.sig;
+  if (S.near.some(hit)) {
+    const T = TOWN_SIG_TILE * WORLD_SCALE;
+    for (let i = Math.floor((bb[0] - m) / T); i <= Math.floor((bb[2] + m) / T); i++) for (let j = Math.floor((bb[1] - m) / T); j <= Math.floor((bb[3] + m) / T); j++) o += townTileSig(i, j);
+  }
   for (let i = 0; i < S.src.length; i++) if (hit(S.src[i].box)) o += S.shapes[i];
   return o;
 }
@@ -10860,7 +10981,14 @@ async function buildFarStaticsInBackground() {
     let key = null, best = Infinity;
     farStaticCells.forEach((c, k) => { const d = Math.max(0, Math.hypot(c.x - p.x, c.z - p.z) - c.r); if (d < best) { best = d; key = k; } });
     const c = farStaticCells.get(key);
-    if (c.conform.length) await conformToTerrain(c.conform, () => backgroundBudget(best));
+    let cur = best;
+    const distNow = () => { // 한 번 쉴 때마다 다시 잰다. 그새 옮겨 가서 보이는 거리 안에 덜 된 칸이 생겼으면 이 칸을 빨리 끝내고 그리로 간다
+      const q = character?.position || p, d = (e) => Math.max(0, Math.hypot(e.x - q.x, e.z - q.z) - e.r);
+      cur = d(c);
+      if (backgroundFar(cur)) for (const e of farStaticCells.values()) if (!backgroundFar(d(e))) { cur = 0; break; }
+      return cur;
+    };
+    if (c.conform.length) await conformToTerrain(c.conform, () => backgroundBudget(cur), distNow);
     farStaticCells.delete(key);
     const list = [...c.conform, ...c.plain], had = new Set(scene.children);
     list.forEach((o) => scene.add(o));
@@ -22151,7 +22279,7 @@ function pathPose(path, d, hint) {
 function buildPedestrians() {
   peds = [];
   pedMeshes = null;
-  pedNearCache.clear();
+  pedNearCache.clear(); pedPathGrid = null;
   if (!PED_COUNT || !pedPaths.length) return;
   buildPedBehaviorSpots();
   const nSus = Math.min(PED_SUSPICIOUS, PED_COUNT);

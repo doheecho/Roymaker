@@ -1,7 +1,7 @@
 // 🚝 대현산배수지공원 모노레일 — 차량이 세 역 사이를 스스로 왔다갔다하고(이로이 눈에 보일 때만), 역에 서면 문을 연다.
 // 이로이가 타면 차 안에서만 걸어 다니고, 문이 열린 쪽으로 걸어 나가면 내린다. 지붕 위에 올라타는 것은 neighborhood3d.js의 ridingRoof가 맡는다.
 // 노선·역 자리·난간은 monorail_data.js(tools/make_daehyun이 만든다). 궤도와 승강장 모양은 place_대현산모노레일.glb에 있다.
-import { MONORAIL } from "./monorail_data.js?v=20270423a";
+import { MONORAIL } from "./monorail_data.js?v=20270424a";
 
 const NEAR = 4.5, FAR = 9;        // 승강장에서 이만큼(raw) 안이면 묻고, 이만큼 벗어나면 다시 물을 수 있다
 const LEVEL = 4;                  // 위아래로 이만큼 넘게 떨어져 있으면(계단 아래 등) 묻지 않는다
