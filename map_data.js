@@ -7092,13 +7092,13 @@ export const PLACES = [
   { id: 23883, name: "", floors: 1, type: "버스정류장", x: -17725.1, z: -3577.7, model: "models/asset_버스정류장.glb", rotationDeg: 150.5, stopId: "14165" }, // [정류소]
   { id: 23884, name: "", floors: 1, type: "버스정류장", x: -18002.6, z: -3802.8, model: "models/asset_버스정류장.glb", rotationDeg: 143.6, stopId: "14166" }, // [정류소]
   { id: 23885, name: "", floors: 1, type: "버스정류장", x: -17974.9, z: -3812.2, model: "models/asset_버스정류장.glb", rotationDeg: -36.4, stopId: "14167" }, // [정류소]
-  { id: 23886, name: "", floors: 1, type: "버스정류장", x: -12007.1, z: 121.3, model: "models/asset_버스정류장.glb", rotationDeg: 97.5, stopId: "14168" }, // [정류소]
-  { id: 23887, name: "", floors: 1, type: "버스정류장", x: -11976.1, z: 173.8, model: "models/asset_버스정류장.glb", rotationDeg: -82.5, stopId: "14169" }, // [정류소]
-  { id: 23888, name: "", floors: 1, type: "버스정류장", x: -11885.2, z: 598.3, model: "models/asset_버스정류장.glb", rotationDeg: -70.4, stopId: "14170" }, // [정류소]
-  { id: 23889, name: "", floors: 1, type: "버스정류장", x: -11950.5, z: 464.1, model: "models/asset_버스정류장.glb", rotationDeg: 105.4, stopId: "14171" }, // [정류소]
-  { id: 23890, name: "", floors: 1, type: "버스정류장", x: -11767, z: 889.8, model: "models/asset_버스정류장.glb", rotationDeg: 127.6, stopId: "14172" }, // [정류소]
-  { id: 23891, name: "", floors: 1, type: "버스정류장", x: -11618.5, z: 976.2, model: "models/asset_버스정류장.glb", rotationDeg: -32.4, stopId: "14173" }, // [정류소]
-  { id: 23892, name: "", floors: 1, type: "버스정류장", x: -11450, z: 1101, model: "models/asset_버스정류장.glb", rotationDeg: 150.3, stopId: "14174" }, // [정류소]
+  { id: 23886, name: "", floors: 1, type: "버스정류장", x: -12015.3, z: 122.4, model: "models/asset_버스정류장.glb", rotationDeg: 97.5, stopId: "14168" }, // [정류소]
+  { id: 23887, name: "", floors: 1, type: "버스정류장", x: -11967.9, z: 172.7, model: "models/asset_버스정류장.glb", rotationDeg: -82.5, stopId: "14169" }, // [정류소]
+  { id: 23888, name: "", floors: 1, type: "버스정류장", x: -11877.5, z: 595.5, model: "models/asset_버스정류장.glb", rotationDeg: -70.4, stopId: "14170" }, // [정류소]
+  { id: 23889, name: "", floors: 1, type: "버스정류장", x: -11958.4, z: 466.3, model: "models/asset_버스정류장.glb", rotationDeg: 105.4, stopId: "14171" }, // [정류소]
+  { id: 23890, name: "", floors: 1, type: "버스정류장", x: -11773.5, z: 894.8, model: "models/asset_버스정류장.glb", rotationDeg: 127.6, stopId: "14172" }, // [정류소]
+  { id: 23891, name: "", floors: 1, type: "버스정류장", x: -11614.1, z: 969.3, model: "models/asset_버스정류장.glb", rotationDeg: -32.4, stopId: "14173" }, // [정류소]
+  { id: 23892, name: "", floors: 1, type: "버스정류장", x: -11454.1, z: 1108.2, model: "models/asset_버스정류장.glb", rotationDeg: 150.3, stopId: "14174" }, // [정류소]
   { id: 23893, name: "", floors: 1, type: "버스정류장", x: -14385.7, z: -360.7, model: "models/asset_버스정류장.glb", rotationDeg: 132.5, stopId: "14181" }, // [정류소]
   { id: 23894, name: "", floors: 1, type: "버스정류장", x: -14219.6, z: -227.2, model: "models/asset_버스정류장.glb", rotationDeg: -46.8, stopId: "14182" }, // [정류소]
   { id: 23895, name: "", floors: 1, type: "버스정류장", x: -16150, z: -1781.1, model: "models/asset_버스정류장.glb", rotationDeg: 16.3, stopId: "14184" }, // [정류소]
@@ -7265,7 +7265,7 @@ export const PLACES = [
   { id: 24056, name: "", floors: 1, type: "버스정류장", x: -12833, z: 657.8, model: "models/asset_버스정류장.glb", rotationDeg: 128, stopId: "14517" }, // [정류소]
   { id: 24057, name: "", floors: 1, type: "버스정류장", x: -13246, z: 452.8, model: "models/asset_버스정류장.glb", rotationDeg: -134.8, stopId: "14518" }, // [정류소]
   { id: 24058, name: "", floors: 1, type: "버스정류장", x: -12198.6, z: 802.5, model: "models/asset_버스정류장.glb", rotationDeg: 177.3, stopId: "14519" }, // [정류소]
-  { id: 24059, name: "", floors: 1, type: "버스정류장", x: -12022.2, z: 6.4, model: "models/asset_버스정류장.glb", rotationDeg: 97.5, stopId: "14520" }, // [정류소]
+  { id: 24059, name: "", floors: 1, type: "버스정류장", x: -12030.3, z: 7.5, model: "models/asset_버스정류장.glb", rotationDeg: 97.5, stopId: "14520" }, // [정류소]
   { id: 24060, name: "", floors: 1, type: "버스정류장", x: -18706.9, z: -3142, model: "models/asset_버스정류장.glb", rotationDeg: 124.5, stopId: "14521" }, // [정류소]
   { id: 24061, name: "", floors: 1, type: "버스정류장", x: -15150.9, z: 1563.5, model: "models/asset_버스정류장.glb", rotationDeg: 175.2, stopId: "14522" }, // [정류소]
   { id: 24062, name: "", floors: 1, type: "버스정류장", x: -14074.7, z: -1350, model: "models/asset_버스정류장.glb", rotationDeg: -56.4, stopId: "14524" }, // [정류소]
@@ -7288,7 +7288,7 @@ export const PLACES = [
   { id: 24079, name: "", floors: 1, type: "버스정류장", x: -12967.1, z: 232.5, model: "models/asset_버스정류장.glb", rotationDeg: -132.2, stopId: "14545" }, // [정류소]
   { id: 24080, name: "", floors: 1, type: "버스정류장", x: -12594.3, z: 945, model: "models/asset_버스정류장.glb", rotationDeg: 83.5, stopId: "14546" }, // [정류소]
   { id: 24081, name: "", floors: 1, type: "버스정류장", x: -12610.4, z: 1079.6, model: "models/asset_버스정류장.glb", rotationDeg: 83, stopId: "14547" }, // [정류소]
-  { id: 24082, name: "", floors: 1, type: "버스정류장", x: -11438.7, z: 1107.5, model: "models/asset_버스정류장.glb", rotationDeg: 150.3, stopId: "14548" }, // [정류소]
+  { id: 24082, name: "", floors: 1, type: "버스정류장", x: -11442.8, z: 1114.6, model: "models/asset_버스정류장.glb", rotationDeg: 150.3, stopId: "14548" }, // [정류소]
   { id: 24083, name: "", floors: 1, type: "버스정류장", x: -16693.7, z: -398, model: "models/asset_버스정류장.glb", rotationDeg: -165.3, stopId: "14549" }, // [정류소]
   { id: 24084, name: "", floors: 1, type: "버스정류장", x: -17474.4, z: -2020.9, model: "models/asset_버스정류장.glb", rotationDeg: 173.1, stopId: "14550" }, // [정류소]
   { id: 24085, name: "", floors: 1, type: "버스정류장", x: -14635, z: 1602.7, model: "models/asset_버스정류장.glb", rotationDeg: 176.6, stopId: "14551" }, // [정류소]
@@ -10184,6 +10184,52 @@ export const PLACES = [
   { id: 5262, name: "롯데월드몰", floors: 12, type: "상가", x: 10920.9, z: 7069.5 }, // [잠실] 이름표만(모델은 5250~5254)
   { id: 5263, name: "롯데콘서트홀", floors: 12, type: "기타", x: 11001.1, z: 7128.3 }, // [잠실] 이름표만(모델은 5250~5254)
   { id: 5264, name: "롯데시네마 월드타워", floors: 11, type: "기타", x: 11125.5, z: 7044.8 }, // [잠실] 이름표만(모델은 5250~5254)
+  { id: 6400, name: "서강대 땅 서쪽", floors: 1, type: "기타", x: -11661, z: 675.6, y: -0.88, noLabel: true, noBox: true, model: "models/place_서강대_땅_서쪽.glb", ver: "426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [서강대]
+  { id: 6401, name: "서강대 땅 동쪽", floors: 1, type: "기타", x: -11195.5, z: 666.3, y: -7.2, noLabel: true, noBox: true, model: "models/place_서강대_땅_동쪽.glb", ver: "426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [서강대]
+  { id: 6402, name: "서강대 땅 북서쪽", floors: 1, type: "기타", x: -11662.7, z: 318, y: -11.67, noLabel: true, noBox: true, model: "models/place_서강대_땅_북서쪽.glb", ver: "426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [서강대]
+  { id: 6403, name: "서강대 땅 북동쪽", floors: 1, type: "기타", x: -11209.6, z: 228, y: -49.64, noLabel: true, noBox: true, model: "models/place_서강대_땅_북동쪽.glb", ver: "426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [서강대]
+  { id: 6404, name: "서강대 운동장과 길 표시", floors: 1, type: "기타", x: -11462.3, z: 601.8, y: -7.6, noLabel: true, noBox: true, model: "models/place_서강대_운동장.glb", ver: "426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [서강대]
+  { id: 6405, name: "서강대 시설물", floors: 1, type: "기타", x: -11449.3, z: 623.6, y: -7.6, noLabel: true, noBox: true, model: "models/place_서강대_시설.glb", ver: "426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [서강대]
+  { id: 6406, name: "서강대 나무 1", floors: 1, type: "기타", x: -11658.9, z: 532.1, y: 0.6, noLabel: true, noBox: true, model: "models/place_서강대_나무_서.glb", ver: "426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [서강대]
+  { id: 6407, name: "서강대 나무 2", floors: 1, type: "기타", x: -11202.8, z: 398.9, y: -45.93, noLabel: true, noBox: true, model: "models/place_서강대_나무_동.glb", ver: "426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [서강대]
+  { id: 6409, name: "서강대 간판", floors: 1, type: "기타", x: -11625.5, z: 621.6, y: -4.53, noLabel: true, noBox: true, model: "models/place_서강대_간판.glb", ver: "426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [서강대]
+  { id: 6410, name: "서강대 본관", floors: 4, type: "기타", x: -11591.9, z: 599.6, y: -7.66, noBox: true, texShare: "서강대", model: "models/place_서강대_본관.glb", ver: "426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [서강대]
+  { id: 6411, name: "예수회공동체", floors: 3, type: "기타", x: -11542.4, z: 512, y: -14.75, noLabel: true, noBox: true, texShare: "서강대", model: "models/place_서강대_예수회공동체.glb", ver: "426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [서강대]
+  { id: 6412, name: "베르크만스 우정원", floors: 7, type: "기타", x: -11720.9, z: 683.1, y: 4.15, noBox: true, texShare: "서강대", model: "models/place_서강대_베르크만스우정원.glb", ver: "426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [서강대]
+  { id: 6413, name: "게페르트남덕우경제관", floors: 7, type: "기타", x: -11612.9, z: 716.8, y: -4.89, noBox: true, texShare: "서강대", model: "models/place_서강대_게페르트남덕우경제관.glb", ver: "426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [서강대]
+  { id: 6414, name: "서강대 체육관", floors: 4, type: "기타", x: -11719.2, z: 786.1, y: 4.66, noBox: true, texShare: "서강대", model: "models/place_서강대_체육관.glb", ver: "426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [서강대]
+  { id: 6415, name: "아루페관", floors: 11, type: "기타", x: -11766.2, z: 794.3, y: 7.56, noBox: true, texShare: "서강대", model: "models/place_서강대_아루페관.glb", ver: "426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [서강대]
+  { id: 6416, name: "김대건관", floors: 5, type: "기타", x: -11583.8, z: 767.1, y: -4.08, noBox: true, texShare: "서강대", model: "models/place_서강대_김대건관.glb", ver: "426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [서강대]
+  { id: 6417, name: "리치과학관", floors: 9, type: "기타", x: -11446.5, z: 818.1, y: -0.26, noBox: true, texShare: "서강대", model: "models/place_서강대_리치과학관.glb", ver: "426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [서강대]
+  { id: 6418, name: "아담샬관", floors: 7, type: "기타", x: -11343.4, z: 786.7, y: -1.01, noBox: true, texShare: "서강대", model: "models/place_서강대_아담샬관.glb", ver: "426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [서강대]
+  { id: 6419, name: "리치별관", floors: 5, type: "기타", x: -11295.2, z: 754.3, y: -1.98, noBox: true, texShare: "서강대", model: "models/place_서강대_리치별관.glb", ver: "426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [서강대]
+  { id: 6420, name: "포스코프란치스코관", floors: 7, type: "기타", x: -11228.8, z: 746.1, y: -0.54, noBox: true, texShare: "서강대", model: "models/place_서강대_포스코프란치스코관.glb", ver: "426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [서강대]
+  { id: 6421, name: "정하상관", floors: 9, type: "기타", x: -11181.1, z: 737.1, y: 0.5, noBox: true, texShare: "서강대", model: "models/place_서강대_정하상관.glb", ver: "426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [서강대]
+  { id: 6422, name: "떼이야르관", floors: 9, type: "기타", x: -11116.8, z: 702.9, y: 0.25, noBox: true, texShare: "서강대", model: "models/place_서강대_떼이야르관.glb", ver: "426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [서강대]
+  { id: 6423, name: "곤자가 국제학사 A동", floors: 12, type: "기타", x: -11068.2, z: 621.7, y: -4.14, noLabel: true, noBox: true, texShare: "서강대", model: "models/place_서강대_곤자가국제학사A동.glb", ver: "426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [서강대]
+  { id: 6424, name: "곤자가 국제학사", floors: 12, type: "기타", x: -11046.2, z: 542.6, y: -11.34, noBox: true, texShare: "서강대", model: "models/place_서강대_곤자가국제학사B동.glb", ver: "426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [서강대]
+  { id: 6425, name: "하비에르관", floors: 5, type: "기타", x: -11170, z: 531.2, y: -24.47, noBox: true, texShare: "서강대", model: "models/place_서강대_하비에르관.glb", ver: "426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [서강대]
+  { id: 6426, name: "다산관", floors: 6, type: "기타", x: -11167.6, z: 423.9, y: -39.36, noBox: true, texShare: "서강대", model: "models/place_서강대_다산관.glb", ver: "426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [서강대]
+  { id: 6427, name: "로욜라도서관", floors: 3, type: "기타", x: -11357.7, z: 510.9, y: -37.24, noBox: true, texShare: "서강대", model: "models/place_서강대_로욜라도서관1관.glb", ver: "426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [서강대]
+  { id: 6428, name: "로욜라도서관 2관", floors: 3, type: "기타", x: -11271, z: 480.7, y: -43.03, noLabel: true, noBox: true, texShare: "서강대", model: "models/place_서강대_로욜라도서관2관.glb", ver: "426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [서강대]
+  { id: 6429, name: "로욜라도서관 3관", floors: 6, type: "기타", x: -11270, z: 427.9, y: -50.48, noLabel: true, noBox: true, texShare: "서강대", model: "models/place_서강대_로욜라도서관3관.glb", ver: "426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [서강대]
+  { id: 6430, name: "최양업관", floors: 5, type: "기타", x: -11271.3, z: 597.2, y: -20.46, noBox: true, texShare: "서강대", model: "models/place_서강대_최양업관.glb", ver: "426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [서강대]
+  { id: 6431, name: "엠마오관", floors: 2, type: "기타", x: -11461.5, z: 552.5, y: -20.66, noBox: true, texShare: "서강대", model: "models/place_서강대_엠마오관.glb", ver: "426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [서강대]
+  { id: 6432, name: "성이냐시오관", floors: 3, type: "기타", x: -11597.2, z: 416.2, y: -12.72, noBox: true, texShare: "서강대", model: "models/place_서강대_성이냐시오관.glb", ver: "426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [서강대]
+  { id: 6433, name: "메리홀", floors: 3, type: "기타", x: -11668.4, z: 409, y: -7.22, noBox: true, texShare: "서강대", model: "models/place_서강대_메리홀.glb", ver: "426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [서강대]
+  { id: 6434, name: "삼성가브리엘관", floors: 7, type: "기타", x: -11728.6, z: 436.7, y: -0.23, noBox: true, texShare: "서강대", model: "models/place_서강대_가브리엘관.glb", ver: "426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [서강대]
+  { id: 6435, name: "금호아시아나바오로경영관", floors: 8, type: "기타", x: -11741.2, z: 387, y: -1.75, noBox: true, texShare: "서강대", model: "models/place_서강대_바오로경영관.glb", ver: "426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [서강대]
+  { id: 6436, name: "마태오관", floors: 8, type: "기타", x: -11697, z: 314.8, y: -7.05, noBox: true, texShare: "서강대", model: "models/place_서강대_마태오관.glb", ver: "426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [서강대]
+  { id: 6437, name: "토마스모어관", floors: 6, type: "기타", x: -11840.7, z: 429.6, y: 2.79, noBox: true, texShare: "서강대", model: "models/place_서강대_토마스모어관.glb", ver: "426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [서강대]
+  { id: 6438, name: "곤자가플라자", floors: 1, type: "기타", x: -11148.5, z: 618.5, y: -4.32, noBox: true, texShare: "서강대", model: "models/place_서강대_곤자가플라자.glb", ver: "426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [서강대]
+  { id: 6439, name: "예수회센터", floors: 5, type: "기타", x: -11537.2, z: 841.3, y: 1.31, noBox: true, texShare: "서강대", model: "models/place_서강대_예수회센터.glb", ver: "426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [서강대]
+  { id: 6440, name: "서강대 정문", floors: 1, type: "기타", x: -11885.2, z: 526, y: 5.09, noBox: true, texShare: "서강대", model: "models/place_서강대_정문.glb", ver: "426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [서강대]
+  { id: 6450, name: "서강대학교", floors: 1, type: "기타", x: -11854.9, z: 520.9 }, // [서강대] 이름표만
+  { id: 6451, name: "알바트로스탑", floors: 1, type: "기타", x: -11788, z: 532.7 }, // [서강대] 이름표만
+  { id: 6452, name: "서강대 청년광장", floors: 1, type: "기타", x: -11689.8, z: 549.4 }, // [서강대] 이름표만
+  { id: 6453, name: "서강대 대운동장", floors: 1, type: "기타", x: -11428.1, z: 680.7 }, // [서강대] 이름표만
+  { id: 6454, name: "서강대 후문", floors: 1, type: "기타", x: -11035.8, z: 645.9 }, // [서강대] 이름표만
+  { id: 6455, name: "노고산", floors: 1, type: "기타", x: -11290.4, z: 263.9 }, // [서강대] 이름표만
 ];
 
 // 2026-11-21 갱신: 금호파크힐스 단지 주변(위 네 상수로 폭을 정하던 구간 중 old raw 기준
@@ -27619,15 +27665,15 @@ export const ROAD_SEGMENTS = [
   { a: [-7877.2, 2888.7], b: [-7961.2, 2859.2], width: 18, sidewalk: 4, oneway: 1, lanes: 4 }, // [주요도로] 백범로
   { a: [-7961.2, 2859.2], b: [-8067.8, 2825.9], width: 18, sidewalk: 4, oneway: 1, lanes: 4 }, // [주요도로] 백범로
   { a: [-8067.8, 2825.9], b: [-8271.3, 2758.7], width: 18, sidewalk: 4, oneway: 1, lanes: 4 }, // [주요도로] 백범로
-  { a: [-11329.4, 1156], b: [-11607.4, 997.5], width: 19, sidewalk: 5, lanes: 4 }, // [주요도로] 백범로
-  { a: [-11607.4, 997.5], b: [-11682.3, 949.9], width: 19, sidewalk: 5, lanes: 4 }, // [주요도로] 백범로
-  { a: [-11682.3, 949.9], b: [-11745.3, 898.3], width: 19, sidewalk: 5, lanes: 4 }, // [주요도로] 백범로
-  { a: [-11745.3, 898.3], b: [-11785.4, 846.3], width: 19, sidewalk: 5, lanes: 4 }, // [주요도로] 백범로
-  { a: [-11785.4, 846.3], b: [-11882.3, 642.2], width: 19, sidewalk: 5, lanes: 4 }, // [주요도로] 백범로
-  { a: [-11882.3, 642.2], b: [-11912.1, 558.5], width: 19, sidewalk: 5, lanes: 4 }, // [주요도로] 백범로
-  { a: [-11912.1, 558.5], b: [-11948.4, 426.7], width: 19, sidewalk: 5, lanes: 4 }, // [주요도로] 백범로
-  { a: [-11948.4, 426.7], b: [-11966.4, 339.7], width: 19, sidewalk: 5, lanes: 4 }, // [주요도로] 백범로
-  { a: [-11966.4, 339.7], b: [-12017.6, -50.7], width: 19, sidewalk: 5, lanes: 4 }, // [주요도로] 백범로
+  { a: [-11329.4, 1156], b: [-11607.4, 997.5], width: 34, sidewalk: 6, lanes: 6 }, // [주요도로] 백범로
+  { a: [-11607.4, 997.5], b: [-11682.3, 949.9], width: 34, sidewalk: 6, lanes: 6 }, // [주요도로] 백범로
+  { a: [-11682.3, 949.9], b: [-11745.3, 898.3], width: 34, sidewalk: 6, lanes: 6 }, // [주요도로] 백범로
+  { a: [-11745.3, 898.3], b: [-11785.4, 846.3], width: 34, sidewalk: 6, lanes: 6 }, // [주요도로] 백범로
+  { a: [-11785.4, 846.3], b: [-11882.3, 642.2], width: 34, sidewalk: 6, lanes: 6 }, // [주요도로] 백범로
+  { a: [-11882.3, 642.2], b: [-11912.1, 558.5], width: 34, sidewalk: 6, lanes: 6 }, // [주요도로] 백범로
+  { a: [-11912.1, 558.5], b: [-11948.4, 426.7], width: 34, sidewalk: 6, lanes: 6 }, // [주요도로] 백범로
+  { a: [-11948.4, 426.7], b: [-11966.4, 339.7], width: 34, sidewalk: 6, lanes: 6 }, // [주요도로] 백범로
+  { a: [-11966.4, 339.7], b: [-12017.6, -50.7], width: 34, sidewalk: 6, lanes: 6 }, // [주요도로] 백범로
   { a: [-12017.6, -50.7], b: [-12027.5, -86.1], width: 19, sidewalk: 5, lanes: 4 }, // [주요도로] 백범로
   { a: [-12027.5, -86.1], b: [-12061.9, -127.2], width: 34, sidewalk: 6, lanes: 8 }, // [주요도로] 백범로
   { a: [-12061.9, -127.2], b: [-12120.5, -148.1], width: 34, sidewalk: 6, lanes: 8 }, // [주요도로] 백범로
@@ -30490,6 +30536,16 @@ export const ROAD_SEGMENTS = [
   { a: [11213.8, 7221.1], b: [11233.1, 7209.9], width: 11.4, sidewalk: 0.8, oneway: 1, lanes: 2, elevA: 1, elevB: 1, deckA: -47.74, deckB: -45.90, noWall: "LR", tunnel: true, noPier: true, noLamp: true, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [잠실] 송파나루지하차도 동쪽 행
   { a: [11233.1, 7209.9], b: [11252.5, 7198.7], width: 11.4, sidewalk: 0.8, oneway: 1, lanes: 2, elevA: 1, elevB: 1, deckA: -45.90, deckB: -45.16, noWall: "LR", tunnel: true, noPier: true, noLamp: true, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [잠실] 송파나루지하차도 동쪽 행
   { a: [11252.5, 7198.7], b: [11259.2, 7194.8], width: 11.4, sidewalk: 0.8, oneway: 1, lanes: 2, noLamp: true, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false, nodeB: [11261.5, 7183.2] }, // [잠실] 송파나루지하차도 동쪽 행
+  { a: [-11704.8, 931.5], b: [-11683.3, 923.1], width: 17, sidewalk: 5, lanes: 2 }, // [서강대] 서강대길
+  { a: [-11683.3, 923.1], b: [-11578, 896.5], width: 17, sidewalk: 5, lanes: 2 }, // [서강대] 서강대길
+  { a: [-11578, 896.5], b: [-11518.1, 881.4], width: 17, sidewalk: 5, lanes: 2 }, // [서강대] 서강대길
+  { a: [-11518.1, 881.4], b: [-11416.7, 855.9], width: 17, sidewalk: 5, lanes: 2 }, // [서강대] 서강대길
+  { a: [-11416.7, 855.9], b: [-11394.7, 850.3], width: 17, sidewalk: 5, lanes: 2 }, // [서강대] 서강대길
+  { a: [-11394.7, 850.3], b: [-11228.5, 808.6], width: 17, sidewalk: 5, lanes: 2 }, // [서강대] 서강대길
+  { a: [-11228.5, 808.6], b: [-11203.4, 802.2], width: 17, sidewalk: 5, lanes: 2 }, // [서강대] 서강대길
+  { a: [-11203.4, 802.2], b: [-11120.4, 781.4], width: 17, sidewalk: 5, lanes: 2 }, // [서강대] 서강대길
+  { a: [-11120.4, 781.4], b: [-11087, 772.9], width: 17, sidewalk: 5, lanes: 2 }, // [서강대] 서강대길
+  { a: [-11087, 772.9], b: [-11062.3, 765.2], width: 17, sidewalk: 5, lanes: 2 }, // [서강대] 서강대길
 ];
 
 // ── 가로수(TREES) ──
@@ -33075,6 +33131,7 @@ export const FILL_ZONES = [
   { name: "서울숲푸르지오", style: "empty", pts: [[92, 1634], [95, 1631.9], [120.2, 1524.4], [158.1, 1399.7], [150.4, 1395.1], [138, 1429.7], [70.6, 1598.2], [60.6, 1626.4], [53.4, 1654.2], [66.9, 1657.6], [97.5, 1647.9], [100.7, 1637]] }, // [서숲푸]
   { name: "달맞이근린공원", style: "empty", pts: [[-554.5, 1635.5], [-554.5, 1720.1], [-587.5, 1743.6], [-592.2, 1790.6], [-578.1, 1847], [-611, 1912.9], [-596.9, 1978.7], [-568.5, 2035.3], [-511.9, 2054.4], [-474, 2101.8], [-424.2, 2101.8], [-380.2, 2072.7], [-353.5, 2051.8], [-274.6, 1978.8], [-219.9, 1923.8], [-239.4, 1884.7], [-267.6, 1846.1], [-302.9, 1842.3], [-361.7, 1816.5], [-411.1, 1802.4], [-451.1, 1783.6], [-453.7, 1780.5], [-461.4, 1767.1], [-465.2, 1748.3], [-454.7, 1742.3], [-436.1, 1724.2], [-411.6, 1693.9], [-412.3, 1654.8], [-414.5, 1635.5]] }, // [서숲푸]
   { name: "롯데월드타워 블록", style: "empty", pts: [[10749.5, 7452.2], [10762.1, 7472.5], [10785.7, 7495.3], [10787.4, 7495.6], [11264.1, 7219.4], [11261.4, 7183.1], [11254.2, 7170.3], [11244.8, 7170.3], [11238.6, 7164.7], [11185.2, 7011], [11146.6, 6912], [11141.4, 6902.9], [11073.1, 6931.6], [11063, 6942.6], [11031.1, 6965.8], [10993.3, 6984.8], [10896.1, 7026.4], [10794.5, 7064.7], [10759, 7076.2], [10518.2, 7187.7], [10518.1, 7189.6], [10556.5, 7245.1], [10604.7, 7326], [10704.4, 7478.6], [10706.4, 7478.9]] }, // [잠실]
+  { name: "서강대학교", style: "empty", pts: [[-11896.1, 452.8], [-11904.5, 447.4], [-11910.3, 446.4], [-11915.9, 450.9], [-11916.3, 456.1], [-11890, 551.5], [-11860.8, 633.4], [-11765.5, 834.1], [-11729.1, 881.4], [-11722.1, 887.3], [-11718.6, 888.6], [-11714.2, 887.8], [-11710.7, 884], [-11710, 880.3], [-11711.7, 870.5], [-11706.6, 863.2], [-11657.5, 851.2], [-11653.7, 849], [-11651.5, 844.3], [-11652.5, 828], [-11647.6, 821.1], [-11582.1, 801.8], [-11574.7, 803], [-11569.7, 808.9], [-11569.1, 832], [-11562.2, 842.8], [-11564.5, 855.2], [-11560.4, 869.7], [-11554.9, 873.3], [-11544.2, 871.5], [-11538, 872.1], [-11075.1, 755.7], [-11071.8, 752.7], [-11056.9, 728.5], [-11012.7, 558.2], [-10982.1, 506], [-10983.7, 500.9], [-10987.4, 498.3], [-10991.3, 498], [-11000.9, 501], [-11008.5, 497.3], [-11097, 378.7], [-11098, 373.8], [-11096.5, 368.7], [-11069.7, 332], [-11073.7, 298], [-11075.5, 294], [-11114.2, 267.5], [-11174.5, 265.2], [-11179.9, 262.8], [-11183.1, 258.3], [-11183.8, 253.2], [-11177.3, 193.1], [-11127.9, 96], [-11149.4, -7.4], [-11148.5, -13.3], [-11143.7, -20.9], [-11143.7, -26.1], [-11153, -34.9], [-11177.8, -38.3], [-11189, -32.9], [-11192.1, -26.7], [-11191.2, -23], [-11176.5, -0.5], [-11176.4, 5.8], [-11179.3, 10.7], [-11198.5, 21.5], [-11230.3, 43.4], [-11283.8, 68], [-11323, 109.1], [-11350.4, 132.1], [-11381.2, 162.6], [-11430.3, 180.9], [-11460.4, 200], [-11504.7, 214.9], [-11517.8, 213.9], [-11575.6, 201.4], [-11603.3, 203.2], [-11686.6, 217], [-11689.9, 221.2], [-11708.8, 277.4], [-11713.1, 281.1], [-11721.4, 282.7], [-11724.6, 285.1], [-11746.4, 318.2], [-11795.9, 380.4], [-11888.6, 451.2]] }, // [서강대]
 ];
 
 // ── 바닥 구역: 이 다각형 안은 바닥 재질이 바뀐다 ──────────────────────
