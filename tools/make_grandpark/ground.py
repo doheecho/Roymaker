@@ -63,12 +63,12 @@ P(Z3((732, 350), (800, 345), (880, 400), (890, 480), (860, 510), (760, 480), (73
 POOL = C((1145, 440), (1180, 420), (1230, 418), (1275, 450), (1330, 450), (1362, 470), (1358, 500), (1332, 515), (1340, 535), (1325, 548), (1230, 550), (1160, 530), (1142, 490))
 P(C((1110, 390), (1290, 380), (1380, 440), (1390, 560), (1290, 590), (1110, 560)), 'gran', 'path forest'); P(C((1130, 400), (1200, 388), (1290, 400), (1375, 445), (1375, 520), (1340, 560), (1290, 480), (1180, 410), (1140, 470)), 'rubber', 'gran'); P(POOL, 'pool'); P(D((212, 365), (255, 372), (240, 535), (196, 540)), 'soil')
 # ── 학교 ──
-P(B((1090, 185), (1175, 158), (1230, 310), (1140, 342)), 'turf'); P(G((-80, 330), (140, 330), (140, 560), (-80, 560)), 'conc', 'path forest lawn'); SC = (2430, 1180); _q = lambda a, b: [(SC[0] + (a * cos(t)) * cos(-.16) - b * sin(t) * sin(-.16), SC[1] + a * cos(t) * sin(-.16) + b * sin(t) * cos(-.16)) for t in np.linspace(0, 2 * pi, 40)]
+TURF = [(2289, 973), (2372, 946), (2416, 1066), (2335, 1097)]; P(TURF, 'turf'); P(G((-80, 330), (140, 330), (140, 560), (-80, 560)), 'conc', 'path forest lawn'); SC = (2430, 1180); _q = lambda a, b: [(SC[0] + (a * cos(t)) * cos(-.16) - b * sin(t) * sin(-.16), SC[1] + a * cos(t) * sin(-.16) + b * sin(t) * cos(-.16)) for t in np.linspace(0, 2 * pi, 40)]
 P(_q(57, 48), 'track'); P(_q(45, 34), 'turf'); P(G((0, 40), (300, 0), (290, 110), (200, 250), (120, 300), (20, 200)), 'conc', 'path')
 # 못: 환경연못 나무다리
 BRG = Z1((232, 668), (262, 660), (292, 640), (300, 656), (272, 690), (304, 722)); BRG2 = Z1((262, 660), (256, 690), (272, 712), (304, 722))
 # 부지 밖
-INS = np.zeros((HH, WW), np.uint8); cv2.fillPoly(INS, [np.int32([(x * 2 + CX - R0[0], z * 2 + CY - R0[1]) for x, z in SITE.exterior.coords])], 1)
+INS = np.zeros((HH, WW), np.uint8); cv2.fillPoly(INS, [np.int32([(x - R0[0], y - R0[1]) for x, y in (UL(*p) for p in SITE.exterior.coords)])], 1)
 # 작은 얼룩 없애기(같은 재질 30㎡ 미만은 이웃에 붙인다)
 from scipy.ndimage import label, distance_transform_edt
 for c in set(np.unique(g_)) - {0}:
@@ -94,7 +94,7 @@ FIX = dict(pal=H_PAL, palx=H_PAL, gate=-44.2, info=-44., mart=-43.8, open=-43.2)
 for n, g in BL.items():
     if n == 'stage': continue
     bh[n] = FIX.get(n, mean(g))
-for a, b_ in (('bot2', 'bot'), ('botf', 'botc'), ('bot', 'botc'), ('bot2', 'botc'), ('carn2', 'carn1'), ('kids2', 'kids1'), ('geun2', 'geun'), ('ridea', 'bump'), ('tent', 'rest'), ('uni2', 'uni1'), ('sch2', 'sch1')): bh[a] = bh[b_]
+for a, b_ in (('bot2', 'bot'), ('botf', 'botc'), ('bot', 'botc'), ('bot2', 'botc'), ('carn2', 'carn1'), ('kids2', 'kids1'), ('geun2', 'geun'), ('ridea', 'bump'), ('tent', 'rest'), ('uni2', 'uni1'), ('sch2', 'sch1'), ('uni3', 'uni2'), ('uni4', 'uni2'), ('uni5', 'uni2'), ('sch4', 'sch3'), ('sch5', 'sch3'), ('artx', 'artc')): bh[a] = bh[b_]
 FC = np.array(L(*FAN)); HF = float(nat(*FC)[0]) - 2.2; RS0, RS1 = 15., 57.; RISE = 7.2
 NROW = 15
 def fFAN(x, z): r = np.hypot(A1(x) - FC[0], A1(z) - FC[1]); return HF + RISE * np.clip((r - RS0) / (RS1 - RS0), 0, 1)
@@ -110,7 +110,7 @@ PADS = [(Point(L(*ROT)).buffer(17), C_(float(nat(*L(*ROT))[0])))]
 PADS += [(FANP, fFAN), (Point(FC).buffer(17).union(BL['stage'].buffer(5)), C_(HF))]
 PLAT = PM(Z2((222, 620), (232, 596), (262, 574), (300, 572), (330, 592), (388, 578), (396, 606), (340, 628), (318, 672), (270, 682), (232, 668))); PADS += [(PLAT, C_(H_PAL))]
 PADS += [(g.buffer(1.6, join_style=2), C_(bh[n])) for n, g in BL.items() if n in bh]
-PADS += [(Point(L(*FTN)).buffer(28), C_(-43.)), (PM(FLD).buffer(6), C_(mean(PM(FLD)))), (PM(B((1090, 185), (1175, 158), (1230, 310), (1140, 342))).buffer(3), C_(mean(PM(B((1090, 185), (1230, 310), (1140, 342))))))]
+PADS += [(Point(L(*FTN)).buffer(28), C_(-43.)), (PM(FLD).buffer(6), C_(mean(PM(FLD)))), (PM(TURF).buffer(3), C_(mean(PM(B((1090, 185), (1230, 310), (1140, 342))))))]
 PADS += [(Point(L(*SC)).buffer(31), C_(mean(Point(L(*SC)).buffer(25)))), (PM(RAIN).buffer(1.5), C_(WAT['rain'][1] + .25))]
 H = N0.copy(); fix = ~inS; H[~inS] = OUT(gx[~inS], gz[~inS]); rim = shapely.contains_xy(SITE, gx, gz) & ~shapely.contains_xy(SITE.buffer(-1.5), gx, gz); H[rim] = OUT(gx[rim], gz[rim]); fix |= rim
 for n, (g, h) in WAT.items():
@@ -138,7 +138,7 @@ def regions():
             if np.allclose(q[0], q[-1]): q = g1(q[:-1], 3., axis=0, mode='wrap'); q = np.vstack([q, q[:1]])
             else: t = np.linspace(0, 1, len(q))[:, None]; b_ = q[0] + (q[-1] - q[0]) * t; d = q - b_; d = np.vstack([-d[::-1][:-1], d, -d[::-1][1:]]); q = b_ + g1(d, 3., axis=0)[len(q) - 1:2 * len(q) - 1]; q[0], q[-1] = a.coords[0], a.coords[-1]
         out.append(LineString(q).simplify(.55))
-    faces = list(polygonize(shapely.union_all(out).geoms)); T = lambda a: np.stack([(a[:, 0] + R0[0] - CX) * .5, (a[:, 1] + R0[1] - CY) * .5], 1); res = []
+    faces = list(polygonize(shapely.union_all(out).geoms)); T = lambda a: np.stack(L(a[:, 0] + R0[0], a[:, 1] + R0[1]), 1); res = []
     for f in faces:                                     # 면 안쪽 여러 점의 재질 중 많은 것
         x0, y0, x1, y1 = f.bounds; p = f.representative_point(); c = int(m[min(h - 1, int(p.y)), min(w - 1, int(p.x))]); xs, ys = np.meshgrid(np.linspace(x0, x1, 12), np.linspace(y0, y1, 12)); k = shapely.contains_xy(f, xs, ys)
         if k.sum() > 4: c = int(np.bincount(m[np.clip(ys[k].astype(int), 0, h - 1), np.clip(xs[k].astype(int), 0, w - 1)]).argmax())
