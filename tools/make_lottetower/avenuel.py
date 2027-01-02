@@ -66,9 +66,9 @@ def roofs():
     for q in ((868, 1268), (895, 1300), (885, 1330)): f = Fr(*F(*q), -.3); box('paint', f, -3, 3, -2, 2, y, y + 2.8, '#9fa7aa')
 def signs():
     (QN, kn), (QS, ks), (pf, qf) = BAND[0], BAND[1], BAND[2][0]
-    C = off(QN, kn); L = LineString(C); at = L.project(Point(*AV_AT[0])); s = L.length - 20.5 if at > L.length / 2 else 24
+    C = off(QN, kn); L = LineString(C); at = L.project(Point(*AV_AT[0])); s = L.length - 22 if at > L.length / 2 else 24
     text3('LOTTE WORLD MALL', on_curve(C, s, 53.6, .25), 2.6, .5); SLOTS.append(('emblem', on_curve(C, s - 21.4, 52.9, .3), 3.8))
-    a, b = (pf, qf) if not BODY.contains(Point(*(np.array([pf[0], pf[1]]) + A(-(qf - pf)[1], (qf - pf)[0]) / np.hypot(*(qf - pf)) * 5))) else (qf, pf); w = on_wall(a, b, 53.6, .25); text3('LOTTE WORLD MALL', lambda u, v: w(u + 1.6, v), 2.0, .45); SLOTS.append(('emblem', lambda u, v: w(u - 15.2, v - .5), 3.0))
+    a, b = (pf, qf) if not BODY.contains(Point(*(np.array([pf[0], pf[1]]) + A(-(qf - pf)[1], (qf - pf)[0]) / np.hypot(*(qf - pf)) * 5))) else (qf, pf); w = on_wall(a, b, 53.6, .25); text3('LOTTE WORLD MALL', lambda u, v: w(u + 3.58, v), 1.6, .45); SLOTS.append(('emblem', lambda u, v: w(u - 10.6, v - .5), 2.6))
     g = FP((612, 1122), (634, 1036)); w2 = on_wall(*(g if A(*(np.array(g[1]) - np.array(g[0])))[1] < 0 else g[::-1]), 7.5, .12); a, b = g; d = np.array(b) - np.array(a); text3('AVENUEL', on_wall(a, b, 7.45, .25) if on_wall(a, b, 7, 0)(0, 0)[1][0] < 0 else on_wall(b, a, 7.45, .25), .85, .12, '#fff3d0', '#8d6c2c', 'gold', k=MS, sp=.1)
     a, b = FP((830, 1491.6), (887, 1457)); ww = on_wall(a, b, 6.65, .12); ww = ww if ww(0, 0)[1][2] > 0 else on_wall(b, a, 6.65, .12); text3('AVENUEL', ww, .75, .1, '#fff3d0', '#8d6c2c', 'gold', k=MS, sp=.1)
     for P, names in ((AV_N, ['BOTTEGA VENETA', 'VAN CLEEF & ARPELS', 'HERMES', 'LOUIS VUITTON', 'DIOR', 'TIFFANY & CO.']), (AV_S, ['CHANEL', 'BVLGARI', 'CARTIER', 'PIAGET', 'CHAUMET'])):

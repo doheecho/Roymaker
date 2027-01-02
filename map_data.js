@@ -10173,7 +10173,7 @@ export const PLACES = [
   { id: 26966, name: "", floors: 1, type: "버스정류장", x: 13943.8, z: 3188.7, model: "models/asset_버스정류장.glb", rotationDeg: -120.1, stopId: "25998" }, // [정류소]
   { id: 26967, name: "", floors: 1, type: "버스정류장", x: 14198.6, z: 2449.3, model: "models/asset_버스정류장.glb", rotationDeg: 173.4, stopId: "25999" }, // [정류소]
   { id: 5250, name: "롯데월드타워 모델", floors: 123, type: "기타", x: 10799.2, z: 7287.92, y: 0.94, noLabel: true, noBox: true, model: "models/place_롯데월드타워.glb", ver: "425a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [잠실]
-  { id: 5251, name: "롯데월드몰_에비뉴엘동 모델", floors: 1, type: "기타", x: 10799.2, z: 7287.92, y: 0.94, noLabel: true, noBox: true, model: "models/place_롯데월드몰_에비뉴엘동.glb", ver: "425a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [잠실]
+  { id: 5251, name: "롯데월드몰_에비뉴엘동 모델", floors: 1, type: "기타", x: 10799.2, z: 7287.92, y: 0.94, noLabel: true, noBox: true, model: "models/place_롯데월드몰_에비뉴엘동.glb", ver: "425b", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [잠실]
   { id: 5252, name: "롯데월드몰_쇼핑몰동 모델", floors: 1, type: "기타", x: 10799.2, z: 7287.92, y: 0.94, noLabel: true, noBox: true, model: "models/place_롯데월드몰_쇼핑몰동.glb", ver: "425a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [잠실]
   { id: 5253, name: "롯데월드타워_광장 모델", floors: 1, type: "기타", x: 10799.2, z: 7287.92, y: 0.94, noLabel: true, noBox: true, model: "models/place_롯데월드타워_광장.glb", ver: "425a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [잠실]
   { id: 5254, name: "롯데월드타워_나무 모델", floors: 1, type: "기타", x: 10799.2, z: 7287.92, y: 0.94, noLabel: true, noBox: true, model: "models/place_롯데월드타워_나무.glb", ver: "425a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [잠실]
