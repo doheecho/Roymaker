@@ -49,7 +49,7 @@ for it, (R0, RX) in enumerate([(34, 90), (30, 60), (26, 40), (18, 24), (14, 16),
         if skip[i] or r['width'] < 8 or (fixed[na[i]] and fixed[nb[i]]) or any(u < r['a'][0] < v and w < r['a'][1] < q for u, v, w, q in EXC): continue
         a, b, c = seg(i, D); n = max(1, int(L[i] / 9)); t = (np.arange(n) + .5) / n; cc = c if c is not None else (a + b) / 2; Pt = a * ((1 - t) ** 2)[:, None] + cc * (2 * t * (1 - t))[:, None] + b * (t * t)[:, None]; dv = (cc - a) * (2 * (1 - t))[:, None] + (b - cc) * (2 * t)[:, None]; dv /= np.hypot(*dv.T)[:, None] + 1e-9; dv = -dv if r.get('oneway') == -1 else dv
         one = bool(r.get('oneway')); tr, pp, uu, aa = (TO, P, U, A) if one else (TC, CP, CU, CA); big = r['width'] >= BIGW; ramp = bool(r.get('ramp')) or ((r.get('elevA') is not None or r.get('kind') == 'expressway') and r['width'] < 16); big = big or r.get('kind') == 'expressway'
-        xw = r.get('kind') == 'expressway' and r['width'] >= 16; br = xw and bool(r.get('bridge')); R_ = RX if xw else R0; hh = hP if one else hC; nmd = next((n for (u, v, w_, q), mw, n in NAMED if not one and r['width'] >= mw and u < r['a'][0] < v and w_ < r['a'][1] < q), None); R_ = max(R_, [150, 150, 110, 60, 30, 20, 14][it]) if nmd else R_
+        xw = r.get('kind') == 'expressway' and r['width'] >= 16; br = xw and bool(r.get('bridge')); R_ = RX if xw else R0; hh = hP if one else hC; nmd = next((n for (u, v, w_, q), mw, n in NAMED if not one and r['width'] >= mw and u < r['a'][0] < v and w_ < r['a'][1] < q), None); R_ = max(R_, [150, 150, 110, 60, 30, 20, 14][it]) if nmd else R_; crude = not one and not xw and not ramp and RT[i] == '-' and r['width'] >= 19 and not r.get('kind') and not (near[na[i]] or near[nb[i]]); R_ = max(R_, [115, 115, 90, 60, 30, 18, 14][it]) if crude else R_
         for s, d, tt, js in zip(Pt, dv, t, tr.query_ball_point(Pt, R_ + 5)):
             if not js: continue
             js = np.array(js); dot = uu[js] @ d; ok = (dot > .95) if one else (abs(dot) > .95)
@@ -64,7 +64,7 @@ for it, (R0, RX) in enumerate([(34, 90), (30, 60), (26, 40), (18, 24), (14, 16),
             if not len(js): continue
             e = pp[js] - s; al = abs(e @ d); pe = e @ np.array([-d[1], d[0]]); k = (al < 5.5) & (abs(pe) < R_)
             if not k.any(): continue
-            q = pe[k]; v = q[np.argmin(abs(q))]; stat.append(abs(v)); w = (9 / max(9, L[i] / n)) ** .5 / (1 + (v / (90 if nmd else 40 if xw and it < 3 else 9)) ** 2); nx, nz = -d[1], d[0]
+            q = pe[k]; v = q[np.argmin(abs(q))]; stat.append(abs(v)); w = (9 / max(9, L[i] / n)) ** .5 / (1 + (v / (90 if nmd or crude else 40 if xw and it < 3 else 9)) ** 2); nx, nz = -d[1], d[0]
             bs = [(na[i], (1 - tt) ** 2), (nb[i], tt * tt), (ci[i], 2 * tt * (1 - tt))] if c is not None else [(na[i], 1 - tt), (nb[i], tt)]; rhs = v
             for vi, f in bs: rhs += f * (nx * D[vi, 0] + nz * D[vi, 1]); I += [row, row]; J += [2 * vi, 2 * vi + 1]; V += [w * f * nx, w * f * nz]
             B.append(w * rhs); row += 1
