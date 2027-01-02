@@ -9,22 +9,22 @@ import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
-import { TOWN_LANES } from "./town_lanes.js?v=20270419a"; // 아파트 단지·호텔·공원·남산 안 차 길
-import * as MAP_DATA from "./map_data.js?v=20270419a";
-import { RIVERS, RIVER_BANK_ABOVE, RIVER_BED_BELOW } from "./river_data.js?v=20270419a";
-import { CG_PIECES, CG_PATHS } from "./cheonggye_data.js?v=20270419a"; // 청계천 산책로·축대 위 보도·화단·길가 땅
-import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D, isElevatedRoad, roadOneway, hasBusway, BIG_ROAD_WIDTH } from "./road_markings.js?v=20270403a";
-import { applyAsphaltShader, roadStations, roadDecalTexture, buildDecalGeometry, goreQuads, insetPolygon, hatchQuads } from "./road_details.js?v=20270403a"; // 아스팔트 질감·노면 화살표·갈림목·교통섬
+import { TOWN_LANES } from "./town_lanes.js?v=20270420a"; // 아파트 단지·호텔·공원·남산 안 차 길
+import * as MAP_DATA from "./map_data.js?v=20270420a";
+import { RIVERS, RIVER_BANK_ABOVE, RIVER_BED_BELOW } from "./river_data.js?v=20270420a";
+import { CG_PIECES, CG_PATHS } from "./cheonggye_data.js?v=20270420a"; // 청계천 산책로·축대 위 보도·화단·길가 땅
+import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D, isElevatedRoad, roadOneway, hasBusway, BIG_ROAD_WIDTH, sideWalkAt, roadHalfAt, roadSidewalkAt, laneOffsetAt, laneLineAlive, taperRanges } from "./road_markings.js?v=20270419a";
+import { applyAsphaltShader, roadStations, goreQuads, insetPolygon, hatchQuads } from "./road_details.js?v=20270419a"; // 아스팔트 질감·갈림목·교통섬
 import * as BORES from "./road_tunnels.js?v=20270417a"; // ⛰ 산을 뚫는 터널(금호·남산1~3호)
 import { FENCE_TYPES, DEFAULT_FENCE_TYPE } from "./fence_types.js?v=20270119a";
 import { TERRAIN_ALIGN, TERRAIN_GLB_FILE, TERRAIN_EXTRA_GLB_FILES } from "./terrain_align.js?v=20270119a";
 import * as TS from "./terrain_shapes.js?v=20270308c";
 import { BG_HOUSES, BG_HOUSE_TINTS } from "./bg_houses_data.js?v=20261207a";
 import { buildBgHouses, bakeGlbGeometry } from "./bg_houses.js?v=20261212b";
-import { createCityFill } from "./city_fill.js?v=20270419a";
+import { createCityFill } from "./city_fill.js?v=20270420a";
 import { buildRiverside } from "./riverside.js?v=20270416a"; // 중랑천·한강 둔치 공원
 import * as RIVERSIDE from "./riverside_data.js?v=20270416a";
-import { PALACE_GARDEN } from "./palace_garden.js?v=20270419a"; // 경복궁 경내 나무·관목 자리
+import { PALACE_GARDEN } from "./palace_garden.js?v=20270420a"; // 경복궁 경내 나무·관목 자리
 import { createWalkCollision } from "./walk_collision.js?v=20270105b";
 import { createGlbSurface } from "./glb_surface.js?v=20270105b";
 import { buildAptComplexes, getLowAptKit } from "./apt_complexes.js?v=20270119a";
@@ -32,9 +32,9 @@ import * as RAIL from "./railway.js?v=20270418a";
 import { createTrainSystem, TRAIN_MODEL_SCALE, metroBeyond } from "./trains.js?v=20270418a";
 import { buildMetroStation, buildMetroViaduct, metroConcrete, metroTunnelDepth, metroPortalSign, setMetroStationNight } from "./metro_station.js?v=20270317a";
 import { createMonorail } from "./monorail3d.js?v=20270135a"; // 🚝 대현산배수지공원 모노레일
-import { createRailCrossingSystem } from "./rail_crossings.js?v=20270403a";
+import { createRailCrossingSystem } from "./rail_crossings.js?v=20270419a";
 import { placeWalks } from "./glb_walks.js?v=20270415a";
-import { TOWN_HOLES, TOWN_BOXES, HANJIN_EDGE, hanjinWeight, hanjinGroundY, hanjinOuterY, hanjinInside, hanjinOutline, townEdgeHit, townFloorY, underHill, geumbukRegion, SHIFT_TILES } from "./hanjin_ground.js?v=20270419a"; // 행당한진타운·행당대림아파트 둘레 땅 높이
+import { TOWN_HOLES, TOWN_BOXES, HANJIN_EDGE, hanjinWeight, hanjinGroundY, hanjinOuterY, hanjinInside, hanjinOutline, townEdgeHit, townFloorY, underHill, geumbukRegion, SHIFT_TILES } from "./hanjin_ground.js?v=20270420a"; // 행당한진타운·행당대림아파트 둘레 땅 높이
 
 let bgHouseSystem = null;
 let cityFill = null; // 캐릭터 주변을 실제 성동구처럼 자동으로 채우는 시스템(city_fill.js)
@@ -6253,7 +6253,7 @@ function cloneAsphaltMaterial() { return applyAsphaltShader(roadSurfaceMaterial(
 // 아스팔트 셰이더가 읽는 값(road_details.js). 교차로 판처럼 방향이 없는 면은 0으로 채운다 — 도로 리본과 한 덩어리로 합쳐지게
 function addRoadAttr(geo, stations = null, half = 0) {
   const n = geo.attributes.position.count, a = new Float32Array(n * 4);
-  if (stations) stations.forEach((st, i) => a.set([half, half, st.fr, st.s, -half, half, st.fl, st.s], i * 8));
+  if (stations) stations.forEach((st, i) => { const h = typeof half === "function" ? half(st.s) : half; a.set([h, h, st.fr, st.s, -h, h, st.fl, st.s], i * 8); });
   geo.setAttribute("aRoad", new THREE.BufferAttribute(a, 4));
 }
 // 길가장자리 선 종류: 보도 있는 시내 도로는 측구 + 황색 실선, 고속화도로·다리·보도 없는 길은 흰 실선, 골목은 없음
@@ -6285,13 +6285,14 @@ function buildRibbonGeometry(pts, tangents, width, offset = 0) {
     const [tx, tz] = tangents[i];
     const px = -tz, pz = tx; // 진행 방향에 수직인 단위벡터
     const [x, z] = pts[i];
-    const cx = x + px * offset, cz = z + pz * offset;
+    const o = Array.isArray(offset) ? offset[i] : offset, w = Array.isArray(width) ? width[i] : width;
+    const cx = x + px * o, cz = z + pz * o;
     // 실제 지형(GLB)이 있으면 그 자리 높이를 정점마다 그대로 구워 넣는다 — 도로·중앙선·보도가
     // 전부 이 함수 하나로 만들어지니, 여기 한 곳만 고치면 전부 비탈을 따라 휘어진다(mesh.position.y는
     // 그 위에 더해지는 작은 우선순위 오프셋일 뿐이라 그대로 둬도 된다).
     // 높이는 0(평평)으로 만들고, 장면을 다 지은 뒤 conformToTerrain()이 지형에 꼭 맞게 붙인다
-    positions.push(cx + (px * width) / 2, 0, cz + (pz * width) / 2);
-    positions.push(cx - (px * width) / 2, 0, cz - (pz * width) / 2);
+    positions.push(cx + (px * w) / 2, 0, cz + (pz * w) / 2);
+    positions.push(cx - (px * w) / 2, 0, cz - (pz * w) / 2);
   }
   const indices = [];
   for (let i = 0; i < n - 1; i++) {
@@ -6739,6 +6740,11 @@ function buildRoadRibbon(seg, segIndex) {
   for (let i = 1; i < rawPts.length; i++) rawLen += Math.hypot(rawPts[i][0] - rawPts[i - 1][0], rawPts[i][1] - rawPts[i - 1][1]);
   const ranges = markedRanges(rawLen, gaps);
 
+  // 이음매에서 폭·차로가 바뀌는 구간(road_markings.js 이음매 전이) — 2m마다 단면을 더 둔다
+  const tapers = (!clip && roadMarkings.tapers?.[segIndex]) || [], halfAt = (s) => roadHalfAt(seg, tapers, rawLen, s);
+  const taperZones = taperRanges(tapers, rawLen), taperStops = [];
+  taperZones.forEach(([s0, s1]) => { const m = Math.max(2, Math.ceil((s1 - s0) / 2)); for (let k = 0; k <= m; k++) taperStops.push(s0 + ((s1 - s0) * k) / m); });
+
   const look = roadLook(seg);
   const surfaceY = surfaceYFor(seg);
   // 다리는 지형(강바닥)이 아니라 상판 높이를 따라야 한다 — 도로 표면뿐 아니라 그 위에 얹는 차선·
@@ -6746,13 +6752,23 @@ function buildRoadRibbon(seg, segIndex) {
   const elevated = isDeckRoad(seg);
   const deckY = elevated ? bridgeDeckYFn(seg, rawLen) : null;
   let geo;
-  if (isAsphalt(look.surface)) {
+  const asphalt = isAsphalt(look.surface), miter = (!clip && roadMarkings.miters?.[segIndex]) || null;
+  if (asphalt || tapers.length || miter) {
     const jg = (roadMarkings.junctionGaps || roadMarkings.gaps)[segIndex] || [];
-    const sts = roadStations(rawPts, edgeLineStyle(seg, look, elevated), jg, roadMarkings.edgeGaps?.[segIndex] || []);
-    const sp = sts.map((q) => q.p), wp = sp.map(([x, z]) => [x * WORLD_SCALE, z * WORLD_SCALE]);
-    geo = buildRibbonGeometry(wp, polylineTangents(wp), roadW, 0);
+    let sts = asphalt ? roadStations(rawPts, edgeLineStyle(seg, look, elevated), jg, roadMarkings.edgeGaps?.[segIndex] || [], taperStops) : roadStations(rawPts, [0, 0], [], [], taperStops);
+    // 비스듬히 자른 끝 단면이 바로 옆 단면과 엇갈리지 않게 그 사이 단면은 뺀다
+    if (miter) sts = sts.filter((q, k) => k === 0 || k === sts.length - 1 || !((miter.a && q.s < miter.a.reach + 0.2) || (miter.b && q.s > rawLen - miter.b.reach - 0.2)));
+    const sp = sts.map((q) => q.p), wp = sp.map(([x, z]) => [x * WORLD_SCALE, z * WORLD_SCALE]), tg = polylineTangents(wp);
+    let w = roadW;
+    if (tapers.length || miter) {
+      w = sts.map((q) => halfAt(q.s) * 2 * WORLD_SCALE);
+      const e = sts.length - 1;
+      if (miter?.a) { tg[0] = miter.a.t; w[0] *= miter.a.k; }
+      if (miter?.b) { tg[e] = miter.b.t; w[e] *= miter.b.k; }
+    }
+    geo = buildRibbonGeometry(wp, tg, w, 0);
     if (deckY) bakeRibbonDeckY(geo, sp, deckY, 0);
-    addRoadAttr(geo, sts, seg.width / 2);
+    if (asphalt) addRoadAttr(geo, sts, tapers.length ? halfAt : seg.width / 2);
   } else {
     geo = buildRibbonGeometry(pts, tangents, roadW, 0);
     if (deckY) bakeRibbonDeckY(geo, rawPts, deckY, 0);
@@ -6789,7 +6805,7 @@ function buildRoadRibbon(seg, segIndex) {
   }
   // 보도 위 빨간 자전거길(청계천로): bikeLane "L"/"R" = a→b 진행 기준 그쪽 보도의 찻길 가까운 띠
   if ((seg.bikeLane === "L" || seg.bikeLane === "R") && seg.sidewalk > 3 && !deckY) {
-    const off = (seg.bikeLane === "R" ? 1 : -1) * (seg.width / 2 + 0.55 + 1.15) * WORLD_SCALE;
+    const bsd = seg.bikeLane === "R" ? 1 : -1, off = bsd * (seg.width / 2 + 0.55 + 1.15) * WORLD_SCALE;
     for (const [s0, s1] of ranges) {
       if (s1 - s0 < 3) continue;
       const sub = slicePolyline(rawPts, s0, s1).map(([x, z]) => [x * WORLD_SCALE, z * WORLD_SCALE]), subT = polylineTangents(sub);
@@ -6822,7 +6838,7 @@ function buildRoadRibbon(seg, segIndex) {
   const solidOf = roadMarkings.solid?.[segIndex] || []; // 정지선 앞 진로변경 금지 구간은 흰 실선(buildRoadMarks)이 있으니 점선을 빼 준다
   const onSolid = (sRaw, oRaw) => solidOf.some((q) => Math.abs(q.o - oRaw) < 0.4 && sRaw > q.s0 - halfDashRaw && sRaw < q.s1 + halfDashRaw);
   const dashMinX = clip ? (clip.cutX + 1.5) * WORLD_SCALE : -Infinity;
-  function pushDashes(offset, list) {
+  function pushDashes(offset, list, center = false) {
     let dist = 0;
     let nextDashAt = step / 2;
     for (let i = 0; i < n - 1; i++) {
@@ -6836,18 +6852,27 @@ function buildRoadRibbon(seg, segIndex) {
         while (nextDashAt < dist + segLen) {
           const t = (nextDashAt - dist) / segLen;
           if (inGap(nextDashAt / WORLD_SCALE) || (solidOf.length && onSolid(nextDashAt / WORLD_SCALE, offset / WORLD_SCALE))) { nextDashAt += step; continue; }
-          const dx1 = x1 + dx * t + perpX * offset, dz1 = z1 + dz * t + perpZ * offset;
+          let o = offset, yaw1 = yaw;
+          if (!center && tapers.length) { // 차로가 줄거나 좁아지는 자리: 선도 같이 휘고, 사라지는 차로의 선은 거기서 끝난다
+            const sr = nextDashAt / WORLD_SCALE, oRaw = offset / WORLD_SCALE;
+            if (!laneLineAlive(seg, tapers, rawLen, sr, oRaw)) { nextDashAt += step; continue; }
+            const q = laneOffsetAt(seg, tapers, rawLen, sr, oRaw);
+            o = q * WORLD_SCALE;
+            const q2 = laneOffsetAt(seg, tapers, rawLen, sr + 0.5, oRaw), q1 = laneOffsetAt(seg, tapers, rawLen, sr - 0.5, oRaw);
+            yaw1 = yaw - Math.atan2(q2 - q1, 1); // 오른쪽(+)으로 휘면 yaw는 준다
+          }
+          const dx1 = x1 + dx * t + perpX * o, dz1 = z1 + dz * t + perpZ * o;
           if (dx1 < dashMinX) { nextDashAt += step; continue; }
           // 다리 위 점선은 상판 높이를 미리 굽고, 일반 도로 점선은 buildDashInstances에서 앞뒤 끝 지형 높이만 1회씩 잰다
           const yVal = deckY ? dashY + deckY(nextDashAt / WORLD_SCALE) : dashY;
-          list.push({ x: dx1, z: dz1, yaw, y: yVal, s: lenScale, flat: !!deckY });
+          list.push({ x: dx1, z: dz1, yaw: yaw1, y: yVal, s: lenScale, flat: !!deckY });
           nextDashAt += step;
         }
         dist += segLen;
       }
     }
   }
-  if (look.center === "dashed") pushDashes(0, yellowDashTransforms);
+  if (look.center === "dashed") pushDashes(0, yellowDashTransforms, true);
   if (look.oneway) {
     // 일방통행: 길 전체 폭을 차로 수로 나눠 차로 사이마다 흰 점선
     for (let k = 1; k < look.perDir; k++) pushDashes((-seg.width / 2 + k * look.laneW) * WORLD_SCALE, whiteDashTransforms);
@@ -7218,15 +7243,8 @@ function hasForeignRoadNear(x, z, radius, ignore) {
 
 // 지하차도 옆길처럼 본선에서 비켜 갈라지는 일방통행의 그 끝인가(nodeA·nodeB = 본선 위 마디)
 function isSideRoadEnd(seg, which) { return !seg.ramp && roadLook(seg).kind !== "expressway" && Array.isArray(which === "a" ? seg.nodeA : seg.nodeB); }
-// 보도 폭을 쪽마다 따로 준 길: swL·swR = 숫자 또는 [a 끝, b 끝](그 사이를 부드럽게). 없으면 sidewalk
+// 보도 폭을 쪽마다 따로 준 길(swL·swR) — 폭 계산은 road_markings.js sideWalkAt
 const hasSideWidths = (seg) => seg.swL != null || seg.swR != null;
-function sideWalkAt(seg, side, t) { // side: +1 = a→b 진행 기준 오른쪽, t: a 끝 0 ~ b 끝 1
-  const v = side > 0 ? seg.swR : seg.swL;
-  if (v == null) return seg.sidewalk || 0;
-  if (!Array.isArray(v)) return v;
-  const k = Math.max(0, Math.min(1, t)), s = k * k * (3 - 2 * k);
-  return v[0] + (v[1] - v[0]) * s;
-}
 // 도로 끝마다, 거기서 "그냥 이어지는" 도로가 하나만 있으면(끝점 2개가 모이는 곳 = 교차로 아님) 그 번호를 적어 둔다
 const JOIN_RAW = 14; // road_markings.js의 교차로 묶음 거리와 같은 값
 function buildRoadConnections() {
@@ -7316,7 +7334,7 @@ function buildSidewalkChains(conns) {
 }
 // 체인 전체의 중심선(raw)과 교차로 구간(gaps, 체인 시작에서 잰 거리)
 function chainGeometry(members) {
-  const pts = [];
+  const pts = [], parts = []; // parts: { idx, reversed, d0, L } — 체인 거리에서 도로 자리로
   const gaps = [];
   let offset = 0;
   members.forEach((m) => {
@@ -7331,6 +7349,7 @@ function chainGeometry(members) {
       else offset += jump; // 끝점이 딱 붙지 않은 이음매는 그 틈만큼 거리를 더한다
     }
     pts.push(...p);
+    parts.push({ idx: m.idx, reversed: m.reversed, d0: offset, L });
     ((roadMarkings.junctionGaps || roadMarkings.gaps)[m.idx] || []).forEach(([g0, g1]) => { // 길 중간 횡단보도에선 보도를 끊지 않는다
       let a = Math.max(0, g0), b = Math.min(L, g1);
       if (b <= a) return;
@@ -7345,7 +7364,7 @@ function chainGeometry(members) {
     if (merged.length && g[0] <= merged[merged.length - 1][1]) merged[merged.length - 1][1] = Math.max(merged[merged.length - 1][1], g[1]);
     else merged.push([...g]);
   }
-  return { pts, gaps: merged, len: offset };
+  return { pts, gaps: merged, len: offset, parts };
 }
 
 // 보도 한 체인: 0.6m 간격 단면을 만들고, 다른 도로 위에 걸친 단면은 빼고(도로 우선) 띠·연석·경계선·울타리를 만든다
@@ -7471,7 +7490,7 @@ function emitSidewalkBand(stores, secs, opts) {
   // 작아서 무시해도 눈에 띄지 않는다.
   pushVerticalQuadStripY(stores.curb, A, dsecs.map((sc) => sc.y)); // 도로 쪽 연석 면
   [secs[0], secs[secs.length - 1]].forEach((sc) => pushVerticalQuadStripY(stores.curb, [sc.inner, sc.outer], [sc.y, sc.y])); // 띠 끝 단면
-  pushStripY(stores.line, dsecs.map((sc) => sc.at(inset)), dsecs.map((sc) => sc.at(inset + lineW)), ys);
+  pushStripY(stores.line, dsecs.map((sc) => sc.at(Math.min(inset, sc.effW ?? inset))), dsecs.map((sc) => sc.at(Math.min(inset + lineW, sc.effW ?? inset + lineW))), ys);
   // 걷는 높이: 보도 높이 그대로인 구간은 다각형(platform) 또는 walkBands, 내려앉은·경사진 곳은 조각(walkDips)으로
   const full = (sc) => sc.h >= 0.999;
   let lowStart = -1;
@@ -7598,48 +7617,9 @@ function clipSidewalkWidthAtCliff(at, maxW) {
   return maxW;
 }
 
-// 체인 양 끝에서 폭이 더 좁은 길과 거의 곧게(20° 미만) 이어지면 좁혀야 할 양과 길이를 돌려준다(월드 단위)
-const TAPER_MAX_ANGLE = (20 * Math.PI) / 180;
-const sidewalkTaperSpots = []; // 좁혀 이은 자리(raw) — 점검용
-function chainEndTapers(members, conns, roadW, sideW, total) {
-  const out = [];
-  const W = WORLD_SCALE;
-  const ends = [
-    { m: members[0], end: members[0].reversed ? "b" : "a", atStart: true },
-    { m: members[members.length - 1], end: members[members.length - 1].reversed ? "a" : "b", atStart: false },
-  ];
-  for (const e of ends) {
-    const j = conns[e.m.idx][e.end];
-    if (j == null) continue;
-    const nb = ROAD_SEGMENTS[j];
-    if (!nb.sidewalk || isDeckRoad(nb)) continue;
-    if (joinAngle(e.m.idx, e.end, j, conns[e.m.idx][e.end + "Which"]) > TAPER_MAX_ANGLE) continue;
-    const dHalf = roadW / 2 - (nb.width * W) / 2, dSw = sideW - nb.sidewalk * W;
-    // 넓은 쪽만 좁힌다(도로가 같으면 보도가 넓은 쪽)
-    if (!(dHalf > 1e-4 || (Math.abs(dHalf) <= 1e-4 && dSw > 1e-4))) continue;
-    const lenRaw = Math.max(6, Math.min(30, (Math.abs(dHalf) * 6 + Math.abs(dSw) * 3) / W));
-    out.push({ atStart: e.atStart, dHalf: Math.max(0, dHalf), dSw, len: Math.min(lenRaw * W, total * 0.45), total });
-    const pe = e.end === "a" ? ROAD_SEGMENTS[e.m.idx].a : ROAD_SEGMENTS[e.m.idx].b;
-    sidewalkTaperSpots.push([pe[0], pe[1]]);
-  }
-  return out;
-}
-// 두 도로가 이음매에서 꺾이는 각(0 = 일직선)
-function joinAngle(i, whichI, j, whichJ) {
-  const dirAt = (seg, which, outward) => {
-    const pts = roadPolyline(seg), n = pts.length;
-    let dx, dz;
-    if (which === "a") { dx = pts[1][0] - pts[0][0]; dz = pts[1][1] - pts[0][1]; }
-    else { dx = pts[n - 2][0] - pts[n - 1][0]; dz = pts[n - 2][1] - pts[n - 1][1]; }
-    const l = Math.hypot(dx, dz) || 1;
-    return outward ? [dx / l, dz / l] : [-dx / l, -dz / l];
-  };
-  const u = dirAt(ROAD_SEGMENTS[i], whichI, false), v = dirAt(ROAD_SEGMENTS[j], whichJ, true);
-  return Math.acos(Math.max(-1, Math.min(1, u[0] * v[0] + u[1] * v[1])));
-}
 function collectChainSidewalk(members, stores, conns) {
   const first = ROAD_SEGMENTS[members[0].idx];
-  const { pts: fullRawPts, gaps, len: fullRawLen } = chainGeometry(members);
+  const { pts: fullRawPts, gaps, len: fullRawLen, parts } = chainGeometry(members);
   if (fullRawPts.length < 2) return;
   const clip = clipPolylineForEastPortal(fullRawPts);
   const rawPts = clip ? clip.pts : fullRawPts;
@@ -7657,21 +7637,24 @@ function collectChainSidewalk(members, stores, conns) {
     if (conns[m.idx].a != null) ignore.add(conns[m.idx].a);
     if (conns[m.idx].b != null) ignore.add(conns[m.idx].b);
   });
-  // 폭이 다른 길과 곧게 이어지는 끝: 넓은 쪽 보도(연석·폭)를 이음매까지 S자로 좁혀 계단처럼 꺾이지 않게 한다
-  const sided = hasSideWidths(first) ? first : null; // 쪽마다 보도 폭이 다른 길(늘 한 구간짜리 체인)
-  const sideAt = (dir, dg) => { const rv = members[0].reversed, t = dg / (rawLen * WORLD_SCALE); return sideWalkAt(sided, rv ? -dir : dir, rv ? 1 - t : t) * WORLD_SCALE; };
-  const tapers = clip || sided ? [] : chainEndTapers(members, conns, roadW, sideW, rawLen * WORLD_SCALE);
-  const taperAt = (dg) => {
-    let dh = 0, ds = 0;
-    for (const tp of tapers) {
-      const dist = tp.atStart ? dg : tp.total - dg;
-      if (dist >= tp.len) continue;
-      const t = 1 - Math.max(0, dist) / tp.len, s = t * t * (3 - 2 * t);
-      dh = Math.max(dh, tp.dHalf * s);
-      ds = tp.dSw > 0 ? Math.max(ds, tp.dSw * s) : Math.min(ds, tp.dSw * s);
-    }
-    return { inner: roadW / 2 - dh, sw: sideW - ds };
+  // 쪽마다 보도 폭이 다른 길(늘 한 구간짜리 체인)·폭이 다른 길과 이어지는 끝(road_markings.js 이음매 전이)
+  const sided = hasSideWidths(first);
+  const tapersOf = (i) => (!clip && roadMarkings.tapers?.[i]) || [];
+  const partAt = (sr) => { let p = parts[0]; for (const q of parts) if (q.d0 <= sr) p = q; else break; return p; };
+  const edgeAt = (dg, dir) => { // 체인 거리 dg(월드)에서 도로 반폭(inner)과 그쪽 보도 폭(sw)
+    const sr = dg / WORLD_SCALE, p = partAt(sr), sg = ROAD_SEGMENTS[p.idx], tl = tapersOf(p.idx), t = Math.max(0, Math.min(p.L, sr - p.d0)), sq = p.reversed ? p.L - t : t;
+    return { inner: roadHalfAt(sg, tl, p.L, sq) * WORLD_SCALE, sw: roadSidewalkAt(sg, tl, p.L, sq, p.reversed ? -dir : dir) * WORLD_SCALE };
   };
+  const zones = parts.flatMap((p) => taperRanges(tapersOf(p.idx), p.L).map(([a, b]) => (p.reversed ? [p.d0 + p.L - b, p.d0 + p.L - a] : [p.d0 + a, p.d0 + b]))).map(([a, b]) => [a * WORLD_SCALE, b * WORLD_SCALE]);
+  const trims = clip ? [] : [parts[0], parts[parts.length - 1]].map((p, k) => { // 체인 양 끝: 안쪽으로 꺾이는 쪽(dir)과 잘라 낼 길이
+    const which = (k === 0) === !p.reversed ? "a" : "b", j = conns[p.idx][which];
+    if (j == null || !ROAD_SEGMENTS[j].sidewalk || isDeckRoad(ROAD_SEGMENTS[j])) return null;
+    const out = (i, w) => { const q = roadPolyline(ROAD_SEGMENTS[i]), n = q.length, [a, b] = w === "a" ? [q[0], q[1]] : [q[n - 1], q[n - 2]], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; };
+    const u = out(p.idx, which), v = out(j, conns[p.idx][which + "Which"]), cos = -(u[0] * v[0] + u[1] * v[1]), ang = Math.acos(Math.max(-1, Math.min(1, cos)));
+    if (ang < 0.12 || ang > 1.9) return null;
+    const side = u[0] * v[1] - u[1] * v[0] > 0 ? 1 : -1; // 이음매에서 길을 내다볼 때 안쪽
+    return { atStart: k === 0, dir: k === 0 ? side : -side, len: Math.min(rawLen * 0.4, roadTipEdge(p.idx, which).half * Math.tan(ang / 2)) * WORLD_SCALE };
+  }).filter(Boolean);
   for (const [s0, s1] of markedRanges(rawLen, gaps)) {
     const sub = slicePolyline(rawPts, s0, s1);
     if (sub.length < 2) continue;
@@ -7680,15 +7663,21 @@ function collectChainSidewalk(members, stores, conns) {
     const cum = [0];
     for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
     for (let i = 0; i < pts.length - 1; i++) {
-      const band = { ax: pts[i][0], az: pts[i][1], bx: pts[i + 1][0], bz: pts[i + 1][1], inner: roadW / 2 };
-      if (!sided) { walkBands.push({ ...band, outer: roadW / 2 + sideW }); continue; }
-      for (const side of [1, -1]) { const w = Math.max(sideAt(side, d0 + cum[i]), sideAt(side, d0 + cum[i + 1])); if (w > 0.05 * WORLD_SCALE) walkBands.push({ ...band, outer: roadW / 2 + w, side }); }
+      // 모양이 변하는 구간을 뺀 나머지(변하는 구간은 아래에서 단면마다 따로)
+      let bits = [[cum[i], cum[i + 1]]];
+      for (const [za, zb] of zones) bits = bits.flatMap(([a, b]) => [[a, Math.min(b, za - d0)], [Math.max(a, zb - d0), b]].filter(([p, q]) => q - p > 1e-5));
+      const len = cum[i + 1] - cum[i] || 1e-6, P = (d) => { const t = (d - cum[i]) / len; return [pts[i][0] + (pts[i + 1][0] - pts[i][0]) * t, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * t]; };
+      for (const [a, b] of bits) {
+        const pa = P(a), pb = P(b), band = { ax: pa[0], az: pa[1], bx: pb[0], bz: pb[1], inner: roadW / 2 };
+        if (!sided) { walkBands.push({ ...band, outer: roadW / 2 + sideW }); continue; }
+        for (const side of [1, -1]) { const w = Math.max(edgeAt(d0 + a, side).sw, edgeAt(d0 + b, side).sw); if (w > 0.05 * WORLD_SCALE) walkBands.push({ ...band, outer: roadW / 2 + w, side }); }
+      }
     }
     const L = cum[cum.length - 1];
     const h = SIDEWALK_SAMPLE_RAW * WORLD_SCALE;
     const rampW = SIDEWALK_RAMP_RAW * WORLD_SCALE;
     const coarseH = h * 8; // 직선·교차 없는 구간은 4.8m 간격, 그 외 모든 구간은 기존과 동일하게 0.6m 간격
-    const inTaper = (dg) => tapers.some((tp) => (tp.atStart ? dg : tp.total - dg) < tp.len + h);
+    const inTaper = (dg) => zones.some(([a, b]) => dg > a - h && dg < b + h);
     // 단면의 방향은 앞뒤 점을 같이 보고 정해서(이음매에서 꺾이는 각을 나눠 가짐) 보도가 매끈하게 돈다
     // 누적 길이(cum)로 해당 구간을 이분 탐색 — 매번 처음부터 훑던 pointAlongPolyline은 긴 도로에서 느렸다(2026-12-06)
     const segIdxAt = (dist) => {
@@ -7746,20 +7735,26 @@ function collectChainSidewalk(members, stores, conns) {
       const tl = Math.hypot(tx, tz) || 1;
       return { x: q.x, z: q.z, tx: tx / tl, tz: tz / tl, d, clear: clearFlags[si] };
     });
-    // 좁아지는 구간은 걷는 높이(walkBands)도 그 모양대로 더해 준다(도로였던 자리가 보도가 되니까)
-    if (tapers.length) {
+    // 모양이 변하는 구간은 걷는 높이(walkBands)도 단면마다 그 모양대로
+    if (zones.length) {
       for (let i = 0; i < samples.length - 1; i++) {
-        const ta = taperAt(d0 + samples[i].d), tb = taperAt(d0 + samples[i + 1].d);
-        if (ta.inner >= roadW / 2 - 1e-6 && tb.inner >= roadW / 2 - 1e-6) continue;
-        walkBands.push({ ax: samples[i].x, az: samples[i].z, bx: samples[i + 1].x, bz: samples[i + 1].z, inner: Math.min(ta.inner, tb.inner), outer: Math.max(ta.inner + ta.sw, tb.inner + tb.sw) });
+        const da = d0 + samples[i].d, db = d0 + samples[i + 1].d;
+        if (!zones.some(([a, b]) => db > a + 1e-6 && da < b - 1e-6)) continue;
+        for (const side of [1, -1]) {
+          const ta = edgeAt(da, side), tb = edgeAt(db, side);
+          if (Math.max(ta.sw, tb.sw) < 0.05 * WORLD_SCALE) continue;
+          walkBands.push({ ax: samples[i].x, az: samples[i].z, bx: samples[i + 1].x, bz: samples[i + 1].z, inner: Math.min(ta.inner, tb.inner), outer: Math.max(ta.inner + ta.sw, tb.inner + tb.sw), side });
+        }
       }
     }
     [-1, 1].forEach((dir) => {
-      const sideMax = sided ? Math.max(sideAt(dir, d0), sideAt(dir, d0 + L / 2), sideAt(dir, d0 + L)) : sideW;
+      const sideMax = sided ? Math.max(...[0, 0.25, 0.5, 0.75, 1].map((t) => edgeAt(d0 + L * t, dir).sw)) : sideW;
       if (sideMax < 0.1 * WORLD_SCALE) return; // 그쪽은 보도 없음(지하차도 벽 쪽)
-      const secs = samples.map((q) => {
+      const cut = trims.filter((t) => t.dir === dir), kept = cut.length ? samples.filter((q) => cut.every((t) => (t.atStart ? d0 + q.d : rawLen * WORLD_SCALE - d0 - q.d) >= t.len - 1e-6)) : samples;
+      if (kept.length < 2) return;
+      const secs = kept.map((q) => {
         const nx = -q.tz * dir, nz = q.tx * dir; // 도로 바깥쪽 법선
-        const tp = sided ? { inner: roadW / 2, sw: sideAt(dir, d0 + q.d) } : taperAt(d0 + q.d);
+        const tp = sided || zones.length ? edgeAt(d0 + q.d, dir) : { inner: roadW / 2, sw: sideW };
         const at = (o) => [q.x + nx * (tp.inner + o), q.z + nz * (tp.inner + o)];
         const effW = clipSidewalkWidthAtCliff(at, tp.sw);
         // 보도 폭 안쪽·가운데·바깥 중 한 곳이라도 다른 도로 위면 그 자리는 도로 높이로(비스듬히 지나가는 길도 다 덮게)
@@ -7772,6 +7767,14 @@ function collectChainSidewalk(members, stores, conns) {
   }
 }
 
+// 도로 끝에서의 실제 반폭·보도 폭(raw, 이음매 전이를 반영). side: a→b 진행 기준 오른쪽 +1
+function roadTipEdge(i, which, side = 1) {
+  const seg = ROAD_SEGMENTS[i], tl = roadMarkings.tapers?.[i], p = roadPolyline(seg);
+  let L = 0;
+  for (let k = 1; k < p.length; k++) L += Math.hypot(p[k][0] - p[k - 1][0], p[k][1] - p[k - 1][1]);
+  const s = which === "a" ? 0 : L;
+  return { half: roadHalfAt(seg, tl, L, s), sw: roadSidewalkAt(seg, tl, L, s, side) };
+}
 // 폭이 다른 두 구간이 꺾여서 이어지는 자리(체인이 끊기는 곳): 바깥쪽에 부채꼴 보도를 채워 끊기지 않게 한다
 function buildSidewalkJoints(conns, chainOf, stores) {
   const endDir = (seg, which, outward) => {
@@ -7799,14 +7802,14 @@ function buildSidewalkJoints(conns, chainOf, stores) {
       const turn = u[0] * v[1] - u[1] * v[0];
       const angle = Math.acos(Math.max(-1, Math.min(1, u[0] * v[0] + u[1] * v[1])));
       if (angle < (2 * Math.PI) / 180) return;
-      // 폭이 다르고 거의 곧으면 넓은 쪽 보도가 이음매에서 좁은 쪽 폭까지 S자로 좁아지니(chainEndTapers) 부채꼴도 좁은 폭에 맞춘다
-      const tapered = angle <= TAPER_MAX_ANGLE && (seg.width !== segJ.width || seg.sidewalk !== segJ.sidewalk);
       const pi = which === "a" ? seg.a : seg.b;
       const pj = whichJ === "a" ? segJ.a : segJ.b;
       const P = [((pi[0] + pj[0]) / 2) * WORLD_SCALE, ((pi[1] + pj[1]) / 2) * WORLD_SCALE];
-      const ri = ((tapered ? Math.min(seg.width, segJ.width) : Math.max(seg.width, segJ.width)) / 2) * WORLD_SCALE;
-      const ro = ri + Math.min(seg.sidewalk, segJ.sidewalk) * WORLD_SCALE;
-      const side = turn > 0 ? -1 : 1;
+      const side = turn > 0 ? -1 : 1; // 꺾이는 바깥쪽(-1 = u 방향 왼쪽)
+      const ti = roadTipEdge(i, which, which === "b" ? side : -side), tj = roadTipEdge(j, whichJ, whichJ === "a" ? side : -side); // 이음매에서 실제 폭(전이 뒤)
+      const ri = Math.max(ti.half, tj.half) * WORLD_SCALE;
+      const ro = ri + Math.min(ti.sw, tj.sw) * WORLD_SCALE;
+      if (ro - ri < 0.05 * WORLD_SCALE) return;
       const n1 = [-u[1] * side, u[0] * side];
       const n2 = [-v[1] * side, v[0] * side];
       const a1 = Math.atan2(n1[1], n1[0]);
@@ -7912,13 +7915,13 @@ function buildSidewalkCorners(stores) {
     const ignore = new Set(g.map((e) => e.i));
     const probe = (pt) => pointOnRoad(pt[0], pt[1], ignore);
     // 띠의 안쪽 점들 Q와 바깥 법선 N으로 단면 목록을 만들어 그린다(다른 도로가 지나가면 그 자리는 도로 높이로)
-    const band = (Q, N, W, style) => {
+    const band = (Q, N, W, style, Ws = null) => {
       let d = 0;
       const secs = Q.map((pt, idx) => {
         if (idx) d += Math.hypot(pt[0] - Q[idx - 1][0], pt[1] - Q[idx - 1][1]);
         const n = N[idx];
         const at = (o) => [pt[0] + n[0] * o, pt[1] + n[1] * o];
-        const effW = clipSidewalkWidthAtCliff(at, W);
+        const effW = clipSidewalkWidthAtCliff(at, Ws ? Ws[idx] : W);
         const outer = at(effW);
         return { d, c: [(pt[0] + outer[0]) / 2, (pt[1] + outer[1]) / 2], at, inner: pt, outer, effW, blocked: SIDEWALK_PROBES.some((f) => probe(at(effW * f))) };
       });
@@ -7947,7 +7950,7 @@ function buildSidewalkCorners(stores) {
           const nl = Math.hypot(nx, nz) || 1;
           N.push([nx / nl, nz / nl]);
         }
-        if (Math.min(A.swR, B.swL) > 0.1 * WORLD_SCALE) band(Q, N, Math.min(A.swR, B.swL), swStyleOf(A.seg));
+        if (Math.min(A.swR, B.swL) > 0.1 * WORLD_SCALE) band(Q, N, Math.max(A.swR, B.swL), swStyleOf(A.seg), Q.map((_, k) => { const t = k / (Q.length - 1); return A.swR + (B.swL - A.swR) * t * t * (3 - 2 * t); }));
         continue;
       }
       if (delta > (190 * Math.PI) / 180) continue; // 그보다 더 벌어진 쪽은 모서리가 아니다
@@ -8220,7 +8223,7 @@ function buildLaneDashes() {
 // 둥근 판을 깔았는데, 교차로마다 다 동그랗게 보여서(실제 도로 모양과 안 맞아서) 각 도로의
 // 진짜 폭·방향을 따라가는 다각형으로 바꿨다. (곡선 내부는 이미 리본 하나로 매끈하게 이어지니,
 // 여기서는 map_editor에서 실제로 서로 다른 구간으로 그린 것들의 진짜 끝점만 본다.)
-function roadEndpointCorners(seg, which) {
+function roadEndpointCorners(seg, which, i) {
   const pts = roadPolyline(seg);
   const n = pts.length;
   const point = which === "a" ? pts[0] : pts[n - 1];
@@ -8229,7 +8232,7 @@ function roadEndpointCorners(seg, which) {
     : [pts[n - 1][0] - pts[n - 2][0], pts[n - 1][1] - pts[n - 2][1]];
   const len = Math.hypot(tx0, tz0) || 1;
   const px = -tz0 / len, pz = tx0 / len; // 진행 방향에 수직인 단위벡터
-  const half = seg.width / 2;
+  const half = roadMarkings.tapers?.[i]?.length ? roadTipEdge(i, which).half : seg.width / 2;
   return [
     [point[0] + px * half, point[1] + pz * half],
     [point[0] - px * half, point[1] - pz * half],
@@ -8261,10 +8264,10 @@ function buildJunctionFillers() {
   const THRESH = 14; // raw 단위(이미지 추출 과정에서 생기는 좌표 오차를 흡수 — 전보다 넉넉하게)
   const endpoints = [];
   const endGrid = new Map();
-  ROAD_SEGMENTS.forEach((seg) => {
+  ROAD_SEGMENTS.forEach((seg, i) => {
     const list = [];
-    if (!seg.nodeA) list.push({ x: seg.a[0], z: seg.a[1], seg, which: "a" });
-    if (!seg.nodeB) list.push({ x: seg.b[0], z: seg.b[1], seg, which: "b" });
+    if (!seg.nodeA) list.push({ x: seg.a[0], z: seg.a[1], seg, i, which: "a" });
+    if (!seg.nodeB) list.push({ x: seg.b[0], z: seg.b[1], seg, i, which: "b" });
     for (const ep of list) {
       const idx = endpoints.length;
       endpoints.push(ep);
@@ -8299,7 +8302,8 @@ function buildJunctionFillers() {
       }
     }
     if (group.length < 2) continue; // 혼자인 끝점(막다른 길)은 메울 필요 없다
-    const cornerPts = group.flatMap((p) => roadEndpointCorners(p.seg, p.which));
+    if (group.length === 2 && roadMarkings.miters?.[ei.i]?.[ei.which]) continue; // 비스듬히 꼭 맞물린 이음매
+    const cornerPts = group.flatMap((p) => roadEndpointCorners(p.seg, p.which, p.i));
     const hull = convexHull2D(cornerPts);
     if (hull.length < 3) continue;
     const positions = [];
@@ -8393,17 +8397,6 @@ function buildRoadMarks() {
   scene.add(mesh);
 }
 
-// 노면 화살표·횡단보도 예고·제한속도 숫자(한 장짜리 그림을 네모에 입힌다)
-function buildRoadDecals() {
-  const list = (roadMarkings.decals || []).filter((d) => !isDeckRoad(ROAD_SEGMENTS[d.seg]));
-  if (!list.length) return;
-  const mesh = new THREE.Mesh(buildDecalGeometry(THREE, list, WORLD_SCALE), markMaterial({ map: roadDecalTexture(THREE), transparent: true, depthWrite: false, side: THREE.DoubleSide }));
-  mesh.position.y = ROAD_LAYER_BASE_Y + 4 * ROAD_LAYER_STEP + 0.003 + MARK_LIFT;
-  mesh.renderOrder = 1;
-  mesh.userData.noCollide = true;
-  mesh.userData.flat = true;
-  scene.add(mesh);
-}
 // 지하차도 앞 갈림목: 본선과 옆길 사이 벌어진 자리를 아스팔트로 메우고 안전지대(흰 테두리 + 빗금)를 긋는다.
 // 본선이 내려가기 시작해 두 길 높이가 벌어지면 거기서 멈춘다(그 뒤는 지하차도 옹벽 자리)
 function buildRoadGores() {
@@ -8523,7 +8516,6 @@ function buildRoads() {
   buildRoadGores();
   buildRoadIslands();
   buildRoadMarks();
-  buildRoadDecals();
   buildSchoolDecals();
   buildTrafficSignals();
 }
@@ -8580,6 +8572,7 @@ function placeRoadsideProps(seg, segIndex) {
   const total = polylineLength(pts);
   if (total < 1e-3) return;
   const roadW = seg.width * WORLD_SCALE;
+  const tl = roadMarkings.tapers?.[segIndex] || [];
   const spacing = seg.width >= 20 ? STREETLIGHT_SPACING * 2 : STREETLIGHT_SPACING; // 간선도로(20m+)는 실제 40m 간격, 동네 길은 20m 유지
 
   const lightSide = hasSideWidths(seg) ? (sideWalkAt(seg, 1, 0.5) > sideWalkAt(seg, -1, 0.5) ? 1 : -1) /* 옆길은 바깥 보도에 */ : hashSeed(seg.a[0], seg.a[1], seg.b[0], seg.b[1], "light") % 2 === 0 ? 1 : -1;
@@ -8588,7 +8581,7 @@ function placeRoadsideProps(seg, segIndex) {
     if (gaps.some(([g0, g1]) => dRaw > g0 && dRaw < g1)) continue;
     const { x, z, dirX, dirZ } = pointAlongPolyline(pts, d);
     const px = -dirZ, pz = dirX;
-    const offset = roadW / 2 + STREETLIGHT_OFFSET_GAP;
+    const offset = (tl.length ? roadHalfAt(seg, tl, total / WORLD_SCALE, dRaw) * WORLD_SCALE : roadW / 2) + STREETLIGHT_OFFSET_GAP;
     if (Math.hypot((x + px * offset * lightSide) / WORLD_SCALE + 69, (z + pz * offset * lightSide) / WORLD_SCALE + 323) < 10) continue; // 금북초 교문 진입로 입구 한가운데는 비운다
     if (onRailwayAt(x + px * offset * lightSide, z + pz * offset * lightSide) || underHill((x + px * offset * lightSide) / WORLD_SCALE, (z + pz * offset * lightSide) / WORLD_SCALE)) continue; // 건널목 위에는 세우지 않는다
     streetlightTransforms.push({ x: x + px * offset * lightSide, z: z + pz * offset * lightSide, yaw: Math.atan2(dirX, dirZ) });
@@ -19973,7 +19966,7 @@ function buildCarNetwork() {
     const deck = isDeckRoad(seg) ? bridgeDeckYFn(seg, L) : null;
     // 어린이 보호구역에서는 천천히(시속 30km 느낌), 고속화도로는 조금 빠르게
     const speedFactor = look.kind === "school" ? SCHOOL_SPEED_FACTOR : look.kind === "expressway" ? 1.35 : 1;
-    return { i, pts, cum, L, w, x0, x1, z0, z1, drivable, gapA, gapB, lanes, busLane, oneway, deck, speedFactor, tunnel: !!seg.tunnel };
+    return { i, pts, cum, L, w, x0, x1, z0, z1, drivable, gapA, gapB, lanes, busLane, oneway, deck, speedFactor, tunnel: !!seg.tunnel, seg, tapers: roadMarkings.tapers?.[i]?.length ? roadMarkings.tapers[i] : null };
   });
   // 도로 끝 → 교차로(노드)
   const ends = [];
@@ -20515,6 +20508,7 @@ function carRoadPose(r, s, dir, lane) {
   const q = polyDirSmoothAt(r.pts, r.cum, s);
   const fx = q.dx * dir, fz = q.dz * dir;
   const rx = -fz, rz = fx; // 진행 방향 오른쪽(우측통행)
+  if (r.tapers) lane = laneOffsetAt(r.seg, r.tapers, r.L, s, lane * dir, true) * dir; // 차로가 줄거나 좁아지는 자리에서는 차도 함께 옮겨 간다
   return { x: (q.x + rx * lane) * WORLD_SCALE, z: (q.z + rz * lane) * WORLD_SCALE, fx, fz };
 }
 
@@ -26897,7 +26891,7 @@ async function initNeighborhood3D() {
       getKnockdown: () => knockdownState,
       isWalkBlocked: (x, z) => walkBlockedAt(x, z),
       getMom: () => mom,
-      getSidewalkTaperSpots: () => sidewalkTaperSpots.slice(),
+      getRoadTapers: () => roadMarkings.tapers,
       // 행인 횡단 상태(작은 길 무단 횡단 점검용)
       getPedCrossStats: () => ({
         crossings: pedCrossings.length, free: pedCrossings.filter((c) => c.free).length,

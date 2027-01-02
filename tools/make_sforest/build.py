@@ -95,7 +95,7 @@ def logos(ks, sg, pick):                                 # 동 옆벽 위쪽 로
 GAPS = []; REGA = list(REG)
 def part(site): s = site.buffer(.5); shapely.prepare(s); return [r for r in REGA if s.contains(r[1].representative_point())]
 # ════════ 1차 ════════
-REG = part(SITE1); GAPS = [(np.array(PZ), 12), (LY.G1P, 15), ((15, 1665), 27)]
+REG = part(SITE1); GAPS = [(np.array(PZ), 12), (LY.G1P, 15), ((-22, 1662), 36), ((6, 1672), 24)]
 ground(); rims(SITE1, lambda p: ('signpanel', 2.6) if min(l.distance(Point(p)) - h for l, h in KEEP[:3]) < 4 else ('bfence', 1.1))
 # 정문 문주·경비실·차단기는 따로 놓는 GLB(place_서울숲푸르지오1차정문)
 def canopy(p, ang, L=9, w=6.2, y=None):                   # 지하주차장 입구: 벽돌 옆벽 + 파란 아치 덮개. ang = 들어가는 방향
@@ -125,17 +125,17 @@ for r in INR: [lamp(*(lambda p, t: (p.x + t[1] * (r.w / 2 + r.sw + 1), p.y - t[0
 I = SITE1.buffer(-2.6); plant(I.intersection(KEEPB.buffer(16)), 20, ['pine', 'pine', 'round'], 9); plant(I, 150, ['round', 'round', 'pine', 'pine', 'ginkgo', 'ginkgo', 'round', 'pine', 'maple'], 11)
 _ed = [LineString(g.buffer(-1.9).exterior.coords) for g in BL1 if g.buffer(-1.9).geom_type == 'Polygon']; [bush(*p, R0.uniform(.6, .9), R0.choice(['#5f8a3c', '#6d9a43', '#c05a86', '#4f7a38'])) for l in _ed for p in along(l, 7) if not TR.contains(Point(p))]
 # 금호로 삼거리 모퉁이: 길과 단지 사이에 남는 세모 땅을 보도블록으로 메운다
-_fl = Polygon([(46, 1636), (92, 1634), (114, 1641), (106, 1667), (96, 1698), (86, 1724), (54, 1738), (18, 1736), (18, 1696), (16, 1686), (30, 1660)]).buffer(-.3).difference(unary_union([R_P.line.buffer(R_P.w / 2 + .2), R_KH.line.buffer(R_KH.w / 2 + .2), LY._RNW.buffer(4.4), LY._RM.buffer(16), LineString([(-11, 1754.7), (8.3, 1738.9), (29.9, 1726.7), (54, 1719), (76, 1709)]).buffer(6.5), SITE.buffer(.02), box(67.8, 1600, 200, 1800), LineString([(67.8, 1654), (69, 1682), (76, 1709)]).buffer(11.5)]))
+_J = JN; _fl = Polygon(_J.FLOOR).buffer(-.3).difference(unary_union([R_P.line.buffer(R_P.w / 2 + .2), R_KH.line.buffer(R_KH.w / 2 + .2), _J.RNW.line.buffer(4.4), _J.RM.line.buffer(16), _J.RSW.line.buffer(6.5), _J.RSE.line.buffer(6.5), _J.RNE.line.buffer(4.4), _J.RU.line.buffer(9.2), SITE.buffer(.02)]))
 for q in geoms(_fl.buffer(-.2).buffer(.2), 3): V, T = earcut(q); [tri('paver', *[V3(V[i], Y(-43.5) + .05) for i in (t if (V[t[1]][0] - V[t[0]][0]) * (V[t[2]][1] - V[t[0]][1]) - (V[t[1]][1] - V[t[0]][1]) * (V[t[2]][0] - V[t[0]][0]) < 0 else t[::-1])], [(V[i][0] / 5, V[i][1] / 5) for i in t]) for t in T]; print('모퉁이', round(q.area), [round(v) for v in q.bounds])
 save(os.path.join(OUTD, 'danji1.glb'), 'SeoulForestPrugio1'); G.clear()
 # ════════ 2차 ════════
-REG = part(SITE2); _ga = np.array((2.2, 1634)); GAPS = [(_ga, 15), (np.array(N(1100, 540)), 13)]
-ground(); rims(SITE2, lambda p: ('wfence', 1.1) if R_KH.line.distance(Point(p)) < 24 else ('bfence', 1.1)); srails(lambda a: SITE2.buffer(6).contains(Point(a)))
+REG = part(SITE2); _ga = np.array((-38, 1634)); GAPS = [(_ga, 20), (np.array((-29, 1620)), 11), (np.array(N(1100, 540)), 13)]
+ground(); rims(SITE2, lambda p: ('wfence', 1.1) if R_KH.line.distance(Point(p)) < 26 else ('bfence', 1.1)); srails(lambda a: SITE2.buffer(6).contains(Point(a)))
 _w = LineString([D(806, -120), D(806, 388)]); rail([(x - .5, z) for x, z in _w.coords], None, 'bfence', 1.1, [(c, r) for c, r in STG])
-portal((-4.5, 1601.4), (9.3, 1601.4), GR.GY, PE); [rail([(x, z) for z in np.arange(1601, z1, 3)], None, 'bfence', 1.1) for x, z1 in ((-5.4, 1618), (10.2, 1624))]; portal(N(1034, 541), N(1052, 559), GR.G3, PE) if nrm(unit(N(1034, 541), N(1052, 559))) @ (np.array(N(1090, 510)) - N(1043, 550)) > 0 else portal(N(1052, 559), N(1034, 541), GR.G3, PE)
+portal((-46.6, 1580.4), (-33, 1580.4), GR.GY, PE); [rail([(x, z) for z in np.arange(1580, z1, 3)], None, 'bfence', 1.1) for x, z1 in ((-47.5, 1612), (-32.1, 1609))]; portal(N(1034, 541), N(1052, 559), GR.G3, PE) if nrm(unit(N(1034, 541), N(1052, 559))) @ (np.array(N(1090, 510)) - N(1043, 550)) > 0 else portal(N(1052, 559), N(1034, 541), GR.G3, PE)
 # 2차 정문 문주도 따로 놓는 GLB(place_서울숲푸르지오2차정문)
 # 금호로 상가: 단(아파트 마당)이 금호로 쪽으로 드러난 한 층
-KL_ = R_KH.line; at = lambda s: np.array(KL_.interpolate(s).coords[0]) + KN_(s) * 20.42
+KL_ = R_KH.line; at = lambda s: np.array(KL_.interpolate(s).coords[0]) + KN_(s) * 22.42
 def KN_(s): a, b = [np.array(KL_.interpolate(np.clip(s + e, 0, KL_.length)).coords[0]) for e in (-1, 1)]; v = nrm(unit(a, b)); return v if v[0] < 0 else -v
 TOP = Y(PE); row2(at, KN_, LY.SH0, LY.SH1, TOP)
 # 새행복교회(2층), 어린이집 간판, 놀이터·족구장
@@ -149,8 +149,9 @@ slide(*D(888, 196), .3, '#d8632f', '#6b3a2a', '#c9a13a'); swing(*D(912, 182), .9
 a, b = N(606, 470), N(628, 470); c = np.array(N(612, 448)); f = Fr(*c, .3); y = YG(*c); box3('wood', f, -1.9, 1.9, -.08, .08, y + .5, y + 1.6, None, 'nsewt'); q0, q1 = f(-1.8, .1, 0), f(1.8, .1, 0); _sign0('parkn', (q0[0], q0[2]), (q1[0], q1[2]), y + .57, y + 1.53, .03)
 for s in (D(836, -30), D(842, 40), D(838, 86)): [rock((s[0] + R0.uniform(-3, 3), s[1] + R0.uniform(-5, 5)), R0.uniform(.3, .6)) for _ in range(6)]
 for p in [D(824, y) for y in range(-130, 350, 62)] + [D(782, y) for y in range(-190, 400, 84)] + [N(600, 420), N(700, 372), N(800, 420)]: lamp(*p)
-I = SITE2.buffer(-2.6); plant(EZ.intersection(I).intersection(R_KH.line.buffer(32)), 18, ['round', 'pine'], 8, (.6, .8)); plant(PARKZ.intersection(I), 44, ['round', 'round', 'pine', 'pine', 'ginkgo', 'ginkgo', 'maple'], 9); plant(WZ.intersection(I), 40, ['round', 'pine', 'round', 'pine', 'ginkgo', 'round', 'maple'], 10); plant(EZ.intersection(I), 46, ['round', 'pine', 'round', 'pine', 'ginkgo', 'round', 'maple'], 10, (.6, .9))
-_ed = [LineString(g.buffer(-1.9).exterior.coords) for g in BL2 if g.buffer(-1.9).geom_type == 'Polygon']; [bush(*p, R0.uniform(.6, .9)) for l in _ed for p in along(l, 7) if not TR.contains(Point(p)) and R_KH.line.distance(Point(p)) > 24 and SX.distance(Point(p)) > 36]
+I = SITE2.buffer(-2.6); plant(EZ.intersection(I).intersection(R_KH.line.buffer(34)), 18, ['round', 'pine'], 8, (.6, .8)); plant(PARKZ.intersection(I), 44, ['round', 'round', 'pine', 'pine', 'ginkgo', 'ginkgo', 'maple'], 9); plant(WZ.intersection(I), 40, ['round', 'pine', 'round', 'pine', 'ginkgo', 'round', 'maple'], 10); plant(EZ.intersection(I), 46, ['round', 'pine', 'round', 'pine', 'ginkgo', 'round', 'maple'], 10, (.6, .9))
+_ed = [LineString(g.buffer(-1.9).exterior.coords) for g in BL2 if g.buffer(-1.9).geom_type == 'Polygon']; [bush(*p, R0.uniform(.6, .9)) for l in _ed for p in along(l, 7) if not TR.contains(Point(p)) and R_KH.line.distance(Point(p)) > 26 and SX.distance(Point(p)) > 36]
+REG = part(SITE3); GAPS = [(np.array(SITE3.centroid.coords[0]), 900)]; ground()      # 금호로 동쪽 띠
 save(os.path.join(OUTD, 'danji2.glb'), 'SeoulForestPrugio2'); G.clear()
 # ════════ 달맞이근린공원 ════════
 ow = lambda x, z: outer(x, z); gy = lambda p: Y(h1(outer, p)); YG = lambda x, z: gy((x, z)); kit.YG = YG; kit.gh = lambda x, z: h1(outer, (x, z)); gh = kit.gh

@@ -12,7 +12,9 @@
 
 ## 옛 도구를 다시 돌릴 때
 
-`make_byeoksan`·`make_hiriver`·`make_samsung`·`make_sforest`의 `px.py`·`layout.py`·`natural.json`·`shop_slots.json`은 옛 자리 그대로다.
+`make_sforest`는 2027-01-02에 브이월드 자리로 다시 만들었으니 그대로 돌려도 된다.
+
+`make_byeoksan`·`make_hiriver`·`make_samsung`의 `px.py`·`layout.py`·`natural.json`·`shop_slots.json`은 옛 자리 그대로다.
 그 폴더의 `build.py`·`apply_map.py`·`pack_all.sh`를 그냥 돌리면 단지가 옛 자리로 돌아간다. 다시 만들어야 하면:
 
 1. 동 하나만 바꿀 때는 그 동 GLB만 갈아 끼운다(자리는 map_data.js가 정하므로 영향 없음).
@@ -22,4 +24,4 @@
 `make_hillstate`는 새 자리로 고쳐 두었으니 그대로 쓰면 된다.
 
 ## 남은 차이
-금호로 삼거리(raw 68, 1654)는 뚝섬로·용비교와 맞물려 있어 실제보다 약 12m 동쪽에 그대로 두었다. 그 밖은 대체로 5m 안, 몇 곳은 10m 안쪽이다. 독서당로 57길 네거리 동쪽은 `make_eungbong4`가 실제 자리로 다시 놓았다.
+금호로 삼거리는 raw (30, 1655)로 옮겨 실제 자리에 맞췄다(`make_sforest/junction.py`, 굴다리·뚝섬로 고가 서쪽 끝 포함). 그 밖은 대체로 5m 안, 몇 곳은 10m 안쪽이다. 독서당로 57길 네거리 동쪽은 `make_eungbong4`가 실제 자리로 다시 놓았다.
