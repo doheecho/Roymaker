@@ -4300,8 +4300,8 @@ function buildParkHillsEastRampSidewalks() {
   const upperY = (rx, rz) => rawTerrainY(rx * W, rz * W) + SIDEWALK_TOP_Y - 0.002;
   const upperBotY = (rx, rz) => rawTerrainY(rx * W, rz * W) - 0.05 * W;
   const rampTerrainY = (rx, rz) => {
-    const sz = rz < -52.8 ? Math.min(-52.8, rz + 0.28) : Math.max(-52.8, rz - 0.28);
-    const eastMaxX = 52.6 + Math.max(0, Math.min(1, (-46.5 - rz) / 15.0)) * 1.1;
+    const sz = rz < -56.8 ? Math.min(-56.8, rz + 0.28) : Math.max(-56.8, rz - 0.28);
+    const eastMaxX = 43.6 + Math.max(0, Math.min(1, (-50.5 - rz) / 15.0)) * 1.1;
     const sx = Math.min(eastMaxX - 0.08, rx);
     return getTerrainY(sx * W, sz * W);
   };
@@ -4309,23 +4309,23 @@ function buildParkHillsEastRampSidewalks() {
   const rampCurbBotY = (rx, rz) => rampTerrainY(rx, rz) - 0.08 * W;
 
   // 1) 상단 대로 좌측(남측)·우측(북측) 보도 어깨 마감 (대로 기존 보도와 절개 옹벽 상단 사이 빈틈 제거)
-  addQuad([39.2, -46.5], [52.4, -46.5], [51.5, -36.5], [38.5, -36.5], upperY, 10, 8);
-  addCurb([[52.4, -46.5], [51.5, -36.5]], upperY, upperBotY, 8);
-  addYellowLine([52.4, -46.5], [51.5, -36.5], -1, upperY, 8);
+  addQuad([30.2, -50.5], [43.4, -50.5], [42.5, -40.5], [29.5, -40.5], upperY, 10, 8);
+  addCurb([[43.4, -50.5], [42.5, -40.5]], upperY, upperBotY, 8);
+  addYellowLine([43.4, -50.5], [42.5, -40.5], -1, upperY, 8);
 
-  addQuad([41.0, -65.2], [53.7, -61.5], [54.5, -69.5], [41.5, -69.5], upperY, 10, 8);
-  addCurb([[53.7, -61.5], [54.5, -69.5]], upperY, upperBotY, 8);
-  addYellowLine([53.7, -61.5], [54.5, -69.5], -1, upperY, 8);
+  addQuad([32, -69.2], [44.7, -65.5], [45.5, -73.5], [32.5, -73.5], upperY, 10, 8);
+  addCurb([[44.7, -65.5], [45.5, -73.5]], upperY, upperBotY, 8);
+  addYellowLine([44.7, -65.5], [45.5, -73.5], -1, upperY, 8);
 
   // 2) 주차장 진입로 좌측(남측) 경사 도보스타일 보도 + 차로측 연석
-  addQuad([52.6, -46.55], [43.2, -46.55], [43.2, -48.15], [52.6, -48.35], rampWalkY, 12, 3);
-  addQuad([43.2, -46.55], [39.7, -46.05], [40.1, -48.45], [43.2, -48.15], rampWalkY, 5, 3);
-  addCurb([[52.6, -48.35], [43.2, -48.15], [40.1, -48.45]], rampWalkY, rampCurbBotY, 10);
+  addQuad([43.6, -50.55], [34.2, -50.55], [34.2, -52.15], [43.6, -52.35], rampWalkY, 12, 3);
+  addQuad([34.2, -50.55], [30.7, -50.05], [31.1, -52.45], [34.2, -52.15], rampWalkY, 5, 3);
+  addCurb([[43.6, -52.35], [34.2, -52.15], [31.1, -52.45]], rampWalkY, rampCurbBotY, 10);
 
   // 3) 주차장 진입로 우측(북측) 경사 도보스타일 보도 + 차로측 연석
-  addQuad([53.7, -61.45], [43.5, -64.45], [43.5, -57.05], [53.7, -57.35], rampWalkY, 12, 6);
-  addQuad([43.5, -64.45], [41.1, -65.15], [41.2, -57.45], [43.5, -57.05], rampWalkY, 5, 6);
-  addCurb([[53.7, -57.35], [43.5, -57.05], [41.2, -57.45]], rampWalkY, rampCurbBotY, 10);
+  addQuad([44.7, -65.45], [34.5, -68.45], [34.5, -61.05], [44.7, -61.35], rampWalkY, 12, 6);
+  addQuad([34.5, -68.45], [32.1, -69.15], [32.2, -61.45], [34.5, -61.05], rampWalkY, 5, 6);
+  addCurb([[44.7, -61.35], [34.5, -61.05], [32.2, -61.45]], rampWalkY, rampCurbBotY, 10);
 
   const addMesh = (posArr, uvArr, idxArr, mat) => {
     if (!idxArr.length) return;

@@ -110,3 +110,8 @@ for a, b in [('let acc = (Math.abs(Math.round(poly[0][0] * 7 + poly[0][1] * 3)) 
              ('const info = busStopData.get(stopId) || { stopName: "버스정류장", routes: [] };', 'const info = busStopData.get(stopId) || { stopName: busStopNames[stopId] || "버스정류장", routes: [] };'),
              (': { stopId: id, stopName: "버스정류장", routes: [] };', ': { stopId: id, stopName: busStopNames[id] || "버스정류장", routes: [] };')]: assert n3.count(a) == 1, a; n3 = n3.replace(a, b)
 wr('neighborhood3d.js', n3)
+# 금호파크힐스 동쪽 차로 경사로 보도(좌표가 코드에 박혀 있음)도 파크힐스만큼
+n3 = rd('neighborhood3d.js'); i = n3.index('function buildParkHillsEastRampSidewalks()'); j = n3.index('\n}\n', i); b = n3[i:j]
+b = re.sub(r'\[(-?\d+\.\d+), (-\d+\.\d+)\]', lambda m: f'[{float(m[1]) - 9:g}, {float(m[2]) - 4:g}]', b)
+for p, q in (('-52.8', '-56.8'), ('52.6 + Math', '43.6 + Math'), ('(-46.5 - rz)', '(-50.5 - rz)')): assert p in b, p; b = b.replace(p, q)
+n3 = n3[:i] + b + n3[j:]; wr('neighborhood3d.js', n3)
