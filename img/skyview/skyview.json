@@ -2391,6 +2391,70 @@
   "width": 181.675,
   "depth": 199.039
  },
+ "models/place_국민대학교_과학관생활관.glb": {
+  "file": "img/skyview/place_국민대학교_과학관생활관.webp",
+  "hash": "1703beef2c",
+  "minX": 135.638,
+  "minZ": -73.416,
+  "width": 159.374,
+  "depth": 280.733
+ },
+ "models/place_국민대학교_국제관경영관.glb": {
+  "file": "img/skyview/place_국민대학교_국제관경영관.webp",
+  "hash": "f65d96d026",
+  "minX": -19.843,
+  "minZ": -60.712,
+  "width": 243.937,
+  "depth": 129.909
+ },
+ "models/place_국민대학교_나무.glb": {
+  "file": "img/skyview/place_국민대학교_나무.webp",
+  "hash": "19e54ba1e1",
+  "minX": -321.421,
+  "minZ": -223.828,
+  "width": 613.99,
+  "depth": 448.5
+ },
+ "models/place_국민대학교_도서관공학관.glb": {
+  "file": "img/skyview/place_국민대학교_도서관공학관.webp",
+  "hash": "10e6881f54",
+  "minX": -292.477,
+  "minZ": -199.694,
+  "width": 138.881,
+  "depth": 188.78
+ },
+ "models/place_국민대학교_땅.glb": {
+  "file": "img/skyview/place_국민대학교_땅.webp",
+  "hash": "36832d8ca3",
+  "minX": -323.146,
+  "minZ": -225.04,
+  "width": 625.966,
+  "depth": 453.989
+ },
+ "models/place_국민대학교_복지관미래관.glb": {
+  "file": "img/skyview/place_국민대학교_복지관미래관.webp",
+  "hash": "32f7be2c00",
+  "minX": -100.163,
+  "minZ": 39.547,
+  "width": 269.946,
+  "depth": 149.736
+ },
+ "models/place_국민대학교_북악관조형관.glb": {
+  "file": "img/skyview/place_국민대학교_북악관조형관.webp",
+  "hash": "03a05e1b6a",
+  "minX": 8.208,
+  "minZ": -159.096,
+  "width": 198.046,
+  "depth": 184.379
+ },
+ "models/place_국민대학교_시설.glb": {
+  "file": "img/skyview/place_국민대학교_시설.webp",
+  "hash": "3802739b71",
+  "minX": -210.867,
+  "minZ": -164.771,
+  "width": 443.809,
+  "depth": 331.123
+ },
  "models/place_국민은행서울숲.glb": {
   "file": "img/skyview/place_국민은행서울숲.webp",
   "hash": "1a5192c7ac",
