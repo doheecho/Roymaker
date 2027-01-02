@@ -3687,6 +3687,14 @@
   "width": 99.363,
   "depth": 70.899
  },
+ "models/place_더줌아트센터.glb": {
+  "file": "img/skyview/place_더줌아트센터.webp",
+  "hash": "4eff4f10b9",
+  "minX": -12.706,
+  "minZ": -18.515,
+  "width": 32.333,
+  "depth": 37.667
+ },
  "models/place_도선고등학교.glb": {
   "file": "img/skyview/place_도선고등학교.webp",
   "hash": "a8b221391c",
@@ -3703,6 +3711,14 @@
   "width": 71.557,
   "depth": 232.865
  },
+ "models/place_독서당로35길.glb": {
+  "file": "img/skyview/place_독서당로35길.webp",
+  "hash": "acffc21729",
+  "minX": 102.05,
+  "minZ": -206.612,
+  "width": 105.559,
+  "depth": 86.866
+ },
  "models/place_독서당로51길주택가.glb": {
   "file": "img/skyview/place_독서당로51길주택가.webp",
   "hash": "cdbf4f97df",
@@ -3718,6 +3734,14 @@
   "minZ": -13.452,
   "width": 37.333,
   "depth": 33.167
+ },
+ "models/place_독서당로상가.glb": {
+  "file": "img/skyview/place_독서당로상가.webp",
+  "hash": "ab2620669b",
+  "minX": 153.943,
+  "minZ": -33.314,
+  "width": 84.075,
+  "depth": 95.517
  },
  "models/place_독서당인문아카데미.glb": {
   "file": "img/skyview/place_독서당인문아카데미.webp",
@@ -4199,6 +4223,14 @@
   "width": 49.333,
   "depth": 35
  },
+ "models/place_리플레이스한남.glb": {
+  "file": "img/skyview/place_리플레이스한남.webp",
+  "hash": "2e8000498b",
+  "minX": 148.988,
+  "minZ": -57.309,
+  "width": 31.316,
+  "depth": 84.984
+ },
  "models/place_마라순코우.glb": {
   "file": "img/skyview/place_마라순코우.webp",
   "hash": "85448d9bf7",
@@ -4206,6 +4238,14 @@
   "minZ": -18.363,
   "width": 47.5,
   "depth": 42.917
+ },
+ "models/place_말레이시아대사관.glb": {
+  "file": "img/skyview/place_말레이시아대사관.webp",
+  "hash": "ae51430cb4",
+  "minX": 189.129,
+  "minZ": -97.831,
+  "width": 48.5,
+  "depth": 57
  },
  "models/place_맥스타일.glb": {
   "file": "img/skyview/place_맥스타일.webp",
@@ -4622,6 +4662,14 @@
   "minZ": -89.077,
   "width": 791.988,
   "depth": 125.811
+ },
+ "models/place_서울독일학교.glb": {
+  "file": "img/skyview/place_서울독일학교.webp",
+  "hash": "3d46f7439e",
+  "minX": 180.613,
+  "minZ": -37.647,
+  "width": 25.667,
+  "depth": 61.333
  },
  "models/place_서울성동경찰서.glb": {
   "file": "img/skyview/place_서울성동경찰서.webp",
@@ -7423,6 +7471,606 @@
   "width": 25.417,
   "depth": 30.917
  },
+ "models/place_옥수동_GS칼텍스.glb": {
+  "file": "img/skyview/place_옥수동_GS칼텍스.webp",
+  "hash": "14d9b8ba4a",
+  "minX": -180.611,
+  "minZ": 55.322,
+  "width": 11.75,
+  "depth": 15.75
+ },
+ "models/place_옥수동_간판.glb": {
+  "file": "img/skyview/place_옥수동_간판.webp",
+  "hash": "9bb20e5064",
+  "minX": -313.213,
+  "minZ": -293.21,
+  "width": 659.026,
+  "depth": 580.939
+ },
+ "models/place_옥수동_극동1동.glb": {
+  "file": "img/skyview/place_옥수동_극동1동.webp",
+  "hash": "caddf74b3b",
+  "minX": -33.116,
+  "minZ": -33.541,
+  "width": 66.491,
+  "depth": 67.279
+ },
+ "models/place_옥수동_극동2동.glb": {
+  "file": "img/skyview/place_옥수동_극동2동.webp",
+  "hash": "20164043fe",
+  "minX": -32.927,
+  "minZ": -32.934,
+  "width": 66.785,
+  "depth": 66.785
+ },
+ "models/place_옥수동_극동3동.glb": {
+  "file": "img/skyview/place_옥수동_극동3동.webp",
+  "hash": "f4c5e5e7f4",
+  "minX": -31.683,
+  "minZ": -32.453,
+  "width": 63.67,
+  "depth": 65.111
+ },
+ "models/place_옥수동_극동4동.glb": {
+  "file": "img/skyview/place_옥수동_극동4동.webp",
+  "hash": "de3c832742",
+  "minX": -31.959,
+  "minZ": -33.002,
+  "width": 63.736,
+  "depth": 65.792
+ },
+ "models/place_옥수동_극동5동.glb": {
+  "file": "img/skyview/place_옥수동_극동5동.webp",
+  "hash": "f27c48251d",
+  "minX": -25.632,
+  "minZ": -25.061,
+  "width": 52.167,
+  "depth": 51
+ },
+ "models/place_옥수동_극동6동.glb": {
+  "file": "img/skyview/place_옥수동_극동6동.webp",
+  "hash": "4d5377bdcc",
+  "minX": -25.378,
+  "minZ": -25.083,
+  "width": 51.667,
+  "depth": 51.083
+ },
+ "models/place_옥수동_극동7동.glb": {
+  "file": "img/skyview/place_옥수동_극동7동.webp",
+  "hash": "30aa5d02b8",
+  "minX": -46.958,
+  "minZ": -48.887,
+  "width": 89.015,
+  "depth": 92.01
+ },
+ "models/place_옥수동_극동8동.glb": {
+  "file": "img/skyview/place_옥수동_극동8동.webp",
+  "hash": "aa859f0076",
+  "minX": -30.47,
+  "minZ": -28.809,
+  "width": 59,
+  "depth": 59
+ },
+ "models/place_옥수동_극동그린101동.glb": {
+  "file": "img/skyview/place_옥수동_극동그린101동.webp",
+  "hash": "657dd7fb8a",
+  "minX": -14.764,
+  "minZ": -46.557,
+  "width": 37.726,
+  "depth": 114.069
+ },
+ "models/place_옥수동_극동그린102동.glb": {
+  "file": "img/skyview/place_옥수동_극동그린102동.webp",
+  "hash": "c2067f8dbf",
+  "minX": -8.271,
+  "minZ": -22.6,
+  "width": 19.167,
+  "depth": 54.75
+ },
+ "models/place_옥수동_극동그린103동.glb": {
+  "file": "img/skyview/place_옥수동_극동그린103동.webp",
+  "hash": "ad98130f83",
+  "minX": -18.854,
+  "minZ": -5.342,
+  "width": 37.75,
+  "depth": 14.333
+ },
+ "models/place_옥수동_극동그린104동.glb": {
+  "file": "img/skyview/place_옥수동_극동그린104동.webp",
+  "hash": "32cbcfd094",
+  "minX": -6.509,
+  "minZ": -15.684,
+  "width": 16.417,
+  "depth": 31.417
+ },
+ "models/place_옥수동_극동그린105동.glb": {
+  "file": "img/skyview/place_옥수동_극동그린105동.webp",
+  "hash": "d7afe8b304",
+  "minX": -20.691,
+  "minZ": -6.843,
+  "width": 41.417,
+  "depth": 16.917
+ },
+ "models/place_옥수동_극동그린둥근상가.glb": {
+  "file": "img/skyview/place_옥수동_극동그린둥근상가.webp",
+  "hash": "641a90a00c",
+  "minX": -202.313,
+  "minZ": -39.834,
+  "width": 15.5,
+  "depth": 15
+ },
+ "models/place_옥수동_극동옥정아파트.glb": {
+  "file": "img/skyview/place_옥수동_극동옥정아파트.webp",
+  "hash": "12efbee84e",
+  "minX": -16.204,
+  "minZ": -10.25,
+  "width": 50,
+  "depth": 23.25
+ },
+ "models/place_옥수동_독서당로39길집.glb": {
+  "file": "img/skyview/place_옥수동_독서당로39길집.webp",
+  "hash": "249dbb816f",
+  "minX": -334.549,
+  "minZ": 21.092,
+  "width": 147.152,
+  "depth": 154.379
+ },
+ "models/place_옥수동_독서당로집.glb": {
+  "file": "img/skyview/place_옥수동_독서당로집.webp",
+  "hash": "6d4855f72f",
+  "minX": -135.656,
+  "minZ": -273.174,
+  "width": 286.341,
+  "depth": 232.349
+ },
+ "models/place_옥수동_둘레집.glb": {
+  "file": "img/skyview/place_옥수동_둘레집.webp",
+  "hash": "2f0fecbbf1",
+  "minX": -232.447,
+  "minZ": -35.125,
+  "width": 599.107,
+  "depth": 275.371
+ },
+ "models/place_옥수동_레미테지.glb": {
+  "file": "img/skyview/place_옥수동_레미테지.webp",
+  "hash": "2122d3a19e",
+  "minX": -134.906,
+  "minZ": 194.17,
+  "width": 52.25,
+  "depth": 44.583
+ },
+ "models/place_옥수동_바닥00.glb": {
+  "file": "img/skyview/place_옥수동_바닥00.webp",
+  "hash": "ba6beb9603",
+  "minX": -98.974,
+  "minZ": -120.615,
+  "width": 242.612,
+  "depth": 260.961
+ },
+ "models/place_옥수동_바닥01.glb": {
+  "file": "img/skyview/place_옥수동_바닥01.webp",
+  "hash": "6da31b4aae",
+  "minX": -88.247,
+  "minZ": -154.65,
+  "width": 240.384,
+  "depth": 309.238
+ },
+ "models/place_옥수동_바닥02.glb": {
+  "file": "img/skyview/place_옥수동_바닥02.webp",
+  "hash": "67e8e93d56",
+  "minX": -53.131,
+  "minZ": -58.848,
+  "width": 132.571,
+  "depth": 84.065
+ },
+ "models/place_옥수동_바닥10.glb": {
+  "file": "img/skyview/place_옥수동_바닥10.webp",
+  "hash": "cf2358a33a",
+  "minX": -155.211,
+  "minZ": -110.296,
+  "width": 311.597,
+  "depth": 264.127
+ },
+ "models/place_옥수동_바닥11.glb": {
+  "file": "img/skyview/place_옥수동_바닥11.webp",
+  "hash": "10b9f1e38c",
+  "minX": -151.796,
+  "minZ": -155.94,
+  "width": 309.963,
+  "depth": 311.586
+ },
+ "models/place_옥수동_바닥12.glb": {
+  "file": "img/skyview/place_옥수동_바닥12.webp",
+  "hash": "7e332e4768",
+  "minX": -134.17,
+  "minZ": -127.817,
+  "width": 303,
+  "depth": 188.98
+ },
+ "models/place_옥수동_바닥20.glb": {
+  "file": "img/skyview/place_옥수동_바닥20.webp",
+  "hash": "4718a11262",
+  "minX": -139.038,
+  "minZ": -66.007,
+  "width": 154.882,
+  "depth": 220.685
+ },
+ "models/place_옥수동_바닥21.glb": {
+  "file": "img/skyview/place_옥수동_바닥21.webp",
+  "hash": "21bf99bb34",
+  "minX": -155.781,
+  "minZ": -169.117,
+  "width": 232.143,
+  "depth": 323.568
+ },
+ "models/place_옥수동_바닥22.glb": {
+  "file": "img/skyview/place_옥수동_바닥22.webp",
+  "hash": "be2d42d74c",
+  "minX": -106.664,
+  "minZ": -121.15,
+  "width": 174.264,
+  "depth": 180.857
+ },
+ "models/place_옥수동_삼성광장.glb": {
+  "file": "img/skyview/place_옥수동_삼성광장.webp",
+  "hash": "233a7dcb19",
+  "minX": 35.337,
+  "minZ": -138.795,
+  "width": 78.633,
+  "depth": 189.906
+ },
+ "models/place_옥수동_시범1동.glb": {
+  "file": "img/skyview/place_옥수동_시범1동.webp",
+  "hash": "8c9e174201",
+  "minX": -20.365,
+  "minZ": -25.409,
+  "width": 41.167,
+  "depth": 50.667
+ },
+ "models/place_옥수동_시범2동.glb": {
+  "file": "img/skyview/place_옥수동_시범2동.webp",
+  "hash": "2d13ec1dae",
+  "minX": -18.857,
+  "minZ": -20.332,
+  "width": 38,
+  "depth": 40.5
+ },
+ "models/place_옥수동_시범3동.glb": {
+  "file": "img/skyview/place_옥수동_시범3동.webp",
+  "hash": "380310319b",
+  "minX": -18.67,
+  "minZ": -21.403,
+  "width": 37.667,
+  "depth": 42.667
+ },
+ "models/place_옥수동_시범4동.glb": {
+  "file": "img/skyview/place_옥수동_시범4동.webp",
+  "hash": "5bd1716c5c",
+  "minX": -25.38,
+  "minZ": -11.657,
+  "width": 50.833,
+  "depth": 23.833
+ },
+ "models/place_옥수동_옥수극동상가.glb": {
+  "file": "img/skyview/place_옥수동_옥수극동상가.webp",
+  "hash": "a41c365409",
+  "minX": -150.008,
+  "minZ": -149.439,
+  "width": 44.417,
+  "depth": 44.417
+ },
+ "models/place_옥수동_옥수동성당.glb": {
+  "file": "img/skyview/place_옥수동_옥수동성당.webp",
+  "hash": "5522b96d60",
+  "minX": 27.26,
+  "minZ": -271.662,
+  "width": 47.75,
+  "depth": 32.75
+ },
+ "models/place_옥수동_옥수삼성101동.glb": {
+  "file": "img/skyview/place_옥수동_옥수삼성101동.webp",
+  "hash": "3a1b053496",
+  "minX": -42.665,
+  "minZ": -34.212,
+  "width": 68.428,
+  "depth": 63.35
+ },
+ "models/place_옥수동_옥수삼성102동.glb": {
+  "file": "img/skyview/place_옥수동_옥수삼성102동.webp",
+  "hash": "027c1565b4",
+  "minX": -16.079,
+  "minZ": -20.094,
+  "width": 31.583,
+  "depth": 40.333
+ },
+ "models/place_옥수동_옥수삼성103동.glb": {
+  "file": "img/skyview/place_옥수동_옥수삼성103동.webp",
+  "hash": "4b688bf37f",
+  "minX": -21.81,
+  "minZ": -16.774,
+  "width": 43.75,
+  "depth": 34.167
+ },
+ "models/place_옥수동_옥수삼성104동.glb": {
+  "file": "img/skyview/place_옥수동_옥수삼성104동.webp",
+  "hash": "3209eba675",
+  "minX": -19.916,
+  "minZ": -25.944,
+  "width": 39.25,
+  "depth": 52
+ },
+ "models/place_옥수동_옥수삼성105동.glb": {
+  "file": "img/skyview/place_옥수동_옥수삼성105동.webp",
+  "hash": "66ffe2d807",
+  "minX": -44.703,
+  "minZ": -21.672,
+  "width": 83.765,
+  "depth": 51.917
+ },
+ "models/place_옥수동_옥수삼성106동.glb": {
+  "file": "img/skyview/place_옥수동_옥수삼성106동.webp",
+  "hash": "b514bd6e6a",
+  "minX": -23.283,
+  "minZ": -16.281,
+  "width": 57.917,
+  "depth": 31.667
+ },
+ "models/place_옥수동_옥수삼성107동.glb": {
+  "file": "img/skyview/place_옥수동_옥수삼성107동.webp",
+  "hash": "75528a7534",
+  "minX": -16.662,
+  "minZ": -31.557,
+  "width": 35.127,
+  "depth": 74.318
+ },
+ "models/place_옥수동_옥수삼성108동.glb": {
+  "file": "img/skyview/place_옥수동_옥수삼성108동.webp",
+  "hash": "872160f8c7",
+  "minX": -25.756,
+  "minZ": -18.51,
+  "width": 52,
+  "depth": 38.083
+ },
+ "models/place_옥수동_옥수삼성109동.glb": {
+  "file": "img/skyview/place_옥수동_옥수삼성109동.webp",
+  "hash": "cdb7f251b9",
+  "minX": -25.629,
+  "minZ": -18.657,
+  "width": 51.833,
+  "depth": 38.417
+ },
+ "models/place_옥수동_옥수삼성110동.glb": {
+  "file": "img/skyview/place_옥수동_옥수삼성110동.webp",
+  "hash": "a8fed3500a",
+  "minX": -12.324,
+  "minZ": -14.209,
+  "width": 24.333,
+  "depth": 28.5
+ },
+ "models/place_옥수동_옥수삼성111동.glb": {
+  "file": "img/skyview/place_옥수동_옥수삼성111동.webp",
+  "hash": "4b69c49ecb",
+  "minX": -37.444,
+  "minZ": -13.842,
+  "width": 74.183,
+  "depth": 30.62
+ },
+ "models/place_옥수동_옥수하이츠101동.glb": {
+  "file": "img/skyview/place_옥수동_옥수하이츠101동.webp",
+  "hash": "2eeef63b34",
+  "minX": -21.361,
+  "minZ": -37.564,
+  "width": 43.824,
+  "depth": 75.463
+ },
+ "models/place_옥수동_옥수하이츠102동.glb": {
+  "file": "img/skyview/place_옥수동_옥수하이츠102동.webp",
+  "hash": "2ac2c870f8",
+  "minX": -10.682,
+  "minZ": -35.995,
+  "width": 24.259,
+  "depth": 71.658
+ },
+ "models/place_옥수동_옥수하이츠103동.glb": {
+  "file": "img/skyview/place_옥수동_옥수하이츠103동.webp",
+  "hash": "1a909ac309",
+  "minX": -22.13,
+  "minZ": -8.512,
+  "width": 46.083,
+  "depth": 19.917
+ },
+ "models/place_옥수동_옥수하이츠104동.glb": {
+  "file": "img/skyview/place_옥수동_옥수하이츠104동.webp",
+  "hash": "24a4ec5ab2",
+  "minX": -6.177,
+  "minZ": -12.748,
+  "width": 15.583,
+  "depth": 25.5
+ },
+ "models/place_옥수동_옥수하이츠105동.glb": {
+  "file": "img/skyview/place_옥수동_옥수하이츠105동.webp",
+  "hash": "f10a06142c",
+  "minX": -6.176,
+  "minZ": -11.578,
+  "width": 15.583,
+  "depth": 23.167
+ },
+ "models/place_옥수동_옥수하이츠106동.glb": {
+  "file": "img/skyview/place_옥수동_옥수하이츠106동.webp",
+  "hash": "5959a5fd40",
+  "minX": -6.343,
+  "minZ": -25.981,
+  "width": 15.75,
+  "depth": 52
+ },
+ "models/place_옥수동_옥수하이츠107동.glb": {
+  "file": "img/skyview/place_옥수동_옥수하이츠107동.webp",
+  "hash": "ff948426a8",
+  "minX": -30.578,
+  "minZ": -7.006,
+  "width": 61.167,
+  "depth": 16.75
+ },
+ "models/place_옥수동_옥수하이츠108동.glb": {
+  "file": "img/skyview/place_옥수동_옥수하이츠108동.webp",
+  "hash": "3e311908cb",
+  "minX": -30.471,
+  "minZ": -7.173,
+  "width": 61,
+  "depth": 16.917
+ },
+ "models/place_옥수동_옥수하이츠109동.glb": {
+  "file": "img/skyview/place_옥수동_옥수하이츠109동.webp",
+  "hash": "1fd11d143b",
+  "minX": -6.341,
+  "minZ": -12.681,
+  "width": 15.583,
+  "depth": 25.417
+ },
+ "models/place_옥수동_옥수하이츠110동.glb": {
+  "file": "img/skyview/place_옥수동_옥수하이츠110동.webp",
+  "hash": "18d3691b21",
+  "minX": -32.205,
+  "minZ": -6.67,
+  "width": 64.37,
+  "depth": 13.997
+ },
+ "models/place_옥수동_옥정중학교.glb": {
+  "file": "img/skyview/place_옥수동_옥정중학교.webp",
+  "hash": "990deda3a4",
+  "minX": -177.871,
+  "minZ": -24.171,
+  "width": 148.92,
+  "depth": 65.54
+ },
+ "models/place_옥수동_옥정초등학교.glb": {
+  "file": "img/skyview/place_옥수동_옥정초등학교.webp",
+  "hash": "d6340a4a79",
+  "minX": 112.704,
+  "minZ": -77.981,
+  "width": 131.33,
+  "depth": 120.385
+ },
+ "models/place_옥수동_학교옆집.glb": {
+  "file": "img/skyview/place_옥수동_학교옆집.webp",
+  "hash": "3e4f5189a3",
+  "minX": 113.602,
+  "minZ": -89.938,
+  "width": 88.005,
+  "depth": 161.307
+ },
+ "models/place_옥수동_한남더리버오피스텔.glb": {
+  "file": "img/skyview/place_옥수동_한남더리버오피스텔.webp",
+  "hash": "22db89bf45",
+  "minX": -179.998,
+  "minZ": 69.999,
+  "width": 61.25,
+  "depth": 58.583
+ },
+ "models/place_옥수동_한남하이츠1동.glb": {
+  "file": "img/skyview/place_옥수동_한남하이츠1동.webp",
+  "hash": "65703f3e9a",
+  "minX": -10.131,
+  "minZ": -27.829,
+  "width": 20.917,
+  "depth": 55.75
+ },
+ "models/place_옥수동_한남하이츠2동.glb": {
+  "file": "img/skyview/place_옥수동_한남하이츠2동.webp",
+  "hash": "b838577a0a",
+  "minX": -9.828,
+  "minZ": -40.91,
+  "width": 21.093,
+  "depth": 81.813
+ },
+ "models/place_옥수동_한남하이츠3동.glb": {
+  "file": "img/skyview/place_옥수동_한남하이츠3동.webp",
+  "hash": "8258e0e35a",
+  "minX": -8.332,
+  "minZ": -25.722,
+  "width": 17.333,
+  "depth": 51.5
+ },
+ "models/place_옥수동_한남하이츠5동.glb": {
+  "file": "img/skyview/place_옥수동_한남하이츠5동.webp",
+  "hash": "069cc27fd4",
+  "minX": -25.845,
+  "minZ": -7.994,
+  "width": 51.75,
+  "depth": 17.417
+ },
+ "models/place_옥수동_한남하이츠6동.glb": {
+  "file": "img/skyview/place_옥수동_한남하이츠6동.webp",
+  "hash": "15e53ee1af",
+  "minX": -8.493,
+  "minZ": -25.117,
+  "width": 17.667,
+  "depth": 50.333
+ },
+ "models/place_옥수동_한남하이츠7동.glb": {
+  "file": "img/skyview/place_옥수동_한남하이츠7동.webp",
+  "hash": "d94367632b",
+  "minX": -20.562,
+  "minZ": -7.319,
+  "width": 41.167,
+  "depth": 16.083
+ },
+ "models/place_옥수동_한남하이츠8동.glb": {
+  "file": "img/skyview/place_옥수동_한남하이츠8동.webp",
+  "hash": "93154ca5fd",
+  "minX": -38.147,
+  "minZ": -9.161,
+  "width": 76.262,
+  "depth": 18.966
+ },
+ "models/place_옥수동_한남하이츠9동.glb": {
+  "file": "img/skyview/place_옥수동_한남하이츠9동.webp",
+  "hash": "630e8a6ab8",
+  "minX": -25.813,
+  "minZ": -7.168,
+  "width": 51.667,
+  "depth": 15
+ },
+ "models/place_옥수동_한남하이츠빌라1동.glb": {
+  "file": "img/skyview/place_옥수동_한남하이츠빌라1동.webp",
+  "hash": "9533897825",
+  "minX": -26.354,
+  "minZ": -24.951,
+  "width": 52.75,
+  "depth": 49.917
+ },
+ "models/place_옥수동_한남하이츠빌라2동.glb": {
+  "file": "img/skyview/place_옥수동_한남하이츠빌라2동.webp",
+  "hash": "43e22e8895",
+  "minX": -22.542,
+  "minZ": -28.986,
+  "width": 45.167,
+  "depth": 58
+ },
+ "models/place_옥수동_한남하이츠빌라3동.glb": {
+  "file": "img/skyview/place_옥수동_한남하이츠빌라3동.webp",
+  "hash": "47a0f07326",
+  "minX": -36.874,
+  "minZ": -36.307,
+  "width": 73.749,
+  "depth": 72.693
+ },
+ "models/place_옥수동_한림말길집.glb": {
+  "file": "img/skyview/place_옥수동_한림말길집.webp",
+  "hash": "643ebbc5e3",
+  "minX": -173.683,
+  "minZ": 50.508,
+  "width": 363.294,
+  "depth": 106.434
+ },
+ "models/place_옥수동_한림말집.glb": {
+  "file": "img/skyview/place_옥수동_한림말집.webp",
+  "hash": "e023f6f7ac",
+  "minX": 159.308,
+  "minZ": -294.864,
+  "width": 165.029,
+  "depth": 306.14
+ },
  "models/place_옥수동인샤인빌.glb": {
   "file": "img/skyview/place_옥수동인샤인빌.webp",
   "hash": "82b0390077",
@@ -9351,6 +9999,14 @@
   "width": 340,
   "depth": 340
  },
+ "models/place_코트빌라.glb": {
+  "file": "img/skyview/place_코트빌라.webp",
+  "hash": "5d66a8088f",
+  "minX": 95.96,
+  "minZ": -233.381,
+  "width": 65.509,
+  "depth": 33.267
+ },
  "models/place_크래스빌아파트.glb": {
   "file": "img/skyview/place_크래스빌아파트.webp",
   "hash": "47e367abc5",
@@ -9982,6 +10638,286 @@
   "minZ": -13.75,
   "width": 18.333,
   "depth": 27.5
+ },
+ "models/place_한남더힐101동.glb": {
+  "file": "img/skyview/place_한남더힐101동.webp",
+  "hash": "d6cd8657be",
+  "minX": -22.033,
+  "minZ": -23.888,
+  "width": 45.083,
+  "depth": 48.25
+ },
+ "models/place_한남더힐102동.glb": {
+  "file": "img/skyview/place_한남더힐102동.webp",
+  "hash": "7113b91a59",
+  "minX": -27.51,
+  "minZ": -20.704,
+  "width": 54,
+  "depth": 45.417
+ },
+ "models/place_한남더힐103동.glb": {
+  "file": "img/skyview/place_한남더힐103동.webp",
+  "hash": "129c5cedac",
+  "minX": -31.741,
+  "minZ": -21.872,
+  "width": 60.5,
+  "depth": 38
+ },
+ "models/place_한남더힐104동.glb": {
+  "file": "img/skyview/place_한남더힐104동.webp",
+  "hash": "24746b7e79",
+  "minX": -22.045,
+  "minZ": -22.893,
+  "width": 41.833,
+  "depth": 44.5
+ },
+ "models/place_한남더힐105동.glb": {
+  "file": "img/skyview/place_한남더힐105동.webp",
+  "hash": "6f90cb001f",
+  "minX": -26.939,
+  "minZ": -18.799,
+  "width": 53.917,
+  "depth": 38.25
+ },
+ "models/place_한남더힐106동.glb": {
+  "file": "img/skyview/place_한남더힐106동.webp",
+  "hash": "8c0521b7d9",
+  "minX": -26.774,
+  "minZ": -26.168,
+  "width": 51.917,
+  "depth": 53.917
+ },
+ "models/place_한남더힐107동.glb": {
+  "file": "img/skyview/place_한남더힐107동.webp",
+  "hash": "32cc147e07",
+  "minX": -29.703,
+  "minZ": -19.248,
+  "width": 57.75,
+  "depth": 33.833
+ },
+ "models/place_한남더힐108동.glb": {
+  "file": "img/skyview/place_한남더힐108동.webp",
+  "hash": "5789554ab0",
+  "minX": -25.057,
+  "minZ": -20.752,
+  "width": 50.917,
+  "depth": 42.417
+ },
+ "models/place_한남더힐109동.glb": {
+  "file": "img/skyview/place_한남더힐109동.webp",
+  "hash": "56a7f02ebb",
+  "minX": -19.363,
+  "minZ": -26.143,
+  "width": 38.5,
+  "depth": 51.417
+ },
+ "models/place_한남더힐110동.glb": {
+  "file": "img/skyview/place_한남더힐110동.webp",
+  "hash": "4522bdc713",
+  "minX": -17.836,
+  "minZ": -27.599,
+  "width": 39.25,
+  "depth": 58.167
+ },
+ "models/place_한남더힐111동.glb": {
+  "file": "img/skyview/place_한남더힐111동.webp",
+  "hash": "d1200434ee",
+  "minX": -29.643,
+  "minZ": -17.391,
+  "width": 59.833,
+  "depth": 29.917
+ },
+ "models/place_한남더힐112동.glb": {
+  "file": "img/skyview/place_한남더힐112동.webp",
+  "hash": "125ac8e000",
+  "minX": -39.592,
+  "minZ": -13.352,
+  "width": 80.089,
+  "depth": 27.078
+ },
+ "models/place_한남더힐113동.glb": {
+  "file": "img/skyview/place_한남더힐113동.webp",
+  "hash": "0e764a4940",
+  "minX": -15.921,
+  "minZ": -26.202,
+  "width": 31.833,
+  "depth": 50.333
+ },
+ "models/place_한남더힐114동.glb": {
+  "file": "img/skyview/place_한남더힐114동.webp",
+  "hash": "743db93ba6",
+  "minX": -26.749,
+  "minZ": -20.738,
+  "width": 53.667,
+  "depth": 44.083
+ },
+ "models/place_한남더힐115동.glb": {
+  "file": "img/skyview/place_한남더힐115동.webp",
+  "hash": "572908b2f9",
+  "minX": -38.664,
+  "minZ": -15.826,
+  "width": 75.614,
+  "depth": 34.755
+ },
+ "models/place_한남더힐116동.glb": {
+  "file": "img/skyview/place_한남더힐116동.webp",
+  "hash": "f34c2ad410",
+  "minX": -37.271,
+  "minZ": -24.99,
+  "width": 73.654,
+  "depth": 46.801
+ },
+ "models/place_한남더힐117동.glb": {
+  "file": "img/skyview/place_한남더힐117동.webp",
+  "hash": "a8bc423980",
+  "minX": -28.376,
+  "minZ": -15.773,
+  "width": 59.25,
+  "depth": 29.5
+ },
+ "models/place_한남더힐118동.glb": {
+  "file": "img/skyview/place_한남더힐118동.webp",
+  "hash": "c91b1d6297",
+  "minX": -31.939,
+  "minZ": -28.957,
+  "width": 66.361,
+  "depth": 60.744
+ },
+ "models/place_한남더힐119동.glb": {
+  "file": "img/skyview/place_한남더힐119동.webp",
+  "hash": "816cbea4c6",
+  "minX": -36.907,
+  "minZ": -39.023,
+  "width": 70.722,
+  "depth": 74.71
+ },
+ "models/place_한남더힐120동.glb": {
+  "file": "img/skyview/place_한남더힐120동.webp",
+  "hash": "7ade15403c",
+  "minX": -16.735,
+  "minZ": -16.622,
+  "width": 33.917,
+  "depth": 33.25
+ },
+ "models/place_한남더힐121동.glb": {
+  "file": "img/skyview/place_한남더힐121동.webp",
+  "hash": "12b0585a68",
+  "minX": -16.07,
+  "minZ": -16.416,
+  "width": 32.583,
+  "depth": 33.583
+ },
+ "models/place_한남더힐122동.glb": {
+  "file": "img/skyview/place_한남더힐122동.webp",
+  "hash": "5edb1fc97c",
+  "minX": -16.702,
+  "minZ": -17.305,
+  "width": 33.25,
+  "depth": 35.917
+ },
+ "models/place_한남더힐123동.glb": {
+  "file": "img/skyview/place_한남더힐123동.webp",
+  "hash": "e8098b16cc",
+  "minX": -16.321,
+  "minZ": -16.792,
+  "width": 32.583,
+  "depth": 34.25
+ },
+ "models/place_한남더힐124동.glb": {
+  "file": "img/skyview/place_한남더힐124동.webp",
+  "hash": "273d048f80",
+  "minX": -17.312,
+  "minZ": -16.768,
+  "width": 33.917,
+  "depth": 33.25
+ },
+ "models/place_한남더힐125동.glb": {
+  "file": "img/skyview/place_한남더힐125동.webp",
+  "hash": "b537455033",
+  "minX": -16.72,
+  "minZ": -16.69,
+  "width": 33.25,
+  "depth": 33.583
+ },
+ "models/place_한남더힐126동.glb": {
+  "file": "img/skyview/place_한남더힐126동.webp",
+  "hash": "e3f4f0d79e",
+  "minX": -16.395,
+  "minZ": -16.976,
+  "width": 32.583,
+  "depth": 33.917
+ },
+ "models/place_한남더힐127동.glb": {
+  "file": "img/skyview/place_한남더힐127동.webp",
+  "hash": "c0db465958",
+  "minX": -16.454,
+  "minZ": -16.877,
+  "width": 32.583,
+  "depth": 33.583
+ },
+ "models/place_한남더힐128동.glb": {
+  "file": "img/skyview/place_한남더힐128동.webp",
+  "hash": "cccd6e39c4",
+  "minX": -16.38,
+  "minZ": -16.968,
+  "width": 32.583,
+  "depth": 34.25
+ },
+ "models/place_한남더힐129동.glb": {
+  "file": "img/skyview/place_한남더힐129동.webp",
+  "hash": "075406dc04",
+  "minX": -16.505,
+  "minZ": -16.961,
+  "width": 32.917,
+  "depth": 33.917
+ },
+ "models/place_한남더힐130동.glb": {
+  "file": "img/skyview/place_한남더힐130동.webp",
+  "hash": "3b500b04b6",
+  "minX": -19.676,
+  "minZ": -17.522,
+  "width": 39.583,
+  "depth": 35.75
+ },
+ "models/place_한남더힐131동.glb": {
+  "file": "img/skyview/place_한남더힐131동.webp",
+  "hash": "3ac695b198",
+  "minX": -13.676,
+  "minZ": -31.242,
+  "width": 31.5,
+  "depth": 62.667
+ },
+ "models/place_한남더힐132동.glb": {
+  "file": "img/skyview/place_한남더힐132동.webp",
+  "hash": "b0adff960f",
+  "minX": -29.214,
+  "minZ": -25.575,
+  "width": 58.083,
+  "depth": 47.167
+ },
+ "models/place_한남더힐간판.glb": {
+  "file": "img/skyview/place_한남더힐간판.webp",
+  "hash": "6e2bca72e2",
+  "minX": -235.829,
+  "minZ": -136.693,
+  "width": 477.093,
+  "depth": 291.971
+ },
+ "models/place_한남더힐단지.glb": {
+  "file": "img/skyview/place_한남더힐단지.webp",
+  "hash": "7920defdb1",
+  "minX": -262.711,
+  "minZ": -330.903,
+  "width": 508.771,
+  "depth": 553.45
+ },
+ "models/place_한남더힐숲.glb": {
+  "file": "img/skyview/place_한남더힐숲.webp",
+  "hash": "9d81446a6a",
+  "minX": -261.311,
+  "minZ": -248.697,
+  "width": 504.4,
+  "depth": 466.307
  },
  "models/place_한남역.glb": {
   "file": "img/skyview/place_한남역.webp",
