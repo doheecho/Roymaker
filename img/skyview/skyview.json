@@ -2535,13 +2535,29 @@
   "width": 163.503,
   "depth": 174.161
  },
+ "models/place_금북초간판.glb": {
+  "file": "img/skyview/place_금북초간판.webp",
+  "hash": "69dde65307",
+  "minX": -123.582,
+  "minZ": -134.295,
+  "width": 152.455,
+  "depth": 243.422
+ },
+ "models/place_금북초골목.glb": {
+  "file": "img/skyview/place_금북초골목.webp",
+  "hash": "897667e958",
+  "minX": -99.361,
+  "minZ": -118.25,
+  "width": 147.422,
+  "depth": 228.266
+ },
  "models/place_금북초블록.glb": {
   "file": "img/skyview/place_금북초블록.webp",
-  "hash": "ed9590b40a",
-  "minX": -138.805,
-  "minZ": -120.677,
-  "width": 268.444,
-  "depth": 360.428
+  "hash": "657c276079",
+  "minX": -138.812,
+  "minZ": -118.865,
+  "width": 250.915,
+  "depth": 356.857
  },
  "models/place_금북초앞주택가.glb": {
   "file": "img/skyview/place_금북초앞주택가.webp",
