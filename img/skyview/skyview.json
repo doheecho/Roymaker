@@ -4231,6 +4231,46 @@
   "width": 318.426,
   "depth": 310.548
  },
+ "models/place_롯데월드몰_쇼핑몰동.glb": {
+  "file": "img/skyview/place_롯데월드몰_쇼핑몰동.webp",
+  "hash": "a22b21c133",
+  "minX": -6.827,
+  "minZ": -212.21,
+  "width": 261.727,
+  "depth": 158.127
+ },
+ "models/place_롯데월드몰_에비뉴엘동.glb": {
+  "file": "img/skyview/place_롯데월드몰_에비뉴엘동.webp",
+  "hash": "83937cf40c",
+  "minX": -112.92,
+  "minZ": -117.833,
+  "width": 112.566,
+  "depth": 175.002
+ },
+ "models/place_롯데월드타워.glb": {
+  "file": "img/skyview/place_롯데월드타워.webp",
+  "hash": "82ca96edf3",
+  "minX": -42.82,
+  "minZ": -45.098,
+  "width": 86.643,
+  "depth": 88.252
+ },
+ "models/place_롯데월드타워_광장.glb": {
+  "file": "img/skyview/place_롯데월드타워_광장.webp",
+  "hash": "346d0d75ad",
+  "minX": -194.618,
+  "minZ": -247.009,
+  "width": 521.734,
+  "depth": 385.187
+ },
+ "models/place_롯데월드타워_나무.glb": {
+  "file": "img/skyview/place_롯데월드타워_나무.webp",
+  "hash": "e19bcac6ba",
+  "minX": -143.365,
+  "minZ": -200.047,
+  "width": 428.349,
+  "depth": 332.975
+ },
  "models/place_리버마이다스빌.glb": {
   "file": "img/skyview/place_리버마이다스빌.webp",
   "hash": "bbac19bf00",
