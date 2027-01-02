@@ -132,6 +132,13 @@ const CHAR_ASSET_VERSION = "20261222a";
 // 읽으려면 디코더를 미리 등록해 둬야 한다.
 const gltfLoader = new GLTFLoader();
 gltfLoader.setMeshoptDecoder(MeshoptDecoder);
+// 지금 받거나 푸는 중인 파일 수(시작 화면이 "다 됐는지" 볼 때 쓴다)
+let assetsInFlight = 0;
+{
+  const m = gltfLoader.manager, start = m.itemStart.bind(m), end = m.itemEnd.bind(m);
+  m.itemStart = (u) => { assetsInFlight++; start(u); };
+  m.itemEnd = (u) => { assetsInFlight--; end(u); };
+}
 // KTX2(Basis) 텍스처: GPU가 압축된 채로 쓰는 형식이라 그래픽 메모리를 1/4~1/8만 쓴다(tools/ktx2_textures.mjs).
 // 어떤 압축 형식으로 풀지는 기기마다 달라서, 렌더러를 만든 직후 detectSupport로 정한다(initKtx2Loader).
 const ktx2Loader = new KTX2Loader().setTranscoderPath("https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/basis/");
@@ -166,6 +173,7 @@ gltfLoader.register((parser) => ({
 // 캐릭터(char_*.glb, 모두 합쳐 60MB 넘음)는 이로이가 지금 입은 옷과 기본 동작만 먼저 받고, 행인·이벤트 캐릭터·춤 동작은
 // 게임을 시작한 뒤에 하나씩 받는다 — 부르는 쪽은 그대로 두고 여기서 줄만 세운다(2026-12-28).
 let charQueue = []; // null이면 줄을 서지 않는다(게임이 시작된 뒤)
+let charQueueDone = false, charsLoaded = 0;
 const loadGltfNow = gltfLoader.loadAsync.bind(gltfLoader);
 gltfLoader.loadAsync = (url, onProgress) => {
   const file = /models\/(char_[^?]+)/.exec(url)?.[1];
@@ -177,8 +185,10 @@ async function releaseCharQueue() {
   charQueue = null;
   for (const q of list) {
     try { q.resolve(await loadGltfNow(q.url, q.onProgress)); } catch (err) { q.reject(err); }
+    charsLoaded++;
     await new Promise((r) => setTimeout(r, 60));
   }
+  charQueueDone = true;
 }
 // (2026-12-22) GPU에 올린 압축 텍스처의 원본 데이터를 비우던 처리는 없앴다 — 공유 텍스처 재사용·WebGL 문맥 복구 때
 // 다시 올릴 데이터가 없어 게임이 멈췄다. KTX2 자체의 GPU 메모리 절약은 그대로다.
@@ -890,7 +900,7 @@ async function buildStaticScene() {
     buildGlbTerrain(scene),
     preloadParkHillsBaseModel(),
     loadSkyviewIndex(), // 건물 GLB 거리 기준(테두리)용 — 스카이뷰 범위 목록
-    loadBusStopData(),
+    loadBusStopDataOnce(),
   ]);
   const needsFlatGround = terrainRes.needsFlatGround;
   if (preloadedParkHills?.model) {
@@ -12980,6 +12990,8 @@ function normalizeStopId(v) {
   if (!s) return "";
   return /^\d+$/.test(s) ? s.padStart(5, "0") : s;
 }
+let busStopDataPromise = null;
+function loadBusStopDataOnce() { return (busStopDataPromise ??= loadBusStopData()); }
 async function loadBusStopData() {
   try {
     const [stopsRes, infoRes] = await Promise.all([
@@ -14489,7 +14501,7 @@ function updateModelStreaming(dt) {
     const loadR = entryVisibleRange(entry);
     if (dist <= loadR) {
       if (!entry.loadedModel && !entry.loading && !entry.failed) want.push(entry);
-    } else if (dist > loadR * 1.3 && entry.loadedModel && !isParkHillsCommunityBaseModel(entry.place)) {
+    } else if (dist > loadR * 1.3 && entry.loadedModel && !entry.keep && !isParkHillsCommunityBaseModel(entry.place)) {
       parkHillsWalkIndices.delete(entry.loadedModel);
       entry.group.remove(entry.loadedModel);
       disposeObject3D(entry.loadedModel, { keepTextures: SHARED_PLACE_MODEL_PATHS.has(entry.place.model) });
@@ -16115,8 +16127,10 @@ function outfitModelFile() {
   const set = typeof window.getEquippedOutfit === "function" ? window.getEquippedOutfit() : null;
   return OUTFIT_MODELS[set] || DEFAULT_CHAR_MODEL;
 }
+let royOutfitFile = null, royOutfitBusy = false; // 지금 3D 이로이가 입은 옷 모델
 function preloadCharacter() {
   if (!characterGltfPromise) {
+    royOutfitFile = outfitModelFile();
     characterGltfPromise = gltfLoader.loadAsync(`models/${outfitModelFile()}?v=${CHAR_ASSET_VERSION}`);
   }
   return characterGltfPromise;
@@ -16143,6 +16157,38 @@ function loadCharacter() {
     });
   });
 }
+
+// 동네를 시작 화면에서 미리 지어 두므로, 그 뒤에 옷장에서 갈아입은 옷은 여기서 모델을 바꿔 준다
+async function refreshRoyOutfit() {
+  const file = outfitModelFile();
+  if (!ready || !character || royOutfitBusy || file === royOutfitFile) return;
+  royOutfitBusy = true;
+  try {
+    const [gltf, libClips, extraClips] = await Promise.all([gltfLoader.loadAsync(`models/${file}?v=${CHAR_ASSET_VERSION}`), loadAnimLibrary(), loadAnimLibraryExtra()]);
+    const old = character, next = gltf.scene;
+    next.scale.setScalar(CHAR_SCALE);
+    next.position.copy(old.position);
+    next.quaternion.copy(old.quaternion);
+    next.visible = old.visible;
+    next.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+    mixer.stopAllAction();
+    scene.remove(old);
+    royXrayMeshes.length = 0;
+    disposeObject3D(old);
+    character = next;
+    scene.add(next);
+    addRoyXrayOutline(next);
+    mixer = new THREE.AnimationMixer(next);
+    actions = {};
+    currentAction = null;
+    [gltf.animations, libClips, extraClips].forEach((clips) => { if (clips?.length) registerClips(mixer, actions, clips); });
+    markShadowCandidatesDirty();
+    playAction("Idle_02");
+  } catch (err) { console.warn("옷 모델을 바꾸지 못했다", file, err); }
+  royOutfitFile = file;
+  royOutfitBusy = false;
+}
+setInterval(() => { if (!rafId) refreshRoyOutfit(); }, 1500); // 내 방에 있는 동안 갈아입히므로 나갈 때 기다리지 않는다
 
 // ── 이로이 윤곽선(엑스레이): 건물·나무 같은 다른 구조물에 가려진 부분만 외곽선으로 그린다 ──
 // 1) 이로이 모양 그대로(깊이 무시) 스텐실에 1을 칠하고(색은 안 칠함)  2) 법선 방향으로 화면 몇 픽셀만큼 부풀린
@@ -26685,7 +26731,7 @@ function wireSoundControls() {
       resumeSoundIfOn();
     }
   });
-  resumeSoundIfOn();
+  if (isNeighborhoodViewActive()) resumeSoundIfOn();
 }
 
 // ════════════════════════════════════════════════════════════════════════════
@@ -26766,8 +26812,9 @@ function freezeStaticObjects(objects) {
 
 // 게임이 시작된 뒤 뒤에서 이어 하는 일: 먼 땅 다듬기, 캐릭터 받기
 function startBackgroundLoading() {
-  releaseCharQueue();
+  if (!warmingUp) releaseCharQueue(); // 시작 화면에서는 warmUpWorld가 차례가 되면 부른다
   (async () => {
+    while (warmingUp) await new Promise((r) => setTimeout(r, 200)); // 시작 화면에서는 집 둘레부터 — 먼 동네까지 겹치면 메모리가 한꺼번에 치솟는다
     // 땅과 도로를 번갈아 — 둘 다 캐릭터에서 가까운 칸부터 한다
     await Promise.all([
       refineTerrainCellsInBackground().catch((err) => console.warn("[지형] 먼 칸 다듬기 실패", err)),
@@ -26828,6 +26875,7 @@ async function initNeighborhood3D() {
   if (!canvasEl || ready || loading) {
     resize();
     if (ready && !rafId) {
+      refreshRoyOutfit();
       updateHud();
       syncRunLockState(false);
       syncFlyControls();
@@ -27166,7 +27214,7 @@ async function initNeighborhood3D() {
     }
     initBuildingHeightTuner();
     resize();
-    animate();
+    if (isNeighborhoodViewActive()) animate(); // 시작 화면에서 미리 지을 때는 나갈 때(위 ready 갈래)부터 그린다
     startBackgroundLoading();
   } catch (err) {
     console.warn("거리 모험을 불러오지 못했다", err);
@@ -27337,6 +27385,99 @@ function pauseNeighborhood3D() {
 }
 
 window.initNeighborhood3D = initNeighborhood3D;
+// 시작 화면(title_screen.js)이 미리 받을 3D 파일 — 실제로 불러올 때와 주소(버전까지)가 똑같아야 캐시가 맞는다
+window.get3DBootFiles = async () => {
+  await Promise.all([loadSkyviewIndex(), loadBusStopDataOnce()]); // 건물 테두리까지의 거리 · 버스 노선
+  initBusDefsFromCsv();
+  const list = [];
+  const add = (group, url) => { if (!list.some((f) => f.url === url)) list.push({ group, url }); };
+  [TERRAIN_GLB_FILE, ...(Array.isArray(TERRAIN_EXTRA_GLB_FILES) ? TERRAIN_EXTRA_GLB_FILES : [])].forEach((f) => add("terrain", `${f}?v=${ASSET_VERSION}`));
+  const base = PLACES.find((p) => p.model && isParkHillsCommunityBaseModel(p));
+  if (base) add("home", `${base.model}?v=${ASSET_VERSION}`);
+  [outfitModelFile(), ANIM_LIB_BASIC, ...ANIM_LIB_EXTRAS].forEach((f) => add("roy", `models/${f}?v=${CHAR_ASSET_VERSION}`));
+  add("near", "models/villas_kr.glb?v=20261211a");
+  add("near", "models/offices_kr.glb?v=20261212a");
+  // 집 앞에서 보이는 건물(가까운 순)
+  PLACES.filter((p) => p.model && p !== base && !(PARKHILLS_V2 && PH2_REPLACED_PLACE_IDS.has(p.id)))
+    .map((place) => {
+      const entry = { place, px: place.x * WORLD_SCALE, pz: place.z * WORLD_SCALE, rotY: place.diagonal ? Math.PI / 4 : 0 };
+      return { place, d: entryDistance(entry, HOME_SPAWN_X, HOME_SPAWN_Z), r: entryVisibleRange(entry) };
+    })
+    .filter((o) => o.d <= o.r)
+    .sort((a, b) => a.d - b.d)
+    .forEach(({ place }) => add("near", `${place.model}?v=${ASSET_VERSION}${place.ver || ""}`));
+  // 어느 날이든 나가면 만나는 것: 버스·자동차·사람
+  [...busDefs, SHUTTLE_DEF, ...CITY_BUS_DEFS].forEach((d) => add("cars", `${d.model}?v=${ASSET_VERSION}`));
+  Object.values(CAR_MODEL_FILES).forEach((f) => add("cars", `${f}?v=${CAR_MODEL_VERSION}`));
+  [...PED_MODEL_FILES, JAEI_MODEL, KARINA_MODEL, ...STRANGER_MODEL_FILES, ...POLICE_MODEL_FILES, "char_teacherman.glb", "char_teacherwoman.glb", "char_mom.glb"]
+    .forEach((f) => add("people", `models/${f}?v=${CHAR_ASSET_VERSION}`));
+  return list;
+};
+// 시작 화면이 부른다: 동네를 미리 다 지어 두고(거리 모험 화면은 안 켠 채로) 집 둘레 건물·버스·사람까지 준비한다.
+// 다 되면 거리 모험은 누르자마자 열린다. 못 지었으면 false — 그때는 예전처럼 나갈 때 짓는다.
+window.prepare3DWorld = async (onStep) => {
+  warmingUp = true;
+  try {
+    await initNeighborhood3D();
+    if (!ready) return false;
+    await warmUpWorld(onStep);
+    return true;
+  } finally {
+    warmingUp = false;
+    if (ready && charQueue) releaseCharQueue();
+  }
+};
+// 밟는 바닥·벽 계산은 메모리를 많이 쓰므로 시작 화면에서 몰아 하지 않고, 내 방에 있는 동안 조금씩 해 둔다(나가면 animate가 이어서 한다)
+async function prepareWalkQuietly() {
+  const t0 = performance.now(), p = character.position;
+  while (performance.now() - t0 < 60000) {
+    await new Promise((r) => setTimeout(r, 120));
+    if (rafId) return;
+    if (!walkCollision) initWalkCollision();
+    else if (!glbSurface?.update(0.05, p.x, p.z)) walkCollision?.update(0.05, p.x, p.z);
+  }
+}
+let warmingUp = false;
+async function warmUpWorld(onStep, limitMs = 90000) {
+  const t0 = performance.now();
+  // 한꺼번에 하면 메모리가 치솟아 휴대폰에서 꺼질 수 있어 하나씩 한다. 기다리지 않고 나가면(rafId) 거기서 멈추고 그리는 쪽이 이어서 한다
+  const until = async (from, to, work, left) => {
+    let most = 1;
+    for (let calm = 0; !rafId && performance.now() - t0 < limitMs && calm < 12;) {
+      animFrameNo++;
+      work();
+      const n = left();
+      most = Math.max(most, n);
+      onStep?.(from + (to - from) * (1 - n / most));
+      calm = n ? 0 : calm + 1;
+      await new Promise((r) => setTimeout(r, 16));
+    }
+  };
+  const p = character.position;
+  // ① 집 둘레 건물 · 버스 · 자동차
+  await until(0, 0.45, () => { updateModelStreaming(MODEL_STREAM_CHECK_INTERVAL); cityFill?.update(p); },
+    () => modelStreamEntries.filter((e) => !e.loadedModel && !e.failed && e.streamDist <= entryVisibleRange(e)).length + modelReadyQueue.length + Math.max(0, assetsInFlight));
+  // ② 첫 화면이 끊기지 않게 한 번 그려 그림·셰이더를 그래픽카드에 올려 둔다
+  updateLabelVisibility();
+  updatePlaceVisibility();
+  updateFenceVisibility();
+  bgHouseSystem?.updateVisibility(character.position);
+  aptComplexSystem?.updateVisibility(character.position);
+  if (!rafId) {
+    updateCamera();
+    updateSunFollow();
+    renderer.render(scene, camera); // 집 앞에서 처음 보이는 쪽만. 사방을 다 올리면 메모리가 한 번에 많이 든다
+    onStep?.(0.65);
+    await new Promise((r) => setTimeout(r, 300));
+  }
+  // ③ 사람
+  const people = charQueue ? charQueue.length : 0;
+  releaseCharQueue();
+  await until(0.7, 1, () => {}, () => (charQueueDone ? 0 : Math.max(1, people - charsLoaded)));
+  if (!(navigator.deviceMemory <= 4)) modelStreamEntries.forEach((e) => { if (e.loadedModel) e.keep = true; }); // 다음 날 다시 만들지 않게 남겨 둔다
+  prepareWalkQuietly();
+  console.info(`[거리 모험] 미리 준비 ${((performance.now() - t0) / 1000).toFixed(1)}초`);
+}
 window.pauseNeighborhood3D = pauseNeighborhood3D;
 
 // main.js의 엄마 심부름 이벤트가 이 거리 모험 화면을 "조종"하는 다리 함수들

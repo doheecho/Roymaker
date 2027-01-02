@@ -9118,6 +9118,7 @@ async function main() {
   }
   // 깃허브 자동 저장이 연결돼 있으면, 깃허브 쪽이 더 최신일 때 불러온다(게임 시작은 막지 않음)
   if (typeof initGitHubSave === "function") initGitHubSave();
+  window.__gameReady = true; // 시작 화면(title_screen.js)이 "시작" 단추를 켠다
 }
 
 main();

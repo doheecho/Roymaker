@@ -1,0 +1,44 @@
+/* 시작 화면(title_screen.js) — 자리와 크기는 그림에 맞춰 코드가 정하고, 여기는 생김새만 */
+html.ts-lock, html.ts-lock body, html:has(.ts-world:not([hidden]):not(.failed)) { overflow: hidden; }
+html.ts-lock body > :not(#title-screen) { visibility: hidden !important; } /* 상단바·메뉴·팝업 모두 */
+#title-screen, .ts-world { overflow: hidden; background: #4b3845; color: #fff; font-family: "Gowun Dodum", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
+#title-screen { position: fixed; inset: 0; z-index: 10000; transition: opacity 0.4s; }
+#title-screen.leave { opacity: 0; pointer-events: none; }
+.ts-world { position: fixed; inset: 0; z-index: 10000; }
+.ts-world.failed { position: absolute; z-index: 12; }
+#title-screen [hidden], .ts-world[hidden] { display: none; }
+#neighborhood3d-loading.ts-source { position: absolute; inset: auto; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+.ts-side { position: absolute; background: center / 100% 100% no-repeat; transform: scaleX(-1); filter: blur(12px); }
+.ts-pic { position: absolute; background: center / 100% 100% no-repeat; }
+.ts-pic.gap-y { -webkit-mask-image: linear-gradient(#000 96%, transparent); mask-image: linear-gradient(#000 96%, transparent); }
+
+.ts-bar { position: absolute; border-radius: 999px; overflow: hidden; }
+.ts-fill { width: 100%; height: 100%; border-radius: 999px; background: #ffd23f; transform: translateX(-100%); transition: transform 0.35s ease-out; }
+.ts-msg, .ts-size { position: absolute; margin: 0; text-align: center; white-space: nowrap; text-shadow: 0 1px 2px rgba(38, 26, 72, 0.9), 0 0 10px rgba(38, 26, 72, 0.75); }
+.wide > .ts-msg, .wide > .ts-size { text-align: left; }
+.ts-msg { font-family: "Jua", "Apple SD Gothic Neo", sans-serif; line-height: 1.5; font-variant-numeric: tabular-nums; }
+.ts-size { font-size: 13px; line-height: 1.5; font-variant-numeric: tabular-nums; }
+
+/* 공지: 왼쪽 폴라로이드와 같은 종이 */
+.ts-note { position: absolute; display: flex; flex-direction: column; border-radius: 8px; background: #fbf6ee; color: #1b1c4b; box-shadow: 0 6px 18px rgba(30, 20, 60, 0.35); }
+.ts-note-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 8px 4px 18px; }
+.ts-note h2 { margin: 0; font-size: 20px; line-height: 1.3; font-weight: 400; box-shadow: inset 0 -7px 0 #ffd23f; }
+.ts-note-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 2px 18px 14px; font-size: 15px; line-height: 1.55; scrollbar-width: thin; scrollbar-color: #c9bfae transparent; }
+.ts-note-body h3 { margin: 10px 0 2px; font-family: "Jua", "Apple SD Gothic Neo", sans-serif; font-size: 16px; font-weight: 400; color: #a8431f; }
+.ts-note-body ul { margin: 0; padding-left: 18px; list-style: disc; display: block; }
+.ts-note-body li { display: list-item; margin: 1px 0; padding: 0; border: 0; font-size: inherit; word-break: keep-all; overflow-wrap: anywhere; }
+
+#title-screen button { font: inherit; cursor: pointer; touch-action: manipulation; }
+#title-screen button:focus-visible, .ts-note-body:focus-visible { outline: 3px solid #1b1c4b; outline-offset: 2px; }
+.ts-note-close { min-width: 52px; min-height: 36px; padding: 0 12px; border: 0; border-radius: 8px; background: #eee4d5; color: #1b1c4b; }
+#title-screen .ts-note-close, #title-screen .ts-note-open { font-size: 14px; }
+.ts-note-open { position: absolute; border: 0; border-radius: 8px; background: #fbf6ee; color: #1b1c4b; }
+.ts-start { position: absolute; padding: 0; border: 0; border-radius: 999px; background: #ffd23f; color: #1b1c4b; transition: background-color 0.3s, color 0.3s; }
+#title-screen .ts-start { font-family: "Jua", "Apple SD Gothic Neo", sans-serif; }
+.ts-start:disabled { background: rgba(61, 53, 87, 0.72); color: #cfc8e2; cursor: default; }
+#title-screen .ts-start:disabled { cursor: default; }
+.ts-start:not(:disabled):hover { background: #ffdf70; }
+.ts-skip { position: absolute; min-height: 34px; padding: 0; border: 0; background: none; color: #fff; text-decoration: underline; text-underline-offset: 3px; text-shadow: 0 1px 3px rgba(38, 26, 72, 0.95); }
+#title-screen .ts-skip { font-size: 14px; }
+@media (prefers-reduced-motion: reduce) { #title-screen, .ts-fill { transition: none; } }

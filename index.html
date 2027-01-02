@@ -13,8 +13,13 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Gaegu:wght@400;700&family=Gowun+Dodum&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css?v=20270302a">
+<link rel="stylesheet" href="title_screen.css?v=20270102e">
+<link rel="preload" as="image" href="img/title/title.webp?v=20270102c">
 </head>
 <body>
+  <!-- 시작 화면은 맨 앞에 둔다: 메뉴·상단바가 먼저 잠깐 보이지 않게 -->
+  <div id="title-screen"></div>
+  <script src="title_screen.js?v=20270102e"></script>
   <header>
     <span class="header-badge">🎒</span>
     <h1>이로이의 하루</h1>
@@ -575,8 +580,9 @@
             if (hit) return hit;
           }
         } catch (_) {}
+        const swTakesIt = isNewSwActive(); // 받는 도중에 SW가 켜지면 이 요청은 SW를 거치지 않았으므로, 보낼 때 기준으로 저장할 쪽을 정한다
         const res = await origFetch(input, init);
-        if (cache && res && res.ok && res.status === 200 && !isNewSwActive()) {
+        if (cache && res && res.ok && res.status === 200 && !swTakesIt) {
           try {
             const clone = res.clone();
             cache.put(glbUrl.href, clone).then(() => pruneOld(cache, glbUrl)).catch(() => {});
@@ -586,8 +592,8 @@
       };
     })();
   </script>
-  <script type="module" src="neighborhood3d.js?v=20270420b"></script>
-  <script src="main.js?v=20270318a"></script>
+  <script type="module" src="neighborhood3d.js?v=20270420c"></script>
+  <script src="main.js?v=20270420c"></script>
   <script src="collection.js?v=20270104a"></script>
   <script src="subway.js?v=20270318a"></script>
   <script src="monorail.js?v=20270318a"></script>
