@@ -2,7 +2,7 @@
 import sys, re, gzip, base64
 from ground import *
 from scipy.ndimage import minimum_filter
-VER = sys.argv[1]; GV = sys.argv[2] if len(sys.argv) > 2 else 'a1'; TAG = '// [연세대]'; ID0 = 6400
+VER = sys.argv[1]; GV = sys.argv[2] if len(sys.argv) > 2 else 'a1'; TAG = '// [연세대]'; ID0 = 6000
 r1 = lambda v: f'{round(float(v), 1):g}'; pr = lambda p: f'[{r1(p[0])}, {r1(p[1])}]'
 def cm(A): D_ = np.round(A * 100).astype(np.int32); D_ = np.hstack([D_[:, :1], np.diff(D_, axis=1)]); return base64.b64encode(gzip.compress(D_.astype('<i2').tobytes(), 9, mtime=0)).decode()
 bits = lambda b: base64.b64encode(gzip.compress(np.packbits(b.astype(np.uint8).ravel()).tobytes(), 9, mtime=0)).decode()

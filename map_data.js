@@ -317,9 +317,9 @@ export const PLACES = [
   { id: 635, name: "서울역", floors: 15, type: "기타", x: -7216, z: -97.4, model: "models/place_서울역.glb", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" },
   { id: 636, name: "행당한진타운", floors: 1, type: "기타", x: 516.5, z: -251.7, y: -15, model: "models/place_행당한진타운.glb", rotationDeg: 0, scaleRatio: 1.585, terrain: "baked" },
   { id: 637, name: "행당대림아파트", floors: 1, type: "기타", x: 373.9, z: -600.4, y: -20, model: "models/place_행당대림아파트.glb", rotationDeg: 0, scaleRatio: 1.585, terrain: "baked" },
-  { id: 638, name: "", floors: 1, type: "기타", x: -107, z: -388, y: -21, model: "models/place_금북초블록.glb", ver: "u1", rotationDeg: 0, scaleRatio: 1.585, terrain: "baked" },
-  { id: 6381, name: "", floors: 1, type: "기타", x: -10, z: -390, y: -0.29, model: "models/place_금북초골목.glb", ver: "u1", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [금북초] 골목 집·가게
-  { id: 6382, name: "", floors: 1, type: "기타", x: -10, z: -390, y: -0.29, model: "models/place_금북초간판.glb", ver: "u1", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [금북초] 간판·출입문 표식
+  { id: 638, name: "", floors: 1, type: "기타", x: -107, z: -388, y: -21, model: "models/place_금북초블록.glb", ver: "u2", rotationDeg: 0, scaleRatio: 1.585, terrain: "baked" },
+  { id: 6381, name: "", floors: 1, type: "기타", x: -10, z: -390, y: -0.29, model: "models/place_금북초골목.glb", ver: "u2", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [금북초] 골목 집·가게
+  { id: 6382, name: "", floors: 1, type: "기타", x: -10, z: -390, y: -0.29, model: "models/place_금북초간판.glb", ver: "u2", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [금북초] 간판·출입문 표식
   { id: 639, name: "", floors: 1, type: "기타", x: -126, z: -812, y: 0.4, model: "models/place_극동미라주아파트.glb", rotationDeg: 0, scaleRatio: 1.585, terrain: "baked" },
   { id: 640, name: "", floors: 5, type: "기타", x: -553.3, z: -221.1, model: "models/place_신금호교회블록.glb", rotationDeg: 0, terrain: "baked" },
   { id: 641, name: "응봉역", floors: 1, type: "지하철역", x: 1488.5, z: 656, y: 0.3, model: "models/place_응봉역.glb", ver: "v1", rotationDeg: 0, scaleRatio: 1.585, terrain: "baked", station: "응봉", line: "경의중앙선" },
@@ -4527,11 +4527,11 @@ export const PLACES = [
   { id: 21318, name: "", floors: 1, type: "버스정류장", x: 7602, z: -7793.1, model: "models/asset_버스정류장.glb", rotationDeg: -171.5, stopId: "07530" }, // [정류소]
   { id: 21319, name: "", floors: 1, type: "버스정류장", x: 8644.5, z: -4554.9, model: "models/asset_버스정류장.glb", rotationDeg: 172.7, stopId: "07554" }, // [정류소]
   { id: 21320, name: "", floors: 1, type: "버스정류장", x: 9403.1, z: -7642.9, model: "models/asset_버스정류장.glb", rotationDeg: 113.4, stopId: "07771" }, // [정류소]
-  { id: 21321, name: "", floors: 1, type: "버스정류장", x: -4145.4, z: -9771.9, model: "models/asset_버스정류장.glb", rotationDeg: 147.4, stopId: "08107" }, // [정류소]
-  { id: 21322, name: "", floors: 1, type: "버스정류장", x: -4156.2, z: -9815.6, model: "models/asset_버스정류장.glb", rotationDeg: -32.6, stopId: "08108" }, // [정류소]
-  { id: 21323, name: "", floors: 1, type: "버스정류장", x: -4078, z: -9765.7, model: "models/asset_버스정류장.glb", rotationDeg: -32.6, stopId: "08110" }, // [정류소]
-  { id: 21324, name: "", floors: 1, type: "버스정류장", x: -3459.4, z: -9407.1, model: "models/asset_버스정류장.glb", rotationDeg: 154.8, stopId: "08111" }, // [정류소]
-  { id: 21325, name: "", floors: 1, type: "버스정류장", x: -3333.3, z: -9382.1, model: "models/asset_버스정류장.glb", rotationDeg: -25.2, stopId: "08112" }, // [정류소]
+  { id: 21321, name: "", floors: 1, type: "버스정류장", x: -4148.3, z: -9766.5, model: "models/asset_버스정류장.glb", rotationDeg: 147.4, stopId: "08107" }, // [정류소]
+  { id: 21322, name: "", floors: 1, type: "버스정류장", x: -4153.9, z: -9819.9, model: "models/asset_버스정류장.glb", rotationDeg: -32.6, stopId: "08108" }, // [정류소]
+  { id: 21323, name: "", floors: 1, type: "버스정류장", x: -4072.1, z: -9776.1, model: "models/asset_버스정류장.glb", rotationDeg: -32.6, stopId: "08110" }, // [정류소]
+  { id: 21324, name: "", floors: 1, type: "버스정류장", x: -3461.2, z: -9403.1, model: "models/asset_버스정류장.glb", rotationDeg: 154.8, stopId: "08111" }, // [정류소]
+  { id: 21325, name: "", floors: 1, type: "버스정류장", x: -3329.4, z: -9390.1, model: "models/asset_버스정류장.glb", rotationDeg: -25.2, stopId: "08112" }, // [정류소]
   { id: 21326, name: "", floors: 1, type: "버스정류장", x: -2930.7, z: -9201.2, model: "models/asset_버스정류장.glb", rotationDeg: 172.9, stopId: "08113" }, // [정류소]
   { id: 21327, name: "", floors: 1, type: "버스정류장", x: -3005.8, z: -9271, model: "models/asset_버스정류장.glb", rotationDeg: -7.1, stopId: "08114" }, // [정류소]
   { id: 21328, name: "", floors: 1, type: "버스정류장", x: -2287.9, z: -8912.1, model: "models/asset_버스정류장.glb", rotationDeg: 141.6, stopId: "08115" }, // [정류소]
@@ -4702,10 +4702,10 @@ export const PLACES = [
   { id: 21493, name: "", floors: 1, type: "버스정류장", x: -1476.8, z: -9922.9, model: "models/asset_버스정류장.glb", rotationDeg: -46.3, stopId: "08382" }, // [정류소]
   { id: 21494, name: "", floors: 1, type: "버스정류장", x: -2726.1, z: -10034.7, model: "models/asset_버스정류장.glb", rotationDeg: -8.7, stopId: "08390" }, // [정류소]
   { id: 21495, name: "", floors: 1, type: "버스정류장", x: -2731, z: -10025, model: "models/asset_버스정류장.glb", rotationDeg: -8.7, stopId: "08391" }, // [정류소]
-  { id: 21496, name: "", floors: 1, type: "버스정류장", x: -3408.4, z: -9846.1, model: "models/asset_버스정류장.glb", rotationDeg: 22, stopId: "08392" }, // [정류소]
-  { id: 21497, name: "", floors: 1, type: "버스정류장", x: -3351.1, z: -9836.3, model: "models/asset_버스정류장.glb", rotationDeg: -171.8, stopId: "08393" }, // [정류소]
+  { id: 21496, name: "", floors: 1, type: "버스정류장", x: -3405.3, z: -9838.5, model: "models/asset_버스정류장.glb", rotationDeg: 22, stopId: "08392" }, // [정류소]
+  { id: 21497, name: "", floors: 1, type: "버스정류장", x: -3350.9, z: -9835, model: "models/asset_버스정류장.glb", rotationDeg: -171.8, stopId: "08393" }, // [정류소]
   { id: 21498, name: "", floors: 1, type: "버스정류장", x: -3430.2, z: -9552.1, model: "models/asset_버스정류장.glb", rotationDeg: 105.7, stopId: "08394" }, // [정류소]
-  { id: 21499, name: "", floors: 1, type: "버스정류장", x: -3400.5, z: -9544.4, model: "models/asset_버스정류장.glb", rotationDeg: -64.2, stopId: "08395" }, // [정류소]
+  { id: 21499, name: "", floors: 1, type: "버스정류장", x: -3410.7, z: -9538.3, model: "models/asset_버스정류장.glb", rotationDeg: -64.2, stopId: "08395" }, // [정류소]
   { id: 21500, name: "", floors: 1, type: "버스정류장", x: 2339.1, z: -7841.2, model: "models/asset_버스정류장.glb", rotationDeg: -82.1, stopId: "08396" }, // [정류소]
   { id: 21501, name: "", floors: 1, type: "버스정류장", x: -836.8, z: -8419.4, model: "models/asset_버스정류장.glb", rotationDeg: -20.5, stopId: "08400" }, // [정류소]
   { id: 21502, name: "", floors: 1, type: "버스정류장", x: 1187, z: -9512.4, model: "models/asset_버스정류장.glb", rotationDeg: 107.9, stopId: "08401" }, // [정류소]
@@ -7092,13 +7092,13 @@ export const PLACES = [
   { id: 23883, name: "", floors: 1, type: "버스정류장", x: -17725.1, z: -3577.7, model: "models/asset_버스정류장.glb", rotationDeg: 150.5, stopId: "14165" }, // [정류소]
   { id: 23884, name: "", floors: 1, type: "버스정류장", x: -18002.6, z: -3802.8, model: "models/asset_버스정류장.glb", rotationDeg: 143.6, stopId: "14166" }, // [정류소]
   { id: 23885, name: "", floors: 1, type: "버스정류장", x: -17974.9, z: -3812.2, model: "models/asset_버스정류장.glb", rotationDeg: -36.4, stopId: "14167" }, // [정류소]
-  { id: 23886, name: "", floors: 1, type: "버스정류장", x: -12007.1, z: 121.3, model: "models/asset_버스정류장.glb", rotationDeg: 97.5, stopId: "14168" }, // [정류소]
-  { id: 23887, name: "", floors: 1, type: "버스정류장", x: -11976.1, z: 173.8, model: "models/asset_버스정류장.glb", rotationDeg: -82.5, stopId: "14169" }, // [정류소]
-  { id: 23888, name: "", floors: 1, type: "버스정류장", x: -11885.2, z: 598.3, model: "models/asset_버스정류장.glb", rotationDeg: -70.4, stopId: "14170" }, // [정류소]
-  { id: 23889, name: "", floors: 1, type: "버스정류장", x: -11950.5, z: 464.1, model: "models/asset_버스정류장.glb", rotationDeg: 105.4, stopId: "14171" }, // [정류소]
-  { id: 23890, name: "", floors: 1, type: "버스정류장", x: -11767, z: 889.8, model: "models/asset_버스정류장.glb", rotationDeg: 127.6, stopId: "14172" }, // [정류소]
-  { id: 23891, name: "", floors: 1, type: "버스정류장", x: -11618.5, z: 976.2, model: "models/asset_버스정류장.glb", rotationDeg: -32.4, stopId: "14173" }, // [정류소]
-  { id: 23892, name: "", floors: 1, type: "버스정류장", x: -11450, z: 1101, model: "models/asset_버스정류장.glb", rotationDeg: 150.3, stopId: "14174" }, // [정류소]
+  { id: 23886, name: "", floors: 1, type: "버스정류장", x: -12015.3, z: 122.4, model: "models/asset_버스정류장.glb", rotationDeg: 97.5, stopId: "14168" }, // [정류소]
+  { id: 23887, name: "", floors: 1, type: "버스정류장", x: -11967.9, z: 172.7, model: "models/asset_버스정류장.glb", rotationDeg: -82.5, stopId: "14169" }, // [정류소]
+  { id: 23888, name: "", floors: 1, type: "버스정류장", x: -11877.5, z: 595.5, model: "models/asset_버스정류장.glb", rotationDeg: -70.4, stopId: "14170" }, // [정류소]
+  { id: 23889, name: "", floors: 1, type: "버스정류장", x: -11958.4, z: 466.3, model: "models/asset_버스정류장.glb", rotationDeg: 105.4, stopId: "14171" }, // [정류소]
+  { id: 23890, name: "", floors: 1, type: "버스정류장", x: -11773.5, z: 894.8, model: "models/asset_버스정류장.glb", rotationDeg: 127.6, stopId: "14172" }, // [정류소]
+  { id: 23891, name: "", floors: 1, type: "버스정류장", x: -11614.1, z: 969.3, model: "models/asset_버스정류장.glb", rotationDeg: -32.4, stopId: "14173" }, // [정류소]
+  { id: 23892, name: "", floors: 1, type: "버스정류장", x: -11454.1, z: 1108.2, model: "models/asset_버스정류장.glb", rotationDeg: 150.3, stopId: "14174" }, // [정류소]
   { id: 23893, name: "", floors: 1, type: "버스정류장", x: -14385.7, z: -360.7, model: "models/asset_버스정류장.glb", rotationDeg: 132.5, stopId: "14181" }, // [정류소]
   { id: 23894, name: "", floors: 1, type: "버스정류장", x: -14219.6, z: -227.2, model: "models/asset_버스정류장.glb", rotationDeg: -46.8, stopId: "14182" }, // [정류소]
   { id: 23895, name: "", floors: 1, type: "버스정류장", x: -16150, z: -1781.1, model: "models/asset_버스정류장.glb", rotationDeg: 16.3, stopId: "14184" }, // [정류소]
@@ -7265,7 +7265,7 @@ export const PLACES = [
   { id: 24056, name: "", floors: 1, type: "버스정류장", x: -12833, z: 657.8, model: "models/asset_버스정류장.glb", rotationDeg: 128, stopId: "14517" }, // [정류소]
   { id: 24057, name: "", floors: 1, type: "버스정류장", x: -13246, z: 452.8, model: "models/asset_버스정류장.glb", rotationDeg: -134.8, stopId: "14518" }, // [정류소]
   { id: 24058, name: "", floors: 1, type: "버스정류장", x: -12198.6, z: 802.5, model: "models/asset_버스정류장.glb", rotationDeg: 177.3, stopId: "14519" }, // [정류소]
-  { id: 24059, name: "", floors: 1, type: "버스정류장", x: -12022.2, z: 6.4, model: "models/asset_버스정류장.glb", rotationDeg: 97.5, stopId: "14520" }, // [정류소]
+  { id: 24059, name: "", floors: 1, type: "버스정류장", x: -12030.3, z: 7.5, model: "models/asset_버스정류장.glb", rotationDeg: 97.5, stopId: "14520" }, // [정류소]
   { id: 24060, name: "", floors: 1, type: "버스정류장", x: -18706.9, z: -3142, model: "models/asset_버스정류장.glb", rotationDeg: 124.5, stopId: "14521" }, // [정류소]
   { id: 24061, name: "", floors: 1, type: "버스정류장", x: -15150.9, z: 1563.5, model: "models/asset_버스정류장.glb", rotationDeg: 175.2, stopId: "14522" }, // [정류소]
   { id: 24062, name: "", floors: 1, type: "버스정류장", x: -14074.7, z: -1350, model: "models/asset_버스정류장.glb", rotationDeg: -56.4, stopId: "14524" }, // [정류소]
@@ -7288,7 +7288,7 @@ export const PLACES = [
   { id: 24079, name: "", floors: 1, type: "버스정류장", x: -12967.1, z: 232.5, model: "models/asset_버스정류장.glb", rotationDeg: -132.2, stopId: "14545" }, // [정류소]
   { id: 24080, name: "", floors: 1, type: "버스정류장", x: -12594.3, z: 945, model: "models/asset_버스정류장.glb", rotationDeg: 83.5, stopId: "14546" }, // [정류소]
   { id: 24081, name: "", floors: 1, type: "버스정류장", x: -12610.4, z: 1079.6, model: "models/asset_버스정류장.glb", rotationDeg: 83, stopId: "14547" }, // [정류소]
-  { id: 24082, name: "", floors: 1, type: "버스정류장", x: -11438.7, z: 1107.5, model: "models/asset_버스정류장.glb", rotationDeg: 150.3, stopId: "14548" }, // [정류소]
+  { id: 24082, name: "", floors: 1, type: "버스정류장", x: -11442.8, z: 1114.6, model: "models/asset_버스정류장.glb", rotationDeg: 150.3, stopId: "14548" }, // [정류소]
   { id: 24083, name: "", floors: 1, type: "버스정류장", x: -16693.7, z: -398, model: "models/asset_버스정류장.glb", rotationDeg: -165.3, stopId: "14549" }, // [정류소]
   { id: 24084, name: "", floors: 1, type: "버스정류장", x: -17474.4, z: -2020.9, model: "models/asset_버스정류장.glb", rotationDeg: 173.1, stopId: "14550" }, // [정류소]
   { id: 24085, name: "", floors: 1, type: "버스정류장", x: -14635, z: 1602.7, model: "models/asset_버스정류장.glb", rotationDeg: 176.6, stopId: "14551" }, // [정류소]
@@ -10184,42 +10184,118 @@ export const PLACES = [
   { id: 5262, name: "롯데월드몰", floors: 12, type: "상가", x: 10920.9, z: 7069.5 }, // [잠실] 이름표만(모델은 5250~5254)
   { id: 5263, name: "롯데콘서트홀", floors: 12, type: "기타", x: 11001.1, z: 7128.3 }, // [잠실] 이름표만(모델은 5250~5254)
   { id: 5264, name: "롯데시네마 월드타워", floors: 11, type: "기타", x: 11125.5, z: 7044.8 }, // [잠실] 이름표만(모델은 5250~5254)
-  { id: 6400, name: "연세대 바닥", floors: 1, type: "기타", x: -11979.7, z: -1524.9, y: 22.69, model: "models/place_연세대.glb", ver: "a1", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", noBox: true, noLabel: true }, // [연세대]
-  { id: 6401, name: "연세대 나무", floors: 1, type: "기타", x: -11979.7, z: -1524.9, y: 22.69, model: "models/place_연세대_나무.glb", ver: "a1", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", noBox: true, noLabel: true }, // [연세대]
-  { id: 6402, name: "연세대 언더우드관·연희관·대우관", floors: 1, type: "기타", x: -11979.7, z: -1524.9, y: 22.69, model: "models/place_연세대_석조관.glb", ver: "a1", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", noBox: true, noLabel: true }, // [연세대]
-  { id: 6403, name: "연세대 공학관·과학관", floors: 1, type: "기타", x: -11979.7, z: -1524.9, y: 22.69, model: "models/place_연세대_공학과학관.glb", ver: "a1", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", noBox: true, noLabel: true }, // [연세대]
-  { id: 6404, name: "연세대 도서관·백양관", floors: 1, type: "기타", x: -11979.7, z: -1524.9, y: 22.69, model: "models/place_연세대_도서관.glb", ver: "a1", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", noBox: true, noLabel: true }, // [연세대]
-  { id: 6405, name: "연세대 학생회관·대강당·경영관", floors: 1, type: "기타", x: -11979.7, z: -1524.9, y: 22.69, model: "models/place_연세대_학생회관대강당.glb", ver: "a1", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", noBox: true, noLabel: true }, // [연세대]
-  { id: 6406, name: "연세대 기숙사", floors: 1, type: "기타", x: -11979.7, z: -1524.9, y: 22.69, model: "models/place_연세대_기숙사.glb", ver: "a1", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", noBox: true, noLabel: true }, // [연세대]
-  { id: 6407, name: "연세대 세브란스", floors: 1, type: "기타", x: -11979.7, z: -1524.9, y: 22.69, model: "models/place_연세대_세브란스.glb", ver: "a1", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", noBox: true, noLabel: true }, // [연세대]
-  { id: 6408, name: "연세대 간판", floors: 1, type: "기타", x: -11979.7, z: -1524.9, y: 22.69, model: "models/place_연세대_간판.glb", ver: "a1", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", noBox: true, noLabel: true }, // [연세대]
-  { id: 6420, name: "연세대학교", floors: 1, type: "학교", x: -12020.4, z: -1062.5, noBox: true }, // [연세대]
-  { id: 6421, name: "언더우드관", floors: 1, type: "학교", x: -11763.5, z: -2028.4, noBox: true }, // [연세대]
-  { id: 6422, name: "연희관", floors: 1, type: "학교", x: -11731.4, z: -2180.6, noBox: true }, // [연세대]
-  { id: 6423, name: "대우관", floors: 1, type: "학교", x: -11684.7, z: -2365, noBox: true }, // [연세대]
-  { id: 6424, name: "연세대 중앙도서관", floors: 1, type: "도서관", x: -11982.7, z: -1595.1, noBox: true }, // [연세대]
-  { id: 6425, name: "연세·삼성 학술정보관", floors: 1, type: "도서관", x: -12096.8, z: -1624.3, noBox: true }, // [연세대]
-  { id: 6426, name: "백양관", floors: 1, type: "학교", x: -11877.4, z: -1753.2, noBox: true }, // [연세대]
-  { id: 6427, name: "연세대 대강당", floors: 1, type: "학교", x: -11792.5, z: -1706.5, noBox: true }, // [연세대]
-  { id: 6428, name: "연세대 학생회관", floors: 1, type: "학교", x: -11850.9, z: -1530.8, noBox: true }, // [연세대]
-  { id: 6429, name: "연세대 경영관", floors: 1, type: "학교", x: -11751.6, z: -1811.9, noBox: true }, // [연세대]
-  { id: 6430, name: "루스채플", floors: 1, type: "교회", x: -11739.7, z: -1489.9, noBox: true }, // [연세대]
-  { id: 6431, name: "백주년기념관", floors: 1, type: "학교", x: -11903.5, z: -1302.5, noBox: true }, // [연세대]
-  { id: 6432, name: "연세대 공학원", floors: 1, type: "학교", x: -12122.8, z: -1097.5, noBox: true }, // [연세대]
-  { id: 6433, name: "제1공학관", floors: 1, type: "학교", x: -12026.4, z: -1261.5, noBox: true }, // [연세대]
-  { id: 6434, name: "연세대 과학관", floors: 1, type: "학교", x: -12254.9, z: -1644.7, noBox: true }, // [연세대]
-  { id: 6435, name: "위당관", floors: 1, type: "학교", x: -11857.2, z: -2186.4, noBox: true }, // [연세대]
-  { id: 6436, name: "연세대 노천극장", floors: 1, type: "공원", x: -11631.7, z: -1896.8, noBox: true }, // [연세대]
-  { id: 6437, name: "청송대", floors: 1, type: "공원", x: -11470.8, z: -2022.8, noBox: true }, // [연세대]
-  { id: 6438, name: "연세대 대운동장", floors: 1, type: "공원", x: -12499.4, z: -1347.8, noBox: true }, // [연세대]
-  { id: 6439, name: "연세대 야구장", floors: 1, type: "공원", x: -12406.8, z: -1173.4, noBox: true }, // [연세대]
-  { id: 6440, name: "새천년관", floors: 1, type: "학교", x: -11154.7, z: -1993.7, noBox: true }, // [연세대]
-  { id: 6441, name: "국제학사", floors: 1, type: "학교", x: -11072.7, z: -1894.2, noBox: true }, // [연세대]
-  { id: 6442, name: "상남경영원", floors: 1, type: "학교", x: -11283.4, z: -1829.7, noBox: true }, // [연세대]
-  { id: 6443, name: "윤동주기념관", floors: 1, type: "박물관", x: -11950.7, z: -1899.5, noBox: true }, // [연세대]
-  { id: 6444, name: "세브란스병원", floors: 1, type: "병원", x: -11569.8, z: -1296.9, noBox: true }, // [연세대]
-  { id: 6445, name: "연세암병원", floors: 1, type: "병원", x: -11774.6, z: -1086, noBox: true }, // [연세대]
-  { id: 6446, name: "치과대학병원", floors: 1, type: "병원", x: -11400.2, z: -1414.1, noBox: true }, // [연세대]
+  { id: 6400, name: "서강대 땅 서쪽", floors: 1, type: "기타", x: -11661, z: 675.6, y: -0.88, noLabel: true, noBox: true, model: "models/place_서강대_땅_서쪽.glb", ver: "426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [서강대]
+  { id: 6401, name: "서강대 땅 동쪽", floors: 1, type: "기타", x: -11195.5, z: 666.3, y: -7.2, noLabel: true, noBox: true, model: "models/place_서강대_땅_동쪽.glb", ver: "426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [서강대]
+  { id: 6402, name: "서강대 땅 북서쪽", floors: 1, type: "기타", x: -11662.7, z: 318, y: -11.67, noLabel: true, noBox: true, model: "models/place_서강대_땅_북서쪽.glb", ver: "426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [서강대]
+  { id: 6403, name: "서강대 땅 북동쪽", floors: 1, type: "기타", x: -11209.6, z: 228, y: -49.64, noLabel: true, noBox: true, model: "models/place_서강대_땅_북동쪽.glb", ver: "426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [서강대]
+  { id: 6404, name: "서강대 운동장과 길 표시", floors: 1, type: "기타", x: -11462.3, z: 601.8, y: -7.6, noLabel: true, noBox: true, model: "models/place_서강대_운동장.glb", ver: "426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [서강대]
+  { id: 6405, name: "서강대 시설물", floors: 1, type: "기타", x: -11449.3, z: 623.6, y: -7.6, noLabel: true, noBox: true, model: "models/place_서강대_시설.glb", ver: "426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [서강대]
+  { id: 6406, name: "서강대 나무 1", floors: 1, type: "기타", x: -11658.9, z: 532.1, y: 0.6, noLabel: true, noBox: true, model: "models/place_서강대_나무_서.glb", ver: "426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [서강대]
+  { id: 6407, name: "서강대 나무 2", floors: 1, type: "기타", x: -11202.8, z: 398.9, y: -45.93, noLabel: true, noBox: true, model: "models/place_서강대_나무_동.glb", ver: "426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [서강대]
+  { id: 6409, name: "서강대 간판", floors: 1, type: "기타", x: -11625.5, z: 621.6, y: -4.53, noLabel: true, noBox: true, model: "models/place_서강대_간판.glb", ver: "426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [서강대]
+  { id: 6410, name: "서강대 본관", floors: 4, type: "기타", x: -11591.9, z: 599.6, y: -7.66, noBox: true, texShare: "서강대", model: "models/place_서강대_본관.glb", ver: "426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [서강대]
+  { id: 6411, name: "예수회공동체", floors: 3, type: "기타", x: -11542.4, z: 512, y: -14.75, noLabel: true, noBox: true, texShare: "서강대", model: "models/place_서강대_예수회공동체.glb", ver: "426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [서강대]
+  { id: 6412, name: "베르크만스 우정원", floors: 7, type: "기타", x: -11720.9, z: 683.1, y: 4.15, noBox: true, texShare: "서강대", model: "models/place_서강대_베르크만스우정원.glb", ver: "426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [서강대]
+  { id: 6413, name: "게페르트남덕우경제관", floors: 7, type: "기타", x: -11612.9, z: 716.8, y: -4.89, noBox: true, texShare: "서강대", model: "models/place_서강대_게페르트남덕우경제관.glb", ver: "426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [서강대]
+  { id: 6414, name: "서강대 체육관", floors: 4, type: "기타", x: -11719.2, z: 786.1, y: 4.66, noBox: true, texShare: "서강대", model: "models/place_서강대_체육관.glb", ver: "426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [서강대]
+  { id: 6415, name: "아루페관", floors: 11, type: "기타", x: -11766.2, z: 794.3, y: 7.56, noBox: true, texShare: "서강대", model: "models/place_서강대_아루페관.glb", ver: "426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [서강대]
+  { id: 6416, name: "김대건관", floors: 5, type: "기타", x: -11583.8, z: 767.1, y: -4.08, noBox: true, texShare: "서강대", model: "models/place_서강대_김대건관.glb", ver: "426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [서강대]
+  { id: 6417, name: "리치과학관", floors: 9, type: "기타", x: -11446.5, z: 818.1, y: -0.26, noBox: true, texShare: "서강대", model: "models/place_서강대_리치과학관.glb", ver: "426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [서강대]
+  { id: 6418, name: "아담샬관", floors: 7, type: "기타", x: -11343.4, z: 786.7, y: -1.01, noBox: true, texShare: "서강대", model: "models/place_서강대_아담샬관.glb", ver: "426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [서강대]
+  { id: 6419, name: "리치별관", floors: 5, type: "기타", x: -11295.2, z: 754.3, y: -1.98, noBox: true, texShare: "서강대", model: "models/place_서강대_리치별관.glb", ver: "426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [서강대]
+  { id: 6420, name: "포스코프란치스코관", floors: 7, type: "기타", x: -11228.8, z: 746.1, y: -0.54, noBox: true, texShare: "서강대", model: "models/place_서강대_포스코프란치스코관.glb", ver: "426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [서강대]
+  { id: 6421, name: "정하상관", floors: 9, type: "기타", x: -11181.1, z: 737.1, y: 0.5, noBox: true, texShare: "서강대", model: "models/place_서강대_정하상관.glb", ver: "426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [서강대]
+  { id: 6422, name: "떼이야르관", floors: 9, type: "기타", x: -11116.8, z: 702.9, y: 0.25, noBox: true, texShare: "서강대", model: "models/place_서강대_떼이야르관.glb", ver: "426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [서강대]
+  { id: 6423, name: "곤자가 국제학사 A동", floors: 12, type: "기타", x: -11068.2, z: 621.7, y: -4.14, noLabel: true, noBox: true, texShare: "서강대", model: "models/place_서강대_곤자가국제학사A동.glb", ver: "426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [서강대]
+  { id: 6424, name: "곤자가 국제학사", floors: 12, type: "기타", x: -11046.2, z: 542.6, y: -11.34, noBox: true, texShare: "서강대", model: "models/place_서강대_곤자가국제학사B동.glb", ver: "426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [서강대]
+  { id: 6425, name: "하비에르관", floors: 5, type: "기타", x: -11170, z: 531.2, y: -24.47, noBox: true, texShare: "서강대", model: "models/place_서강대_하비에르관.glb", ver: "426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [서강대]
+  { id: 6426, name: "다산관", floors: 6, type: "기타", x: -11167.6, z: 423.9, y: -39.36, noBox: true, texShare: "서강대", model: "models/place_서강대_다산관.glb", ver: "426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [서강대]
+  { id: 6427, name: "로욜라도서관", floors: 3, type: "기타", x: -11357.7, z: 510.9, y: -37.24, noBox: true, texShare: "서강대", model: "models/place_서강대_로욜라도서관1관.glb", ver: "426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [서강대]
+  { id: 6428, name: "로욜라도서관 2관", floors: 3, type: "기타", x: -11271, z: 480.7, y: -43.03, noLabel: true, noBox: true, texShare: "서강대", model: "models/place_서강대_로욜라도서관2관.glb", ver: "426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [서강대]
+  { id: 6429, name: "로욜라도서관 3관", floors: 6, type: "기타", x: -11270, z: 427.9, y: -50.48, noLabel: true, noBox: true, texShare: "서강대", model: "models/place_서강대_로욜라도서관3관.glb", ver: "426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [서강대]
+  { id: 6430, name: "최양업관", floors: 5, type: "기타", x: -11271.3, z: 597.2, y: -20.46, noBox: true, texShare: "서강대", model: "models/place_서강대_최양업관.glb", ver: "426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [서강대]
+  { id: 6431, name: "엠마오관", floors: 2, type: "기타", x: -11461.5, z: 552.5, y: -20.66, noBox: true, texShare: "서강대", model: "models/place_서강대_엠마오관.glb", ver: "426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [서강대]
+  { id: 6432, name: "성이냐시오관", floors: 3, type: "기타", x: -11597.2, z: 416.2, y: -12.72, noBox: true, texShare: "서강대", model: "models/place_서강대_성이냐시오관.glb", ver: "426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [서강대]
+  { id: 6433, name: "메리홀", floors: 3, type: "기타", x: -11668.4, z: 409, y: -7.22, noBox: true, texShare: "서강대", model: "models/place_서강대_메리홀.glb", ver: "426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [서강대]
+  { id: 6434, name: "삼성가브리엘관", floors: 7, type: "기타", x: -11728.6, z: 436.7, y: -0.23, noBox: true, texShare: "서강대", model: "models/place_서강대_가브리엘관.glb", ver: "426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [서강대]
+  { id: 6435, name: "금호아시아나바오로경영관", floors: 8, type: "기타", x: -11741.2, z: 387, y: -1.75, noBox: true, texShare: "서강대", model: "models/place_서강대_바오로경영관.glb", ver: "426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [서강대]
+  { id: 6436, name: "마태오관", floors: 8, type: "기타", x: -11697, z: 314.8, y: -7.05, noBox: true, texShare: "서강대", model: "models/place_서강대_마태오관.glb", ver: "426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [서강대]
+  { id: 6437, name: "토마스모어관", floors: 6, type: "기타", x: -11840.7, z: 429.6, y: 2.79, noBox: true, texShare: "서강대", model: "models/place_서강대_토마스모어관.glb", ver: "426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [서강대]
+  { id: 6438, name: "곤자가플라자", floors: 1, type: "기타", x: -11148.5, z: 618.5, y: -4.32, noBox: true, texShare: "서강대", model: "models/place_서강대_곤자가플라자.glb", ver: "426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [서강대]
+  { id: 6439, name: "예수회센터", floors: 5, type: "기타", x: -11537.2, z: 841.3, y: 1.31, noBox: true, texShare: "서강대", model: "models/place_서강대_예수회센터.glb", ver: "426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [서강대]
+  { id: 6440, name: "서강대 정문", floors: 1, type: "기타", x: -11885.2, z: 526, y: 5.09, noBox: true, texShare: "서강대", model: "models/place_서강대_정문.glb", ver: "426a", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [서강대]
+  { id: 6450, name: "서강대학교", floors: 1, type: "기타", x: -11854.9, z: 520.9 }, // [서강대] 이름표만
+  { id: 6451, name: "알바트로스탑", floors: 1, type: "기타", x: -11788, z: 532.7 }, // [서강대] 이름표만
+  { id: 6452, name: "서강대 청년광장", floors: 1, type: "기타", x: -11689.8, z: 549.4 }, // [서강대] 이름표만
+  { id: 6453, name: "서강대 대운동장", floors: 1, type: "기타", x: -11428.1, z: 680.7 }, // [서강대] 이름표만
+  { id: 6454, name: "서강대 후문", floors: 1, type: "기타", x: -11035.8, z: 645.9 }, // [서강대] 이름표만
+  { id: 6455, name: "노고산", floors: 1, type: "기타", x: -11290.4, z: 263.9 }, // [서강대] 이름표만
+  { id: 6700, name: "국민대학교_땅 모델", floors: 1, type: "학교", x: -3828.79, z: -9846.54, y: -52.09, noLabel: true, noBox: true, model: "models/place_국민대학교_땅.glb", ver: "426b", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [국민대]
+  { id: 6701, name: "국민대학교_시설 모델", floors: 1, type: "학교", x: -3828.79, z: -9846.54, y: -52.09, noLabel: true, noBox: true, model: "models/place_국민대학교_시설.glb", ver: "426b", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [국민대]
+  { id: 6702, name: "국민대학교_나무 모델", floors: 1, type: "학교", x: -3828.79, z: -9846.54, y: -52.09, noLabel: true, noBox: true, model: "models/place_국민대학교_나무.glb", ver: "426b", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [국민대]
+  { id: 6703, name: "국민대학교_북악관조형관 모델", floors: 1, type: "학교", x: -3828.79, z: -9846.54, y: -52.09, noLabel: true, noBox: true, model: "models/place_국민대학교_북악관조형관.glb", ver: "426b", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [국민대]
+  { id: 6704, name: "국민대학교_국제관경영관 모델", floors: 1, type: "학교", x: -3828.79, z: -9846.54, y: -52.09, noLabel: true, noBox: true, model: "models/place_국민대학교_국제관경영관.glb", ver: "426b", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [국민대]
+  { id: 6705, name: "국민대학교_도서관공학관 모델", floors: 1, type: "학교", x: -3828.79, z: -9846.54, y: -52.09, noLabel: true, noBox: true, model: "models/place_국민대학교_도서관공학관.glb", ver: "426b", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [국민대]
+  { id: 6706, name: "국민대학교_복지관미래관 모델", floors: 1, type: "학교", x: -3828.79, z: -9846.54, y: -52.09, noLabel: true, noBox: true, model: "models/place_국민대학교_복지관미래관.glb", ver: "426b", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [국민대]
+  { id: 6707, name: "국민대학교_과학관생활관 모델", floors: 1, type: "학교", x: -3828.79, z: -9846.54, y: -52.09, noLabel: true, noBox: true, model: "models/place_국민대학교_과학관생활관.glb", ver: "426b", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked" }, // [국민대]
+  { id: 6710, name: "국민대학교", floors: 1, type: "학교", x: -4064.5, z: -9837.5, noBox: true }, // [국민대] 이름표만(모델은 6700~6707)
+  { id: 6711, name: "국민대 북악관", floors: 15, type: "학교", x: -3763.6, z: -10028.4, noBox: true }, // [국민대] 이름표만(모델은 6700~6707)
+  { id: 6712, name: "국민대 조형관", floors: 6, type: "학교", x: -3660.3, z: -10011.6, noBox: true }, // [국민대] 이름표만(모델은 6700~6707)
+  { id: 6713, name: "국민대 본부관", floors: 5, type: "학교", x: -3635.5, z: -9900.5, noBox: true }, // [국민대] 이름표만(모델은 6700~6707)
+  { id: 6714, name: "국민대 법학관", floors: 6, type: "학교", x: -3573.1, z: -9870.1, noBox: true }, // [국민대] 이름표만(모델은 6700~6707)
+  { id: 6715, name: "국민대 형설관", floors: 5, type: "학교", x: -3528.3, z: -9893.8, noBox: true }, // [국민대] 이름표만(모델은 6700~6707)
+  { id: 6716, name: "국민대 경상관", floors: 5, type: "학교", x: -3819.4, z: -9899.4, noBox: true }, // [국민대] 이름표만(모델은 6700~6707)
+  { id: 6717, name: "국민대 국제관", floors: 4, type: "학교", x: -3750.7, z: -9848.7, noBox: true }, // [국민대] 이름표만(모델은 6700~6707)
+  { id: 6718, name: "국민대 콘서트홀", floors: 3, type: "학교", x: -3711.3, z: -9813.2, noBox: true }, // [국민대] 이름표만(모델은 6700~6707)
+  { id: 6719, name: "국민대 경영관", floors: 5, type: "학교", x: -3657.8, z: -9773.4, noBox: true }, // [국민대] 이름표만(모델은 6700~6707)
+  { id: 6720, name: "국민대 체육관", floors: 3, type: "학교", x: -3523.2, z: -9830.4, noBox: true }, // [국민대] 이름표만(모델은 6700~6707)
+  { id: 6721, name: "국민대 예술관", floors: 5, type: "학교", x: -3652.6, z: -9671.6, noBox: true }, // [국민대] 이름표만(모델은 6700~6707)
+  { id: 6722, name: "국민대 미래관", floors: 7, type: "학교", x: -3781.7, z: -9670.8, noBox: true }, // [국민대] 이름표만(모델은 6700~6707)
+  { id: 6723, name: "국민대 종합복지관", floors: 3, type: "학교", x: -3855.2, z: -9699.4, noBox: true }, // [국민대] 이름표만(모델은 6700~6707)
+  { id: 6724, name: "국민대 공학관", floors: 5, type: "학교", x: -4184.8, z: -9957.8, noBox: true }, // [국민대] 이름표만(모델은 6700~6707)
+  { id: 6725, name: "국민대 산학협력관", floors: 4, type: "학교", x: -4241.4, z: -9961.5, noBox: true }, // [국민대] 이름표만(모델은 6700~6707)
+  { id: 6726, name: "국민대 성곡도서관", floors: 4, type: "학교", x: -4207.6, z: -10118.9, noBox: true }, // [국민대] 이름표만(모델은 6700~6707)
+  { id: 6727, name: "국민대 글로벌센터", floors: 4, type: "학교", x: -4207, z: -10064.2, noBox: true }, // [국민대] 이름표만(모델은 6700~6707)
+  { id: 6728, name: "국민대 과학관", floors: 5, type: "학교", x: -3406.8, z: -9915.8, noBox: true }, // [국민대] 이름표만(모델은 6700~6707)
+  { id: 6729, name: "국민대 생활관", floors: 4, type: "학교", x: -3497.2, z: -9639.1, noBox: true }, // [국민대] 이름표만(모델은 6700~6707)
+  { id: 6730, name: "국민대 평생교육실기관", floors: 3, type: "학교", x: -3588.6, z: -9543.4, noBox: true }, // [국민대] 이름표만(모델은 6700~6707)
+  { id: 6731, name: "국민대 대운동장", floors: 1, type: "학교", x: -3885.2, z: -9785.7, noBox: true }, // [국민대] 이름표만
+  { id: 6000, name: "연세대 바닥", floors: 1, type: "기타", x: -11979.7, z: -1524.9, y: 22.69, model: "models/place_연세대.glb", ver: "a1", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", noBox: true, noLabel: true }, // [연세대]
+  { id: 6001, name: "연세대 나무", floors: 1, type: "기타", x: -11979.7, z: -1524.9, y: 22.69, model: "models/place_연세대_나무.glb", ver: "a1", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", noBox: true, noLabel: true }, // [연세대]
+  { id: 6002, name: "연세대 언더우드관·연희관·대우관", floors: 1, type: "기타", x: -11979.7, z: -1524.9, y: 22.69, model: "models/place_연세대_석조관.glb", ver: "a1", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", noBox: true, noLabel: true }, // [연세대]
+  { id: 6003, name: "연세대 공학관·과학관", floors: 1, type: "기타", x: -11979.7, z: -1524.9, y: 22.69, model: "models/place_연세대_공학과학관.glb", ver: "a1", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", noBox: true, noLabel: true }, // [연세대]
+  { id: 6004, name: "연세대 도서관·백양관", floors: 1, type: "기타", x: -11979.7, z: -1524.9, y: 22.69, model: "models/place_연세대_도서관.glb", ver: "a1", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", noBox: true, noLabel: true }, // [연세대]
+  { id: 6005, name: "연세대 학생회관·대강당·경영관", floors: 1, type: "기타", x: -11979.7, z: -1524.9, y: 22.69, model: "models/place_연세대_학생회관대강당.glb", ver: "a1", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", noBox: true, noLabel: true }, // [연세대]
+  { id: 6006, name: "연세대 기숙사", floors: 1, type: "기타", x: -11979.7, z: -1524.9, y: 22.69, model: "models/place_연세대_기숙사.glb", ver: "a1", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", noBox: true, noLabel: true }, // [연세대]
+  { id: 6007, name: "연세대 세브란스", floors: 1, type: "기타", x: -11979.7, z: -1524.9, y: 22.69, model: "models/place_연세대_세브란스.glb", ver: "a1", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", noBox: true, noLabel: true }, // [연세대]
+  { id: 6008, name: "연세대 간판", floors: 1, type: "기타", x: -11979.7, z: -1524.9, y: 22.69, model: "models/place_연세대_간판.glb", ver: "a1", rotationDeg: 0, scaleRatio: 1.56, terrain: "baked", noBox: true, noLabel: true }, // [연세대]
+  { id: 6020, name: "연세대학교", floors: 1, type: "학교", x: -12020.4, z: -1062.5, noBox: true }, // [연세대]
+  { id: 6021, name: "언더우드관", floors: 1, type: "학교", x: -11763.5, z: -2028.4, noBox: true }, // [연세대]
+  { id: 6022, name: "연희관", floors: 1, type: "학교", x: -11731.4, z: -2180.6, noBox: true }, // [연세대]
+  { id: 6023, name: "대우관", floors: 1, type: "학교", x: -11684.7, z: -2365, noBox: true }, // [연세대]
+  { id: 6024, name: "연세대 중앙도서관", floors: 1, type: "도서관", x: -11982.7, z: -1595.1, noBox: true }, // [연세대]
+  { id: 6025, name: "연세·삼성 학술정보관", floors: 1, type: "도서관", x: -12096.8, z: -1624.3, noBox: true }, // [연세대]
+  { id: 6026, name: "백양관", floors: 1, type: "학교", x: -11877.4, z: -1753.2, noBox: true }, // [연세대]
+  { id: 6027, name: "연세대 대강당", floors: 1, type: "학교", x: -11792.5, z: -1706.5, noBox: true }, // [연세대]
+  { id: 6028, name: "연세대 학생회관", floors: 1, type: "학교", x: -11850.9, z: -1530.8, noBox: true }, // [연세대]
+  { id: 6029, name: "연세대 경영관", floors: 1, type: "학교", x: -11751.6, z: -1811.9, noBox: true }, // [연세대]
+  { id: 6030, name: "루스채플", floors: 1, type: "교회", x: -11739.7, z: -1489.9, noBox: true }, // [연세대]
+  { id: 6031, name: "백주년기념관", floors: 1, type: "학교", x: -11903.5, z: -1302.5, noBox: true }, // [연세대]
+  { id: 6032, name: "연세대 공학원", floors: 1, type: "학교", x: -12122.8, z: -1097.5, noBox: true }, // [연세대]
+  { id: 6033, name: "제1공학관", floors: 1, type: "학교", x: -12026.4, z: -1261.5, noBox: true }, // [연세대]
+  { id: 6034, name: "연세대 과학관", floors: 1, type: "학교", x: -12254.9, z: -1644.7, noBox: true }, // [연세대]
+  { id: 6035, name: "위당관", floors: 1, type: "학교", x: -11857.2, z: -2186.4, noBox: true }, // [연세대]
+  { id: 6036, name: "연세대 노천극장", floors: 1, type: "공원", x: -11631.7, z: -1896.8, noBox: true }, // [연세대]
+  { id: 6037, name: "청송대", floors: 1, type: "공원", x: -11470.8, z: -2022.8, noBox: true }, // [연세대]
+  { id: 6038, name: "연세대 대운동장", floors: 1, type: "공원", x: -12499.4, z: -1347.8, noBox: true }, // [연세대]
+  { id: 6039, name: "연세대 야구장", floors: 1, type: "공원", x: -12406.8, z: -1173.4, noBox: true }, // [연세대]
+  { id: 6040, name: "새천년관", floors: 1, type: "학교", x: -11154.7, z: -1993.7, noBox: true }, // [연세대]
+  { id: 6041, name: "국제학사", floors: 1, type: "학교", x: -11072.7, z: -1894.2, noBox: true }, // [연세대]
+  { id: 6042, name: "상남경영원", floors: 1, type: "학교", x: -11283.4, z: -1829.7, noBox: true }, // [연세대]
+  { id: 6043, name: "윤동주기념관", floors: 1, type: "박물관", x: -11950.7, z: -1899.5, noBox: true }, // [연세대]
+  { id: 6044, name: "세브란스병원", floors: 1, type: "병원", x: -11569.8, z: -1296.9, noBox: true }, // [연세대]
+  { id: 6045, name: "연세암병원", floors: 1, type: "병원", x: -11774.6, z: -1086, noBox: true }, // [연세대]
+  { id: 6046, name: "치과대학병원", floors: 1, type: "병원", x: -11400.2, z: -1414.1, noBox: true }, // [연세대]
 ];
 
 // 2026-11-21 갱신: 금호파크힐스 단지 주변(위 네 상수로 폭을 정하던 구간 중 old raw 기준
@@ -10348,8 +10424,6 @@ export const ROAD_SEGMENTS = [
   { a: [1009.7, 50.4], b: [1095.2, -16.6], width: 10, curve: [1036.8, 0.5], sidewalk: 5 },
   { a: [-6030.6, -9945.8], b: [-4477.3, -9920.2], width: 26, sidewalk: 5, lanes: 6 },
   { a: [-6294.5, -9840.5], b: [-6030.6, -9945.8], width: 26, curve: [-6151, -9938.2], sidewalk: 5, lanes: 6 },
-  { a: [-4195.7, -9822.4], b: [-3885.1, -9624.1], width: 26, sidewalk: 5, lanes: 6 },
-  { a: [-4195.7, -9822.4], b: [-4477.3, -9920.2], width: 26, curve: [-4331.6, -9905.8], sidewalk: 5, lanes: 6 },
   { a: [3, -1579.2], b: [-23.5, -1723.9], width: 25, curve: [34.1, -1654.7], sidewalk: 10, lanes: 6 },
   { a: [-23.5, -1723.9], b: [-30.3, -1738.2], width: 25, sidewalk: 10, lanes: 6 },
   { a: [-30.3, -1738.2], b: [-82.7, -1846.1], width: 25, sidewalk: 10, lanes: 6 },
@@ -11471,7 +11545,6 @@ export const ROAD_SEGMENTS = [
   { a: [-2908.9, -5694.1], b: [-2732.8, -5775.2], width: 36, sidewalk: 6, lanes: 8 },
   { a: [-1940.5, -6192.3], b: [-1543.7, -6455.9], width: 36, sidewalk: 6, lanes: 8 },
   { a: [-1543.7, -6455.9], b: [-1522, -6470.3], width: 36, sidewalk: 6, lanes: 8 },
-  { a: [-3885.1, -9624.1], b: [-3189.3, -9297.4], width: 26, sidewalk: 5, lanes: 6 },
   { a: [-3189.3, -9297.4], b: [-3049.3, -9231.7], width: 26, sidewalk: 5, lanes: 6 },
   { a: [-3049.3, -9231.7], b: [-2847.6, -9206.4], width: 26, sidewalk: 5, lanes: 6 },
   { a: [-2847.6, -9206.4], b: [-2580.5, -9172.8], width: 26, sidewalk: 5, lanes: 6 },
@@ -27655,15 +27728,15 @@ export const ROAD_SEGMENTS = [
   { a: [-7877.2, 2888.7], b: [-7961.2, 2859.2], width: 18, sidewalk: 4, oneway: 1, lanes: 4 }, // [주요도로] 백범로
   { a: [-7961.2, 2859.2], b: [-8067.8, 2825.9], width: 18, sidewalk: 4, oneway: 1, lanes: 4 }, // [주요도로] 백범로
   { a: [-8067.8, 2825.9], b: [-8271.3, 2758.7], width: 18, sidewalk: 4, oneway: 1, lanes: 4 }, // [주요도로] 백범로
-  { a: [-11329.4, 1156], b: [-11607.4, 997.5], width: 19, sidewalk: 5, lanes: 4 }, // [주요도로] 백범로
-  { a: [-11607.4, 997.5], b: [-11682.3, 949.9], width: 19, sidewalk: 5, lanes: 4 }, // [주요도로] 백범로
-  { a: [-11682.3, 949.9], b: [-11745.3, 898.3], width: 19, sidewalk: 5, lanes: 4 }, // [주요도로] 백범로
-  { a: [-11745.3, 898.3], b: [-11785.4, 846.3], width: 19, sidewalk: 5, lanes: 4 }, // [주요도로] 백범로
-  { a: [-11785.4, 846.3], b: [-11882.3, 642.2], width: 19, sidewalk: 5, lanes: 4 }, // [주요도로] 백범로
-  { a: [-11882.3, 642.2], b: [-11912.1, 558.5], width: 19, sidewalk: 5, lanes: 4 }, // [주요도로] 백범로
-  { a: [-11912.1, 558.5], b: [-11948.4, 426.7], width: 19, sidewalk: 5, lanes: 4 }, // [주요도로] 백범로
-  { a: [-11948.4, 426.7], b: [-11966.4, 339.7], width: 19, sidewalk: 5, lanes: 4 }, // [주요도로] 백범로
-  { a: [-11966.4, 339.7], b: [-12017.6, -50.7], width: 19, sidewalk: 5, lanes: 4 }, // [주요도로] 백범로
+  { a: [-11329.4, 1156], b: [-11607.4, 997.5], width: 34, sidewalk: 6, lanes: 6 }, // [주요도로] 백범로
+  { a: [-11607.4, 997.5], b: [-11682.3, 949.9], width: 34, sidewalk: 6, lanes: 6 }, // [주요도로] 백범로
+  { a: [-11682.3, 949.9], b: [-11745.3, 898.3], width: 34, sidewalk: 6, lanes: 6 }, // [주요도로] 백범로
+  { a: [-11745.3, 898.3], b: [-11785.4, 846.3], width: 34, sidewalk: 6, lanes: 6 }, // [주요도로] 백범로
+  { a: [-11785.4, 846.3], b: [-11882.3, 642.2], width: 34, sidewalk: 6, lanes: 6 }, // [주요도로] 백범로
+  { a: [-11882.3, 642.2], b: [-11912.1, 558.5], width: 34, sidewalk: 6, lanes: 6 }, // [주요도로] 백범로
+  { a: [-11912.1, 558.5], b: [-11948.4, 426.7], width: 34, sidewalk: 6, lanes: 6 }, // [주요도로] 백범로
+  { a: [-11948.4, 426.7], b: [-11966.4, 339.7], width: 34, sidewalk: 6, lanes: 6 }, // [주요도로] 백범로
+  { a: [-11966.4, 339.7], b: [-12017.6, -50.7], width: 34, sidewalk: 6, lanes: 6 }, // [주요도로] 백범로
   { a: [-12017.6, -50.7], b: [-12027.5, -86.1], width: 19, sidewalk: 5, lanes: 4 }, // [주요도로] 백범로
   { a: [-12027.5, -86.1], b: [-12061.9, -127.2], width: 34, sidewalk: 6, lanes: 8 }, // [주요도로] 백범로
   { a: [-12061.9, -127.2], b: [-12120.5, -148.1], width: 34, sidewalk: 6, lanes: 8 }, // [주요도로] 백범로
@@ -30526,6 +30599,56 @@ export const ROAD_SEGMENTS = [
   { a: [11213.8, 7221.1], b: [11233.1, 7209.9], width: 11.4, sidewalk: 0.8, oneway: 1, lanes: 2, elevA: 1, elevB: 1, deckA: -47.74, deckB: -45.90, noWall: "LR", tunnel: true, noPier: true, noLamp: true, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [잠실] 송파나루지하차도 동쪽 행
   { a: [11233.1, 7209.9], b: [11252.5, 7198.7], width: 11.4, sidewalk: 0.8, oneway: 1, lanes: 2, elevA: 1, elevB: 1, deckA: -45.90, deckB: -45.16, noWall: "LR", tunnel: true, noPier: true, noLamp: true, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [잠실] 송파나루지하차도 동쪽 행
   { a: [11252.5, 7198.7], b: [11259.2, 7194.8], width: 11.4, sidewalk: 0.8, oneway: 1, lanes: 2, noLamp: true, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false, nodeB: [11261.5, 7183.2] }, // [잠실] 송파나루지하차도 동쪽 행
+  { a: [-11704.8, 931.5], b: [-11683.3, 923.1], width: 17, sidewalk: 5, lanes: 2 }, // [서강대] 서강대길
+  { a: [-11683.3, 923.1], b: [-11578, 896.5], width: 17, sidewalk: 5, lanes: 2 }, // [서강대] 서강대길
+  { a: [-11578, 896.5], b: [-11518.1, 881.4], width: 17, sidewalk: 5, lanes: 2 }, // [서강대] 서강대길
+  { a: [-11518.1, 881.4], b: [-11416.7, 855.9], width: 17, sidewalk: 5, lanes: 2 }, // [서강대] 서강대길
+  { a: [-11416.7, 855.9], b: [-11394.7, 850.3], width: 17, sidewalk: 5, lanes: 2 }, // [서강대] 서강대길
+  { a: [-11394.7, 850.3], b: [-11228.5, 808.6], width: 17, sidewalk: 5, lanes: 2 }, // [서강대] 서강대길
+  { a: [-11228.5, 808.6], b: [-11203.4, 802.2], width: 17, sidewalk: 5, lanes: 2 }, // [서강대] 서강대길
+  { a: [-11203.4, 802.2], b: [-11120.4, 781.4], width: 17, sidewalk: 5, lanes: 2 }, // [서강대] 서강대길
+  { a: [-11120.4, 781.4], b: [-11087, 772.9], width: 17, sidewalk: 5, lanes: 2 }, // [서강대] 서강대길
+  { a: [-11087, 772.9], b: [-11062.3, 765.2], width: 17, sidewalk: 5, lanes: 2 }, // [서강대] 서강대길
+  { a: [-4477.3, -9920.2], b: [-4265.8, -9854.4], width: 39, sidewalk: 4.992, lanes: 8 }, // [국민대] 정릉로
+  { a: [-4265.8, -9854.4], b: [-4222.2, -9831.2], width: 39, sidewalk: 4.992, lanes: 8 }, // [국민대] 정릉로
+  { a: [-4222.2, -9831.2], b: [-4177.6, -9807.3], width: 39, sidewalk: 4.992, lanes: 8 }, // [국민대] 정릉로
+  { a: [-4177.6, -9807.3], b: [-4134.4, -9784.3], width: 39, sidewalk: 4.992, lanes: 8 }, // [국민대] 정릉로
+  { a: [-4134.4, -9784.3], b: [-4094.9, -9763.5], width: 39, sidewalk: 4.992, lanes: 8 }, // [국민대] 정릉로
+  { a: [-4094.9, -9763.5], b: [-4042, -9733.3], width: 39, sidewalk: 4.992, lanes: 8 }, // [국민대] 정릉로
+  { a: [-4042, -9733.3], b: [-3984.5, -9695.9], width: 39, sidewalk: 4.992, lanes: 8 }, // [국민대] 정릉로
+  { a: [-3984.5, -9695.9], b: [-3932.8, -9660.7], width: 39, sidewalk: 4.992, lanes: 8 }, // [국민대] 정릉로
+  { a: [-3932.8, -9660.7], b: [-3878.8, -9622.7], width: 39, sidewalk: 4.992, lanes: 8 }, // [국민대] 정릉로
+  { a: [-3878.8, -9622.7], b: [-3843.5, -9599.8], width: 39, sidewalk: 4.992, lanes: 8 }, // [국민대] 정릉로
+  { a: [-3843.5, -9599.8], b: [-3789.3, -9571.1], width: 39, sidewalk: 4.992, lanes: 8 }, // [국민대] 정릉로
+  { a: [-3789.3, -9571.1], b: [-3700.4, -9525.6], width: 39, sidewalk: 4.992, lanes: 8 }, // [국민대] 정릉로
+  { a: [-3700.4, -9525.6], b: [-3634.4, -9498.9], width: 39, sidewalk: 4.992, lanes: 8 }, // [국민대] 정릉로
+  { a: [-3634.4, -9498.9], b: [-3558.7, -9471], width: 39, sidewalk: 4.992, lanes: 8 }, // [국민대] 정릉로
+  { a: [-3558.7, -9471], b: [-3486.2, -9438.7], width: 39, sidewalk: 4.992, lanes: 8 }, // [국민대] 정릉로
+  { a: [-3486.2, -9438.7], b: [-3405.5, -9402.4], width: 39, sidewalk: 4.992, lanes: 8 }, // [국민대] 정릉로
+  { a: [-3405.5, -9402.4], b: [-3189.3, -9297.4], width: 39, sidewalk: 4.992, lanes: 8 }, // [국민대] 정릉로
+  { a: [-3405.5, -9402.4], b: [-3392.1, -9423], width: 10.92, sidewalk: 3.12, lanes: 2 }, // [국민대] 정릉로9길
+  { a: [-3392.1, -9423], b: [-3386.5, -9443.9], width: 10.92, sidewalk: 3.12, lanes: 2 }, // [국민대] 정릉로9길
+  { a: [-3386.5, -9443.9], b: [-3386.2, -9460.4], width: 10.92, sidewalk: 3.12, lanes: 2 }, // [국민대] 정릉로9길
+  { a: [-3386.2, -9460.4], b: [-3388.9, -9487.5], width: 10.92, sidewalk: 3.12, lanes: 2 }, // [국민대] 정릉로9길
+  { a: [-3388.9, -9487.5], b: [-3404.5, -9513.7], width: 10.92, sidewalk: 3.12, lanes: 2 }, // [국민대] 정릉로9길
+  { a: [-3404.5, -9513.7], b: [-3418.8, -9537.9], width: 10.92, sidewalk: 3.12, lanes: 2 }, // [국민대] 정릉로9길
+  { a: [-3418.8, -9537.9], b: [-3428.6, -9571.4], width: 10.92, sidewalk: 3.12, lanes: 2 }, // [국민대] 정릉로9길
+  { a: [-3428.6, -9571.4], b: [-3436.4, -9611.1], width: 10.92, sidewalk: 3.12, lanes: 2 }, // [국민대] 정릉로9길
+  { a: [-3436.4, -9611.1], b: [-3456.8, -9677.4], width: 10.92, sidewalk: 3.12, lanes: 2 }, // [국민대] 정릉로9길
+  { a: [-3456.8, -9677.4], b: [-3466, -9704], width: 10.92, sidewalk: 3.12, lanes: 2 }, // [국민대] 정릉로9길
+  { a: [-3466, -9704], b: [-3472.2, -9732], width: 10.92, sidewalk: 3.12, lanes: 2 }, // [국민대] 정릉로9길
+  { a: [-3472.2, -9732], b: [-3472.2, -9755.8], width: 10.92, sidewalk: 3.12, lanes: 2 }, // [국민대] 정릉로9길
+  { a: [-3472.2, -9755.8], b: [-3466.2, -9777.4], width: 10.92, sidewalk: 3.12, lanes: 2 }, // [국민대] 정릉로9길
+  { a: [-3466.2, -9777.4], b: [-3455.6, -9796.7], width: 10.92, sidewalk: 3.12, lanes: 2 }, // [국민대] 정릉로9길
+  { a: [-3455.6, -9796.7], b: [-3442.1, -9810.7], width: 10.92, sidewalk: 3.12, lanes: 2 }, // [국민대] 정릉로9길
+  { a: [-3442.1, -9810.7], b: [-3425.1, -9822.7], width: 10.92, sidewalk: 3.12, lanes: 2 }, // [국민대] 정릉로9길
+  { a: [-3425.1, -9822.7], b: [-3401.2, -9832.5], width: 10.92, sidewalk: 3.12, lanes: 2 }, // [국민대] 정릉로9길
+  { a: [-3401.2, -9832.5], b: [-3383.8, -9837.5], width: 10.92, sidewalk: 3.12, lanes: 2 }, // [국민대] 정릉로9길
+  { a: [-3383.8, -9837.5], b: [-3349.3, -9842.5], width: 10.92, sidewalk: 3.12, lanes: 2 }, // [국민대] 정릉로9길
+  { a: [-3349.3, -9842.5], b: [-3331.8, -9846.7], width: 10.92, sidewalk: 3.12, lanes: 2 }, // [국민대] 정릉로9길
+  { a: [-3331.8, -9846.7], b: [-3264.2, -9861.3], width: 10.92, sidewalk: 3.12, lanes: 2 }, // [국민대] 정릉로9길
+  { a: [-4094.9, -9763.5], b: [-4095.9, -9789.2], width: 15, sidewalk: 0, townGate: true }, // [국민대] 정문 들머리
+  { a: [-3383.8, -9837.5], b: [-3386.9, -9842.2], width: 12, sidewalk: 0, townGate: true }, // [국민대] 후문 들머리
   { a: [-11990.1, -961.8], b: [-12008.5, -1000.1], width: 20, sidewalk: 0, townGate: true }, // [연세대] 정문
   { a: [-12359.5, -986.2], b: [-12258.2, -962.9], width: 56, sidewalk: 6, busway: true, lanes: 8, crosswalkA: false, crosswalkB: false, signalA: false, signalB: false }, // [연세대] 성산로 끊긴 곳 이음
 ];
@@ -33113,6 +33236,11 @@ export const FILL_ZONES = [
   { name: "서울숲푸르지오", style: "empty", pts: [[92, 1634], [95, 1631.9], [120.2, 1524.4], [158.1, 1399.7], [150.4, 1395.1], [138, 1429.7], [70.6, 1598.2], [60.6, 1626.4], [53.4, 1654.2], [66.9, 1657.6], [97.5, 1647.9], [100.7, 1637]] }, // [서숲푸]
   { name: "달맞이근린공원", style: "empty", pts: [[-554.5, 1635.5], [-554.5, 1720.1], [-587.5, 1743.6], [-592.2, 1790.6], [-578.1, 1847], [-611, 1912.9], [-596.9, 1978.7], [-568.5, 2035.3], [-511.9, 2054.4], [-474, 2101.8], [-424.2, 2101.8], [-380.2, 2072.7], [-353.5, 2051.8], [-274.6, 1978.8], [-219.9, 1923.8], [-239.4, 1884.7], [-267.6, 1846.1], [-302.9, 1842.3], [-361.7, 1816.5], [-411.1, 1802.4], [-451.1, 1783.6], [-453.7, 1780.5], [-461.4, 1767.1], [-465.2, 1748.3], [-454.7, 1742.3], [-436.1, 1724.2], [-411.6, 1693.9], [-412.3, 1654.8], [-414.5, 1635.5]] }, // [서숲푸]
   { name: "롯데월드타워 블록", style: "empty", pts: [[10749.5, 7452.2], [10762.1, 7472.5], [10785.7, 7495.3], [10787.4, 7495.6], [11264.1, 7219.4], [11261.4, 7183.1], [11254.2, 7170.3], [11244.8, 7170.3], [11238.6, 7164.7], [11185.2, 7011], [11146.6, 6912], [11141.4, 6902.9], [11073.1, 6931.6], [11063, 6942.6], [11031.1, 6965.8], [10993.3, 6984.8], [10896.1, 7026.4], [10794.5, 7064.7], [10759, 7076.2], [10518.2, 7187.7], [10518.1, 7189.6], [10556.5, 7245.1], [10604.7, 7326], [10704.4, 7478.6], [10706.4, 7478.9]] }, // [잠실]
+  { name: "서강대학교", style: "empty", pts: [[-11896.1, 452.8], [-11904.5, 447.4], [-11910.3, 446.4], [-11915.9, 450.9], [-11916.3, 456.1], [-11890, 551.5], [-11860.8, 633.4], [-11765.5, 834.1], [-11729.1, 881.4], [-11722.1, 887.3], [-11718.6, 888.6], [-11714.2, 887.8], [-11710.7, 884], [-11710, 880.3], [-11711.7, 870.5], [-11706.6, 863.2], [-11657.5, 851.2], [-11653.7, 849], [-11651.5, 844.3], [-11652.5, 828], [-11647.6, 821.1], [-11582.1, 801.8], [-11574.7, 803], [-11569.7, 808.9], [-11569.1, 832], [-11562.2, 842.8], [-11564.5, 855.2], [-11560.4, 869.7], [-11554.9, 873.3], [-11544.2, 871.5], [-11538, 872.1], [-11075.1, 755.7], [-11071.8, 752.7], [-11056.9, 728.5], [-11012.7, 558.2], [-10982.1, 506], [-10983.7, 500.9], [-10987.4, 498.3], [-10991.3, 498], [-11000.9, 501], [-11008.5, 497.3], [-11097, 378.7], [-11098, 373.8], [-11096.5, 368.7], [-11069.7, 332], [-11073.7, 298], [-11075.5, 294], [-11114.2, 267.5], [-11174.5, 265.2], [-11179.9, 262.8], [-11183.1, 258.3], [-11183.8, 253.2], [-11177.3, 193.1], [-11127.9, 96], [-11149.4, -7.4], [-11148.5, -13.3], [-11143.7, -20.9], [-11143.7, -26.1], [-11153, -34.9], [-11177.8, -38.3], [-11189, -32.9], [-11192.1, -26.7], [-11191.2, -23], [-11176.5, -0.5], [-11176.4, 5.8], [-11179.3, 10.7], [-11198.5, 21.5], [-11230.3, 43.4], [-11283.8, 68], [-11323, 109.1], [-11350.4, 132.1], [-11381.2, 162.6], [-11430.3, 180.9], [-11460.4, 200], [-11504.7, 214.9], [-11517.8, 213.9], [-11575.6, 201.4], [-11603.3, 203.2], [-11686.6, 217], [-11689.9, 221.2], [-11708.8, 277.4], [-11713.1, 281.1], [-11721.4, 282.7], [-11724.6, 285.1], [-11746.4, 318.2], [-11795.9, 380.4], [-11888.6, 451.2]] }, // [서강대]
+  { name: "국민대학교", style: "empty", pts: [[-4049.1, -10075.9], [-4093.1, -10128.1], [-4125, -10194], [-4221.1, -10197.6], [-4293.8, -10181.9], [-4313.4, -10089.9], [-4327.1, -9994.3], [-4332.9, -9901.2], [-4256.4, -9877], [-4082.8, -9784.8], [-4028.6, -9753.8], [-3971.2, -9716.5], [-3865.1, -9643], [-3831.1, -9621], [-3690.1, -9547.8], [-3625.6, -9521.7], [-3541.8, -9490.4], [-3451.7, -9530.3], [-3440.6, -9571.9], [-3439.3, -9581.1], [-3444.8, -9609], [-3474.1, -9701.2], [-3480.6, -9730.2], [-3480.8, -9756.6], [-3474.4, -9779.7], [-3461.8, -9802.6], [-3447.7, -9817.2], [-3429.3, -9830.2], [-3404.4, -9840.4], [-3386.3, -9845.7], [-3356.4, -9850.8], [-3360.7, -9863.9], [-3372.4, -9916.1], [-3386.8, -9961.1], [-3399.3, -9978.6], [-3425.5, -9990.8], [-3491.5, -9985.6], [-3532.8, -9996], [-3572.7, -10016.8], [-3600.3, -10072.4], [-3642.8, -10107.1], [-3711.9, -10128.1], [-3780.6, -10135], [-3821.8, -10135], [-3863.2, -10095.1], [-3918.3, -10069], [-3966.4, -10075.9], [-3998.1, -10053.3]] }, // [국민대]
+  { name: "정릉로9길 동쪽", style: "town", floors: [2, 4], pts: [[-3415.8, -9625.8], [-3353.8, -9632.8], [-3324.9, -9724.9], [-3330.4, -9745.7], [-3395.1, -9704], [-3411.7, -9773.5], [-3451, -9785.6], [-3456.3, -9775.8], [-3450.8, -9688.6], [-3445.4, -9672.2]] }, // [국민대]
+  { name: "국민대 생활관 남쪽", style: "town", floors: [2, 4], pts: [[-3473.4, -9460.6], [-3400.6, -9432.9], [-3401.7, -9490.7], [-3427.2, -9533.8], [-3435.1, -9559.8], [-3451.6, -9526.8], [-3519, -9490.3]] }, // [국민대]
+  { name: "국민대 건너편", style: "town", floors: [2, 4], pts: [[-4200.5, -9665.8], [-4104.1, -9662.3], [-3949.9, -9638], [-3994, -9669.3], [-4055.9, -9707.5], [-4124.8, -9744], [-4193.6, -9770.1]] }, // [국민대]
   { name: "연세대", style: "empty", pts: [[-12635.2, -1482.3], [-12647.2, -1495], [-12699.6, -1468.7], [-12699.5, -1360.7], [-12695.3, -1351], [-12648.3, -1298.3], [-12623.4, -1275.7], [-12593.4, -1237.8], [-12478.5, -1111.2], [-12427.6, -1068.2], [-12354, -1037.7], [-12289.6, -1022.5], [-12172.5, -1006.8], [-12100.1, -999.3], [-11990.5, -998.8], [-11685.3, -1007.4], [-11587.1, -1039.4], [-11514.9, -1103.2], [-11441.4, -1188.4], [-11236.4, -1384.3], [-11236.3, -1469.8], [-11154.4, -1543], [-11084.4, -1624.8], [-11093, -1686.4], [-11055, -1724.5], [-11019.9, -1768.4], [-10999.5, -1800.6], [-10976, -1818.3], [-10949.7, -1859.2], [-10902.9, -1906.1], [-10867.8, -1928.3], [-10817.8, -1899.5], [-10770.8, -1970.5], [-10774.2, -2005.5], [-10856.2, -2055.3], [-10944.1, -2128.5], [-11119.7, -2198.6], [-11295.3, -2257], [-11412.5, -2368.1], [-11523.7, -2379.8], [-11553, -2426.6], [-11588.2, -2467.5], [-11921.5, -2467.3], [-11939.3, -2414.6], [-11974.4, -2379.5], [-12050.5, -2366.5], [-12108.9, -2344.3], [-12173.3, -2294.5], [-12237.7, -2192], [-12255.2, -2115.9], [-12296.1, -2069], [-12354.6, -2028], [-12424.7, -1987.1], [-12417.2, -1913.9], [-12428.9, -1902], [-12440.6, -1852.4], [-12442.3, -1805.6], [-12438.1, -1723.8], [-12422.9, -1710.7], [-12424.6, -1647.5], [-12442.1, -1577.3], [-12468.5, -1559.7], [-12506.5, -1530.4], [-12559.1, -1501.1], [-12579.6, -1468.9]] }, // [연세대]
 ];
 
