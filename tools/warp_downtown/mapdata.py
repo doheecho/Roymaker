@@ -1,4 +1,4 @@
-# map_data.js와 좌표가 박힌 자료·코드를 새 자리로 옮긴다. 한 번만 돌린다(README 참고)
+# map_data.js와 좌표가 박힌 자료·코드를 새 자리로 옮긴다. 한 번만 돌린다(README 참고). MAP_ONLY=1이면 map_data.js만
 import re, os, json; from field import *
 R_ = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../'); rd = lambda p: open(R_ + p, encoding='utf8', newline='').read()
 def wr(p, s): open(R_ + p, 'w', encoding='utf8', newline='').write(s)
@@ -18,8 +18,10 @@ for l in S:
 SN = {p for a, b, c, t in segs if t == '삼성본관' for p in (a, b)}
 HYO = {p for a, b, c, t in segs if t == '효창공원' for p in (a, b)}      # 이미 브이월드 자리인 이웃 도로
 kn = {}
+# 터널·진입로(make_roads, '갈림목' 표시)는 이미 브이월드 자리라 두고, 옛 도로와 만나는 마디만 옛 도로를 따라간다
+GAL = {p for a, b, c, t in segs if t == '갈림목' for p in (a, b)} - {p for a, b, c, t in segs if t != '갈림목' for p in (a, b)}
 def knot(p):
-    if not near(*p) or p in HYO: return p
+    if not near(*p) or p in HYO or p in GAL: return p
     if p in kn: return kn[p]
     for k, v in KNOT.items():
         if abs(k[0] - p[0]) < 1.1 and abs(k[1] - p[1]) < 1.1: kn[p] = v; return v
@@ -61,7 +63,7 @@ def put(l, k, v): return re.sub(rf'\b{k}: \[[^\]]*\]', f'{k}: [{fm(v[0])}, {fm(v
 out = []; cur = ''; ids = {}
 for l in S:
     m = re.match(r'export const (\w+)', l); cur = m[1] if m else cur; t = tag(l)
-    if l.lstrip().startswith('//') or (t == '효창공원' and cur != 'ROAD_SEGMENTS'): out.append(l); continue
+    if l.lstrip().startswith('//') or (t in ('효창공원', '갈림목') and cur != 'ROAD_SEGMENTS'): out.append(l); continue
     if cur == 'PLACES':
         i = re.search(r'\bid: (\d+)', l); q = re.search(rf'\bx: {NUM}, z: {NUM}', l)
         if i and q and near(float(q[1]), float(q[2])):
@@ -94,6 +96,7 @@ for l in S:
         if q and near(float(q[1]), float(q[2])): x, z = float(q[1]), float(q[2]); a, b = d or u(x, z); n[cur + ' x,z'] = n.get(cur + ' x,z', 0) + 1; l = l[:q.start()] + f'x: {fm(x + a)}, z: {fm(z + b)}' + l[q.end():]
     out.append(l)
 wr('map_data.js', '\n'.join(out)); json.dump(ids, open('/tmp/downtown_ids.json', 'w'))
+if os.environ.get('MAP_ONLY'): print(n); raise SystemExit                    # main의 새 map_data.js에 다시 입힐 때: 나머지 자료는 이미 옮겨져 있다
 # 3) 걷는 길·청계천·궁궐 나무·코드에 박힌 좌표
 wr('town_lanes.js', '\n'.join(pairs(l, C['남산'] if 'namsan' in l else None, 'town_lanes') for l in rd('town_lanes.js').split('\n')))
 def tri(f, only):
