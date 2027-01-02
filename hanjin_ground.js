@@ -12,7 +12,7 @@ import { DAELIM_GROUND } from "./daelim_ground_data.js?v=20261225g";
 import { KUKDONG_GROUND } from "./kukdong_ground_data.js?v=20261225g";
 import { CHEONGGYE_GROUND } from "./cheonggye_ground_data.js?v=20270119a"; // 청계벽산아파트
 
-import { NAMSAN_GROUND as N } from "./namsan_ground_data.js?v=20261226v"; // 남산 정상(N서울타워)
+import { NAMSAN_GROUND as N } from "./namsan_ground_data.js?v=20270416a"; // 남산 정상(N서울타워)
 import { SHILLA_GROUND as SL } from "./shilla_ground_data.js?v=20261227s"; // 신라호텔·장충체육관(부지 안쪽 + 둘레 장충단로·동호로)
 import { XI_GROUND as XG } from "./xi_ground_data.js?v=20270326a"; // 금호센트럴자이·하이리버 2단지·주민센터 블록(부지 안쪽 + 둘레 새 도로)
 import { BYEOKSAN_GROUND as BY } from "./byeoksan_ground_data.js?v=20270326a"; // 금호동 벽산아파트(도로로 나뉜 블록들 + 단지 안 도로 둘레)
@@ -47,7 +47,7 @@ import { PYEONGCHANG_GROUND as PC } from "./pyeongchang_ground_data.js?v=2027031
 import { SDKH_GROUND as KH } from "./sdkh_ground_data.js?v=20270331a"; // 신당KCC스위첸·하나유보라·난계로변 주택(부지 안쪽 + 난계로10길 둘레)
 import { WALKERHILL_GROUND as WK } from "./walkerhill_ground_data.js?v=20270413a"; // 워커힐 일대(호텔 언덕·아차산로 비탈 전체)
 import { GANGDONG_GROUND as GN } from "./gangdong_ground_data.js?v=20270411a"; // 강동역 앞 이스트센트럴타워·래미안강동팰리스(부지 안쪽 + 둘레 네 길)
-import { NAMSANPARK_A, NAMSANPARK_B as NP } from "./namsanpark_ground_data.js?v=20270402a"; // 남산공원(백범광장 + 위 광장·도서관·유적전시관·오름길 + 소월로·소파로·소월로3길 둘레)
+import { NAMSANPARK_A, NAMSANPARK_B as NP } from "./namsanpark_ground_data.js?v=20270416a"; // 남산공원(백범광장 + 위 광장·도서관·유적전시관·오름길 + 소월로·소파로·소월로3길 둘레)
 import { GRANDPARK_GROUND as GP } from "./grandpark_ground_data.js?v=20270415a"; // 서울어린이대공원(부지 안쪽 + 능동로·광나루로·자양로·천호대로 둘레)
 import { OKSUDONG_GROUND as OK } from "./oksudong_ground_data.js?v=20270410a"; // 옥수동 블록(길로 나뉜 네 블록 + 독서당로·한림말길·한림말3길)
 import { DDP_GROUND as DP } from "./ddp_ground_data.js?v=20270209a"; // DDP 블록(부지 안쪽 + 장충단로·을지로·을지로45길·마장로 둘레)
@@ -58,7 +58,7 @@ import { PUNGNIM_GROUND as PN } from "./pungnim_ground_data.js?v=20270126a"; // 
 import { NAMDAN_GROUND as ND } from "./namdan_ground_data.js?v=20270326a"; // 금호파크힐스 남단(신금호공원·금호고·117동·성동중앙교회·난계로 상가·119안전센터 + 둘레 금호로·117동 옆 골목)
 import { DAEHYUN_GROUND } from "./daehyun_ground_data.js?v=20270133a"; // 대현산배수지공원(모노레일 비탈 포함)
 import { DONGDAEMUN_GROUND as DD } from "./dongdaemun_ground_data.js?v=20270211a"; // 동대문 현대아울렛·평화시장 일대(길로 나뉜 일곱 블록)
-import { SEOULSTATION_GROUND } from "./seoulstation_ground_data.js?v=20270316a"; // 서울역 앞(서울스퀘어~숭례문~후암로, 길로 나뉜 블록들)
+import { SEOULSTATION_GROUND } from "./seoulstation_ground_data.js?v=20270416a"; // 서울역 앞(서울스퀘어~숭례문~후암로, 길로 나뉜 블록들)
 import { WARMEMORIAL_GROUND } from "./warmemorial_ground_data.js?v=20270325a"; // 전쟁기념관·삼각지(길로 나뉜 블록들)
 import { WORLDCUP_GROUND as WC } from "./worldcup_ground_data.js?v=20270409a"; // 서울월드컵경기장·평화의공원(부지 안쪽 + 둘레 길·하천)
 import { MUHAK_GROUND as MH } from "./muhak_ground_data.js?v=20270203a"; // 무학중·무학여고(길로 나뉜 여섯 블록 + 고산자로·행당로8길·행당로17길·골목 둘레)
@@ -71,6 +71,7 @@ import { EUNGBONG4_GROUND as E4 } from "./eungbong4_ground_data.js?v=20270331a";
 import { GEUMBUK_GROUND as B } from "./geumbuk_ground_data.js?v=20261225g"; // 금북초 블록
 import { GEUMHO_GROUND as GH } from "./geumho_ground_data.js?v=20270119a"; // 금호초·열린금호교육문화관 블록(부지 안쪽 + 금호산길·금호산12길 둘레)
 import { GEUMHO_SHIFT as GS } from "./geumho_shift_ground_data.js?v=20270326a"; // 금호동 벽산~금호사거리: 기본 지형도 단지와 함께 옮긴 만큼(기준 지도 맞춤)
+import { DOWNTOWN_SHIFT as DT } from "./downtown_shift_ground_data.js?v=20270416a"; // 도심(경복궁~서울역~남산): 기본 지형도 단지와 함께 옮긴 만큼(기준 지도 맞춤)
 import { BANYAN_BOX, banyanInside, banyanGroundY, banyanRegion } from "./banyan_ground.js?v=20261225a"; // 반얀트리 서울 둘레(비탈·길 높이)
 import { HYATT_BOX, hyattInside, hyattGroundY, hyattRegion } from "./hyatt_ground.js?v=20261227a"; // 그랜드 하얏트 서울 둘레(비탈·길 높이)
 
@@ -569,8 +570,14 @@ const [gsx, gsz, gsc, gscols, gsrows] = GS.o;
 let GSD = null;
 try { GSD = await grid(GS.D, gscols); } catch (e) { console.warn("[금호동] 지형 보정 자료를 못 읽었다", e); }
 const GS_BOX = GSD ? [gsx, gsz, gsx + (gscols - 1) * gsc, gsz + (gsrows - 1) * gsc] : null; // raw
-const shiftY = (x, z) => (GS_BOX && x > GS_BOX[0] && x < GS_BOX[2] && z > GS_BOX[1] && z < GS_BOX[3] ? bil(GSD, gscols, gsrows, (x - gsx) / gsc, (z - gsz) / gsc) : 0);
-const shiftRegion = (x, z) => { const d = shiftY(x, z); return d ? -99000 - Math.round(d / 0.6) : null; };
+const gsY = (x, z) => (GS_BOX && x > GS_BOX[0] && x < GS_BOX[2] && z > GS_BOX[1] && z < GS_BOX[3] ? bil(GSD, gscols, gsrows, (x - gsx) / gsc, (z - gsz) / gsc) : 0);
+const [dtx, dtz, dtc, dtcols, dtrows] = DT.o;
+let DTD = null;
+try { DTD = await grid(DT.D, dtcols); } catch (e) { console.warn("[도심] 지형 보정 자료를 못 읽었다", e); }
+const DT_BOX = DTD ? [dtx, dtz, dtx + (dtcols - 1) * dtc, dtz + (dtrows - 1) * dtc] : null; // raw
+const dtY = (x, z) => (DT_BOX && x > DT_BOX[0] && x < DT_BOX[2] && z > DT_BOX[1] && z < DT_BOX[3] ? bil(DTD, dtcols, dtrows, (x - dtx) / dtc, (z - dtz) / dtc) : 0);
+const shiftY = (x, z) => gsY(x, z) + dtY(x, z);
+const shiftRegion = (x, z) => { const d = gsY(x, z), e = d ? 0 : dtY(x, z); return d ? -99000 - Math.round(d / 0.6) : Math.abs(e) > 0.5 ? -98000 - Math.round(e / 1.5) : null; };
 export function geumbukRegion(x, z) {
   if (!geumbukInside(x, z)) return okRegion(x, z) ?? thRegion(x, z) ?? gpRegion(x, z) ?? npRegion(x, z) ?? ebRegion(x, z) ?? suRegion(x, z) ?? wcRegion(x, z) ?? gnRegion(x, z) ?? wkRegion(x, z) ?? e4Region(x, z) ?? khRegion(x, z) ?? pcRegion(x, z) ?? oeRegion(x, z) ?? ntRegion(x, z) ?? hsRegion(x, z) ?? mhRegion(x, z) ?? vzRegion(x, z) ?? sfRegion(x, z) ?? srRegion(x, z) ?? sgRegion(x, z) ?? epRegion(x, z) ?? puRegion(x, z) ?? dpRegion(x, z) ?? jhRegion(x, z) ?? ndRegion(x, z) ?? geumhoRegion(x, z) ?? wxRegion(x, z) ?? banyanRegion(x, z) ?? hyattRegion(x, z) ?? shillaRegion(x, z) ?? xiRegion(x, z) ?? byRegion(x, z) ?? xpRegion(x, z) ?? hrRegion(x, z) ?? sdRegion(x, z) ?? tsRegion(x, z) ?? pnRegion(x, z) ?? shiftRegion(x, z);
   for (const [dx, dz] of [[2, 0], [-2, 0], [0, 2], [0, -2]]) if (!geumbukInside(x + dx, z + dz)) return -6;
@@ -631,7 +638,7 @@ export function hanjinOuterY(x, z, base) {
   const ok = okWo(x, z);
   if (ok > 0) return okY(x, z, okBase(x, z, base), ok);
   const np = npWo(x, z);
-  if (np > 0) return npY(x, z, outerBaseY(x, z, base), np);
+  if (np > 0) return npY(x, z, outerBaseY(x, z, base + dtY(x, z)), np);
   const y = hanjinOuterY9(x, z, base), eb = ebW(x, z); // 응봉동은 맨 위에 얹는다
   return eb > 0 ? ebY(x, z, y, eb) : y;
 }

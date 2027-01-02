@@ -9,10 +9,10 @@ import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
-import { TOWN_LANES } from "./town_lanes.js?v=20270412a"; // 아파트 단지·호텔·공원·남산 안 차 길
-import * as MAP_DATA from "./map_data.js?v=20270415a";
-import { RIVERS, RIVER_BANK_ABOVE, RIVER_BED_BELOW } from "./river_data.js?v=20270414a";
-import { CG_PIECES, CG_PATHS } from "./cheonggye_data.js?v=20270303d"; // 청계천 산책로·축대 위 보도·화단·길가 땅
+import { TOWN_LANES } from "./town_lanes.js?v=20270416a"; // 아파트 단지·호텔·공원·남산 안 차 길
+import * as MAP_DATA from "./map_data.js?v=20270416a";
+import { RIVERS, RIVER_BANK_ABOVE, RIVER_BED_BELOW } from "./river_data.js?v=20270416a";
+import { CG_PIECES, CG_PATHS } from "./cheonggye_data.js?v=20270416a"; // 청계천 산책로·축대 위 보도·화단·길가 땅
 import { computeRoadMarkings, markedRanges, slicePolyline, roadLook, pointInPoly2D, isElevatedRoad, roadOneway, hasBusway, BIG_ROAD_WIDTH } from "./road_markings.js?v=20270403a";
 import { applyAsphaltShader, roadStations, roadDecalTexture, buildDecalGeometry, goreQuads, insetPolygon, hatchQuads } from "./road_details.js?v=20270403a"; // 아스팔트 질감·노면 화살표·갈림목·교통섬
 import * as BORES from "./road_tunnels.js?v=20270403a"; // ⛰ 산을 뚫는 터널(금호·남산1~3호)
@@ -21,10 +21,10 @@ import { TERRAIN_ALIGN, TERRAIN_GLB_FILE, TERRAIN_EXTRA_GLB_FILES } from "./terr
 import * as TS from "./terrain_shapes.js?v=20270308c";
 import { BG_HOUSES, BG_HOUSE_TINTS } from "./bg_houses_data.js?v=20261207a";
 import { buildBgHouses, bakeGlbGeometry } from "./bg_houses.js?v=20261212b";
-import { createCityFill } from "./city_fill.js?v=20270323a";
+import { createCityFill } from "./city_fill.js?v=20270416a";
 import { buildRiverside } from "./riverside.js?v=20270413a"; // 중랑천·한강 둔치 공원
 import * as RIVERSIDE from "./riverside_data.js?v=20270414a";
-import { PALACE_GARDEN } from "./palace_garden.js?v=20270119a"; // 경복궁 경내 나무·관목 자리
+import { PALACE_GARDEN } from "./palace_garden.js?v=20270416a"; // 경복궁 경내 나무·관목 자리
 import { createWalkCollision } from "./walk_collision.js?v=20270105b";
 import { createGlbSurface } from "./glb_surface.js?v=20270105b";
 import { buildAptComplexes, getLowAptKit } from "./apt_complexes.js?v=20270119a";
@@ -34,7 +34,7 @@ import { buildMetroStation, buildMetroViaduct, metroConcrete, metroTunnelDepth, 
 import { createMonorail } from "./monorail3d.js?v=20270135a"; // 🚝 대현산배수지공원 모노레일
 import { createRailCrossingSystem } from "./rail_crossings.js?v=20270403a";
 import { placeWalks } from "./glb_walks.js?v=20270415a";
-import { TOWN_HOLES, TOWN_BOXES, HANJIN_EDGE, hanjinWeight, hanjinGroundY, hanjinOuterY, hanjinInside, hanjinOutline, townEdgeHit, townFloorY, underHill, geumbukRegion } from "./hanjin_ground.js?v=20270415a"; // 행당한진타운·행당대림아파트 둘레 땅 높이
+import { TOWN_HOLES, TOWN_BOXES, HANJIN_EDGE, hanjinWeight, hanjinGroundY, hanjinOuterY, hanjinInside, hanjinOutline, townEdgeHit, townFloorY, underHill, geumbukRegion } from "./hanjin_ground.js?v=20270416a"; // 행당한진타운·행당대림아파트 둘레 땅 높이
 
 let bgHouseSystem = null;
 let cityFill = null; // 캐릭터 주변을 실제 성동구처럼 자동으로 채우는 시스템(city_fill.js)
@@ -9919,8 +9919,8 @@ const bandGrid = lazyGrid(walkBands, (s, add) => {
   }
 });
 // 소월로3길 굴(백범광장과 안중근의사기념관을 잇는 땅 밑) 안인가(raw) — 가로수를 심으면 덮은 땅을 뚫고 나온다
-const SOWOL_TUNNEL = [[-6130.3, 57.6], [-6114.4, 39.8], [-6096.8, 23.6], [-6078.0, 9.0], [-6057.9, -3.8]];
-const inUnderpass = (x, z) => x > -6150 && x < -6040 && z > -25 && z < 75 && SOWOL_TUNNEL.some((p, i, L) => i > 0 && distToSegment(x, z, L[i - 1][0], L[i - 1][1], p[0], p[1]) < 15);
+const SOWOL_TUNNEL = [[-6113.8, 40.1], [-6097.9, 22.3], [-6080.3, 6.1], [-6061.5, -8.5], [-6041.4, -21.3]];
+const inUnderpass = (x, z) => x > -6133.5 && x < -6023.5 && z > -42.5 && z < 57.5 && SOWOL_TUNNEL.some((p, i, L) => i > 0 && distToSegment(x, z, L[i - 1][0], L[i - 1][1], p[0], p[1]) < 15);
 function groundHeightAt(x, z, refY = null) {
   const brY = bridgeHeightAt(x, z, refY, true);
   if (brY !== null) return brY + ROAD_LAYER_BASE_Y; // 다리 위는 다른 어떤 지형 판정보다 우선
@@ -27447,7 +27447,7 @@ window.exitNeighborhoodFullscreen = exitWrapFullscreen;
 // ── 🏯 광화문·광화문광장 — 수문장 교대식·관광객·12·23 분수 ──
 // 로이가 광화문~광화문광장 근처(DT_ZONE)에 있을 때만 만들고 움직인다(멀어지면 숨기고 멈춘다).
 // ════════════════════════════════════════════════════════════════════════════
-const DT_ZONE = { x0: -6820, x1: -6250, z0: -3950, z1: -2600 }; // raw
+const DT_ZONE = { x0: -6797, x1: -6227, z0: -3976, z1: -2626 }; // raw
 const DT_GATE_ID = 539, DT_YISUNSIN_ID = 552, DT_SEJONG_ID = 553;
 const DT_PLAZA_PARK_NAME = "광화문광장";
 // 수문장 교대식(실제: 10시·14시 교대의식, 11시·13시 파수의식) — 그 시각부터 30분 안에 도착하면 시작한다

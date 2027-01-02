@@ -986,7 +986,7 @@ export async function createCityFill(opts) {
       }
     }
   }
-  const SIGN_VIEW = [[-6710, -1505, 26]]; // 건물 이름을 가리는 자리에는 가로수를 세우지 않는다: 서소문2청사 [x, z, 반지름]
+  const SIGN_VIEW = [[-6763, -1536, 26]]; // 건물 이름을 가리는 자리에는 가로수를 세우지 않는다: 서소문2청사 [x, z, 반지름]
   function streetTreesForChunk(ci, cj, trees, segsInChunk) {
     const x0 = ci * CH, z0 = cj * CH;
     for (const r of segsInChunk) {
