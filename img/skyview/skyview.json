@@ -5465,7 +5465,7 @@
  },
  "models/place_서울역앞_간판.glb": {
   "file": "img/skyview/place_서울역앞_간판.webp",
-  "hash": "f1844f18ea",
+  "hash": "1b31d36cd5",
   "minX": -54.332,
   "minZ": -514.125,
   "width": 421.899,
@@ -5489,7 +5489,7 @@
  },
  "models/place_서울역앞_세종대로서쪽.glb": {
   "file": "img/skyview/place_서울역앞_세종대로서쪽.webp",
-  "hash": "77adb3ed5b",
+  "hash": "3197ba0040",
   "minX": -109.221,
   "minZ": -123.269,
   "width": 286.749,
@@ -5497,7 +5497,7 @@
  },
  "models/place_서울역앞_숭례문.glb": {
   "file": "img/skyview/place_서울역앞_숭례문.webp",
-  "hash": "8f65668243",
+  "hash": "aaf04ccb92",
   "minX": -80.464,
   "minZ": -46.79,
   "width": 130.049,
@@ -5505,7 +5505,7 @@
  },
  "models/place_서울역앞_숭례문남쪽.glb": {
   "file": "img/skyview/place_서울역앞_숭례문남쪽.webp",
-  "hash": "bb64478e52",
+  "hash": "25be9042f2",
   "minX": -142.196,
   "minZ": -153.369,
   "width": 293.371,
@@ -9337,11 +9337,11 @@
  },
  "models/place_청계광장.glb": {
   "file": "img/skyview/place_청계광장.webp",
-  "hash": "ea27bfc886",
-  "minX": -77.255,
-  "minZ": -2.144,
-  "width": 151.698,
-  "depth": 47.603
+  "hash": "bba451e9b6",
+  "minX": -77.628,
+  "minZ": -2.888,
+  "width": 152.154,
+  "depth": 49.331
  },
  "models/place_청계벽산101.glb": {
   "file": "img/skyview/place_청계벽산101.webp",
@@ -9433,19 +9433,19 @@
  },
  "models/place_청계천_광교.glb": {
   "file": "img/skyview/place_청계천_광교.webp",
-  "hash": "ced5daf7ed",
-  "minX": -27.711,
-  "minZ": -18.617,
+  "hash": "27ed900000",
+  "minX": -27.736,
+  "minZ": -18.707,
   "width": 58.167,
-  "depth": 49.667
+  "depth": 49.833
  },
  "models/place_청계천_광통교.glb": {
   "file": "img/skyview/place_청계천_광통교.webp",
-  "hash": "2ae8a3bbab",
-  "minX": -12.488,
-  "minZ": -19.079,
+  "hash": "ec6816545f",
+  "minX": -12.474,
+  "minZ": -19.124,
   "width": 24.167,
-  "depth": 46.5
+  "depth": 46.583
  },
  "models/place_청계천_나래교.glb": {
   "file": "img/skyview/place_청계천_나래교.webp",
@@ -9489,11 +9489,11 @@
  },
  "models/place_청계천_모전교.glb": {
   "file": "img/skyview/place_청계천_모전교.webp",
-  "hash": "b27d8c55d4",
-  "minX": -14.535,
-  "minZ": -17.477,
-  "width": 27.25,
-  "depth": 45.667
+  "hash": "a586a74532",
+  "minX": -14.567,
+  "minZ": -17.684,
+  "width": 27.333,
+  "depth": 46.083
  },
  "models/place_청계천_무학교.glb": {
   "file": "img/skyview/place_청계천_무학교.webp",
@@ -9529,11 +9529,11 @@
  },
  "models/place_청계천_삼일교.glb": {
   "file": "img/skyview/place_청계천_삼일교.webp",
-  "hash": "7cd89e0e0a",
-  "minX": -30.62,
-  "minZ": -13.425,
-  "width": 58.75,
-  "depth": 38.417
+  "hash": "e5917609cd",
+  "minX": -28.964,
+  "minZ": -14.975,
+  "width": 55.667,
+  "depth": 41.333
  },
  "models/place_청계천_새벽다리.glb": {
   "file": "img/skyview/place_청계천_새벽다리.webp",
@@ -9577,11 +9577,11 @@
  },
  "models/place_청계천_장통교.glb": {
   "file": "img/skyview/place_청계천_장통교.webp",
-  "hash": "f21d29659b",
-  "minX": -11.067,
-  "minZ": -18.332,
-  "width": 24,
-  "depth": 48.917
+  "hash": "e0e8152201",
+  "minX": -11.131,
+  "minZ": -18.287,
+  "width": 23.917,
+  "depth": 48.75
  },
  "models/place_청계천_황학교.glb": {
   "file": "img/skyview/place_청계천_황학교.webp",
@@ -9601,35 +9601,35 @@
  },
  "models/place_청계천산책로01.glb": {
   "file": "img/skyview/place_청계천산책로01.webp",
-  "hash": "dcf081f82e",
-  "minX": -153.759,
-  "minZ": -29.592,
-  "width": 306.776,
-  "depth": 74.297
+  "hash": "5ff8ee12c9",
+  "minX": -153.836,
+  "minZ": -30.29,
+  "width": 305.893,
+  "depth": 75.278
  },
  "models/place_청계천산책로02.glb": {
   "file": "img/skyview/place_청계천산책로02.webp",
-  "hash": "d3adc08148",
-  "minX": -204.248,
-  "minZ": -33.86,
-  "width": 408.434,
-  "depth": 102.64
+  "hash": "b151b0339e",
+  "minX": -204.027,
+  "minZ": -34.86,
+  "width": 408.487,
+  "depth": 103.717
  },
  "models/place_청계천산책로03.glb": {
   "file": "img/skyview/place_청계천산책로03.webp",
-  "hash": "1bae16d181",
-  "minX": -204.397,
-  "minZ": -64.998,
-  "width": 402.896,
-  "depth": 139.02
+  "hash": "8a7cc6b47c",
+  "minX": -205.783,
+  "minZ": -66.437,
+  "width": 396.744,
+  "depth": 146.196
  },
  "models/place_청계천산책로04.glb": {
   "file": "img/skyview/place_청계천산책로04.webp",
-  "hash": "31d6c9a53b",
-  "minX": -204.759,
-  "minZ": -26.336,
-  "width": 424.091,
-  "depth": 53.011
+  "hash": "a364ec051d",
+  "minX": -193.992,
+  "minZ": -36.263,
+  "width": 410.005,
+  "depth": 64.597
  },
  "models/place_청계천산책로05.glb": {
   "file": "img/skyview/place_청계천산책로05.webp",
